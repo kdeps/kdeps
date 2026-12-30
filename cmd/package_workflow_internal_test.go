@@ -170,7 +170,7 @@ func TestPackageWorkflowWithFlags_ComposeWarn_To100(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Every next step that kdeps bundle package prints must name a real command.
+// Every next step that kdeps build --to package prints must name a real command.
 func TestPackageNextSteps_NameRealCommands(t *testing.T) {
 	root := NewRootCmd()
 	for name, printFn := range map[string]func(string){
@@ -178,8 +178,8 @@ func TestPackageNextSteps_NameRealCommands(t *testing.T) {
 		"agency":   printAgencyPackageSuccess,
 	} {
 		out := captureStdout(t, func() { printFn("a-1.0.0.kdeps") })
-		assert.Contains(t, out, "kdeps bundle build a-1.0.0.kdeps", name)
-		assert.NotContains(t, out, "  kdeps build ", name)
+		assert.Contains(t, out, "kdeps build a-1.0.0.kdeps", name)
+		assert.NotContains(t, out, "kdeps bundle", name)
 		_, steps, found := strings.Cut(out, "Next steps:\n")
 		require.True(t, found, name)
 		for _, line := range strings.Split(strings.TrimSpace(steps), "\n") {
@@ -191,7 +191,7 @@ func TestPackageNextSteps_NameRealCommands(t *testing.T) {
 		}
 	}
 	out := captureStdout(t, func() { printWorkflowPackageSuccess("a-1.0.0.kdeps", "") })
-	assert.Contains(t, out, "kdeps bundle prepackage a-1.0.0.kdeps")
+	assert.Contains(t, out, "kdeps build --to binary a-1.0.0.kdeps")
 }
 
 func TestWriteDockerCompose_KeepsAnEditedFile(t *testing.T) {

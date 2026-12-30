@@ -73,5 +73,5 @@ curl -X POST https://<your-deployment>.kdeps.io/api/v1/review \
 ## Model
 
 All agents use `llama3.2:1b` (local llamafile, the default backend - no server
-install needed).  Swap to any other registry alias (`kdeps llamafile list`) in
+install needed).  Swap to any other registry alias (`kdeps model --list`) in
 each workflow.

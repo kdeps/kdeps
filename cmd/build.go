@@ -79,31 +79,31 @@ Features:
 
 Examples:
   # Build from directory (CPU-only on Alpine)
-  kdeps bundle build examples/chatbot
+  kdeps build examples/chatbot
 
   # Build from workflow file
-  kdeps bundle build examples/chatbot/workflow.yaml
+  kdeps build examples/chatbot/workflow.yaml
 
   # Build from agency directory
-  kdeps bundle build examples/agency
+  kdeps build examples/agency
 
   # Build from agency manifest
-  kdeps bundle build examples/agency/agency.yaml
+  kdeps build examples/agency/agency.yaml
 
   # Build from agency package
-  kdeps bundle build my-agency-1.0.0.kagency
+  kdeps build my-agency-1.0.0.kagency
 
   # Build with GPU support (NVIDIA CUDA on Ubuntu)
-  kdeps bundle build examples/chatbot --gpu cuda
+  kdeps build examples/chatbot --gpu cuda
 
   # Build with custom tag
-  kdeps bundle build examples/chatbot --tag myregistry/myagent:latest
+  kdeps build examples/chatbot --tag myregistry/myagent:latest
 
   # Show generated Dockerfile
-  kdeps bundle build examples/chatbot --show-dockerfile
+  kdeps build examples/chatbot --show-dockerfile
 
   # Build without cache
-  kdeps bundle build examples/chatbot --no-cache`,
+  kdeps build examples/chatbot --no-cache`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return BuildImageWithFlagsInternal(cmd, orCurrentDir(args), flags)

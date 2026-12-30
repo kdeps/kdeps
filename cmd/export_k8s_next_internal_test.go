@@ -54,7 +54,7 @@ func TestPrintK8sNext(t *testing.T) {
 	var out bytes.Buffer
 	printK8sNext(&out, "./app", "app:1.2.0", "k8s.yaml", k8sSample)
 	got := out.String()
-	assert.Contains(t, got, "  kdeps bundle build ./app   # builds app:1.2.0")
+	assert.Contains(t, got, "  kdeps build ./app   # builds app:1.2.0")
 	assert.NotContains(t, got, "bundle package", "bundle build takes the folder")
 	assert.Contains(t, got, "kubectl create secret generic app-auth --from-literal=api-token=")
 	assert.Contains(t, got, "kdeps config --token")
@@ -63,6 +63,6 @@ func TestPrintK8sNext(t *testing.T) {
 
 	out.Reset()
 	printK8sNext(&out, ".", "app:1.2.0", "", "apiVersion: apps/v1\nkind: Deployment\n")
-	assert.Contains(t, out.String(), "  kdeps export k8s . 2>/dev/null | kubectl apply -f -\n", "stdout: pipe it")
+	assert.Contains(t, out.String(), "  kdeps build --to k8s . 2>/dev/null | kubectl apply -f -\n", "stdout: pipe it")
 	assert.NotContains(t, out.String(), "kubectl create secret")
 }

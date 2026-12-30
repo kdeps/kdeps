@@ -222,7 +222,7 @@ func TestGenerateDockerCompose(t *testing.T) {
 				assert.NotContains(t, contentStr, "version:", "compose v2 warns that version is obsolete")
 				assert.NotContains(t, contentStr, "NODE_ENV")
 				assert.Contains(t, contentStr, "  test-agent:\n")
-				// the tag kdeps bundle build gives the image
+				// the tag kdeps build gives the image
 				assert.Contains(t, contentStr, "image: test-agent:1.0.0\n")
 				assert.Contains(t, contentStr, "16395:16395")
 				assert.Contains(t, contentStr,
@@ -637,7 +637,7 @@ func TestCreatePackageArchiveWithKdepsignore(t *testing.T) {
 	assert.NotContains(t, foundFiles, ".kdepsignore")
 }
 
-// "kdeps bundle package ." passes "." as the source; the root's name is "."
+// "kdeps build --to package ." passes "." as the source; the root's name is "."
 // and must not count as a hidden directory, or the archive comes out empty.
 func TestCreatePackageArchive_DotSource(t *testing.T) {
 	src := t.TempDir()
@@ -645,7 +645,7 @@ func TestCreatePackageArchive_DotSource(t *testing.T) {
 	require.NoError(t, os.Mkdir(filepath.Join(src, "resources"), 0o750))
 	require.NoError(t, os.WriteFile(filepath.Join(src, "resources", "llm.yaml"), []byte("actionId: llm\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(src, ".env"), []byte("SECRET=1\n"), 0o600))
-	// What an earlier kdeps bundle package and prepackage left in the folder.
+	// What an earlier kdeps build --to package and prepackage left in the folder.
 	require.NoError(t, os.WriteFile(filepath.Join(src, "a-0.9.0.kdeps"), []byte("old"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(src, "a-0.9.0-linux-amd64"), []byte("bin"), 0o600))
 	t.Chdir(src)

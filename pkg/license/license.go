@@ -37,7 +37,7 @@ import (
 )
 
 const (
-	// KeyEnv holds the key in CI, in place of the file kdeps login writes.
+	// KeyEnv holds the key in CI, in place of the file kdeps store activate writes.
 	KeyEnv = "KDEPS_KEY"
 	// URLEnv names another marketplace, for a test or a company's own.
 	URLEnv = "KDEPS_MARKET_URL"
@@ -81,7 +81,7 @@ func Path() (string, error) {
 	return filepath.Join(home, ".kdeps", keyFile), nil
 }
 
-// Key is the license key: $KDEPS_KEY, else the file kdeps login wrote. It is
+// Key is the license key: $KDEPS_KEY, else the file kdeps store activate wrote. It is
 // empty when kdeps has no key.
 func Key() string {
 	if k := strings.TrimSpace(os.Getenv(KeyEnv)); k != "" {

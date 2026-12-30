@@ -157,28 +157,28 @@ portable `.kagency` archive (a gzip-compressed tar).
 
 ```bash
 # Pack the agency -> produces my-agency-1.0.0.kagency
-kdeps bundle package my-agency/
+kdeps build --to package my-agency/
 
 # Custom name / output directory
-kdeps bundle package my-agency/ --name my-agency-1.0.0 --output dist/
+kdeps build --to package my-agency/ --name my-agency-1.0.0 --output dist/
 ```
 
 You can then use the `.kagency` archive as a directory:
 
 ```bash
 kdeps run     my-agency-1.0.0.kagency
-kdeps bundle build   my-agency-1.0.0.kagency   # build Docker image
-kdeps export iso my-agency-1.0.0.kagency # export bootable ISO
+kdeps build   my-agency-1.0.0.kagency   # build Docker image
+kdeps build --to iso my-agency-1.0.0.kagency # export bootable ISO
 ```
 
 ## Running as Docker
 
 ```bash
 # Build a Docker image from the entry-point agent (greeter-agent in this example)
-kdeps bundle build my-agency/
+kdeps build my-agency/
 
 # Or from a packed archive
-kdeps bundle build my-agency-1.0.0.kagency --tag myregistry/my-agency:latest
+kdeps build my-agency-1.0.0.kagency --tag myregistry/my-agency:latest
 ```
 
 The generated Docker image runs the entry-point agent (`targetAgentId`) inside a
@@ -189,10 +189,10 @@ the Python packages, the OS packages, the models and the `env:` values of every 
 
 ```bash
 # Export to a bootable EFI ISO
-kdeps export iso my-agency/
+kdeps build --to iso my-agency/
 
 # Export from a packed archive
-kdeps export iso my-agency-1.0.0.kagency --output my-agency.iso
+kdeps build --to iso my-agency-1.0.0.kagency --output my-agency.iso
 ```
 
 The ISO boots a minimal LinuxKit system that runs the agency's entry-point agent as a
@@ -204,7 +204,7 @@ You can embed a `.kagency` archive (or a plain `.kdeps` workflow archive) direct
 into the kdeps binary. The result is one binary with no dependencies:
 
 ```bash
-kdeps bundle prepackage my-agency-1.0.0.kagency --output dist/
+kdeps build --to binary my-agency-1.0.0.kagency --output dist/
 
 # The binary auto-detects the embedded archive and runs it
 ./dist/my-agency-linux-amd64

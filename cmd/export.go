@@ -46,7 +46,7 @@ type ExportFlags struct {
 	Arch       string
 	Size       string
 	// APITokenEnv names the env var whose value becomes the image's API auth
-	// token (kdeps export iso). An ISO cannot take env at boot.
+	// token (kdeps build --to iso). An ISO cannot take env at boot.
 	APITokenEnv string
 }
 

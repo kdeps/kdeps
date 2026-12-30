@@ -329,7 +329,7 @@ func TestPrepackageIntegration_MagicTrailerConstants(t *testing.T) {
 	)
 }
 
-// The golden path deploy: kdeps new, kdeps bundle package, then kdeps bundle
+// The golden path deploy: kdeps new, kdeps build --to package, then kdeps bundle
 // prepackage. The binary carries the template's own files, so it prints the
 // same "Try it" command as kdeps run in the project folder.
 func TestGoldenPath_DeployBinaryCarriesTheProject(t *testing.T) {
@@ -345,7 +345,7 @@ func TestGoldenPath_DeployBinaryCarriesTheProject(t *testing.T) {
 	require.NoError(t, err)
 	_, deploy, ok := strings.Cut(string(readme), "## Deployment")
 	require.True(t, ok)
-	assert.Contains(t, deploy, "kdeps bundle prepackage my-agent-1.0.0.kdeps")
+	assert.Contains(t, deploy, "kdeps build --to binary my-agent-1.0.0.kdeps")
 	root := cmd.NewRootCmd()
 	var commands int
 	for _, line := range strings.Split(deploy, "\n") {

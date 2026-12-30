@@ -23,7 +23,7 @@
 #   - kdeps uninstall removes an installed agent
 #   - kdeps uninstall errors on unknown package
 #   - kdeps upgrade errors when package not installed
-#   - kdeps update --help displays usage
+#   - kdeps upgrade --check --help displays usage
 #   - kdeps uninstall --help displays usage
 #   - kdeps --help lists install, uninstall and update
 
@@ -45,7 +45,7 @@ fi
 
 # --- Test: kdeps itself is not a package; --upgrade updates it ---
 OUTPUT=$("$KDEPS_BIN" uninstall kdeps 2>&1) && RC=0 || RC=$?
-if [ "$RC" -ne 0 ] && output_grep_fixed "To update it: kdeps --upgrade" "$OUTPUT"; then
+if [ "$RC" -ne 0 ] && output_grep_fixed "To update it: kdeps upgrade --self" "$OUTPUT"; then
     test_passed "uninstall kdeps says how to update and remove kdeps itself"
 else
     test_failed "uninstall kdeps says how to update and remove kdeps itself" "rc=$RC output: $OUTPUT"

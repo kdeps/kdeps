@@ -80,7 +80,7 @@ Credentials and named connections (HTTP auth, search API keys) belong in `~/.kde
 
 ## The kdeps version a project needs
 
-`kdeps:` names the oldest kdeps that can run the project. An older one stops before it reads the rest, and says which version to get: `this project needs kdeps >=3.43.0, and this is kdeps 3.42.0: run kdeps --upgrade`. Without it, a person with an old kdeps sees errors about keys that it does not know. The only form is `>=` and a version. `agency.yaml` and `component.yaml` take it too. A kdeps before 3.43.0 ignores the key and warns about it.
+`kdeps:` names the oldest kdeps that can run the project. An older one stops before it reads the rest, and says which version to get: `this project needs kdeps >=3.43.0, and this is kdeps 3.42.0: run kdeps upgrade --self`. Without it, a person with an old kdeps sees errors about keys that it does not know. The only form is `>=` and a version. `agency.yaml` and `component.yaml` take it too. A kdeps before 3.43.0 ignores the key and warns about it.
 
 ## Metadata and config profiles
 
@@ -193,7 +193,7 @@ deploy:
 | `tokens` | no limit | The most tokens that model calls may take: `run`, `day`, `month`, `clientDay`. See [Usage and cost](/workflow/usage#limits). |
 | `cost` | no limit | The most USD that model calls may cost, with the same keys. Each cloud model needs a [price](/workflow/usage#prices). |
 
-Set `drain` to more than your slowest answer. A second Ctrl+C ends the runs at once. `kdeps bundle package` and `kdeps export k8s` write a stop time that fits `drain` in `docker-compose.yml` and in the manifests.
+Set `drain` to more than your slowest answer. A second Ctrl+C ends the runs at once. `kdeps build --to package` and `kdeps build --to k8s` write a stop time that fits `drain` in `docker-compose.yml` and in the manifests.
 
 `apiServer.maxConcurrent` is a different control. It answers `503` at once when too many HTTP requests are open. `limits.concurrency` makes runs wait in a queue. Together, they bound the queue: at most `maxConcurrent` minus `concurrency` runs wait. A local model works on `models.parallel` requests at once (see [Parallel requests](/reference/start/local-models#parallel-requests)).
 
@@ -239,7 +239,7 @@ To see where the data of a workflow goes, with or without a list, use [`kdeps ru
 
 ## Scale
 
-`scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps export k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up. A workflow with a webhook or schedule listener scales to zero on one machine only when you set `min: 0`.
+`scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps build --to k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up. A workflow with a webhook or schedule listener scales to zero on one machine only when you set `min: 0`.
 
 ```yaml
 # workflow.yaml
@@ -363,7 +363,7 @@ export SEARCH_URL="https://example.com"   # export and quotes are fine
 
 A variable set in the shell wins over `.env`, and `.env` wins over
 `~/.kdeps/config.yaml`. `kdeps run` lists the names it took from `.env` (never
-the values) under `[3/5] Setting up environment`. `kdeps bundle package`
+the values) under `[3/5] Setting up environment`. `kdeps build --to package`
 leaves `.env` (and every other dot file) out of the package, so a deployed
 agent gets its values from its own environment. See [LLM backends](/workflow/resources/llm-backends) for routing.
 

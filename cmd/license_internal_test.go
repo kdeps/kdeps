@@ -255,7 +255,11 @@ func TestBuy_NoKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "pack costs $15 a month")
 	assert.Contains(t, out, srv.URL+"/packages/pack\n")
-	assert.Contains(t, out, "Give the key to kdeps:\n  kdeps login\nThen install the package:\n  kdeps install pack")
+	assert.Contains(
+		t,
+		out,
+		"Give the key to kdeps:\n  kdeps store activate\nThen install the package:\n  kdeps install pack",
+	)
 }
 
 func TestBuy_WithKeyCarriesAClaim(t *testing.T) {
@@ -304,7 +308,7 @@ func TestPaidInstall(t *testing.T) {
 
 	err := install("owned")
 	require.ErrorContains(t, err, "owned costs $15 a month.\n")
-	require.ErrorContains(t, err, "\n  kdeps buy owned\n")
+	require.ErrorContains(t, err, "\n  kdeps store buy owned\n")
 	require.ErrorContains(t, err, "\n  kdeps install owned")
 
 	t.Setenv(license.KeyEnv, "kdeps_wrong")
@@ -358,7 +362,7 @@ func TestPaidRefusalError_Group(t *testing.T) {
 	require.True(t, ok)
 	err := paidRefusalError(refusal)
 	require.ErrorContains(t, err, "does not cover the group close of finance-pack ($6)")
-	require.ErrorContains(t, err, "kdeps buy finance-pack")
+	require.ErrorContains(t, err, "kdeps store buy finance-pack")
 }
 
 func TestSearchAndInfoShowPrices(t *testing.T) {
@@ -382,5 +386,5 @@ func TestSearchAndInfoShowPrices(t *testing.T) {
 	assert.Contains(t, out.String(), "Price:       $15 a month")
 	assert.Contains(t, out.String(), "Seller:      acme")
 	assert.Contains(t, out.String(), "Group:       tools, $5 a month (tools/a, tools/b)")
-	assert.Contains(t, out.String(), "Buy:         kdeps buy pack")
+	assert.Contains(t, out.String(), "Buy:         kdeps store buy pack")
 }

@@ -115,8 +115,8 @@ func TestRootArgs_CommandsOfOtherTools(t *testing.T) {
 	root := createRootCommand()
 	t.Chdir(t.TempDir())
 	for word, want := range map[string]string{
-		"init": "kdeps new", "dev": "kdeps run --dev", "start": "kdeps run --dev", "build": "kdeps bundle build",
-		"deploy": "kdeps export", "lint": "kdeps validate", "rm": "kdeps uninstall", "ls": "kdeps list",
+		"init": "kdeps new", "dev": "kdeps run --dev", "start": "kdeps run --dev",
+		"deploy": "kdeps build", "lint": "kdeps validate", "rm": "kdeps uninstall", "ls": "kdeps list",
 		"version": "kdeps --version",
 	} {
 		err := rootArgs(root, []string{word})

@@ -192,7 +192,7 @@ func TestCommandsAndShortHelp(t *testing.T) {
 	root.SetOut(&out)
 	root.SetArgs([]string{"commands"})
 	require.NoError(t, root.Execute())
-	assert.Regexp(t, `(?m)^create +Write a formula`, out.String())
+	assert.Regexp(t, `(?m)^publish +Share a package`, out.String())
 	assert.Regexp(t, `(?m)^upgrade +Upgrade`, out.String())
 	assert.NotContains(t, out.String(), "completion")
 

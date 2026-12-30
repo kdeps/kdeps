@@ -11,9 +11,9 @@ kdeps deploy ships the project that you tested on your computer, with no change 
 | You have | Use | Read |
 | :--- | :--- | :--- |
 | One server, and kdeps installed on it | `kdeps run` with systemd | [Keep an agent running](/deploy/keep-running) |
-| Docker | `kdeps bundle build` | [Docker](/deploy/docker) |
+| Docker | `kdeps build` | [Docker](/deploy/docker) |
 | A Kubernetes cluster | The image, and the manifests that kdeps writes | [Kubernetes](/deploy/kubernetes) |
-| A machine with no Docker and no kdeps | `kdeps bundle prepackage`: one binary | [Standalone binaries](/deploy/binaries) |
+| A machine with no Docker and no kdeps | `kdeps build --to binary`: one binary | [Standalone binaries](/deploy/binaries) |
 | A machine with no network | A binary or an ISO with the model inside | [Standalone binaries](/deploy/binaries) |
 
 ## The steps
@@ -24,9 +24,9 @@ validate -> package -> build an image or a binary -> run
 
 ```bash
 kdeps validate workflow.yaml               # fails when a connection or API key is not set
-kdeps bundle package .                     # -> my-agent-1.0.0.kdeps, and a docker-compose.yml
-kdeps bundle build my-agent-1.0.0.kdeps    # -> Docker image my-agent:1.0.0
-kdeps bundle prepackage my-agent-1.0.0.kdeps --arch linux-amd64   # or one binary, no Docker
+kdeps build --to package .                     # -> my-agent-1.0.0.kdeps, and a docker-compose.yml
+kdeps build my-agent-1.0.0.kdeps    # -> Docker image my-agent:1.0.0
+kdeps build --to binary my-agent-1.0.0.kdeps --arch linux-amd64   # or one binary, no Docker
 ```
 
 You write no Dockerfile. kdeps makes the image from `workflow.yaml`.
@@ -44,4 +44,4 @@ You write no Dockerfile. kdeps makes the image from `workflow.yaml`.
 - [Look after a running agent](/deploy/operate) - the health check, the log of a failed request, the limits
 - [Web server mode](/deploy/webserver) - serve a web page with the agent
 - [A CI pipeline](/reference/deploy/) - validate, package, build and deploy for each tag, with GitHub Actions or GitLab CI
-- [Packaging commands](/reference/deploy/cli) - every `bundle` and `export` command
+- [Packaging commands](/reference/deploy/cli) - `kdeps build` and `kdeps export`

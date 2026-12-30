@@ -65,7 +65,7 @@ of the alias name so you can trade size for quality:
 List everything the registry knows (and refresh it from HuggingFace):
 
 ```bash
-kdeps llamafile list
+kdeps model --list
 kdeps upgrade models
 ```
 

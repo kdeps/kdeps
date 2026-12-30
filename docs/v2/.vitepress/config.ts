@@ -455,7 +455,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             { text: 'kdeps LLM server', link: '/reference/llm-server/' },
-            { text: 'LLM commands', link: '/reference/llm-server/cli' },
+            { text: 'Model server commands', link: '/reference/llm-server/cli' },
             { text: 'LLM provider', link: '/reference/llm-server/providers' },
           ]
         },

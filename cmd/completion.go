@@ -98,7 +98,7 @@ func fileKinds() map[string][]string {
 	project := []string{"yaml", "yml", "kdeps", "kagency"}
 	return map[string][]string{
 		"run": project, "test": project, "validate": project, "verify": project, "doctor": project, "env": project,
-		"bundle build": project, "bundle package": project, "bundle prepackage": {"kdeps", "kagency"},
+		"build": project, "bundle build": project, "bundle package": project, "bundle prepackage": {"kdeps", "kagency"},
 		"export ci": project, "export iso": project, "export k8s": project, "export mcp": project,
 		"export openapi": project, "bundle export ci": project, "bundle export iso": project,
 		"bundle export k8s": project, "bundle export mcp": project, "bundle export openapi": project,
@@ -120,7 +120,7 @@ func takesFile(flag *pflag.Flag) bool {
 func folderFlags() map[string][]string {
 	return map[string][]string{
 		"dir": nil, "vault": nil,
-		"output": {"bundle package", "bundle prepackage", "schema"},
+		"output": {"build", "bundle package", "bundle prepackage", "schema"},
 	}
 }
 
@@ -167,6 +167,10 @@ func choiceNames() map[string][]string {
 		"publish --type":             {"asset-group", "profile"},
 		"llm client-config --format": {"yaml", "env", "export"},
 		"llm export iso --format":    {"iso", "qcow2"},
+		"build --to":                 shipTargetNames(),
+		"build --format":             {"iso", "raw", "qcow2"},
+		"build --gpu":                gpus,
+		"model --type":               {"llamafile", "gguf"},
 		"bundle build --gpu":         gpus,
 		"export iso --gpu":           gpus,
 		"llm build --gpu":            gpus,
@@ -183,6 +187,11 @@ func addCompletions(root *cobra.Command) {
 	var visit func(cmd *cobra.Command)
 	visit = func(cmd *cobra.Command) {
 		path := strings.TrimPrefix(cmd.CommandPath(), root.Name()+" ")
+		// These groups take what their old names take: the tables have those.
+		if rest, ok := strings.CutPrefix(path, serverGroup+" "); ok {
+			path = oldServerGroup + " " + rest
+		}
+		path = strings.TrimPrefix(path, "store ")
 		endings, takesFile := kinds[path]
 		switch offer := arguments[path]; {
 		case offer != nil:

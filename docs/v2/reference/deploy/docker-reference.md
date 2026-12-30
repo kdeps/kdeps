@@ -11,10 +11,10 @@ Production best practices, troubleshooting, and security hardening for kdeps Doc
 
 ```bash
 # Good
-kdeps bundle build app.kdeps --tag myregistry/myagent:1.0.0
+kdeps build app.kdeps --tag myregistry/myagent:1.0.0
 
 # Avoid
-kdeps bundle build app.kdeps --tag myregistry/myagent:latest
+kdeps build app.kdeps --tag myregistry/myagent:latest
 ```
 
 ### Set resource limits
@@ -35,7 +35,7 @@ services:
 
 ### Use secrets
 
-`secret('NAME')` reads the environment variable `KDEPS_SECRET_<NAME>` first (see [Secrets](/reference/workflow/secrets#where-secret-name-looks)), so a container needs no vault. The `docker-compose.yml` that `kdeps bundle package` writes passes each one the workflow reads, and each token, API key and `env('NAME')` of the steps. It stops with a message when one is not set:
+`secret('NAME')` reads the environment variable `KDEPS_SECRET_<NAME>` first (see [Secrets](/reference/workflow/secrets#where-secret-name-looks)), so a container needs no vault. The `docker-compose.yml` that `kdeps build --to package` writes passes each one the workflow reads, and each token, API key and `env('NAME')` of the steps. It stops with a message when one is not set:
 
 ```bash
 KDEPS_SECRET_SHOP_KEY=... docker compose up -d
@@ -112,7 +112,7 @@ See [Security](/reference/advanced-config#security) for the full reference.
 
 ```bash
 # Show detailed output
-kdeps bundle build app.kdeps --show-dockerfile
+kdeps build app.kdeps --show-dockerfile
 
 # Check Docker daemon
 docker info

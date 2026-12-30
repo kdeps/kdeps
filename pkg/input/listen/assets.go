@@ -106,7 +106,7 @@ func resolve(spec domain.ListenSpec) (domain.ListenSpec, error) {
 	data, err := readListener(spec.Listener)
 	if errors.Is(err, fs.ErrNotExist) {
 		return spec, fmt.Errorf(
-			"listener %s is not installed: run kdeps update listeners/%s",
+			"listener %s is not installed: run kdeps upgrade listeners/%s",
 			spec.Listener,
 			spec.Listener,
 		)

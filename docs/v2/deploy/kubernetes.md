@@ -1,6 +1,6 @@
 # Kubernetes deployment
 
-`kdeps export k8s` writes Kubernetes manifests from your `workflow.yaml`. An agent with an API scales to zero by default: a request starts a pod, and the pod stops when it is idle.
+`kdeps build --to k8s` writes Kubernetes manifests from your `workflow.yaml`. An agent with an API scales to zero by default: a request starts a pod, and the pod stops when it is idle.
 
 ```yaml
 # workflow.yaml
@@ -15,7 +15,7 @@ deploy:
 
 ```bash
 cd my-agent
-kdeps export k8s . --output k8s.yaml
+kdeps build --to k8s . --output k8s.yaml
 ```
 
 The command writes the file and prints the next three steps for your project:
@@ -23,7 +23,7 @@ The command writes the file and prints the next three steps for your project:
 ```text
 Kubernetes manifests written to k8s.yaml
 Next:
-  kdeps bundle build .   # builds my-agent:1.0.0: push it to your registry (--image names it)
+  kdeps build .   # builds my-agent:1.0.0: push it to your registry (--image names it)
   kubectl create secret generic my-agent-auth --from-literal=api-token="$(kdeps config --token)"
   kubectl apply -f k8s.yaml   # a Knative Service: the cluster needs Knative Serving
 ```
@@ -35,7 +35,7 @@ Next:
 Give the address of the pushed image with `--image`:
 
 ```bash
-kdeps export k8s . --image myregistry/my-agent:1.0.0 --output k8s.yaml
+kdeps build --to k8s . --image myregistry/my-agent:1.0.0 --output k8s.yaml
 ```
 
 ## What the file has
@@ -52,7 +52,7 @@ With scale to zero, the first request waits while a pod starts. If your cluster 
 
 ## Data
 
-A pod keeps no files. When the agent stores data in a [database of its own](/workflow/databases), give it a database server: `kdeps export k8s` prints how.
+A pod keeps no files. When the agent stores data in a [database of its own](/workflow/databases), give it a database server: `kdeps build --to k8s` prints how.
 
 ## Read next
 

@@ -25,13 +25,14 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 Run a workflow locally (default execution mode).
 
 ```bash
-kdeps run [workflow.yaml | directory | package.kdeps] [flags]
+kdeps run [workflow.yaml | directory | package.kdeps | installed agent] [flags]
 ```
 
 **Arguments:**
 - `workflow.yaml` - Path to a workflow file
 - `directory` - Path to a directory containing `workflow.yaml`
 - `package.kdeps` - Path to packaged workflow file
+- `installed agent` - Name of an agent that `kdeps install` put on this computer. A file or a folder of that name comes first
 
 With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current folder.
 
@@ -40,7 +41,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | Flag | Description | Default |
 |---|---|---|
 | `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: kdeps run prints `Reload failed:` with the file and the error (a mistyped key gets a did-you-mean), the last good workflow keeps answering, and each answer carries the error in a `Kdeps-Reload-Error` header until a save loads again. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
-| `--port` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. `kdeps exec` has the same flag. | The port in `workflow.yaml` |
+| `--port, -p` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. | The port in `workflow.yaml` |
 | `--debug` | Enable debug logging | `false` |
 | `--interactive` | Open an [interactive prompt](/reference/workflow/input-sources#interactive-source) alongside the running workflow | `false` |
 | `--file` | File path to process (file input source only). Takes priority over stdin, `KDEPS_FILE_PATH`, and `input.file.path` config | |
@@ -113,7 +114,7 @@ A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port
 
 `kdeps` with no command runs a workflow, as `kdeps run` does: the one at `path`, or `./workflow.yaml` in the current folder. With neither, it prints help.
 
-A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"package" is not a kdeps command or a file. Did you mean kdeps bundle package?`. An unknown subcommand of a group, such as `kdeps llamafile nosuch`, also fails with exit 1.
+A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"instal" is not a kdeps command or a file. Did you mean kdeps install?`. An unknown subcommand of a group, such as `kdeps model-server nosuch`, also fails with exit 1.
 
 A wrong argument count, a bad flag value and an unknown help topic also fail with exit 1. The message names the problem and the correct usage, for example `--port needs a whole number, not "abc"`.
 
@@ -543,6 +544,8 @@ Show or switch the model of each chat step in a project. Run it in the project f
 
 ```bash
 kdeps model                          # show the model of each chat step in resources/
+kdeps model --list                   # the local models that kdeps knows; needs no project
+kdeps model --list qwen              # those with qwen in the name
 kdeps model llama3.2                 # local llamafile: 1B, 1.1 GB, offline
 kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
 kdeps model claude-sonnet-5-5        # cloud model from the catalog: also writes backend: anthropic
@@ -565,7 +568,7 @@ Next: kdeps validate, then kdeps run --dev
 - A local model removes a cloud `backend:` line and `backend: gguf`. The local backends `ollama` and `file` stay, and kdeps says so.
 - When `llm.backend` in `~/.kdeps/config.yaml` is Ollama or [your own server](/llm-server/), a local name goes to that server, and any name is accepted. For the copy that kdeps runs itself, add `--backend file`.
 - A cloud model with no key prints the key variable. `kdeps validate` then fails with the missing key.
-- An unknown name with no `--backend` is an error. kdeps suggests a close name. Run `kdeps llm models` for the local names.
+- An unknown name with no `--backend` is an error. kdeps suggests a close name. Run `kdeps model --list` for the local names.
 - For a local model with a size in the catalog, kdeps checks this computer. If the model needs a download, it compares the free disk of the models folder with the download size plus 1 GiB. It also compares the RAM with the model size plus 2 GiB. The RAM check is an estimate, not a measurement for each model.
 - A model that does not fit gives a warning. kdeps does not refuse the model. If kdeps cannot read a value, the line says "not checked".
 - `--plan` shows the same lines and the change to each file, and writes nothing.
@@ -575,6 +578,8 @@ Next: kdeps validate, then kdeps run --dev
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 | `--backend` | Backend for a model that is not in the catalog | |
 | `--plan` | Show the change and the disk and RAM check, and write nothing | `false` |
+| `--list` | List the local models that kdeps knows by name; with a name, those that contain it | `false` |
+| `--type` | With `--list`: only `llamafile` or `gguf` models | |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 ---
@@ -593,7 +598,7 @@ When a step starts to wait, `kdeps run` prints a `Waiting for approval` line wit
 
 ## `kdeps edit`
 
-Open a formula in the local copy of its registry (`~/.kdeps/registries/<owner>/<repo>/formulas/<name>.yaml`). `kdeps install` reads the changed file at once, so you can test the change. `kdeps update` replaces the copy, so publish the change on GitHub: kdeps prints the link.
+Open a formula in the local copy of its registry (`~/.kdeps/registries/<owner>/<repo>/formulas/<name>.yaml`). `kdeps install` reads the changed file at once, so you can test the change. `kdeps upgrade --check` replaces the copy, so publish the change on GitHub: kdeps prints the link.
 
 ```bash
 kdeps edit invoice-bot                       # a formula by name

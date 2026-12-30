@@ -39,7 +39,7 @@ func TestOrCurrentPackage(t *testing.T) {
 	assert.Equal(t, []string{"named.kdeps"}, got)
 
 	_, err = orCurrentPackage(nil)
-	require.ErrorContains(t, err, "no .kdeps or .kagency package here: run kdeps bundle package . first")
+	require.ErrorContains(t, err, "no .kdeps or .kagency package here: run kdeps build --to package . first")
 
 	require.NoError(t, os.WriteFile("a-1.kdeps", nil, 0o600))
 	got, err = orCurrentPackage(nil)
@@ -50,11 +50,11 @@ func TestOrCurrentPackage(t *testing.T) {
 	_, err = orCurrentPackage(nil)
 	require.ErrorContains(t, err, "more than one package here (a-1.kdeps, b-1.kagency)")
 
-	// In a project folder: the package kdeps bundle package . writes.
+	// In a project folder: the package kdeps build --to package . writes.
 	require.NoError(t, os.WriteFile("workflow.yaml",
 		[]byte("metadata:\n  name: shop\n  version: \"1.0.0\"\n"), 0o600))
 	_, err = orCurrentPackage(nil)
-	require.ErrorContains(t, err, "no shop-1.0.0.kdeps here: run kdeps bundle package . first")
+	require.ErrorContains(t, err, "no shop-1.0.0.kdeps here: run kdeps build --to package . first")
 	require.NoError(t, os.WriteFile("shop-1.0.0.kdeps", nil, 0o600))
 	got, err = orCurrentPackage(nil)
 	require.NoError(t, err)

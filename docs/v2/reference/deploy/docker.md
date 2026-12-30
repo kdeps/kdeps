@@ -3,24 +3,24 @@
 This page lists every field and option. The [overview](/deploy/docker) shows what it does and a first example.
 
 
-`kdeps bundle build` packages your workflow into a Docker image that starts an API server when run. No Dockerfile needed - kdeps generates one from your `workflow.yaml`.
+`kdeps build` packages your workflow into a Docker image that starts an API server when run. No Dockerfile needed - kdeps generates one from your `workflow.yaml`.
 
 ## Overview
 
 ```bash
 # Package workflow into .kdeps file
-kdeps bundle package workflow.yaml
+kdeps build --to package workflow.yaml
 
 # Build Docker image
-kdeps bundle build myagent-1.0.0.kdeps --tag myregistry/myagent:latest
+kdeps build myagent-1.0.0.kdeps --tag myregistry/myagent:latest
 
 # Or with GPU support
-kdeps bundle build myagent-1.0.0.kdeps --gpu cuda --tag myregistry/myagent:latest-gpu
+kdeps build myagent-1.0.0.kdeps --gpu cuda --tag myregistry/myagent:latest-gpu
 ```
 
 ## Run the image
 
-`kdeps bundle build` prints the command to run the image:
+`kdeps build` prints the command to run the image:
 
 ```bash
 docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN myagent:1.0.0
@@ -35,7 +35,7 @@ docker logs <container>   # kdeps output: Server ready!, the Try it command, err
 The `package` command creates a `.kdeps` archive containing your workflow and resources:
 
 ```bash
-kdeps bundle package path/to/workflow.yaml
+kdeps build --to package path/to/workflow.yaml
 ```
 
 This creates `myagent-1.0.0.kdeps` (name and version from workflow metadata).
@@ -56,7 +56,7 @@ myagent-1.0.0.kdeps
 ### Basic build
 
 ```bash
-kdeps bundle build myagent-1.0.0.kdeps
+kdeps build myagent-1.0.0.kdeps
 ```
 
 Creates image: `kdeps-myagent:1.0.0`
@@ -64,7 +64,7 @@ Creates image: `kdeps-myagent:1.0.0`
 ### Custom tag
 
 ```bash
-kdeps bundle build myagent-1.0.0.kdeps --tag myregistry/myagent:latest
+kdeps build myagent-1.0.0.kdeps --tag myregistry/myagent:latest
 ```
 
 ### Show dockerfile
@@ -72,7 +72,7 @@ kdeps bundle build myagent-1.0.0.kdeps --tag myregistry/myagent:latest
 To see the generated Dockerfile with no build:
 
 ```bash
-kdeps bundle build myagent-1.0.0.kdeps --show-dockerfile
+kdeps build myagent-1.0.0.kdeps --show-dockerfile
 ```
 
 ## GPU support
@@ -81,16 +81,16 @@ Build images with GPU acceleration:
 
 ```bash
 # NVIDIA CUDA
-kdeps bundle build myagent-1.0.0.kdeps --gpu cuda
+kdeps build myagent-1.0.0.kdeps --gpu cuda
 
 # AMD ROCm
-kdeps bundle build myagent-1.0.0.kdeps --gpu rocm
+kdeps build myagent-1.0.0.kdeps --gpu rocm
 
 # Intel oneAPI
-kdeps bundle build myagent-1.0.0.kdeps --gpu intel
+kdeps build myagent-1.0.0.kdeps --gpu intel
 
 # Vulkan (cross-platform)
-kdeps bundle build myagent-1.0.0.kdeps --gpu vulkan
+kdeps build myagent-1.0.0.kdeps --gpu vulkan
 ```
 
 ### GPU runtime
@@ -116,10 +116,10 @@ kdeps selects the OS automatically, for compatibility:
 
 ```bash
 # CPU-only: Uses Alpine (smallest)
-kdeps bundle build myagent-1.0.0.kdeps
+kdeps build myagent-1.0.0.kdeps
 
 # GPU: Uses Ubuntu (required for GPU drivers)
-kdeps bundle build myagent-1.0.0.kdeps --gpu cuda
+kdeps build myagent-1.0.0.kdeps --gpu cuda
 ```
 
 ### Why auto-selection?
@@ -130,11 +130,11 @@ kdeps bundle build myagent-1.0.0.kdeps --gpu cuda
 
 | Configuration | Base OS | Image Size | Use Case |
 |---------------|---------|------------|----------|
-| `kdeps bundle build .` | **Alpine** | ~300MB | CPU-only, edge deployment |
-| `kdeps bundle build . --gpu cuda` | **Ubuntu** | ~800MB+ | NVIDIA GPU inference |
-| `kdeps bundle build . --gpu rocm` | **Ubuntu** | ~800MB+ | AMD GPU inference |
-| `kdeps bundle build . --gpu intel` | **Ubuntu** | ~600MB+ | Intel GPU inference |
-| `kdeps bundle build . --gpu vulkan` | **Ubuntu** | ~600MB+ | Cross-platform GPU |
+| `kdeps build .` | **Alpine** | ~300MB | CPU-only, edge deployment |
+| `kdeps build . --gpu cuda` | **Ubuntu** | ~800MB+ | NVIDIA GPU inference |
+| `kdeps build . --gpu rocm` | **Ubuntu** | ~800MB+ | AMD GPU inference |
+| `kdeps build . --gpu intel` | **Ubuntu** | ~600MB+ | Intel GPU inference |
+| `kdeps build . --gpu vulkan` | **Ubuntu** | ~600MB+ | Cross-platform GPU |
 
 Override the auto-selected distro in `workflow.yaml`:
 
@@ -185,7 +185,7 @@ When the base image already includes Ollama, kdeps does not `COPY --from` a seco
 The build puts the llamafiles that your chat steps name into the image, so an air-gapped machine can run it. There is nothing to set:
 
 ```bash
-kdeps bundle build myagent-1.0.0.kdeps
+kdeps build myagent-1.0.0.kdeps
 ```
 
 The container then downloads no model when it starts.
@@ -233,9 +233,9 @@ deploy:
 
 ## Package version pinning
 
-On every `bundle build`, kdeps resolves package versions before it generates the Dockerfile:
+On every `kdeps build`, kdeps resolves package versions before it generates the Dockerfile:
 
-- **kdeps** - the image runs the kdeps that builds it: `bundle build` puts this kdeps, with the package, in the image for linux/amd64 and linux/arm64 (the release binary of the same version when this one is a source build). Only for an arch where that fails (for example a version with no release yet) does the image install the latest [GitHub release](https://github.com/kdeps/kdeps/releases) with `install.sh` from that tag (never `main` + floating latest). The build output says which: `kdeps: this kdeps (3.33.0)`, or `kdeps on linux/arm64: 3.32.0, the newest GitHub release, not this kdeps (3.33.0)...`
+- **kdeps** - the image runs the kdeps that builds it: `kdeps build` puts this kdeps, with the package, in the image for linux/amd64 and linux/arm64 (the release binary of the same version when this one is a source build). Only for an arch where that fails (for example a version with no release yet) does the image install the latest [GitHub release](https://github.com/kdeps/kdeps/releases) with `install.sh` from that tag (never `main` + floating latest). The build output says which: `kdeps: this kdeps (3.33.0)`, or `kdeps on linux/arm64: 3.32.0, the newest GitHub release, not this kdeps (3.33.0)...`
 - **ollama** - latest [ollama/ollama](https://github.com/ollama/ollama/releases) release as the Docker image tag for `ollama/ollama` and `alpine/ollama` (never `:latest`). `--gpu rocm` uses the fixed `ollama/ollama:rocm` tag instead.
 - **uv** - latest [astral-sh/uv](https://github.com/astral-sh/uv/releases) release as the `ghcr.io/astral-sh/uv` tag
 
@@ -254,7 +254,7 @@ deploy:
 Preview resolved pins:
 
 ```bash
-kdeps bundle build myagent-1.0.0.kdeps --show-dockerfile
+kdeps build myagent-1.0.0.kdeps --show-dockerfile
 ```
 
 If you do not select an Ollama base image, kdeps uses `alpine:latest` or `ubuntu:latest`. If you do not set `pythonVersion`, Python is `3.12`.
@@ -279,10 +279,10 @@ docker run -e LOG_LEVEL=debug myregistry/myagent:latest
 
 ## Docker compose
 
-`kdeps bundle package` also writes a `docker-compose.yml` next to the package. It runs the image that `kdeps bundle build` makes (`NAME:VERSION`):
+`kdeps build --to package` also writes a `docker-compose.yml` next to the package. It runs the image that `kdeps build` makes (`NAME:VERSION`):
 
 ```yaml
-# docker compose up -d runs the image that kdeps bundle build makes.
+# docker compose up -d runs the image that kdeps build makes.
 services:
   myagent:
     image: myagent:1.0.0
@@ -303,11 +303,11 @@ services:
 
 `docker stop` with no Compose file waits 10 seconds only and then kills the agent. Give it more time: `docker stop -t 85 myagent`.
 
-The last line, `# kdeps:sha256=...`, marks the file as written by kdeps. The next `kdeps bundle package` writes it again only while it is unchanged. Once you edit it, kdeps keeps your copy and says `docker-compose.yml: kept`. Delete the file to get a new one, for example after adding a step that needs a token.
+The last line, `# kdeps:sha256=...`, marks the file as written by kdeps. The next `kdeps build --to package` writes it again only while it is unchanged. Once you edit it, kdeps keeps your copy and says `docker-compose.yml: kept`. Delete the file to get a new one, for example after adding a step that needs a token.
 
 Run with:
 ```bash
-kdeps bundle build myagent-1.0.0.kdeps
+kdeps build myagent-1.0.0.kdeps
 export KDEPS_API_AUTH_TOKEN=$(openssl rand -hex 32)   # or put it in .env
 docker compose up -d
 ```
@@ -316,13 +316,13 @@ docker compose up -d
 - Each value that a step reads gets a line of the same kind: `KDEPS_SECRET_<NAME>` for `secret('NAME')`, the token of a [connector](/reference/resources/connectors) (`GITHUB_TOKEN`), the API key of a cloud model (`OPENAI_API_KEY`), the address of a named SQL connection, and `env('NAME')` with no default. So does a [template](/workflow/templates#docker-and-kubernetes) with `env.NAME`. A name under `runtime.env` is in the image, and gets no line.
 - A workflow with [databases of its own](/workflow/databases) gets a volume, such as `orders-data:/app/data`. The data stays when the container is replaced.
 - A workflow with no `apiServer` gets no token line and no health check.
-- With `kdeps bundle build --tag`, change `image:` to that tag.
+- With `kdeps build --tag`, change `image:` to that tag.
 
 ## Optimized build process
 
 kdeps uses a simple build process with the official installation script. This gives the smallest possible image and the best compatibility.
 
-kdeps renders the Dockerfile, entrypoint, and supervisord configuration from the `docker/image` asset (`kdeps upgrade docker` refreshes them; `kdeps bundle build --show-dockerfile` prints the result). `kdeps export k8s` renders the `k8s/manifests` asset the same way.
+kdeps renders the Dockerfile, entrypoint, and supervisord configuration from the `docker/image` asset (`kdeps upgrade docker` refreshes them; `kdeps build --show-dockerfile` prints the result). `kdeps build --to k8s` renders the `k8s/manifests` asset the same way.
 
 ```dockerfile
 # Example of generated Dockerfile logic
@@ -337,7 +337,7 @@ RUN apk upgrade --no-cache && \
 RUN curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/v3.0.0/install.sh | sh -s -- -b /usr/local/bin v3.0.0
 
 # kdeps assets (harness, tool definitions, model registries, ...) from the
-# machine running kdeps bundle build: the binary ships none, so the container needs
+# machine running kdeps build: the binary ships none, so the container needs
 # no download at start
 ENV KDEPS_ASSETS_DIR=/app/.kdeps/assets
 COPY kdeps-assets/ /app/.kdeps/assets/
@@ -383,15 +383,15 @@ services:
 
 ## Kubernetes deployment
 
-kdeps generates Kubernetes manifests directly from your `workflow.yaml` using `kdeps export k8s`. No manual YAML authoring needed.
+kdeps generates Kubernetes manifests directly from your `workflow.yaml` using `kdeps build --to k8s`. No manual YAML authoring needed.
 
 ```bash
 # Build and push the Docker image first
-kdeps bundle build . --tag myregistry/myagent:1.0.0
+kdeps build . --tag myregistry/myagent:1.0.0
 docker push myregistry/myagent:1.0.0
 
 # Generate manifests
-kdeps export k8s . \
+kdeps build --to k8s . \
   --image myregistry/myagent:1.0.0 \
   --output k8s.yaml
 
@@ -428,8 +428,8 @@ See the [Kubernetes deployment guide](/deploy/kubernetes) for the full reference
 This page packages agents (`workflow.yaml` + kdeps). For a standalone OpenAI-compatible model server:
 
 ```bash
-kdeps llm build --engine ollama --model llama3.2 --tag myorg/llm:1
-kdeps llm build --engine vllm --model facebook/opt-125m --gpu cuda --tag myorg/vllm:1
+kdeps model-server build --engine ollama --model llama3.2 --tag myorg/llm:1
+kdeps model-server build --engine vllm --model facebook/opt-125m --gpu cuda --tag myorg/vllm:1
 ```
 
 See [LLM server appliance](/llm-server/).

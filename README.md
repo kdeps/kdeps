@@ -115,10 +115,10 @@ To run a ready-made agent instead, install one of the [examples](https://kdeps.i
 
 ```bash
 kdeps install chatgpt-clone      # a chat page with local models
-kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
+kdeps run chatgpt-clone --dev   # then open http://localhost:16395
 ```
 
-Some packages on kdeps.io have a price. `kdeps buy <name>` prints the page to pay, and `kdeps login` saves the license key that kdeps.io sends to your email. See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages). To sell your own, see [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package): `kdeps publish` uploads it with a price, and you get 85% of each payment.
+Some packages on kdeps.io have a price. `kdeps store buy <name>` prints the page to pay, and `kdeps store activate` saves the license key that kdeps.io sends to your email. See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages). To sell your own, see [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package): `kdeps publish` uploads it with a price, and you get 85% of each payment.
 
 ## Documentation
 
@@ -226,13 +226,13 @@ See the [agent docs](https://kdeps.com/workflow/agent-loop/).
 Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO, or one binary.
 
 ```bash
-kdeps bundle build .                                          # container image
-kdeps bundle prepackage my-agent-1.0.0.kdeps --include-models # binary with the model
+kdeps build .                                          # container image
+kdeps build --to binary my-agent-1.0.0.kdeps --include-models # binary with the model
 ```
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
 
-For more than one machine, `kdeps llm coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
+For more than one machine, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 

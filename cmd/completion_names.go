@@ -110,7 +110,7 @@ func completeExpression(_ *cobra.Command, _ []string, typed string) ([]string, c
 }
 
 // formulaNames are the packages of the registries that are on this computer
-// (kdeps update downloads them). Nothing is downloaded for a Tab.
+// (kdeps upgrade --check downloads them). Nothing is downloaded for a Tab.
 func formulaNames(*cobra.Command, string) []string {
 	root, err := formulas.Root()
 	if err != nil {

@@ -48,8 +48,8 @@ var (
 	upgradeCurrentVersionFunc = kupgrade.CurrentVersion
 )
 
-// runUpgradeCmd implements "kdeps --upgrade" (and "kdeps --upgrade
-// --nightly" / "kdeps --upgrade --target-version X.Y.Z"): check, then print
+// runUpgradeCmd implements "kdeps upgrade --self" (and "kdeps upgrade --self
+// --nightly" / "kdeps upgrade --self --target-version X.Y.Z"): check, then print
 // the commands of the package manager, or ask and replace the binary. nightly
 // switches the channel from the latest stable release to the latest nightly
 // build; a non-empty targetVersion installs exactly that version instead --
@@ -60,6 +60,15 @@ func runUpgradeCmd(w io.Writer, nightly bool, targetVersion string) error {
 	if targetVersion != "" {
 		return runUpgradeToVersionCmd(ctx, w, strings.TrimPrefix(targetVersion, "v"))
 	}
+	result, err := newerKdeps(ctx, w, nightly)
+	if err != nil || !result.Available {
+		return err
+	}
+	return installKdeps(ctx, w, result.Latest, nightly, "Download and install", "Updated")
+}
+
+// newerKdeps looks for a newer kdeps, and says what it found.
+func newerKdeps(ctx context.Context, w io.Writer, nightly bool) (kupgrade.CheckResult, error) {
 	checkFunc := upgradeFreshFunc
 	if nightly {
 		checkFunc = upgradeFreshNightlyFunc
@@ -69,14 +78,23 @@ func runUpgradeCmd(w io.Writer, nightly bool, targetVersion string) error {
 		if mirror.Base() != "" {
 			fmt.Fprintln(w, notices.Text("upgrade.with_mirror"))
 		}
-		return fmt.Errorf("upgrade: check failed: %w", err)
+		return result, fmt.Errorf("upgrade: check failed: %w", err)
 	}
 	if !result.Available {
 		fmt.Fprintln(w, noUpgradeLine(result, nightly))
-		return nil
+		return result, nil
 	}
 	fmt.Fprintf(w, "Update available: v%s -> v%s.\n", result.Current, result.Latest)
-	return installKdeps(ctx, w, result.Latest, nightly, "Download and install", "Updated")
+	return result, nil
+}
+
+// checkKdeps is kdeps upgrade --self --check.
+func checkKdeps(ctx context.Context, w io.Writer, nightly bool) error {
+	result, err := newerKdeps(ctx, w, nightly)
+	if err == nil && result.Available {
+		fmt.Fprintln(w, notices.Text("upgrade.self_next"))
+	}
+	return err
 }
 
 // noUpgradeLine says why there is nothing to install.
@@ -93,7 +111,7 @@ func noUpgradeLine(result kupgrade.CheckResult, nightly bool) string {
 	}
 }
 
-// runUpgradeToVersionCmd implements "kdeps --upgrade --target-version X.Y.Z":
+// runUpgradeToVersionCmd implements "kdeps upgrade --self --target-version X.Y.Z":
 // installs an explicit target version directly, skipping the "is an update
 // available" check -- the version was named explicitly, so kdeps installs
 // exactly that one, whether newer (upgrade), older (downgrade), or the same

@@ -83,7 +83,7 @@ func printK8sNext(w io.Writer, src, image, file, manifests string) {
 	// With no --output the manifests went to stdout: pipe them.
 	apply := "kubectl apply -f " + file
 	if file == "" {
-		apply = "kdeps export k8s " + src + " 2>/dev/null | kubectl apply -f -"
+		apply = "kdeps build --to k8s " + src + " 2>/dev/null | kubectl apply -f -"
 	}
 	key := "export.k8s.apply"
 	if strings.Contains(manifests, "serving.knative.dev") {

@@ -55,8 +55,8 @@ cd my-agent && kdeps run workflow.yaml
 Run a standalone OpenAI-compatible inference appliance on a server you control. Then point every workflow host at it. One `base_url` serves all of them. `models:` names one model or several.
 
 ```bash
-kdeps llm run --engine ollama --model llama3.2 -p 8000        # run it on the server
-kdeps llm client-config --save --url http://192.168.1.50:8000/v1   # on each workflow host: writes the block below
+kdeps model-server run --engine ollama --model llama3.2 -p 8000        # run it on the server
+kdeps model-server client-config --save --url http://192.168.1.50:8000/v1   # on each workflow host: writes the block below
 ```
 
 ```yaml
@@ -75,8 +75,8 @@ That block is the [client contract](/reference/llm-server/#client-contract). Eng
 Bundle the workflow, runtime, and model into one artifact and move it onto a network with no internet at all.
 
 ```bash
-kdeps bundle build         # Docker image with the model pinned inside
-kdeps bundle prepackage    # single self-contained binary per architecture
+kdeps build         # Docker image with the model pinned inside
+kdeps build --to binary    # single self-contained binary per architecture
 ```
 
 See [kdeps deploy](/deploy/) for Docker, Kubernetes, ISO, and binary targets.
@@ -98,7 +98,7 @@ kdeps itself contains no usage telemetry.
 - Keep `backend:` under `llm:` on a local engine or on `openai` with a `base_url` you control.
 - Set `defaults.allowed_hosts` in `config.yaml` to the hosts that you control. kdeps refuses the others. Code in `python` and `exec` steps needs a firewall rule too.
 - Never set a hosted-provider API key on a machine that handles regulated data.
-- Pin the model inside the image with `kdeps bundle build` so a rebuild never re-downloads weights.
+- Pin the model inside the image with `kdeps build` so a rebuild never re-downloads weights.
 - Host the LLM server in the region your data-residency rules require, and put the kdeps hosts in the same region.
 - Commit the YAML to a git host you control - the agent's behavior is auditable text, not a vendor console.
 

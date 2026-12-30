@@ -39,7 +39,7 @@ new.gitignore: |
   # The databases of the project (databases: in workflow.yaml): they hold data.
   data/*.db
   data/*.db-*
-  # What kdeps bundle writes.
+  # What kdeps build writes.
   *.kdeps
   *.kagency
   *.komponent
@@ -49,7 +49,7 @@ verify.next: |-
   Next:
     kdeps validate
     git tag v{version} && git push --tags
-    kdeps create OWNER/REPO@v{version}   # prints the formula for a registry
+    kdeps publish OWNER/REPO@v{version}   # prints the formula for a registry
 
 # kdeps model: the next step after a change ({arg} is " <dir>" or empty),
 # and after a --plan run ({model} is the model id).
@@ -77,16 +77,18 @@ fix.done_copies: "Changed {files} file(s). Git did not have the old text of {kep
 fix.hint: "This is the format of an older kdeps. To change the files to the format of this one: kdeps validate --fix"
 # A command, a flag or a project of an older kdeps, and what to use now.
 old.registry: "The registry commands have no group now: kdeps {sub}"
-old.submit: "Now: kdeps create OWNER/REPO@TAG"
+old.submit: "Now: kdeps publish OWNER/REPO@TAG"
 old.chat: "To chat with an agent, make a project: kdeps new my-agent --template assistant, then run kdeps run in it"
 old.serve: "Now: kdeps run"
 old.konfig: "To move your settings to another computer: kdeps backup and kdeps restore"
 old.gone: "This kdeps has no such command"
 old.pkl: "\nThis is a project of kdeps v1 (workflow.pkl). This kdeps does not read .pkl files: make a new project with kdeps new, and copy your prompts into it"
+# A command that has a new name; the old one works.
+old.renamed: "kdeps {old} is now kdeps {new}. The old name still works."
 # A command that other tools have and kdeps names differently.
 guess.new: "To make a project: kdeps new my-agent"
 guess.dev: "To run a project while you build it: kdeps run --dev"
-guess.ship: "To ship a project: kdeps bundle build (Docker image), kdeps bundle package (one file) or kdeps export (Kubernetes, ISO)"
+guess.ship: "To ship a project: kdeps build (a Docker image), or kdeps build --to with package, binary, iso or k8s"
 guess.validate: "To check a project: kdeps validate"
 guess.uninstall: "To remove an installed package: kdeps uninstall NAME"
 guess.list: "To see what is installed: kdeps list"
@@ -125,10 +127,10 @@ uninstall.has_data: |-
     {files}
   Copy what you need, and then run: kdeps uninstall {name} --delete-data
 
-# kdeps export k8s: the next steps, on stderr ({pkg} the package file,
+# kdeps build --to k8s: the next steps, on stderr ({pkg} the package file,
 # {image} the image the manifests run, {file} the manifest file).
 export.k8s.next_title: "Next:"
-export.k8s.image: "  kdeps bundle build {src}   # builds {image}: push it to your registry (--image names it)"
+export.k8s.image: "  kdeps build {src}   # builds {image}: push it to your registry (--image names it)"
 export.k8s.secret: "kubectl create secret generic {secret} {values}"
 export.k8s.apply: "  {apply}"
 export.k8s.apply_knative: "  {apply}   # a Knative Service: the cluster needs Knative Serving"
@@ -193,7 +195,7 @@ agent.stuck_loop: "The model repeated the same {tool} tool call {count} times wi
 agent.budget_exhausted: "Tool budget of {rounds} rounds exhausted before the task finished. Partial work may be in place."
 agent.budget_raise: "To raise the budget, set maxRounds: {suggested} in the chat's loop: block."
 
-# kdeps --upgrade: the binary itself, not a package.
+# kdeps upgrade --self: the binary itself, not a package.
 upgrade.no_terminal: |-
   Nothing was installed: there is no terminal to ask in. To install without a question, set KDEPS_YES=1 and run the command again.
 upgrade.assets_next: |-
@@ -202,7 +204,7 @@ upgrade.assets_next: |-
 upgrade.with_mirror: |-
   The mirror in KDEPS_REGISTRY_MIRROR does not hold kdeps itself. Download the archive on a computer with the internet, and copy it here: https://github.com/kdeps/kdeps/releases
 upgrade.kdeps_itself: |-
-  kdeps itself is not a package. To update it: kdeps --upgrade. To remove it: https://kdeps.com/reference/start/installation#remove-kdeps
+  kdeps itself is not a package. To update it: kdeps upgrade --self. To remove it: https://kdeps.com/reference/start/installation#remove-kdeps
 
 # kdeps add: what was written and the next steps ({id} is the new step's
 # actionId, {file} its file, {target} the step that now requires it).
@@ -236,13 +238,13 @@ upgrade.available: "{name} {old} -> {new}: kdeps upgrade {name}"
 upgrade.from_tag: "{name} was installed from {tag}. For another version: kdeps upgrade {repo}@TAG. For the newest code: kdeps upgrade {repo}"
 upgrade.unchanged: "{name} {version}: nothing new in {source}"
 install.set_vars: "  Set {vars} in {file}"
-install.exec_api: "  kdeps exec {name} --dev   # starts its API and makes an API token (print it: kdeps config --token)"
-install.not_archive: "the file is not a package: kdeps bundle package makes one, and so does a GitHub release (.tar.gz)"
+install.exec_api: "  kdeps run {name} --dev   # starts its API and makes an API token (print it: kdeps config --token)"
+install.not_archive: "the file is not a package: kdeps build --to package makes one, and so does a GitHub release (.tar.gz)"
 install.several: "{repo} has several packages: {folders}. Name one: kdeps install {example}"
 install.ref: "{ref} is not a package name, owner/repo, owner/repo/package or an address"
 upgrade.from_file: "{name} was installed from {file}: name the file of the new version (kdeps upgrade ./FILE) or a formula (kdeps upgrade OWNER/REPO/{name})"
 install.component_folder: "{path} is a component folder: to use it in a project, run kdeps add {path} in the project folder (it copies it into components/)"
-install.folder: "{path} is a folder: kdeps install takes a .kdeps, .kagency or .komponent archive (make one with kdeps bundle package {path})"
+install.folder: "{path} is a folder: kdeps install takes a .kdeps, .kagency or .komponent archive (make one with kdeps build --to package {path})"
 add.component_kept: "Using {dest}, already in the project (delete it to copy {src} again)"
 add.connector: "Created {file} (the address, the token and the inputs of the service: edit it)"
 add.fill: "  fill in the required inputs in {file}: {inputs}"
@@ -266,40 +268,40 @@ add.after.jev_decide: |2-
 # KDEPS_PERMISSION_MODE is unset (the default is danger-full-access).
 permission.unrestricted_default: "Running with full access: steps and tools can write files and run commands without asking. Set KDEPS_PERMISSION_MODE=workspace-write or ask to limit them (https://kdeps.com/reference/safety)."
 
-# kdeps llm: the model server commands need Docker.
-llm.no_docker: "docker is not installed: kdeps llm builds and runs the server as a Docker image (https://docs.docker.com/get-docker/)"
+# kdeps model-server: the model server commands need Docker.
+llm.no_docker: "docker is not installed: kdeps model-server builds and runs the server as a Docker image (https://docs.docker.com/get-docker/)"
 llm.docker_stopped: "docker is not running, or this user cannot use it: start Docker, then run the command again (docker version shows the cause)"
-# kdeps llm run without LLM_API_KEY, before the server starts. {port} is the port.
+# kdeps model-server run without LLM_API_KEY, before the server starts. {port} is the port.
 llm.run.no_key: |-
   No API key: everyone who can reach port {port} of this computer can use the server.
   To ask for a key, set LLM_API_KEY and run the command again. To serve only this computer, add --host 127.0.0.1.
 llm.run.no_model: "No --model: the server starts with no model. Add --model NAME to download one at the first start."
-# kdeps llm run: {volume} is a Docker volume.
+# kdeps model-server run: {volume} is a Docker volume.
 llm.run.volume: "Models are kept in the Docker volume {volume}: the next start does not download them again."
-# kdeps llm run -d: {id} is the short container id.
+# kdeps model-server run -d: {id} is the short container id.
 llm.run.detached: |-
   Started container {id}. A model that is not there yet is downloaded first.
     docker logs -f {id}   # follow the start
     docker stop {id}      # stop the server
-# kdeps llm export k8s --api-key-secret and --hf-token-secret.
+# kdeps model-server export k8s --api-key-secret and --hf-token-secret.
 llm.k8s.secret: "Make the secret first: kubectl create secret generic {secret} --from-literal={key}=VALUE"
 llm.k8s.no_storage: "A pod that starts again downloads the model again. Add --storage 50Gi to keep it, or build the image with --pull-at-build."
 llm.k8s.no_storage_many: "Each pod downloads the model when it starts. To put the model in the image, build it with --pull-at-build."
-# kdeps llm export k8s --router llm-d: {manifests} and {values} are files,
+# kdeps model-server export k8s --router llm-d: {manifests} and {values} are files,
 # {release} is the Helm release, {chart} and {version} are the chart of the router.
 llm.k8s.router: |-
   Install the model servers and the router in the same namespace (the second command needs Helm):
     kubectl apply -f {manifests}
     helm install {release} {chart} --version {version} -f {values}
-# kdeps llm export k8s --prefill without --rdma-resource.
+# kdeps model-server export k8s --prefill without --rdma-resource.
 llm.k8s.no_rdma: "The prefill pods send their results over the normal network, which can be slower than no --prefill. If the cluster has RDMA, add --rdma-resource with its name, for example rdma/ib."
-# kdeps llm export k8s --nodes: {version} is the LeaderWorkerSet release.
+# kdeps model-server export k8s --nodes: {version} is the LeaderWorkerSet release.
 llm.k8s.nodes: |-
   The cluster needs LeaderWorkerSet, once for all namespaces. If it is not there, install it before the model servers:
     kubectl apply --server-side -f https://github.com/kubernetes-sigs/lws/releases/download/{version}/manifests.yaml
-# kdeps llm export k8s --nodes without --rdma-resource.
+# kdeps model-server export k8s --nodes without --rdma-resource.
 llm.k8s.no_rdma_nodes: "The machines of one model talk over the normal network, which makes each answer slower. If the cluster has RDMA, add --rdma-resource with its name, for example rdma/ib."
-# kdeps llm client-config --save: {url} is the address of the server.
+# kdeps model-server client-config --save: {url} is the address of the server.
 llm.client.key: "{url} asks for an API key: add --api-key KEY. Nothing was saved."
 llm.client.no_answer: "Warning: {url} does not answer now ({error}). The settings are saved without a check."
 llm.client.other_models: "Warning: the server does not list the model {model}. It lists: {models}"
@@ -323,12 +325,12 @@ worker.ready: |-
   Worker for {parallel} subagents at the same time. Name it in the chat, and set the same KDEPS_WORKER_KEY there:
     loop: {subagents: {tools: all, workers: ["{url}"]}}
 worker.plain: "Warning: the files and the key go over the network as plain text. Use a private network, a VPN, or HTTPS in front of the worker."
-# kdeps llm coordinator: {count} is how many models are in the pool.
+# kdeps model-server coordinator: {count} is how many models are in the pool.
 llm.coordinator.ready: |-
   Coordinator for {count} models. Point kdeps at it:
-    kdeps llm client-config --save --url {url} --model {model}
+    kdeps model-server client-config --save --url {url} --model {model}
 llm.coordinator.empty: "Warning: no server of the pool lists a model now. kdeps asks them again every minute."
-# After kdeps llm coordinator --ask, on stderr. {by} is the models, or the error.
+# After kdeps model-server coordinator --ask, on stderr. {by} is the models, or the error.
 llm.coordinator.subagent: "Subagent: {task} ({by})"
 llm.coordinator.answered: "{used} of {asked} models answered, {rounds} merge rounds, {tokens} tokens."
 # config.yaml that kdeps cannot read, for a command that would run without it.
@@ -479,17 +481,17 @@ file.first_sheet_only: "input('fileContent') has the first sheet of {file}. Not 
 # kdeps run --file with a scan, an old Office file or a file with a password.
 file.no_text: "kdeps cannot read the text of {file}: {why}. input('fileContent') has the bytes of the file."
 
-# Paid packages: kdeps install of a formula with a price, kdeps login, kdeps
-# license and kdeps buy ({name} is the package, {price} its price).
-license.buy_first: "{name} costs {price}.\nBuy it (kdeps.io sends a license key to your email):\n  kdeps buy {name}\nGive the key to kdeps:\n  kdeps login\nThen install again:\n  kdeps install {name}"
-license.not_covered: "your license key does not cover {name} ({price}): the subscription ended, or you did not buy it.\nBuy it, then install again:\n  kdeps buy {name}\n  kdeps install {name}"
-license.group_not_covered: "your license key does not cover the group {group} of {name} ({price}): the subscription ended, or you did not buy that group.\nBuy it, then install again:\n  kdeps buy {name}\n  kdeps install {name} --group {group}"
-license.unknown_key: "kdeps.io does not know this license key.\nGive the key from your email to kdeps:\n  kdeps login\nIf you lost the key, ask for a new one at https://kdeps.io/license/lost"
-license.no_key: "kdeps has no license key.\nGive the key from your email to kdeps, or set the KDEPS_KEY variable:\n  kdeps login"
+# Paid packages: kdeps install of a formula with a price, kdeps store activate, kdeps
+# license and kdeps store buy ({name} is the package, {price} its price).
+license.buy_first: "{name} costs {price}.\nBuy it (kdeps.io sends a license key to your email):\n  kdeps store buy {name}\nGive the key to kdeps:\n  kdeps store activate\nThen install again:\n  kdeps install {name}"
+license.not_covered: "your license key does not cover {name} ({price}): the subscription ended, or you did not buy it.\nBuy it, then install again:\n  kdeps store buy {name}\n  kdeps install {name}"
+license.group_not_covered: "your license key does not cover the group {group} of {name} ({price}): the subscription ended, or you did not buy that group.\nBuy it, then install again:\n  kdeps store buy {name}\n  kdeps install {name} --group {group}"
+license.unknown_key: "kdeps.io does not know this license key.\nGive the key from your email to kdeps:\n  kdeps store activate\nIf you lost the key, ask for a new one at https://kdeps.io/license/lost"
+license.no_key: "kdeps has no license key.\nGive the key from your email to kdeps, or set the KDEPS_KEY variable:\n  kdeps store activate"
 license.env_wins: "Warning: the KDEPS_KEY variable is set and takes precedence over the saved key"
 license.free: "{name} is free. Install it:\n  kdeps install {name}"
-license.buy_hint: "kdeps buy {name}"
-license.after_buy: "After you pay, kdeps.io sends a license key to your email.\nGive the key to kdeps:\n  kdeps login\nThen install the package:\n  kdeps install {name}"
+license.buy_hint: "kdeps store buy {name}"
+license.after_buy: "After you pay, kdeps.io sends a license key to your email.\nGive the key to kdeps:\n  kdeps store activate\nThen install the package:\n  kdeps install {name}"
 license.after_buy_key: "The purchase joins your license key. After you pay, install the package:\n  kdeps install {name}"
 
 # Asset packs: kdeps install of a formula of type asset-group or profile
@@ -499,20 +501,29 @@ pack.group_flag: "{name} is not an asset pack, so it has no groups. Install it w
 pack.empty: "the archive of {name} has no assets: an asset pack holds <set>/<name>.yaml files"
 pack.not_in_group: "the archive of group {group} of {name} holds {id}, which the formula does not list in that group. kdeps installed nothing more from it"
 
-# Sellers of paid packages: kdeps seller and kdeps publish ({name} is the
+# Sellers of paid packages: kdeps store seller and kdeps publish ({name} is the
 # package, {min} the lowest price, {type} a package type, {path} a path).
-seller.sign_in: "you are not signed in as a seller.\nSign in with your GitHub account:\n  kdeps seller login"
+seller.sign_in: "you are not signed in as a seller.\nSign in with your GitHub account:\n  kdeps store seller login"
 seller.github_access: "GitHub asks you to approve the app Kdeps. Kdeps gets your public profile only: your GitHub name.\nKdeps cannot see your private repositories, and it cannot change anything in your account."
-seller.no_payouts: "not set up. Give Stripe your bank details one time:\n  kdeps seller payouts"
+seller.no_payouts: "not set up. Give Stripe your bank details one time:\n  kdeps store seller payouts"
 seller.owed: "You owe {amount}: buyers got refunds after you were paid. The next payouts are smaller by this amount"
 seller.no_listings: "You sell no package yet. See how to sell one:\n  kdeps publish --help"
-seller.after_login: "\nNext steps:\n\nSet up how you get paid:\n  kdeps seller payouts\n\nPut a package up for sale:\n  kdeps publish --help\n\nSee your sales and your balance:\n  kdeps seller"
-seller.after_payouts: "When you are done there, run this again. It says if payouts are ready:\n  kdeps seller payouts"
+seller.after_login: "\nNext steps:\n\nSet up how you get paid:\n  kdeps store seller payouts\n\nPut a package up for sale:\n  kdeps publish --help\n\nSee your sales and your balance:\n  kdeps store seller"
+seller.after_payouts: "When you are done there, run this again. It says if payouts are ready:\n  kdeps store seller payouts"
 seller.env_wins: "Warning: the KDEPS_SELLER_TOKEN variable is set and takes precedence over the saved token"
 publish.one_price: "give one price in US dollars: --monthly for a subscription, or --one-time"
 publish.min_price: "the lowest price is {min} US dollars"
 publish.pack_flags: "an asset pack has no project file: give --name and --version"
 publish.type: "--type {type} is not an asset pack type. Use asset-group or profile, or give no --type for an agent or a component"
-publish.folder: "{path} is a folder, and kdeps publish takes an archive.\nMake the archive:\n  kdeps bundle package {path}"
+publish.folder: "{path} is a folder, and kdeps publish takes an archive.\nMake the archive:\n  kdeps build --to package {path}"
 publish.too_large: "the archive is larger than 50 MB: kdeps.io does not take it"
 publish.next: "Uploaded. Add the formula above as formulas/{name}.yaml in a pull request to kdeps/registry. {name} is for sale when the pull request is merged"
+# kdeps publish with no price takes a release; with a price, a file.
+publish.free_ref: "a free package comes from a release on GitHub: kdeps publish OWNER/REPO@TAG.\nTo sell {ref}, add a price: --monthly PRICE or --one-time PRICE"
+publish.paid_file: "a package with a price comes from a file: kdeps build --to package makes it, and kdeps publish FILE --monthly PRICE uploads it"
+publish.fetch_file: "--no-fetch is for a free package: kdeps publish --no-fetch OWNER/REPO@TAG"
+# kdeps upgrade with --check and --self.
+upgrade.self_next: "To install it: kdeps upgrade --self"
+upgrade.check_all: "--check looks at everything that is installed: give no names with it"
+upgrade.self_only: "--self is for kdeps itself: give no package names with it"
+upgrade.needs_self: "--{flag} is for kdeps itself: kdeps upgrade --self --{flag}"

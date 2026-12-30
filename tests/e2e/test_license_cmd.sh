@@ -17,7 +17,8 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E tests for the commands of paid packages: kdeps login, logout, license
+# E2E tests for the commands of paid packages: kdeps store activate,
+# deactivate, license
 # and buy. They run with no marketplace: KDEPS_MARKET_URL names a closed
 # port, so no test reaches kdeps.io.
 
@@ -34,8 +35,8 @@ run_license() {
         KDEPS_MARKET_URL="http://127.0.0.1:9" "$KDEPS_BIN" "$@" 2>&1
 }
 
-for c in login logout license buy; do
-    OUTPUT=$(run_license "$c" --help || true)
+for c in "store activate" "store deactivate" "store license" "store buy"; do
+    OUTPUT=$(run_license $c --help || true)
     if output_grep_fixed "kdeps $c" "$OUTPUT"; then
         test_passed "$c --help - shows the usage"
     else
@@ -52,9 +53,9 @@ fi
 
 OUTPUT=$(run_license license)
 if [ $? -ne 0 ] && output_grep_fixed "kdeps has no license key" "$OUTPUT"; then
-    test_passed "license - with no key, says to use kdeps login"
+    test_passed "license - with no key, says to use kdeps store activate"
 else
-    test_failed "license - with no key, says to use kdeps login" "Output: $OUTPUT"
+    test_failed "license - with no key, says to use kdeps store activate" "Output: $OUTPUT"
 fi
 
 OUTPUT=$(run_license login --key kdeps_e2e)
@@ -125,7 +126,7 @@ YEOF
     fi
 
     OUTPUT=$(pack info finance-pack)
-    if output_grep_fixed 'ledger, $5 a month (harness/ledger)' "$OUTPUT" && output_grep_fixed "kdeps buy finance-pack" "$OUTPUT"; then
+    if output_grep_fixed 'ledger, $5 a month (harness/ledger)' "$OUTPUT" && output_grep_fixed "kdeps store buy finance-pack" "$OUTPUT"; then
         test_passed "info - shows the groups, their prices and how to buy"
     else
         test_failed "info - shows the groups, their prices and how to buy" "Output: $OUTPUT"
@@ -160,28 +161,28 @@ YEOF
     kill "$PACK_PID" 2>/dev/null
 fi
 
-# ── Sellers: kdeps seller and kdeps publish, with no marketplace ────────────
+# ── Sellers: kdeps store seller and kdeps publish, with no marketplace ────────────
 run_seller() {
     HOME="$LICENSE_HOME" USERPROFILE="$LICENSE_HOME" KDEPS_SELLER_TOKEN="" \
         KDEPS_MARKET_URL="http://127.0.0.1:9" "$KDEPS_BIN" "$@" 2>&1
 }
 
 OUTPUT=$(run_seller seller --help)
-if output_grep_fixed "kdeps seller login" "$OUTPUT" && output_grep_fixed "payouts" "$OUTPUT"; then
+if output_grep_fixed "Sign in as a seller" "$OUTPUT" && output_grep_fixed "payouts" "$OUTPUT"; then
     test_passed "seller --help - names login and payouts"
 else
     test_failed "seller --help - names login and payouts" "Output: $OUTPUT"
 fi
 
 OUTPUT=$(run_seller seller)
-if [ $? -ne 0 ] && output_grep_fixed "kdeps seller login" "$OUTPUT"; then
-    test_passed "seller - with no sign-in, says to use kdeps seller login"
+if [ $? -ne 0 ] && output_grep_fixed "kdeps store seller login" "$OUTPUT"; then
+    test_passed "seller - with no sign-in, says to use kdeps store seller login"
 else
-    test_failed "seller - with no sign-in, says to use kdeps seller login" "Output: $OUTPUT"
+    test_failed "seller - with no sign-in, says to use kdeps store seller login" "Output: $OUTPUT"
 fi
 
 OUTPUT=$(run_seller seller payouts)
-if [ $? -ne 0 ] && output_grep_fixed "kdeps seller login" "$OUTPUT"; then
+if [ $? -ne 0 ] && output_grep_fixed "kdeps store seller login" "$OUTPUT"; then
     test_passed "seller payouts - needs a sign-in"
 else
     test_failed "seller payouts - needs a sign-in" "Output: $OUTPUT"
@@ -208,7 +209,7 @@ printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: invoice-bot\
 PUB_FILE="$PUB_DIR/invoice-bot-1.0.0.kdeps"
 
 OUTPUT=$(run_seller publish "$PUB_FILE")
-if [ $? -ne 0 ] && output_grep_fixed "give one price" "$OUTPUT"; then
+if [ $? -ne 0 ] && output_grep_fixed "add a price: --monthly PRICE or --one-time PRICE" "$OUTPUT"; then
     test_passed "publish - needs a price"
 else
     test_failed "publish - needs a price" "Output: $OUTPUT"
@@ -229,7 +230,7 @@ else
 fi
 
 OUTPUT=$(run_seller publish "$PUB_FILE" --monthly 15)
-if [ $? -ne 0 ] && output_grep_fixed "kdeps seller login" "$OUTPUT"; then
+if [ $? -ne 0 ] && output_grep_fixed "kdeps store seller login" "$OUTPUT"; then
     test_passed "publish - needs a seller sign-in"
 else
     test_failed "publish - needs a seller sign-in" "Output: $OUTPUT"

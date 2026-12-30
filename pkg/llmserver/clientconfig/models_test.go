@@ -75,7 +75,7 @@ func TestEmitNamesTheKeyAndTheSaveCommand(t *testing.T) {
 	}
 	for _, want := range []string{
 		`openai_api_key: "..."  # the value of LLM_API_KEY`,
-		"kdeps llm client-config --save --url http://h:8000/v1 --model m --api-key KEY",
+		"kdeps model-server client-config --save --url http://h:8000/v1 --model m --api-key KEY",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)

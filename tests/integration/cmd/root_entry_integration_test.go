@@ -76,7 +76,7 @@ func TestRootEntry_UnknownCommandIsNamed(t *testing.T) {
 		{[]string{"nosuchcommand"}, `"nosuchcommand" is not a kdeps command or a file` +
 			"\nRun kdeps --help to see the commands"},
 		{[]string{"package", "my-agent"}, `"package" is not a kdeps command or a file. ` +
-			"Did you mean kdeps bundle package?\nRun kdeps --help to see the commands"},
+			"To ship a project: kdeps build (a Docker image), or kdeps build --to with package, binary, iso or k8s\nRun kdeps --help to see the commands"},
 		{[]string{"llamafile", "nosuch"}, `"nosuch" is not a kdeps llamafile command` +
 			"\nRun kdeps llamafile --help to see the commands"},
 		{[]string{"help", "nosuch"}, `"nosuch" is not a kdeps command or a file` +
@@ -110,7 +110,7 @@ func TestRootEntry_MissingWorkflowIsNamed(t *testing.T) {
 	require.EqualError(t, root.Execute(), "nosuch.yaml does not exist: give a workflow.yaml or its folder")
 }
 
-// Offline with no registry copy, kdeps info and kdeps update say the
+// Offline with no registry copy, kdeps info and kdeps upgrade --check say the
 // registry cannot be downloaded, not that the formula does not exist.
 func TestRootEntry_OfflineRegistryIsNamed(t *testing.T) {
 	orig := formulas.ArchiveURL
@@ -136,7 +136,7 @@ func TestRootEntry_ErrorsNameTheCommandToRun(t *testing.T) {
 		want string
 	}{
 		{[]string{"init"}, "To make a project: kdeps new my-agent"},
-		{[]string{"deploy"}, "kdeps bundle build"},
+		{[]string{"deploy"}, "kdeps build"},
 		{[]string{"run", "--prot", "3"}, "Did you mean --port?"},
 		{[]string{"run"}, "To make a project: kdeps new my-agent"},
 	} {

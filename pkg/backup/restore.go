@@ -107,7 +107,7 @@ func unpack(src io.Reader, dir string) (Manifest, []string, error) {
 	}
 	if m.Format > format {
 		return m, nil, fmt.Errorf(
-			"kdeps %s wrote this backup in a newer format: update kdeps (kdeps --upgrade)", m.Version)
+			"kdeps %s wrote this backup in a newer format: update kdeps (kdeps upgrade --self)", m.Version)
 	}
 	var names []string
 	for {

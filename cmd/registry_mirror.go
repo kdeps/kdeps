@@ -76,7 +76,7 @@ On a machine without the internet, point kdeps at the copy, as a folder or
 served by any web server:
 
   export KDEPS_REGISTRY_MIRROR=/mnt/kdeps-mirror      # or https://mirror.internal/kdeps
-  kdeps update
+  kdeps upgrade --check
   kdeps install invoice-extractor
 
 Package archives are checked against the sha256 in their formula, from the

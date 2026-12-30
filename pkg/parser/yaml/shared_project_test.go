@@ -50,7 +50,7 @@ func TestParseWorkflow_NeedsANewerKdeps(t *testing.T) {
 	const rest = "\napiVersion: kdeps.io/v1\nkind: Workflow\nmetadata: {name: a, version: 1.0.0, targetActionId: x}\n"
 
 	err := parseText(t, `kdeps: ">=3.43.0"`+rest)
-	require.ErrorContains(t, err, "this project needs kdeps >=3.43.0, and this is kdeps 3.42.0: run kdeps --upgrade")
+	require.ErrorContains(t, err, "this project needs kdeps >=3.43.0, and this is kdeps 3.42.0: run kdeps upgrade --self")
 	require.NoError(t, parseText(t, `kdeps: ">=3.42.0"`+rest))
 }
 

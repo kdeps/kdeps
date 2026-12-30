@@ -54,23 +54,23 @@ func newLLMBuildCmd() *cobra.Command {
 No workflow path is required: pass --engine and --model only.
 
 The llama-server, gguf, llamacpp and llamafile engines serve one model file.
---model is then a name from kdeps llm models, a URL or a file, and the file is
+--model is then a name from kdeps model --list, a URL or a file, and the file is
 in the image. The other engines download the model at the first start, or during
 the build with --pull-at-build.
 
 Start the container with LLM_API_KEY set and the server asks for that key.
 
 Examples:
-  kdeps llm build --engine ollama --model llama3.2 --tag myorg/llm:1
-  kdeps llm build --engine ollama --model llama3.2 --pull-at-build
-  kdeps llm build --engine llama-server --model ./my-model.gguf
-  kdeps llm build --engine ollama --model llama3.2 --show-dockerfile`,
+  kdeps model-server build --engine ollama --model llama3.2 --tag myorg/llm:1
+  kdeps model-server build --engine ollama --model llama3.2 --pull-at-build
+  kdeps model-server build --engine llama-server --model ./my-model.gguf
+  kdeps model-server build --engine ollama --model llama3.2 --show-dockerfile`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runLLMBuild(cmd, f)
 		},
 	}
-	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id (see: kdeps llm list)")
+	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id (see: kdeps model-server engines)")
 	cmd.Flags().
 		StringVar(&f.Model, "model", "", "Model to serve: a name of the engine, or for a GGUF or llamafile engine a catalog name, a URL or a file")
 	cmd.Flags().StringVar(&f.Tag, "tag", "", "Docker image tag (default: kdeps-llm-<engine>:latest)")

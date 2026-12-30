@@ -80,9 +80,9 @@ func newLLMExportK8sCmd() *cobra.Command {
 		Long: `Generate Deployment + Service YAML for a pre-built LLM appliance image.
 
 Build and push the image first:
-  kdeps llm build --engine ollama --model llama3.2 --tag REG/llm:1
+  kdeps model-server build --engine ollama --model llama3.2 --tag REG/llm:1
   docker push REG/llm:1
-  kdeps llm export k8s --image REG/llm:1 --engine ollama --model llama3.2 --storage 50Gi -o llm.yaml
+  kdeps model-server export k8s --image REG/llm:1 --engine ollama --model llama3.2 --storage 50Gi -o llm.yaml
 
 A pod that downloads its model does it again after each restart. --storage adds
 a volume that keeps it. --gpu asks the cluster for one GPU per pod.
@@ -97,7 +97,7 @@ Distributed inference, for the engines vllm and sglang:
 
 With --router, kdeps also writes the Helm values of the router next to the
 manifests, and shows the commands that install both:
-  kdeps llm export k8s --image REG/vllm:1 --engine vllm --model Qwen/Qwen3-32B \
+  kdeps model-server export k8s --image REG/vllm:1 --engine vllm --model Qwen/Qwen3-32B \
     --gpu cuda --gpus 2 --replicas 4 --router llm-d -o llm.yaml
 
 No workflow path is required.`,
