@@ -106,6 +106,8 @@ type explainIndex struct {
 	calls map[string][]editorschema.Key
 	// names are the names of the components, sorted.
 	names []string
+	// results say what each component gives back, by its name.
+	results map[string]componentResult
 }
 
 // explainFiles are the kinds of files that kdeps explain knows, in the order
@@ -128,7 +130,7 @@ func explainIndexFor(dir string, docsPage bool) (*explainIndex, error) {
 }
 
 func newExplainIndex(files []string, opts editorschema.Options) (*explainIndex, error) {
-	index := &explainIndex{calls: map[string][]editorschema.Key{}}
+	index := &explainIndex{calls: map[string][]editorschema.Key{}, results: map[string]componentResult{}}
 	for _, kind := range files {
 		keys, err := editorschema.Keys(kind, opts)
 		if err != nil {
@@ -139,6 +141,7 @@ func newExplainIndex(files []string, opts editorschema.Options) (*explainIndex, 
 	for _, c := range opts.Components {
 		index.calls[c.Metadata.Name] = editorschema.ComponentKeys(c)
 		index.names = append(index.names, c.Metadata.Name)
+		index.results[c.Metadata.Name] = resultOf(c)
 	}
 	return index, nil
 }

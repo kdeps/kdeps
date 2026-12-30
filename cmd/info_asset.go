@@ -169,6 +169,7 @@ func writeComponentUsage(b *strings.Builder, comp *domain.Component) {
 	b.WriteString("```yaml\n")
 	b.WriteString(comp.CallYAML(name))
 	b.WriteString("```\n")
+	writeComponentResult(b, comp)
 }
 
 func writeAssetDetails(b *strings.Builder, set string, info assets.SetInfo) {

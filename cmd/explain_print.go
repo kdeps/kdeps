@@ -103,6 +103,7 @@ func printExplainKey(out io.Writer, index *explainIndex, key editorschema.Key, o
 		fmt.Fprintln(out, "  Required:  yes")
 	}
 	fmt.Fprintf(out, "\n  Where it goes:\n%s", explainPlace(key))
+	printExplainResult(out, index.results[key.Path])
 	if strings.Contains(key.Type, "step") {
 		fmt.Fprintln(out, "\n  An entry is an expression, such as set('name', value), or a step with its own keys:")
 		fmt.Fprintln(out, "  kdeps explain lists the keys of a step.")
@@ -123,6 +124,24 @@ func printExplainKey(out io.Writer, index *explainIndex, key editorschema.Key, o
 		return
 	}
 	fmt.Fprintf(out, "Docs:  %s\n", explainDocs)
+}
+
+// printExplainResult prints what a component gives to the step that calls it.
+func printExplainResult(out io.Writer, result componentResult) {
+	if result.Gives == "" {
+		return
+	}
+	pad := explainStep + explainStep
+	block := func(text string) string {
+		return textshape.Indent(textshape.Wrap(text, explainWidth-len(pad)), pad)
+	}
+	fmt.Fprintf(out, "\n  What it gives:\n%s\n\n%s\n", block(result.Gives), block(result.read()))
+	if result.Notes != "" {
+		fmt.Fprintf(out, "\n  Notes:\n%s\n", block(result.Notes))
+	}
+	if result.SeeAlso != "" {
+		fmt.Fprintf(out, "\n  See also:  %s\n", result.SeeAlso)
+	}
 }
 
 // explainValues joins the known values of a key, the first ones when there
