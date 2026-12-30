@@ -568,8 +568,61 @@ contains "a number with a country, its kind, and one without a country code" '"d
 contains "an IBAN with spaces and one with a wrong check digit" '"iban": "NL91 ABNA 0417 1643 00 false"'
 contains "the brand of a card and its number hidden" '"card": "visa **** **** **** 4242 false"'
 contains "a name with capital letters" '"name": "Ann De Vries-Smith | Thank you | ADV"'
-OUTPUT=$(cd "$TEST_DIR/contact" && mkdir -p bad && sed "s/isEmail('ann@example.com')/validateEmail('ann@example.com')/; s/parsePhone('06-12345678', 'NL')/parsePhone('06-12345678', 'Holland')/; s/capitalize(/ucfirst(/" \
+OUTPUT=$(cd "$TEST_DIR/contact" && mkdir -p bad && sed "s/isEmail('ann@example.com')/validateEmail('ann@example.com')/; s/parsePhone('06-12345678', 'NL')/parsePhone('06-12345678', 'Narnia')/; s/capitalize(/ucfirst(/" \
     workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
 contains "validate gives the function for validateEmail()" "write isEmail(text)"
 contains "validate gives the function for ucfirst()" "write capitalize(text)"
-contains "validate reports a country that is not a code" 'unknown country "Holland"'
+contains "validate reports a country that does not exist" 'unknown country "Narnia"'
+
+# Places: coordinates, distances, the nearest places, map links, countries,
+# postal codes and postal addresses.
+mkdir -p "$TEST_DIR/places"
+cat > "$TEST_DIR/places/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: places-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('berlin', '52°31′12″N 13°24′18″E')
+      - "{{ set('shops', [{name: 'Paris', lat: 48.8566, lng: 2.3522}, {name: 'Potsdam', location: '52.4, 13.06'}, {name: 'nowhere'}]) }}"
+      - "{{ set('home', {name: 'Ann Lee', address1: '1600 Amphitheatre Pkwy', town: 'Mountain View', province: 'california', zip: '94043', country: 'usa'}) }}"
+    apiResponse:
+      response:
+        coordinates: "{{ parseCoordinates(get('berlin')).text }} | {{ parseCoordinates('https://www.openstreetmap.org/#map=16/52.52/13.405').lat }} | {{ isCoordinates('Berlin') }}"
+        wrong: "{{ parseCoordinates('151.2, -33.8').reason }}"
+        distance: "{{ distance(get('berlin'), [48.8566, 2.3522]) }} km, {{ distance(get('berlin'), '48.8566, 2.3522', 'mi') }} mi, {{ compass(bearing(get('berlin'), '48.8566, 2.3522')) }}"
+        nearest: "{{ nearest(get('berlin'), get('shops'), 1)[0].name }} {{ nearest(get('berlin'), get('shops'), 1)[0].distance }} {{ len(nearest(get('berlin'), get('shops'), {within: 100, unit: 'mi'})) }}"
+        box: "{{ bounds(get('berlin'), 5).minLat }} {{ bounds(get('berlin'), 5).maxLon }}"
+        map: "{{ mapLink(get('berlin')) }} {{ mapLink('Brandenburg Gate', {service: 'google', from: 'Paris'}) }}"
+        country: "{{ country('Deutschland').code }} {{ country('DE', 'fr').name }} {{ country('nl').currency }} {{ country('JP').timezone }} {{ country('USA').callingCode }} {{ country('Narnia').valid }} {{ len(countries()) }}"
+        postcode: "{{ parsePostcode('sw1a1aa', 'GB').postcode }} | {{ parsePostcode('1012ab', 'Netherlands').postcode }} | {{ isPostcode('123', 'US') }} | {{ parsePostcode('123', 'US').reason }}"
+        address: "{{ checkAddress(get('home')).valid }} {{ checkAddress(get('home')).address.state }} | {{ checkAddress({city: 'Berlin', country: 'DE'}).reason }}"
+        label: "{{ replace(formatAddress(get('home'), {from: 'NL'}), '\n', ' / ') }}"
+        form: "{{ join(addressFields('US').required, ',') }} {{ addressFields('US').labels.postcode }}"
+        phone: "{{ parsePhone('06-12345678', 'Netherlands').number }}"
+        angle: "{{ sin(radians(30)) }} {{ degrees(atan2(1, 1)) }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/places/workflow.yaml" 2> "$TEST_DIR/places.log") || cat "$TEST_DIR/places.log"
+contains "coordinates in degrees and minutes, and in a map link" '"coordinates": "52.52, 13.405 | 52.52 | false"'
+contains "a pair in the wrong order, with the reason" '"wrong": "the latitude 151.2 is over 90: the latitude comes first and the longitude second"'
+contains "a distance in kilometres and miles, and its direction" '"distance": "877.465 km, 545.231 mi, SW"'
+contains "the nearest place of a list, and the ones within a distance" '"nearest": "Potsdam 26.915 1"'
+contains "the box around a place" '"box": "52.475034 13.478974"'
+contains "a map link of a place and of a route" '"map": "https://www.openstreetmap.org/?mlat=52.52&mlon=13.405#map=16/52.52/13.405 https://www.google.com/maps/dir/?api=1&origin=Paris&destination=Brandenburg+Gate"'
+contains "a country by its name, in another language, with its money and time zone" '"country": "DE Allemagne EUR Asia/Tokyo 1 false 252"'
+contains "a postal code in the form of its country, and a wrong one" '"postcode": "SW1A 1AA | 1012 AB | false | 123 is not a ZIP code of US"'
+contains "an address that is checked, and one with parts missing" '"address": "true CA | an address in DE needs a street and a postal code"'
+contains "an address for an envelope from another country" '"label": "Ann Lee / 1600 Amphitheatre Pkwy / MOUNTAIN VIEW, CA 94043 / VERENIGDE STATEN - UNITED STATES"'
+contains "the parts that an address of a country needs" '"form": "street,city,state,postcode ZIP code"'
+contains "a phone number with the name of its country" '"phone": "+31612345678"'
+contains "trigonometry" '"angle": "0.5 45"'
+OUTPUT=$(cd "$TEST_DIR/places" && mkdir -p bad && sed "s/compass(bearing(/compass(azimuth(/; s/'48.8566, 2.3522', 'mi')/'48.8566, 2.3522', 'yards')/; s/isPostcode('123', 'US')/isPostcode('123', 'Narnia')/; s/country('nl').currency/geocode('Berlin')/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for azimuth()" "write bearing(from, to)"
+contains "validate reports a unit of distance that kdeps does not know" 'unknown unit "yards"'
+contains "validate reports a country of a postal code that does not exist" 'isPostcode(): unknown country "Narnia"'
+contains "validate says how to find the coordinates of an address" "an http_request step to a geocoding service"

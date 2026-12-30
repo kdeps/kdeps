@@ -67,7 +67,7 @@ kdeps does not ask the mail server if the mailbox exists. The only proof of that
 
 ## Phone numbers
 
-A phone number without a country code can be a number of many countries. So `parsePhone` and `isPhone` take the number with its country code, or the country as the second value: the code of two letters, such as `US`, `GB`, `DE` or `NL`.
+A phone number without a country code can be a number of many countries. So `parsePhone` and `isPhone` take the number with its country code, or the country as the second value: the code of two letters, such as `US`, `GB`, `DE` or `NL`, or the name of the country, such as `Netherlands`.
 
 ```yaml
 parsePhone('+31 6 12345678').number             # +31612345678
@@ -220,7 +220,7 @@ validations:
 | You see | Do this |
 |---|---|
 | `email()`, `validateEmail()`, `formatPhone()`, `luhn()`, `ucwords()` ... `is not a function of kdeps; write ...` | `kdeps validate` names the function to write. |
-| `unknown country "Holland": write the code of two letters of a country` | Write `'NL'`. `kdeps validate` finds a wrong code that stands in quotes. |
+| `unknown country "Narnia": write the code of two letters or the name of a country` | Write `'NL'` or `'Netherlands'`. `kdeps validate` finds a wrong country that stands in quotes. |
 | `it has no country code` | Give the country as the second value, or ask the person for the number with `+` and the country code. |
 | `type: email` now refuses `ann@localhost` or `Ann <ann@example.com>` | An address needs a domain with an ending and nothing around it. For an address in another form, leave out `type: email` and read it with `parseEmail`. |
 | A name such as `van Gogh` becomes `Van Gogh` | `titleCase` gives every word a capital. Keep a name as the person typed it when it has small and capital letters. |
@@ -229,5 +229,6 @@ validations:
 
 - [Get values out of a text](/workflow/extract-text): the email addresses, phone numbers and IBANs in a longer text
 - [Hide personal data](/reference/expression-functions#mask-text-kind): `mask(text)`
+- [Places, distances and addresses](/workflow/places): countries, postal codes and postal addresses
 - [Validation reference](/reference/workflow/validation)
 - [Expression functions reference](/reference/expression-functions#contact-details)

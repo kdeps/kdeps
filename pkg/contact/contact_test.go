@@ -162,9 +162,9 @@ func TestPhoneProblems(t *testing.T) {
 		assert.Equal(t, c.reason, p.Reason, c.text)
 		assert.Empty(t, p.Number, c.text)
 	}
-	_, err := contact.ParsePhone("06 12345678", "Netherlands")
-	require.EqualError(t, err, `unknown country "Netherlands": write the code of two letters of a country, `+
-		`such as US, GB, DE or NL`)
+	_, err := contact.ParsePhone("06 12345678", "Narnia")
+	require.EqualError(t, err, `unknown country "Narnia": write the code of two letters or the name of a country, `+
+		`such as US, GB, DE or Netherlands`)
 	_, err = contact.IsPhone("06 12345678", "XX")
 	require.Error(t, err)
 }

@@ -165,7 +165,7 @@ func compareNames(name string) string {
 	case "deepdiff", "jsondiff", "objectdiff", "whatchanged", "changed", "delta", "comparerows", "tablediff",
 		"diffrows", "datadiff":
 		return "changes(old, new, {key: 'id'})"
-	case "levenshtein", "distance", "editdistance", "fuzzy", "fuzzymatch", "ratio", "similar", "similartext",
+	case "levenshtein", "editdistance", "fuzzy", "fuzzymatch", "ratio", "similar", "similartext",
 		"stringsimilarity", "jaccard", "sequencematcher":
 		return "similarity(a, b)"
 	default:
@@ -386,7 +386,7 @@ func mathNames(name string) string {
 	case "parselocalenumber", "unformat", "parsecurrency", "parsedecimal", "parse_number", "readnumber",
 		"cleannumber", "numberfromtext":
 		return "parseNumber(text)"
-	case "pow", "power", "exp", "exponent":
+	case "pow", "power", "exponent":
 		return "base ** exponent, as in 2 ** 10"
 	case "avg", "average", "avrg", "arithmeticmean":
 		return "mean(list)"
@@ -444,6 +444,93 @@ func contactNames(name string) string {
 		return "capitalize(text)"
 	case "acronym", "getinitials", "nameinitials", "abbreviation", "abbr", "monogram":
 		return "initials(name)"
+	default:
+		return placeNames(name)
+	}
+}
+
+// placeNames is otherLanguages for the functions for coordinates, distances,
+// map links, countries, postal codes and postal addresses.
+func placeNames(name string) string {
+	switch strings.ToLower(name) {
+	case "haversine", "geodistance", "geo_distance", "distancebetween", "getdistance", "greatcircle",
+		"greatcircledistance", "calcdistance", "calculatedistance", "st_distance", "distanceto", "distancekm",
+		"geodesic", "vincenty", "distancefrom", "distanceinkm", "distancemiles":
+		return "distance(from, to), or distance(from, to, 'mi') for miles"
+	case "parselatlng", "parselatlon", "latlng", "latlon", "coordinates", "parsecoords", "parsecoordinate",
+		"coords", "parselocation", "todecimaldegrees", "dmstodecimal", "dms", "parsedms", "geopoint", "point",
+		"parsegeo", "latitude", "longitude", "coordinate", "parsepoint":
+		return "parseCoordinates(text).lat and .lon"
+	case "iscoordinate", "validcoordinates", "isvalidcoordinates", "islatlng", "islatlong", "validatecoordinates",
+		"islatlon", "is_coordinates":
+		return "isCoordinates(text)"
+	case "heading", "direction", "initialbearing", "azimuth", "getbearing", "rhumbbearing":
+		return "bearing(from, to), and compass(degrees) for N, NE, E ..."
+	case "cardinal", "compassdirection", "cardinaldirection", "tocompass", "degreestocompass", "winddirection":
+		return "compass(degrees)"
+	case "closest", "nearby", "findnearest", "near", "sortbydistance", "orderbydistance", "withinradius",
+		"geonear", "inradius", "geowithin", "geofilter", "findnearby", "nearestto", "closestto":
+		return "nearest(place, list), or nearest(place, list, {within: 5, count: 3})"
+	case "boundingbox", "bbox", "getbounds", "geobox", "boundsofdistance", "getboundsofdistance", "envelope":
+		return "bounds(place, radius)"
+	case "maplink", "mapurl", "googlemaps", "googlemapslink", "gmaps", "openstreetmap", "osmlink", "maps",
+		"maplinkfor", "directions", "directionslink", "routelink", "map", "staticmap", "geouri":
+		return "mapLink(place), or mapLink(place, {service: 'google', from: start}) for a route"
+	case "geocode", "geocoder", "reversegeocode", "reverse_geocode", "geolocate", "lookupaddress",
+		"addresstocoordinates", "geocodeaddress", "nominatim", "forwardgeocode", "latlngfromaddress":
+		return "an http_request step to a geocoding service: see https://kdeps.com/workflow/places#find-the-coordinates-of-an-address"
+	default:
+		return countryNames(name)
+	}
+}
+
+// countryNames is otherLanguages for the functions for countries, postal
+// codes and postal addresses, and for trigonometry.
+func countryNames(name string) string {
+	switch strings.ToLower(name) {
+	case "countryname", "getcountry", "countrybycode", "countryinfo", "getcountryname", "countrycode",
+		"getcountrycode", "isocountry", "iso3166", "countryfromcode", "lookupcountry", "pycountry", "tocountrycode",
+		"alpha2", "alpha3", "countryiso", "countrycodeof":
+		return "country(text).name and .code, or country(text, 'fr').name for the name in French"
+	case "flag", "countryflag", "flagemoji", "getflag", "emojiflag", "flagof":
+		return "country(text).flag"
+	case "currencyof", "countrycurrency", "getcurrency", "currencyforcountry", "currencycode":
+		return "country(text).currency"
+	case "callingcode", "dialcode", "countrycallingcode", "dialingcode", "phoneprefix", "phonecode":
+		return "country(text).callingCode"
+	case "timezoneof", "countrytimezone", "timezonesof", "countrytimezones", "timezonesforcountry", "tzof",
+		"gettimezones", "country_timezones":
+		return "country(text).timezone, or .timezones for all of them"
+	case "continent", "continentof", "getcontinent", "region":
+		return "country(text).continent"
+	case "countrylist", "listcountries", "allcountries", "getcountries", "countryoptions", "countrynames":
+		return "countries(), or countries('fr') for the names in French"
+	case "validpostcode", "isvalidpostcode", "validatepostcode", "iszip", "iszipcode", "isvalidzip", "validzip",
+		"validatezip", "ispostalcode", "validatepostalcode", "isvalidpostalcode", "validpostalcode", "checkpostcode",
+		"checkzip", "validatezipcode", "is_postcode":
+		return "isPostcode(text, 'US')"
+	case "postcode", "zip", "zipcode", "postalcode", "formatpostcode", "normalizepostcode", "parsezip",
+		"formatzip", "normalizezip", "parsepostalcode", "formatpostalcode", "tidypostcode", "cleanpostcode":
+		return "parsePostcode(text, 'GB').postcode"
+	case "validateaddress", "validaddress", "isvalidaddress", "isaddress", "verifyaddress", "addressvalid",
+		"normalizeaddress", "parseaddress", "cleanaddress", "tidyaddress", "address", "standardizeaddress":
+		return "checkAddress({street: ..., city: ..., postcode: ..., country: ...})"
+	case "addressformat", "postaladdress", "formatpostaladdress", "addresslabel", "mailinglabel", "addresslines",
+		"format_address", "addresstext", "addresstostring", "envelope_address", "postallabel":
+		return "formatAddress(record), or formatAddress(record, {from: 'NL'}) for an envelope"
+	case "addressform", "addressformat_fields", "getaddressfields", "addressschema", "states", "statesof",
+		"provinces", "subdivisions", "liststates", "getstates", "usstates", "regionsof":
+		return "addressFields('US').fields, .required, .labels and .states"
+	case "sine", "cosine", "tangent", "arcsin", "arccos", "arctan", "arctan2":
+		return "sin(), cos(), tan(), asin(), acos(), atan() and atan2(y, x), with the angle in radians"
+	case "torad", "toradians", "deg2rad", "degtorad", "rad":
+		return "radians(degrees)"
+	case "todeg", "todegrees", "rad2deg", "radtodeg", "deg":
+		return "degrees(radians)"
+	case "ln", "naturallog", "loge":
+		return "log(number)"
+	case "math_pi", "pi_":
+		return "pi()"
 	default:
 		return ""
 	}
