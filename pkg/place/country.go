@@ -36,7 +36,7 @@ import (
 // one of most people first. It is zone.tab of the IANA time zone database,
 // with a line for AC, TA and XK.
 //
-//go:embed zones.txt
+//go:embed zones.tab
 var zoneData string
 
 // Country is what kdeps knows about a country.
