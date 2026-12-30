@@ -41,6 +41,46 @@ Always check for error handling. See [testing](/workflow/testing/SKILL) for cove
 
 If the graph of a skill has related skills, `load_skill` adds a hint with their names. The model can then decide if it loads them too. This only adds data. A skill with no links or topics has the same behavior as before.
 
+## Skills of a workflow chat
+
+`tools.skills` gives the chat skills. kdeps reads each listed folder of `SKILL.md` files (or one skill file). The skill names and descriptions go into the system prompt. The model reads one skill in full with the `load_skill` tool:
+
+```yaml
+chat:
+  context:
+    prompt: "Release {{ get('version') }}."
+  tools:
+    skills: [skills]   # skills/deploy/SKILL.md -> skill "deploy"; relative to the run's working folder
+```
+
+Start each `SKILL.md` with its name and description. The model reads the description to decide when to use the skill:
+
+```markdown
+---
+name: deploy
+description: How to deploy a release. Use it when the user asks for a deploy.
+---
+
+1. Run the tests ...
+```
+
+Without `name:`, the folder names the skill. Without `description:`, `kdeps validate` shows a warning. A path with no skills is an error. A skill marked `hidden: true` is not offered.
+
+An entry can also be a [GitHub ref](/reference/workflow/input-sources#skill-and-github-sources), such as `acme/skills/deploy@v1.2.0`. A local path with the same name wins.
+
+`repo` gives the chat whole GitHub repositories:
+
+```yaml
+chat:
+  context:
+    prompt: "{{ get('q') }}"
+  repo:
+    - acme/skills            # has SKILL.md files: they join tools.skills
+    - acme/handbook@main     # has none: its README.md joins the system prompt
+```
+
+The skills and the text of a repository go to the model as instructions. Name only repositories you trust, and pin a commit when the text must not change.
+
 ## One file or a folder
 
 kdeps looks for skills in `~/.kdeps/skills`, `~/.agents/skills` and the `.kdeps/skills` folder of the project. A skill is one of these:

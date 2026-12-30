@@ -148,7 +148,7 @@ Add-Content $PROFILE 'kdeps completion powershell | Out-String | Invoke-Expressi
 
 :::
 
-Open a new terminal, type `kdeps add ` and press Tab. See [`kdeps completion`](/reference/cli-dev#kdeps-completion).
+Open a new terminal, type `kdeps add ` and press Tab. See [`kdeps completion`](/reference/cli-machine#kdeps-completion).
 
 ## Update kdeps
 
@@ -156,7 +156,7 @@ Open a new terminal, type `kdeps add ` and press Tab. See [`kdeps completion`](/
 kdeps --upgrade
 ```
 
-This installs the newest stable release, or prints the command of your package manager. See [`kdeps --upgrade`](/reference/cli-dev#kdeps-upgrade) for nightly builds and older versions.
+This installs the newest stable release, or prints the command of your package manager. See [`kdeps --upgrade`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
 
 ## Remove kdeps
 

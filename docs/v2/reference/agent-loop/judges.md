@@ -116,7 +116,43 @@ The output of the chat has the decision in `judges`, next to `message`:
 }
 ```
 
-Use `get('notes').judges.approved` in the `validations.check` of the next resource to stop an answer that the judges did not approve. The [LLM reference](/reference/resources/llm#judges) has the full example and each key.
+With `harness.output.json: true`, the output has only the keys of the model, so look in the log.
+
+| Key | Value |
+|---|---|
+| `judges.approved` | `false` when a judge rejected the answer in the last review |
+| `judges.reviews` | how many times the judges read an answer |
+| `judges.feedback` | what the last review rejected: a list of `name: feedback` |
+| `judges.noVerdict` | the judges that gave no verdict, each with the reason |
+
+Use it to stop an answer that the judges did not approve:
+
+<div v-pre>
+
+```yaml
+# resources/response.yaml
+actionId: response
+flow:
+  requires: [notes]
+validations:
+  check:
+    - get('notes').judges.approved
+  error:
+    code: 422
+    message: The release notes did not pass the review.
+apiResponse:
+  success: true
+  response:
+    notes: "{{ get('notes').message.content }}"
+```
+
+</div>
+
+## What a judge gets, and when the reviews end
+
+- Each judge uses the model of the chat and replies with a JSON verdict. It gets the prompt as the model got it and the answer, not the conversation.
+- When the reviews run out, the output is the last revision, which no judge read. The log shows a warning.
+- A judge that fails, or that replies without a verdict, approves: judges never make the step fail. The log shows a warning with the reason.
 
 ## In a chat with `loop:`
 
@@ -180,7 +216,7 @@ Here each judge is an agent loop of its own. It gives its decision with one call
 
 ## See also
 
-- [Judges in the LLM reference](/reference/resources/llm#judges) - the output keys and an example that stops a rejected answer
+- [LLM resource reference](/reference/resources/llm) - the other keys of a chat
 - [Answer quality](/workflow/quality) - other ways to check an answer
 
 - [Agent loop](/workflow/agent-loop/) - overview

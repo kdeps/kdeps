@@ -47,22 +47,22 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call or a chat |
 | `kdeps model` | [Dev commands](/reference/cli-dev#kdeps-model) | Show or switch the model of each chat step |
-| `kdeps config` | [Dev commands](/reference/cli-dev#kdeps-config) | Print the setup and the settings in use, and change a setting (`--set`) |
-| `kdeps usage` | [Dev commands](/reference/cli-dev#kdeps-usage) | Show the tokens and the cost of the model calls of your agents |
-| `kdeps forget` | [Dev commands](/reference/cli-dev#kdeps-forget) | Find what kdeps keeps about a person, and delete it |
-| `kdeps clean` | [Dev commands](/reference/cli-dev#kdeps-clean) | Show what kdeps keeps on this computer, and remove what you name |
-| `kdeps backup` / `kdeps restore` | [Dev commands](/reference/cli-dev#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
+| `kdeps config` | [Dev commands](/reference/cli-machine#kdeps-config) | Print the setup and the settings in use, and change a setting (`--set`) |
+| `kdeps usage` | [Dev commands](/reference/cli-machine#kdeps-usage) | Show the tokens and the cost of the model calls of your agents |
+| `kdeps forget` | [Dev commands](/reference/cli-machine#kdeps-forget) | Find what kdeps keeps about a person, and delete it |
+| `kdeps clean` | [Dev commands](/reference/cli-machine#kdeps-clean) | Show what kdeps keeps on this computer, and remove what you name |
+| `kdeps backup` / `kdeps restore` | [Dev commands](/reference/cli-machine#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
-| `kdeps secret` | [Dev commands](/reference/cli-dev#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
+| `kdeps secret` | [Dev commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
-| `kdeps commands` | [Dev commands](/reference/cli-dev#kdeps-commands) | List every command with its summary |
-| `kdeps completion` | [Dev commands](/reference/cli-dev#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
-| `kdeps doctor` | [Dev commands](/reference/cli-dev#kdeps-doctor) | System health checks |
+| `kdeps commands` | [Dev commands](/reference/cli-machine#kdeps-commands) | List every command with its summary |
+| `kdeps completion` | [Dev commands](/reference/cli-machine#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
+| `kdeps doctor` | [Dev commands](/reference/cli-machine#kdeps-doctor) | System health checks |
 | `kdeps instrument` | [Dev commands](/reference/cli-dev#kdeps-instrument) | List, show and remove sessions recorded with `--instrument` |
-| `kdeps --upgrade` | [Dev commands](/reference/cli-dev#kdeps-upgrade) | Check for and install a newer kdeps release |
-| `kdeps install/update/uninstall <asset>` | [Dev commands](/reference/cli-dev#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps profile` picks what is installed |
-| `kdeps llamafile` | [Dev commands](/reference/cli-dev#kdeps-llamafile) | Llamafile model registry (list) |
-| `kdeps knowledge` | [Dev commands](/reference/cli-dev#kdeps-knowledge) | Knowledge vault: `init`, `add`, `move`, `build`, `check`, `recall`, `report` |
+| `kdeps --upgrade` | [Dev commands](/reference/cli-machine#kdeps-upgrade) | Check for and install a newer kdeps release |
+| `kdeps install/update/uninstall <asset>` | [Dev commands](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps profile` picks what is installed |
+| `kdeps llamafile` | [Dev commands](/reference/cli-machine#kdeps-llamafile) | Llamafile model registry (list) |
+| `kdeps knowledge` | [Dev commands](/reference/cli-machine#kdeps-knowledge) | Knowledge vault: `init`, `add`, `move`, `build`, `check`, `recall`, `report` |
 | `kdeps install/search/info/create/verify` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
 | `kdeps exec` | [Registry commands](/reference/registry/cli#what-kdeps-installs) | Run an installed agent by name |
 | `kdeps bundle package` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-package) | Package for distribution |
