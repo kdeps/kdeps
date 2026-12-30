@@ -124,6 +124,9 @@ func (e *Evaluator) trySimpleVariable(exprStr string, env map[string]interface{}
 	if value := e.lookupSimpleValue(exprStr, env); value != nil {
 		return value
 	}
+	if value := e.namedValue(exprStr, env); value != nil {
+		return value
+	}
 
 	// Contains non-identifier characters, or is a value such as 200 or true:
 	// fall back to expr-lang

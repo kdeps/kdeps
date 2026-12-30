@@ -56,6 +56,19 @@ A request with `{"name": "  Ada "}` gets this reply:
 {"success": true, "data": {"greeting": "Hello Ada"}}
 ```
 
+## A stored value by its name
+
+In an expression, the name of a stored value alone reads the value, as `get('name')` does:
+
+| Write | Result |
+| :--- | :--- |
+| <span v-pre>`"Hello {{ clean }}"`</span> | `Hello Ada` |
+| <span v-pre>`"{{ clean == 'Ada' ? 'Welcome back' : 'Hello' }}"`</span> | `Welcome back` |
+| `- set('short', len(clean) < 10)` | `true` |
+| <span v-pre>`"{{ user.name }}"`</span>, after `set('user', {'name': 'Ada'})` | `Ada` |
+
+A name reads what `get()` reads: a stored value, a field of the request, or the output of a step. A name that nothing has is empty, as `get('name')` is. `kdeps validate` accepts a name with no braces around the expression only when a step stores it with `set('name', ...)`, so it still finds a name with a typing mistake. For a field of the request, write `get('q')`.
+
 ## How long a value stays
 
 | Write | The value stays |

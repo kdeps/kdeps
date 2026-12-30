@@ -40,6 +40,7 @@ func (e *Evaluator) evaluateDirect(
 	kdeps_debug.Log("enter: evaluateDirect")
 	// Build environment with unified API functions.
 	evalEnv := e.buildEnvironment(env)
+	named, missing := e.addNamedValues(exprStr, evalEnv)
 
 	// Compile and run expression.
 	options := []expr.Option{
@@ -52,6 +53,7 @@ func (e *Evaluator) evaluateDirect(
 		expr.Patch(wordEdge{}),
 		truthOption(),
 	}
+	options = append(options, named...)
 	options = append(options, nameOptions()...)
 	options = append(options, textNumberOptions()...)
 	options = append(options, numberTextOptions()...)
@@ -73,7 +75,7 @@ func (e *Evaluator) evaluateDirect(
 	result, err := expr.Run(program, evalEnv)
 	if err != nil {
 		return nil, runError(err.Error(), fmt.Errorf(
-			"expression execution failed: %w%s", err, explainNilFetch(err, exprStr, evalEnv)))
+			"expression execution failed: %w%s%s", err, explainNilFetch(err, exprStr, evalEnv), missing.explain(err)))
 	}
 
 	if err = notANumber(result); err != nil {
@@ -242,8 +244,7 @@ const zeroValue = "on zero Value"
 func explainNilFetch(err error, exprStr string, env map[string]any) string {
 	text := err.Error()
 	fetch := strings.Contains(text, "from <nil>")
-	if !fetch && !strings.Contains(text, "<nil>") && !strings.Contains(text, "is nil") &&
-		!strings.Contains(text, zeroValue) {
+	if !emptyValueError(text) {
 		return ""
 	}
 	var notes []string
@@ -284,6 +285,12 @@ func explainNilFetch(err error, exprStr string, env map[string]any) string {
 		return ""
 	}
 	return " (" + strings.Join(notes, "; ") + ")"
+}
+
+// emptyValueError reports whether text is the error of an operator or a
+// function that got no value.
+func emptyValueError(text string) bool {
+	return strings.Contains(text, "<nil>") || strings.Contains(text, "is nil") || strings.Contains(text, zeroValue)
 }
 
 // mapKeys returns the sorted keys of a map value, or nil.

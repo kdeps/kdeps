@@ -87,7 +87,7 @@ The check reads `apiResponse` values, `prompt:`, `with:` values, `onError.fallba
 
 | Mistake | Correction |
 | :--- | :--- |
-| `q != ''` | Read the value with `get()`: `get('q') != ''`. |
+| `q != ''` for a field of the request | Read the value with `get()`: `get('q') != ''`. A name alone is for a value that a step stores with `set('q', ...)`. |
 | <span v-pre>`- "{{ set('a', 1) }}"`</span> in `before:` | Write the statement with no braces: `- set('a', 1)`. |
 | A text with no braces: `prompt: get('q')` | A `prompt:` is a text: <span v-pre>`prompt: "{{ get('q') }}"`</span>. |
 
