@@ -970,8 +970,8 @@ export default defineConfig({
       'reference/cli/index': '/reference/cli',
       'reference/cli/dev': '/reference/cli-dev',
       'reference/expression-functions-reference': '/reference/expression-functions',
-      'reference/items-reference': '/reference/items',
-      'reference/tools-reference': '/reference/tools',
+      'reference/items-reference': '/workflow/items',
+      'reference/tools-reference': '/reference/workflow/tools',
       'guides/faq': '/reference/faq',
       'guides/troubleshooting': '/reference/troubleshooting',
       'configuration/advanced': '/reference/advanced-config',
@@ -1130,12 +1130,24 @@ export default defineConfig({
       'reference/examples/vision': '/examples/vision',
       'reference/examples/telegram-bot/index': '/examples/telegram-bot/',
     }
+    // Sections of a removed page that went to another page than the rest.
+    const movedSections: Record<string, Record<string, string>> = {
+      'reference/tools': {
+        '#google-ai-cache-tools': '/reference/agent-loop/tool-reference#google-ai-cache-tools',
+        '#agent-session-tools-on-the-api': '/reference/agent-loop/tool-reference#agent-session-tools-on-the-api',
+      },
+    }
+    movedSections['reference/tools-reference'] = movedSections['reference/tools']
     for (const [from, to] of Object.entries(redirects)) {
       const file = join(siteConfig.outDir, from + '.html')
       await mkdir(dirname(file), { recursive: true })
+      // The script keeps the #section of the old address, which a meta
+      // refresh drops. The meta refresh stays for readers without JavaScript.
+      const moved = JSON.stringify(movedSections[from] ?? {})
       await writeFile(
         file,
         `<!doctype html><html><head><meta charset="utf-8">` +
+        `<script>var m=${moved},h=location.hash;location.replace(m[h]||${JSON.stringify(to)}+h)</script>` +
         `<meta http-equiv="refresh" content="0; url=${to}">` +
         `<link rel="canonical" href="${to}">` +
         `<title>Redirecting</title></head>` +
