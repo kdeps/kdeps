@@ -123,8 +123,12 @@ func (req BuildRequest) check() error {
 		return NoKeyCheckError(r)
 	}
 	if r.ModelFileFormat() != "" && req.ModelFile == nil {
-		return fmt.Errorf("recipe %q serves one model file: pass --model with a name from kdeps model --list --type %s, "+
-			"a URL or a file", r.ID, r.ModelFileFormat())
+		return fmt.Errorf(
+			"recipe %q serves one model file: pass --model with a name from kdeps model --list --type %s, "+
+				"a URL or a file",
+			r.ID,
+			r.ModelFileFormat(),
+		)
 	}
 	if req.PullAtBuild && r.ModelFileFormat() == "" {
 		if req.model() == "" {
