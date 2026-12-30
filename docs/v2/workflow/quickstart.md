@@ -106,7 +106,7 @@ curl -X POST http://localhost:16395/api/v1/chat \
   -H "Content-Type: application/json" -d '{"q":"Hello!"}'
 ```
 
-The agent answers with JSON. `data` has the answer and the name of the model. The `meta` part has the id and the time of the request:
+The agent answers with JSON. `data` has the answer and the name of the model. The `meta` part has the id and the time of the request, and the model that ran:
 
 ```json
 {
@@ -116,6 +116,8 @@ The agent answers with JSON. `data` has the answer and the name of the model. Th
     "model": "pybot"
   },
   "meta": {
+    "backend": "file",
+    "model": "pybot",
     "requestID": "91fb5a60-e7c1-40f9-9b97-1e0f99419775",
     "timestamp": "2026-12-29T11:50:13Z"
   }

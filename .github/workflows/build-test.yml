@@ -103,7 +103,11 @@ jobs:
           if [ -z "$changed" ]; then
             echo "code=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          if printf '%s\n' "$changed" | grep -qvE '^(docs/|.*\.md$)'; then
+          # A README of an example or of an asset bundle is published with it,
+          # so it counts as code: the version check of the lint job must run.
+          # Without it, a change with no version bump stops Publish Assets.
+          if printf '%s\n' "$changed" | grep -qvE '^(docs/|.*\.md$)' ||
+            printf '%s\n' "$changed" | grep -qE '^(examples|assets)/'; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"

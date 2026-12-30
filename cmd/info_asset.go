@@ -21,12 +21,14 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"io"
 	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 )
@@ -69,6 +71,9 @@ func assetInfo(ref string) (string, bool) {
 		writeSetItems(&b, set)
 		return b.String(), true
 	}
+	// Before the state is read: a component that is not on this computer is
+	// downloaded here, so that its inputs can be shown.
+	comp := infoComponent(set, name)
 	items, _ := assets.Items(set, assets.Root())
 	var item *assets.Item
 	for i := range items {
@@ -81,7 +86,6 @@ func assetInfo(ref string) (string, bool) {
 	if readErr == nil {
 		purpose = assets.ItemDescription(data)
 	}
-	comp := infoComponent(set, name)
 	if comp != nil && comp.Metadata.Description != "" {
 		purpose = comp.Metadata.Description
 	}
@@ -117,9 +121,20 @@ func assetInfo(ref string) (string, bool) {
 }
 
 // infoComponent is the kdeps component set/name when set is the components
-// set and the component is on this computer, else nil.
+// set, else nil. A published component that is not on this computer is
+// downloaded, as its first use in a project does: kdeps info shows its inputs.
 func infoComponent(set, name string) *domain.Component {
 	if set != componentsAssetSet {
+		return nil
+	}
+	if comp, err := yamlparser.InstalledAssetComponent(name); err == nil {
+		return comp
+	}
+	if _, published := assetCatalog()[assets.ID(set, name)]; !published {
+		return nil
+	}
+	// kdeps info sets no installer of its own (see ensureAssets).
+	if assetsetup.InstallComponentOnDemand(processRoot(), io.Discard)(assets.ID(set, name)) != nil {
 		return nil
 	}
 	comp, err := yamlparser.InstalledAssetComponent(name)

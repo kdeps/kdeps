@@ -199,6 +199,21 @@ func TryIt(workflow *domain.Workflow, addr string) string {
 	return b.String()
 }
 
+// tryItSample is the sample value of a required field with no enum. A field
+// that names an address gets an address, so that the printed command does
+// not fail in the step that reads it.
+func tryItSample(field string) string {
+	name := strings.ToLower(field)
+	switch {
+	case strings.HasSuffix(name, "url"):
+		return "https://example.com"
+	case strings.HasSuffix(name, "email"):
+		return "you@example.com"
+	default:
+		return "Hello!"
+	}
+}
+
 // tryItBody is a JSON body with every field that validations.required names
 // on a resource of the route. A field gets the first value of its rule's
 // enum, else a sample string, so the printed command passes the validation
@@ -214,7 +229,7 @@ func tryItBody(resources []*domain.Resource, path string) string {
 	}
 	body := make(map[string]any, len(fields))
 	for _, f := range fields {
-		body[f] = "Hello!"
+		body[f] = tryItSample(f)
 		if sample, ok := samples[f]; ok {
 			body[f] = sample
 		}
