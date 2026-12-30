@@ -318,7 +318,7 @@ validations:
 |------|------|-------------|
 | `required` | array | List of required fields |
 | `properties` / `fields` / `rules` | object/array | Field-specific validation rules |
-| `type` | string | `string`, `number`, `integer`, `boolean`, `object`, `array`, `email`, `url`, `uuid`, `date` |
+| `type` | string | `string`, `number`, `integer`, `boolean`, `object`, `array`, `email`, `url`, `uuid`, `date`, `phone` (with its country code), `iban`: see [contact details](/workflow/contact-details#refuse-a-wrong-value) |
 | `minLength` | number | Minimum number of characters |
 | `maxLength` | number | Maximum number of characters |
 | `minimum` / `min` | number | Minimum numeric value |

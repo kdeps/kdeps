@@ -22,7 +22,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"net/mail"
 	"net/url"
 	"strconv"
 	"strings"
@@ -30,6 +29,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/kdeps/kdeps/v3/pkg/contact"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -73,14 +73,42 @@ func validateNumberType(value interface{}) error {
 	return fmt.Errorf("expected number, got %s", typeName(value))
 }
 
-// validateEmailType checks that value is a valid email address string.
+// validateEmailType checks that value is an email address and nothing more:
+// no name around it, no spaces, and a domain with an ending.
 func validateEmailType(value interface{}) error {
 	str, ok := value.(string)
 	if !ok {
 		return fmt.Errorf("expected string for email, got %s", typeName(value))
 	}
-	if _, err := mail.ParseAddress(str); err != nil {
-		return errors.New("invalid email format")
+	if reason := contact.EmailProblem(str); reason != "" {
+		return errors.New("invalid email format: " + reason)
+	}
+	return nil
+}
+
+// validatePhoneType checks that value is a phone number with its country
+// code. A rule cannot know the country of a number without one.
+func validatePhoneType(value interface{}) error {
+	str, ok := value.(string)
+	if !ok {
+		return fmt.Errorf("expected string for phone, got %s", typeName(value))
+	}
+	phone, _ := contact.ParsePhone(str, "")
+	if !phone.Valid {
+		reason, _, _ := strings.Cut(phone.Reason, ", or give the country")
+		return errors.New("invalid phone number: " + reason)
+	}
+	return nil
+}
+
+// validateIBANType checks that value is an IBAN, with or without spaces.
+func validateIBANType(value interface{}) error {
+	str, ok := value.(string)
+	if !ok {
+		return fmt.Errorf("expected string for iban, got %s", typeName(value))
+	}
+	if account := contact.ParseIBAN(str); !account.Valid {
+		return errors.New("invalid IBAN: " + account.Reason)
 	}
 	return nil
 }
@@ -161,6 +189,8 @@ var fieldTypeValidators = func() map[domain.FieldType]func(interface{}) error {
 		domain.FieldTypeURL:     validateURLType,
 		domain.FieldTypeUUID:    validateUUIDType,
 		domain.FieldTypeDate:    validateDateType,
+		domain.FieldTypePhone:   validatePhoneType,
+		domain.FieldTypeIBAN:    validateIBANType,
 	}
 	for _, ft := range domain.AllFieldTypes() {
 		if _, ok := validators[ft]; !ok {

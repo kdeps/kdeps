@@ -534,3 +534,42 @@ contains "validate reports two units of another kind" "mi is a unit of length an
 contains "validate warns about // in an expression" "which starts a comment"
 OUTPUT=$(cd "$TEST_DIR/amounts" && sed "s/sqrt(16)/get('lines')[0].count \/ 0/" workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" run bad/workflow.yaml 2>&1 || true)
 contains "a division by zero is an error that says so" "the expression divides by zero"
+
+# Contact details: an email address, a phone number, an IBAN, a card number
+# and a name, checked and written in one form.
+mkdir -p "$TEST_DIR/contact"
+cat > "$TEST_DIR/contact/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: contact-e2e
+  version: "1.0.0"
+  targetActionId: answer
+resources:
+  - actionId: answer
+    before:
+      - set('mail', parseEmail(' Ann Lee <Ann@Gmial.com> '))
+      - set('phone', parsePhone('(415) 555-2671', 'US'))
+    apiResponse:
+      response:
+        email: "{{ get('mail').address }} | {{ get('mail').name }} | {{ get('mail').suggestion }}"
+        isEmail: "{{ isEmail('ann@example.com') }} {{ isEmail('ann@example') }} {{ parseEmail('ann@example').reason }}"
+        phone: "{{ get('phone').number }} | {{ get('phone').international }} | {{ get('phone').national }} | {{ get('phone').country }}"
+        dutch: "{{ parsePhone('06-12345678', 'NL').number }} {{ parsePhone('0031 6 12345678').kind }} {{ isPhone('06-12345678') }}"
+        iban: "{{ parseIban('nl91abna0417164300').formatted }} {{ isIban('NL91 ABNA 0417 1643 01') }}"
+        card: "{{ parseCard('4242-4242-4242-4242').brand }} {{ parseCard('4242-4242-4242-4242').masked }} {{ isCard('4242 4242 4242 4241') }}"
+        name: "{{ titleCase('  ann  DE VRIES-smith ') }} | {{ capitalize('thank you') }} | {{ initials('Ann de Vries') }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" run "$TEST_DIR/contact/workflow.yaml" 2> "$TEST_DIR/contact.log") || cat "$TEST_DIR/contact.log"
+contains "a tidy email address, its name and the address that was meant" '"email": "Ann@gmial.com | Ann Lee | Ann@gmail.com"'
+contains "a text that is no email address, with the reason" '"isEmail": "true false the domain example has no ending such as .com"'
+contains "a phone number in each form" '"phone": "+14155552671 | +1 415-555-2671 | (415) 555-2671 | US"'
+contains "a number with a country, its kind, and one without a country code" '"dutch": "+31612345678 mobile false"'
+contains "an IBAN with spaces and one with a wrong check digit" '"iban": "NL91 ABNA 0417 1643 00 false"'
+contains "the brand of a card and its number hidden" '"card": "visa **** **** **** 4242 false"'
+contains "a name with capital letters" '"name": "Ann De Vries-Smith | Thank you | ADV"'
+OUTPUT=$(cd "$TEST_DIR/contact" && mkdir -p bad && sed "s/isEmail('ann@example.com')/validateEmail('ann@example.com')/; s/parsePhone('06-12345678', 'NL')/parsePhone('06-12345678', 'Holland')/; s/capitalize(/ucfirst(/" \
+    workflow.yaml > bad/workflow.yaml && "$KDEPS_BIN" validate bad/workflow.yaml 2>&1 || true)
+contains "validate gives the function for validateEmail()" "write isEmail(text)"
+contains "validate gives the function for ucfirst()" "write capitalize(text)"
+contains "validate reports a country that is not a code" 'unknown country "Holland"'

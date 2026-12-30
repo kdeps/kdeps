@@ -143,6 +143,11 @@ const (
 	FieldTypeUUID FieldType = "uuid"
 	// FieldTypeDate represents a date field type.
 	FieldTypeDate FieldType = "date"
+	// FieldTypePhone is a phone number with its country code, such as
+	// +31 6 1234 5678.
+	FieldTypePhone FieldType = "phone"
+	// FieldTypeIBAN is an international bank account number.
+	FieldTypeIBAN FieldType = "iban"
 )
 
 // UnmarshalYAML implements custom unmarshaling for ValidationsConfig, supporting
