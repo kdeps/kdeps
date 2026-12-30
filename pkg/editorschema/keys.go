@@ -68,13 +68,13 @@ func isStepRef(ref string) bool {
 // step inside another file (resources: of a workflow, before: and after: of a
 // step) is one key of the type "step": its keys are those of a resource.
 func Keys(kind string, opts Options) ([]Key, error) {
-	data, err := Build(kind, opts)
-	if err != nil {
-		return nil, err
-	}
 	root := node{}
-	if err = json.Unmarshal(data, &root); err != nil {
-		return nil, fmt.Errorf("schema of %s: %w", kind, err)
+	data, err := Build(kind, opts)
+	if err == nil {
+		err = json.Unmarshal(data, &root)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("keys of %s: %w", kind, err)
 	}
 	l := &lister{root: root, kind: kind}
 	l.below(l.view(root), "")
@@ -254,7 +254,7 @@ func (l *lister) typeOf(s shape, hasKeys bool) string {
 		case "array":
 			words = appendNew(words, l.listType(s))
 		case "object":
-			words = appendNew(words, objectType(s, hasKeys))
+			words = appendNew(words, objectType(s))
 		}
 	}
 	switch {
@@ -270,11 +270,8 @@ func (l *lister) typeOf(s shape, hasKeys bool) string {
 	return strings.Join(words, " or ")
 }
 
-func objectType(s shape, hasKeys bool) string {
-	if len(s.properties) > 0 || !hasKeys && s.names == nil {
-		if len(s.properties) == 0 {
-			return typeMap
-		}
+func objectType(s shape) string {
+	if len(s.properties) > 0 {
 		return typeGroup
 	}
 	return typeMap

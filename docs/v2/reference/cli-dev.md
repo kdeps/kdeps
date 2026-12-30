@@ -327,7 +327,7 @@ kdeps explain [KEY | WORD...] [flags]
 | `kdeps explain chat`, `kdeps explain chat.loop.maxRounds` | What one key does, the values that it knows, its default, where it goes in the file, and the keys below it |
 | `kdeps explain deploy.apiServer.routes` | A key of `workflow.yaml`. A key of `component.yaml` or `agency.yaml` is found the same way |
 | `kdeps explain component.metadata.name` | The key of one file, when more than one file has it: `workflow`, `component`, `agency` or `step` goes in front |
-| `kdeps explain http_request`, `kdeps explain http_request.retry` | The inputs of a component: one that comes with kdeps, or one in `components/` of the project |
+| `kdeps explain http_request`, `kdeps explain http_request.retry` | The inputs of a component: one that comes with kdeps, or one in `components/` of the project. For a component of kdeps, also what it gives to a later step |
 | `kdeps explain timeout`, `kdeps explain retry attempts` | The keys that have every word in their name or description, and the components that have them |
 
 ```text
@@ -359,6 +359,20 @@ Docs:  https://kdeps.com/reference/key-list
 ```
 
 Write a key with its parents and a dot between them. Capital letters do not matter, and a space can stand for the dot. In a path that kdeps prints, `[]` stands for the entries of a list and `*` for a name of your own: you can leave them out, so `kdeps explain validations.fields.type` finds `validations.fields.*.type`. A step in `before:`, `after:` or `resources:` has the keys of a step.
+
+For a component of kdeps, `kdeps explain` also says what the step gets back, so you know what `output('ID')` holds:
+
+```text
+$ kdeps explain sheet_read
+...
+  What it gives:
+    {"sheet", "sheets": [names], "columns": [names], "rows": [{column: value}], "count": rows
+    returned, "total": rows in the sheet}
+
+    A later step reads a field of it with output('ID').NAME, where ID is the actionId of the step.
+```
+
+`kdeps info sheet_read` shows the same text under "Result".
 
 A wrong name gets the nearest one: `kdeps explain chat.loop.maxRuonds` says `did you mean "maxRounds"?` and lists the keys of `chat.loop`. The exit code is 1 when nothing matches.
 
