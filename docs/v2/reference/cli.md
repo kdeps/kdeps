@@ -192,7 +192,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_ASK_JUDGE_MIN_CONFIDENCE` | the JEV confidence that lets a call run without asking, from 0 to 1 (default 0.9) |
 | `OLLAMA_HOST` | Ollama server URL |
 | `TZ` | Timezone applied to all workflow runs |
-| `KDEPS_CHAT_TIMEOUT` | Default timeout for LLM chat resources. Agent-loop internal calls (compaction, judging) use a 10m default instead, and this variable caps them when set |
+| `KDEPS_CHAT_TIMEOUT` | Default timeout for LLM chat resources (see [Built-in time limits](/reference/advanced-config#built-in-time-limits)). Agent-loop internal calls (compaction, judging) use a 10m default instead, and this variable caps them when set |
 | `KDEPS_HTTP_TIMEOUT` | Default timeout for HTTP requests |
 | `KDEPS_PYTHON_TIMEOUT` | Default timeout for Python resources |
 | `KDEPS_EXEC_TIMEOUT` | Default timeout for the exec component |

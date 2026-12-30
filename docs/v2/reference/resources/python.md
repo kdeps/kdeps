@@ -48,7 +48,7 @@ component:
 | `args` | array | no | - | Arguments passed to the script after the script path or `-c` |
 | `env` | object | no | - | Extra environment variables; the process environment is inherited |
 | `stdin` | string | no | - | Text that the script reads from `sys.stdin`. A value that is not text, such as the rows of a `sql` step, goes in as JSON. Refer to [Large data](#large-data) |
-| `timeout` | string | no | `KDEPS_PYTHON_TIMEOUT`, else the kdeps default | Hard stop for the script and the programs it starts (e.g. `30s`, `2m`). A bare number is seconds |
+| `timeout` | string | no | `KDEPS_PYTHON_TIMEOUT`, else [`60s`](/reference/advanced-config#built-in-time-limits) | Hard stop for the script and the programs it starts (e.g. `30s`, `2m`). A bare number is seconds |
 | `venvName` | string | no | package-hashed default venv | Dedicated virtualenv name; resources sharing a name share packages |
 | `pythonVersion` | string | no | `deploy.runtime.pythonVersion`, `KDEPS_PYTHON_VERSION`, else `3.12` | Interpreter version for the venv |
 | `packages` | array | no | the packages of `deploy.runtime` | Python packages installed into the venv before the script runs |

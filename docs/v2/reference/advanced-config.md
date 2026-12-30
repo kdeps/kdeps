@@ -384,6 +384,22 @@ over the global default. A variable of the shell or of `.env`, for example
 A duration is a value such as `30s`, `5m` or `1h`. A number with no unit is
 seconds, as in the `timeout:` of a step.
 
+### Built-in time limits
+
+These are the limits of kdeps when no file and no variable sets one. Other pages link to this table.
+
+| What | Limit | Change it for one step | Change it for all |
+|---|---|---|---|
+| A model call (`chat`) | 60s | `model.timeout` | `resource_defaults.chat.timeout`, `KDEPS_CHAT_TIMEOUT` |
+| An HTTP request | 30s | `timeout` | `resource_defaults.http.timeout`, `KDEPS_HTTP_TIMEOUT` |
+| A Python script | 60s | `timeout` | `resource_defaults.python.timeout`, `KDEPS_PYTHON_TIMEOUT` |
+| A command (`exec`) | 30s | `timeout` | `resource_defaults.exec.timeout`, `KDEPS_EXEC_TIMEOUT` |
+| An SQL statement | 30s | `timeout` | `resource_defaults.sql.timeout`, `KDEPS_SQL_TIMEOUT` |
+| A step that waits for a person (`approval:`) | 24h | `approval.timeout` | - |
+| A whole run | no limit | - | [`deploy.limits.timeout`](/reference/workflow/configuration#run-limits) |
+| Runs in progress when kdeps stops | 60s | - | `deploy.limits.drain` |
+| A workflow with no request | Stops after 5m, and starts again with the next request | - | `deploy.scale` |
+
 ### Default retries for `http_request`
 
 `resource_defaults.http.retry_max_attempts` repeats a request that got no

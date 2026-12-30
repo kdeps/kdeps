@@ -231,8 +231,9 @@ docker --version
 
 ## Local LLMs (no install needed)
 
-Default backend is llamafile: no server, no GPU, no API key. The alias
-`llama3.2:1b` (~1.1 GB) downloads on first run. Full aliases, Ollama, and GGUF:
+A chat with no `model:` runs on PyBot, a small stand-in that needs no API key.
+For a real local model, name one. The default backend is llamafile: no server,
+no GPU, no API key. The alias `llama3.2:1b` (~1.1 GB) downloads on its first run. Full aliases, Ollama, and GGUF:
 [Local models](/start/local-models).
 
 ```bash

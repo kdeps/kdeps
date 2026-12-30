@@ -46,7 +46,7 @@ component:
 | `args` | array | no | - | Arguments for `command`. When set, `command` runs directly instead of through a shell |
 | `workingDir` | string | no | process working directory | The directory the command runs in. kdeps looks for a relative path in the working directory, then in the project folder. A folder that does not exist fails the call |
 | `env` | object | no | - | Extra environment variables for this execution; the process environment is inherited |
-| `timeout` | string | no | `KDEPS_EXEC_TIMEOUT`, else the kdeps default | Maximum time allowed (e.g. `30s`, `1m`). A bare number is seconds |
+| `timeout` | string | no | `KDEPS_EXEC_TIMEOUT`, else [`30s`](/reference/advanced-config#built-in-time-limits) | Maximum time allowed (e.g. `30s`, `1m`). A bare number is seconds |
 | `failOnError` | bool | no | `true` | `false`: a command that exits non-zero or times out returns its result, and the workflow goes on |
 
 ## Shell or direct execution
