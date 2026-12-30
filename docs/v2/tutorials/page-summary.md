@@ -43,7 +43,7 @@ deploy:
 
 ## 2. Read the page
 
-Each file in `resources/` is one step. The first step gets the page. The `http_request` component makes the request:
+Each file in `resources/` is one step. The first step gets the page. A component is a ready-made step that you call by name. The `http_request` component makes the request:
 
 <div v-pre>
 

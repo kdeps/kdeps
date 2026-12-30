@@ -251,7 +251,7 @@ Add a case for each behavior that you want to keep. See [Evals: test a workflow]
 
 ## 9. Add a step
 
-`kdeps add` writes a new step to `resources/` and makes the response step require it:
+`kdeps add` writes a new step to `resources/` and makes the response step require it. Most steps use a component: a ready-made step that you call by name, such as `http_request`, and give values under `with:`.
 
 ```bash
 kdeps add http_request fetch    # then set url: in resources/fetch.yaml

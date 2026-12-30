@@ -1,6 +1,6 @@
 # Components
 
-A component is a reusable, shareable resource bundle. kdeps has two kinds: registry components you install with `kdeps install`, and custom components you build yourself in a `components/` directory.
+A component is a ready-made step that you call by name. kdeps has two kinds: registry components you install with `kdeps install`, and custom components you build yourself in a `components/` directory.
 
 A resource calls a component with `component:`.
 

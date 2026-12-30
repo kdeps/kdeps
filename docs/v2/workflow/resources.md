@@ -1,3 +1,7 @@
+---
+searchWords: resource resources step steps what is a resource
+---
+
 # Resources overview
 
 A resource is one step of a workflow, in its own YAML file under `resources/`. It has a name, the steps that it needs, and one action.
