@@ -103,6 +103,18 @@ There is no hard limit. The engine builds an in-memory dependency graph - workfl
 
 Yes. `kdeps export ci` writes the file that checks and tests a project on GitHub or GitLab: see [Work on an agent in a team](/workflow/teams). To use an agent as a step of a pipeline, `kdeps run` does one-shot runs. Send input through stdin, give data with environment variables, and capture stdout. Use the `file` input source to read one input from stdin or a file.
 
+## How do I limit what an agent can do?
+
+By default, the tools of a model and the steps of a workflow can do everything. Set a permission mode to limit them:
+
+```bash
+KDEPS_PERMISSION_MODE=read-only kdeps run --dev
+```
+
+With `read-only`, a call that changes something is refused. `workspace-write` also lets the agent write files and run commands in the project. To keep the mode for one project, put the line in its `.env` file. When the mode refuses a call, the agent can ask you to approve that one call.
+
+See [Limit what the tools can do](/workflow/agent-loop/tools#limit-what-the-tools-can-do), [Approval tokens](/workflow/agent-loop/approvals) and [Safety](/reference/safety). kdeps has no policy file in the repository that names which agents can run a workflow.
+
 ## Does kdeps support streaming?
 
 Yes. Set `model.streaming: true` on a `chat:` resource, and send the request with `Accept: text/event-stream`. The caller then gets the reply while the model writes it. See [Stream the reply](/reference/resources/llm#stream-the-reply).
