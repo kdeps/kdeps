@@ -182,4 +182,11 @@ func TestEvalSession_Format(t *testing.T) {
 	assert.Equal(t, "<a>", session.format([]interface{}{"<a>"})[2:5])
 	assert.Contains(t, session.format(make(chan int)), "0x")
 	assert.Equal(t, `"<a>"`, (&evalSession{json: true}).format("<a>"))
+
+	// A record with keys of any kind, as groupBy() gives it.
+	grouped := map[interface{}][]interface{}{"a": {map[string]interface{}{"n": 1}}, 2: {nil}}
+	assert.Equal(t, `{"2":[null],"a":[{"n":1}]}`, session.format(grouped))
+	assert.Equal(t, `[{"x":[1,2]}]`, session.format([]map[interface{}]interface{}{{"x": []int{1, 2}}}))
+	assert.Equal(t, `{"a":"b"}`, session.format(map[string]string{"a": "b"}))
+	assert.Equal(t, "null", session.format(nil))
 }
