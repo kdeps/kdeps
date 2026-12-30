@@ -147,6 +147,8 @@ On that HTTP server, `request` gives direct access to the raw HTTP request.
 |--------------------|--------|-------------------------------|
 | `request.method`   | string | HTTP method (GET, POST, ...)  |
 | `request.path`     | string | Request URL path              |
+| `request.url`      | string | The whole address of the request as the caller wrote it: `https://agent.example.com/chat?lang=en` |
+| `request.baseUrl`  | string | The scheme and the host of that address: `https://agent.example.com`. See [Web addresses](/workflow/web-addresses#the-address-of-your-agent) |
 | `request.IP`       | string | Client IP address             |
 | `request.ID`       | string | Unique request identifier. It is the `requestID` of the response. |
 | `request.headers`  | object | All request headers           |

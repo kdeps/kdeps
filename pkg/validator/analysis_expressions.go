@@ -124,10 +124,11 @@ func blockProblems(text string) []string {
 	var problems []string
 	blocks, _ := expression.Blocks(text)
 	for _, block := range blocks {
-		if !kdepsCall.MatchString(block) {
+		err := expression.SyntaxError(block)
+		if err == nil {
 			continue
 		}
-		if err := expression.SyntaxError(block); err != nil {
+		if kdepsCall.MatchString(block) || expression.OperatorCallHint(block, err.Error()) != "" {
 			problems = append(problems, syntaxMessage(block, err))
 		}
 	}
@@ -144,6 +145,9 @@ func syntaxMessage(text string, err error) string {
 var fieldOfList = regexp.MustCompile(`\b(max|min|mean|median|join|uniq|round)\(.*,\s*\.[a-zA-Z_]`)
 
 func syntaxHint(text, reason string) string {
+	if hint := expression.OperatorCallHint(text, reason); hint != "" {
+		return ". " + hint
+	}
 	if strings.Contains(reason, `Operator("=")`) || strings.Contains(reason, "'='") {
 		return ". Write == to compare, or set('name', value) to store a value"
 	}

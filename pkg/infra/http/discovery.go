@@ -107,11 +107,16 @@ func (s *Server) registerDiscoveryRoutes() {
 // baseURL is the scheme and host the client used: X-Forwarded-Proto and
 // X-Forwarded-Host count only behind trusted proxies.
 func baseURL(r *stdhttp.Request, settings domain.WorkflowSettings) string {
+	return requestBaseURL(r, trustedProxiesFromSettings(settings))
+}
+
+// requestBaseURL is baseURL for the trusted proxies of a workflow.
+func requestBaseURL(r *stdhttp.Request, trustedProxies []string) string {
 	scheme, host := "http", r.Host
 	if r.TLS != nil {
 		scheme = "https"
 	}
-	if hasTrustedProxies(trustedProxiesFromSettings(settings)) {
+	if hasTrustedProxies(trustedProxies) {
 		if p := r.Header.Get("X-Forwarded-Proto"); p == "http" || p == "https" {
 			scheme = p
 		}

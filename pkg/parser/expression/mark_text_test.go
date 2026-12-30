@@ -60,13 +60,13 @@ func TestMarkText(t *testing.T) {
 		assert.Equal(t, want, got, text)
 	}
 	for text, want := range map[string]string{
-		"{{ toHTML(12) }}":                       "invalid argument for toHTML: it needs a text, not a int",
-		"{{ toHTML('a', {pages: true}) }}":       "write toHTML(text) or toHTML(text, {page: true, title: 'Sales in March', lang: 'en', raw: true})",
-		"{{ toHTML('a', {page: 'yes'}) }}":       "write toHTML(text) or",
-		"{{ toMarkdown({a: 1}) }}":               "invalid argument for toMarkdown: it needs a text, not an object",
-		"{{ toMarkdown('<p>a</p>', 'p', 'b') }}": "write toMarkdown(html) or toMarkdown(html, 'main')",
-		"{{ toMarkdown('<p>a</p>', 'p[') }}":     `toMarkdown: "p[" is not a selector`,
-		"{{ fromMarkdown([1]) }}":                "invalid argument for fromMarkdown: it needs a text, not a list",
+		"{{ toHTML(12) }}":                            "invalid argument for toHTML: it needs a text, not a int",
+		"{{ toHTML('a', {pages: true}) }}":            "write toHTML(text) or toHTML(text, {page: true, title: 'Sales in March', lang: 'en', raw: true})",
+		"{{ toHTML('a', {page: 'yes'}) }}":            "write toHTML(text) or",
+		"{{ toMarkdown({a: 1}) }}":                    "invalid argument for toMarkdown: it needs a text, not an object",
+		"{{ toMarkdown('<p>a</p>', 'p', 'b', 'c') }}": "write toMarkdown(html), toMarkdown(html, 'main')",
+		"{{ toMarkdown('<p>a</p>', 'p[') }}":          `toMarkdown: "p[" is not a selector`,
+		"{{ fromMarkdown([1]) }}":                     "invalid argument for fromMarkdown: it needs a text, not a list",
 	} {
 		_, err := evalBlock(t, text)
 		require.ErrorContains(t, err, want, text)
