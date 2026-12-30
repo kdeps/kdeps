@@ -68,7 +68,7 @@ llm:
 - `cached` is the price of input from the prompt cache. Without it, kdeps counts that input at the price of `input`.
 - A name with a date, such as `my-model-2026-05-01`, uses the price of `my-model` when it has none of its own.
 - A model that runs on your own computer (`file` or `ollama`) costs 0.
-- A [route](/reference/resources/llm-routing) with `cost_per_input_token` and `cost_per_output_token` needs no price here.
+- A [route](/workflow/resources/llm-routing) with `cost_per_input_token` and `cost_per_output_token` needs no price here.
 - `KDEPS_LLM_PRICES` sets the prices as JSON: `{"gpt-6-luna": {"input": 0.25, "output": 2}}`. It has priority over the file.
 
 Then the log has `cost_usd`, and `usage().cost` is the cost of the run in USD. `usage().cost` is null when a model has no price.

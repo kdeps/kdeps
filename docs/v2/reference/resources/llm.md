@@ -64,7 +64,7 @@ chat:
 ```
 
 - On by default: thinking `auto` on models that reason, 3 retries after a transient failure, 25 tool rounds, a context sized for the backend.
-- A transient failure is a 429, a 5xx, a refused, reset or dropped connection, a timeout, or a reply that is not JSON. A busy model (429 or 5xx) is retried before the first answer byte, with `Retry-After`, and a setting selects what happens when the retries run out: a named error (default) or a PyBot answer. See [Busy model: retries and fallback](/reference/resources/llm-backends#busy-model-retries-and-fallback). A chat that never gets an answer takes about `(retries + 1) x timeout`, plus 2s, 4s, 8s between attempts. The resource's `onError: retry` repeats all of that: set `retries: 0` when `onError` does the retrying.
+- A transient failure is a 429, a 5xx, a refused, reset or dropped connection, a timeout, or a reply that is not JSON. A busy model (429 or 5xx) is retried before the first answer byte, with `Retry-After`, and a setting selects what happens when the retries run out: a named error (default) or a PyBot answer. See [Busy model: retries and fallback](/workflow/resources/llm-backends#busy-model-retries-and-fallback). A chat that never gets an answer takes about `(retries + 1) x timeout`, plus 2s, 4s, 8s between attempts. The resource's `onError: retry` repeats all of that: set `retries: 0` when `onError` does the retrying.
 - Opt-in: built-in tools (`tools.list: auto`) and the judge roster (`guardrails.judges: auto`). They add tool access or model calls, so a chat never gets them silently. The same keys work on a chat with `loop:`.
 
 ## Where config lives
@@ -91,7 +91,7 @@ llm:
 
 With the default `file` backend, `name: llama3.2:1b` resolves to a local
 llamafile. kdeps downloads it one time (about 1.1 GB) and serves it automatically. See
-[LLM backends](/reference/resources/llm-backends#the-default-llamafile-file-backend).
+[LLM backends](/workflow/resources/llm-backends#the-default-llamafile-file-backend).
 
 Set `name: router` to delegate model selection to the router configured in `~/.kdeps/config.yaml`. See [LLM backends](/workflow/resources/llm-backends) for routing strategies.
 
@@ -938,7 +938,7 @@ To run calls in batches again, set `KDEPS_ALLOW_MULTI_TOOL=1`.
 `tools.maxRounds` on the `chat:` resource sets the maximum number of rounds.
 Without it (or with `auto`), the `chat-max-rounds` event sets the maximum (25).
 
-The loop's call guard applies per chat call: a [call-budget event](/reference/agent-loop/events-guards#call-budget-events) (`web-call-budget`, or your own with `tools:` and `distinctCalls:`) blocks new different calls to its tools when the budget is empty. If the model repeats a call, it gets the first result again, and the tool does not run again. After a call that can change something (`write_file`, `bash_exec`, `http_request`), reads, searches and commands run again. A call that acts, such as `email_send`, still runs only once for the same arguments. If a call repeats more than `identical-tool-calls` (3) times, the chat answers. kdeps cuts a tool result to the `tool-result-truncate` event (8192 bytes, and keeps the start and the end). It cuts a tool error to `tool-error-truncate` (500).
+The loop's call guard applies per chat call: a [call-budget event](/workflow/agent-loop/events-guards#call-budget-events) (`web-call-budget`, or your own with `tools:` and `distinctCalls:`) blocks new different calls to its tools when the budget is empty. If the model repeats a call, it gets the first result again, and the tool does not run again. After a call that can change something (`write_file`, `bash_exec`, `http_request`), reads, searches and commands run again. A call that acts, such as `email_send`, still runs only once for the same arguments. If a call repeats more than `identical-tool-calls` (3) times, the chat answers. kdeps cuts a tool result to the `tool-result-truncate` event (8192 bytes, and keeps the start and the end). It cuts a tool error to `tool-error-truncate` (500).
 
 A model can write a tool call as text, not as a structured call (`<tool_call>`, `<invoke>`, `<function=...>`, DeepSeek DSML, or a bare JSON call). kdeps parses and runs this call (see [Fenced tools](/workflow/agent-loop/fenced-tools)). A call in a markdown fence is an example and does not run. kdeps ignores a call to a tool that the chat does not list.
 
@@ -1173,7 +1173,7 @@ You can use the two fields together. First, `fewShot.selectK` ranks examples by 
 
 ## RAG context injection
 
-`rag.retriever.passages` gives the model text that an earlier step found. kdeps puts the passages in one system message, `Retrieved context:`, after your own system messages. An entry is one text, or an expression that gives a list of texts. The example reads the results of a [`vector_store`](/reference/resources/vector-store) step with the name `search`, so the step needs `flow.requires: [search]`.
+`rag.retriever.passages` gives the model text that an earlier step found. kdeps puts the passages in one system message, `Retrieved context:`, after your own system messages. An entry is one text, or an expression that gives a list of texts. The example reads the results of a [`vector_store`](/workflow/resources/vector-store) step with the name `search`, so the step needs `flow.requires: [search]`.
 
 <div v-pre>
 

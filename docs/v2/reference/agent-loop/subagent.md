@@ -94,7 +94,7 @@ A copy is a git worktree in the temporary folder of the system. It starts with t
 
 ### Many model servers
 
-A chat with `model: router` and the [`round_robin` strategy](/reference/resources/llm-routing#strategy-round-robin) gives each subagent the next route of `llm.models`. With `parallel: 29` and three model servers, each server gets about ten subagents:
+A chat with `model: router` and the [`round_robin` strategy](/workflow/resources/llm-routing#strategy-round-robin) gives each subagent the next route of `llm.models`. With `parallel: 29` and three model servers, each server gets about ten subagents:
 
 ```yaml
 # ~/.kdeps/config.yaml
