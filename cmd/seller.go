@@ -143,7 +143,8 @@ only. In CI, set the KDEPS_SELLER_TOKEN variable instead.`,
 				return err
 			}
 			w := cmd.OutOrStdout()
-			fmt.Fprintf(w, "Open %s and type the code: %s\n", d.VerificationURI, d.UserCode)
+			fmt.Fprintln(w, notices.Text("seller.github_access"))
+			fmt.Fprintf(w, "\nOpen this address:\n  %s\nType this code:\n  %s\n\n", d.VerificationURI, d.UserCode)
 			fmt.Fprintln(w, "kdeps waits until you did...")
 			token, login, err := license.FinishSellerLogin(ctx, d)
 			if err != nil {
@@ -209,7 +210,7 @@ When Stripe has all it needs, kdeps says that payouts are ready.`,
 				fmt.Fprintln(w, "Payouts are ready")
 				return nil
 			}
-			fmt.Fprintf(w, "Open this address to give Stripe your details:\n%s\n", setup.URL)
+			fmt.Fprintf(w, "Open this address to give Stripe your details:\n  %s\n\n", setup.URL)
 			fmt.Fprintln(w, notices.Text("seller.after_payouts"))
 			return nil
 		},

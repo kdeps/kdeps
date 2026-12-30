@@ -131,9 +131,15 @@ A formula with a `pricing:` block is a paid package. `kdeps search` and `kdeps i
 
 ```text
 $ kdeps buy invoice-agency
-invoice-agency costs $15 a month
-https://kdeps.io/packages/invoice-agency
-After you pay, kdeps.io sends a license key to your email. Give it to kdeps login, then run kdeps install invoice-agency
+invoice-agency costs $15 a month.
+Open this address to pay:
+  https://kdeps.io/packages/invoice-agency
+
+After you pay, kdeps.io sends a license key to your email.
+Give the key to kdeps:
+  kdeps login
+Then install the package:
+  kdeps install invoice-agency
 
 $ kdeps login
 Value for your license key:
@@ -157,19 +163,40 @@ You can sell a workflow, an agency, a component or an [asset pack](/reference/re
 
 ```text
 $ kdeps seller login
-Open https://github.com/login/device and type the code: ABCD-1234
+GitHub asks you to approve the app Kdeps. Kdeps gets your public profile only: your GitHub name.
+Kdeps cannot see your private repositories, and it cannot change anything in your account.
+
+Open this address:
+  https://github.com/login/device
+Type this code:
+  ABCD-1234
+
 kdeps waits until you did...
 Signed in as acme
 
+Next steps:
+
+Set up how you get paid:
+  kdeps seller payouts
+
+Put a package up for sale:
+  kdeps publish --help
+
+See your sales and your balance:
+  kdeps seller
+
 $ kdeps seller payouts
 Open this address to give Stripe your details:
-https://connect.stripe.com/setup/...
+  https://connect.stripe.com/setup/...
+
+When you are done there, run this again. It says if payouts are ready:
+  kdeps seller payouts
 
 $ kdeps bundle package .
 $ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
 ```
 
-1. **Sign in.** `kdeps seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
+1. **Sign in.** `kdeps seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission: GitHub shows the request as "Access public information (read-only)". Kdeps cannot see your private repositories, and it cannot change anything in your account. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
 2. **Set up payouts.** `kdeps seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them.
 3. **Publish.** `kdeps publish` uploads the archive and prints the formula, with the price, your seller name and the checksum. Give `--monthly` for a subscription or `--one-time` for a price that the buyer pays one time. The lowest price is 5 US dollars.
 4. **Open a pull request.** Add the formula as `formulas/<name>.yaml` to `kdeps/registry`, from your own GitHub account: a check refuses a paid formula whose seller is not the author of the pull request. The package is for sale when the pull request is merged.
