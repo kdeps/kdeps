@@ -227,16 +227,39 @@ var (
 func numbersOf(text string) []numeral {
 	var out []numeral
 	for _, found := range reNumeral.FindAllString(reList.ReplaceAllString(text, ""), -1) {
-		value := strings.Map(func(r rune) rune {
-			if unicode.IsDigit(r) {
-				return r
-			}
-			return -1
-		}, found)
+		value := digitsOf(found)
 		if at := strings.LastIndexAny(found, ".,"); at >= 0 && len(found)-at-1 != 3 {
-			value = strings.TrimRight(value, "0") // 2.40 is 2.4
+			value = digitsOf(found[:at]) // 1,250.00 is 1250, and 2.40 is 2.4
+			if rest := strings.TrimRight(found[at+1:], "0"); rest != "" {
+				value += "." + rest
+			}
 		}
 		out = append(out, numeral{text: found, value: value})
+	}
+	return out
+}
+
+func digitsOf(text string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsDigit(r) {
+			return r
+		}
+		return -1
+	}, text)
+}
+
+// NewNumbers are the numbers of a text that no source has, as the text writes
+// them. 1,250.00 and 1250 are the same number.
+func NewNumbers(text string, sources ...string) []string {
+	var have []numeral
+	for _, source := range sources {
+		have = append(have, numbersOf(source)...)
+	}
+	var out []string
+	for _, one := range numbersOf(text) {
+		if missing([]numeral{one}, have) > 0 && !slices.Contains(out, one.text) {
+			out = append(out, one.text)
+		}
 	}
 	return out
 }

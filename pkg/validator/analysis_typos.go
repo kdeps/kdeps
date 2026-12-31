@@ -70,7 +70,7 @@ func detectGetTypos(workflow *domain.Workflow, actionIDs, componentNames map[str
 
 // resourceExpressionStrings is collectResourceStrings plus the strings of
 // the apiResponse and of the component call's 'with', at any depth, and those of
-// chat.harness.output.collect and extract, which know values and value.
+// chat.harness.output.collect, extract and write, which know values and text.
 func resourceExpressionStrings(r *domain.Resource) []string {
 	out := collectResourceStrings(r)
 	if r.APIResponse != nil {
@@ -85,6 +85,7 @@ func resourceExpressionStrings(r *domain.Resource) []string {
 		out = append(out, r.Chat.Collect.Texts()...)
 		out = append(out, r.Chat.Extract.Texts()...)
 		out = append(out, r.Chat.Cite.Texts()...)
+		out = append(out, r.Chat.Write.Texts()...)
 	}
 	return out
 }

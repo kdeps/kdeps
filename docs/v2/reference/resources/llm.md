@@ -353,6 +353,48 @@ The output of the step is `{"found": true, "answer": "Up to 210 euros a night.",
 
 <code v-pre>cite: "{{ get('find') }}"</code> is short for a map with only `from`. A local model gets at most 6000 characters of the texts: the pieces with the most words of the question. `cite` does not go with `tools`, `rag.retriever`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Answer from your own documents](/workflow/answer-from-documents) for a guide.
 
+### A text that keeps to rules
+
+`write` makes the answer a text with a length and words of your choice. kdeps checks it, and asks for another one when it breaks a rule:
+
+<div v-pre>
+
+```yaml
+# resources/text.yaml
+chat:
+  context:
+    prompt: Write a product text for our web shop.
+  harness:
+    output:
+      write:
+        from: "{{ get('product') }}"
+        max: 160 characters
+        use: "{{ get('product').price }} euros"
+        avoid: [best, perfect]
+```
+
+</div>
+
+The output of the step is `{"text": "A dry jacket for 89 euros.", "ok": true, "check": [], "characters": 26, "words": 6, "tries": 1}`.
+
+| Key | Meaning |
+|---|---|
+| `max`, `min` | The most and the least: a number of `characters`, `words`, `sentences` or `paragraphs`, or a list with one for each. |
+| `use` | Words, names or amounts that must be in the text. An empty one asks for nothing. |
+| `avoid` | Words that must not be in the text. `cheap*` also finds "cheaper". |
+| `sentenceWords` | The most words of one sentence. |
+| `language` | The language of the text, such as `nl`. The default is that of the prompt. |
+| `from` | The facts: a text, a record or a list. |
+| `ownNumbers` | `true`: the text may have numbers that the prompt, `from` and the files do not have. |
+| `rules` | Expressions that are true for a good text, as text or as `check` and `message`. They know `text`. |
+| `note` | More for the model, such as the reader and the tone. |
+| `like` | Texts of your own that show the style. |
+| `markdown`, `emoji` | `true`: they may be in the text. By default, kdeps takes them out. |
+| `versions` | How many texts to write, up to 10. The output then has all of them in `versions`. |
+| `tries` | How many times the model may write a text. The default is 4, and the most is 10. |
+
+`write: 160 characters` is short for a map with only `max`. The first text has the `temperature` of the chat. Without one, each later text gets 0.8, so that it differs. `write` does not go with `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Write texts to your rules](/workflow/write-texts) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml
