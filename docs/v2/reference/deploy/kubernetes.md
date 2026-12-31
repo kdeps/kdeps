@@ -148,7 +148,7 @@ kdeps gets the ports from your workflow settings:
 |---------|-----------------------|-------------|
 | `apiServer:` with `portNum` | `api` | REST API server |
 | `webServer:` with `portNum` | `web` | Web server |
-| `installOllama: true` (or `KDEPS_DEFAULT_BACKEND=ollama` with chat resources) | `backend` | Ollama LLM backend (11434) |
+| `installOllama: true` (or `KDEPS_DEFAULT_BACKEND=ollama` with chat resources) | `backend` | Ollama LLM backend (11434). The Service names the port, but Ollama listens on `127.0.0.1` in the pod, so other pods get no answer |
 
 Chat resources on the default `file` backend need no backend port: the
 llamafile self-serves on localhost inside the pod.

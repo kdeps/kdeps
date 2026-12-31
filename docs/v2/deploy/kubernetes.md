@@ -48,7 +48,7 @@ kdeps export k8s . --image myregistry/my-agent:1.0.0 --output k8s.yaml
 | `min: 0` and `engine: keda` | A Deployment, a Service and a KEDA `HTTPScaledObject` | KEDA and its HTTP add-on |
 | `min` equal to `max` | A Deployment with that number of pods, and a Service | Nothing more |
 
-With scale to zero, the first request waits while a pod starts. If your cluster has no Knative and no KEDA, set `min` and `max` to the same number.
+With scale to zero, the first request waits while a pod starts. A Knative Service gets an address from the Knative of your cluster, which is public when the cluster has a public domain: the API token is then the only guard. The manifest sets no highest number of pods unless you set `max`. A Deployment gets a `ClusterIP` Service, which only the cluster can reach. If your cluster has no Knative and no KEDA, set `min` and `max` to the same number.
 
 ## Data
 

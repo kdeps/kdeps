@@ -164,7 +164,16 @@ This installs the newest stable release, or prints the command of your package m
 
 ## Uninstall kdeps {#remove-kdeps}
 
-1. Remove the binary the way you installed it:
+1. Look at what is in `~/.kdeps`, and keep what you need, while kdeps is still there. The folder holds your settings and API keys (`config.yaml`), the secrets vault, installed agents, saved memory, and downloaded models. kdeps cannot bring them back.
+
+   ```bash
+   kdeps clean            # lists what is in there, and its size; it removes nothing until you name something
+   kdeps backup           # writes kdeps-backup-DATE.tar.gz in this folder: settings, keys, vault, agents, notes
+   ```
+
+   Without `--encrypt`, the backup file holds your API keys as plain text.
+
+2. Remove the binary the way you installed it:
 
    | Installed with | Command |
    |---|---|
@@ -179,14 +188,8 @@ This installs the newest stable release, or prints the command of your package m
    | Arch package | `sudo pacman -R kdeps` |
    | `go install` | `rm "$(go env GOPATH)/bin/kdeps"` |
 
-2. If you used `install.sh`, remove the line that it added to your shell file. The line has `.local/bin` in it. Keep it if other programs are in that folder.
-3. Look at what is in `~/.kdeps` before you delete it. It holds your settings and API keys (`config.yaml`), the secrets vault, installed agents, saved memory, and downloaded models. kdeps cannot bring them back.
-
-   ```bash
-   kdeps clean            # what is in there, and its size; do this before step 1
-   kdeps backup           # keep your settings, agents and notes in one file
-   rm -r ~/.kdeps
-   ```
+3. If you used `install.sh`, remove the line that it added to your shell file. The line has `.local/bin` in it. Keep it if other programs are in that folder.
+4. Delete the folder: `rm -r ~/.kdeps`.
 
 Your projects are not in `~/.kdeps`. They stay where you made them.
 
@@ -271,8 +274,8 @@ Each choice fills in the matching `llm:` fields:
 - **router** - collects the models to route across and a strategy (`fallback`, `round_robin`, `token_threshold`, `cost_optimized`), written as `models:` and `strategy:` under `llm:`.
 
 In non-interactive environments (CI, pipes) kdeps skips the wizard and writes a
-fully commented template instead. To run the wizard again, remove
-`~/.kdeps/config.yaml`, or edit it directly with `kdeps config --edit`.
+fully commented template instead. To run the wizard again, move
+`~/.kdeps/config.yaml` to another name first: the file holds your API keys and the API token. Or edit it directly with `kdeps config --edit`.
 
 ## Ollama (optional)
 

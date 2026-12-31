@@ -199,7 +199,7 @@ Set `drain` to more than your slowest answer. A second Ctrl+C ends the runs at o
 
 ## Allowed hosts
 
-`allowedHosts` names the only hosts that a workflow connects to. Use it for an agent that handles personal data: a prompt from a stranger, or a mistake in a step, then cannot send the data to another place.
+`allowedHosts` names the only hosts that a workflow connects to. Use it for an agent that handles personal data: a prompt from a stranger, or a mistake in a step, then cannot make kdeps send the data to another place. The list does not limit code that a step or a tool runs, such as `python`, `exec` and `bash_exec`: see [what the list does not limit](#what-the-list-does-not-limit).
 
 ```yaml
 # workflow.yaml
@@ -230,7 +230,7 @@ kdeps refuses the connection and the step fails:
 kdeps does not connect to example.com: it is not in deploy.allowedHosts of shop (allowed: this computer, api.openai.com). Add the host there to allow it
 ```
 
-**What the list does not limit**
+**What the list does not limit** {#what-the-list-does-not-limit}
 
 - **Code.** `python` and `exec` steps, `bash` tools, browser tools, tools that are Python scripts (such as `web_search`), and MCP or A2A servers that a command starts make their own connections. kdeps checks the URLs that it gives to a tool, not what the tool does with them. `kdeps validate` and `kdeps run` name these steps. To limit them too, use the firewall or the network rules of the container.
 - **Downloads of kdeps itself**: models, packages and assets. No data of the agent goes with them. `defaults.offline_mode` stops the download of models.

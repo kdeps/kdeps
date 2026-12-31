@@ -140,12 +140,12 @@ flow:
   requires: [findOrder]
 validations:
   check:
-    - get('findOrder') != nil
+    - output('findOrder') != nil   # output() reads only step outputs; get() also reads a request field named findOrder
   error:
     code: 404
     message: No such order
 apiResponse:
-  response: "{{ get('findOrder') }}"
+  response: "{{ output('findOrder') }}"
 ```
 
 </div>
