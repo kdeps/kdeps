@@ -275,8 +275,12 @@ func PublishedNames(set string) []string {
 // ErrNoIndex says that no source gave the list of the published assets.
 var ErrNoIndex = errors.New("assets: download index")
 
-// SetOnDemand sets the installer InstallOnDemand uses.
-func SetOnDemand(fn func(id string) error) { onDemand = fn }
+// SetOnDemand sets the installer InstallOnDemand uses, and forgets which ids
+// the installer before it did not get.
+func SetOnDemand(fn func(id string) error) {
+	onDemand = fn
+	onDemandMissed.Clear() // what another installer did not get says nothing about this one
+}
 
 const noSuchItem = "no such item"
 
