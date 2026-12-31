@@ -11,6 +11,8 @@ on:
     paths:
       - 'examples/docker-config/**'
       - 'examples/k8s-deployment/**'
+      - 'examples/voice-assistant/**'
+      - 'examples/search-web-native/**'
       - 'tests/e2e/deploy_examples.sh'
       - '.github/workflows/deploy-examples.yml'
   workflow_dispatch:

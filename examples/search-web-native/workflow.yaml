@@ -26,3 +26,30 @@ deploy:
   runtime:
     timezone: Etc/UTC
     pythonVersion: "3.12"
+
+evals:
+  - name: the model answers from the search results
+    request:
+      method: POST
+      path: /search
+      body: {query: "What is the Go programming language?"}
+    mock:
+      search: "Title: The Go Programming Language\nDescription: Go is an open source programming language.\nURL: https://go.dev/"
+      answer: "Go is an open source programming language from Google."
+    assert:
+      status: 200
+      body: {contains: "Go is an open source programming language from Google."}
+      steps:
+        search:
+          with:
+            query: "What is the Go programming language?"
+        answer:
+          prompt: "https://go.dev/"
+
+  - name: a request with no question gets a 400
+    request:
+      method: POST
+      path: /search
+      body: {}
+    assert:
+      status: 400
