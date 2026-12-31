@@ -346,7 +346,7 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	}
 	fmt.Fprintf(os.Stdout, "  Scale to zero%s: the workflow stops after %s with no request\n", where, f.idle)
 	fmt.Fprintln(os.Stdout, "  The next request or schedule tick after that starts it again")
-	fmt.Fprintln(os.Stdout, "\nServer ready!")
+	printServerReady(os.Stdout)
 	if len(lns) > 0 {
 		printTryIt(f.workflow, lns[0].Addr().String())
 	}

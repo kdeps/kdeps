@@ -787,7 +787,12 @@ gp_model_download() {
         kill -0 "$GP_PID" 2>/dev/null || break
         sleep 0.5
     done
-    if [ -n "$ready" ] && grep -q "fake.llamafile did not start: .*the download stopped" "$log"; then
+    # The cause is there one time, with the next step and the line that the
+    # server starts all the same; no log entry repeats it.
+    if [ -n "$ready" ] && grep -q "fake.llamafile did not start: the download stopped" "$log" &&
+        grep -q "Check the internet connection to 127.0.0.1:$srv" "$log" &&
+        grep -q "The server starts without it. The first chat request tries again." "$log" &&
+        ! grep -q "model download failed or skipped" "$log"; then
         test_passed "golden path - a download that stops halfway is named at startup"
     else
         test_failed "golden path - a download that stops halfway is named at startup" \

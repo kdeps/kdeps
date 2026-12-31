@@ -116,11 +116,7 @@ func (m *GGUFManager) resolveExistingPath(path string) (string, error) {
 func (m *GGUFManager) resolveCachedModel(model string) (string, error) {
 	cached := filepath.Join(m.modelsDir, model)
 	if _, err := AppFS.Stat(cached); err != nil {
-		known := GGUFAliasNames()
-		return "", fmt.Errorf(
-			"gguf model %q not found in cache (%s); set model to a URL, full path, or one of: %v",
-			model, m.modelsDir, known,
-		)
+		return "", &ModelNotFoundError{Kind: "gguf model", Model: model, Dir: m.modelsDir, Known: GGUFAliasNames()}
 	}
 	if isPartialDownload(AppFS, cached) {
 		return "", fmt.Errorf(
