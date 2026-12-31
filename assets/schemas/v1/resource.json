@@ -1335,7 +1335,7 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 10,
-              "description": "Maximum number of retry attempts (only for action: retry)"
+              "description": "Total number of attempts, the first one included, so 3 is 2 retries (only for action: retry)"
             },
             "retryDelay": {
               "type": "string",

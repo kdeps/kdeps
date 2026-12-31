@@ -180,7 +180,7 @@ evals:
 
 ## Mock a step
 
-A case can give steps a fixed output with `mock:` (actionId -> value). A chat step calls no model and returns the reply as its `message.content`, so the case tests the rest of the workflow with no model download. An object reply is sent as JSON, for a chat with `jsonResponse`. Any other step (a component, an HTTP call, a script) does not run, and its output is the value: `get('decide').choice` reads a mocked `{choice: ask}`. A name that is not a step fails validation.
+A case can give steps a fixed output with `mock:` (actionId -> value). A chat step calls no model and returns the reply as its `message.content`, so the case tests the rest of the workflow with no model download. An object reply is sent as JSON, for a chat that asks for JSON with `harness.output`. Any other step (a component, an HTTP call, a script) does not run, and its output is the value: `get('decide').choice` reads a mocked `{choice: ask}`. A name that is not a step fails validation.
 
 <div v-pre>
 
@@ -239,7 +239,18 @@ evals:
 
 In a chat with [`loop:`](/workflow/agent-loop/), the agent loop runs the calls one after the other, as it does for a model. The names are those in `loop.tools`.
 
-`kdeps test` starts no model when every case that reaches a chat step mocks each chat step of the project, or makes it fail.
+`kdeps test` starts no model when each case that can get an answer has, for every chat step of the project, one of these:
+
+- a `mock:` entry or a `fail:` entry for the step
+- `assert.steps` with `ran: false` for the step
+
+A `/health` case and a case that expects a status of 400 or higher need neither. kdeps reads the cases before it runs them, so it cannot know that a `skip:` line keeps a case away from the model: say it with `ran: false`. A case with none of these starts the model of the project (PyBot in a new project) before the first case runs.
+
+A `fail:` entry on a step with `onError: retry` waits the `retryDelay` between the tries, as a real failure does.
+
+## The rate limit counts the cases
+
+Every case is a request of one caller, so a [`rateLimit`](/reference/security#rate-limiting) of the project counts the cases too. With a small `requestsPerMinute` or a small `burst`, the later cases get `429`. Keep `burst` at or above the number of cases, or leave it out.
 
 ## Set environment variables for a case
 
@@ -431,7 +442,7 @@ kdeps test components/formatter
 |---|---|
 | `ran` | `true`: the step ran, or its mock answered. `false`: the step was skipped |
 | `with` | The component of the step got these `with:` values, after the expressions. For an `agent:` step, they are its `params:`. Other values are not compared. In a loop, one of the calls must match |
-| `prompt` | The prompt of the chat step contains this text, after the expressions |
+| `prompt` | The `prompt:` of the chat step contains this text, after the expressions. The messages under `scenario:` are not compared |
 
 ## Test an approval
 
@@ -470,7 +481,7 @@ Every field under `assert:` is optional. A case that checks no status, header or
 | Field | Passes when |
 |---|---|
 | `status` | The response status equals the value |
-| `error` | The run of an `event:` or an `input:` fails, and the error contains the text |
+| `error` | The run of an `event:` or an `input:` fails, and the error contains the text. An `apiResponse` with `success: false` is an answer, not a failed run: check it with `body` |
 | `steps` | Each step did what its entry says. See [Look at the steps](#look-at-the-steps) |
 | `approvals` | The approvals asked, in order, equal the list (`[]`: none) |
 | `headers` | Each named header contains the expected substring |
