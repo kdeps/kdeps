@@ -29,9 +29,9 @@ import (
 func TestDetailed(t *testing.T) {
 	t.Cleanup(func() { kdepslog.Init(false, false) })
 	kdepslog.Init(false, false)
-	assert.False(t, kdepslog.Detailed())
+	assert.False(t, kdepslog.Detailed(t.Context()))
 	kdepslog.Init(false, true)
-	assert.True(t, kdepslog.Detailed(), "--verbose")
+	assert.True(t, kdepslog.Detailed(t.Context()), "--verbose")
 	kdepslog.Init(true, false)
-	assert.True(t, kdepslog.Detailed(), "--debug")
+	assert.True(t, kdepslog.Detailed(t.Context()), "--debug")
 }
