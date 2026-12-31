@@ -490,3 +490,13 @@ func TestIndentFailureLines(t *testing.T) {
 	assert.Equal(t, "Traceback:\n"+failureIndent+"script: line 3\n"+failureIndent+"KeyError: 'items'",
 		indentFailureLines("Traceback:\nscript: line 3\nKeyError: 'items'\n"))
 }
+
+func TestFailureText_ShowsNotes(t *testing.T) {
+	text := failureText(selftest.Result{
+		Name: "answers", Status: 200, Err: errors.New(`jsonPath "$.data.answer": expected "Hi", got null`),
+		Body:  `{"data":{"answer":null}}`,
+		Notes: []string{"get('llm').contnt is empty: get('llm') has no field contnt; did you mean content?"},
+	})
+	assert.Contains(t, text, "        body: {\"data\":{\"answer\":null}}\n"+
+		"        note: get('llm').contnt is empty: get('llm') has no field contnt; did you mean content?\n")
+}

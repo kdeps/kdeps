@@ -49,7 +49,8 @@ func TestLoadText_OtherEncodings(t *testing.T) {
 	docs, err := loadText(context.Background(), path)
 	require.NoError(t, err)
 	assert.Equal(t, "Le café est fermé", docs[0].Content)
-	inFolder := loadDirectoryFile(context.Background(), path)
+	inFolder, err := loadDirectoryFile(context.Background(), path, false)
+	require.NoError(t, err)
 	require.Len(t, inFolder, 1)
 	assert.Equal(t, "Le café est fermé", inFolder[0].Content)
 }

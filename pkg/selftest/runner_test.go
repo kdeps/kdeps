@@ -342,3 +342,19 @@ func TestRun_JSONPathMatches(t *testing.T) {
 	}}, selftest.Options{})
 	require.ErrorContains(t, results[0].Err, `jsonPath "$.code": path not found`)
 }
+
+// A case gets the notes that its run wrote to the step log.
+func TestRun_KeepsNotes(t *testing.T) {
+	handler := stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		domain.StepLogFrom(r.Context()).Note("get('llm').contnt is empty: get('llm') has no field contnt")
+		_, _ = w.Write([]byte(`{"data":{"answer":null}}`))
+	})
+	results := runCases(t, handler, []domain.TestCase{{
+		Name:    "answer",
+		Request: domain.TestRequest{Path: "/"},
+		Assert:  domain.TestAssert{Status: 201},
+	}}, selftest.Options{})
+	require.Len(t, results, 1)
+	require.Error(t, results[0].Err)
+	assert.Equal(t, []string{"get('llm').contnt is empty: get('llm') has no field contnt"}, results[0].Notes)
+}

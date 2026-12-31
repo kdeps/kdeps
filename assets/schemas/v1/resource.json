@@ -822,6 +822,38 @@
                   },
                   "additionalProperties": false
                 },
+                "cite": {
+                  "description": "Answers the prompt, a question, from your own texts and says which sentence has the answer. The output is {answer, found, sources, check}. Give the texts, such as the output of a search step, or a map.",
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": [
+                            "string",
+                            "array"
+                          ],
+                          "description": "The texts: the output of embedding, vector_store, search_local or load_document, or a list of texts. Without it, the answer comes from context.files."
+                        },
+                        "notFound": {
+                          "type": "string",
+                          "description": "The answer when the texts do not have one."
+                        },
+                        "note": {
+                          "type": "string",
+                          "description": "More about the texts or the answer, for the model."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                },
                 "extract": {
                   "description": "Takes data out of the document in the prompt or in files, such as the number, the date, the total and the lines of an invoice. kdeps looks up each value in the document, reads the numbers and dates, and adds up the totals. The output is {complete, values, words, missing, check}.",
                   "type": "object",

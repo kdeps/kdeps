@@ -135,6 +135,8 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | Copy a complete project | [Examples](https://kdeps.com/examples/) and [`examples/`](examples) |
 | Look up a command, a field or a function | [CLI](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [expression functions](https://kdeps.com/reference/expression-functions) |
 | Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting) and [FAQ](https://kdeps.com/reference/faq) |
+| Find why a step of your agent gives a wrong result | [Debug an agent on your computer](https://kdeps.com/workflow/debug) |
+| Choose a local model for your computer and your task | [Local models](https://kdeps.com/start/local-models) |
 | Let a coding agent write the YAML | [AI-assisted authoring](https://kdeps.com/reference/ai-assisted-authoring) |
 
 ## What you can build
@@ -144,13 +146,14 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | A chat bot on Telegram, Slack, Discord or WhatsApp | [Chat bots](https://kdeps.com/workflow/chat-bots) |
 | An agent that tells you when a price, a page, a feed or a folder changes | [Watch for changes](https://kdeps.com/workflow/watch) |
 | A bot that takes reminders, or a follow-up some days after an order | [Reminders and follow-ups](https://kdeps.com/workflow/later) |
-| Answers over your own documents (RAG), offline | [`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files) |
+| Answers over your own documents (RAG), offline | [Which way to read your own documents](https://kdeps.com/workflow/resources/rag#which-way-to-read-your-own-documents), [`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files) |
 | Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
 | A limit on the tokens and the cost of your agents | [Usage and cost](https://kdeps.com/workflow/usage) |
 | An agent that reads and writes files: PDF, Excel, Word, PowerPoint, zip, saved emails, JSON, XML, YAML, Markdown | [PDF](https://kdeps.com/workflow/pdf), [Office files](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [data files](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
 | An agent that sorts tickets, emails or reviews into your categories, and shows how many it got right | [Sort messages into categories](https://kdeps.com/workflow/categories) |
 | An agent that asks for the details of a booking or a request, one question at a time, and checks each answer | [Collect details in a chat](https://kdeps.com/workflow/collect-details) |
+| An agent that answers from your own documents, shows the sentence it comes from, and says when there is no answer | [Answer from your own documents](https://kdeps.com/workflow/answer-from-documents) |
 | An agent that takes the data out of invoices, orders and other documents, and shows which ones a person must look at | [Take data out of documents](https://kdeps.com/workflow/extract-data) |
 | An agent that translates texts, the language files of an app, subtitles or a Word file | [Translate texts and files](https://kdeps.com/workflow/translations) |
 | An agent that answers from all the pages of a website, or finds its broken links | [Read a whole website](https://kdeps.com/workflow/websites) |
@@ -160,7 +163,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |
 | A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |
 | A team of agents that hand work to each other | [`examples/agency`](examples/agency) |
-| An AI appliance on a USB stick | [Prepackaged bundles](https://kdeps.com/reference/deploy/cli#kdeps-bundle-prepackage) |
+| An AI appliance on a USB stick | [`kdeps build --to iso`](https://kdeps.com/reference/deploy/cli#kdeps-export-iso) |
 
 More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/). To build one of these step by step, start with a [tutorial](https://kdeps.com/tutorials/).
 

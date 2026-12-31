@@ -80,6 +80,9 @@ type Result struct {
 	// Runs and Passes count the case's repeats.
 	Runs   int
 	Passes int
+	// Notes say what went wrong in the run without an error, such as a read
+	// of a field that a step's output does not have. A failed case shows them.
+	Notes []string
 }
 
 // Passed reports whether the case satisfied every assertion.
@@ -269,7 +272,7 @@ func runRequest(
 	if err == nil {
 		err = errors.Join(checkAssertions(rec, body, tc), checkSteps(steps, tc.Assert.Steps))
 	}
-	return Result{Status: rec.Code, Body: body, Err: err}
+	return Result{Status: rec.Code, Body: body, Err: err, Notes: steps.Notes()}
 }
 
 // checkRunError passes when a run failed with an error that contains want.

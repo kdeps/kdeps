@@ -226,6 +226,102 @@ deploy:
 
 The time is that of `timezone:`, or else of [the workflow](/reference/workflow/configuration#runtime). `kdeps run` must stay on for the schedule to work. To try the run now, use `kdeps run --tick morning`. [Listeners](/reference/workflow/listeners) has every key, and the [news digest tutorial](/tutorials/news-digest) builds a full project.
 
+## On a schedule and by hand, with a value that stays
+
+One project can start by itself on a schedule and also when you ask, and each run can read what the last run saved. This agent gets a price list every 15 minutes, and tells if it changed since the last run. `POST /check` starts the same steps by hand.
+
+```yaml
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: stock-check
+  version: "1.0.0"
+  targetActionId: report
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+      - path: /check              # by hand: POST /check
+        methods: [POST]
+  input:
+    listen:
+      - id: timer                 # by itself: every 15 minutes
+        schedule:
+          every: 15m
+evals:
+  - name: tells when a price changed
+    request: {method: POST, path: /check}
+    mock:
+      fetch: {data: {items: [{name: tea, price: 3}]}}
+    assert:
+      status: 200
+    then:
+      - request: {method: POST, path: /check}
+        mock:
+          fetch: {data: {items: [{name: tea, price: 4}]}}
+        assert:
+          body:
+            jsonPath:
+              - {path: $.data.changed, equals: true}
+```
+
+```yaml
+# resources/fetch.yaml
+actionId: fetch
+component:
+  name: http_request
+  with:
+    url: https://shop.example/api/prices
+    failOnError: true
+```
+
+<div v-pre>
+
+```yaml
+# resources/report.yaml
+actionId: report
+flow:
+  requires: [fetch]
+before:
+  - set('old', get('prices', 'saved', []))      # what the run before this one saved
+  - set('new', get('fetch').data.items)
+  - set('count', get('count', 'saved', 0) + 1)
+after:
+  - set('prices', get('new'), 'saved')          # for the next run
+  - set('count', get('count'), 'saved')
+apiResponse:
+  response:
+    run: "{{ get('count') }}"
+    changed: "{{ get('old') != get('new') }}"
+    before: "{{ get('old') }}"
+    now: "{{ get('new') }}"
+```
+
+</div>
+
+```bash
+kdeps test                 # the eval: no network, and it does not change the saved values
+kdeps run --tick timer     # one run of the schedule now, then stop
+kdeps run                  # the schedule and the API together
+```
+
+Start a run by hand while `kdeps run` is on:
+
+```bash
+curl -X POST http://localhost:16395/check \
+  -H "Authorization: Bearer $(kdeps config --token)"
+```
+
+```json
+{"data":{"before":[{"name":"tea","price":3},{"name":"coffee","price":4}],"changed":true,"now":[{"name":"tea","price":3},{"name":"coffee","price":5}],"run":3},"success":true}
+```
+
+- A run of the schedule prints its result in the terminal of `kdeps run`, after `[listen timer]`. To send it somewhere, add a step such as `slack_post` or `email_send`.
+- Both kinds of run read and write the same saved values, and the values stay after a restart. They are in `~/.kdeps/saved/stock-check.json`.
+- Read a value that you set with `get('old')`. A bare name such as `last` or `now` can be the name of a function of kdeps, and then the expression fails.
+- A step with `validations.routes` runs only for a request to that route, so leave it out of a step that the schedule needs too.
+
 ## What the run gets
 
 The input of the run is the item, and `watch`:

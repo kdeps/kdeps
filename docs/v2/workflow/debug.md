@@ -15,6 +15,7 @@ read the error -> record the run -> read the data of the step -> correct -> send
 | :--- | :--- |
 | Know which step failed, and why | [Read the error](#read-the-error) |
 | See the input and the output of each step | [Record the run](#record-the-run) with `--instrument=NAME` |
+| Know why a field of the answer is `null` | Run `kdeps test`, or read the warning in the terminal: [A field of the answer is null](/reference/troubleshooting#a-field-of-the-answer-is-null) |
 | Try again after a change | [Send the same request again](#send-the-same-request-again). `--dev` loads the change |
 | Try again with the same data, also with no network | [Keep the input as a test](#keep-the-input-as-a-test) |
 | Let a model find the fault | [`kdeps instrument show NAME`](#give-the-run-to-a-model) |
@@ -88,7 +89,33 @@ Stop the agent with Ctrl+C, and start it again with a name for the recording:
 kdeps run --dev --instrument=prices
 ```
 
-Send the same request. kdeps writes each event of the run to `~/.kdeps/instrument/prices/events.ndjson`, one JSON object on each line, while the agent runs. In a second terminal, show the data of the steps:
+Send the same request. In a second terminal, show the data of the steps:
+
+```bash
+kdeps instrument show prices --steps
+```
+
+```text
+Request 1, 18:34:16
+  fetch
+    received  {"failOnError":false,"url":"http://127.0.0.1:8099/prices.json"}
+    returned  {"body":"...","data":{"products":[{"name":"tea","price":3},{"cost":4,"name":"coffee"}]},"statusCode":200}
+    took      6 ms
+  total
+    received  {"script":"import json, sys\n...","stdin":"[{\"name\":\"tea\",\"price\":3},{\"cost\":4,\"name\":\"coffee\"}]"}
+    failed    python component: python execution failed: exit status 1, stderr: Traceback (most recent call last): script: line 3, in <module> script: line 3, in <genexpr> KeyError: 'price'
+```
+
+(The `returned` line of `fetch` is shorter here than the real one.)
+
+| Line | What it shows |
+| :--- | :--- |
+| `received` | The inputs under `with:` of a component step, after kdeps put the values in |
+| `returned` | What the step returned. This is the value that `get('fetch')` reads |
+| `asked`, `answered` | What a `chat` step sent to the model, and what the model answered |
+| `failed` | The error of the step that failed |
+
+The list cuts a value that is longer than 300 characters. The full values are in a file. kdeps writes each event of the run to `~/.kdeps/instrument/prices/events.ndjson`, one JSON object on each line, while the agent runs:
 
 ```bash
 grep '"kind":"step_' ~/.kdeps/instrument/prices/events.ndjson
@@ -109,7 +136,7 @@ grep '"kind":"step_' ~/.kdeps/instrument/prices/events.ndjson
 | `model_request`, `model_response` | What a `chat` step sent to the model, and what the model answered |
 | `"event":"resource.failed"` | The step that failed, with the error in `detail` |
 
-Now the cause is clear: `fetch` worked, but the second product has `cost` and no `price`. The step `total` has a `step_input` line and no `step_output` line, because it failed.
+Now the cause is clear: `fetch` worked, but the second product has `cost` and no `price`. The step `total` has a `received` line and no `returned` line, because it failed.
 
 - Put the name after `=`. With a space, kdeps uses the next word as the name.
 - A value whose key names a credential, such as `Authorization` or `token`, is recorded as `[redacted]`.

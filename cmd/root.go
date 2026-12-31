@@ -136,8 +136,9 @@ func createRootCommand() *cobra.Command {
 
 	rootCmd := &cobra.Command{
 		Use:   "kdeps [path]",
-		Short: "kdeps - AI Appliance Builder",
-		Long: `Build AI agents with YAML configuration.
+		Short: "kdeps - AI workflows in YAML, on your own hardware",
+		Long: `kdeps is an open-source runtime for AI workflows and agents. You write the
+steps as YAML files, and kdeps runs them on your own machine.
 
 kdeps [path] runs the workflow at path, or ./workflow.yaml (help when there is
 none), as kdeps run does.`,
@@ -627,8 +628,9 @@ func endInstrumentation(w io.Writer, runErr error) {
 		fmt.Fprintf(w, "instrumented session %s: %v\n", s.Name, err)
 	}
 	fmt.Fprintf(w, "Instrumented session %s saved in %s\n"+
+		"  See what each step received and returned: kdeps instrument show %s --steps\n"+
 		"  Give it to a model to debug: kdeps instrument show %s (or read %s)\n",
-		s.Name, s.Dir, s.Name, filepath.Join(s.Dir, instrument.SessionFile))
+		s.Name, s.Dir, s.Name, s.Name, filepath.Join(s.Dir, instrument.SessionFile))
 }
 
 // addSubcommands registers all subcommands to the root command.

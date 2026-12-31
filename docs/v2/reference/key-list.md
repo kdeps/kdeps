@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 768 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 772 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -101,6 +101,10 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.chainOfThought`</span> | true or false | true: asks the model to think step by step. |
 | <span v-pre>`chat.harness.output`</span> | group of keys | The form of the answer: JSON, or one that a parser cleans up. |
 | <span v-pre>`chat.harness.output.choices`</span> | names of your own or list of text or text | The labels that the answer must be one of, such as the categories of a message: label: what it means. Also a list of labels, or an expression that gives them. The output is {choice: LABEL}. |
+| <span v-pre>`chat.harness.output.cite`</span> | text or list or group of keys | Answers the prompt, a question, from your own texts and says which sentence has the answer. The output is {answer, found, sources, check}. Give the texts, such as the output of a search step, or a map. |
+| <span v-pre>`chat.harness.output.cite.from`</span> | text or list | The texts: the output of embedding, vector_store, search_local or load_document, or a list of texts. Without it, the answer comes from context.files. |
+| <span v-pre>`chat.harness.output.cite.notFound`</span> | text | The answer when the texts do not have one. |
+| <span v-pre>`chat.harness.output.cite.note`</span> | text | More about the texts or the answer, for the model. |
 | <span v-pre>`chat.harness.output.collect`</span> | group of keys | Collects the details that an agent needs from a person, such as the name, the date and the phone number of a booking, from one message or from more. kdeps keeps what is known, checks it, and says what to ask next. The output is {status, complete, values, question, field, told, other, missing, problems}. |
 | <span v-pre>`chat.harness.output.collect.change`</span> | text | With confirm: the question after a no. |
 | <span v-pre>`chat.harness.output.collect.confirm`</span> | text | true: asks the person if all is right before it is complete. Or write the question, which can use values.NAME. |

@@ -5662,3 +5662,36 @@ func TestEngine_Execute_CombinedRestrictions(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "target resource")
 }
+
+// A response field that reads a field the step's output does not have is
+// empty, and the eval case that runs gets a note that names the fields.
+func TestEngine_executeAPIResponse_NotesEmptyRead(t *testing.T) {
+	engine := executor.NewEngine(context.Background(), slog.Default())
+	steps := domain.NewStepLog()
+	ctx, err := executor.NewExecutionContext(domain.WithStepLog(t.Context(), steps), &domain.Workflow{})
+	require.NoError(t, err)
+	ctx.SetOutput("llm", map[string]interface{}{
+		"model": "pybot", "message": map[string]interface{}{"role": "assistant", "content": "Hi"},
+	})
+	engine.SetEvaluatorForTesting(expression.NewEvaluator(ctx.API))
+
+	out, err := engine.ExecuteAPIResponseForTesting(&domain.Resource{
+		ActionID: "response",
+		APIResponse: &domain.APIResponseConfig{
+			Success: true,
+			Response: map[string]interface{}{
+				"answer": "get('llm').message.contnt",
+				"model":  "get('llm').model",
+				"same":   "{{ get('llm').message.contnt }}",
+			},
+		},
+	}, ctx)
+	require.NoError(t, err)
+	data, _ := out.(map[string]interface{})["data"].(map[string]interface{})
+	assert.Nil(t, data["answer"])
+	assert.Equal(t, "pybot", data["model"])
+	assert.Equal(t, []string{
+		"get('llm').message.contnt is empty: get('llm').message has no field contnt; " +
+			"did you mean content? (it has content, role)",
+	}, steps.Notes())
+}

@@ -13,8 +13,34 @@ disabled: true
 ```
 
 - A disabled event never starts, because its threshold becomes too high to reach. For an event that is a limit (`agent-max-rounds`, `chat-max-rounds`, `judge-iterations`, a budget), this means no limit: do not disable one on a hosted model. For `auto-compact` and `fold`, the loop skips the check. Their context-window branch ignores a high threshold, so the check is necessary.
-- A harness section takes the same `disabled: true` in `~/.kdeps/harness/<name>.yaml`. A disabled preamble section leaves the system prompt. A disabled standalone section (for example `tools-reminder`) returns empty.
+- A harness section takes the same `disabled: true` in `~/.kdeps/harness/<name>.yaml`, or in `harness/<name>.yaml` of the workflow project. A disabled preamble section leaves the system prompt. A disabled standalone section (for example `tools-reminder`) returns empty.
 - An unknown or corrupted event or harness name fails open (enabled). Only an explicit `disabled: true` disables a safety mechanism.
+
+## The sections of the system prompt
+
+In each round, the model of an agent loop gets the built-in sections below before your `systemPrompt`. They are written for an agent that works on code and files, and together they have about 10,000 characters.
+
+| Section | What it tells the model |
+| :--- | :--- |
+| `memory` | How to look up and save facts. It is there only when the loop has memory tools. |
+| `tools` | To send calls that do not depend on each other together, and to wait for the real result of a call |
+| `narration`, `output` | To say what it does before each call, and to start the answer with the result |
+| `autonomy`, `safety` | To go on with no question when a step can be undone, and to ask before a delete or an action that other people see |
+| `scope`, `errors` | To change only what the request names, and what to do after a failed call |
+| `accuracy`, `honesty` | To state no fact about code that it did not read, and to correct the user |
+| `code`, `edit-workflow` | To make the simplest change, and how to edit a file |
+| `internals`, `use-kdeps-tools` | How kdeps counts tokens and shortens old turns, and to use only the kdeps tools |
+
+An agent with a narrow job, on a slow local model, answers faster with fewer of them:
+
+```yaml
+# harness/code.yaml (in the workflow project)
+name: code
+kind: preamble-section
+disabled: true
+```
+
+The file needs `kind: preamble-section`, or `kdeps validate` warns. In the [notes helper tutorial](/tutorials/notes-helper#make-the-answers-faster), 12 such files (all but `memory` and `tools`) cut the first answer from 4 to 6 minutes to 2.5 minutes on 4 processor cores, with the same answers. The sections do not limit the tools: the [permission mode](/workflow/agent-loop/tools) does that, with or without them.
 
 ## Occurrence caps on standalone harness text
 

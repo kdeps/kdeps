@@ -22,6 +22,7 @@ import (
 
 	"github.com/spf13/afero"
 
+	"github.com/kdeps/kdeps/v3/pkg/citation"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -36,6 +37,7 @@ import (
 type chatFiles struct {
 	images []string
 	texts  []string
+	named  []citation.Passage // texts, each with the name of its file
 }
 
 // prompt is the prompt with the text files below it.
@@ -139,6 +141,7 @@ func (e *Executor) addChatFile(files *chatFiles, ctx *executor.ExecutionContext,
 	}
 	mimeType, isText := chatFileType(name, mimeType, data)
 	addText := func(text string) {
+		files.named = append(files.named, citation.Passage{Text: text, Source: name})
 		files.texts = append(files.texts, fmt.Sprintf("<file name=%q>\n%s\n</file>", name, strings.TrimSpace(text)))
 	}
 	document, isDocument, documentErr := loader.DocumentText(chatContext(ctx), name, data)

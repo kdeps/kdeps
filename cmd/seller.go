@@ -21,7 +21,9 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"slices"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
@@ -103,6 +105,7 @@ func printSeller(cmd *cobra.Command, a license.SellerAccount) error {
 	fmt.Fprintf(w, "A payout is sent each month when the available balance is %s or more\n", dollars(a.MinPayoutCents))
 	if len(a.Listings) == 0 {
 		fmt.Fprintln(w, notices.Text("seller.no_listings"))
+		printSellerHeld(w, a)
 		return nil
 	}
 	sales := map[string]license.SellerSale{}
@@ -111,14 +114,46 @@ func printSeller(cmd *cobra.Command, a license.SellerAccount) error {
 	}
 	fmt.Fprintln(w)
 	tw := tabwriter.NewWriter(w, 0, 0, licenseListPad, ' ', 0)
-	fmt.Fprintln(tw, "Package\tSales\tYour share")
+	fmt.Fprintln(tw, "Package\tSales\tYour share\tState")
 	for _, name := range a.Listings {
-		fmt.Fprintf(tw, "%s\t%d\t%s\n", name, sales[name].Sales, dollars(sales[name].SellerCents))
+		state := "on sale"
+		if slices.Contains(a.Removed, name) {
+			state = "off the shop"
+		}
+		fmt.Fprintf(tw, "%s\t%d\t%s\t%s\n", name, sales[name].Sales, dollars(sales[name].SellerCents), state)
 	}
-	return tw.Flush()
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	if len(a.Removed) > 0 {
+		fmt.Fprintf(w, "\n%s\n", notices.Text("seller.removed"))
+		for _, name := range a.Removed {
+			fmt.Fprintf(w, "  %s\n", name)
+		}
+	}
+	printSellerHeld(w, a)
+	return nil
 }
 
-// sellerError turns an error of the marketplace into what to do next.
+// printSellerHeld lists the uploads that kdeps.io holds for a person at
+// Kdeps, each with what the scan found in it.
+func printSellerHeld(w io.Writer, a license.SellerAccount) {
+	if len(a.Held) == 0 {
+		return
+	}
+	fmt.Fprintf(w, "\n%s\n", notices.Text("seller.held"))
+	for _, h := range a.Held {
+		what := h.Name + " " + h.Version
+		if h.Group != "" {
+			what += ", group " + h.Group
+		}
+		fmt.Fprintf(w, "  %s\n", what)
+		for _, reason := range h.Reasons {
+			fmt.Fprintf(w, "    the archive %s\n", reason)
+		}
+	}
+}
+
 func sellerError(err error) error {
 	if errors.Is(err, license.ErrNotSeller) {
 		return errors.New(notices.Text("seller.sign_in"))

@@ -37,6 +37,7 @@ type StepLog struct {
 	calls map[string][]map[string]any
 	errs  map[string]error
 	asked map[string][]string // the prompts of a chat step
+	notes []string            // what a failed case also shows, such as a field that is not there
 }
 
 // NewStepLog returns an empty log.
@@ -147,4 +148,27 @@ func (l *StepLog) Step(actionID string) (bool, []map[string]any, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.ran[actionID], l.calls[actionID], l.errs[actionID]
+}
+
+// Note adds a line that a failed case shows below its result: something that
+// went wrong without an error, such as a read of a field that is not there.
+func (l *StepLog) Note(text string) {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !slices.Contains(l.notes, text) {
+		l.notes = append(l.notes, text)
+	}
+}
+
+// Notes returns the lines of Note, in order.
+func (l *StepLog) Notes() []string {
+	if l == nil {
+		return nil
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.Clone(l.notes)
 }

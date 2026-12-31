@@ -535,6 +535,9 @@ func failureText(res selftest.Result) string {
 	} else if res.Body != "" {
 		fmt.Fprintf(&text, "        body: %s\n", truncateTestBody(res.Body))
 	}
+	for _, note := range res.Notes {
+		fmt.Fprintf(&text, "        note: %s\n", note)
+	}
 	return text.String()
 }
 

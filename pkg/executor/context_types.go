@@ -143,6 +143,10 @@ type ExecutionContext struct {
 	allowedHeaders []string
 	allowedParams  []string
 
+	// emptyReads reports each read of a field that a step's output does not
+	// have, once for the run. Forks share it.
+	emptyReads *emptyReads
+
 	mu sync.RWMutex
 }
 

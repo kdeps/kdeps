@@ -304,6 +304,9 @@ func NewPermissionEnforcer(mode PermissionMode) *PermissionEnforcer {
 // never gets more than the agent that calls it.
 func permissionModeFor(ctx context.Context) PermissionMode {
 	mode := resolvePermissionMode()
+	if _, bought := boughtAsksIn(ctx); bought {
+		mode = PermissionAsk // a bought agent that an agent: step called
+	}
 	for _, own := range config.AgentPermissionModes(ctx) {
 		if limit := parsePermissionMode(own); strictness(limit) > strictness(mode) {
 			mode = limit
@@ -356,8 +359,8 @@ func parsePermissionMode(value string) PermissionMode {
 //
 // A bought package is in ask mode because nobody chose a mode: with no one to
 // ask, its model gets the read-only tools, not full access.
-func resolveStaticFallbackMode() PermissionMode {
-	if _, bought := boughtAsks(); bought {
+func resolveStaticFallbackMode(ctx context.Context) PermissionMode {
+	if _, bought := boughtAsksIn(ctx); bought {
 		return PermissionReadOnly
 	}
 	if m := resolvePermissionMode(); m != PermissionAsk {

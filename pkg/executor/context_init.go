@@ -60,6 +60,7 @@ func NewExecutionContext(
 		FSRoot:          ".",
 		componentDotEnv: make(map[string]map[string]string),
 		Config:          cfg,
+		emptyReads:      &emptyReads{},
 	}
 
 	ctx.bindAPI()
@@ -76,6 +77,7 @@ func (ctx *ExecutionContext) bindAPI() {
 		Input:           ctx.Input,
 		Output:          ctx.Output,
 		Usage:           ctx.Usage,
+		EmptyRead:       ctx.EmptyRead,
 		Item:            ctx.Item,
 		Loop:            ctx.Loop,
 		Session:         ctx.GetAllSession,
@@ -180,6 +182,7 @@ func (ctx *ExecutionContext) fork() *ExecutionContext {
 		Agency:           ctx.Agency,
 		allowedHeaders:   ctx.allowedHeaders,
 		allowedParams:    ctx.allowedParams,
+		emptyReads:       ctx.emptyReads,
 	}
 	for _, m := range []*map[string]interface{}{&child.Outputs, &child.Items} {
 		if *m == nil {

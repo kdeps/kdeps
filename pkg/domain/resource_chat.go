@@ -149,6 +149,9 @@ type ChatConfig struct {
 	Collect *Collect `yaml:"collect,omitempty"`
 	// Extract makes the answer the data of the document in the prompt.
 	Extract *Extract `yaml:"extract,omitempty"`
+	// Cite makes the answer one that comes from the texts it names, with the
+	// sentence that says it.
+	Cite *Cite `yaml:"cite,omitempty"`
 	// AnswerForm tells the model what to do and the form of its JSON answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`

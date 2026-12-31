@@ -213,4 +213,12 @@ func TestReadRefusal(t *testing.T) {
 
 	_, ok = ReadRefusal(http.StatusNotFound, strings.NewReader(body))
 	assert.False(t, ok)
+
+	r, ok = ReadRefusal(http.StatusGone, strings.NewReader(`{"error":"off","listing":"pack"}`))
+	require.True(t, ok)
+	assert.True(t, r.Removed)
+	assert.False(t, r.NeedsKey)
+	assert.Equal(t, "pack", r.Listing)
+	r, _ = ReadRefusal(http.StatusPaymentRequired, strings.NewReader(`{"removed":true}`))
+	assert.False(t, r.Removed, "only a 410 is a listing off the shop")
 }

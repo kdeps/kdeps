@@ -94,3 +94,21 @@ func TestStepEvents(t *testing.T) {
 	sum, _ := os.ReadFile(filepath.Join(s.Dir, SessionFile))
 	assert.Contains(t, string(sum), "step_output")
 }
+
+// A count of tokens is a number, not a credential: it stays in a recording.
+func TestRedact_KeepsTokenCounts(t *testing.T) {
+	out, _ := Redact(map[string]any{
+		"usage":      map[string]any{"promptTokens": 12, "completionTokens": float64(3), "totalTokens": json.Number("15")},
+		"max_tokens": int64(4096),
+		"tokens":     "abc", // text under such a name is still hidden
+		"token":      7,
+		"apiTokens":  []any{"a"},
+	}).(map[string]any)
+	assert.Equal(t, map[string]any{
+		"promptTokens": 12, "completionTokens": float64(3), "totalTokens": json.Number("15"),
+	}, out["usage"])
+	assert.Equal(t, int64(4096), out["max_tokens"])
+	assert.Equal(t, Redacted, out["tokens"])
+	assert.Equal(t, Redacted, out["token"])
+	assert.Equal(t, Redacted, out["apiTokens"])
+}

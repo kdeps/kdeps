@@ -13,7 +13,7 @@ POST /ask {"question": "..."} -> helper (list_files, read_file, ...) -> answer
 
 **Needs:** kdeps, and 3.9 GB of free disk for the model `qwen3.5:4b`. A smaller model such as `llama3.2` does not call tools. Step 5 needs no model.
 
-**Time:** a model that calls tools is slow on a computer with no graphics card. With 4 processor cores, the first answer needs 4 to 6 minutes, and a later one needs 1 to 4 minutes.
+**Time:** a model that calls tools is slow on a computer with no graphics card. With 4 processor cores, the first answer needs 4 to 6 minutes, and a later one needs 1 to 4 minutes. [Make the answers faster](#make-the-answers-faster) cuts the first wait to about 2.5 minutes.
 
 ## 1. Make the project and the notes
 
@@ -313,6 +313,33 @@ kdeps test
 3 passed, 0 failed
 ```
 
+## Make the answers faster
+
+With each call of the model, kdeps sends its own instructions for an agent loop: how to write code, how to edit files, how to report on the work. A helper for notes needs few of them. They are two thirds of the text that the model reads in each round, and a computer with no graphics card reads slowly.
+
+Turn off the sections that the helper does not need. Each one is a small file in the folder `harness/` of the project:
+
+```bash
+mkdir harness
+for name in accuracy autonomy code edit-workflow errors honesty internals narration output safety scope use-kdeps-tools; do
+  printf 'name: %s\nkind: preamble-section\ndisabled: true\n' "$name" > "harness/$name.yaml"
+done
+```
+
+Stop `kdeps run --dev` and start it again. The answers are the same as before. With 4 processor cores and no graphics card, these were the waits:
+
+| Request | Before | After |
+| :--- | :--- | :--- |
+| The first question | 4 to 6 minutes | 2.5 minutes |
+| A later question | 1 to 4 minutes | 1 to 2.5 minutes |
+| A new note | 3.5 to 8 minutes | 2 to 2.5 minutes |
+
+The files change only the instructions. The permission mode of `.env` still decides what the tools can do. Your own instructions in `systemPrompt` now carry more weight, so say there how the helper must answer.
+
+::: tip
+For a section that you want back, delete its file. [Enabling and disabling](/workflow/agent-loop/events-presets#enabling-and-disabling) names all the sections.
+:::
+
 ## What you made
 
 | File | What it does |
@@ -322,6 +349,7 @@ kdeps test
 | `notes/` | The files that the model reads and writes |
 | `resources/helper.yaml` | Gives the model its instructions, its tools and its conversation |
 | `resources/answer.yaml` | Makes the JSON reply |
+| `harness/` | Turns off the built-in instructions that the helper does not need |
 
 ## Next steps
 
