@@ -231,7 +231,7 @@ func checkField(yamlPath, key string, val *yaml.Node, file string, findings *[]F
 	}
 
 	if isModelName(yamlPath, keyLower) && val.Value != "" && val.Value != defaultModel &&
-		!strings.Contains(val.Value, "{{") {
+		!isExpression(val.Value) && !strings.Contains(strings.ToLower(yamlPath), "apiresponse.") {
 		*findings = append(*findings, Finding{
 			File:     file,
 			YAMLPath: yamlPath,
@@ -242,6 +242,13 @@ func checkField(yamlPath, key string, val *yaml.Node, file string, findings *[]F
 			),
 		})
 	}
+}
+
+// isExpression reports whether a model value is computed at run time, such
+// as {{ get('model') }} or get('llm').model: it names no model that who
+// installs the package must have.
+func isExpression(value string) bool {
+	return strings.Contains(value, "{{") || strings.Contains(value, "(")
 }
 
 // defaultModel needs no key and no large download.

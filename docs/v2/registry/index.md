@@ -1,6 +1,7 @@
 ---
 title: kdeps registry
 description: Find, install, and publish shared kdeps agents and components.
+searchWords: share publish release update my own agent package colleague install by name
 ---
 
 # kdeps registry
@@ -36,6 +37,50 @@ Each other folder of [`examples/`](https://github.com/kdeps/kdeps/tree/main/exam
 ```bash
 kdeps install kdeps/kdeps:examples/sql-advanced
 ```
+
+## Share your own agent
+
+A finished project is a folder with `workflow.yaml`. There are two ways to give it to other people.
+
+**One file, for a colleague.** `kdeps build --to package . --output dist/` makes `dist/<name>-<version>.kdeps`. The colleague runs it with `kdeps run <name>-<version>.kdeps --dev`. See [Standalone binaries](/deploy/binaries) for a file that needs no kdeps.
+
+**By name, for everybody.** The project must be in a GitHub repository.
+
+```bash
+# 1. In the project folder: check it, commit, and tag the version of workflow.yaml
+kdeps verify
+git tag v1.0.0 && git push --tags
+
+# 2. Print the formula: a small file with the address and the checksum of the release
+kdeps publish <owner>/<repo>@v1.0.0
+```
+
+Then put the printed formula in a registry, as `formulas/<name>.yaml`:
+
+| Registry | Who can install | The command they use |
+|---|---|---|
+| A `formulas/` folder in a GitHub repository of yours | Everybody who knows the repository, at once | `kdeps install <owner>/<repo>/<name>` |
+| [`kdeps/registry`](https://github.com/kdeps/registry), with a pull request | Everybody, after a person merged the pull request | `kdeps install <name>` |
+
+- The package holds the files of the tag, so commit before you tag. Files that git ignores, such as `.env`, are not in it.
+- The people who install it get the files in `~/.kdeps/agents/<name>` and start it with `kdeps run <name> --dev`.
+
+### Release an update
+
+1. Change `metadata.version` in `workflow.yaml`, for example to `1.1.0`, and commit.
+2. Tag it and print the new formula: `git tag v1.1.0 && git push --tags`, then `kdeps publish <owner>/<repo>@v1.1.0`.
+3. Replace the content of `formulas/<name>.yaml` with the new formula.
+
+The people who have the package then see the update and get it:
+
+```bash
+kdeps upgrade --check       # greet-bot 1.0.0 -> 1.1.0: kdeps upgrade greet-bot
+kdeps upgrade greet-bot     # keeps their .env; a file that they changed stays as <file>.bak
+```
+
+Do not change a release after you printed its formula. kdeps compares the download with the checksum of the formula and refuses the install when they differ. A change needs a new version.
+
+More detail: [Publishing a free package](/reference/registry/cli#publishing-a-package), [Upgrading a package](/reference/registry/cli#upgrading-a-package), [Selling a package](/reference/registry/cli#selling-a-package).
 
 ## Read next
 
