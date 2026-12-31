@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: stripe_post
-  description: Write to the Stripe API through the kdeps API
-  version: "1.0.0"
+  description: Write to the Stripe API. Needs a Stripe key in STRIPE_SECRET_KEY
+  version: "1.0.1"
 interface:
   inputs:
     - name: path

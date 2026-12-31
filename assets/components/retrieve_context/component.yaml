@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: retrieve_context
-  description: Retrieve relevant chunks from the RAG index through the kdeps API
-  version: "1.0.1"
+  description: Retrieve relevant chunks from the RAG index. Needs a RAG service of your own in KDEPS_RAG_BASE_URL
+  version: "1.0.2"
 interface:
   inputs:
     - name: query

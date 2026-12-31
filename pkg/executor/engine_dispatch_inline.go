@@ -42,7 +42,7 @@ func (e *Engine) executeExpressions(exprs []domain.Expression, ctx *ExecutionCon
 		env := e.buildEvaluationEnvironment(ctx)
 		_, err = e.evaluator.Evaluate(parsed, env)
 		if err != nil {
-			return fmt.Errorf("expression execution failed: %w", err)
+			return err // it shows the expression and the place
 		}
 	}
 

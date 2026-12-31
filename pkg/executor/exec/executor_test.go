@@ -987,7 +987,10 @@ func TestExecutor_Execute_CommandTimeoutKillsProcess(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "timed out")
-	assert.Less(t, duration, 200*time.Millisecond) // Should not wait full 10 seconds
+	// The command sleeps for 10 seconds. On Windows the start of the shell
+	// alone can take more than half a second, so the limit is not a small
+	// number: it only has to show that the command did not run to its end.
+	assert.Less(t, duration, 5*time.Second)
 
 	resultMap, ok := result.(map[string]interface{})
 	require.True(t, ok)

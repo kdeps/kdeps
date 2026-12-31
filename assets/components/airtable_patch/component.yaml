@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: airtable_patch
-  description: Update Airtable records through the kdeps API
-  version: "1.0.0"
+  description: Update Airtable records. Needs an Airtable token in AIRTABLE_TOKEN
+  version: "1.0.1"
 interface:
   inputs:
     - name: path

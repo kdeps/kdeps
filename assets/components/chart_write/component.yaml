@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: chart_write
   description: Draw a bar, line, area, pie or scatter chart from numbers, as a PNG or SVG file
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -65,6 +65,7 @@ interface:
       type: number
       description: "The highest number of the value axis"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [file_path, format, type, width, height, bytes, series, values, notes]
 resources:
   - actionId: call
     name: Call chart_write

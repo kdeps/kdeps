@@ -43,13 +43,20 @@ func componentFieldWorkflow(fetch *domain.Resource, reads ...string) *domain.Wor
 			"http_request": {
 				Interface: &domain.ComponentInterface{OutputFields: []string{"statusCode", "body", "data"}},
 			},
-			"python": {Interface: &domain.ComponentInterface{}},
-			"bare":   {},
+			"python":    {Interface: &domain.ComponentInterface{Output: "{{ fromJSON(output('call').body) }}"}},
+			"read_file": {Interface: &domain.ComponentInterface{Output: "{{ output('call').body }}"}},
+			"mixed": {Interface: &domain.ComponentInterface{
+				Output: "{{ get('mixed.format') == 'json' ? fromJSON(output('call').body) : output('call').body }}",
+			}},
+			"bare": {},
 		},
 		Resources: []*domain.Resource{
 			fetch,
 			{ActionID: "run", Component: &domain.ComponentCallConfig{Name: "python"}},
 			{ActionID: "plain", Component: &domain.ComponentCallConfig{Name: "bare"}},
+			{ActionID: "read", Component: &domain.ComponentCallConfig{Name: "read_file"}},
+			{ActionID: "lines", Component: &domain.ComponentCallConfig{Name: "read_file"}, Items: []string{"a"}},
+			{ActionID: "search", Component: &domain.ComponentCallConfig{Name: "mixed"}},
 			{ActionID: "gone", Component: &domain.ComponentCallConfig{Name: "not-installed"}},
 			nil,
 			{ActionID: "response", APIResponse: &domain.APIResponseConfig{Response: response}},
@@ -64,6 +71,8 @@ func TestDetectComponentFieldMistakes(t *testing.T) {
 		"{{ output('fetch')?.title }}": "output('fetch').title: the output of the step fetch (http_request) has no field title. " +
 			"Its fields: statusCode, body, data",
 		"get('fetch').status_code == 200": "did you mean get('fetch').statusCode?",
+		"{{ get('read').content }}": "get('read').content: the output of the step read (read_file) is text, " +
+			"which has no field content. Read get('read')",
 	} {
 		issues := detectComponentFieldMistakes(componentFieldWorkflow(&domain.Resource{}, read, read))
 		require.Len(t, issues, 1, read)
@@ -79,7 +88,8 @@ func TestDetectComponentFieldMistakes_LeavesTheRest(t *testing.T) {
 	assert.Empty(t, detectComponentFieldMistakes(componentFieldWorkflow(&domain.Resource{},
 		"get('fetch').body", "get('fetch').data.title", "get('fetch')?.statusCode", "get('fetch')",
 		"get('run').anything", "get('plain').anything", "get('gone').anything", "get('q').text",
-		"data.get('fetch').title")))
+		"data.get('fetch').title", "get('read')", "fromJSON(get('read')).rows", "get('lines').first",
+		"get('search').results")))
 
 	// These steps give another value than the result of the component.
 	for name, fetch := range map[string]*domain.Resource{

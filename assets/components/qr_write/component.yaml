@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: qr_write
   description: Make a QR code or a barcode, as a PNG or SVG file
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -63,6 +63,7 @@ interface:
       description: "For a barcode: the text under the bars. Without it, the text of the code; false for no text"
   # The answer of the tool: file_path, format, type, text, width, height, bytes, and notes.
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [file_path, format, type, text, width, height, bytes, notes]
 resources:
   - actionId: call
     name: Call qr_write

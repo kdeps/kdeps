@@ -71,19 +71,19 @@ func (e *Evaluator) evaluateDirect(
 	program, err := expr.Compile(Source(exprStr), options...)
 	if err != nil {
 		if hint := OperatorCallHint(exprStr, err.Error()); hint != "" {
-			return nil, fmt.Errorf("expression compilation failed: %s: %w", hint, err)
+			return nil, &EvalError{Err: fmt.Errorf("%s: %w", hint, err)}
 		}
-		return nil, fmt.Errorf("expression compilation failed: %w", err)
+		return nil, &EvalError{Err: err}
 	}
 
 	result, err := expr.Run(program, evalEnv)
 	if err != nil {
-		return nil, runError(err.Error(), fmt.Errorf(
-			"expression execution failed: %w%s%s", err, explainNilFetch(err, exprStr, evalEnv), missing.explain(err)))
+		return nil, runError(err.Error(), &EvalError{Err: fmt.Errorf(
+			"%w%s%s", err, explainNilFetch(err, exprStr, evalEnv), missing.explain(err))})
 	}
 
 	if err = notANumber(result); err != nil {
-		return nil, fmt.Errorf("expression execution failed: %w", err)
+		return nil, &EvalError{Err: err}
 	}
 
 	if object := reflect.TypeOf(result); object != nil && object.Kind() == reflect.Map &&

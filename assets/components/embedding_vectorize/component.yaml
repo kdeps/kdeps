@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: embedding_vectorize
-  description: Convert text into embeddings through the kdeps API
-  version: "1.1.1"
+  description: "Convert text into embeddings. Needs an embedding model: a key of OpenAI or Google, or Ollama"
+  version: "1.1.2"
 interface:
   inputs:
     - name: texts

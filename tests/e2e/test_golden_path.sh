@@ -824,7 +824,7 @@ gp_model_download() {
     # A local model that could not be downloaded answers 503
     # MODEL_NOT_STARTED, not a plain 500.
     if [ "$(tail -1 <<<"$body")" = "503" ] && grep -q '"MODEL_NOT_STARTED"' <<<"$body" &&
-        grep -q 'error: "resource execution failed for llm: model http://127.0.0.1:[0-9]*/fake.llamafile: .*the download stopped' "$log" &&
+        grep -q 'error: "step llm failed: model http://127.0.0.1:[0-9]*/fake.llamafile: .*the download stopped' "$log" &&
         ! grep -q "failed to reach API server" "$log"; then
         test_passed "golden path - the run log names the stopped download of a failed request"
     else

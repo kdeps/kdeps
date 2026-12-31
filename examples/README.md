@@ -20,11 +20,11 @@ Each folder has a README with its inputs and a `curl` call.
 | [llamafile-chat](./llamafile-chat/) | A chatbot on a local llamafile binary |
 | [chatgpt-clone](./chatgpt-clone/) | A chat web UI on local LLMs |
 | [tools](./tools/) | LLM tool calling: functions that the model can call |
-| [mcp-tools](./mcp-tools/) | A chat that calls the tools of an MCP server |
+| [mcp-tools](./mcp-tools/) | A web page to ask a model that calls the tools of an MCP server |
 | [vision](./vision/) | Image analysis with a multimodal model |
 | [telegram-bot](./telegram-bot/) | A Telegram bot that answers with a local LLM |
 | [voice-assistant](./voice-assistant/) | Answer a question with a sound file (`apiResponse.file`) |
-| [design-review](./design-review/) | Four parallel reviewers check a design document |
+| [design-review](./design-review/) | A web page where four parallel reviewers check a design document |
 | [agency](./agency/) | Two agents that call each other, packaged as an agency |
 | [codeguard-agency](./codeguard-agency/) | A web page that reviews code: four agents, two of them at the same time |
 
@@ -47,7 +47,7 @@ Each folder has a README with its inputs and a `curl` call.
 | [components-advanced](./components-advanced/) | Packed and unpacked components together |
 | [component-setup-teardown](./component-setup-teardown/) | Install dependencies before a run, clean up after it |
 | [auto-env](./auto-env/) | Environment variables scoped to each component |
-| [embedding-rag](./embedding-rag/) | Index documents and search them (RAG) |
+| [embedding-rag](./embedding-rag/) | A web page to index documents and search them (RAG) |
 | [search-local-files](./search-local-files/) | Search local files through `search_local` |
 
 ## Data, HTTP and code
@@ -56,7 +56,7 @@ Each folder has a README with its inputs and a `curl` call.
 |---------|---------------|
 | [http-advanced](./http-advanced/) | HTTP auth, retries, caching and custom headers |
 | [sql-advanced](./sql-advanced/) | Transactions, prepared statements and aggregations |
-| [batch-processing](./batch-processing/) | Run a resource once for each item of a list |
+| [batch-processing](./batch-processing/) | A web page that runs a resource once for each item of a list |
 | [shell-exec](./shell-exec/) | Run shell commands |
 | [fformat](./fformat/) | Convert and validate JSON, YAML, CSV, XML and TOML |
 | [scraper-native](./scraper-native/) | Scrape a page and summarize it |
@@ -98,6 +98,6 @@ kdeps.io takes everything that it shows about an example from its folder:
 | Run command and page to open | The section `## Run` of `README.md` |
 | Description and tags | `kdeps.pkg.yaml` |
 
-The Example Screenshots workflow takes the missing pictures with a real model and commits them to the branch of the pull request. It runs the commands of `## Try it`, or uses the page that `## Run` says to open, so they show what a reader gets. A page with a form opens with an example in its field, and sets `data-state` of `#result` to `busy`, `done` or `error`. Look at them, then push a commit of your own: the checks do not start on the commit of the workflow.
+The Example Screenshots workflow takes the missing pictures with a real model and commits them to the branch of the pull request. It runs the commands of `## Try it`, then uses the page that `## Run` says to open, if there is one, so they show what a reader gets. A page with a form opens with an example in its field, and sets `data-state` of `#result` to `busy`, `done` or `error`. Look at them, then push a commit of your own: the checks do not start on the commit of the workflow.
 
 A published version never changes. When you change a file of a published example, also raise `version` in its `workflow.yaml` and its `kdeps.pkg.yaml`. A merge to `main` then publishes the new version. The `lint` check of a pull request fails when the version stays the same.

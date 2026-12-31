@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: notion_get
-  description: Read the Notion API through the kdeps API
-  version: "1.1.0"
+  description: Read the Notion API. Needs a Notion token in NOTION_TOKEN
+  version: "1.1.1"
 interface:
   inputs:
     - name: path

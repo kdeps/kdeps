@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design review</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #1b2430; --muted: #5c6773; --line: #cfd6de; --accent: #0b7285; --on: #fff; --bad: #b42318; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #10151b; --card: #19212a; --text: #e6ebf0; --muted: #9aa7b4; --line: #35414e; --accent: #3bc9db; --on: #06232a; --bad: #ff9c92; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 20px; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 1120px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 28px; line-height: 1.25; }
+    h2 { margin: 18px 0 6px; font-size: 16px; }
+    p { margin: 6px 0 0; }
+    .columns { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 22px; }
+    @media (min-width: 860px) { .columns { grid-template-columns: 5fr 6fr; } }
+    .columns > * { min-width: 0; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; }
+    textarea { width: 100%; height: 300px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; resize: vertical; }
+    button { margin-top: 10px; padding: 11px 20px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on); font: inherit; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    #result { padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow-wrap: anywhere; font-size: 15px; }
+    #result p:first-child { margin-top: 0; }
+    #result[data-state="busy"], #result[data-state="empty"] { color: var(--muted); white-space: pre-wrap; }
+    #result[data-state="error"] { color: var(--bad); }
+    #result button { margin-right: 10px; }
+    ul, ol { margin: 0; padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    footer { color: var(--muted); }
+    footer { margin-top: 20px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Design review</h1>
+    <p>Four reviewers read your design document at the same time. Each one looks for one kind of problem.</p>
+
+    <div class="columns">
+      <form id="form">
+        <label for="doc">Your design document</label>
+        <textarea id="doc" required maxlength="12000">Problem: the API reads the same rows on every request.
+
+Design: put a cache in front of the database.
+
+Retries: TBD</textarea>
+        <button>Review</button>
+      </form>
+
+      <div id="result" role="status" data-state="empty">The review shows here.</div>
+    </div>
+
+    <footer>A model on your computer writes the review. A small model can miss a problem or report one that is not there: check each finding.</footer>
+  </main>
+
+  <script>
+    const form = document.getElementById('form');
+    const input = document.getElementById('doc');
+    const button = form.querySelector('button');
+    const result = document.getElementById('result');
+    const reviewers = { scope: 'Scope', clarity: 'Clarity', 'failure-modes': 'When something fails', readiness: 'Ready to build' };
+
+    // element makes one element; its text never becomes HTML.
+    function element(tag, ...content) {
+      const node = document.createElement(tag);
+      node.append(...content);
+      return node;
+    }
+
+    // state is busy, done or error: the style of the box follows it.
+    function show(state, ...content) {
+      result.dataset.state = state;
+      result.replaceChildren(...content);
+      result.hidden = false;
+    }
+
+    // The text of a failed answer: {"success": false, "error": {"message": "..."}}
+    async function reason(response) {
+      const body = await response.json().catch(() => null);
+      return body?.error?.message || `The server answered with status ${response.status}.`;
+    }
+
+    async function post(route, request) {
+      const response = await fetch(route, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+      });
+      if (!response.ok) throw new Error(await reason(response));
+      return (await response.json()).data;
+    }
+
+    // fetch throws a TypeError when it gets no answer at all.
+    const problem = (error) => (error instanceof TypeError ? 'No answer from the server. Is kdeps still running?' : error.message);
+
+    function findings(all) {
+      return Object.entries(reviewers).flatMap(([id, title]) => {
+        // A small model can send one text in place of a list.
+        const list = [all?.[id] ?? []].flat().map((item) => (typeof item === 'string' ? item : JSON.stringify(item)));
+        const body = list.length ? element('ul', ...list.map((item) => element('li', item))) : element('p', 'Nothing found.');
+        return [element('h2', title), body];
+      });
+    }
+
+    // The buttons are the options of the reply. The session of the server
+    // keeps the findings, so the answer is only the number of the option.
+    function question({ question: text, options }) {
+      const buttons = options.map((option, i) => {
+        const choice = element('button', option.replace(/^\d+\. /, ''));
+        choice.type = 'button';
+        choice.addEventListener('click', () => (i === 0 ? revise() : answer(String(i + 1), buttons)));
+        return choice;
+      });
+      return [element('h2', text), ...buttons];
+    }
+
+    function revise() {
+      input.focus();
+      input.select();
+    }
+
+    async function answer(number, buttons) {
+      buttons.forEach((choice) => { choice.disabled = true; });
+      try {
+        const data = await post('/api/v1/review', { answer: number });
+        show('done', element('p', data.decision), ...findings(data.findings));
+      } catch (error) {
+        show('error', problem(error));
+      }
+    }
+
+    async function review(doc) {
+      const data = await post('/api/v1/review', { doc });
+      if (data.passed) return [element('p', 'All four reviewers accept the design.'), ...findings(data.findings)];
+      return [element('p', 'At least one reviewer rejects the design.'), ...findings(data.findings), ...question(data)];
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      const start = Date.now();
+      const wait = () => show('busy', `The reviewers read your document... ${Math.round((Date.now() - start) / 1000)} s\nWithout a graphics card this can take some minutes. The first time takes longer: the model (about 2.3 GB) downloads.`);
+      wait();
+      const timer = setInterval(wait, 1000);
+      try {
+        const content = await review(input.value);
+        clearInterval(timer);
+        show('done', ...content);
+      } catch (error) {
+        clearInterval(timer);
+        show('error', problem(error));
+      }
+      button.disabled = false;
+    });
+  </script>
+</body>
+</html>

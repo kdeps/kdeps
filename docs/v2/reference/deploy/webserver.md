@@ -34,6 +34,23 @@ G -> H
 
 `webServer` responses include the same defensive security headers as `apiServer` (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and HSTS when TLS is enabled). `webServer` does not send CSP, so proxied apps continue to operate. Bearer auth applies only to `apiServer` routes, not static files or app proxies.
 
+### Microphone, camera and location
+
+The `Permissions-Policy` header turns the camera, the microphone and the location off for every page. To use one of them in a page, write its name in `permissions`:
+
+```yaml
+# workflow.yaml
+deploy:
+  webServer:
+    permissions: [microphone]   # camera, microphone, geolocation
+    routes:
+      - path: /
+        serverType: static
+        publicPath: ./public
+```
+
+The browser still asks the person before the page gets the feature. See [Security headers](/reference/security#security-headers).
+
 ### webServer-only (no apiServer)
 
 If you run with only `webServer` and no `apiServer`, there is no bearer auth. Anyone who can reach the bind address can read static files and use app proxies unless you add ingress auth. A per-IP rate limit of 600 requests a minute applies by default; `rateLimit`, `maxBodyBytes`, and `maxConcurrent` under `webServer` change the limits:

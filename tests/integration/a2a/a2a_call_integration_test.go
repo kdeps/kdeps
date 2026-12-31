@@ -128,6 +128,26 @@ func startHTTPServer(t *testing.T, env []string, flags ...string) string {
 	return "http://" + addr + "/a2a"
 }
 
+// closingServer accepts each connection, reads the request and closes it
+// with no answer.
+func closingServer(t *testing.T) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			c, aErr := ln.Accept()
+			if aErr != nil {
+				return
+			}
+			_, _ = c.Read(make([]byte, 4096))
+			_ = c.Close()
+		}
+	}()
+	return ln.Addr().String()
+}
+
 func TestA2ACall_HTTP(t *testing.T) {
 	url := startHTTPServer(t, []string{"A2A_TEST_TOKEN=tok"})
 	got, err := a2aCall(t, map[string]any{
@@ -148,4 +168,11 @@ func TestA2ACall_HTTP(t *testing.T) {
 
 	_, err = a2aCall(t, map[string]any{"url": "http://127.0.0.1:1/a2a", "skill": "echo"})
 	require.ErrorContains(t, err, "a2a_call: http://127.0.0.1:1/a2a")
+
+	// An agent that closes the connection with no answer gives one line that
+	// names the address, not a Python traceback.
+	gone := "http://" + closingServer(t) + "/a2a"
+	_, err = a2aCall(t, map[string]any{"url": gone, "skill": "echo"})
+	require.ErrorContains(t, err, "a2a_call: "+gone)
+	assert.NotContains(t, err.Error(), "Traceback")
 }

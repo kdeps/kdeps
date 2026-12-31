@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -167,4 +168,22 @@ func TestEnsureVenv_InstallsRequirementsWithMockedUV(t *testing.T) {
 	venvPath, err := m.EnsureVenv(t.Context(), "3.12", nil, req, "")
 	require.NoError(t, err)
 	assert.NotEmpty(t, venvPath)
+}
+
+// A computer with no uv gets the way to install it, not only "not found".
+func TestUVError_NoUVNamesTheInstall(t *testing.T) {
+	err := uvError(&exec.Error{Name: "uv", Err: exec.ErrNotFound}, nil)
+	require.ErrorIs(t, err, exec.ErrNotFound)
+	assert.Contains(t, err.Error(), "uv is not installed")
+	assert.Contains(t, err.Error(), "https://astral.sh/uv/install.sh")
+
+	other := uvError(errors.New("exit status 2"), []byte("no such python"))
+	assert.Equal(t, "exit status 2, output: no such python", other.Error())
+}
+
+func TestRunUVFunc_NoUVOnPath(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	err := RunUVFunc(context.Background(), []string{"--version"}, nil)
+	require.ErrorIs(t, err, exec.ErrNotFound)
+	assert.Contains(t, err.Error(), "uv is not installed")
 }

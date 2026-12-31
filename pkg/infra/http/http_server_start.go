@@ -58,7 +58,11 @@ func (s *Server) enableHotReloadIfDev(devMode bool) {
 // setupCoreMiddleware wires the base middleware. Under --dev an error
 // response carries its cause, as with DEBUG=1.
 func (s *Server) setupCoreMiddleware(devMode bool) {
-	s.Router.Use(SecurityHeadersMiddleware(true))
+	var permissions []string
+	if serverHasWorkflow(s) {
+		permissions = webPermissionsFromSettings(s.Workflow.Settings)
+	}
+	s.Router.Use(SecurityHeadersMiddleware(true, permissions...))
 	if serverHasWorkflow(s) {
 		registerTrustedProxiesMiddleware(s.Router, s.Workflow.Settings)
 	}

@@ -75,7 +75,7 @@ func (s *WebServer) Start(ctx context.Context) error {
 		return errors.New("webServer configuration is required")
 	}
 
-	s.Router.Use(SecurityHeadersMiddleware(false))
+	s.Router.Use(SecurityHeadersMiddleware(false, webPermissionsFromSettings(s.Workflow.Settings)...))
 	registerTrustedProxiesMiddleware(s.Router, s.Workflow.Settings)
 	s.applyWebSecurityMiddleware()
 

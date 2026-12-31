@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.0.1
 kdeps: ">=3.17.0"
 description: 'Call one skill of an A2A agent (protocol 0.3.0), or list its skills. Give server (a command kdeps starts, one JSON-RPC message per line) or url (a remote agent). The arguments are one data part of message/send, so the remote run sees them as its body. Returns the agent message as JSON: text, and structured when the agent sends a data part.'
 constraints: one call per run; kdeps starts a stdio agent for the call and stops it after
@@ -180,6 +180,10 @@ python:
                 sys.exit(f"a2a_call: {target} answered {e.code}: {e.read().decode('utf-8', 'replace')[:300]}")
             except urllib.error.URLError as e:
                 sys.exit(f"a2a_call: {target}: {e.reason}")
+            except OSError as e:
+                # A connection that the agent closed or reset, or a read that
+                # took too long, is not a URLError.
+                sys.exit(f"a2a_call: {target}: {e}")
             if not raw.strip():
                 sys.exit(f"a2a_call: {target} sent no answer")
             try:

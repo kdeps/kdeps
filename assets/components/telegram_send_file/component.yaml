@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: telegram_send_file
-  description: Send a picture or another file to a Telegram chat
-  version: "1.0.0"
+  description: Send a picture or another file to a Telegram chat. Needs the token of a Telegram bot in TELEGRAM_BOT_TOKEN
+  version: "1.0.1"
 interface:
   inputs:
     - name: chat_id

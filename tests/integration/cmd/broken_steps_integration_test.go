@@ -4,6 +4,7 @@
 package cmd_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -66,7 +67,7 @@ func TestBrokenSteps_FoundBeforeAndAtTheRun(t *testing.T) {
 	edit(responseFile, "get('prices').data.tea", "get('fetch').data.tea")
 	out = stdoutOf(t, func() { err = runRoot(t, "test") })
 	require.Error(t, err)
-	assert.Contains(t, out, "resource execution failed for fetch")
+	assert.Contains(t, out, "step fetch failed: ")
 	assert.Contains(t, out, "HTTP 404 Not Found from GET "+server.URL+"/prices.json: "+
 		`an HTML page with the title "No such page"`)
 	assert.NotContains(t, out, "many lines")
@@ -83,4 +84,42 @@ func TestBrokenSteps_FoundBeforeAndAtTheRun(t *testing.T) {
 	out = stdoutOf(t, func() { err = runRoot(t, "test") })
 	require.Error(t, err)
 	assert.NotContains(t, out, "the run went on")
+}
+
+// A field read on a step whose result is text, and a wrong field on the
+// result of a write tool, are errors of kdeps validate at the line of the
+// read. kdeps rename changes a value of the response with no {{ }}.
+func TestBrokenSteps_TextResultAndWriteToolFields(t *testing.T) {
+	rootEntryEnv(t)
+	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
+	t.Setenv("KDEPS_ASSETS_URL", "off")
+
+	require.NoError(t, runRoot(t, "new", "my-agent"))
+	t.Chdir("my-agent")
+	require.NoError(t, runRoot(t, "add", "read_file", "page", "--with", "file_path=README.md"))
+	require.NoError(t, runRoot(t, "add", "sheet_write", "rows", "--with", "file_path=out.xlsx"))
+	responseFile := filepath.Join("resources", "response.yaml")
+	text, err := os.ReadFile(responseFile)
+	require.NoError(t, err)
+	lines := strings.Count(string(text), "\n")
+	more := "    page: get('page')\n    saved: get('rows').file_path\n    first: page.lines\n"
+	require.NoError(t, os.WriteFile(responseFile, []byte(string(text)+more), 0o600))
+	require.NoError(t, runRoot(t, "validate"))
+
+	more += "    title: get('page').content\n    sheet: \"{{ get('rows').path }}\"\n"
+	require.NoError(t, os.WriteFile(responseFile, []byte(string(text)+more), 0o600))
+	err = runRoot(t, "validate")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), fmt.Sprintf("response.yaml:%d:12: get('page').content: "+
+		"the output of the step page (read_file) is text, which has no field content. Read get('page')", lines+4))
+	assert.Contains(t, err.Error(), fmt.Sprintf("response.yaml:%d:", lines+5)+
+		"16: get('rows').path: the output of the step rows (sheet_write) has no field path. "+
+		"Its fields: file_path, sheet, added, changed, note")
+
+	out := stdoutOf(t, func() { err = runRoot(t, "rename", "page", "readme") })
+	require.NoError(t, err)
+	assert.NotContains(t, out, "Not changed")
+	text, err = os.ReadFile(responseFile)
+	require.NoError(t, err)
+	assert.Contains(t, string(text), "    first: readme.lines\n    title: get('readme').content\n")
 }

@@ -2886,7 +2886,8 @@ func TestEngine_executeAPIResponse_ErrorCases(t *testing.T) {
 
 	_, err = engine.ExecuteAPIResponseForTesting(resource2, ctx)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to evaluate API response")
+	assert.Contains(t, err.Error(), `response field "invalid" has an error: `)
+	assert.NotContains(t, err.Error(), "failed to evaluate")
 
 	// Test with Meta containing LLM metadata
 	ctx.LLMMetadata = &executor.LLMMetadata{
@@ -4833,7 +4834,7 @@ func TestExecuteResource_EdgeCases(t *testing.T) {
 
 		_, execErr := engine.ExecuteResource(resource, ctx)
 		require.Error(t, execErr)
-		assert.Contains(t, execErr.Error(), "expression execution failed")
+		assert.Contains(t, execErr.Error(), "inline before resource at index 0 failed: cannot fetch syntax from <nil>")
 	})
 }
 

@@ -21,9 +21,12 @@ package http
 import (
 	"mime/multipart"
 	stdhttp "net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 const (
@@ -121,8 +124,23 @@ func setReferrerPolicy(w stdhttp.ResponseWriter) {
 	w.Header().Set(headerReferrerPolicy, "strict-origin-when-cross-origin")
 }
 
-func setPermissionsPolicy(w stdhttp.ResponseWriter) {
-	w.Header().Set(headerPermissionsPolicy, "camera=(), microphone=(), geolocation=()")
+// permissionsPolicy returns the Permissions-Policy header. Every feature is
+// off, but for the names in allowed (deploy.webServer.permissions), which the
+// pages of this server can use.
+func permissionsPolicy(allowed []string) string {
+	parts := make([]string, 0, len(domain.WebPermissions()))
+	for _, feature := range domain.WebPermissions() {
+		value := "()"
+		if slices.Contains(allowed, feature) {
+			value = "(self)"
+		}
+		parts = append(parts, feature+"="+value)
+	}
+	return strings.Join(parts, ", ")
+}
+
+func setPermissionsPolicy(w stdhttp.ResponseWriter, allowed []string) {
+	w.Header().Set(headerPermissionsPolicy, permissionsPolicy(allowed))
 }
 
 func setContentSecurityPolicy(w stdhttp.ResponseWriter, policy string) {

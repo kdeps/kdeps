@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document search</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #1b2430; --muted: #5c6773; --line: #cfd6de; --accent: #0b7285; --on: #fff; --bad: #b42318; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #10151b; --card: #19212a; --text: #e6ebf0; --muted: #9aa7b4; --line: #35414e; --accent: #3bc9db; --on: #06232a; --bad: #ff9c92; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 48px 20px; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; }
+    main { max-width: 680px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 30px; line-height: 1.25; }
+    p { margin: 8px 0 0; }
+    form { margin-top: 28px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; }
+    input { flex: 1 1 260px; min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; }
+    textarea { width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; resize: vertical; }
+    #add button { margin-top: 10px; }
+    #search { margin-top: 12px; }
+    button { padding: 11px 20px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on); font: inherit; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    #result { margin-top: 24px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow-wrap: anywhere; white-space: pre-wrap; }
+    #result[data-state="busy"] { color: var(--muted); }
+    #result[data-state="error"] { color: var(--bad); }
+    #result ol { margin: 0; padding-left: 22px; white-space: normal; }
+    #added { min-height: 27px; color: var(--muted); font-size: 15px; }
+    #added[data-state="error"] { color: var(--bad); }
+    footer { margin-top: 24px; color: var(--muted); font-size: 15px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Document search</h1>
+    <p>Add your texts to a small database, then search them by keyword. It needs no model.</p>
+
+    <form id="add">
+      <label for="text">1. Your texts, one on each line</label>
+      <textarea id="text" rows="4" required>Go is a compiled language made at Google.
+Bread needs flour, water, salt and yeast.
+The library is open on Monday and Thursday.</textarea>
+      <button>Add</button>
+      <p id="added" role="status"></p>
+    </form>
+
+    <form id="search">
+      <label for="query">2. Search for</label>
+      <div class="row">
+        <input id="query" value="compiled language" required autocomplete="off">
+        <button>Search</button>
+      </div>
+    </form>
+
+    <div id="result" role="status" hidden></div>
+
+    <footer>The texts stay on your computer, in the file kdeps-embedding.db of the folder where you started kdeps.</footer>
+  </main>
+
+  <script>
+    const add = document.getElementById('add');
+    const added = document.getElementById('added');
+    const search = document.getElementById('search');
+    const result = document.getElementById('result');
+
+    // state is busy, done or error: the style of the box follows it.
+    function show(state, ...content) {
+      result.dataset.state = state;
+      result.replaceChildren(...content);
+      result.hidden = false;
+    }
+
+    // The text of a failed answer: {"success": false, "error": {"message": "..."}}
+    async function reason(response) {
+      const body = await response.json().catch(() => null);
+      return body?.error?.message || `The server answered with status ${response.status}.`;
+    }
+
+    async function post(route, request) {
+      const response = await fetch(route, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+      });
+      if (!response.ok) throw new Error(await reason(response));
+      return (await response.json()).data;
+    }
+
+    // fetch throws a TypeError when it gets no answer at all.
+    const problem = (error) => (error instanceof TypeError ? 'No answer from the server. Is kdeps still running?' : error.message);
+
+    add.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = add.querySelector('button');
+      button.disabled = true;
+      added.dataset.state = 'busy';
+      added.textContent = 'Adding...';
+      try {
+        const texts = add.elements.text.value.split('\n').map((line) => line.trim()).filter(Boolean);
+        // The same text two times stays one text in the database.
+        for (const text of texts) await post('/index', { text });
+        added.dataset.state = 'done';
+        added.textContent = `Added: ${texts.length}. Now search them.`;
+      } catch (error) {
+        added.dataset.state = 'error';
+        added.textContent = problem(error);
+      }
+      button.disabled = false;
+    });
+
+    search.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = search.querySelector('button');
+      button.disabled = true;
+      show('busy', 'Searching...');
+      try {
+        const { results } = await post('/search', { query: search.elements.query.value.trim() });
+        const list = document.createElement('ol');
+        list.append(...(results ?? []).map((text) => {
+          const entry = document.createElement('li');
+          entry.textContent = text;
+          return entry;
+        }));
+        show('done', results?.length ? list : 'No text has these words.');
+      } catch (error) {
+        show('error', problem(error));
+      }
+      button.disabled = false;
+    });
+  </script>
+</body>
+</html>

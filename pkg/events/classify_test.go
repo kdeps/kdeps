@@ -16,6 +16,7 @@ package events_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/kdeps/kdeps/v3/pkg/events"
@@ -33,12 +34,7 @@ func TestClassifyError(t *testing.T) {
 		{"validation: required field missing", events.FailureClassValidation},
 		{"invalid input: must be non-empty", events.FailureClassValidation},
 		{"preflight check failed: unauthorized", events.FailureClassPreflight},
-		{"expression compilation failed: syntax error", events.FailureClassCompile},
-		{
-			"failed to evaluate expression: expression execution failed: cannot fetch content from <nil> (1:19)\n" +
-				" | get('llm').mesage.content",
-			events.FailureClassCompile,
-		},
+		{"failed to compile: syntax error", events.FailureClassCompile},
 		{"connection refused: dial tcp 127.0.0.1", events.FailureClassInfra},
 		{"unknown resource execution failure", events.FailureClassToolRuntime},
 	}
@@ -53,5 +49,28 @@ func TestClassifyError(t *testing.T) {
 func TestClassifyNilError(t *testing.T) {
 	if got := events.ClassifyError(nil); got != "" {
 		t.Errorf("ClassifyError(nil) should return empty string, got %q", got)
+	}
+}
+
+// expressionError is an error as expression.EvalError is one.
+type expressionError struct{ text string }
+
+func (e expressionError) Error() string    { return e.text }
+func (expressionError) ExpressionFailure() {}
+
+// An expression names its steps, and a step is often named llm or model: the
+// error is one of the expression, not of a provider.
+func TestClassifyError_ExpressionFailure(t *testing.T) {
+	cause := expressionError{"cannot fetch content from <nil> (1:19)\n | get('llm').mesage.content"}
+	err := fmt.Errorf("response field %q has an error: %w", "answer", cause)
+	if got := events.ClassifyError(err); got != events.FailureClassCompile {
+		t.Errorf("ClassifyError(%q) = %q, want compile", err, got)
+	}
+	if got := events.ClassifyError(errors.New(cause.text)); got != events.FailureClassProvider {
+		t.Errorf("the same text with no mark = %q, want provider", got)
+	}
+	late := fmt.Errorf("step: %w", expressionError{"context deadline exceeded"})
+	if got := events.ClassifyError(late); got != events.FailureClassTimeout {
+		t.Errorf("a timeout in an expression = %q, want timeout", got)
 	}
 }

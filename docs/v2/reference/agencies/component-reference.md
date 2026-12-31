@@ -50,6 +50,7 @@ resources:
 | `interface.inputs[].default` | any | no | Value used when the caller omits the input; a declared default satisfies `required: true` |
 | `interface.inputs[].suggest` | any | no | The value that `kdeps add` writes for the input in a new step, in place of a commented line. Use it for a value that is right for a new step and is not the `default`. `http_request` has `failOnError` with `default: false` and `suggest: true` |
 | `interface.requireOneOf` | `[][]string` | no | Groups of inputs. A call must set one input of each group, for example `- [script, scriptFile]`. `kdeps add` writes the first input of the group |
+| `interface.output` | any | no | The result of the component, evaluated after its resources run. Without it, the result is the output of the last resource. When it is <span v-pre>`"{{ output('call').body }}"`</span> with nothing around it, the result is a text: `kdeps validate` gives an error for a read of a field on it, such as `get('ID').content` (after 3.47.0) |
 | `interface.outputFields` | `[]string` | no | The names of all fields of the result, when the result is an object with the same fields for each call. `kdeps validate` then gives an error for a read such as `get('ID').NAME` of a field that is not in the list. Leave it out when the fields change with the inputs |
 | `resources` | array | no | Inline resource definitions (same as workflow resources) |
 | `evals` | array | no | Cases for `kdeps test`. See [Test a component](/reference/workflow/testing#test-a-component) |

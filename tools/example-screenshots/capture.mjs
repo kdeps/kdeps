@@ -1,6 +1,6 @@
 // Takes screenshot.png of each published example: it runs the example, then
-// runs the commands of "## Try it" in its README, or uses its web page. What a
-// picture shows is the real output.
+// runs the commands of "## Try it" in its README, or uses its web page (after
+// those commands, when it has both). What a picture shows is the real output.
 //
 // usage: node tools/example-screenshots/capture.mjs [NAME...]
 // With no NAME it takes the pictures that are missing.
@@ -93,10 +93,14 @@ async function webPage(browser, url, file) {
   await page.close();
 }
 
-// sendForm sends the form of a page as it opens: its field holds an example.
+// sendForm sends each form of a page, in order, as the page opens: its fields
+// hold an example. The button of a form is disabled until its answer is there.
 // The page sets data-state of #result to done, or to error.
 async function sendForm(page) {
-  await page.click('form button');
+  for (const button of await page.$$('form button')) {
+    await button.click();
+    await button.waitForElementState('enabled', { timeout: REPLY_MS });
+  }
   const result = page.locator('#result:not([data-state="busy"])');
   await result.waitFor({ timeout: REPLY_MS });
   const text = await result.innerText();
@@ -136,8 +140,10 @@ async function capture(browser, name) {
   const server = start(dir);
   try {
     await server.ready;
-    if (url) await webPage(browser, url, file);
-    else await terminal(browser, title, tryIt, mkdtempSync(path.join(tmpdir(), 'example-')), file);
+    if (url) {
+      for (const cmd of tryIt) await run('bash', ['-c', cmd]);
+      await webPage(browser, url, file);
+    } else await terminal(browser, title, tryIt, mkdtempSync(path.join(tmpdir(), 'example-')), file);
   } catch (err) {
     err.message += '\n' + server.log() + '\n' + modelLogs();
     throw err;

@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: discord_get
-  description: Read the Discord API through the kdeps API
-  version: "1.0.0"
+  description: Read the Discord API. Needs the token of a Discord bot in DISCORD_BOT_TOKEN
+  version: "1.0.1"
 interface:
   inputs:
     - name: path

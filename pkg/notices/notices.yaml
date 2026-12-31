@@ -643,3 +643,12 @@ telemetry.change: "Change it: kdeps telemetry on, or kdeps telemetry off"
 collect.ask: "Please tell me: {what}"
 collect.change: "What do you want to change?"
 collect.confirm: "Is this right?"
+
+# A step needs Python packages (browser, ocr_pdf, python with packages) and
+# uv is not on PATH. It is a part of the error of the step.
+python.no_uv: >-
+  uv is not installed, and kdeps builds the Python environment of this step
+  with it. Install uv with
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  (Windows PowerShell: irm https://astral.sh/uv/install.ps1 | iex),
+  open a new terminal and run kdeps again

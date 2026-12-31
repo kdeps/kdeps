@@ -4,16 +4,26 @@ kind: Workflow
 metadata:
   name: mcp-tools
   description: "A chat that uses the tools of an MCP server, here to read the files in /tmp"
-  version: "1.0.4"
+  version: "1.1.0"
   targetActionId: chat
 
 deploy:
   apiServer:
-    hostIp: "0.0.0.0"
+    hostIp: "127.0.0.1"  # this computer only: the page needs no token
     portNum: 16407
     routes:
       - path: /chat
         methods: [POST]
+        public: true  # the page in public/ cannot hold a token
+    cors:
+      allowOrigins:
+        - http://localhost:16407  # only this page: other websites cannot read the answers
+
+  webServer:
+    routes:
+      - serverType: static
+        path: /
+        publicPath: ./public
 
   runtime:
     timezone: Etc/UTC

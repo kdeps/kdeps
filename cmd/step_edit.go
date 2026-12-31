@@ -30,7 +30,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
@@ -50,9 +52,13 @@ output('OLD') in expressions, metadata.targetActionId, script: of a chat
 tool, and mock: and assert.steps of the tests. A file resources/OLD.yaml
 becomes resources/NEW.yaml. Every other line stays as it is.
 
-An expression that reads the step as a name alone (OLD.message.content in
-place of get('OLD').message.content) is not changed: kdeps rename lists
-each such line for you.`,
+A {{ }} block that reads the step as a name alone ({{ OLD.message.content }}
+in place of {{ get('OLD').message.content }}) is changed too, and so is a
+value of apiResponse.response with no {{ }} (answer: OLD.message.content).
+kdeps rename lists, and does not change, a line where it cannot tell: a
+value with no {{ }} in another place (OLD.txt can be a file), a block with a
+let OLD of its own, and a step with the name of a value of kdeps, such as
+llm or request.`,
 		Example: `  kdeps rename llm answer          # the step llm is now answer
   kdeps rename fetch page --dir agents/helper`,
 		Args: cobra.ExactArgs(renameArgs),
@@ -192,7 +198,8 @@ func renameStep(w io.Writer, dir, from, to string) error {
 	if moved != "" {
 		fmt.Fprintf(w, "%s is now %s\n", relPath(dir, p.steps[from]), relPath(dir, moved))
 	}
-	printPlaces(w, fmt.Sprintf("Not changed, because %s may be a name of your own there. Look at each:", from), alone)
+	printPlaces(w,
+		fmt.Sprintf("Not changed, because kdeps cannot tell if %s is the step there. Look at each:", from), alone)
 	fmt.Fprintln(w, "\nNext:\n  kdeps validate")
 	return nil
 }
@@ -400,8 +407,10 @@ type stepEditor struct {
 	quoted   *regexp.Regexp // a value that is from
 	inFlow   *regexp.Regexp // from in a flow list or as a key of a flow map
 	name     *regexp.Regexp
-	stack    []openKey // the keys that the current line is below
-	listKey  string    // the key whose block list the next items belong to
+	own      *regexp.Regexp // let from: a block with a value of its own of that name
+	bare     bool           // rename changes {{ from.field }} too
+	stack    []openKey      // the keys that the current line is below
+	listKey  string         // the key whose block list the next items belong to
 }
 
 // openKey is a key that a later line can be below.
@@ -426,6 +435,8 @@ func newStepEditor(from, to string, remove bool) *stepEditor {
 		quoted: regexp.MustCompile(`^(["']?)` + id + `(["']?\s*(?:#.*)?)$`),
 		inFlow: regexp.MustCompile(`([\[{,]\s*["']?)` + id + `(["']?\s*[,\]}:])`),
 		name:   regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_-]*`),
+		own:    regexp.MustCompile(`\blet\s+` + id + `\b`),
+		bare:   !remove && expression.ReadsStep(from) && expression.ReadsStep(to),
 	}
 }
 
@@ -450,7 +461,7 @@ func editStepLines(lines []string, from, to string, remove bool) ([]string, step
 		switch {
 		case got.named:
 			edit.left = append(edit.left, len(out))
-		case readsAlone(got.text, from, e.name):
+		case e.readsAlone(got.text):
 			edit.alone = append(edit.alone, len(out))
 		}
 	}
@@ -486,12 +497,117 @@ func (e *stepEditor) line(line string) lineEdit {
 	} else if t := strings.TrimSpace(line); t != "" && !strings.HasPrefix(t, "#") && !strings.HasPrefix(t, "- ") {
 		e.listKey = ""
 	}
-	if got.drop || !e.read.MatchString(got.text) {
+	if got.drop {
 		return got
 	}
-	next := e.swap(got.text, e.read.ReplaceAllString(got.text, "${1}"+e.to+"${2}"))
-	next.changed = next.changed || got.changed
-	return next
+	if e.read.MatchString(got.text) {
+		next := e.swap(got.text, e.read.ReplaceAllString(got.text, "${1}"+e.to+"${2}"))
+		next.changed = next.changed || got.changed
+		got = next
+	}
+	if e.bare {
+		if text := reExprBlock.ReplaceAllStringFunc(got.text, e.renameAlone); text != got.text {
+			got.text, got.changed = text, true
+		}
+		if text := e.renameResponseValue(got.text); text != got.text {
+			got.text, got.changed = text, true
+		}
+	}
+	return got
+}
+
+// inResponse reports whether the current line is in apiResponse.response,
+// where a value with no {{ }} that reads as an expression is one.
+func (e *stepEditor) inResponse() bool {
+	for i := 1; i < len(e.stack); i++ {
+		if e.stack[i-1].key == "apiResponse" && e.stack[i].key == "response" {
+			return true
+		}
+	}
+	return false
+}
+
+// renameResponseValue changes each read of the step as a name alone in a
+// value of apiResponse.response that has no {{ }} (answer: from.message.content).
+// In another place such a value can be a text (from.txt), so it stays there.
+func (e *stepEditor) renameResponseValue(line string) string {
+	if !e.inResponse() || reExprBlock.MatchString(line) {
+		return line
+	}
+	start, end := yamlValueSpan(line)
+	if start == end || expression.NewParser().Detect(line[start:end]) != domain.ExprTypeDirect {
+		return line
+	}
+	return line[:start] + e.renameAlone(line[start:end]) + line[end:]
+}
+
+// yamlValueSpan is where the value of a key line or of an item of a list
+// starts and ends in line, without its quotes and without a comment after
+// it. The two are the same for a line with no value.
+func yamlValueSpan(line string) (int, int) {
+	raw := ""
+	if m := reYAMLKey.FindStringSubmatch(line); m != nil {
+		raw = m[4]
+	} else if t := strings.TrimLeft(line, " \t"); strings.HasPrefix(t, "- ") {
+		raw = t[2:]
+	}
+	start := len(line) - len(raw)
+	// A quoted text becomes quotes of the same length, so a # in it is no comment.
+	masked := reQuoted.ReplaceAllStringFunc(raw, func(q string) string { return strings.Repeat("'", len(q)) })
+	if strings.HasPrefix(masked, "#") {
+		return start, start
+	}
+	if at := strings.Index(masked, " #"); at >= 0 {
+		raw = raw[:at]
+	}
+	start += len(raw) - len(strings.TrimLeft(raw, " \t"))
+	raw = strings.TrimSpace(raw)
+	end := start + len(raw)
+	if len(raw) > 1 && strings.ContainsRune(`'"`, rune(raw[0])) && raw[len(raw)-1] == raw[0] &&
+		!strings.ContainsRune(raw[1:len(raw)-1], rune(raw[0])) {
+		return start + 1, end - 1
+	}
+	return start, end
+}
+
+// renameAlone changes each read of the step as a name alone in a {{ }}
+// block. A block that declares the name (let from = ...) stays as it is.
+func (e *stepEditor) renameAlone(block string) string {
+	if e.own.MatchString(block) {
+		return block
+	}
+	var b strings.Builder
+	written := 0
+	for _, loc := range aloneReads(block, e.from, e.name) {
+		b.WriteString(block[written:loc[0]] + e.to)
+		written = loc[1]
+	}
+	return b.String() + block[written:]
+}
+
+// readsAlone reports whether line reads the step as a name alone, in a
+// {{ }} block or in a value that is an expression with no {{ }} around it
+// (answer: from.message.content).
+func (e *stepEditor) readsAlone(line string) bool {
+	blocks := reExprBlock.FindAllString(line, -1)
+	if len(blocks) == 0 {
+		if value := yamlValue(line); expression.NewParser().Detect(value) == domain.ExprTypeDirect {
+			blocks = []string{value}
+		}
+	}
+	for _, block := range blocks {
+		if len(aloneReads(block, e.from, e.name)) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// yamlValue is the value of a key line or of an item of a list, without its
+// quotes and without a comment after it; "" for another line.
+func yamlValue(line string) string {
+	start, end := yamlValueSpan(line)
+	return line[start:end]
 }
 
 // item edits "- from" in a list of steps.
@@ -539,26 +655,27 @@ func isStepValueKey(key string) bool {
 	return key == "actionId" || key == "targetActionId" || key == "script"
 }
 
-// readsAlone reports whether a {{ }} block of line reads id as a name alone:
-// not a text in quotes, not a field (a.id) and not a function (id()).
-func readsAlone(line, id string, name *regexp.Regexp) bool {
-	for _, block := range reExprBlock.FindAllString(line, -1) {
-		text := reQuoted.ReplaceAllString(block, "''")
-		for _, loc := range name.FindAllStringIndex(text, -1) {
-			if text[loc[0]:loc[1]] != id {
-				continue
-			}
-			if loc[0] > 0 && strings.ContainsRune(".#$'", rune(text[loc[0]-1])) {
-				continue
-			}
-			after := strings.TrimLeft(text[loc[1]:], " \t")
-			if strings.HasPrefix(after, "(") || strings.HasPrefix(after, ":") {
-				continue
-			}
-			return true
+// aloneReads finds where text, a {{ }} block or an expression, reads id as a
+// name alone: not a text in quotes, not a field (a.id) and not a function
+// (id()). Each place is the start and the end of the name.
+func aloneReads(text, id string, name *regexp.Regexp) [][]int {
+	// A quoted text becomes quotes of the same length, so the places stay.
+	masked := reQuoted.ReplaceAllStringFunc(text, func(q string) string { return strings.Repeat("'", len(q)) })
+	var found [][]int
+	for _, loc := range name.FindAllStringIndex(masked, -1) {
+		if masked[loc[0]:loc[1]] != id {
+			continue
 		}
+		if loc[0] > 0 && strings.ContainsRune(".#$'", rune(masked[loc[0]-1])) {
+			continue
+		}
+		after := strings.TrimLeft(masked[loc[1]:], " \t")
+		if strings.HasPrefix(after, "(") || strings.HasPrefix(after, ":") {
+			continue
+		}
+		found = append(found, loc)
 	}
-	return false
+	return found
 }
 
 // withoutFlowItem is the flow list rest ("[a, b]  # note") without the item id.

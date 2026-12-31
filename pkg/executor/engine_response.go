@@ -20,7 +20,6 @@ package executor
 
 import (
 	"errors"
-	"fmt"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -43,7 +42,7 @@ func (e *Engine) executeAPIResponse(
 
 	evaluatedResponse, err := e.evaluateResponseValue(apiResponseConfig.Response, env)
 	if err != nil {
-		return nil, fmt.Errorf("failed to evaluate API response: %w", err)
+		return nil, err
 	}
 
 	successBool, err := e.resolveAPIResponseSuccess(apiResponseConfig, env)

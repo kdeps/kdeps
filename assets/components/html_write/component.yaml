@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: html_write
   description: Make a web page from Markdown, as one file with its pictures inside
-  version: "1.0.1"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -24,6 +24,7 @@ interface:
       type: boolean
       description: "false keeps the picture files as links and does not put them in the page"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [file_path, title, bytes, pictures, notes]
 resources:
   - actionId: call
     name: Call html_write

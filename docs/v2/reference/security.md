@@ -130,6 +130,21 @@ Both `apiServer` and `webServer` responses include defensive HTTP headers on eve
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains` (TLS only)
 
+`Permissions-Policy` tells the browser to refuse the camera, the microphone and the location to every page. A page of your own that records speech or takes a photo needs the feature back. List it in `deploy.webServer.permissions`:
+
+```yaml
+# workflow.yaml
+deploy:
+  webServer:
+    permissions: [microphone]   # camera, microphone, geolocation
+    routes:
+      - path: /
+        serverType: static
+        publicPath: ./public
+```
+
+The header then has `microphone=(self)`: the pages of this address can ask for the microphone, and a frame from another address cannot. The browser still asks the person for permission. A browser gives the microphone and the camera only to `localhost`, `127.0.0.1` or an HTTPS address. Start kdeps again after a change to this key.
+
 `apiServer` also sets a strict `Content-Security-Policy` (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'`) on JSON API responses. `webServer` omits CSP so proxied apps (Streamlit, Gradio, SPAs) are not blocked.
 
 ### webServer-only mode
