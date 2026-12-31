@@ -165,8 +165,11 @@ kdeps commands
 Print the script that makes the Tab key complete kdeps commands in your shell: `bash`, `zsh`, `fish` or `powershell`. [Installation](/reference/start/installation#tab-completion) has the line for each shell.
 
 ```bash
-source <(kdeps completion bash)   # this terminal only
+eval "$(kdeps completion bash)"   # this terminal only
+kdeps completion bash --help      # how to load it in every new terminal
 ```
+
+The bash script works without the `bash-completion` package: without it, a file name with a space in it is not completed. In fish, Tab offers only folders and project files where a command takes them, as in bash and zsh.
 
 `--no-descriptions` gives a script that shows the names only, with no summary next to each name.
 
@@ -174,11 +177,11 @@ Tab completes the names that a command takes:
 
 | Command | Tab offers |
 |---|---|
-| `kdeps add` | `chat`, `connector`, the components of the project and the installed ones |
+| `kdeps add` | `chat`, `connector`, the components of the project, the installed ones, and the ones that kdeps downloads on their first use (from the list that kdeps last downloaded) |
 | `kdeps model` | Model names; the sizes of a local model (`qwen3:4b`) after you type its name |
 | `kdeps explain` | The keys of a workflow file, one part of the path at a time: `ch` gives `chat`, and `chat.` gives `chat.loop`, `chat.model` and the other keys below it. Also the components and their inputs |
 | `kdeps functions` | The functions of expressions, each with what it gives |
-| `kdeps eval` | A function for a name that you started: `upp` gives `upper(` |
+| `kdeps eval` | A function for a name that you started: `upp` gives `upper(`. Not after an open quote |
 | `kdeps info`, `kdeps uninstall`, `kdeps update` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
 | `kdeps install`, `kdeps buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps update` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
 | `kdeps run`, `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |

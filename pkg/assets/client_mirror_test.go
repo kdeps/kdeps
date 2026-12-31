@@ -95,3 +95,36 @@ func TestClient_AsksASourceThatIsDownLast(t *testing.T) {
 type roundTrip func(*http.Request) (*http.Response, error)
 
 func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// A downloaded index is kept in the assets folder, so that a command that
+// may not download (Tab completion) knows the items that are not installed.
+func TestClient_KeepsTheDownloadedIndex(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "assets") // not there yet, as on a new computer
+	t.Setenv("KDEPS_ASSETS_DIR", root)
+	_, err := SavedIndex()
+	require.Error(t, err, "nothing was downloaded yet")
+
+	body := `{"items":{"components/moon_phase":{"latest":"1.0.0","description":"The phase of the moon",` +
+		`"versions":[{"version":"1.0.0","sha256":"x"}]}}}`
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(up.Close)
+	c := &Client{HTTP: http.DefaultClient, sources: []source{branchSource(up.URL)}}
+	_, err = c.Index(t.Context())
+	require.NoError(t, err)
+
+	saved, err := SavedIndex()
+	require.NoError(t, err)
+	assert.Equal(t, "The phase of the moon", saved.Items["components/moon_phase"].Description)
+	leftover, _ := filepath.Glob(filepath.Join(root, "*.tmp"))
+	assert.Empty(t, leftover)
+
+	// An index that kdeps cannot read does not take the place of a good one.
+	body = `not json`
+	_, err = c.Index(t.Context())
+	require.Error(t, err)
+	saved, err = SavedIndex()
+	require.NoError(t, err)
+	assert.Contains(t, saved.Items, "components/moon_phase")
+}
