@@ -357,7 +357,13 @@ func (e *Engine) logRun(
 		}
 	}
 	used := usage.From(ctx.Ctx).Total()
-	if len(slowest) == 0 && used.Calls == 0 {
+	// With quiet steps this is the only line of a request, so each request
+	// that completed has one.
+	route := ""
+	if e.quietSteps && err == nil && ctx.Request != nil && ctx.Request.Method != "" {
+		route = ctx.Request.Method + " " + ctx.Request.Path
+	}
+	if len(slowest) == 0 && used.Calls == 0 && route == "" {
 		return
 	}
 	line := "Run completed"
@@ -368,7 +374,11 @@ func (e *Engine) logRun(
 	if strings.HasPrefix(resources[0].ActionID, "agent_loop_") {
 		log = e.logger.Debug
 	}
-	fields := []any{"duration_ms", took.Milliseconds()}
+	var fields []any
+	if route != "" {
+		fields = append(fields, "route", route)
+	}
+	fields = append(fields, "duration_ms", took.Milliseconds())
 	if len(slowest) > 0 {
 		fields = append(fields, "slowest", strings.Join(slowest, ", "))
 	}

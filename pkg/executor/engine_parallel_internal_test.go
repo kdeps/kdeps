@@ -220,6 +220,32 @@ func TestLogRun(t *testing.T) {
 	assert.Contains(t, buf.String(), "Run stopped")
 }
 
+// With quiet steps, the line at the end of a run is the only line of a
+// request: it names the route, and a quick request has one too.
+func TestLogRun_QuietSteps(t *testing.T) {
+	var buf bytes.Buffer
+	e := covTestEngine()
+	e.logger = slog.New(slog.NewTextHandler(&buf, nil))
+	e.SetQuietSteps(true)
+	steps := []*domain.Resource{chatRes("a", "")}
+	ctx := &ExecutionContext{Request: &RequestContext{Method: "POST", Path: "/api/v1/chat"}}
+
+	e.logRun(ctx, steps, make([]time.Duration, 1), time.Millisecond, nil)
+	assert.Contains(t, buf.String(), `msg="Run completed" route="POST /api/v1/chat" duration_ms=1`)
+	assert.Equal(t, 1, strings.Count(buf.String(), "\n"))
+
+	buf.Reset()
+	e.logRun(&ExecutionContext{}, steps, make([]time.Duration, 1), time.Millisecond, nil)
+	assert.Empty(t, buf.String(), "a quick run that no request started")
+
+	e.stepLog()("Executing resource")
+	assert.Empty(t, buf.String(), "the lines of a step are debug lines")
+	assert.True(t, e.forRun().quietSteps, "the engine of a run is as quiet")
+	e.SetQuietSteps(false)
+	e.stepLog()("Executing resource")
+	assert.Contains(t, buf.String(), "Executing resource")
+}
+
 func TestResourceDeps(t *testing.T) {
 	deps := resourceDeps([]*domain.Resource{
 		chatRes("w", "{{ set('k', 1) }}"),             // 0

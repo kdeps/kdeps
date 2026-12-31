@@ -185,7 +185,8 @@ Tab completes the names that a command takes:
 | `kdeps info`, `kdeps uninstall`, `kdeps upgrade` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
 | `kdeps install`, `kdeps store buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
 | `kdeps trust` | The installed packages that you bought |
-| `kdeps run`, `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
+| `kdeps run` | The installed agents (`kdeps run shop`), with the folders and the project files of this folder. After `./` or another path, files only |
+| `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
 | `kdeps approve`, `kdeps reject` | The runs that wait for a person |
 | `kdeps later cancel`, `kdeps later run` | The jobs that wait for their time |
 | `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |

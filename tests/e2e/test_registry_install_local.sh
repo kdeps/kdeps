@@ -73,6 +73,15 @@ else
     test_failed "registry install - installs local .kdeps workflow archive" "Output: $OUTPUT"
 fi
 
+# Tab offers the installed agent for kdeps run NAME, and leaves a path to the shell.
+OFFERED=$(cd "$TMPDIR1" && KDEPS_AGENTS_DIR="$AGENTS_DIR" "$KDEPS_BIN" __complete run "my-" 2>/dev/null)
+PATHS=$(cd "$TMPDIR1" && KDEPS_AGENTS_DIR="$AGENTS_DIR" "$KDEPS_BIN" __complete run "./" 2>/dev/null)
+if output_grep_fixed "my-workflow" "$OFFERED" && ! output_grep_fixed "my-workflow" "$PATHS"; then
+    test_passed "registry install - Tab offers the installed agent for kdeps run"
+else
+    test_failed "registry install - Tab offers the installed agent for kdeps run" "offered: $OFFERED paths: $PATHS"
+fi
+
 # ── Test 2: install a local .kagency archive ──────────────────────────────────
 
 TMPDIR2=$(mktemp -d)

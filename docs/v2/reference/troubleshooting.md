@@ -528,7 +528,7 @@ Shows detailed execution logs including expression evaluation, dependency resolu
 
 ### Follow one request in the log
 
-Every response has `meta.requestID` (and the `X-Request-ID` header). The log lines of that request's steps carry the same `request_id`, and a finished step says how long it took:
+Every response has `meta.requestID` (and the `X-Request-ID` header). The log entries of that request carry the same `request_id`. Without a flag, the log has one entry for a request, at its end (see [Find out why an answer is slow](#find-out-why-an-answer-is-slow)). `kdeps run --verbose` adds the entries of each step, and a finished step says how long it took:
 
 ```text
 07:05:32.358 [ INFO] Executing resource
@@ -545,7 +545,14 @@ At the end of each run, the log has the time of the run and its slowest steps:
 
 ```text
 07:05:35.420 [ INFO] Run completed
-  duration_ms: 3062  slowest: "fetch 2011ms, summarize 1043ms"  request_id: "c1b399e3-..."
+  route: "POST /api/v1/prices"  duration_ms: 3062  slowest: "fetch 2011ms, summarize 1043ms"  request_id: "c1b399e3-..."
+```
+
+A request that a check of a step refuses (`validations:`) has one entry too. It is not an error of the server:
+
+```text
+07:05:36.102 [ INFO] Request refused
+  route: "POST /api/v1/prices"  status: 400  error: "'q' is required"  request_id: "5d0e7a11-..."
 ```
 
 - Do the times of the steps add up to the time of the run? Then the steps wait for each other. See [Independent resources](/reference/workflow/execution-flow#independent-resources) for what runs at the same time, and how to change it.

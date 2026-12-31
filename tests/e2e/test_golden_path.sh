@@ -393,7 +393,7 @@ gp_real_pybot() {
     ready=$(grep -n "Server ready!" "$GP_DIR/pybot.log" | head -1 | cut -d: -f1)
     if [ -n "$start" ] && [ -n "$ready" ] && [ "$start" -lt "$ready" ] &&
         grep -q "pybot is running" "$GP_DIR/pybot.log" &&
-        grep -qF "PyBot is a rule-based chatbot. For a language model, run: kdeps model ministral3" "$GP_DIR/pybot.log"; then
+        grep -qF "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2 (1.1 GB)" "$GP_DIR/pybot.log"; then
         t_ready=$(($(gp_now) - t0))
         test_passed "golden path - PyBot starts before Server ready (${t_ready}s)"
     else

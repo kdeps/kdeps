@@ -46,6 +46,7 @@ import (
 	executorVectorStore "github.com/kdeps/kdeps/v3/pkg/executor/vectorstore"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -287,6 +288,8 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 	logger := logging.NewLoggerAt(level, debugMode)
 	engine := executor.NewEngine(serverRunsRoot(), logger)
 	engine.SetDebugMode(debugMode)
+	// One log line for each run. --verbose has the lines of each step.
+	engine.SetQuietSteps(!kdepslog.Detailed())
 	engine.SetRegistry(newExecutorRegistry(serverRunsRoot()))
 	engine.SetAgentMemoryStore(NewMemoryStoreAdapter(nil))
 	giveAgents(engine)
@@ -308,6 +311,7 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 func newLoopEngine(logger *slog.Logger, debugMode bool) *executor.Engine {
 	engine := executor.NewEngine(serverRunsRoot(), logger)
 	engine.SetDebugMode(debugMode)
+	engine.SetQuietSteps(!kdepslog.Detailed())
 	engine.SetRegistry(newExecutorRegistry(serverRunsRoot()))
 	engine.SetAgentMemoryStore(NewMemoryStoreAdapter(nil))
 	giveAgents(engine)

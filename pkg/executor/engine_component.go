@@ -146,6 +146,7 @@ func (e *Engine) forContext(ctx *ExecutionContext) *Engine {
 		newExecutionContext: e.newExecutionContext,
 		ctx:                 e.ctx,
 		debugMode:           e.debugMode,
+		quietSteps:          e.quietSteps,
 		emitter:             e.emitter,
 		agentMemoryStore:    e.agentMemoryStore,
 		setupOwner:          e.setupEngine(),
