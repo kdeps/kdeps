@@ -71,8 +71,11 @@ cd "$WORK" || exit 1
 note "A new project, with a page in public/ and a connector in components/"
 "$KDEPS_BIN" new "$NAME" </dev/null >/dev/null || fail "kdeps new"
 cd "$NAME" || exit 1
-"$KDEPS_BIN" add connector crm >/dev/null || fail "kdeps add connector"
-rm -f resources/crm.yaml   # keep the folder components/crm, drop the step that needs a token
+# The connector comes from a copy, so the project gets the folder components/crm
+# and no step that needs a token of a service.
+cp -r . "$WORK/scratch"
+(cd "$WORK/scratch" && "$KDEPS_BIN" add connector crm >/dev/null) || fail "kdeps add connector"
+cp -r "$WORK/scratch/components" .
 ls -a . public components/crm
 "$KDEPS_BIN" validate . >/dev/null && pass "kdeps validate" || fail "kdeps validate"
 
@@ -97,7 +100,12 @@ docker logs deploy-pages-notoken 2>&1 | grep -q 'apiServer requires KDEPS_API_AU
     && pass "the log names KDEPS_API_AUTH_TOKEN" || fail "the log does not say 'apiServer requires KDEPS_API_AUTH_TOKEN'"
 
 note "Docker page: docker run with the token, then the call"
-KDEPS_API_AUTH_TOKEN="$("$KDEPS_BIN" config --token)"
+# The page's line. On a computer where kdeps run did not serve this agent yet,
+# kdeps config --token has no token to print.
+if ! KDEPS_API_AUTH_TOKEN="$("$KDEPS_BIN" config --token)"; then
+    echo "kdeps config --token printed no token: the test makes one"
+    KDEPS_API_AUTH_TOKEN="$(openssl rand -hex 24)"
+fi
 export KDEPS_API_AUTH_TOKEN
 docker run -d --name deploy-pages-run -p "$PORT:$PORT" -e KDEPS_API_AUTH_TOKEN "$IMAGE" >/dev/null
 if wait_for "http://localhost:$PORT/health" 90; then
@@ -115,6 +123,7 @@ status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://localhost:$PORT
 
 note "What the image has"
 docker exec deploy-pages-run sh -c 'id; ls -a /app'
+docker run --rm ubuntu:24.04 sh -c 'groupadd -r kdeps && useradd -r -g kdeps -d /app -s /usr/sbin/nologin kdeps && id kdeps' || true
 [ "$(docker exec deploy-pages-run id -un)" = "kdeps" ] && pass "the container runs as the user kdeps" || fail "the container does not run as kdeps"
 docker exec deploy-pages-run test -f /app/public/index.html && pass "the image has public/" || fail "the image has no public/ (the project has one)"
 docker exec deploy-pages-run test -f /app/components/crm/tool.yaml && pass "the image has components/" || fail "the image has no components/ (the project has one)"
@@ -126,7 +135,7 @@ health="$(docker inspect -f '{{.State.Health.Status}}' deploy-pages-run)"
 docker rm -f deploy-pages-run >/dev/null
 
 note "Kubernetes page: the default file is a Knative Service"
-"$KDEPS_BIN" export k8s . --output "$WORK/knative.yaml" | tee "$WORK/export-default.log"
+"$KDEPS_BIN" export k8s . --output "$WORK/knative.yaml" 2>&1 | tee "$WORK/export-default.log"
 grep -q 'kind: Service' "$WORK/knative.yaml" && grep -q 'serving.knative.dev' "$WORK/knative.yaml" \
     && pass "the default file is a Knative Service" || fail "the default file is not a Knative Service"
 grep -q "kubectl create secret generic $NAME-auth" "$WORK/export-default.log" \
@@ -134,7 +143,7 @@ grep -q "kubectl create secret generic $NAME-auth" "$WORK/export-default.log" \
 
 note "Kubernetes page: min equal to max gives a Deployment and a Service"
 sed -i '0,/^deploy:/s//deploy:\n  scale:\n    min: 1\n    max: 1/' workflow.yaml
-"$KDEPS_BIN" export k8s . --output "$WORK/k8s.yaml" | tee "$WORK/export.log"
+"$KDEPS_BIN" export k8s . --output "$WORK/k8s.yaml" 2>&1 | tee "$WORK/export.log"
 grep -E '^kind:|image:|runAsNonRoot|type: ClusterIP' "$WORK/k8s.yaml"
 grep -q 'kind: Deployment' "$WORK/k8s.yaml" && pass "the file has a Deployment" || fail "the file has no Deployment"
 

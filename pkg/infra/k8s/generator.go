@@ -219,7 +219,11 @@ func applyManifestPorts(data *ManifestData, workflow *domain.Workflow) {
 		data.APIPort = portOrDefault(api.PortNum)
 	}
 	if web := workflow.Settings.WebServer; web != nil {
-		data.WebServerPort = portOrDefault(web.PortNum)
+		// Both servers on one port (the default of kdeps new) is one port in the
+		// manifest: a Service with the same port twice is invalid.
+		if port := portOrDefault(web.PortNum); port != data.APIPort {
+			data.WebServerPort = port
+		}
 	}
 }
 
