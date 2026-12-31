@@ -54,4 +54,4 @@ flow:
     action: continue
     fallback:
       error: true
-      message: "Failed to get response from LLM. Please try again."
+      message: "The model did not answer: {{ error.message }}"

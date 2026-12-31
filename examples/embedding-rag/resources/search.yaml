@@ -3,6 +3,7 @@ name: Search Documents
 validations:
   methods: [POST]
   routes: [/search]
+  required: [query]
   check:
     - get('query') != ''
   error:

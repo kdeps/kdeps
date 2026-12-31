@@ -2,5 +2,5 @@ version: 1.5.0
 kdeps: ">=3.48.0"
 # kdeps installs these with this component: its schema and the kdeps API tool it calls
 requires:
-  schemas/v1: ">=2.58.0"  # interface.outputFields
+  schemas/v1: ">=2.59.0"  # interface.outputFields
   tools/http_request: any

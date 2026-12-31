@@ -4,6 +4,10 @@ searchWords: question answer documents sources citation cite quote reference han
 
 # Answer from your own documents
 
+::: info Needs a kdeps release after 3.47.0
+`harness.output.cite` is new. Release 3.47.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
+:::
+
 Your staff handbook, your travel policy and your product manuals have the answers, and people still ask. This page shows how an agent answers from those files, shows the sentence that the answer comes from, and says so when the files do not have the answer.
 
 With only a prompt such as "answer from these texts", a small model also answers when the texts say nothing, and nobody sees where an answer comes from. With `harness.output.cite`, kdeps gives a number to each sentence of your texts, and the model must name the sentence. The quote in the output is a copy of your text, not the words of the model.

@@ -46,6 +46,7 @@ func (e *Executor) buildSystemPrompt(config *domain.ChatConfig) (string, error) 
 
 func appendJSONResponseInstructions(sb *strings.Builder, config *domain.ChatConfig) {
 	if !config.JSONResponse {
+		sb.WriteString(config.AnswerForm)
 		return
 	}
 	if !config.Choices.IsZero() {

@@ -4,6 +4,7 @@ name: Chat with MCP Filesystem Tools
 validations:
   routes: [/chat]
   methods: [POST]
+  required: [message]
 
 chat:
   model:

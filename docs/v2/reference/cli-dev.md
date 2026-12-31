@@ -573,6 +573,7 @@ Next:
 | `--before STEP` | The step that reads the new step | the last step (`metadata.targetActionId`) |
 | `--dir` | The project folder | `.` |
 
+- `--with` needs a kdeps release after 3.47.0. On 3.47.0, run the command without it and set the value in the new file.
 - `--with` writes the value into the new file, so the step is ready with no edit: `kdeps add http_request fetch --with url=https://example.com` gives a project that `kdeps validate` accepts, and an open `kdeps run --dev` loads it at once. The next steps then have no "fill in" line. A text input gets the value as text. An input of a different type gets the value as YAML: `--with failOnError=true`, `--with 'query={q: kdeps}'`. A name that is not an input of the component is an error that names the closest input and lists them all, and kdeps writes no file. A `chat` step has no inputs: edit its file.
 - An input that the component gives a value for a new step is written with that value, not as a comment: `kdeps add http_request` writes `failOnError: true`, so an answer such as 404 stops the run at the new step. `--with failOnError=false` writes your value. See [A response that is an error](/reference/resources/http-client#a-response-that-is-an-error).
 - In a terminal, `kdeps add` asks for each required input that no `--with` sets: `url (URL to request; Enter to set it later):`. Type the value, or press Enter to fill it in later. A script, a pipe or a coding agent gets no question.
@@ -741,7 +742,7 @@ kdeps run workflow.yaml --instrument=api-500
 kdeps instrument list                   # saved sessions, newest first
 kdeps instrument show billing-bug       # session.md and events.ndjson
 kdeps instrument show billing-bug --trace   # also trace.log
-kdeps instrument show billing-bug --steps   # a short list for a person: each step, what it received and returned
+kdeps instrument show billing-bug --steps   # releases after 3.47.0: each step, what it received and returned
 kdeps instrument path billing-bug       # the folder
 kdeps instrument rm billing-bug
 ```

@@ -98,7 +98,7 @@ curl -c cookies.txt -b cookies.txt http://localhost:16395/api/v1/chat \
   -d '{"message": "What is AI?"}'
 ```
 
-If the model does not answer, `message` is "Failed to get response from LLM. Please try again." and the log of `kdeps` shows the cause.
+If the model does not answer, `message` starts with "The model did not answer:" and gives the cause.
 
 With the header `Accept: text/event-stream`, the reply comes in pieces while the
 model writes it: `text` events, then `done` with the JSON above. `sendMessage`

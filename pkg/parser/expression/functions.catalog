@@ -284,6 +284,7 @@ changes(old, new, settings?) :: What changed between two records, lists or table
 similarity(a, b, settings?) :: How alike two texts are, from 0 to 1 :: similarity('kitten', 'sitting') => 0.6154 :: fuzzy levenshtein
 secureEqual(a, b) :: True when two texts are the same, in a time that does not show where they differ :: secureEqual('abc', 'abc') => true
 checkTranslation(source, translation?, settings?) :: What a translated language file lacks: texts that are missing, and texts that lost a {name}. A .po file has both languages in it. The settings are format and keep :: checkTranslation('{"a": "Hi {name}", "b": "Bye"}', '{"a": "Dag {naam}"}').broken[0].reason => it has no {name} :: i18n locale language missing compare
+checkText(text, rules) :: Which rules a text does not keep to: a length, words to use or avoid, long sentences, numbers that the facts do not have. The rules are max, min, use, avoid, sentenceWords, language and from :: checkText('The best jacket', {max: '20 words', avoid: ['best']}).check[0].reason => The text must not have "best". :: length limit banned words characters tweet sms copy seo proofread
 
 == Ids, hashes and tokens
 uuid(version?) :: A new id. uuid(7) starts with the time, so new ids sort after old ones :: uuid() :: guid id

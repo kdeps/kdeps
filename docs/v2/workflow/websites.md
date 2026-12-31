@@ -71,7 +71,7 @@ kdeps asks a site for 4 pages at a time, or for one at a time with a pause when 
 
 ## Answer from a website
 
-A model cannot read a whole site for each question. Put the pages in a [search index](/workflow/resources/embedding) one time, and give the model only the parts that fit the question. This agent has two routes: `/update` reads the site, and `/ask` answers.
+A model cannot read a whole site for each question. Put the pages in a [search index](/workflow/resources/embedding) one time, and give the model only the parts that fit the question. This agent has two routes: `/update` reads the site, and `/ask` answers. It uses `harness.output.cite`, which needs a kdeps release after 3.47.0.
 
 <div v-pre>
 

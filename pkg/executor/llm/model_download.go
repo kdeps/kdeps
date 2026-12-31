@@ -32,9 +32,12 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/afero"
 	"github.com/spf13/pathologize"
+
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 // ErrDownloadInterrupted marks a download aborted by Ctrl+C or context
@@ -47,7 +50,8 @@ var ErrDownloadInterrupted = errors.New("model download interrupted")
 // Skips the download when the destination already exists in fs.
 // Prints a progress bar to progressOut while downloading. A new download is
 // compared with the catalog sha256 and recorded in the downloads ledger (see
-// checkDownload).
+// checkDownload). A file has one download at a time: a second call for the same
+// file waits, then finds it in modelsDir.
 func downloadModelFile(
 	ctx context.Context,
 	rawURL string,
@@ -67,14 +71,20 @@ func downloadModelFile(
 	}
 	dest := filepath.Join(modelsDir, basename)
 
-	if _, err := fs.Stat(dest); err == nil && !isPartialDownload(fs, dest) {
+	unlock, err := lockDownload(ctx, dest)
+	if err != nil {
+		return "", fmt.Errorf("download of %s: %w", rawURL, ErrDownloadInterrupted)
+	}
+	defer unlock()
+
+	if _, statErr := fs.Stat(dest); statErr == nil && !isPartialDownload(fs, dest) {
 		logger.DebugContext(ctx, "model already cached", "path", dest)
 		return dest, nil
 	}
 
 	logger.DebugContext(ctx, "downloading model", "url", rawURL, "dest", dest)
 
-	if err := downloadWithResumeFunc(ctx, dest, rawURL); err != nil {
+	if err = downloadWithResumeFunc(ctx, dest, rawURL); err != nil {
 		// A Ctrl+C / canceled download must abort, not silently restart via
 		// the plain HTTP downloader.
 		if ctx.Err() != nil || errors.Is(err, ErrDownloadInterrupted) {
@@ -94,6 +104,31 @@ func downloadModelFile(
 
 	logger.InfoContext(ctx, "model downloaded", "path", dest)
 	return dest, nil
+}
+
+// downloadLockPoll is how often a waiting call looks if the download ended.
+const downloadLockPoll = 200 * time.Millisecond
+
+// lockDownload waits until no other call, in this process or another, downloads
+// dest, and returns the function that lets the next one go on. Two requests for
+// a model that is not there yet would else write the same temporary file and
+// break it. The error is the one of ctx, when it ends first. In a folder that
+// can have no lock file, the download goes on without a lock.
+func lockDownload(ctx context.Context, dest string) (func(), error) {
+	for {
+		unlock, err := filelock.Take(dest+".lock", 0, downloadLockPoll)
+		if err == nil {
+			return unlock, nil
+		}
+		if !errors.Is(err, filelock.ErrBusy) {
+			return func() {}, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(downloadLockPoll):
+		}
+	}
 }
 
 // downloadViaHTTP is the plain HTTP fallback used when aria2c is unavailable

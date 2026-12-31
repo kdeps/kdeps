@@ -2,7 +2,7 @@ apiVersion: kdeps.io/v1
 kind: Workflow
 metadata:
   name: chatgpt-clone
-  version: "1.0.7"
+  version: "1.0.8"
   description: "A private chat page in your browser, like ChatGPT, with models on your computer"
   targetActionId: responseResource
 

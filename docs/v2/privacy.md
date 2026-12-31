@@ -63,6 +63,8 @@ Your workflows, prompts and data stay on the machines you run kdeps on. See [dat
 
 ### Usage reports
 
+The usage reports and the `kdeps telemetry` command are in kdeps releases after 3.47.0. Release 3.47.0 and older releases send no usage report.
+
 kdeps can send an anonymous report to kdeps.io when a command ends. The reports show us which versions, systems, commands and step types people use, and where commands fail.
 
 The reports are **off** until you turn them on. The first time that you run `kdeps new` or `kdeps run` in a terminal, kdeps asks one time. Only the answer `y` turns them on. kdeps does not ask, and sends nothing, in a script, in a container, on a CI server, or in a program that `kdeps build` made.

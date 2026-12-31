@@ -1240,6 +1240,12 @@ Functions for lists of records that belong together. See [Combine and clean tabl
 |---|---|
 | `checkTranslation(source, translation)`, `checkTranslation(source, translation, {format: 'json', keep: ['Acme']})` | What a translated file lacks: `ok`, `texts`, `missing`, `broken`, `same` and `extra`. For a `.po` file, give only that file. See [Translate texts and files](/workflow/translations#check-the-result) |
 
+## Check a text
+
+| Function | Result |
+|---|---|
+| `checkText(text, {max: '160 characters', avoid: ['best']})` | Which rules a text does not keep to: `ok`, `check`, `characters` and `words`. The rules are `max`, `min`, `use`, `avoid`, `sentenceWords`, `language` and `from`. See [Write texts to your rules](/workflow/write-texts#check-a-text-that-is-there) |
+
 ## Transcripts and subtitles
 
 A segment is a record with `start` and `end` in seconds, `text` and sometimes `speaker`. Each function takes a list of segments, or the text of an `.srt` or `.vtt` file. See [Recordings, transcripts and subtitles](/workflow/recordings) for a guide.
