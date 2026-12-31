@@ -57,7 +57,7 @@ A `component:` is a ready-made step that you call by name and give values under 
 
 ```bash
 kdeps info components           # list the components
-kdeps add http_request fetch --with url=https://example.com   # write resources/fetch.yaml with its url, and every other input as a comment
+kdeps add http_request fetch --with url=https://example.com   # write resources/fetch.yaml with its url (--with: releases after 3.47.0)
 kdeps add chat summary          # add a model step
 ```
 

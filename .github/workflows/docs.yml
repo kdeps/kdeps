@@ -18,6 +18,7 @@ on:
       - 'assets/schemas/**'
       - 'pkg/editorschema/**'
       - 'cmd/docs_*_test.go'
+      - 'scripts/check-docs-against-release.sh'
       - 'pkg/assets/resources*.go'
       - 'tests/integration/assets/resources_integration_test.go'
       - '.github/workflows/docs.yml'
@@ -119,6 +120,26 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: docs/v2/.vitepress/dist
+
+  # The site shows main, and a person installs the newest release. A page that
+  # shows a command, a flag, a key or a function that the release does not have
+  # must say "after X.Y.Z". See scripts/check-docs-against-release.sh.
+  release-match:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Docs against the newest release
+        run: scripts/check-docs-against-release.sh
 
   deploy:
     if: github.event_name != 'pull_request'

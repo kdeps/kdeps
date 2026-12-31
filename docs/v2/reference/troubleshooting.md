@@ -688,7 +688,7 @@ kdeps instrument path billing-bug     # the folder, to point a model's read_file
 kdeps instrument rm billing-bug
 ```
 
-`--steps` prints a short list in place of the files. Each request has a block, and each step has its name and its data:
+`--steps` prints a short list in place of the files. It needs a kdeps release after 3.47.0. Each request has a block, and each step has its name and its data:
 
 ```text
 Request 1, 12:18:43
