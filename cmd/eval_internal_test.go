@@ -135,6 +135,10 @@ func TestEvalCmd_NameWithNoValue(t *testing.T) {
 	assert.Equal(t, "\nOslo\nnull\nnull\n", out)
 	assert.Equal(t, 1, strings.Count(errOut, "Note:"))
 	assert.Contains(t, errOut, "Note: nosuch has no value. Store one with --set nosuch=VALUE")
+
+	_, errOut, err = runEval(t, "", "now")
+	require.NoError(t, err)
+	assert.Contains(t, errOut, "Note: now is a function: write now().")
 }
 
 // With no expression, each line of stdin is one, and set() keeps a value for

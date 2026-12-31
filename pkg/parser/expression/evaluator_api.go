@@ -21,6 +21,7 @@ package expression
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"reflect"
 	"strings"
@@ -128,6 +129,9 @@ func (e *Evaluator) addGetSetWrappers(evalEnv map[string]interface{}) {
 			// An object with keys that are not texts: its keys as texts.
 			err = e.api.Set(key, placeValues(value), storageType...)
 		}
+		if lost := cannotStore(key, value, err); lost != nil {
+			return false, lost
+		}
 		if len(storageType) > 0 && (storageType[0] == typeHintSaved || errors.Is(err, domain.ErrUnknownStorage)) {
 			// The value is lost: a run that goes on acts on an old one.
 			return err == nil, err
@@ -135,6 +139,26 @@ func (e *Evaluator) addGetSetWrappers(evalEnv map[string]interface{}) {
 		return err == nil, nil
 	}
 	evalEnv["file"] = e.api.File
+}
+
+// cannotStore is the error of set() for a value that JSON cannot hold, or nil.
+// Without it the run goes on, and get() gives the value from before.
+func cannotStore(key string, value any, err error) error {
+	unsupportedValue := (*json.UnsupportedValueError)(nil)
+	unsupportedType := (*json.UnsupportedTypeError)(nil)
+	switch {
+	case errors.As(err, &unsupportedValue):
+		if reason := notANumber(value); reason != nil {
+			return fmt.Errorf("set('%s') stored nothing: %w", key, reason)
+		}
+		return fmt.Errorf("set('%s') stored nothing: a value in it is not a number (%s): "+
+			"an expression in it divides by zero; test the divisor first, as in total > 0 ? part / total : 0",
+			key, unsupportedValue.Str)
+	case errors.As(err, &unsupportedType):
+		return fmt.Errorf("set('%s') stored nothing: a value in it is a %s, which kdeps cannot store: "+
+			"store a text, a number, a list or a record", key, unsupportedType.Type)
+	}
+	return nil
 }
 
 // inputOf is input('name'), also when a request body is present: it reads the
