@@ -131,7 +131,7 @@ func ClearBought() {
 // when no permission mode is set. A mode that a person set, danger-full-access
 // too, is their choice and counts as before.
 func boughtAsks() (BoughtPackage, bool) {
-	return boughtAsksIn(context.Background())
+	return boughtAsksFor(nil)
 }
 
 // boughtAsksIn is the bought package whose rules the steps of ctx run by: the
@@ -139,6 +139,11 @@ func boughtAsks() (BoughtPackage, bool) {
 // bought agents call each other, it is the last one. An agent of the person
 // that a bought agent calls asks too: the bought agent chose what it gets.
 func boughtAsksIn(ctx context.Context) (BoughtPackage, bool) {
+	return boughtAsksFor(executor.AgentCallsFrom(ctx))
+}
+
+// boughtAsksFor is boughtAsksIn for the steps of the last agent of calls.
+func boughtAsksFor(calls []string) (BoughtPackage, bool) {
 	if os.Getenv(PermissionModeEnv) != "" {
 		return BoughtPackage{}, false
 	}
@@ -150,7 +155,6 @@ func boughtAsksIn(ctx context.Context) (BoughtPackage, bool) {
 	if len(boughtRun.agents) == 0 {
 		return BoughtPackage{}, false
 	}
-	calls := executor.AgentCallsFrom(ctx)
 	for i := len(calls) - 1; i >= 0; i-- {
 		if pkg, ok := boughtRun.agents[calls[i]]; ok {
 			return pkg, true
