@@ -156,7 +156,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 | `--format text` | For a person (default) |
 | `--format json` | For an editor, a coding agent or a script |
 | `--format github` | For GitHub Actions: the mistakes show on the lines of a pull request |
-| `--skip-env` | Check only the files: a variable, key or secret that is not set here is a warning, not a mistake |
+| `--skip-env` | Check only the files: a variable, key or secret that is not set here, or a model name that this computer does not know, is a warning, not a mistake |
 | `--fix` | First change what the files have in the format of an older kdeps. See [Update an old project](/workflow/update-project) |
 | `--dry-run` | With `--fix`: show the changes and write nothing |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project |
@@ -172,6 +172,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 - Answer quality settings of each `chat`: the names in `judgePreset`, `harness.sections` and `tools.skills`, and the pattern of each judge grader
 - The `events/`, `harness/`, `actions/` and `presets/` files of the project: a file that does not parse is an error. An unknown key, or an event that kdeps does not have, is a warning
 - Runtime configuration: each named connection (`sql`, `http` and others) and each cloud LLM API key that the workflow uses
+- Local model names: the model of each `chat` step that runs as a file on this computer is a model name of kdeps (`kdeps model --list`), an address, a path, or a file in the models folder (`~/.kdeps/models`)
 - Environment variables: each `env('NAME')` with no fallback in a workflow resource, and each value that a called tool declares in its `env:` list (for example `WHATSAPP_ACCESS_TOKEN` or the vault secret `whatsapp_access_token`)
 
 `kdeps validate` exits non-zero when one of these values is not set. Use `env('NAME', 'default')` for a value that may stay unset. It prints the variables to export, the same block that `kdeps run` prints:
@@ -185,6 +186,14 @@ export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"
 
 Error: missing runtime configuration: sql connection "main"
 ```
+
+A typing mistake in a local model name is a mistake with its file and line. Without this check, `kdeps run` starts and every chat request fails:
+
+```text
+Error: resources/llm.yaml:22:11: model "lama3.2" is no model name of kdeps and no file in ~/.kdeps/models; did you mean "llama3.2"? Set a model that kdeps knows with: kdeps model NAME (the names: kdeps model --list)
+```
+
+kdeps does not check the name of a model that another server answers: a cloud model, a model of Ollama or of another backend, or a model of `llm.models` in `config.yaml`. With `--skip-env` the mistake is a warning, because the models folder is that of this computer.
 
 A warning does not change the exit code. The last line counts the warnings: `Validation successful, with 2 warnings: read them above.`
 

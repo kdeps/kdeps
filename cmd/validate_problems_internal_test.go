@@ -255,3 +255,52 @@ func TestValidate_Package(t *testing.T) {
 	_, err = validateText(t, formatText, pkg)
 	require.ErrorContains(t, err, filepath.Join("resources", "fetch.yaml")+":1:1: actionId: Invalid type")
 }
+
+// A typing mistake in a local model name is a mistake of kdeps validate, with
+// its file and line: kdeps run starts with it, and then every chat fails.
+func TestValidate_UnknownLocalModel(t *testing.T) {
+	models := t.TempDir()
+	t.Setenv("KDEPS_MODELS_DIR", models)
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
+	t.Setenv("KDEPS_LLM_OVERRIDE_URL", "")
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(t.TempDir(), "config.yaml"))
+	chat := func(model string) map[string]string {
+		return map[string]string{
+			"workflow.yaml": strings.Replace(placesWorkflow, "targetActionId: answer", "targetActionId: llm", 1),
+			"resources/llm.yaml": "actionId: llm\nchat:\n  model:\n    name: " + model +
+				"\n  context:\n    prompt: hi\n",
+		}
+	}
+	place := filepath.Join("resources", "llm.yaml") + ":4:11: "
+
+	writePlaces(t, chat("lama3.2"))
+	out, err := validateText(t, formatText, ".")
+	require.Error(t, err)
+	assert.Equal(t, place+`model "lama3.2" is no model name of kdeps and no file in `+models+
+		`; did you mean "llama3.2"? Set a model that kdeps knows with: kdeps model NAME (the names: kdeps model --list)`,
+		err.Error())
+	assert.NotContains(t, out, "Validation successful")
+
+	// --skip-env: the models folder is that of this computer, so it is a warning.
+	var skipped bytes.Buffer
+	require.NoError(t, validatePaths(&skipped, formatText, true, []string{"."}))
+	assert.Contains(t, skipped.String(), "warning: "+place+`model "lama3.2" is no model name`)
+
+	out, err = validateText(t, formatJSON, ".")
+	require.Error(t, err)
+	var report struct {
+		Problems []validator.Problem `json:"problems"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(out), &report))
+	require.Len(t, report.Problems, 1)
+	assert.Equal(t, 4, report.Problems[0].Line)
+	assert.Equal(t, "llm", report.Problems[0].Step)
+
+	// A file in the models folder, and a model name of kdeps, are no mistake.
+	require.NoError(t, os.WriteFile(filepath.Join(models, "lama3.2"), []byte("x"), 0o600))
+	_, err = validateText(t, formatText, ".")
+	require.NoError(t, err)
+	writePlaces(t, chat("llama3.2"))
+	_, err = validateText(t, formatText, ".")
+	require.NoError(t, err)
+}

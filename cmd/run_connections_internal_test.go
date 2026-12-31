@@ -21,6 +21,7 @@ package cmd
 import (
 	"io"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -337,4 +338,38 @@ func TestEnsureConnections_OnlyTheTokenIsMissing(t *testing.T) {
 	out := stderrOf(t, ensure)
 	assert.Contains(t, out, "DEEPSEEK_API_KEY")
 	assert.Contains(t, out, "KDEPS_API_AUTH_TOKEN", "with other missing values, the block has them all")
+}
+
+// kdeps run starts with a key that is not set. "Server ready!" then has a
+// line that says so: the block with the key is many lines above it.
+func TestEnsureConnections_ServerReadyNamesWhatIsNotSet(t *testing.T) {
+	t.Setenv("KDEPS_CONFIG_PATH", t.TempDir()+"/config.yaml")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "t")
+	t.Setenv("DEEPSEEK_API_KEY", "")
+	t.Cleanup(func() { configNotSet = nil })
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "c", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash"}},
+	}}
+	ensure := func() { require.NoError(t, ensureConnectionsAndKeys(false, true, []*domain.Workflow{wf})) }
+	_ = stderrOf(t, ensure)
+	assert.Equal(t, []string{"deepseek API key"}, configNotSet)
+	var ready strings.Builder
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n"+
+		"  The deepseek API key is not set, so the steps that use it fail until it is set (see above).\n",
+		ready.String())
+
+	configNotSet = missingNames([]connRef{{kind: "sql", name: "main"}}, []string{"deepseek"})
+	ready.Reset()
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n"+
+		"  Not set: sql connection \"main\", deepseek API key. "+
+		"The steps that use them fail until they are set (see above).\n", ready.String())
+
+	// With the key set, the next run has the plain line again.
+	t.Setenv("DEEPSEEK_API_KEY", "k")
+	_ = stderrOf(t, ensure)
+	ready.Reset()
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n", ready.String())
 }

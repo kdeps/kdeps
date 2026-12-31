@@ -229,6 +229,7 @@ type scaleFront struct {
 	now        <-chan struct{}  // closed on a second signal: end the runs now
 	stops      *stopHub         // nil: stop the worker with a signal
 	models     string           // the file where idle workers record the model servers they leave up
+	notRunning string           // the file where a worker writes the local models that did not start
 	workflow   *domain.Workflow // the routes the front prints a curl command for
 
 	mu     sync.Mutex
@@ -329,6 +330,11 @@ func (f *scaleFront) serve(ctx context.Context) error {
 		// After the last worker stops: a model server outlives an idle worker.
 		defer llm.StopKeptServers(context.WithoutCancel(ctx), f.models)
 	}
+	if notRunning, tmpErr := os.CreateTemp("", "kdeps-scale-not-running-*"); tmpErr == nil {
+		f.notRunning = notRunning.Name()
+		_ = notRunning.Close()
+		defer os.Remove(f.notRunning)
+	}
 	// Start the workflow once, so a setup error stops kdeps run now and not
 	// on the first request. Idle then stops it.
 	if _, startErr := f.acquire(ctx); startErr != nil {
@@ -336,6 +342,7 @@ func (f *scaleFront) serve(ctx context.Context) error {
 		return withDoctorHint(fmt.Errorf("scale to zero: %w", startErr))
 	}
 	f.release()
+	modelsNotRunning = readModelsNotRunning(f.notRunning)
 	names := make([]string, len(lns))
 	for i, ln := range lns {
 		names[i] = ln.Addr().String()
@@ -552,7 +559,7 @@ func (f *scaleFront) startWorker(w *scaleWorker) error {
 		w.token = newStopToken()
 		f.stops.expect(w.token)
 		env = append(env, scaleStopAddrEnv+"="+f.stops.addr(), scaleStopTokenEnv+"="+w.token,
-			scaleModelsEnv+"="+f.models)
+			scaleModelsEnv+"="+f.models, scaleNotRunningEnv+"="+f.notRunning)
 	}
 	env = workerEnv(os.Environ(), env...)
 	fmt.Fprintln(os.Stdout, "  Starting the workflow")

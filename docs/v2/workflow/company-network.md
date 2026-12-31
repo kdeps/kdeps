@@ -66,9 +66,12 @@ kdeps doctor --verbose
 
 ```text
   [PASS] Network: reached codeload.github.com:443 through the proxy proxy.example.com:8080
+  [PASS] Model downloads: reached huggingface.co:443
 ```
 
-The line says when the proxy does not answer, needs a login, or shows a certificate that this computer does not trust, and gives the command that sets it right.
+`Network` is the host of PyBot and of the parts of kdeps. `Model downloads` is the host of the local language models. A proxy can allow one and refuse the other, so kdeps asks both.
+
+Each line says when the proxy does not answer, needs a login, or shows a certificate that this computer does not trust, and gives the command that sets it right.
 
 ## Settings for one project
 
