@@ -5,6 +5,8 @@ projects for you when you install the kdeps skill.
 
 This is the skill file for AI coding agents, not kdeps [agent skills](/workflow/agent-loop/skills). It covers the workflow file.
 
+An assistant with no skill can start from [kdeps.com/llms.txt](https://kdeps.com/llms.txt). That file tells an assistant where to begin, and lists each page of this site with one sentence.
+
 ## Install the skill
 
 **Skills CLI:**
