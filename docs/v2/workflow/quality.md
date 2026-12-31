@@ -1,6 +1,6 @@
 # Answer quality
 
-A workflow `chat` turns on kdeps's quality features with keys in its `harness` and `guardrails` groups. They help a small local model answer better, with no cloud model. Each one is off until the chat sets it.
+A workflow `chat` turns on kdeps's quality features with keys in its `harness` and `guardrails` groups. The harness is the part of kdeps around the model call: it prepares the prompt, and it checks and corrects the answer. They help a small local model answer better, with no cloud model. Each one is off until the chat sets it.
 
 ```text
 prompt -> model call -> tool loop (promptMode) -> judges (review, revise) -> output

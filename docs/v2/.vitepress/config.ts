@@ -143,6 +143,7 @@ const readingPath: [string, string, string][] = [
   ['Data and checks', 'Validation', '/workflow/validation'],
   ['Data and checks', 'Route restrictions', '/workflow/route-restrictions'],
   ['Data and checks', 'Error handling', '/workflow/error-handling'],
+  ['Data and checks', 'Debug on your computer', '/workflow/debug'],
   ['The model', 'LLM resource', '/workflow/resources/llm'],
   ['The model', 'Local models', '/start/local-models'],
   ['The model', 'LLM backends', '/workflow/resources/llm-backends'],
@@ -598,6 +599,7 @@ export default defineConfig({
             { text: 'Secrets (vault)', link: '/workflow/secrets' },
             { text: 'Validation and control', link: '/workflow/validation' },
             { text: 'Error handling (onError)', link: '/workflow/error-handling' },
+            { text: 'Debug on your computer', link: '/workflow/debug' },
           ]
         },
         {

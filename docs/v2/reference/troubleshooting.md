@@ -27,6 +27,8 @@ kdeps run --dev --debug   # runs with the full log
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
 
+To see the data of each step and try again with the same input, follow [Debug an agent on your computer](/workflow/debug).
+
 ## Project errors
 
 ### kdeps: command not found

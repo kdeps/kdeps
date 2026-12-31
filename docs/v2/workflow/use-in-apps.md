@@ -5,7 +5,7 @@ description: Add an agent to Claude Desktop, Claude Code, Cursor, VS Code or Cod
 
 # Use your agent in Claude and Cursor
 
-An app that can use MCP tools can use your agent. You ask a question in the app, and its model calls the agent when it fits. The app starts kdeps on your computer, so the agent needs no server, no port and no token.
+MCP (Model Context Protocol) is the standard that AI apps use to call tools. An app that can use MCP tools can use your agent. You ask a question in the app, and its model calls the agent when it fits. The app starts kdeps on your computer, so the agent needs no server, no port and no token.
 
 ## Before you start
 

@@ -8,6 +8,8 @@ searchWords: default model which model choose model change model no api key offl
 
 A local model runs on your machine. Your prompts and the replies do not leave it, and there is no bill for each call. kdeps downloads the model one time and starts it for you.
 
+A llamafile is a model in one file that runs by itself, with nothing to install. It is the default. Ollama is a separate program that runs models. GGUF is the usual file format of a local model: use it when you have such a file from another source.
+
 ```text
 kdeps model NAME -> first run: download -> runs offline
 ```
