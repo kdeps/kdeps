@@ -104,8 +104,9 @@ func ensureConnectionsAndKeys(dev, opensPort bool, workflows []*domain.Workflow)
 		return nil
 	}
 	if !config.CanPromptForConnections() {
-		printMissingConnectionEnvVars(missingConns, missingKeys, setBackend, missingToken, modelBackends)
-		fmt.Fprintln(os.Stderr)
+		if printMissingConnectionEnvVars(missingConns, missingKeys, setBackend, missingToken, modelBackends) {
+			fmt.Fprintln(os.Stderr)
+		}
 		configNotSet = missingNames(missingConns, missingKeys)
 		return nil
 	}
@@ -473,16 +474,17 @@ func envNamesIn(wf *domain.Workflow, pattern *regexp.Regexp) []string {
 
 // printMissingConnectionEnvVars prints the environment variables to set for
 // each missing connection, key, and token when running in non-interactive mode.
+// It reports whether it printed the block.
 func printMissingConnectionEnvVars(
 	missingConns []connRef,
 	missingKeys []string,
 	setBackend bool,
 	missingToken bool,
 	modelBackends []string,
-) {
+) bool {
 	// With only the token missing, the error of CheckAPIAuthToken says how to set it.
 	if len(missingConns) == 0 && len(missingKeys) == 0 && !setBackend || isScaleWorker() {
-		return
+		return false
 	}
 
 	fmt.Fprintln(os.Stderr, "\n"+notices.Text("run.missing_config"))
@@ -513,6 +515,7 @@ func printMissingConnectionEnvVars(
 	if missingToken {
 		printMissingLine(shellSet("KDEPS_API_AUTH_TOKEN", "<token>"), "API server auth token")
 	}
+	return true
 }
 
 // printMissingLine prints one line of the block of values that are not set:
