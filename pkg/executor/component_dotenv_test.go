@@ -540,7 +540,8 @@ func TestComponentEnvIsSet(t *testing.T) {
 			t.Errorf("%s: got %v, want %v", name, got, want)
 		}
 	}
-	if executor.ComponentEnvIsSet("my-bot", "", "R21_FILE") || executor.ComponentEnvIsSet("my-bot", t.TempDir(), "R21_FILE") {
+	if executor.ComponentEnvIsSet("my-bot", "", "R21_FILE") ||
+		executor.ComponentEnvIsSet("my-bot", t.TempDir(), "R21_FILE") {
 		t.Error("no folder and no .env file: want false")
 	}
 }
