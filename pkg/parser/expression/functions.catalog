@@ -13,7 +13,7 @@ default(value, fallback) :: The value, or the fallback when the value is not the
 safe(record, path) :: A field deep in a record by its path, or nothing when a part of the path is not there :: safe({user: {city: 'Oslo'}}, 'user.city') => Oslo
 env(name, default?) :: An environment variable, or the default when it is not set :: env('APP_ENV', 'development') :: environment variable
 secret(name) :: A secret from the vault of kdeps secret :: secret('API_KEY') => ! :: api key password
-file(pattern, selector?) :: The content of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' :: file('*.pdf', 'count')
+file(pattern, selector?) :: The text of a file of the project by its path, or of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' :: file('*.pdf', 'count') :: read text template load open
 fileExists(path) :: True when there is a file at the path :: fileExists('/no/such/file') => false
 componentDir() :: The folder of the component that the step is in :: componentDir() => !
 info(field) :: A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client' :: info('method')
@@ -46,6 +46,7 @@ hasSuffix(text, suffix) :: True when the text ends with the suffix :: hasSuffix(
 split(text, separator, limit?) :: The parts of a text between a separator, as a list :: split('a,b,c', ',') => ["a","b","c"] :: explode tokenize
 splitAfter(text, separator, limit?) :: The parts of a text, each with the separator at its end :: splitAfter('a,b,c', ',') => ["a,","b,","c"]
 join(list, separator?) :: The items of a list as one text :: join(['a', 'b', 'c'], ', ') => a, b, c :: implode concatenate
+fill(text, values) :: The text with the values of a record in its {{name}} places. A place without a value is an error :: fill('Dear {{Name}}, you owe {{Amount}}.', {Name: 'Ann', Amount: 80}) => Dear Ann, you owe 80. :: template letter mail merge placeholder mustache format interpolate
 replace(text, old, new) :: The text with every old part replaced. For a pattern, use regexReplace() :: replace('a-b-c', '-', '+') => a+b+c :: substitute
 repeat(text, count) :: The text a number of times :: repeat('ab', 3) => ababab :: times
 indexOf(text, part) :: The place of a part in a text or of a value in a list, from 0, or -1 :: indexOf('hello', 'l') => 2 :: position search

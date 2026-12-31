@@ -38,6 +38,7 @@ const (
 	countFunc     = "__count"
 	someItemsFunc = "__someItems"
 	isListFunc    = "__isList"
+	textKeysFunc  = "__textKeys"
 )
 
 // withField is the number of arguments of a call such as sum(list, 'field').
@@ -54,6 +55,7 @@ const withField = 2
 //     and a form have them.
 //   - count(list) without a condition is the number of items.
 //   - first(list, 2) and last(list, 2) give that many items.
+//   - groupBy, merge and fromPairs give an object that set() and json() take.
 type listField struct{}
 
 func (listField) Visit(node *ast.Node) {
@@ -62,6 +64,9 @@ func (listField) Visit(node *ast.Node) {
 	switch name {
 	case "groupBy":
 		fieldPredicate(args, fieldFunc)
+		changed = internalCall(*node, textKeysFunc, *node)
+	case "merge", "fromPairs":
+		changed = internalCall(*node, textKeysFunc, *node)
 	case "sortBy":
 		fieldPredicate(args, sortFieldFunc)
 	case "sum":
@@ -203,11 +208,28 @@ func listFieldOptions() []expr.Option {
 		expr.Function(numbersFunc, numbersOf),
 		expr.Function(countFunc, countItems),
 		expr.Function(someItemsFunc, someOf),
+		expr.Function(textKeysFunc, func(args ...any) (any, error) { return textKeys(args[0]), nil }),
 		expr.Function(isListFunc, func(args ...any) (any, error) {
 			_, isList := listItems(args[0])
 			return isList, nil
 		}, new(func(any) bool)),
 	}
+}
+
+// textKeys gives an object of expr-lang as map[string]any. expr-lang makes a
+// map with keys of any type, which JSON cannot hold, also when each key is a
+// text. An object with another key, such as a number, stays: groups[2024].
+func textKeys(value any) any {
+	object := reflect.ValueOf(value)
+	if object.Kind() != reflect.Map || object.Type().Key().Kind() != reflect.Interface {
+		return value
+	}
+	for _, key := range object.MapKeys() {
+		if _, isText := key.Interface().(string); !isText {
+			return value
+		}
+	}
+	return placeValues(value)
 }
 
 // fieldOf reads the field at a path of an item: 'total', 'customer.name'.

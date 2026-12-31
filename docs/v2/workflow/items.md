@@ -323,7 +323,9 @@ chat:
 
 </div>
 
-A `skip` or `check` condition that reads the item (`item`, `get('current')`, `get('prev')`, `get('next')` or `get('index')`) counts for each item. A skipped item has no entry in the results. A condition that does not read the item counts once, for the full step. When a `check` fails for an item, the run stops with `validations.error`.
+A `skip` or `check` condition that reads the item (`item`, `get('current')`, `get('prev')`, `get('next')` or `get('index')`) counts for each item. A skipped item has no entry in the results, and the log says which items were left out. A condition that does not read the item counts once, for the full step. When a `check` fails for an item, the run stops with `validations.error`.
+
+When two items write to the same file, the last one replaces the first, and kdeps gives a warning. Put `get('index')` in the name of the file.
 
 ### Conditional processing
 

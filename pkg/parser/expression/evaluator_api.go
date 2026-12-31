@@ -19,6 +19,7 @@
 package expression
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"reflect"
@@ -123,6 +124,10 @@ func (e *Evaluator) addGetSetWrappers(evalEnv map[string]interface{}) {
 			return e.api.SetConfigField(key, value) == nil, nil
 		}
 		err := e.api.Set(key, value, storageType...)
+		if unsupported := (*json.UnsupportedTypeError)(nil); errors.As(err, &unsupported) {
+			// An object with keys that are not texts: its keys as texts.
+			err = e.api.Set(key, placeValues(value), storageType...)
+		}
 		if len(storageType) > 0 && (storageType[0] == typeHintSaved || errors.Is(err, domain.ErrUnknownStorage)) {
 			// The value is lost: a run that goes on acts on an old one.
 			return err == nil, err

@@ -262,7 +262,8 @@ func (s *evalSession) run(text string, out, errOut io.Writer) error {
 		return errors.New("the expression is empty")
 	}
 	name := ""
-	if !strings.Contains(text, "{{") {
+	// fill('Dear {{Name}}', person) is an expression too: its braces are text.
+	if !strings.Contains(text, "{{") || expression.IsWhole(text) {
 		if evalName.MatchString(text) && !slices.Contains([]string{"nil", "true", "false"}, text) {
 			name = text
 		}

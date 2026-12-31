@@ -215,3 +215,36 @@ func TestRenameOver_TriesAgainWhenDenied(t *testing.T) {
 	assert.Equal(t, 10, calls)
 	assert.Equal(t, 1100*time.Millisecond, waited)
 }
+
+func TestSheetRead_CSV(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "people.csv")
+	require.NoError(t, os.WriteFile(path, []byte("Name;Amount;Zip\r\n\"Bob, Jr.\";80;0123\r\nAnn;;1000\r\n"), 0o600))
+	assert.Equal(t, map[string]any{
+		"sheet": "people", "sheets": []any{"people"}, "columns": []any{"Name", "Amount", "Zip"},
+		"rows": []any{
+			map[string]any{"Name": "Bob, Jr.", "Amount": 80.0, "Zip": "0123"},
+			map[string]any{"Name": "Ann", "Amount": nil, "Zip": "1000"},
+		}, "count": 2.0, "total": 2.0,
+	}, readSheet(t, map[string]any{"file_path": path}))
+	got := readSheet(t, map[string]any{"file_path": path, "columns": "Name", "offset": 1})
+	assert.Equal(t, []any{map[string]any{"Name": "Ann"}}, got["rows"])
+
+	titled := filepath.Join(dir, "titled.TSV")
+	require.NoError(t, os.WriteFile(titled, []byte("People\nName\tCity\nAnn\tDelft\n"), 0o600))
+	got = readSheet(t, map[string]any{"file_path": titled, "headerRow": 2})
+	assert.Equal(t, []any{map[string]any{"Name": "Ann", "City": "Delft"}}, got["rows"])
+
+	empty := filepath.Join(dir, "empty.csv")
+	require.NoError(t, os.WriteFile(empty, nil, 0o600))
+	assert.Equal(t, []any{}, readSheet(t, map[string]any{"file_path": empty})["rows"])
+
+	for want, args := range map[string]map[string]any{
+		"a CSV file has no sheets": {"file_path": path, "sheet": "x"},
+		"the file has no row 9":    {"file_path": path, "headerRow": 9},
+		`has no column "x"`:        {"file_path": path, "columns": []any{"x"}},
+	} {
+		_, err := SheetRead(t.Context(), args)
+		require.ErrorContains(t, err, want)
+	}
+}

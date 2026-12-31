@@ -47,7 +47,7 @@ If the file has more sheets, kdeps prints their names. [Make a report](/workflow
 
 ## Read the rows of any sheet
 
-`sheet_read` gives each row as an object:
+`sheet_read` gives each row as an object. It reads a CSV file (`.csv`, `.tsv`) too:
 
 <div v-pre>
 
@@ -159,7 +159,7 @@ component:
 
 The value gets the font of its place. Places in the header and the footer work too. The template stays as it is.
 
-If a place has no value, the step stops and names the place, so you do not send a letter with an empty name. To leave a place empty, give it the value `""`. `get('invoice').unused` lists the values that have no place in the document.
+To fill a template for each person in a list, see [Letters and emails to a list](/workflow/letters). If a place has no value, the step stops and names the place, so you do not send a letter with an empty name. To leave a place empty, give it the value `""`. `get('invoice').unused` lists the values that have no place in the document.
 
 ## Let a chat work on your files
 

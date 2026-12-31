@@ -329,6 +329,7 @@ scenario test_company_network.sh
 scenario test_explain.sh
 scenario test_completion_shells.sh
 scenario test_deadlines.sh
+scenario test_letters.sh
 
 # On Windows, list the kdeps and python processes still running once every
 # scenario has cleaned up (the mock servers are expected; anything else is a

@@ -68,7 +68,7 @@ set('last', nil, 'saved')    # Remove it
 Another storage name, or a value that kdeps cannot save, stops the run. See [Keep a value for the next run](/reference/workflow/data-access#keep-a-value-for-the-next-run).
 
 ### File(pattern, selector?)
-Accesses uploaded files or local files.
+Gives the text of an uploaded file, or of a file of the project by its path: `file('templates/letter.md')`.
 
 - **pattern**: Glob pattern or file name.
 - **selector** (optional): `first`, `last`, `count`, `all`, `mime:<type>`.
@@ -1366,6 +1366,25 @@ before:
 before:
   - set('replaced', replace(get('text'), 'old', 'new'))
 ```
+
+### Fill(text, values)
+Puts values in the places of a text. A place is a name in double braces.
+
+- **text**: The text with the places, often `file('templates/letter.md')`.
+- **values**: A record. A path such as `client.city` reads a value inside a value. A path into a list, such as `items.price`, writes the line again for each item.
+
+A place without a value is an error that lists the names in `values`.
+
+<div v-pre>
+
+```yaml
+fill('Dear {{Name}}, you owe {{Amount}}.', {Name: 'Ann', Amount: 80})   # Dear Ann, you owe 80.
+fill(file('templates/letter.md'), item)                               # a letter for each item
+```
+
+</div>
+
+See [Letters and emails to a list](/workflow/letters).
 
 ### Truncate(text, length)
 Returns the first `length` characters, then `...` when the text was longer.
