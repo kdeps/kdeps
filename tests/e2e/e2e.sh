@@ -63,8 +63,27 @@ _e2e_heavy=" test_golden_path.sh test_examples.sh test_run_scale.sh test_update.
 _e2e_scenario=""
 # A TERM to this shell ends the suite with no test failure (exit code 3840 on
 # Windows); name the scenario that was running so the log shows where.
-# The process list shows what was running when it came.
-trap 'echo "=== e2e shell got SIGTERM during ${_e2e_scenario:-setup}" >&2; ps -ef >&2 2>/dev/null || ps >&2; exit 143' TERM
+# Who sends it is not known. It comes while a scenario stops a server, so the
+# lines below say what the kill of common.sh was doing, which command and
+# function of this shell ran, the process groups, and on Windows the parent of
+# each process with the time it started: a parent id that is older than its
+# child is an id that Windows gave away again.
+_e2e_on_term() {
+    local cmd="$1"
+    echo "=== e2e shell got SIGTERM during ${_e2e_scenario:-setup}"
+    echo "=== shell pid $$ (winpid $(cat /proc/$$/winpid 2>/dev/null)), at $EPOCHREALTIME"
+    echo "=== command: $cmd"
+    echo "=== functions: ${FUNCNAME[*]:1}"
+    echo "=== last kill: ${_e2e_kill_note:-none}"
+    ps -ael 2>/dev/null || ps -ef 2>/dev/null || ps
+    case "$(uname -s)" in
+        MINGW* | MSYS* | CYGWIN*)
+            /usr/bin/timeout -k 5 30 powershell -NoProfile -Command \
+                "Get-CimInstance Win32_Process | Sort-Object CreationDate | ForEach-Object { '{0} parent={1} started={2:HH:mm:ss.fff} {3}' -f \$_.ProcessId, \$_.ParentProcessId, \$_.CreationDate, \$_.Name }" 2>&1 | tail -n 150
+            ;;
+    esac
+}
+trap '_e2e_on_term "$BASH_COMMAND" >&2; exit 143' TERM
 
 # Scripts share this shell, so an `exit 0` in one of them ended the whole suite
 # as a success, also after a failed test, and the scenarios after it never ran.
