@@ -103,12 +103,12 @@ flow:
   requires: [add, orders, order]
 validations:
   check:
-    - get('add') != nil || get('orders') != nil || get('order') != nil
+    - output('add') != nil || output('orders') != nil || output('order') != nil
   error:
     code: 404
     message: No such order
 apiResponse:
-  response: "{{ get('add') ?? get('order') ?? get('orders').data }}"
+  response: "{{ output('add') ?? output('order') ?? output('orders').data }}"
 ```
 
 </div>

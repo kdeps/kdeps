@@ -446,7 +446,7 @@ If the model is not available:
 
 ### Rate limiting
 
-kdeps retries a rate-limited model by itself (see [Busy model](#busy-model-retries-and-fallback)). To repeat the whole resource after that, configure `onError`:
+kdeps retries a rate-limited model by itself (see [Busy model](#busy-model-retries-and-fallback)). To repeat the whole resource after that, configure `onError`. Each repeat makes the 4 calls of the chat again (one call and 3 retries), so `maxRetries: 3` is 12 calls to a model that stays busy. Set `retries: 0` on the model to make it 3:
 
 <div v-pre>
 
@@ -458,6 +458,8 @@ flow:
     maxRetries: 3
     retryDelay: 5s
 chat:
+  model:
+    retries: 0         # onError does the retries
   context:
     prompt: "{{ get('q') }}"
 ```

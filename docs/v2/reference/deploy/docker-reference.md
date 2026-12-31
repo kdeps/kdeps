@@ -173,15 +173,15 @@ Set tokens in your `.env` file (never commit this file):
 
 ```bash
 # .env
-KDEPS_API_AUTH_TOKEN=api-secret
-KDEPS_MANAGEMENT_TOKEN=mysecret
+KDEPS_API_AUTH_TOKEN=<a long random text: openssl rand -hex 32>
+KDEPS_MANAGEMENT_TOKEN=<a different long random text>
 ```
 
 For the full management API reference see [Management API](/reference/management-api).
 
 ## Let's Encrypt
 
-For custom domains without mounting PEM secrets, set `domain:` under `settings:` `letsEncrypt:` and publish ports 80/443. See [TLS and HTTPS (custom domains)](/deploy/tls-https) and [Security - TLS](/reference/security#tls).
+For custom domains without mounting PEM secrets, set `domain:` under `deploy:` `letsEncrypt:` and publish ports 80/443. See [TLS and HTTPS (custom domains)](/deploy/tls-https) and [Security - TLS](/reference/security#tls).
 
 ## See also
 

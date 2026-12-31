@@ -59,7 +59,7 @@ myagent-1.0.0.kdeps
 kdeps build myagent-1.0.0.kdeps
 ```
 
-Creates image: `kdeps-myagent:1.0.0`
+Creates image: `myagent:1.0.0` (the `name` and `version` of `metadata`)
 
 ### Custom tag
 
@@ -289,7 +289,7 @@ services:
     ports:
       - "16395:16395"
     environment:
-      # The Bearer token of every route except /health: set it in the shell or in .env.
+      # The Bearer token of the API routes (web pages and /health need none): set it in the shell or in .env.
       - "KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?set KDEPS_API_AUTH_TOKEN (openssl rand -hex 32 makes one)}"
     restart: unless-stopped
     # The requests in progress finish before the container stops (deploy.limits.drain).
@@ -436,12 +436,13 @@ See [LLM server appliance](/llm-server/).
 
 ## HTTPS / custom domain
 
-For automatic Let's Encrypt certificates on a custom domain, add `letsEncrypt:` under `settings:` in the workflow and publish ports 80 and 443. Persist the certificate cache:
+For automatic Let's Encrypt certificates on a custom domain, add `letsEncrypt:` under `deploy:` in the workflow and publish ports 80 and 443. Persist the certificate cache:
 
 ```bash
 docker run -p 80:80 -p 443:443 \
   -v kdeps-le:/var/lib/kdeps/letsencrypt \
-  myagent:latest
+  -e KDEPS_API_AUTH_TOKEN="$KDEPS_API_AUTH_TOKEN" \
+  myagent:1.0.0
 ```
 
 ```yaml

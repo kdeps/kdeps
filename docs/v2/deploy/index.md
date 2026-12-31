@@ -33,7 +33,8 @@ You write no Dockerfile. kdeps makes the image from `workflow.yaml`.
 
 ## Before you ship
 
-- **The API token.** A server needs `KDEPS_API_AUTH_TOKEN`. Do not put the token in `workflow.yaml`.
+- **The API token.** A server needs `KDEPS_API_AUTH_TOKEN`, and does not start without it. Do not put the token in `workflow.yaml`. The token guards the API routes only: the pages of a `webServer` are open.
+- **The address.** With no `hostIp`, the server listens on every network interface. Behind a proxy on the same machine, set `hostIp: "127.0.0.1"`.
 - **Secrets.** Keep API keys in the vault with `kdeps secret set NAME`, and give the server the vault password. See [Secrets](/workflow/secrets).
 - **HTTPS.** Put the agent behind TLS when other machines call it. See [TLS and HTTPS](/deploy/tls-https).
 - **Data.** Keep the folders with your data on a volume. See [Your data on disk](/workflow/data-on-disk).

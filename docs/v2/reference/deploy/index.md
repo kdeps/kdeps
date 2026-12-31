@@ -28,7 +28,7 @@ Validate the schema and dependencies before you package the workflow:
 kdeps validate workflow.yaml
 ```
 
-This catches YAML syntax errors, missing dependencies, circular references, and bad expressions before they reach production. Always run this in CI before you package.
+This catches YAML syntax errors, missing dependencies, circular references, and bad expressions before they reach production. It also fails when an API key or a connection of the workflow is not set (`missing runtime configuration`). In CI, where the keys are not set, run `kdeps validate --skip-env`: it checks only the files.
 
 ## Step 2: package
 

@@ -43,7 +43,7 @@ component:
       Accept: application/json
     data:                          # request body, serialized as JSON (POST, PUT, PATCH)
       name: "{{ get('name') }}"
-    timeout: 30s                   # hard stop; returns an error, does not retry
+    timeout: 30s                   # the limit of one attempt; with retry: the request is sent again
     failOnError: false             # true: a 4xx/5xx fails the resource instead of returning a result
 ```
 
@@ -61,7 +61,7 @@ component:
 | `failOnError` | bool | no | `false` | A non-2xx response becomes a resource error instead of a result, so `onError` runs. No response at all (refused, reset, timed out) is always an error |
 | `saveTo` | string | no | - | Stream a 2xx body into this file; the result reports `savedTo` and `bytes` instead of the body |
 | `retry` | object | no | - | `{maxAttempts, backoff, maxBackoff, retryOn}` - retry on the listed status codes |
-| `cache` | object | no | - | `{ttl, key}` - presence enables response caching, key defaults to the method and URL |
+| `cache` | object | no | - | `{ttl, key}` - presence enables response caching, key defaults to the method, URL, headers and body |
 | `pages` | bool, number or object | no | - | Gets every page of a list; `data` is then one list. See [All pages of a list](#all-pages-of-a-list) |
 | `connectionName` | string | no | - | Named connection in `~/.kdeps/config.yaml` supplying auth and proxy |
 | `accountName` | string | no | - | Named account under the agent identity; resolved as Basic Auth |
@@ -441,7 +441,7 @@ component:
 
 Without `retryOn`, kdeps retries on 429 and on each 5xx status. A misspelled key in `retry:`, `cache:` or `tls:` fails the step.
 
-A request with no response (refused, reset, timed out) is also retried. Each attempt sends the full request body again.
+A request with no response (refused, reset, timed out) is also retried. Each attempt sends the full request body again. After a timeout, the server can have done the first request: do not set `retry:` on a `POST` that makes a payment or a record, unless the service takes an idempotency key.
 
 ## Response caching
 

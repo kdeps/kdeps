@@ -132,7 +132,7 @@ deploy:
     # Env vars mapped to container environment
     env:
       APP_MODE: production
-      DATABASE_URL: "postgres://user:pass@db-service:5432/mydb"
+      DATABASE_HOST: db-service      # no password here: this text is written into the manifest and the image
 
     # Opt in to a NetworkPolicy that restricts pod ingress to the
     # configured server ports. Egress stays unrestricted so chat, http,
@@ -318,7 +318,7 @@ kubectl apply -f k8s.yaml
 
 ## Env secrets
 
-Secret-like keys in `runtime.env` (for example `OPENAI_API_KEY`) are not baked into the manifest. Export emits `secretKeyRef` entries against `{metadata.name}-env` instead:
+Secret-like keys in `runtime.env` (for example `OPENAI_API_KEY`) are not baked into the manifest. kdeps knows them by the name only: a value such as a database address with a password under a name like `DATABASE_URL` is written as plain text. `kdeps bundle build` stops with an error for a secret-like name. Export emits `secretKeyRef` entries against `{metadata.name}-env` instead:
 
 ```yaml
 # deploy/env-secret.yaml

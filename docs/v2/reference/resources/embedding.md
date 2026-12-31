@@ -68,8 +68,8 @@ component:
 |-----------|---------|-------------|
 | `index` | SQLite | Insert text (ignored if duplicate) |
 | `upsert` | SQLite | Insert or replace text |
-| `search` | SQLite | Texts holding every query word, matched by stem with the local search tokenizer (`search.yaml`), closest word overlap first |
-| `delete` | SQLite | Delete by text, or the whole collection when `text` is empty |
+| `search` | SQLite | Texts holding a query word, matched by stem with the local search tokenizer (`search.yaml`), closest word overlap first |
+| `delete` | SQLite | Delete by text, or the whole collection when `text` is empty. A `text` that reads a request field which the caller did not send is empty: put a `validations.required` rule on the step, or the call deletes each text |
 | `vectorize` | embedding backend | Convert `inputs` into vectors |
 | `embed_query` | embedding backend | Convert `text` into a query vector |
 | `rerank` | Cohere | Rank `rerankDocuments` against `rerankQuery` |
