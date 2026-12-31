@@ -559,6 +559,7 @@ bought.ask: "The bought package {name} wants to run {subject}:"
 bought.ask.keys: "  [y] run it  [a] always: stop asking about {name} (kdeps trust {name})  [N] refuse:"
 bought.ask.trust: "To stop the questions about this package: kdeps trust {name}"
 bought.no_one: "{subject} of the bought package {name} can change something, so it needs your yes, and no one is here to answer. To let {name} run without questions, look at what it can do and trust it: kdeps trust {name}. Or choose a mode with KDEPS_PERMISSION_MODE (https://kdeps.com/reference/safety#bought-packages)"
+bought.mode.agents: "Tool permissions: the bought agents of this agency ask ({names}): when another agent calls one, kdeps asks you before each of its steps and tool calls that can change something. kdeps trust NAME stops the questions about a bought package"
 bought.mode: "Tool permissions: ask, because {name} is a bought package (kdeps asks you before each step and tool call that can change something; kdeps trust {name} stops the questions)"
 # What a package can do, before a list. {source} says who read it.
 bought.can_do: "What it can do ({source}; the seller did not write it):"

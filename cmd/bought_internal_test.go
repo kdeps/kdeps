@@ -284,3 +284,86 @@ func TestLicenseCapabilitiesErrors(t *testing.T) {
 	_, err = license.Capabilities(t.Context(), "pack", "1.0.0", "")
 	require.ErrorContains(t, err, "reach the marketplace")
 }
+
+// crewWithBoughtAgent writes an agency of the person in which front calls
+// reader, and reader is the bought package reader-pack.
+func crewWithBoughtAgent(t *testing.T) string {
+	t.Helper()
+	dir := writeCrew(t)
+	reader := filepath.Join(dir, "agents", "reader")
+	require.NoError(t, os.MkdirAll(filepath.Join(reader, "flows"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(reader, "flows", "workflow.yaml"), []byte(`apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: reader, version: "1.0.0", targetActionId: out}
+resources:
+  - actionId: out
+    apiResponse: {response: hello}
+`), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(reader, receiptFile),
+		[]byte("name: reader-pack\nversion: 1.0.0\nfiles: {}\npaid: true\n"), 0o600))
+	return dir
+}
+
+func crewRun(t *testing.T, dir, entry string) *agencyRun {
+	t.Helper()
+	run := &agencyRun{file: filepath.Join(dir, "agency.yaml"), paths: map[string]string{
+		"front":  filepath.Join(dir, "agents", "front", "workflow.yaml"),
+		"helper": filepath.Join(dir, "agents", "helper", "workflow.yaml"),
+		"reader": filepath.Join(dir, "agents", "reader", "flows", "workflow.yaml"),
+	}}
+	run.entry = run.paths[entry]
+	return run
+}
+
+func TestBoughtAgentsOfAnAgency(t *testing.T) {
+	boughtHome(t)
+	dir := crewWithBoughtAgent(t)
+	settings := func() []string {
+		lines, err := agent.PermissionSettings()
+		require.NoError(t, err)
+		return lines
+	}
+	pack := agent.BoughtPackage{Name: "reader-pack", Version: "1.0.0"}
+	run := crewRun(t, dir, "front")
+	assert.Equal(t, map[string]agent.BoughtPackage{"reader": pack}, boughtAgentsOf(run),
+		"the receipt is in a folder above the workflow file")
+	assert.Empty(t, boughtAgentsOf(nil))
+
+	markBoughtEntry(run)
+	require.Len(t, settings(), 1)
+	assert.Contains(t, settings()[0], "the bought agents of this agency ask (reader)")
+	markBoughtAgents(nil)
+	assert.Empty(t, settings(), "the agency ended")
+
+	markBoughtEntry(crewRun(t, dir, "reader"))
+	require.Len(t, settings(), 1)
+	assert.Contains(t, settings()[0], "ask, because reader-pack is a bought package",
+		"a bought entry agent makes the run the run of that package")
+	agent.ClearBought()
+
+	require.NoError(t, agent.TrustPackage(pack))
+	assert.Empty(t, boughtAgentsOf(run), "a trusted agent does not ask")
+	markBoughtEntry(crewRun(t, dir, "reader"))
+	assert.Empty(t, settings())
+}
+
+func TestBoughtAgent_NotAboveTheAgency(t *testing.T) {
+	boughtHome(t)
+	// The agency itself was bought: markBoughtRun sees that, not each agent.
+	dir := crewWithBoughtAgent(t)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, receiptFile),
+		[]byte("name: crew\nversion: 1.0.0\nfiles: {}\npaid: true\n"), 0o600))
+	_, bought := boughtAgent(dir, filepath.Join(dir, "agents", "front", "workflow.yaml"))
+	assert.False(t, bought)
+	_, bought = boughtAgent(dir, filepath.Join(dir, "workflow.yaml"))
+	assert.False(t, bought)
+}
+
+func TestTrustFindsABoughtAgentOfThisAgency(t *testing.T) {
+	boughtHome(t)
+	installedPackage(t, "agents", "reader-pack", true)
+	pkg, dir, err := installedBought("reader-pack")
+	require.NoError(t, err)
+	assert.Equal(t, "reader-pack", pkg.Name)
+	assert.Equal(t, filepath.Join("agents", "reader-pack"), dir)
+}

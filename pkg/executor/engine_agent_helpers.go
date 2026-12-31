@@ -137,6 +137,23 @@ const maxAgentCalls = 16
 
 type agentCallsKey struct{}
 
+// AgentCallsFrom lists the agents that wait for each other in ctx, the entry
+// agent first and the agent whose steps run now last. It is empty for the
+// steps of the agent that kdeps runs itself.
+func AgentCallsFrom(ctx context.Context) []string {
+	if ctx == nil {
+		return nil
+	}
+	calls, _ := ctx.Value(agentCallsKey{}).([]string)
+	return calls
+}
+
+// WithAgentCalls is ctx for the steps of the last agent of calls, which the
+// agents before it called.
+func WithAgentCalls(ctx context.Context, calls ...string) context.Context {
+	return context.WithValue(ctx, agentCallsKey{}, calls)
+}
+
 // withAgentCall adds name to the agents that wait for each other in ctx. It
 // fails when the chain is too long.
 func withAgentCall(ctx *ExecutionContext, name string) (context.Context, error) {
@@ -151,7 +168,7 @@ func withAgentCall(ctx *ExecutionContext, name string) (context.Context, error) 
 				"Give an agent: step in the circle a validations.skip condition",
 			strings.Join(calls[:4], " -> "), maxAgentCalls)
 	}
-	return context.WithValue(ctx.Ctx, agentCallsKey{}, calls), nil
+	return WithAgentCalls(ctx.Ctx, calls...), nil
 }
 
 // agentAnswer is what an agent answered: its response:, or an error with its

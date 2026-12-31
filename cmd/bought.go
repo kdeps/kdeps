@@ -75,6 +75,68 @@ func markBoughtRun(workflowPath string) {
 	}
 }
 
+// boughtAgentDepth is how far above its workflow file the receipt of a bought
+// agent is looked for.
+const boughtAgentDepth = 4
+
+// boughtAgent is the bought package that holds the workflow file of an agent
+// of the agency in agencyDir: the folder of the file, or one above it. The
+// folder of the agency itself is the person's own, or markBoughtRun saw it.
+func boughtAgent(agencyDir, workflowPath string) (agent.BoughtPackage, bool) {
+	stop, _ := filepath.Abs(agencyDir)
+	dir, err := filepath.Abs(filepath.Dir(workflowPath))
+	if err != nil {
+		return agent.BoughtPackage{}, false
+	}
+	for range boughtAgentDepth {
+		if dir == stop {
+			break
+		}
+		if pkg, bought := boughtIn(dir); bought {
+			return pkg, true
+		}
+		up := filepath.Dir(dir)
+		if up == dir {
+			break
+		}
+		dir = up
+	}
+	return agent.BoughtPackage{}, false
+}
+
+// boughtAgentsOf are the agents of the agency that are bought packages and
+// that the person has not trusted, by the name of the agent.
+func boughtAgentsOf(r *agencyRun) map[string]agent.BoughtPackage {
+	agents := map[string]agent.BoughtPackage{}
+	if r == nil {
+		return agents
+	}
+	for name, path := range r.paths {
+		if pkg, bought := boughtAgent(filepath.Dir(r.file), path); bought && !agent.PackageTrusted(pkg) {
+			agents[name] = pkg
+		}
+	}
+	return agents
+}
+
+// markBoughtAgents tells the permission check which agents of the agency are
+// bought packages: when an agent: step calls one, its steps ask as in its own
+// run. A person can put a bought agent in an agency of their own.
+func markBoughtAgents(r *agencyRun) {
+	agent.SetBoughtAgents(boughtAgentsOf(r))
+}
+
+// markBoughtEntry makes the run of an agency whose entry agent is a bought
+// package the run of that package, as kdeps run on the agent itself is.
+func markBoughtEntry(r *agencyRun) {
+	markBoughtAgents(r) // use came before the agents had names
+	for name, pkg := range boughtAgentsOf(r) {
+		if r.paths[name] == r.entry {
+			agent.SetBoughtPackage(pkg)
+		}
+	}
+}
+
 // addBoughtComponents adds the bought components of dir that the person has
 // not trusted. A component of the project comes before a global one of the
 // same name, as when kdeps loads them.
@@ -137,7 +199,7 @@ func printListingCapabilities(ctx context.Context, w io.Writer, f formulas.Formu
 }
 
 // installedBought finds the installed bought package name: an agent or an
-// agency, a component of this project, or a global component.
+// agency, an agent or a component of this project, or a global component.
 func installedBought(name string) (agent.BoughtPackage, string, error) {
 	if err := checkPackageName(name); err != nil {
 		return agent.BoughtPackage{}, "", err
@@ -146,7 +208,7 @@ func installedBought(name string) (agent.BoughtPackage, string, error) {
 	if agents, err := kdepsAgentsDir(); err == nil {
 		dirs = append(dirs, filepath.Join(agents, name))
 	}
-	dirs = append(dirs, filepath.Join("components", name))
+	dirs = append(dirs, filepath.Join("agents", name), filepath.Join("components", name))
 	if global, err := componentInstallDir(); err == nil {
 		dirs = append(dirs, filepath.Join(global, name))
 	}
