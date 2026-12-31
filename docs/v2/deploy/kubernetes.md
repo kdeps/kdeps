@@ -32,6 +32,8 @@ Next:
 2. **Make the secret.** The pod reads the API token from it.
 3. **Apply the file.**
 
+`kdeps config --token` prints the token that `kdeps run` made. If it says `no api auth token yet`, use a token of your own, for example `"$(openssl rand -hex 32)"`.
+
 Give the address of the pushed image with `--image`:
 
 ```bash
@@ -49,6 +51,23 @@ kdeps build --to k8s . --image myregistry/my-agent:1.0.0 --output k8s.yaml
 | `min` equal to `max` | A Deployment with that number of pods, and a Service | Nothing more |
 
 With scale to zero, the first request waits while a pod starts. A Knative Service gets an address from the Knative of your cluster, which is public when the cluster has a public domain: the API token is then the only guard. The manifest sets no highest number of pods unless you set `max`. A Deployment gets a `ClusterIP` Service, which only the cluster can reach. If your cluster has no Knative and no KEDA, set `min` and `max` to the same number.
+
+## Try it on your computer
+
+A throwaway cluster from [kind](https://kind.sigs.k8s.io/) needs no registry. kind has no Knative, so set `min` and `max` of `deploy.scale` to `1` first:
+
+```bash
+kdeps build .
+kdeps build --to k8s . --output k8s.yaml
+kind create cluster
+kind load docker-image my-agent:1.0.0      # puts the image into the cluster
+kubectl create secret generic my-agent-auth --from-literal=api-token="$KDEPS_API_AUTH_TOKEN"
+kubectl apply -f k8s.yaml
+kubectl rollout status deployment/my-agent
+kubectl port-forward service/my-agent 16395:16395
+```
+
+The agent then answers on `http://localhost:16395`, as it does with `kdeps run`. `kind delete cluster` removes the cluster.
 
 ## Data
 

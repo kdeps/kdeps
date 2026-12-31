@@ -21,6 +21,7 @@ package k8s
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -168,7 +169,11 @@ func TestGenerateManifests_DefaultPortsWhenUnset(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Contains(t, manifests, "containerPort: 16395")
 	assert.Contains(t, manifests, "name: api")
-	assert.Contains(t, manifests, "name: web")
+	// The two servers share the default port. A Service that names one port two
+	// times is invalid, so the manifest has it one time.
+	assert.NotContains(t, manifests, "name: web")
+	assert.Equal(t, 1, strings.Count(manifests, "containerPort: 16395"))
+	assert.Equal(t, 1, strings.Count(manifests, "    port: 16395"))
 }
 
 func TestGenerateManifests_NetworkPolicy(t *testing.T) {
