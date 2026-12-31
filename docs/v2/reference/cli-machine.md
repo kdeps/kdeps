@@ -182,7 +182,7 @@ Tab completes the names that a command takes:
 | `kdeps explain` | The keys of a workflow file, one part of the path at a time: `ch` gives `chat`, and `chat.` gives `chat.loop`, `chat.model` and the other keys below it. Also the components and their inputs |
 | `kdeps functions` | The functions of expressions, each with what it gives |
 | `kdeps eval` | A function for a name that you started: `upp` gives `upper(`, and `'1 + upp` gives `'1 + upper(` |
-| `kdeps info`, `kdeps uninstall`, `kdeps upgrade --check` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
+| `kdeps info`, `kdeps uninstall`, `kdeps upgrade` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
 | `kdeps install`, `kdeps store buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
 | `kdeps trust` | The installed packages that you bought |
 | `kdeps run`, `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
@@ -349,7 +349,7 @@ kdeps profile                         # choose the profile again, or tick sets a
 | Command | Assets |
 |---|---|
 | `kdeps install <ref>...` | Install sets or items (`@version` pins), and what they require; `--group` installs one group of an [asset pack](/reference/registry/formula-spec#asset-pack); each line shows the item's estimated LLM context tokens, and the total is printed last |
-| `kdeps upgrade --check` | Download every registry again and list the installed packages and assets that have a newer version; installs nothing |
+| `kdeps upgrade --check` | Download every registry again and list the installed packages and assets that have a newer version; installs nothing. Parts of kdeps that are not on this computer yet are one line; `--verbose` names them |
 | `kdeps upgrade [ref]...` | No args: every installed asset and the profile; a package: the version its formula names. See [Upgrading a package](/reference/registry/cli#upgrading-a-package) |
 | `kdeps uninstall <ref>...` | Remove items (comma-separated or several args); required items cannot be removed |
 | `kdeps list --assets` | Every asset with its version, state (`source`, `downloaded`, `pinned`, `removed`), shelf and estimated LLM context tokens, with the installed total |
