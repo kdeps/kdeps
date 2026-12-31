@@ -133,9 +133,14 @@ const (
 )
 
 // commandHelp is the short help of c, for kdeps help NAME and -h: what c does,
-// a few examples and the flags with no heading. --help has everything.
+// its subcommands, a few examples and the flags with no heading. --help has everything.
 func commandHelp(c *cobra.Command) string {
-	parts := []string{helpSummary(c), "Usage:\n  " + c.UseLine()}
+	parts := []string{helpSummary(c)}
+	if list := helpSubcommands(c); list != "" {
+		parts = append(parts, "Commands:\n"+list)
+	} else {
+		parts = append(parts, "Usage:\n  "+c.UseLine())
+	}
 	if calls := helpExamples(c); calls != "" {
 		parts = append(parts, "Examples:\n"+calls)
 	}
@@ -157,6 +162,17 @@ func helpSummary(c *cobra.Command) string {
 		return paragraphs[0] + "\n\n" + paragraphs[1]
 	}
 	return intro + "."
+}
+
+// helpSubcommands are the commands of a group with their summaries.
+func helpSubcommands(c *cobra.Command) string {
+	var lines []string
+	for _, sub := range c.Commands() {
+		if sub.IsAvailableCommand() {
+			lines = append(lines, fmt.Sprintf("  %-*s  %s", sub.NamePadding(), sub.Name(), sub.Short))
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // helpExamples are the first example calls of c with their comments.
@@ -206,7 +222,7 @@ func helpFlags(c *cobra.Command) string {
 
 // setShortHelp makes the root help the short list. For a subcommand, kdeps help
 // NAME and -h are short, and --help is the full cobra help. A command group
-// always lists its subcommands, and an old name all that it can do.
+// lists its subcommands in both, and an old name shows all that it can do.
 func setShortHelp(root *cobra.Command) {
 	cobra.AddTemplateFunc("plainBoolFlags", plainBoolFlags)
 	cobra.AddTemplateFunc("groupedFlags", groupedFlags)
@@ -218,7 +234,7 @@ func setShortHelp(root *cobra.Command) {
 		switch {
 		case c == root:
 			fmt.Fprint(c.OutOrStdout(), shortHelp)
-		case c.Hidden, c.HasAvailableSubCommands(), slices.Contains(args, "--help"):
+		case c.Hidden, slices.Contains(args, "--help"):
 			cobraHelp(c, args)
 		default:
 			fmt.Fprint(c.OutOrStdout(), commandHelp(c))

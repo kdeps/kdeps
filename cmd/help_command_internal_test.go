@@ -47,7 +47,14 @@ func TestCommandHelp_ShortAndFull(t *testing.T) {
 
 	out, _, err = runNames(t, "help", "secret")
 	require.NoError(t, err)
-	assert.Contains(t, out, "Available Commands:", "a group lists its subcommands")
+	assert.Regexp(t, `(?m)^Commands:\n  edit +Edit the decrypted vault`, out, "a group lists its subcommands")
+	assert.NotContains(t, out, "Global Flags")
+	bare, _, err := runNames(t, "secret")
+	require.NoError(t, err)
+	assert.Equal(t, out, bare, "the group alone gives the same help")
+	out, _, err = runNames(t, "secret", "--help")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Global Flags")
 }
 
 // Every short help stays short: a person keeps about five things in mind.
@@ -57,7 +64,7 @@ func TestCommandHelp_FitsOnAScreen(t *testing.T) {
 		for _, sub := range c.Commands() {
 			visit(sub)
 		}
-		if c.Hidden || !c.HasParent() || c.HasAvailableSubCommands() || c.Name() == "help" {
+		if c.Hidden || !c.HasParent() || c.Name() == "help" {
 			return
 		}
 		plain := 0
