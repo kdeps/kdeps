@@ -1561,10 +1561,11 @@ endOf(now(), 'quarter')                                         # 2026-12-31T23:
 The day of the week from 1 (Monday) to 7 (Sunday), the ISO week of the year, and the quarter from 1 to 4.
 
 ### AddWorkingDays(date, days, holidays?, weekend?)
-The date that many working days later, at the same time of day. Saturday, Sunday and the dates in `holidays` are not working days. `weekend` is a list of days for another weekend: `['fri', 'sat']`.
+The date that many working days later, at the same time of day. The weekend and the holidays are not working days. `holidays` is a [country](/workflow/deadlines#the-holidays-of-a-country) such as `'NL'` or `'DE-BY'`, a date, or a list of these. `weekend` is a list of days for another weekend: `['fri', 'sat']`.
 
 ```yaml
 addWorkingDays('2026-12-30', 3)                      # 2027-01-04
+addWorkingDays('2026-12-30', 3, 'NL')                # 2027-01-05
 addWorkingDays('2026-12-30', 3, ['2027-01-01'])      # 2027-01-05
 ```
 
@@ -1587,6 +1588,30 @@ The date itself when the place is open at it, else the next moment that the plac
 
 ### ClosesAt(hours, date?, zone?, holidays?)
 The moment that the place closes, or nothing when it is closed at the date.
+
+### WorkingHours(from, to, hours, zone?, holidays?)
+How many hours a place with these opening hours is open between two moments. Below zero when `to` comes first.
+
+```yaml
+workingHours('2026-12-30 16:00', '2026-12-31 10:30', 'Mon-Fri 09:00-17:00')   # 2.5
+```
+
+### AddWorkingHours(date, amount, hours, zone?, holidays?)
+The moment at which a place with these opening hours has been open for that many hours.
+
+```yaml
+addWorkingHours('2026-12-31 16:00', 4, 'Mon-Fri 09:00-17:00', '', 'NL')       # 2027-01-04T12:00:00
+```
+
+### PublicHolidays(country, year?)
+The public holidays of a country or region in a year, as a list of records with `date` and `name`. Without a year, those of this year. See [The holidays of a country](/workflow/deadlines#the-holidays-of-a-country).
+
+### HolidayName(date, country)
+The name of the public holiday on a date, or nothing when it is not one.
+
+```yaml
+holidayName('2027-04-27', 'NL')                      # King's Day
+```
 
 ### Dates in words
 `date()`, and each function that takes a date, reads `now`, `today`, `tomorrow`, `yesterday`, `friday`, `next friday`, `last friday`, `in 3 days` and `2 weeks ago`, counted from now. See [Dates in words](/workflow/deadlines#dates-in-words).

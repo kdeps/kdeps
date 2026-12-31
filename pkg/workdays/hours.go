@@ -279,3 +279,56 @@ func (h Hours) endOfSpan(at time.Time, holidays map[string]bool) (time.Time, boo
 	}
 	return time.Time{}, false
 }
+
+// mostSteps is the most opening times that Between and Add walk through:
+// more than 30 years of a place that opens three times a day.
+const mostSteps = 40_000
+
+// errTooFar is the error for a walk that takes too many steps.
+var errTooFar = errors.New("the time is too long: the most is about 30 years of opening hours")
+
+// Between is the time that the place is open from one moment to another. It
+// is below zero when to is first.
+func (h Hours) Between(from, to time.Time, holidays map[string]bool) (time.Duration, error) {
+	if to.Before(from) {
+		open, err := h.Between(to, from, holidays)
+		return -open, err
+	}
+	var open time.Duration
+	at := from
+	for range mostSteps {
+		start, opens := h.Next(at, holidays)
+		if !opens || !start.Before(to) {
+			return open, nil
+		}
+		end, closes := h.Closes(start, holidays)
+		if !closes || !end.Before(to) {
+			return open + to.Sub(start), nil
+		}
+		open += end.Sub(start)
+		at = end
+	}
+	return 0, errTooFar
+}
+
+// Add is the moment at which the place has been open for this long since t.
+// It is an error for a place that never opens.
+func (h Hours) Add(t time.Time, long time.Duration, holidays map[string]bool) (time.Time, error) {
+	if long < 0 {
+		return time.Time{}, errors.New("the hours to add are below zero")
+	}
+	at := t
+	for range mostSteps {
+		start, opens := h.Next(at, holidays)
+		if !opens {
+			return time.Time{}, errors.New("the place does not open in the year after the date")
+		}
+		end, closes := h.Closes(start, holidays)
+		if !closes || !start.Add(long).After(end) {
+			return start.Add(long), nil
+		}
+		long -= end.Sub(start)
+		at = end
+	}
+	return time.Time{}, errTooFar
+}
