@@ -91,10 +91,12 @@ deploy:
 
 Your cluster must run the engine:
 
-- **Knative:** install Knative Serving and a network layer (for example Kourier). The Knative activator holds the first request while the pod starts.
-- **KEDA:** install KEDA and the KEDA HTTP add-on. Send traffic through the KEDA HTTP interceptor service. It holds the first request while the pod starts.
+- **Knative:** install Knative Serving and a network layer (for example Kourier). The Knative activator holds the first request while the pod starts. `kubectl get ksvc` shows the address of the agent. Knative reads the image from its registry before the first pod starts, so an image that is only on the node (`kind load docker-image`) needs its registry in `registries-skipping-tag-resolving` of the `config-deployment` ConfigMap (`index.docker.io` for a name with no registry).
+- **KEDA:** install KEDA and the KEDA HTTP add-on. Send traffic through the KEDA HTTP interceptor service (`keda-add-ons-http-interceptor-proxy`, port 8080, in the namespace of the add-on), not to the Service of the agent: a call to that Service gets no answer while there is no pod. The interceptor holds the first request while the pod starts.
 
 The cluster scales the pods, so each pod serves its port directly: the manifests set `KDEPS_SCALE_DIRECT=1`.
+
+All three outputs were run on a throwaway cluster with a new project and the default model: a fixed count, Knative Serving with Kourier, and KEDA 2.21 with HTTP add-on 0.16. With `idle: 30s`, the last pod went away in less than 3 minutes, and the next call got its answer in about 10 seconds. An image with a GPU (`--gpu`) and a model server in the pod were not run on a cluster.
 
 `min: 0` needs one HTTP port to wake on. `kdeps build --to k8s` fails, and names the cause, when:
 

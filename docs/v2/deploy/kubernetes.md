@@ -54,7 +54,7 @@ With scale to zero, the first request waits while a pod starts. A Knative Servic
 
 ## Try it on your computer
 
-A throwaway cluster from [kind](https://kind.sigs.k8s.io/) needs no registry. kind has no Knative, so set `min` and `max` of `deploy.scale` to `1` first:
+A throwaway cluster from [kind](https://kind.sigs.k8s.io/) needs no registry. kind has no Knative, so set `min` and `max` of `deploy.scale` to `1` first. For scale to zero on kind, install Knative or KEDA as the [reference](/reference/deploy/kubernetes#scale-to-zero) says:
 
 ```bash
 kdeps build .
