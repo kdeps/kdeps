@@ -240,6 +240,8 @@ $ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
 
 kdeps.io pays you one time each month, when your balance out of the 30-day hold is 50 US dollars or more. When a buyer gets a refund after you were paid for that sale, you owe that share back: `kdeps store seller` shows the amount, and the next payouts are smaller by it.
 
+When Stripe has checked your identity and asks for nothing more, kdeps.io shows a "Verified seller" badge next to your name, and `kdeps info` and `kdeps store buy` name you as a verified seller. `kdeps store seller` says where your badge stands. The badge says who sells. It does not say that a package is safe. While kdeps.io is in test mode, no seller has the badge: Stripe checks no real identity there.
+
 kdeps.io checks each archive when you upload it. It refuses an archive that is not a gzip tar file (the `.kdeps`, `.kagency` and `.komponent` files of `kdeps build --to package` are), that is larger than 50 MB, that has a path out of its folder or a link, or that has a file that can hold your own keys (`.env`, a private key). A `.env.example` is fine. A version does not change after you publish it: give a new archive a new version.
 
 For an asset pack, give `--name`, `--version` and `--type asset-group`, because the archive has no project file. To sell a part of the pack on its own, upload the archive of that part with `--group`: kdeps prints the lines to add under `groups:` in the formula.
