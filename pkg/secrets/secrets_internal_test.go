@@ -78,7 +78,9 @@ func TestWriteReadRoundTrip(t *testing.T) {
 	}
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
-	assert.NotContains(t, string(raw), "two")
+	// The whole value, not a short word of it: the file has random text in
+	// base64, which now and then spells a word of three letters.
+	assert.NotContains(t, string(raw), "two\nlines")
 	assert.Contains(t, string(raw), "age-encryption.org/v1")
 
 	m, err := Read(path, "pw")
