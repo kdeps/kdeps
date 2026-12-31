@@ -34,6 +34,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 	"github.com/kdeps/kdeps/v3/pkg/version"
 	"github.com/kdeps/kdeps/v3/pkg/weburl"
 )
@@ -117,7 +118,12 @@ func Address(text string) (string, error) {
 		return "", errors.New("the address of the site is required, such as https://example.com")
 	}
 	if !strings.Contains(text, "://") {
-		text = "https://" + text
+		scheme := "https://"
+		host, _, _ := strings.Cut(text, "/")
+		if name, _, found := strings.Cut(host, ":"); nethosts.ThisComputer(host) || found && nethosts.ThisComputer(name) {
+			scheme = "http://"
+		}
+		text = scheme + text
 	}
 	clean, err := weburl.Clean(text, weburl.CleanOptions{})
 	if err != nil {

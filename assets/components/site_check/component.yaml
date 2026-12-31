@@ -1,0 +1,42 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: site_check
+  description: 'Find the broken links and pictures of a website, with the pages that they are on'
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: url
+      type: string
+      required: true
+      description: 'The address where the check starts, such as https://example.com. An address with a folder checks only the pages in that folder'
+    - name: include
+      type: array
+      description: 'Only the pages whose path fits one of these patterns, such as /docs/*. A * is any text'
+    - name: exclude
+      type: array
+      description: 'Leave out the pages whose path fits one of these patterns, such as /blog/*'
+    - name: limit
+      type: integer
+      description: 'The most pages to read. Default: 100'
+    - name: outside
+      type: boolean
+      description: 'false: check only the links in the site. Default: true, also the links to other sites and the pictures'
+  # The answer of the tool, parsed from JSON
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call site_check
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/site_check/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 1800s  # a slow site with many pages
+      data:
+        url: "{{ get('site_check.url') }}"
+        include: "{{ get('site_check.include') }}"
+        exclude: "{{ get('site_check.exclude') }}"
+        limit: "{{ get('site_check.limit') }}"
+        outside: "{{ get('site_check.outside') }}"

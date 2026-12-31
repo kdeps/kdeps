@@ -36,6 +36,7 @@ func registerResourceTools(ctx context.Context, reg *kdepstools.Registry) {
 	registerLoaderTool(ctx, reg)
 	registerCalendarTools(ctx, reg)
 	registerFileServerTools(ctx, reg)
+	registerSiteTools(ctx, reg)
 	registerLaterTools(ctx, reg)
 	registerEmbeddingTools(ctx, reg)
 }
@@ -132,6 +133,14 @@ func addLaterTools(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "later_add", api.LaterAdd)
 	registerAPITool(ctx, reg, "later_list", api.LaterList)
 	registerAPITool(ctx, reg, "later_cancel", api.LaterCancel)
+}
+
+// registerSiteTools registers the tools for whole websites. The handler is the
+// kdeps API.
+func registerSiteTools(ctx context.Context, reg *kdepstools.Registry) {
+	registerAPITool(ctx, reg, "site_read", api.SiteRead)
+	registerAPITool(ctx, reg, "site_pages", api.SitePages)
+	registerAPITool(ctx, reg, "site_check", api.SiteCheck)
 }
 
 // registerCalendarTools registers the tools for calendars. The handler is the

@@ -49,7 +49,8 @@ func goToolPaths(tool string) []string {
 	case toolFileServerGet:
 		return []string{argSaveFolder} // path is a file on the server
 	case toolFileServerList, toolFileServerMove, toolFileServerDelete,
-		toolLaterAdd, toolLaterList, toolLaterCancel:
+		toolLaterAdd, toolLaterList, toolLaterCancel,
+		toolSiteRead, toolSitePages, toolSiteCheck:
 		return nil
 	case toolWordWrite, toolPDFFormFill:
 		return []string{argFilePath, argTemplate}

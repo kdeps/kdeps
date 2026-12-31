@@ -13,6 +13,8 @@ load_document (load + chunk)  ->  embedding or vector_store component (index)  -
 | `component: embedding` | Local SQLite keyword store - index and search, no API key | [Embedding](/workflow/resources/embedding) |
 | `component: vector_store` | External vector database - Qdrant, Chroma, pgvector, ... | [Vector store](/workflow/resources/vector-store) |
 
+To fill the index from a website, use [`site_read`](/workflow/websites#answer-from-a-website).
+
 ## embedding or vector store
 
 | | `component: embedding` | `component: vector_store` |

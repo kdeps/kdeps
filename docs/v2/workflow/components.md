@@ -52,6 +52,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | :--- | :--- | :--- |
 | Call an HTTP API | `http_request` | [HTTP client](/workflow/resources/http-client) |
 | Get the title, the text and the links of a page | `web_scraper` | [Web scraper](/workflow/resources/web-scraper) |
+| Read all the pages of a website, list them, or find the broken links | `site_read`, `site_pages`, `site_check` | [Read a whole website](/workflow/websites) |
 | Use a page that needs a real browser | `browser`, `browser_session`, `browser_cdp_open` | [Browser](/workflow/resources/browser) |
 | Find pages on the web | `web_search`, `exa_search` | [Search](/workflow/resources/search) |
 | Look up a subject or a computed answer | `wikipedia`, `wolfram_alpha` | [Built-in tools reference](/reference/agent-loop/tools) |

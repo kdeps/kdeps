@@ -107,7 +107,7 @@ poll:
 
 ## Follow a news feed
 
-`feed_read` reads the RSS, Atom or JSON feed of a blog, a news site, a podcast or a list of releases. Each new item starts one run. `url` can also be a page of the site that names its feed.
+`feed_read` reads the RSS, Atom or JSON feed of a blog, a news site, a podcast or a list of releases. Each new item starts one run. `url` can also be a page of the site that names its feed. A site without a feed: use [`site_pages`](/workflow/websites#watch-for-new-pages).
 
 <div v-pre>
 

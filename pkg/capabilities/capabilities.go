@@ -143,7 +143,7 @@ func wordsOf(id string) []string {
 func networkPrefixes() []string {
 	return []string{
 		"github_", "slack_", "notion_", "airtable_", "jira_", "telegram_", "discord_", "whatsapp_", "stripe_",
-		"email_", "google_cache_", "calendar_", "file_server_",
+		"email_", "google_cache_", "calendar_", "file_server_", "site_",
 	}
 }
 

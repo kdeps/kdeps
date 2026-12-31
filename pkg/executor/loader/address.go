@@ -132,3 +132,16 @@ func replyExt(reply *website.Reply) string {
 	}
 	return cmp.Or(byKind[reply.Kind], named, ".txt")
 }
+
+// ReplyText is the text of a file that a site sent, such as a PDF.
+func ReplyText(ctx context.Context, reply *website.Reply) (string, error) {
+	docs, _, err := loadReply(ctx, &domain.LoaderConfig{Source: reply.URL}, reply)
+	if err != nil {
+		return "", errors.New(strings.TrimPrefix(err.Error(), "loader "))
+	}
+	texts := make([]string, len(docs))
+	for i, doc := range docs {
+		texts[i] = doc.Content
+	}
+	return strings.Join(texts, "\n\n"), nil
+}

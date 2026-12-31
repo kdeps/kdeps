@@ -1,0 +1,27 @@
+version: 1.0.0
+kdeps: ">=3.47.0"
+category: web
+description: 'Read the pages of a whole website: the ones in its sitemap and the ones that its pages link to. Each page comes back as Markdown without the menu and the footer.'
+constraints: 'The text of a whole site is long. To answer one question, call site_pages first and read the page that fits with load_document. It reads only the site of the url, follows its robots.txt, and stops at limit pages.'
+outputFormat: '{"pages": [{"url", "title", "description", "modified", "text"}], "count", "more": true when the site has more pages than limit, "notRead": [{"url", "why", "on": [the pages with the link]}], "tryAgain": [addresses that were busy], "files": [PDF and Office files that were not read]}. With sections: "documents": [{"content", "metadata": {"source", "title", "heading"}}] and pages without text'
+seeAlso: site_pages, load_document, web_scraper, embedding
+parameters:
+  url:
+    type: string
+    description: 'The address where the reading starts, such as https://example.com or https://example.com/docs/. An address with a folder reads only the pages in that folder'
+    required: true
+  include:
+    type: array
+    description: 'Only the pages whose path fits one of these patterns, such as /docs/* or /blog/2026-*. A * is any text'
+  exclude:
+    type: array
+    description: 'Leave out the pages whose path fits one of these patterns, such as /blog/*'
+  limit:
+    type: integer
+    description: 'The most pages to read. Default: 100'
+  files:
+    type: boolean
+    description: 'true: also read the PDF, Word, Excel, PowerPoint and CSV files that the pages link to'
+  sections:
+    type: boolean
+    description: 'true: give documents in place of the text of each page: a part for each heading, for a search index'
