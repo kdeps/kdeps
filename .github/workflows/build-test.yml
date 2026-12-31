@@ -668,7 +668,7 @@ jobs:
     - name: Test E2E
       if: matrix.suite == 'e2e'
       env:
-        E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 3rd scenario
+        E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs a third of the suite, by time
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
       run: make test-e2e STATIC=1  # test-e2e builds again: keep the binary static
       timeout-minutes: 25
@@ -834,7 +834,7 @@ jobs:
         timeout-minutes: 20
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
-          E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 5th scenario
+          E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs a fifth of the suite, by time
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
         # exec: the step's own bash becomes the e2e shell. A shard twice died
         # with exit code 3840 (SIGTERM) and no line from the e2e shell's TERM
