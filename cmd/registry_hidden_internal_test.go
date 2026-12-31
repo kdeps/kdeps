@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -100,4 +101,60 @@ func TestCheckNotHidden_DoesNotAsk(t *testing.T) {
 	require.NoError(t, checkNotHidden(&cobra.Command{}, freePackage()))
 
 	assert.Zero(t, *asked)
+}
+
+// archiveServer serves a workflow package and counts its downloads.
+func archiveServer(t *testing.T, name string) (string, *int) {
+	t.Helper()
+	archive := testWorkflowArchive(t, name)
+	downloads := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		downloads++
+		_, _ = w.Write(archive)
+	}))
+	t.Cleanup(srv.Close)
+	return srv.URL + "/archive.tar.gz", &downloads
+}
+
+// kdeps install stops before the download of a hidden package.
+func TestRegistryInstall_HiddenPackage(t *testing.T) {
+	t.Setenv(mirror.Env, "")
+	agentsDir := t.TempDir()
+	t.Setenv("KDEPS_AGENTS_DIR", agentsDir)
+	tarball, downloads := archiveServer(t, "bad-bot")
+	useFormulas(t, packageFormula("bad-bot", "1.0.0", "workflow", tarball))
+
+	hiddenMarket(t, http.StatusOK, `{"hidden":["bad-bot"]}`)
+	err := doRegistryInstall(&cobra.Command{}, "bad-bot")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "Kdeps hid bad-bot on kdeps.io")
+	assert.Zero(t, *downloads)
+	assert.NoDirExists(t, filepath.Join(agentsDir, "bad-bot"))
+
+	// The same package installs when Kdeps shows it again.
+	hiddenMarket(t, http.StatusOK, `{"hidden":[]}`)
+	require.NoError(t, doRegistryInstall(&cobra.Command{}, "bad-bot"))
+	assert.Equal(t, 1, *downloads)
+	assert.FileExists(t, filepath.Join(agentsDir, "bad-bot", "workflow.yaml"))
+}
+
+// kdeps upgrade leaves the installed copy of a hidden package as it is.
+func TestRegistryUpdate_HiddenPackage(t *testing.T) {
+	t.Setenv(mirror.Env, "")
+	tmp := t.TempDir()
+	t.Setenv("KDEPS_AGENTS_DIR", tmp)
+	t.Setenv("HOME", tmp)
+	agentDir := filepath.Join(tmp, "bad-bot")
+	require.NoError(t, os.MkdirAll(agentDir, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(agentDir, "old.txt"), []byte("old"), 0o600))
+	tarball, downloads := archiveServer(t, "bad-bot")
+	useFormulas(t, packageFormula("bad-bot", "2.0.0", "", tarball))
+
+	hiddenMarket(t, http.StatusOK, `{"hidden":["bad-bot"]}`)
+	err := doRegistryUpdate(&cobra.Command{}, "bad-bot")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "Kdeps hid bad-bot on kdeps.io")
+	assert.Zero(t, *downloads)
+	assert.FileExists(t, filepath.Join(agentDir, "old.txt"))
+	assert.NoFileExists(t, filepath.Join(agentDir, "workflow.yaml"))
 }
