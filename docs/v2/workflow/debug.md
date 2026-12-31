@@ -78,14 +78,14 @@ The terminal of `kdeps run` shows the same error on separate lines, which is eas
 ```text
 18:34:16.544 [ERROR] workflow execution failed
   error:
-    resource execution failed for total: python component: python execution failed: exit status 1, stderr: Traceback (most recent call last):
+    step total failed: python component: python execution failed: exit status 1, stderr: Traceback (most recent call last):
       script: line 3, in <module>
       script: line 3, in <genexpr>
     KeyError: 'price'
   path: "/api/v1/chat"  method: "POST"  request_id: "3d6343b8-..."
 ```
 
-- The name after `Step` or `resource execution failed for` is the `actionId` of the step. Its file is `resources/total.yaml`.
+- The name after `Step` (in the terminal: `step`) is the `actionId` of the step. kdeps 3.47.0 and older write `resource execution failed for total` in the terminal. Its file is `resources/total.yaml`.
 - The text after the name is the cause. [Troubleshooting](/reference/troubleshooting) has the usual causes of each kind of error.
 - When no step runs at all, run `kdeps validate`. It names the file, the line and the correction.
 

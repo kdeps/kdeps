@@ -114,7 +114,7 @@ func (e *Engine) executeOnErrorExpressions(
 
 		_, evalErr := e.evaluator.Evaluate(parsed, env)
 		if evalErr != nil {
-			return fmt.Errorf("onError expression execution failed: %w", evalErr)
+			return fmt.Errorf("onError.expr has an error: %w", evalErr)
 		}
 	}
 

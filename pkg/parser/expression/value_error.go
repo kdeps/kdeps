@@ -40,6 +40,20 @@ func IsValueError(err error) bool {
 	return errors.As(err, &v)
 }
 
+// EvalError is an expression that did not compile or did not run. Its text is
+// the cause alone (expr-lang names the place and shows the expression), so
+// that the caller's "failed to evaluate X: " reads as one sentence. The
+// events package reads ExpressionFailure to class the error.
+type EvalError struct{ Err error }
+
+func (e *EvalError) Error() string { return e.Err.Error() }
+
+// Unwrap returns the cause.
+func (e *EvalError) Unwrap() error { return e.Err }
+
+// ExpressionFailure marks the error as one of an expression.
+func (e *EvalError) ExpressionFailure() {}
+
 // runError wraps err in a ValueError when its text says that an operator or a
 // function got a value it can't use.
 func runError(cause string, err error) error {

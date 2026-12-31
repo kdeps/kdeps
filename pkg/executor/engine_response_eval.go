@@ -19,7 +19,9 @@
 package executor
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
@@ -42,7 +44,7 @@ func (e *Engine) evaluateResponseValue(
 
 		evaluatedValue, err := e.evaluator.Evaluate(expr, env)
 		if err != nil {
-			return nil, fmt.Errorf("failed to evaluate expression: %w", err)
+			return nil, err
 		}
 		e.evaluator.NoteEmptyRead(str, evaluatedValue)
 
@@ -55,7 +57,7 @@ func (e *Engine) evaluateResponseValue(
 		for key, val := range dataMap {
 			evaluatedValue, err := e.evaluateResponseValue(val, env)
 			if err != nil {
-				return nil, fmt.Errorf("failed to evaluate response field '%s': %w", key, err)
+				return nil, responseFieldErr(key, err)
 			}
 			result[key] = evaluatedValue
 		}
@@ -68,11 +70,7 @@ func (e *Engine) evaluateResponseValue(
 		for i, val := range dataSlice {
 			evaluatedValue, err := e.evaluateResponseValue(val, env)
 			if err != nil {
-				return nil, fmt.Errorf(
-					"failed to evaluate response array element at index %d: %w",
-					i,
-					err,
-				)
+				return nil, responseFieldErr(fmt.Sprintf("[%d]", i), err)
 			}
 			result[i] = evaluatedValue
 		}
@@ -81,4 +79,31 @@ func (e *Engine) evaluateResponseValue(
 
 	// For other types (numbers, booleans, nil), return as-is
 	return value, nil
+}
+
+// responseFieldError is a field of apiResponse.response that kdeps could not
+// evaluate. A field inside a field gives one error with the whole path
+// (user.name, items[0]), not one "failed to evaluate" for each level.
+type responseFieldError struct {
+	path string
+	err  error
+}
+
+func (e *responseFieldError) Error() string {
+	return fmt.Sprintf("response field %q has an error: %v", e.path, e.err)
+}
+
+// Unwrap returns the cause.
+func (e *responseFieldError) Unwrap() error { return e.err }
+
+// responseFieldErr names the field key in err; key is a name or "[index]".
+func responseFieldErr(key string, err error) error {
+	inner := (*responseFieldError)(nil)
+	if !errors.As(err, &inner) {
+		return &responseFieldError{path: key, err: err}
+	}
+	if strings.HasPrefix(inner.path, "[") {
+		return &responseFieldError{path: key + inner.path, err: inner.err}
+	}
+	return &responseFieldError{path: key + "." + inner.path, err: inner.err}
 }

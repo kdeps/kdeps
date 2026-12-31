@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: sheet_read
   description: Read the rows of a sheet of an Excel, OpenDocument or CSV file
-  version: "1.1.0"
+  version: "1.2.0"
 interface:
   inputs:
     - name: file_path
@@ -26,6 +26,7 @@ interface:
       type: integer
       description: "The most rows to return. Empty is all rows"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [sheet, sheets, columns, rows, count, total, note]
 resources:
   - actionId: call
     name: Call sheet_read

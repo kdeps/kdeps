@@ -284,7 +284,7 @@ func (stepError) NextStep() string { return "check the network" }
 func TestServer_HandleRequest_ErrorLogNamesTheNextStepOfTheError(t *testing.T) {
 	executor := &MockWorkflowExecutor{
 		executeFunc: func(*domain.Workflow, interface{}) (interface{}, error) {
-			return nil, fmt.Errorf("resource execution failed for llm: %w", stepError{})
+			return nil, fmt.Errorf("step llm failed: %w", stepError{})
 		},
 	}
 	var logs strings.Builder

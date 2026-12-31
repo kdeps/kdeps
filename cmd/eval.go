@@ -334,7 +334,8 @@ func evalJSON(value interface{}, indent string) (string, error) {
 
 // evalErrorPrefix is what the evaluator writes before the cause of an error.
 var evalErrorPrefix = regexp.MustCompile(
-	`(?s)^.*?(?:expression (?:execution|compilation) failed|failed to compile expression|failed to parse expression): `)
+	`(?s)^(?:.*?(?:failed to compile expression|failed to parse expression): ` +
+		`|interpolation failed for '\{\{.*?\}\}': )`)
 
 // evalError is err without the words that say where in the evaluator it came
 // from: the person wrote one expression and knows which.

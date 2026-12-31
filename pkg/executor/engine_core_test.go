@@ -699,7 +699,8 @@ func TestEngine_executeExprBlock_ErrorHandling(t *testing.T) {
 
 	_, execErr := engine.ExecuteResource(resource, nil)
 	require.Error(t, execErr)
-	assert.Contains(t, execErr.Error(), "expression execution failed")
+	assert.Contains(t, execErr.Error(), "expression at index 0 failed: unknown name invalid (1:1)")
+	assert.NotContains(t, execErr.Error(), "expression execution failed")
 }
 
 // TestEngine_executeExprBlock_ParseError tests expression parsing through ExecuteResource.

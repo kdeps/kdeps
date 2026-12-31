@@ -167,6 +167,13 @@ func lookedUp(name string) bool {
 	return !slices.Contains(envNames(), name)
 }
 
+// ReadsStep reports whether name alone in an expression (name.field) reads
+// the step of that name, as get('name') does. It is false for a name with a
+// meaning of its own: a function, or a value of kdeps such as llm or request.
+func ReadsStep(name string) bool {
+	return lookedUp(name) && !slices.Contains(Functions(), name)
+}
+
 // namedValue gives the value of a dotted path such as user.name when user is a
 // stored record and not a value of the environment.
 func (e *Evaluator) namedValue(path string, env map[string]any) any {

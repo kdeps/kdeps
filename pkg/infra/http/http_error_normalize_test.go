@@ -127,7 +127,7 @@ type fakeStepError struct {
 }
 
 func (e *fakeStepError) Error() string {
-	return "resource execution failed for " + e.actionID + ": " + e.cause.Error()
+	return "step " + e.actionID + " failed: " + e.cause.Error()
 }
 
 func (e *fakeStepError) StepFailure() (string, string, error) { return e.actionID, "", e.cause }

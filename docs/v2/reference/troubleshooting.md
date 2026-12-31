@@ -221,20 +221,22 @@ Error: resources/llm.yaml:12:7: an expression calls Get(), which is not a functi
 
 ## Expression errors
 
-### Step x failed: failed to evaluate
+### Step x failed: response field has an error
 
 ```json
-{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step response failed: failed to evaluate API response: failed to evaluate response field 'answer': ..."}}
+{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step response failed: response field \"answer\" has an error: cannot fetch content from <nil> (1:19) ..."}}
 ```
 
-kdeps cannot evaluate an expression of the step that the message names. The text after it gives the expression and the cause.
+kdeps cannot evaluate an expression of the step that the message names. The message has three parts: the step (`response`), the place of the expression in that step (the field `answer` of `apiResponse.response`; a field inside a field is `user.name` or `items[0].id`), and the cause. For an expression in another place, the middle part names that place, such as `failed to evaluate prompt` or `failed to evaluate URL`.
+
+Releases up to 3.47.0 write more words before the same cause: `Step response failed: failed to evaluate API response: failed to evaluate response field 'answer': failed to evaluate expression: expression execution failed: cannot fetch ...`. The cause, which is the last part, is what you need.
 
 The terminal of `kdeps run --dev` shows the same error on lines of its own, with a mark below the place of the mistake:
 
 ```
 [ERROR] workflow execution failed
   error:
-    resource execution failed for response: ... cannot fetch content from <nil> (1:19)
+    step response failed: response field "answer" has an error: cannot fetch content from <nil> (1:19)
      | get('llm').mesage.content
      | ..................^ (get("llm") has the keys done, message, model, usage)
 ```
@@ -247,7 +249,7 @@ Common causes:
 ### cannot fetch X from &lt;nil&gt;
 
 ```
-expression execution failed: cannot fetch message from <nil> (1:13)
+cannot fetch message from <nil> (1:13)
  | get('llmm').message.content
  | ............^ (get("llmm") is empty: no step with that actionId has run and the request has no field llmm. If llmm is a step, add it to flow.requires of this step, so that it runs first)
 ```
@@ -291,7 +293,7 @@ For the reply of a chat step, `kdeps validate` finds the mistake before a run:
 Error: resources/response.yaml:13:10: get('llm').message.contnt: message of the chat step llm has no field contnt; did you mean get('llm').message.content?
 ```
 
-For the result of `http_request` and `exec`, and of each component that names its fields with `interface.outputFields`, it finds a wrong first field:
+For the result of `http_request`, `exec`, `sheet_read`, `table_query`, `feed_read` and `calendar_read`, and of each component that names its fields with `interface.outputFields`, it finds a wrong first field:
 
 ```text
 Error: resources/response.yaml:14:12: get('fetch').boddy: the output of the step fetch (http_request) has no field boddy; did you mean get('fetch').body?
