@@ -2616,7 +2616,7 @@ func (l *Loop) checkToolPermissionRaw(canonical, rawArgs string) (string, bool) 
 			return denyReason, blocked
 		}
 		// No terminal to prompt on: fall back to the static env mode.
-		mode = resolveStaticFallbackMode()
+		mode = resolveStaticFallbackMode(l.ctx)
 	}
 
 	allowed, reason := NewPermissionEnforcer(mode).Allow(canonical)

@@ -24,8 +24,10 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -65,6 +67,9 @@ var boughtRun = struct {
 	pkg *BoughtPackage
 	// components are the bought components that the run can call, by name.
 	components map[string]BoughtPackage
+	// agents are the bought agents that an agent: step of the run can call,
+	// by the name of the agent.
+	agents map[string]BoughtPackage
 	// approved are the steps that a person let run in this process.
 	approved map[string]bool
 	// calls are the components whose call a person let run in this process.
@@ -103,26 +108,59 @@ func SetBoughtComponents(components map[string]BoughtPackage) {
 	boughtRun.components = components
 }
 
-// ClearBought ends what SetBoughtPackage and SetBoughtComponents set.
+// SetBoughtAgents names the bought agents that the person has not trusted and
+// that an agent: step of the run can call, by the name of the agent. The steps
+// of such an agent ask a person, and so do the steps of the agents that it
+// calls.
+func SetBoughtAgents(agents map[string]BoughtPackage) {
+	boughtRun.Lock()
+	defer boughtRun.Unlock()
+	boughtRun.agents = agents
+}
+
+// ClearBought ends what SetBoughtPackage, SetBoughtComponents and
+// SetBoughtAgents set.
 func ClearBought() {
 	boughtRun.Lock()
 	defer boughtRun.Unlock()
-	boughtRun.pkg, boughtRun.components, boughtRun.approved, boughtRun.calls = nil, nil, nil, nil
+	boughtRun.pkg, boughtRun.components, boughtRun.agents = nil, nil, nil
+	boughtRun.approved, boughtRun.calls = nil, nil
 }
 
 // boughtAsks is the bought package whose run asks: the one of this process,
 // when no permission mode is set. A mode that a person set, danger-full-access
 // too, is their choice and counts as before.
 func boughtAsks() (BoughtPackage, bool) {
+	return boughtAsksFor(nil)
+}
+
+// boughtAsksIn is the bought package whose rules the steps of ctx run by: the
+// one of this process, else the bought agent that an agent: step called. When
+// bought agents call each other, it is the last one. An agent of the person
+// that a bought agent calls asks too: the bought agent chose what it gets.
+func boughtAsksIn(ctx context.Context) (BoughtPackage, bool) {
+	return boughtAsksFor(executor.AgentCallsFrom(ctx))
+}
+
+// boughtAsksFor is boughtAsksIn for the steps of the last agent of calls.
+func boughtAsksFor(calls []string) (BoughtPackage, bool) {
 	if os.Getenv(PermissionModeEnv) != "" {
 		return BoughtPackage{}, false
 	}
 	boughtRun.Lock()
 	defer boughtRun.Unlock()
-	if boughtRun.pkg == nil {
+	if boughtRun.pkg != nil {
+		return *boughtRun.pkg, true
+	}
+	if len(boughtRun.agents) == 0 {
 		return BoughtPackage{}, false
 	}
-	return *boughtRun.pkg, true
+	for i := len(calls) - 1; i >= 0; i-- {
+		if pkg, ok := boughtRun.agents[calls[i]]; ok {
+			return pkg, true
+		}
+	}
+	return BoughtPackage{}, false
 }
 
 // boughtComponentAsks is the bought component named name, when a step that
@@ -144,7 +182,7 @@ func boughtComponentAsks(name string) (BoughtPackage, bool) {
 // the package run.
 func boughtStepAllowed(ctx context.Context, pkg BoughtPackage, label, what, name string) error {
 	q, _ := executor.StageQuestionFrom(ctx)
-	key := name + "\x00" + q.ActionID
+	key := pkg.Name + "\x00" + name + "\x00" + q.ActionID
 	boughtRun.Lock()
 	// A step inside a component does not ask when the person let the step
 	// that calls the component run: the question named that step and its
@@ -309,6 +347,11 @@ func TrustPackage(pkg BoughtPackage) error {
 	if boughtRun.components[pkg.Name] == pkg {
 		delete(boughtRun.components, pkg.Name)
 	}
+	for name, agent := range boughtRun.agents {
+		if agent == pkg {
+			delete(boughtRun.agents, name)
+		}
+	}
 	return nil
 }
 
@@ -352,5 +395,14 @@ func boughtModeLine() string {
 	if pkg, ok := boughtAsks(); ok {
 		return notices.Text("bought.mode", "name", pkg.Name)
 	}
-	return ""
+	if os.Getenv(PermissionModeEnv) != "" {
+		return ""
+	}
+	boughtRun.Lock()
+	defer boughtRun.Unlock()
+	if len(boughtRun.agents) == 0 {
+		return ""
+	}
+	return notices.Text("bought.mode.agents",
+		"names", strings.Join(slices.Sorted(maps.Keys(boughtRun.agents)), ", "))
 }

@@ -67,8 +67,10 @@ var currentAgency atomic.Pointer[agencyRun]
 // use makes r the agency of the process until the returned func.
 func (r *agencyRun) use() func() {
 	prev := currentAgency.Swap(r)
+	markBoughtAgents(r)
 	return func() {
 		currentAgency.Store(prev)
+		markBoughtAgents(prev)
 		r.parser.Cleanup()
 	}
 }
@@ -288,6 +290,7 @@ func executeAgencyEntryPoint(cmd *cobra.Command, run *agencyRun, flags *RunFlags
 		return projErr
 	}
 	secrets.UseProject(agencyDir)
+	markBoughtEntry(run)
 	return executeWorkflow(cmd, run.entry, flags)
 }
 

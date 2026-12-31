@@ -68,7 +68,7 @@ func stageGate(ctx context.Context, stage executor.Stage) error {
 	if !bought || stage.Kind != executor.ExecutorComponent || !asksInBoughtRun(required) {
 		return nil
 	}
-	if _, whole := boughtAsks(); whole {
+	if _, whole := boughtAsksIn(ctx); whole {
 		return nil // runGate asked
 	}
 	return boughtDecision(ctx, pkg, "stage", what, "stage:"+what, required)
@@ -131,7 +131,7 @@ func toolGate(ctx context.Context, tool string) error {
 func runGate(ctx context.Context, label, what, name string, required PermissionMode) error {
 	mode := permissionModeFor(ctx)
 	if mode == PermissionAsk {
-		if pkg, bought := boughtAsks(); bought && asksInBoughtRun(required) {
+		if pkg, bought := boughtAsksIn(ctx); bought && asksInBoughtRun(required) {
 			return boughtDecision(ctx, pkg, label, what, name, required)
 		}
 		mode = PermissionDangerFullAccess // no one to ask here, as resolveStaticFallbackMode

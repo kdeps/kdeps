@@ -46,14 +46,14 @@ func TestPermissionEnforcer_AskAllowsReadOnlyDeniesMutating(t *testing.T) {
 
 func TestResolveStaticFallbackMode(t *testing.T) {
 	t.Setenv("KDEPS_PERMISSION_MODE", "ask")
-	assert.Equal(t, PermissionDangerFullAccess, resolveStaticFallbackMode(),
+	assert.Equal(t, PermissionDangerFullAccess, resolveStaticFallbackMode(context.Background()),
 		"ask has no static meaning; fall back to full access")
 
 	t.Setenv("KDEPS_PERMISSION_MODE", "read-only")
-	assert.Equal(t, PermissionReadOnly, resolveStaticFallbackMode())
+	assert.Equal(t, PermissionReadOnly, resolveStaticFallbackMode(context.Background()))
 
 	t.Setenv("KDEPS_PERMISSION_MODE", "")
-	assert.Equal(t, PermissionDangerFullAccess, resolveStaticFallbackMode())
+	assert.Equal(t, PermissionDangerFullAccess, resolveStaticFallbackMode(context.Background()))
 }
 
 func TestResolvePermissionMode_Ask(t *testing.T) {

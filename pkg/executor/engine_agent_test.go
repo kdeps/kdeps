@@ -375,3 +375,39 @@ func TestExecuteAgent_ParamsExpressions_DefaultValue(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "World", result)
 }
+
+// The permission check of a step sees which agents called the agent of the
+// step, so a bought agent that another agent calls can ask.
+func TestExecuteAgent_StagePermissionSeesTheCalls(t *testing.T) {
+	dir := t.TempDir()
+	helper := filepath.Join(dir, "helper.yml")
+	require.NoError(t, os.WriteFile(helper, []byte(`apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: helper-agent, version: "1.0.0", targetActionId: run}
+resources:
+  - actionId: run
+    agent: {name: inner}
+`), 0o600))
+	inner := filepath.Join(dir, "inner.yml")
+	require.NoError(t, os.WriteFile(inner, []byte(minimalAgentWorkflow), 0o600))
+
+	var seen [][]string
+	executor.SetStagePermission(func(ctx context.Context, stage executor.Stage) error {
+		seen = append(seen, append([]string{stage.Kind}, executor.AgentCallsFrom(ctx)...))
+		return nil
+	})
+	t.Cleanup(func() { executor.SetStagePermission(nil) })
+
+	eng := executor.NewEngine(context.Background(), slog.Default())
+	eng.SetNewExecutionContextForAgency(map[string]string{"helper-agent": helper, "inner": inner})
+	_, err := eng.Execute(&domain.Workflow{
+		Metadata: domain.WorkflowMetadata{Name: "caller", TargetActionID: "call"},
+		Resources: []*domain.Resource{{
+			ActionID: "call", Agent: &domain.AgentCallConfig{Name: "helper-agent"},
+		}},
+	}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, [][]string{{"agent"}, {"agent", "caller", "helper-agent"}}, seen)
+	var none context.Context
+	assert.Empty(t, executor.AgentCallsFrom(none), "a caller with no run")
+}

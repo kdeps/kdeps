@@ -91,12 +91,14 @@ func (a *answers) ctx(t *testing.T, actionID, detail string, components ...strin
 func TestBoughtRunIsAskModeUntilAModeIsSet(t *testing.T) {
 	boughtRunOf(t)
 	assert.Equal(t, PermissionAsk, resolvePermissionMode())
-	assert.Equal(t, PermissionReadOnly, resolveStaticFallbackMode(), "no one to ask: the model gets read-only tools")
+	assert.Equal(t, PermissionReadOnly, resolveStaticFallbackMode(context.Background()),
+		"no one to ask: the model gets read-only tools")
 
 	t.Setenv(PermissionModeEnv, "danger-full-access")
 	assert.Equal(t, PermissionDangerFullAccess, resolvePermissionMode(), "a mode that a person set counts")
 	t.Setenv(PermissionModeEnv, "ask")
-	assert.Equal(t, PermissionDangerFullAccess, resolveStaticFallbackMode(), "ask that a person set is as before")
+	assert.Equal(t, PermissionDangerFullAccess, resolveStaticFallbackMode(context.Background()),
+		"ask that a person set is as before")
 
 	unsetPermissionMode(t)
 	ClearBought()
@@ -289,4 +291,98 @@ func TestReadLineTakesOnlyItsLine(t *testing.T) {
 	rest, _ := io.ReadAll(in)
 	assert.Equal(t, "next", string(rest))
 	assert.Empty(t, readLine(strings.NewReader("y")), "no end of line is not an answer")
+}
+
+// boughtAgentRun makes the test a run of the person's own agency in which the
+// agent reader is the bought package reader-pack, with no mode set and no
+// terminal. It returns reader-pack.
+func boughtAgentRun(t *testing.T) BoughtPackage {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	unsetPermissionMode(t)
+	captureWarnings(t)
+	noTerminal(t)
+	pkg := BoughtPackage{Name: "reader-pack", Version: "1.0.0"}
+	SetBoughtAgents(map[string]BoughtPackage{"reader": pkg})
+	t.Cleanup(ClearBought)
+	return pkg
+}
+
+func TestBoughtAgentThatAnAgentCallsAsks(t *testing.T) {
+	boughtAgentRun(t)
+	exec := executor.Stage{Kind: "exec"}
+	own := executor.WithStageQuestion(t.Context(), executor.StageQuestion{ActionID: "fetch"})
+	require.NoError(t, stageGate(own, exec), "the steps of the person's own entry agent run as before")
+	require.NoError(t, stageGate(executor.WithAgentCalls(own, "front", "helper"), exec),
+		"and so do those of an agent of their own that it calls")
+	assert.Equal(t, PermissionDangerFullAccess, permissionModeFor(own))
+
+	called := executor.WithAgentCalls(own, "front", "reader")
+	assert.Equal(t, PermissionAsk, permissionModeFor(called))
+	assert.Equal(t, PermissionReadOnly, resolveStaticFallbackMode(called),
+		"no one to ask: its model gets read-only tools")
+	err := stageGate(called, exec)
+	require.ErrorContains(t, err, "permission denied: the step fetch (exec) of the bought package reader-pack")
+	require.ErrorContains(t, err, "kdeps trust reader-pack")
+	require.ErrorContains(t, toolGate(called, "write_file"), `the tool "write_file" of the bought package reader-pack`)
+	require.NoError(t, toolGate(called, "read_file"), "a tool that only reads does not ask")
+
+	require.Error(t, stageGate(executor.WithAgentCalls(own, "front", "reader", "helper"), exec),
+		"an agent that the bought agent calls runs with what the bought agent gave it")
+}
+
+func TestBoughtAgentAsksThePersonOfTheRequest(t *testing.T) {
+	boughtAgentRun(t)
+	person := &answers{yes: true}
+	called := executor.WithAgentCalls(person.ctx(t, "fetch", "rm -rf build"), "front", "reader")
+	require.NoError(t, stageGate(called, executor.Stage{Kind: "exec"}))
+	require.NoError(t, stageGate(called, executor.Stage{Kind: "exec"}), "the yes counts until the process ends")
+	require.Len(t, person.questions, 1)
+	assert.Contains(t, person.questions[0], "The bought package reader-pack wants to run the step fetch (exec):")
+	assert.Contains(t, person.questions[0], "rm -rf build")
+
+	no := &answers{}
+	refused := executor.WithAgentCalls(no.ctx(t, "other", ""), "front", "reader")
+	require.ErrorIs(t, stageGate(refused, executor.Stage{Kind: "python"}), failbrief.ErrRefused)
+}
+
+func TestBoughtAgentFollowsAModeAndTrust(t *testing.T) {
+	pkg := boughtAgentRun(t)
+	called := executor.WithAgentCalls(t.Context(), "front", "reader")
+	exec := executor.Stage{Kind: "exec"}
+
+	lines, err := PermissionSettings()
+	require.NoError(t, err)
+	require.Len(t, lines, 1)
+	assert.Contains(t, lines[0], "the bought agents of this agency ask (reader)")
+
+	t.Setenv(PermissionModeEnv, "danger-full-access")
+	require.NoError(t, stageGate(called, exec), "a mode that a person set counts")
+	t.Setenv(PermissionModeEnv, "read-only")
+	require.ErrorContains(t, stageGate(called, exec), `run mode is "read-only"`)
+
+	unsetPermissionMode(t)
+	require.Error(t, stageGate(called, exec))
+	require.NoError(t, TrustPackage(pkg))
+	require.NoError(t, stageGate(called, exec), "a trusted agent does not ask")
+	assert.Equal(t, PermissionDangerFullAccess, permissionModeFor(called))
+	lines, err = PermissionSettings()
+	require.NoError(t, err)
+	assert.Empty(t, lines)
+}
+
+func TestTheLastBoughtAgentOfTheCallsIsAsked(t *testing.T) {
+	boughtAgentRun(t)
+	SetBoughtAgents(map[string]BoughtPackage{
+		"reader": {Name: "reader-pack", Version: "1.0.0"},
+		"writer": {Name: "writer-pack", Version: "2.0.0"},
+	})
+	pkg, ok := boughtAsksIn(executor.WithAgentCalls(t.Context(), "front", "reader", "writer", "helper"))
+	require.True(t, ok)
+	assert.Equal(t, "writer-pack", pkg.Name)
+	var none context.Context
+	_, ok = boughtAsksIn(none)
+	assert.False(t, ok)
 }
