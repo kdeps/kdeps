@@ -50,6 +50,18 @@ func TestValidateResource_UnknownKeyDidYouMean(t *testing.T) {
 	assert.NotContains(t, err.Error(), "did you mean")
 }
 
+// A required key that is missing names the key that was written in its place.
+func TestValidateResource_MisspelledRequiredKey(t *testing.T) {
+	sv, err := NewSchemaValidator()
+	require.NoError(t, err)
+	err = sv.ValidateResource(map[string]interface{}{"actionID": "llm", "name": "LLM"})
+	require.ErrorContains(t, err, `actionId is required; you wrote "actionID"`)
+
+	err = sv.ValidateResource(map[string]interface{}{"name": "LLM"})
+	require.ErrorContains(t, err, `actionId is required. Example: "my-action"`, "name is a key of its own")
+	assert.NotContains(t, err.Error(), "you wrote")
+}
+
 func TestAllowedKeys_FollowsRefsAndItems(t *testing.T) {
 	doc := map[string]interface{}{
 		"definitions": map[string]interface{}{
