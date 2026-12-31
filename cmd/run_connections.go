@@ -470,7 +470,8 @@ func printMissingConnectionEnvVars(
 	missingToken bool,
 	modelBackends []string,
 ) {
-	if len(missingConns) == 0 && len(missingKeys) == 0 && !setBackend && !missingToken || isScaleWorker() {
+	// With only the token missing, the error of CheckAPIAuthToken says how to set it.
+	if len(missingConns) == 0 && len(missingKeys) == 0 && !setBackend || isScaleWorker() {
 		return
 	}
 

@@ -158,7 +158,6 @@ kdeps run --dev
 The first start downloads the model:
 
 ```text
-[4/5] Checking LLM backend...
   - Starting llama3.2 (the first start downloads it)...
 ```
 

@@ -367,7 +367,7 @@ export SEARCH_URL="https://example.com"   # export and quotes are fine
 
 A variable set in the shell wins over `.env`, and `.env` wins over
 `~/.kdeps/config.yaml`. `kdeps run` lists the names it took from `.env` (never
-the values) under `[3/5] Setting up environment`. `kdeps build --to package`
+the values) when it starts. `kdeps build --to package`
 leaves `.env` (and every other dot file) out of the package, so a deployed
 agent gets its values from its own environment. See [LLM backends](/workflow/resources/llm-backends) for routing.
 

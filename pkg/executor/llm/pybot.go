@@ -130,6 +130,17 @@ func ensurePybot(ctx context.Context, modelsDir string, offline bool) (string, e
 // PybotComplete is the file that marks a PyBot folder extracted in full.
 const PybotComplete = ".kdeps-complete"
 
+// PybotInstalled reports whether the pinned PyBot is extracted in full under
+// modelsDir, so a start does not download it.
+func PybotInstalled(modelsDir string) bool {
+	spec, err := loadPybotSpec()
+	if err != nil {
+		return false
+	}
+	_, err = os.Stat(filepath.Join(modelsDir, spec.Dir, PybotComplete))
+	return err == nil
+}
+
 // downloadPybot downloads and extracts PyBot into <dir>.partial, writes the
 // marker, then renames the folder into place. A stopped first start leaves
 // only .partial files, which the next start removes.

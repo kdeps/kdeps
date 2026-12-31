@@ -75,25 +75,25 @@ func loadAgentProfile(agentName string) {
 // parseWorkflowStep parses the workflow file and prints step [1/5] progress.
 func parseWorkflowStep(workflowPath string) (*domain.Workflow, error) {
 	kdeps_debug.Log("enter: parseWorkflowStep")
-	fmt.Fprintln(progressOut(), "\n[1/5] Parsing workflow...")
+	fmt.Fprintln(startDetail(progressOut()), "\n[1/5] Parsing workflow...")
 	workflow, err := ParseWorkflowFile(workflowPath)
 	if err != nil {
-		return nil, err // "[1/5] Parsing workflow..." above names the step
+		return nil, err
 	}
 	fmt.Fprintf(
-		progressOut(),
+		startDetail(progressOut()),
 		"  Loaded: %s v%s\n",
 		workflow.Metadata.Name,
 		workflow.Metadata.Version,
 	)
-	fmt.Fprintf(progressOut(), "  Resources: %d\n", len(workflow.Resources))
+	fmt.Fprintf(startDetail(progressOut()), "  Resources: %d\n", len(workflow.Resources))
 	return workflow, nil
 }
 
 // validateWorkflowStep validates the workflow and prints step [2/5] progress.
 func validateWorkflowStep(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: validateWorkflowStep")
-	fmt.Fprintln(progressOut(), "\n[2/5] Validating workflow...")
+	fmt.Fprintln(startDetail(progressOut()), "\n[2/5] Validating workflow...")
 	// Warn first: an ignored key often explains a validation error.
 	for _, w := range validator.Deprecations(workflow) {
 		fmt.Fprintf(progressOut(), "  Warning: %s\n", warningText(w))
@@ -101,12 +101,12 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		return fmt.Errorf("workflow validation failed: %w", validateErr)
 	}
-	fmt.Fprintln(progressOut(), "  Schema valid")
+	fmt.Fprintln(startDetail(progressOut()), "  Schema valid")
 	for _, w := range append(validator.DataInCodeWarnings(workflow), validator.LoopWarnings(workflow)...) {
 		fmt.Fprintf(progressOut(), "  Warning: %s\n", warningText(w))
 	}
-	fmt.Fprintln(progressOut(), "  Dependencies resolved")
-	fmt.Fprintf(progressOut(), "  Target: %s\n", workflow.Metadata.TargetActionID)
+	fmt.Fprintln(startDetail(progressOut()), "  Dependencies resolved")
+	fmt.Fprintf(startDetail(progressOut()), "  Target: %s\n", workflow.Metadata.TargetActionID)
 	if names := config.EnvWins(); len(names) > 0 {
 		fmt.Fprintf(progressOut(), "  From the environment, not from config.yaml: %s\n", strings.Join(names, ", "))
 	}
@@ -180,7 +180,7 @@ func validateOtherAgents(workflow *domain.Workflow) error {
 		if err != nil {
 			return fmt.Errorf("agent %s: workflow validation failed: %w", name, err)
 		}
-		fmt.Fprintf(progressOut(), "  Agent %s: valid\n", name)
+		fmt.Fprintf(startDetail(progressOut()), "  Agent %s: valid\n", name)
 	}
 	return nil
 }
@@ -213,7 +213,7 @@ func printApprovalEmail(w io.Writer, workflow *domain.Workflow) {
 // setupEnvironmentStep sets up the execution environment and prints step [3/5] progress.
 func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: setupEnvironmentStep")
-	fmt.Fprintln(os.Stdout, "\n[3/5] Setting up environment...")
+	fmt.Fprintln(startDetail(os.Stdout), "\n[3/5] Setting up environment...")
 	useTimezone(os.Stdout, workflow)
 	if setupErr := setupEnvironmentFunc(ctx, workflow); setupErr != nil {
 		return fmt.Errorf("environment setup failed: %w", setupErr)
@@ -232,20 +232,20 @@ func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error 
 	printDotEnvLine(os.Stdout)
 	if workflow.Settings.AgentSettings.PythonVersion != "" {
 		fmt.Fprintf(
-			os.Stdout,
+			startDetail(os.Stdout),
 			"  Python: %s (uv)\n",
 			workflow.Settings.AgentSettings.PythonVersion,
 		)
 		if len(workflow.Settings.AgentSettings.PythonPackages) > 0 {
 			fmt.Fprintf(
-				os.Stdout,
+				startDetail(os.Stdout),
 				"  Packages: %d\n",
 				len(workflow.Settings.AgentSettings.PythonPackages),
 			)
 		}
 		return nil
 	}
-	fmt.Fprintln(os.Stdout, "  No Python packages required")
+	fmt.Fprintln(startDetail(os.Stdout), "  No Python packages required")
 	return nil
 }
 
@@ -268,10 +268,10 @@ func setupOtherAgents(ctx context.Context, workflow *domain.Workflow) error {
 // chat request does not wait for it.
 func ensureLLMBackendStep(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: ensureLLMBackendStep")
-	fmt.Fprintln(os.Stdout, "\n[4/5] Checking LLM backend...")
+	fmt.Fprintln(startDetail(os.Stdout), "\n[4/5] Checking LLM backend...")
 	workflow = withAgentChats(workflow)
 	if !domain.HasChatResources(workflow) {
-		fmt.Fprintln(os.Stdout, "  No local LLM backend required")
+		fmt.Fprintln(startDetail(os.Stdout), "  No local LLM backend required")
 		return nil
 	}
 	if u := llm.OverrideURL(); u != "" {
@@ -290,7 +290,7 @@ func ensureLLMBackendStep(workflow *domain.Workflow) error {
 		warmupLlamafiles(workflow)
 		return nil
 	}
-	fmt.Fprintln(os.Stdout, "  No local LLM backend required")
+	fmt.Fprintln(startDetail(os.Stdout), "  No local LLM backend required")
 	return nil
 }
 
@@ -336,7 +336,7 @@ var warmLocalModelFunc = llm.WarmModel
 // does not start is reported; the first chat request tries again.
 func warmupLlamafiles(workflow *domain.Workflow) {
 	for _, model := range fileBackendModels(workflow) {
-		if localModelAlreadyCached(agentBackendFile, model) {
+		if localModelAlreadyCached(model) {
 			fmt.Fprintf(os.Stdout, "  - Starting %s...\n", model)
 		} else {
 			fmt.Fprintf(os.Stdout, "  - Starting %s (the first start downloads it)...\n", model)
@@ -479,7 +479,7 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 
 	agent.NewSessionStore("").DropOldTalks(processParent(cmd.Context()), withOtherAgents(workflow)...)
 
-	fmt.Fprintln(os.Stdout, "\n[5/5] Starting execution...")
+	fmt.Fprintln(startDetail(os.Stdout), "\n[5/5] Starting execution...")
 	if flags.Interactive || wantsStdinREPL(workflow) {
 		eng := setupEngineAt(replLogLevel(flags), debugMode)
 		return startInteractiveMode(eng, workflow, workflowPath, flags, debugMode)

@@ -344,13 +344,13 @@ func serveLocalProcess(
 	// Reuse in-memory tracked server if still healthy.
 	if port == 0 {
 		if served, ok := cfg.served[key]; ok && isHealthy(ctx, localServerURL(served)) {
-			logger.InfoContext(ctx, cfg.label+" already running", "url", localServerURL(served))
+			logger.DebugContext(ctx, cfg.label+" already running", "url", localServerURL(served))
 			holdLease(ctx, served)
 			return served, nil
 		}
 		// Check cross-process state file: another kdeps process may already serve this model.
 		if saved := readServerPortFile(key); saved != 0 && isHealthy(ctx, localServerURL(saved)) {
-			logger.InfoContext(ctx, cfg.label+" already running (cross-process)", "url", localServerURL(saved))
+			logger.DebugContext(ctx, cfg.label+" already running (cross-process)", "url", localServerURL(saved))
 			cfg.served[key] = saved
 			holdLease(ctx, saved) // another kdeps process started it: this one uses it too
 			return saved, nil
@@ -358,7 +358,7 @@ func serveLocalProcess(
 		// Probe the backend's well-known port before allocating a random one.
 		// Its context size is not known, so a chat that sets one does not use it.
 		if key == path && cfg.defaultPort != 0 && isHealthy(ctx, localServerURL(cfg.defaultPort)) {
-			logger.InfoContext(
+			logger.DebugContext(
 				ctx, cfg.label+" already running on default port",
 				"url", localServerURL(cfg.defaultPort),
 			)
@@ -375,7 +375,7 @@ func serveLocalProcess(
 
 	serverURL := localServerURL(port)
 	if isHealthy(ctx, serverURL) {
-		logger.InfoContext(ctx, cfg.label+" already running", "url", serverURL)
+		logger.DebugContext(ctx, cfg.label+" already running", "url", serverURL)
 		cfg.served[key] = port
 		holdLease(ctx, port)
 		return port, nil

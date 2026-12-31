@@ -63,10 +63,18 @@ func TestRunFlags_StdioNeedsNoToken(t *testing.T) {
 
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
-	wf := &domain.Workflow{Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}}}
-	assert.Contains(t, stderrOf(t, func() { require.NoError(t, ensureWorkflowRuntimeConfig(false, true, wf)) }),
-		"KDEPS_API_AUTH_TOKEN")
-	assert.Empty(t, stderrOf(t, func() { require.NoError(t, ensureWorkflowRuntimeConfig(false, false, wf)) }))
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(t.TempDir(), "config.yaml"))
+	t.Setenv("DEEPSEEK_API_KEY", "")
+	wf := &domain.Workflow{
+		Settings:  domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}},
+		Resources: []*domain.Resource{{ActionID: "c", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash"}}},
+	}
+	missing := func(opensPort bool) string {
+		return stderrOf(t, func() { require.NoError(t, ensureWorkflowRuntimeConfig(false, opensPort, wf)) })
+	}
+	assert.Contains(t, missing(true), "KDEPS_API_AUTH_TOKEN")
+	assert.Contains(t, missing(false), "DEEPSEEK_API_KEY")
+	assert.NotContains(t, missing(false), "KDEPS_API_AUTH_TOKEN")
 }
 
 func TestEnterProject(t *testing.T) {

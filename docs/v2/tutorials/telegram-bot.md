@@ -254,7 +254,6 @@ kdeps run
 ```
 
 ```text
-[5/5] Starting execution...
   Listening: 1 listener(s)
 Ready! Each event starts one run...
 ```

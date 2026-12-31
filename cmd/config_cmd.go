@@ -21,7 +21,6 @@ import (
 	"os"
 	"runtime"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
@@ -202,14 +201,23 @@ func printSettings(w io.Writer, settings []config.SettingInUse, agentName string
 		return nil
 	}
 	fmt.Fprintf(w, "%s:\n", title)
-	table := tabwriter.NewWriter(w, 0, 0, settingsPadding, ' ', 0)
+	var pathWidth, valueWidth int
 	for _, s := range settings {
-		fmt.Fprintf(table, "  %s\t%s\t%s\n", s.Path, s.Value, s.Source)
+		pathWidth = max(pathWidth, len(s.Path))
+		if len(s.Value) <= maxValueWidth {
+			valueWidth = max(valueWidth, len(s.Value))
+		}
 	}
-	return table.Flush()
+	for _, s := range settings {
+		fmt.Fprintf(w, "  %-*s  %-*s  %s\n", pathWidth, s.Path, valueWidth, s.Value, s.Source)
+	}
+	return nil
 }
 
-const settingsPadding = 2
+// maxValueWidth is the widest value that sets the width of its column. One
+// long value, such as a list of hosts, then does not move the sources of all
+// the others off the screen.
+const maxValueWidth = 40
 
 func fileExists(path string) bool {
 	_, err := os.Stat(path)

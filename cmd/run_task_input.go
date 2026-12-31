@@ -85,7 +85,7 @@ func taskEngine(
 	if err := ensureLLMBackendStep(workflow); err != nil {
 		return nil, err
 	}
-	fmt.Fprintln(os.Stdout, "\n[5/5] Starting execution...")
+	fmt.Fprintln(startDetail(os.Stdout), "\n[5/5] Starting execution...")
 	eng := setupEngine(workflow, debugMode)
 	if flags.Events {
 		eng.SetEmitter(events.NewNDJSONEmitter(os.Stderr))

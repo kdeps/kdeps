@@ -65,7 +65,7 @@ func (s *WebServer) respondUnsupportedServerType(
 }
 
 func (s *WebServer) logWebRouteConfigured(ctx context.Context, route domain.WebRoute) {
-	s.logBackgroundInfo(
+	s.logger.DebugContext(
 		ctx,
 		"web server route configured",
 		"path",
