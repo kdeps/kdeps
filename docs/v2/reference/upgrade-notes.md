@@ -28,15 +28,20 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - `get('NAME')` no longer reads the request when `NAME` is the `actionId` of a step of the project. Before, when the step had no output (it was skipped, or it was of another route), `get('NAME')` gave a query value, a body field or a header named `NAME`, so a caller could set the result of a step. Now it gives `nil`. A project that sends a request field with the name of a step and reads it with `get('NAME')` gets `nil` for it. To read the field, write `input('NAME')` or `get('NAME', 'body')`, or declare it under `validations` (`required`, `rules`, `params` or `headers`): `get()` reads the request for a declared name. Names that are not steps did not change.
 - For that reason `kdeps validate` no longer gives the warnings `get('order') reads the output of step order, which ...` and `get() reads the result of this step` of 3.47.0. `output('order')` stays correct, and you do not have to change it back. The warning about a value that `set()` stores stays.
 
-**New warnings:**
+**New errors and warnings:**
 
-| Command | Warning | What to do |
+| Command | Message | What to do |
 |---|---|---|
+| `kdeps validate` | Error: `get('fetch').boddy: the output of the step fetch (http_request) has no field boddy` | The read was always empty. Use a field that the message names. kdeps checks the first field after `get('ID')` for `http_request`, `exec` and each component with `interface.outputFields`. |
+| `kdeps validate` | `get('summarize'): the project has no step summarize (steps: ...)` | Correct the name, or remove the read. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`). |
+| `kdeps run`, `kdeps test` | `A request got an error status and the run went on` (a note below a failed case of `kdeps test`) | An `http_request` step with no `failOnError` got an answer of 400 or higher. Set `failOnError: true` to stop the run at that step, or `failOnError: false` if you read `statusCode` yourself. The step does the same as before. |
 | `kdeps validate` | `file('faq.txt') reads a file that is not in the project` | Add the file or correct the path. See [Troubleshooting](/reference/troubleshooting#file-reads-a-file-that-is-not-in-the-project). |
 | `kdeps verify` | `the only model of this package is pybot` | Name a language model before you share the package, or say in the README that it answers with PyBot. |
 
 **Good to know:**
 
+- `kdeps add http_request` writes `failOnError: true` in the new step, so an answer such as 404 stops the run at that step. The default of the input did not change: a step without `failOnError` gives the answer to the next step, as before.
+- The error of an `http_request` step with `failOnError: true` shows the title of an HTML error page, not the whole page. The body of an API (text or JSON) stays in the error as it is.
 - `kdeps upgrade NAME` finds a new version of a package that you installed as `OWNER/REPO/NAME`, also when that registry is not under `registries:` in `~/.kdeps/config.yaml`.
 - A chat `prompt` that is only a list or a record, such as <span v-pre>`"{{ get('rows') }}"`</span>, goes to the model as JSON. Before, it was text such as `map[id:1 name:Ann]`.
 - The `write_file` tool and component make the folders of the path that are missing. Before, the step failed.

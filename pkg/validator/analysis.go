@@ -174,6 +174,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 
 	// 5a. get('id').field where id is a chat step with no such field.
 	wa.Issues = append(wa.Issues, detectChatFieldMistakes(workflow)...)
+	wa.Issues = append(wa.Issues, detectComponentFieldMistakes(workflow)...)
 
 	// 5b. get('id') of a step that this step does not require.
 	wa.Issues = append(wa.Issues, detectUnrequiredReads(workflow)...)

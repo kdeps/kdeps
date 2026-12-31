@@ -173,7 +173,7 @@ The step `mail` sends the digest to your own address, with the links of the item
 # resources/mail.yaml
 actionId: mail
 flow:
-  requires: [digest]
+  requires: [news, digest]
 validations:
   skip:
     - len(get('news').data) == 0   # no news: no email

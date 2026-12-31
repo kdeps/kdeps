@@ -57,6 +57,9 @@ func (c *Component) CallYAMLWith(actionID string, values map[string]string) stri
 		required := in.Required && in.Default == nil
 		line := in.Name + ": " + inputPlaceholder(in)
 		value, set := values[in.Name]
+		if !set && in.Suggest != nil {
+			value, set = fmt.Sprint(in.Suggest), true
+		}
 		if set {
 			line = in.Name + ": " + InputValueYAML(in, value)
 		}

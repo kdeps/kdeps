@@ -116,6 +116,10 @@ type ComponentInterface struct {
 	// (strings are expressions; maps and lists are walked). Nil keeps the
 	// last resource's output.
 	Output any `yaml:"output,omitempty"`
+	// OutputFields names every field of the result, when the result is an
+	// object with the same fields for each call. kdeps validate then finds
+	// a read of a field that the result does not have.
+	OutputFields []string `yaml:"outputFields,omitempty"`
 }
 
 // DeclaredInputs lists the inputs of the interface; a nil interface has none.
@@ -141,4 +145,8 @@ type ComponentInput struct {
 	// for a missing one before the workflow starts, as it does for
 	// resource-level connectionName fields.
 	Connection string `yaml:"connection,omitempty"`
+	// Suggest is the value that kdeps add writes for the input in a new
+	// step, in place of a commented line: a value that is right for a new
+	// step and is not the default, which steps without the input keep.
+	Suggest any `yaml:"suggest,omitempty"`
 }

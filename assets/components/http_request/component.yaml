@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: http_request
   description: Make an HTTP request through the kdeps API
-  version: "1.4.0"
+  version: "1.5.0"
 interface:
   inputs:
     - name: url
@@ -31,7 +31,8 @@ interface:
     - name: failOnError
       type: boolean
       default: false
-      description: Treat a non-2xx response as an error instead of returning it
+      suggest: true
+      description: "true: an answer such as 404 or 500 stops the run at this step. false: the step gives the answer and you read statusCode"
     - name: saveTo
       type: string
       description: Absolute path to stream a 2xx response body into; returns savedTo and bytes
@@ -60,6 +61,9 @@ interface:
   # The handler returns the executor's structured result (statusCode, headers,
   # body, url, method), the same shape the native resource produced.
   output: "{{ fromJSON(output('call').body) }}"
+  # Every field that a result can have: body and data, savedTo and bytes with
+  # saveTo, count, pages, complete and stopped with pages.
+  outputFields: [statusCode, status, headers, body, data, savedTo, bytes, count, pages, complete, stopped]
 resources:
   - actionId: call
     name: HTTP request

@@ -252,7 +252,7 @@ flow:
 
 </div>
 
-A request with no response (refused, reset, timed out) always fails the resource, and `onError` runs. Without `failOnError: true`, a non-2xx status is a result, not a failure, and `onError` does not run. The [reliability page](/reference/reliability) lists what kdeps does for each kind of failure.
+A request with no response (refused, reset, timed out) always fails the resource, and `onError` runs. Without `failOnError: true`, a non-2xx status is a result, not a failure, and `onError` does not run. `kdeps run` then logs the warning `A request got an error status and the run went on`, unless the step sets `failOnError: false`. The [reliability page](/reference/reliability) lists what kdeps does for each kind of failure.
 
 ### Graceful degradation
 

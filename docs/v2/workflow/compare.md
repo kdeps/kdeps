@@ -249,6 +249,8 @@ A page that shows a contract with its changes takes two steps:
 ```yaml
 # resources/redline.yaml
 actionId: redline
+flow:
+  requires: [contract]
 component:
   name: html_write
   with:
