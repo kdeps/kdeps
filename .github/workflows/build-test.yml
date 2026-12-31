@@ -52,6 +52,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
       already_tested: ${{ steps.tested.outputs.already_tested }}
@@ -132,8 +133,8 @@ jobs:
           # must see a label that came later (Queue Removal adds full-ci and
           # re-runs), so ask for the labels of the pull request now.
           if [ "${{ github.event_name }}" = "pull_request" ] && [ "$FULL_CI_LABEL" != "true" ]; then
-            now=$(timeout 30 gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels" \
-              --jq 'any(.[]; .name == "full-ci")' 2>/dev/null) || now=false
+            now=$(timeout 30 gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" \
+              --jq 'any(.labels[]; .name == "full-ci")' 2>/dev/null) || now=false
             [ "$now" = "true" ] && FULL_CI_LABEL=true
           fi
           if [ "${{ github.event_name }}" = "pull_request" ] && [ "$FULL_CI_LABEL" != "true" ]; then
