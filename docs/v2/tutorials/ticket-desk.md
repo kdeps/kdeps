@@ -12,7 +12,7 @@ POST /tickets {"message": "..."} -> sort -> save -> answer
 GET  /tickets                    -> list -> answer
 ```
 
-**Needs:** kdeps, and 1.1 GB of free disk for the model `llama3.2`. Steps 1 and 2 need no model. You need no database server.
+**Needs:** kdeps, and 3.2 GB of free disk for the model `ministral3`. Steps 1 and 2 need no model. You need no database server.
 
 ## 1. Make the project and its database
 
@@ -128,7 +128,7 @@ validations:
   required: [message]
 chat:
   model:
-    name: llama3.2
+    name: ministral3
   context:
     prompt: |
       Sort this message from a customer.
@@ -226,7 +226,7 @@ The reply is the row that the database saved. SQLite keeps `true` as `1`. The wo
     "message": "The export button gives an error and I cannot send my invoices.",
     "category": "bug",
     "urgent": 1,
-    "summary": "The export button gives an error.",
+    "summary": "Export button fails, preventing invoice sending",
     "created_at": "2026-12-29T18:48:27Z"
   }
 }
@@ -234,7 +234,15 @@ The reply is the row that the database saved. SQLite keeps `true` as `1`. The wo
 
 Ask for the list again with the `curl` command of step 2. It now has this ticket.
 
-If the model answers with a category that is not in the list, the step `sort` fails and nothing is saved. A small model often takes the wrong category from the list. A larger one makes fewer such errors: `kdeps model ministral3`. [Sort messages into categories](/workflow/categories) shows how to count them.
+The first start downloads the model. On a computer with 4 processor cores and no graphics card, an answer takes about 6 seconds.
+
+If the model answers with a category that is not in the list, the step `sort` fails and nothing is saved.
+
+::: tip Why not the smaller model
+This step needs `ministral3`. In a test with 15 messages, it gave the correct category for each one. The smaller `llama3.2` (1.1 GB) gave the correct category for 9 of them, and it sorted the message above as `billing`.
+:::
+
+[Sort messages into categories](/workflow/categories) shows how to count the tickets of each category.
 
 ## 5. Test it with no model
 

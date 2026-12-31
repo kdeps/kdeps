@@ -20,7 +20,8 @@ kdeps model NAME -> first run: download -> runs offline
 | :--- | :--- | :--- |
 | `pybot` | 14 MB | A first test. It is a rule-based chatbot, not a language model. It needs `python3`. |
 | `llama3.2` | 1.1 GB | Short answers and summaries on a small computer. It does not call tools. |
-| `ministral3` | 3.2 GB | Better answers, and tool calls. Use it for an [agent loop](/workflow/agent-loop/). |
+| `ministral3` | 3.2 GB | Better answers, and JSON with fixed fields, such as a category for a message. |
+| `qwen3.5:4b` | 3.9 GB | Tool calls. Use it for an [agent loop](/workflow/agent-loop/). With no graphics card, an answer with tool calls needs minutes. |
 | `llama3.1:8b` | 5.2 GB | Longer and harder tasks, if the computer has the memory. |
 
 A chat step that names no model runs on `pybot`. Set the model of a project with one command in the project folder:

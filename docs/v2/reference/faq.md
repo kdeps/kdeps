@@ -10,7 +10,7 @@ Common questions about kdeps installation, usage, and architecture.
 | Do I need a GPU? | No. The local models run on a CPU. A larger model is faster with a GPU. |
 | Do I need Docker? | No. You need Docker only to build a container image. |
 | Does it need the internet? | Only to download kdeps and a model one time. After that, a local model runs offline. |
-| Which model do I start with? | PyBot for the first test, then `llama3.2` (1.1 GB) or `ministral3` (3.2 GB, calls tools). See [Local models](/start/local-models). |
+| Which model do I start with? | PyBot for the first test, then `llama3.2` (1.1 GB), `ministral3` (3.2 GB, better answers) or `qwen3.5:4b` (3.9 GB, for tool calls). See [Local models](/start/local-models). |
 | Where do I start? | The [Quickstart](/workflow/quickstart): a working agent in about five minutes. |
 | Something does not work. What now? | Run `kdeps doctor` and `kdeps validate`, then see [Troubleshooting](/reference/troubleshooting). |
 
