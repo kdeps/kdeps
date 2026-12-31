@@ -248,6 +248,10 @@ A `/health` case and a case that expects a status of 400 or higher need neither.
 
 A `fail:` entry on a step with `onError: retry` waits the `retryDelay` between the tries, as a real failure does.
 
+## What kdeps test needs from the network
+
+Nothing, when every component that the project names is installed and each case mocks the model. `kdeps test` reads the project as `kdeps run` does. When a step names a component that is not on the computer, kdeps looks for it on kdeps.io one time and installs it. With no network that lookup fails, and kdeps says that the component is unknown. A wrong component name starts the same lookup.
+
 ## The rate limit counts the cases
 
 Every case is a request of one caller, so a [`rateLimit`](/reference/security#rate-limiting) of the project counts the cases too. With a small `requestsPerMinute` or a small `burst`, the later cases get `429`. Keep `burst` at or above the number of cases, or leave it out.

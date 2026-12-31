@@ -153,7 +153,46 @@ func Dir(dir string) (Result, error) {
 		result.Findings = append(result.Findings, findings...)
 		return nil
 	})
+	result.Findings = standInNote(result.Findings)
 	return result, walkErr
+}
+
+// modelStandIn and modelOther are not findings: checkField marks each model
+// name with one of them, and standInNote takes them out again.
+const (
+	modelStandIn Severity = iota + 100
+	modelOther
+)
+
+// standInNote removes the model marks, and adds one warning when every
+// model that the package names is the stand-in: who installs the package then
+// gets its fixed answers, which the author may not have meant.
+func standInNote(findings []Finding) []Finding {
+	var out []Finding
+	var first *Finding
+	other := false
+	for i, f := range findings {
+		switch f.Severity {
+		case modelStandIn:
+			if first == nil {
+				first = &findings[i]
+			}
+		case modelOther:
+			other = true
+		case SeverityError, SeverityWarn:
+			out = append(out, f)
+		}
+	}
+	if first != nil && !other {
+		out = append(out, Finding{
+			File: first.File, YAMLPath: first.YAMLPath, Severity: SeverityWarn,
+			Message: "the only model of this package is pybot, a rule-based chatbot with fixed answers, " +
+				"not a language model: who installs the package gets those answers until they run " +
+				"kdeps model NAME. If you mean that, say it in the README. If not, name a model, " +
+				"or leave model out to use the model of their config.yaml",
+		})
+	}
+	return out
 }
 
 // verifyFile parses a YAML file and walks its node tree looking for issues.
@@ -230,7 +269,16 @@ func checkField(yamlPath, key string, val *yaml.Node, file string, findings *[]F
 		}
 	}
 
-	if isModelName(yamlPath, keyLower) && val.Value != "" && val.Value != defaultModel &&
+	if isModelName(yamlPath, keyLower) && val.Value != "" &&
+		!strings.Contains(strings.ToLower(yamlPath), "apiresponse.") {
+		kind := modelOther
+		if strings.EqualFold(val.Value, defaultModel) {
+			kind = modelStandIn
+		}
+		*findings = append(*findings, Finding{File: file, YAMLPath: yamlPath, Severity: kind})
+	}
+
+	if isModelName(yamlPath, keyLower) && val.Value != "" && !strings.EqualFold(val.Value, defaultModel) &&
 		!isExpression(val.Value) && !strings.Contains(strings.ToLower(yamlPath), "apiresponse.") {
 		*findings = append(*findings, Finding{
 			File:     file,
