@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"os"
@@ -96,6 +97,10 @@ Examples:
 func runLLMCoordinator(ctx context.Context, cmd *cobra.Command, f *llmCoordinatorFlags) error {
 	kdeps_debug.Log("enter: runLLMCoordinator")
 	cfg, err := coordinator.Load(f.File)
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s is not here: it is the file with the pool of models. "+
+			"Write one (kdeps model-server coordinator --help has an example), or name yours with --file", f.File)
+	}
 	if err != nil {
 		return err
 	}

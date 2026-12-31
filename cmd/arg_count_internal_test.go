@@ -87,3 +87,34 @@ func TestMissingArgument_NamesWhatIsOnThisComputer(t *testing.T) {
 	_, _, err = runNames(t, "model-server", "show")
 	require.ErrorContains(t, err, "On this computer: gguf, ")
 }
+
+// A required flag that is not given gets the name of the flag, what it
+// takes and a call to copy, not the text of cobra.
+func TestRequiredFlagError(t *testing.T) {
+	c := &cobra.Command{
+		Use:     "run",
+		Example: "  kdeps run --engine ollama --model llama3.2",
+		RunE:    func(*cobra.Command, []string) error { return nil },
+	}
+	c.Flags().String("engine", "", "The engine that serves the model")
+	c.Flags().String("image", "", "")
+	require.NoError(t, c.MarkFlagRequired("engine"))
+	require.NoError(t, c.MarkFlagRequired("image"))
+	root := &cobra.Command{Use: "kdeps", SilenceErrors: true, SilenceUsage: true}
+	root.AddCommand(c)
+	root.SetArgs([]string{"run"})
+	ran, err := root.ExecuteC()
+	require.Error(t, err)
+
+	got := requiredFlagError(ran, err).Error()
+	assert.Equal(t, "kdeps run needs --engine and --image\n"+
+		"  --engine: The engine that serves the model\n"+
+		"For example:\n"+
+		"  kdeps run --engine ollama --model llama3.2\n"+
+		"Run kdeps run --help for more", got)
+
+	other := assert.AnError
+	assert.Equal(t, other, requiredFlagError(ran, other))
+	require.NoError(t, requiredFlagError(ran, nil))
+	assert.Equal(t, err, requiredFlagError(nil, err))
+}

@@ -85,6 +85,25 @@ Read the output of a step that can be skipped with `output('id')`, not with `get
 
 `kdeps validate` warns about such a `get()`. See [get() reads a step that can be skipped](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped).
 
+## Read a field that the rules checked
+
+`required` and `rules` check the query and the body of the request. They do not look at headers. `get('priority')` looks in more places: when the query and the body have no `priority`, it gives a header named `priority`, and no rule checked that value.
+
+When a `skip:` line or a later step decides by a request field, read the field with `get('priority', 'param')`. It reads the query and the body only, the same places that the rules check.
+
+<div v-pre>
+
+```yaml
+validations:
+  rules:
+    - field: priority
+      enum: [low, normal, high]
+  skip:
+    - get('priority', 'param') != nil    # not get('priority'): a header could set it
+```
+
+</div>
+
 ## Read next
 
 - [Expressions](/workflow/expressions) - what you can write in `check` and `skip`

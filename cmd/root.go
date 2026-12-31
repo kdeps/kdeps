@@ -110,7 +110,8 @@ func Execute(v, c string) error {
 	if usageErr := usage.KeepHistory(); usageErr != nil {
 		fmt.Fprintf(os.Stderr, "kdeps: the token usage is not saved: %v\n", usageErr)
 	}
-	err := rootCmd.Execute()
+	ran, err := rootCmd.ExecuteC()
+	err = requiredFlagError(ran, err)
 	api.StopBashJobs() // the servers and jobs that an agent started
 	flushCtx, cancel := context.WithTimeout(processRoot(), traceFlushTimeout)
 	// Send the spans that wait in the batch.

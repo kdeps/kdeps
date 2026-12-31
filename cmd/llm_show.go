@@ -34,7 +34,7 @@ func newLLMShowCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newLLMShowCmd")
 	return &cobra.Command{
 		Use:   "show <engine>",
-		Short: "Show details for an LLM server recipe",
+		Short: "Show what an engine is: its port, its models and what it needs",
 		Long: `Show ports, model strategy, and client contract for a recipe.
 
 Example:

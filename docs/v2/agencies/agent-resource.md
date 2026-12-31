@@ -66,6 +66,8 @@ agent:
 
 `error.statusCode` is the status code, `error.details.agent` is the name of the agent, and `error.details.response` is its full `response:`.
 
+`error.message` starts with the name of the agent and the error code, as in `agent stock-agent: [RESOURCE_FAILED] No such item`. For the text of the agent alone, read it from the response, for example `error.details.response.message` when the `response:` of the agent has a `message` field.
+
 ## Select the agent at run time
 
 `name` can be an expression. Use it to let a step, such as a chat, select the agent:

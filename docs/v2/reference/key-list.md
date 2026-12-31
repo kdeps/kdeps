@@ -267,7 +267,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`flow.onError.fallback`</span> | any value | Fallback value to use when error occurs and action is 'continue' |
 | <span v-pre>`flow.onError.jitter`</span> | true or false | Wait a random time between half the delay and the delay |
 | <span v-pre>`flow.onError.maxDelay`</span> | text | Cap for the delay that backoff grows |
-| <span v-pre>`flow.onError.maxRetries`</span> | number | Maximum number of retry attempts (only for action: retry) |
+| <span v-pre>`flow.onError.maxRetries`</span> | number | Total number of attempts, the first one included, so 3 is 2 retries (only for action: retry) |
 | <span v-pre>`flow.onError.retryDelay`</span> | text | Delay between retry attempts (e.g., '1s', '500ms') |
 | <span v-pre>`flow.onError.when`</span> | list | Conditions for when to apply this error handler (has access to 'error' object) |
 | <span v-pre>`flow.parallel`</span> | true or false or number | The step can run at the same time as other steps, and its items at the same time as each other. true: as many items at once as the parallel event allows (4). A number: that many items at once. |
@@ -483,8 +483,8 @@ workflow.yaml.
 | <span v-pre>`deploy.apiServer.mcp.path`</span> | text | Path where MCP clients send their requests. Default /mcp. |
 | <span v-pre>`deploy.apiServer.portNum`</span> | number | Port of the server. Default 16395. |
 | <span v-pre>`deploy.apiServer.rateLimit`</span> | group of keys | How many requests each caller can send. Default 600 a minute. |
-| <span v-pre>`deploy.apiServer.rateLimit.burst`</span> | number | Requests that a caller can send at once above that. |
-| <span v-pre>`deploy.apiServer.rateLimit.requestsPerMinute`</span> | number | Requests a minute for each IP address. 0 is no limit. |
+| <span v-pre>`deploy.apiServer.rateLimit.burst`</span> | number | The most requests that a caller can send at once. Default: the value of requestsPerMinute. |
+| <span v-pre>`deploy.apiServer.rateLimit.requestsPerMinute`</span> | number | Requests a minute for each caller: a client name of api_clients, else an IP address. 0 is no limit. |
 | <span v-pre>`deploy.apiServer.routes`</span> | list of groups of keys | The paths that the API answers. A step can limit itself to some of them with validations.routes. |
 | <span v-pre>`deploy.apiServer.routes[].background`</span> | true or false | true: the route answers 202 at once with the address of the run, and the workflow goes on. For work that takes minutes: GET that address for the state and the result. |
 | <span v-pre>`deploy.apiServer.routes[].description`</span> | text | What the route does. An MCP client shows it for the tool of the route. Default: the description of the workflow. |
@@ -631,8 +631,8 @@ workflow.yaml.
 | <span v-pre>`deploy.webServer.maxConcurrent`</span> | number | The most requests at the same time. The next one gets status 503. Default: no limit. |
 | <span v-pre>`deploy.webServer.portNum`</span> | number | Port of the web server. |
 | <span v-pre>`deploy.webServer.rateLimit`</span> | group of keys | How many requests each caller can send. Default 600 a minute. |
-| <span v-pre>`deploy.webServer.rateLimit.burst`</span> | number | Requests that a caller can send at once above that. |
-| <span v-pre>`deploy.webServer.rateLimit.requestsPerMinute`</span> | number | Requests a minute for each IP address. 0 is no limit. |
+| <span v-pre>`deploy.webServer.rateLimit.burst`</span> | number | The most requests that a caller can send at once. Default: the value of requestsPerMinute. |
+| <span v-pre>`deploy.webServer.rateLimit.requestsPerMinute`</span> | number | Requests a minute for each caller: a client name of api_clients, else an IP address. 0 is no limit. |
 | <span v-pre>`deploy.webServer.routes`</span> | list of groups of keys | The paths that the web server answers. |
 | <span v-pre>`deploy.webServer.routes[].appPort`</span> | number | Port that the program listens on, for serverType app. |
 | <span v-pre>`deploy.webServer.routes[].command`</span> | text | Command that starts the program, for serverType app. |

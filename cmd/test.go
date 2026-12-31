@@ -204,7 +204,7 @@ func runWorkflowTests(
 
 	workflow, err := ParseWorkflowFile(workflowPath)
 	if err != nil {
-		return fmt.Errorf("failed to parse workflow: %w", err)
+		return parseWorkflowError(err)
 	}
 	defer joinAgency(workflow, workflowPath)()
 	loadAgentProfile(workflow.Metadata.Name)

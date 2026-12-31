@@ -56,7 +56,7 @@ func newLLMExportISOCmd() *cobra.Command {
 	f := &llmExportISOFlags{}
 	cmd := &cobra.Command{
 		Use:   "iso",
-		Short: "Export LLM appliance as bootable ISO/qcow2 via LinuxKit",
+		Short: "Make an ISO or a qcow2 disk that starts a model server",
 		Long: `Build an LLM Docker image (optional) and assemble a bootable appliance with LinuxKit.
 
 No workflow path is required: engine and model only. The model is in the image.
@@ -72,7 +72,7 @@ Requires Docker and the linuxkit binary (auto-downloaded like agent export iso).
 			return runLLMExportISO(cmd, f)
 		},
 	}
-	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id")
+	cmd.Flags().StringVar(&f.Engine, "engine", "", llmEngineUsage)
 	cmd.Flags().StringVar(&f.Model, "model", "", "Model name")
 	cmd.Flags().StringVar(&f.Tag, "tag", "", "Docker image tag (default kdeps-llm-<engine>:latest)")
 	cmd.Flags().
