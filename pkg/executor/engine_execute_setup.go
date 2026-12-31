@@ -183,6 +183,11 @@ func (e *Engine) initWorkflowEvaluator(ctx *ExecutionContext) error {
 	if ctx.API == nil {
 		return errors.New("execution context API is nil")
 	}
+	if ctx.emptyReads != nil && e.logger != nil {
+		ctx.emptyReads.warn = func(expr, note string) {
+			e.logger.Warn("An expression gave no value", "expression", expr, "cause", note)
+		}
+	}
 	e.evaluator = expression.NewEvaluator(ctx.API)
 	if e.afterEvaluatorInit != nil {
 		e.afterEvaluatorInit(e, ctx)

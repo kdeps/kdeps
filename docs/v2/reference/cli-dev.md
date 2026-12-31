@@ -675,6 +675,7 @@ kdeps run workflow.yaml --instrument=api-500
 kdeps instrument list                   # saved sessions, newest first
 kdeps instrument show billing-bug       # session.md and events.ndjson
 kdeps instrument show billing-bug --trace   # also trace.log
+kdeps instrument show billing-bug --steps   # a short list for a person: each step, what it received and returned
 kdeps instrument path billing-bug       # the folder
 kdeps instrument rm billing-bug
 ```

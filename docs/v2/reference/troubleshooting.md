@@ -90,6 +90,8 @@ A case under `evals:` in `workflow.yaml` got a different result. The `FAIL` line
 
 Fix: correct the step, or correct the case if the new result is the one you want. See [Answer quality](/workflow/quality).
 
+A `note:` line below a failed case names an expression that gave no value. See [A field of the answer is null](#a-field-of-the-answer-is-null).
+
 ## Dependency errors
 
 ### Resource 'x' requires 'y', which waits for it
@@ -255,6 +257,36 @@ The expression reads a field of a value that is not there. The note in parenthes
 - **has the keys ...**: the value is there, and the field name after it is wrong. Use one of the keys that the note lists.
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Internal server error` and the log has the message.
+
+### A field of the answer is null
+
+```json
+{"data":{"answer":null,"model":"pybot"},"success":true}
+```
+
+The request has no error, but a field has no value. The usual cause is a wrong field name at the end of an expression. `get('llm').message.contnt` gives no value, because the message has `content` and no `contnt`.
+
+`kdeps test` shows a `note:` line below the failed case:
+
+```text
+  FAIL  answers a question: jsonPath "$.data.answer": expected "Hi there!", got null
+        status: 200
+        body: {"data":{"answer":null,"model":"pybot"},"success":true}
+        note: get('llm').message.contnt is empty: get('llm').message has no field contnt; did you mean content? (it has content, role)
+```
+
+The terminal of `kdeps run` shows the same text as a warning, one time for each request:
+
+```text
+[ WARN] An expression gave no value
+  expression: "get('llm').message.contnt"  cause: "get('llm').message has no field contnt; did you mean content? (it has content, role)"
+```
+
+Fix: use one of the fields that the note lists.
+
+- kdeps writes the note for an expression that is only a field read on the output of a step, such as `get('fetch').data.title`. The expression can be in a field of the response or in `{{ }}`, such as in a prompt.
+- If a step can have no such field, give a value for that case: `get('fetch').data.title ?? ''`. Then kdeps writes no note.
+- A wrong name before the last field is an error: see [cannot fetch X from &lt;nil&gt;](#cannot-fetch-x-from-lt-nil-gt).
 
 ### The file has 2 YAML documents
 
@@ -584,6 +616,7 @@ kdeps run workflow.yaml --instrument=api-500
 Recording instrumented session billing-bug in /home/me/.kdeps/instrument/billing-bug
 ...
 Instrumented session billing-bug saved in /home/me/.kdeps/instrument/billing-bug
+  See what each step received and returned: kdeps instrument show billing-bug --steps
   Give it to a model to debug: kdeps instrument show billing-bug (or read .../session.md)
 ```
 
@@ -610,7 +643,7 @@ A workflow step records what it was given and what it returned, so you can see w
 {"ts":"2026-10-17T12:18:43Z","kind":"step_output","actionId":"fetch","output":{"statusCode":200,"data":{"products":[{"price":3}]}}}
 ```
 
-`step_input` holds the `with:` inputs of a component step after `{{ }}` and expressions. `step_output` holds the value that `get('<actionId>')` reads. A value whose key names a credential (Authorization, cookie, token, secret, password, api key) is recorded as `[redacted]`. The log shows only each output's shape (`object (5 keys)`). When a request fails, the error line says to run again with `--instrument`.
+`step_input` holds the `with:` inputs of a component step after `{{ }}` and expressions. `step_output` holds the value that `get('<actionId>')` reads. A value whose key names a credential (Authorization, cookie, token, secret, password, api key) is recorded as `[redacted]`. A count of tokens, such as `promptTokens`, stays a number. The log shows only each output's shape (`object (5 keys)`). When a request fails, the error line says to run again with `--instrument`.
 
 - A `model_request` has all data that kdeps sends to the model. kdeps records the system prompt and tool list one time. Then it records `{"unchanged_since_request": N}` until they change.
 - kdeps records a workflow `chat` call, and the internal calls of the agent loop (such as compaction), with `"source": "workflow"`. It records the messages and tool names, then the reply or error.
@@ -620,9 +653,27 @@ A workflow step records what it was given and what it returned, so you can see w
 ```bash
 kdeps instrument list                 # saved sessions, newest first
 kdeps instrument show billing-bug     # session.md + events.ndjson, ready to paste or pipe to a model (--trace adds trace.log)
+kdeps instrument show billing-bug --steps   # for a person: each step, what it received and what it returned
 kdeps instrument path billing-bug     # the folder, to point a model's read_file at
 kdeps instrument rm billing-bug
 ```
+
+`--steps` prints a short list in place of the files. Each request has a block, and each step has its name and its data:
+
+```text
+Request 1, 12:18:43
+  fetch
+    received  {"url":"http://prices.local/list","headers":{"Authorization":"[redacted]"}}
+    returned  {"statusCode":200,"data":{"products":[{"price":3}]}}
+    took      12 ms
+  llm
+    asked     Add the prices: [{"price":3}] (model llama3.2)
+    answered  The total is 3.
+    returned  {"done":true,"message":{"content":"The total is 3.","role":"assistant"},"model":"llama3.2"}
+    took      840 ms
+```
+
+A value longer than 300 characters is cut. `kdeps instrument show billing-bug` without `--steps` has every value in full.
 
 ### Validate workflow without executing
 

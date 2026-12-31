@@ -628,8 +628,9 @@ func endInstrumentation(w io.Writer, runErr error) {
 		fmt.Fprintf(w, "instrumented session %s: %v\n", s.Name, err)
 	}
 	fmt.Fprintf(w, "Instrumented session %s saved in %s\n"+
+		"  See what each step received and returned: kdeps instrument show %s --steps\n"+
 		"  Give it to a model to debug: kdeps instrument show %s (or read %s)\n",
-		s.Name, s.Dir, s.Name, filepath.Join(s.Dir, instrument.SessionFile))
+		s.Name, s.Dir, s.Name, s.Name, filepath.Join(s.Dir, instrument.SessionFile))
 }
 
 // addSubcommands registers all subcommands to the root command.

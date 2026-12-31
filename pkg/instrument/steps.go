@@ -43,6 +43,19 @@ func sensitiveKey(key string) bool {
 	return false
 }
 
+// tokenCount reports whether key and val are a count of model tokens, such
+// as promptTokens: 12 or max_tokens: 4096. It is a number, not a credential.
+func tokenCount(key string, val any) bool {
+	if !strings.HasSuffix(strings.ToLower(key), "tokens") {
+		return false
+	}
+	switch val.(type) {
+	case int, int32, int64, uint, uint32, uint64, float32, float64, json.Number:
+		return true
+	}
+	return false
+}
+
 // Redact returns a copy of v where every map value whose key names a
 // credential (Authorization, token, secret, password, api key) is replaced
 // with Redacted. Lists and maps are walked; other values stay as they are.
@@ -51,7 +64,7 @@ func Redact(v any) any {
 	case map[string]any:
 		out := make(map[string]any, len(t))
 		for k, val := range t {
-			if sensitiveKey(k) {
+			if sensitiveKey(k) && !tokenCount(k, val) {
 				out[k] = Redacted
 				continue
 			}

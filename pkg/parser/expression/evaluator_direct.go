@@ -147,6 +147,7 @@ func (e *Evaluator) evaluateSingleInterpolation(
 	if err != nil {
 		return nil, true, fmt.Errorf("interpolation failed for '{{ %s }}': %w", exprStr, err)
 	}
+	e.NoteEmptyRead(exprStr, value)
 	return value, true, nil
 }
 
@@ -211,6 +212,7 @@ func (e *Evaluator) evaluateAndFormatExpression(
 		if err != nil {
 			return "", fmt.Errorf("interpolation failed for '{{ %s }}': %w", exprStr, err)
 		}
+		e.NoteEmptyRead(exprStr, value)
 	}
 
 	return e.formatValue(value), nil
