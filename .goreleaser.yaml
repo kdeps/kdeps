@@ -122,7 +122,7 @@ brews:
     directory: Formula
     commit_msg_template: "Brew formula update for {{ .ProjectName }} version {{ .Tag }}"
     homepage: "https://kdeps.com"
-    description: "Kdeps is a framework for creating dockerized AI Agent APIs"
+    description: "Open-source runtime for AI workflows and agents in YAML, on your own hardware"
     dependencies:
       - name: git
     repository:
@@ -134,7 +134,7 @@ nfpms:
     package_name: kdeps
     homepage: https://kdeps.com
     maintainer: Joel Bryan Juliano <joelbryan.juliano@gmail.com>
-    description: "Kdeps is a framework for creating dockerized AI Agent APIs"
+    description: "Open-source runtime for AI workflows and agents in YAML, on your own hardware"
     vendor: Kdeps
     license: Apache-2.0 license
     formats:
@@ -148,7 +148,7 @@ nfpms:
 scoops:
   - name: kdeps
     homepage: "https://kdeps.com"
-    description: "Kdeps is a framework for creating dockerized AI Agent APIs"
+    description: "Open-source runtime for AI workflows and agents in YAML, on your own hardware"
     license: Apache-2.0
     directory: bucket
     commit_author:
@@ -168,7 +168,7 @@ aurs:
   - name: kdeps-bin
     skip_upload: '{{ if .Env.AUR_KEY }}false{{ else }}true{{ end }}'
     homepage: "https://kdeps.com"
-    description: "Kdeps is a framework for creating dockerized AI Agent APIs"
+    description: "Open-source runtime for AI workflows and agents in YAML, on your own hardware"
     license: Apache-2.0
     maintainers:
       - "Joel Bryan Juliano <joelbryan.juliano@gmail.com>"
@@ -187,7 +187,7 @@ winget:
     package_identifier: Kdeps.Kdeps
     publisher: Kdeps
     publisher_url: https://kdeps.com
-    short_description: "Kdeps is a framework for creating dockerized AI Agent APIs"
+    short_description: "Open-source runtime for AI workflows and agents in YAML, on your own hardware"
     license: Apache-2.0
     homepage: https://kdeps.com
     commit_author:

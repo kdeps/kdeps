@@ -138,8 +138,9 @@ func createRootCommand() *cobra.Command {
 
 	rootCmd := &cobra.Command{
 		Use:   "kdeps [path]",
-		Short: "kdeps - AI Appliance Builder",
-		Long: `Build AI agents with YAML configuration.
+		Short: "kdeps - AI workflows in YAML, on your own hardware",
+		Long: `kdeps is an open-source runtime for AI workflows and agents. You write the
+steps as YAML files, and kdeps runs them on your own machine.
 
 kdeps [path] runs the workflow at path, or ./workflow.yaml (help when there is
 none), as kdeps run does.`,

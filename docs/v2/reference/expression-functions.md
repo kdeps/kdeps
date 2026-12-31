@@ -35,7 +35,7 @@ The [function list](/reference/function-list) has one line and an example for ea
 The four functions used in almost every resource: read data, write data, access uploaded files, and read request metadata.
 
 ### Get(key, typeHint?)
-Retrieves data from any source. With no `typeHint`, it looks in this order: the current item, values that `set()` stored, the session, the outputs of steps, and then the request (query, body, headers). For a step that can be skipped, use [`output()`](#output-resourceid), which reads step outputs only. For a value that a step that can be skipped stores with `set()`, use `get('name', 'memory')`. A default, as in `get('limit', 10)`, comes only after the request: see [get() reads a step that can be skipped](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped).
+Retrieves data from any source. With no `typeHint`, it looks in this order: the current item, values that `set()` stored, the session, the outputs of steps, and then the request (query, body, headers). For the name of a step, it stops before the request: a step that did not run gives `nil`, unless a `validations` block declares the name as a request field. For a value that a step that can be skipped stores with `set()`, use `get('name', 'memory')`. A default, as in `get('limit', 10)`, comes only after the request: see [get() reads a value that a skipped step stores](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores).
 
 - **key**: The key to look up.
 - **typeHint** (optional): Force a specific source (`param`, `query`, `body`, `header`, `session`, `saved`, `memory`, `output`, `item`, `file`, `filepath`, `filetype`).
@@ -194,7 +194,7 @@ output('llmResource')     # the output of the step llmResource, or nil
 get('llmResource')        # the same when the step ran
 ```
 
-`get('llmResource')` looks in more places. When the step did not run, it gives a query value, a body field or a header named `llmResource`, so a caller can set the value. Use `output()` for a step with `skip:`, or with `methods:` or `routes:` that leave out some requests. `kdeps validate` [warns](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped) about a `get()` of such a step.
+`get('llmResource')` looks at the current item, stored values and the session first. When the step did not run, both give `nil`: `get()` does not read the request for the name of a step. In 3.47.0 and older it did, so a project that must run on those releases reads a step that can be skipped with `output()`.
 
 ### Usage(actionId?)
 Gives the tokens that the model calls of this run took so far: of one step, or of all steps.

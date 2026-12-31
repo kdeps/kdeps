@@ -198,6 +198,8 @@ func paidRefusalError(r license.Refusal) error {
 	name := cmp.Or(r.Listing, "this package")
 	price := cmp.Or(r.Price, "a price")
 	switch {
+	case r.Removed:
+		return errors.New(notices.Text("license.removed", "name", name))
 	case !r.NeedsKey && r.Group != "":
 		return errors.New(notices.Text("license.group_not_covered", "name", name, "group", r.Group, "price", price))
 	case !r.NeedsKey:

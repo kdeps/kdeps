@@ -258,17 +258,21 @@ type Refusal struct {
 	Group  string `json:"group"`
 	Price  string `json:"price"`
 	BuyURL string `json:"buy_url"`
+	// Removed is true when Kdeps took the listing off the shop.
+	Removed bool `json:"removed"`
 }
 
-// ReadRefusal reads the body of a 401 or 402 download answer; ok is false
-// for any other status.
+// ReadRefusal reads the body of a 401, 402 or 410 download answer; ok is
+// false for any other status. A 410 is a listing that Kdeps took off the
+// shop: nobody can install it, a buyer who paid too.
 func ReadRefusal(status int, body io.Reader) (Refusal, bool) {
-	if status != http.StatusUnauthorized && status != http.StatusPaymentRequired {
+	if status != http.StatusUnauthorized && status != http.StatusPaymentRequired && status != http.StatusGone {
 		return Refusal{}, false
 	}
 	r := Refusal{NeedsKey: status == http.StatusUnauthorized}
 	data, _ := io.ReadAll(io.LimitReader(body, maxBody))
 	_ = json.Unmarshal(data, &r)
+	r.Removed = status == http.StatusGone
 	return r, true
 }
 

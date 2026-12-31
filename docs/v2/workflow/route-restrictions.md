@@ -1,6 +1,6 @@
 # Route and method restrictions
 
-`methods:` and `routes:` under `validations:` set which requests run a step. For a request that does not match, kdeps skips the step: it does not run, it gives no error, and `output()` of the step gives nothing. Read such a step with `output('id')`: `get('id')` reads a request field named `id` when the step did not run, and `kdeps validate` [warns about it](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped).
+`methods:` and `routes:` under `validations:` set which requests run a step. For a request that does not match, kdeps skips the step: it does not run, it gives no error, and `output()` of the step gives nothing. `get('id')` gives nothing also: it does not read the request for the name of a step. A value that such a step stores with `set()` needs `get('name', 'memory')`, and `kdeps validate` [warns about a plain `get('name')`](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores).
 
 The two lists have different jobs. `deploy.apiServer.routes` in `workflow.yaml` sets the addresses and methods that the server accepts. `validations:` sets which steps run for an accepted request.
 
@@ -380,7 +380,7 @@ apiResponse:
     deleted: "{{ output('deleteUser') }}"
 ```
 
-`GET /api/users/1` runs only `getUser`. The other four keys of the response are `null`. The response reads the steps with `output()`: for a step that did not run, `get('listUsers')` reads a request field or query value with that name, so a caller can fill the key:
+`GET /api/users/1` runs only `getUser`. The other four keys of the response are `null`. A step that did not run gives `null`, and a caller cannot fill its key with a request field of that name:
 
 ```json
 {"success": true, "data": {"user": {"columns": ["id", "name", "email"], "data": [{"id": 1, "name": "Ann", "email": "ann@example.com"}], "rowsAffected": 1}, "list": null, "created": null, "updated": null, "deleted": null}}

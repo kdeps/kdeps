@@ -49,6 +49,8 @@ func detectSkippedStoredReads(workflow *domain.Workflow) []AnalysisIssue {
 		if r == nil {
 			continue
 		}
+		// get() does not read the request for the name of a step.
+		declared[r.ActionID] = true
 		for _, name := range namesStoredBy(r) {
 			setters[name] = append(setters[name], r)
 		}
