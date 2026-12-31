@@ -48,7 +48,15 @@ The E2E tests are modularized into separate shell scripts for each test scenario
 Run one shard of the suite (CI splits it across runners this way):
 
 ```bash
-E2E_SHARD=1/3 ./tests/e2e/e2e.sh  # every 3rd scenario, starting with the 1st
+E2E_SHARD=1/3 ./tests/e2e/e2e.sh  # the first of three parts
+```
+
+The parts take about the same time: `e2e.sh` deals the scenarios by the seconds
+in `scenario-times.tsv` (a scenario that is not in the file counts as 10 s).
+When the CI shards drift apart, write the file again from a few green runs:
+
+```bash
+scripts/ci-e2e-scenario-times.py RUN_ID [RUN_ID ...]
 ```
 
 ### Run individual test scenarios
