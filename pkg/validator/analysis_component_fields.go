@@ -20,6 +20,7 @@ package validator
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -27,15 +28,23 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
+// reTextOutput matches an interface.output that is the body of the call of a
+// tool as it came: "{{ output('call').body }}", with no fromJSON around it.
+var reTextOutput = regexp.MustCompile(`^\{\{\s*output\(\s*['"][A-Za-z0-9_-]+['"]\s*\)\.body\s*\}\}$`)
+
 // detectComponentFieldMistakes finds get('ID').FIELD where ID is a step that
 // calls a component whose result has a fixed list of fields
 // (interface.outputFields), and FIELD is not in the list:
-// get('fetch').boddy. At a run such a read is empty with no error.
+// get('fetch').boddy. At a run such a read is empty with no error. It also
+// finds a field read on a component whose result is text
+// (get('read').content for read_file), which fails at a run.
 func detectComponentFieldMistakes(workflow *domain.Workflow) []AnalysisIssue {
 	known := map[string]stepFields{}
 	for _, r := range workflow.Resources {
 		if fields := componentOutputFields(workflow, r); len(fields) > 0 {
 			known[r.ActionID] = stepFields{component: r.Component.Name, fields: fields}
+		} else if componentGivesText(workflow, r) {
+			known[r.ActionID] = stepFields{component: r.Component.Name, text: true}
 		}
 	}
 	if len(known) == 0 {
@@ -57,6 +66,7 @@ func detectComponentFieldMistakes(workflow *domain.Workflow) []AnalysisIssue {
 type stepFields struct {
 	component string
 	fields    []string
+	text      bool // the result is a text, which has no fields
 }
 
 // componentOutputFields lists the fields of the result of the step r, or nil
@@ -64,14 +74,35 @@ type stepFields struct {
 // fields, or the step gives another value (a list with items: or loop:, the
 // fallback of onError).
 func componentOutputFields(workflow *domain.Workflow, r *domain.Resource) []string {
+	if face := resultInterface(workflow, r); face != nil {
+		return face.OutputFields
+	}
+	return nil
+}
+
+// componentGivesText reports whether the result of the step r is known to
+// be a text: r calls a component whose interface.output is the body of a
+// call as it came.
+func componentGivesText(workflow *domain.Workflow, r *domain.Resource) bool {
+	face := resultInterface(workflow, r)
+	if face == nil {
+		return false
+	}
+	output, isString := face.Output.(string)
+	return isString && reTextOutput.MatchString(strings.TrimSpace(output))
+}
+
+// resultInterface is the interface of the component that the step r calls,
+// or nil when the step gives another value than the result of the component
+// (a list with items: or loop:, the fallback of onError) or calls none.
+func resultInterface(workflow *domain.Workflow, r *domain.Resource) *domain.ComponentInterface {
 	if r == nil || r.Component == nil || len(r.Items) > 0 || r.Loop != nil || r.OnError != nil {
 		return nil
 	}
-	comp := workflow.Components[r.Component.Name]
-	if comp == nil || comp.Interface == nil {
-		return nil
+	if comp := workflow.Components[r.Component.Name]; comp != nil {
+		return comp.Interface
 	}
-	return comp.Interface.OutputFields
+	return nil
 }
 
 // componentFieldMessages lists the reads in r of a field that the result of
@@ -94,9 +125,14 @@ func componentFieldMessages(r *domain.Resource, known map[string]stepFields) []s
 }
 
 // componentFieldProblem says that read('id').field is no field of the result
-// of the component step id, with the field that is close to it or the list.
+// of the component step id, with the field that is close to it or the list,
+// or that the result is text.
 func componentFieldProblem(read, id, field string, step stepFields) string {
 	path := fmt.Sprintf("%s('%s')", read, id)
+	if step.text {
+		return fmt.Sprintf("%s.%s: the output of the step %s (%s) is text, which has no field %s. Read %s",
+			path, field, id, step.component, field, path)
+	}
 	message := fmt.Sprintf("%s.%s: the output of the step %s (%s) has no field %s",
 		path, field, id, step.component, field)
 	if closest := suggest.Closest(field, step.fields); closest != "" {

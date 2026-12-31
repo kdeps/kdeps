@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: sheet_write
   description: Write rows to a sheet of an Excel file, or make the file
-  version: "1.0.1"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -32,6 +32,7 @@ interface:
       type: integer
       description: "Number of the row with the names of the columns, when it is not the first row with a value"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [file_path, sheet, added, changed, note]
 resources:
   - actionId: call
     name: Call sheet_write

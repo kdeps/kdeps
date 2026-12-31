@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: image_write
   description: Make a smaller, cut, turned or converted copy of a picture file
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -45,6 +45,7 @@ interface:
       type: string
       description: "jpeg, png, gif, bmp or tiff, for a file whose name does not end in it"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [file_path, format, bytes, width, height, from, notes]
 resources:
   - actionId: call
     name: Call image_write

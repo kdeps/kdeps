@@ -53,10 +53,12 @@ tool, and mock: and assert.steps of the tests. A file resources/OLD.yaml
 becomes resources/NEW.yaml. Every other line stays as it is.
 
 A {{ }} block that reads the step as a name alone ({{ OLD.message.content }}
-in place of {{ get('OLD').message.content }}) is changed too. kdeps rename
-lists, and does not change, a line where it cannot tell: a value with no
-{{ }} around it (OLD.txt can be a file), a block with a let OLD of its own,
-and a step with the name of a value of kdeps, such as llm or request.`,
+in place of {{ get('OLD').message.content }}) is changed too, and so is a
+value of apiResponse.response with no {{ }} (answer: OLD.message.content).
+kdeps rename lists, and does not change, a line where it cannot tell: a
+value with no {{ }} in another place (OLD.txt can be a file), a block with a
+let OLD of its own, and a step with the name of a value of kdeps, such as
+llm or request.`,
 		Example: `  kdeps rename llm answer          # the step llm is now answer
   kdeps rename fetch page --dir agents/helper`,
 		Args: cobra.ExactArgs(renameArgs),
@@ -507,8 +509,65 @@ func (e *stepEditor) line(line string) lineEdit {
 		if text := reExprBlock.ReplaceAllStringFunc(got.text, e.renameAlone); text != got.text {
 			got.text, got.changed = text, true
 		}
+		if text := e.renameResponseValue(got.text); text != got.text {
+			got.text, got.changed = text, true
+		}
 	}
 	return got
+}
+
+// inResponse reports whether the current line is in apiResponse.response,
+// where a value with no {{ }} that reads as an expression is one.
+func (e *stepEditor) inResponse() bool {
+	for i := 1; i < len(e.stack); i++ {
+		if e.stack[i-1].key == "apiResponse" && e.stack[i].key == "response" {
+			return true
+		}
+	}
+	return false
+}
+
+// renameResponseValue changes each read of the step as a name alone in a
+// value of apiResponse.response that has no {{ }} (answer: from.message.content).
+// In another place such a value can be a text (from.txt), so it stays there.
+func (e *stepEditor) renameResponseValue(line string) string {
+	if !e.inResponse() || reExprBlock.MatchString(line) {
+		return line
+	}
+	start, end := yamlValueSpan(line)
+	if start == end || expression.NewParser().Detect(line[start:end]) != domain.ExprTypeDirect {
+		return line
+	}
+	return line[:start] + e.renameAlone(line[start:end]) + line[end:]
+}
+
+// yamlValueSpan is where the value of a key line or of an item of a list
+// starts and ends in line, without its quotes and without a comment after
+// it. The two are the same for a line with no value.
+func yamlValueSpan(line string) (int, int) {
+	raw := ""
+	if m := reYAMLKey.FindStringSubmatch(line); m != nil {
+		raw = m[4]
+	} else if t := strings.TrimLeft(line, " \t"); strings.HasPrefix(t, "- ") {
+		raw = t[2:]
+	}
+	start := len(line) - len(raw)
+	// A quoted text becomes quotes of the same length, so a # in it is no comment.
+	masked := reQuoted.ReplaceAllStringFunc(raw, func(q string) string { return strings.Repeat("'", len(q)) })
+	if strings.HasPrefix(masked, "#") {
+		return start, start
+	}
+	if at := strings.Index(masked, " #"); at >= 0 {
+		raw = raw[:at]
+	}
+	start += len(raw) - len(strings.TrimLeft(raw, " \t"))
+	raw = strings.TrimSpace(raw)
+	end := start + len(raw)
+	if len(raw) > 1 && strings.ContainsRune(`'"`, rune(raw[0])) && raw[len(raw)-1] == raw[0] &&
+		!strings.ContainsRune(raw[1:len(raw)-1], rune(raw[0])) {
+		return start + 1, end - 1
+	}
+	return start, end
 }
 
 // renameAlone changes each read of the step as a name alone in a {{ }}
@@ -545,19 +604,10 @@ func (e *stepEditor) readsAlone(line string) bool {
 }
 
 // yamlValue is the value of a key line or of an item of a list, without its
-// quotes; "" for another line.
+// quotes and without a comment after it; "" for another line.
 func yamlValue(line string) string {
-	value := ""
-	if m := reYAMLKey.FindStringSubmatch(line); m != nil {
-		value = m[4]
-	} else if t := strings.TrimSpace(line); strings.HasPrefix(t, "- ") {
-		value = t[2:]
-	}
-	value = strings.TrimSpace(value)
-	if len(value) > 1 && strings.ContainsRune(`'"`, rune(value[0])) && value[len(value)-1] == value[0] {
-		return value[1 : len(value)-1]
-	}
-	return value
+	start, end := yamlValueSpan(line)
+	return line[start:end]
 }
 
 // item edits "- from" in a list of steps.
