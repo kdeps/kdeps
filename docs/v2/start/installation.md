@@ -51,9 +51,10 @@ kdeps upgrade --self                           # the newest release
 kdeps upgrade --self --target-version 3.46.0   # one version, also an older one
 ```
 
+- On kdeps 3.46.0 or older, the command is `kdeps --upgrade`. `kdeps upgrade --self` is new in 3.47.0.
 - kdeps does not update itself. A server stays on its version until you run the command.
 - `kdeps upgrade` without `--self` is a different command: it updates the assets and packages that kdeps downloaded, not kdeps.
-- Before an upgrade, read [Before you upgrade](/reference/stability#before-you-upgrade) and the [release notes](https://github.com/kdeps/kdeps/releases). If the new version breaks your agent, `--target-version` is the way back.
+- Before an upgrade, read the [Upgrade notes](/reference/upgrade-notes): what changed for a project that already runs, and what you must do. [Before you upgrade](/reference/stability#before-you-upgrade) has the steps. If the new version breaks your agent, `--target-version` is the way back.
 
 To uninstall kdeps, see [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 
