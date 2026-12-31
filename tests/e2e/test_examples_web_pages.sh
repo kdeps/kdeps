@@ -13,8 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# E2E: the web pages of the examples chatgpt-clone, scraper-native,
-# search-web-native and voice-assistant. The server gives the page, the route of its form needs no
+# E2E: the web pages of the examples chatgpt-clone, codeguard-agency,
+# scraper-native, search-web-native and voice-assistant. The server gives the page, the route of its form needs no
 # token, other websites cannot read the answers, and it listens on this
 # computer only. No two published examples use the same port.
 
@@ -26,8 +26,13 @@ cd "$SCRIPT_DIR"
 
 echo "Testing the web pages of the examples..."
 
+# server_workflow DIR: the workflow with the server, in an agency that of its entry agent.
+server_workflow() {
+    if [ -f "$1/workflow.yaml" ]; then echo "$1/workflow.yaml"; else grep -l "portNum:" "$1"/agents/*/workflow.yaml; fi
+}
+
 WP_PORTS=$(sed -n 's/^[[:space:]]*"\([a-z0-9-]*\)",$/\1/p' "$PROJECT_ROOT/pkg/registry/publish/examples.go" |
-    while read -r name; do sed -n 's/^ *portNum: *//p' "$PROJECT_ROOT/examples/$name/workflow.yaml"; done)
+    while read -r name; do sed -n 's/^ *portNum: *//p' "$(server_workflow "$PROJECT_ROOT/examples/$name")"; done)
 WP_SAME=$(echo "$WP_PORTS" | sort | uniq -d)
 if [ -n "$WP_PORTS" ] && [ -z "$WP_SAME" ]; then
     test_passed "Example pages - each published example has its own port"
@@ -71,9 +76,9 @@ check_page() {
     port=$(free_port)
     url="http://127.0.0.1:$port"
     cp -r "$PROJECT_ROOT/examples/$name" "$WP_DIR/$name"
-    sed -i.bak "s/portNum: .*/portNum: $port/" "$WP_DIR/$name/workflow.yaml"
+    sed -i.bak "s/portNum: .*/portNum: $port/" "$(server_workflow "$WP_DIR/$name")"
     KDEPS_WEB_SEARCH_URL="http://127.0.0.1:$WP_WEB/" \
-        "$KDEPS_BIN" run "$WP_DIR/$name/workflow.yaml" --dev > "$WP_LOG" 2>&1 &
+        "$KDEPS_BIN" run "$WP_DIR/$name" --dev > "$WP_LOG" 2>&1 &
     pid=$!
     if ! wait_for_kdeps_port "$port" 40 "$pid"; then
         fail_server_startup "Example pages - $name" "$WP_LOG"
@@ -114,6 +119,7 @@ check_page() {
 }
 
 check_page chatgpt-clone /api/v1/chat message "Hello" "MOCK REPLY"
+check_page codeguard-agency /api/v1/review code "eval(input())" '"fix_first":\["Read the value with a parser'
 check_page scraper-native /summarize url "http://127.0.0.1:$WP_WEB/" "MOCK REPLY"
 check_page search-web-native /search query "What is Go?" "MOCK REPLY"
 if command -v espeak-ng &> /dev/null; then

@@ -2,16 +2,13 @@ apiVersion: kdeps.io/v1
 kind: Agency
 
 metadata:
-  name: codeguard
+  name: codeguard-agency
   description: |
-    AI-powered code review agency.
-
-    Accepts a code snippet and programming language, then runs a **security agent**
-    and a **quality agent** in parallel.  A final **report agent** synthesises both
-    reviews into a single actionable report.
+    Reviews code. A security agent and a quality agent read it at the same
+    time, then a report agent sums up what they found.
 
     Entry point: POST /api/v1/review  { "code": "...", "language": "python" }
-  version: "1.0.0"
+  version: "1.1.0"
   targetAgentId: code-intake
 
 agents:

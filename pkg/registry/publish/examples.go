@@ -59,6 +59,7 @@ func Examples() []string {
 	return []string{
 		"batch-processing",
 		"chatgpt-clone",
+		"codeguard-agency",
 		"design-review",
 		"embedding-rag",
 		"mcp-tools",

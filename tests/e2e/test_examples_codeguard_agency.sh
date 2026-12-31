@@ -145,25 +145,19 @@ else
         "Report agent declares an apiServer block (should be internal only)"
 fi
 
-# ── Test 14: input validation present in intake ───────────────────────────────
-if grep -q "validations:" "$INTAKE_WF"; then
-    test_passed "Codeguard Agency - intake has input validations"
+# ── Test 14: a request without code stops before any model runs ───────────────
+if [ "$(grep -A8 "actionId: callSecurity\|actionId: callQuality" "$INTAKE_WF" | grep -c "codeRules")" = 2 ]; then
+    test_passed "Codeguard Agency - both reviewers check the request first"
 else
-    test_failed "Codeguard Agency - intake has input validations" \
-        "No validations: block found in $INTAKE_WF"
+    test_failed "Codeguard Agency - both reviewers check the request first" \
+        "callSecurity and callQuality must both have the validations codeRules"
 fi
 
-# ── Test 15: callSecurity and callQuality both require validate ───────────────
-# Both fan-out resources must depend on the validation step so input is checked
-# before any LLM calls are made.
-VALIDATE_REFS=$(grep -c "requires:.*\[validate\]\|requires:\s*\[validate\]" "$INTAKE_WF" 2>/dev/null || \
-    grep -A2 "actionId: callSecurity\|actionId: callQuality" "$INTAKE_WF" | grep -c "validate" 2>/dev/null || echo 0)
-if grep -A5 "actionId: callSecurity" "$INTAKE_WF" | grep -q "validate" && \
-   grep -A5 "actionId: callQuality" "$INTAKE_WF" | grep -q "validate"; then
-    test_passed "Codeguard Agency - callSecurity and callQuality both require validate"
+# ── Test 15: the two reviewers do not wait for each other ─────────────────────
+if grep -A12 "actionId: callSecurity\|actionId: callQuality" "$INTAKE_WF" | sed '/actionId: callReport/,$d' | grep -q "requires: \[call"; then
+    test_failed "Codeguard Agency - the reviewers run at the same time" "one of them requires the other"
 else
-    test_failed "Codeguard Agency - callSecurity and callQuality both require validate" \
-        "Fan-out resources should both depend on validate step"
+    test_passed "Codeguard Agency - the reviewers run at the same time"
 fi
 
 # ── Test 16: callReport waits for both fan-out results ───────────────────────
@@ -174,5 +168,42 @@ else
     test_failed "Codeguard Agency - callReport requires callSecurity and callQuality" \
         "callReport should depend on both fan-out results"
 fi
+
+# ── Test 17: the server: a review, code with no problem, a request without code ─
+if [ -z "${E2E_MOCK_LLM_LOG:-}" ] || ! command -v python3 &> /dev/null; then
+    test_skipped "Codeguard Agency - server (needs python3 and the mock LLM)"
+    return 0 2>/dev/null || exit 0
+fi
+CG_DIR=$(mktemp -d)
+CG_LOG=$(mktemp)
+CG_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+cp -r "$PROJECT_ROOT/examples/codeguard-agency" "$CG_DIR/"
+sed -i.bak "s/portNum: .*/portNum: $CG_PORT/" "$CG_DIR/codeguard-agency/agents/intake/workflow.yaml"
+"$KDEPS_BIN" run "$CG_DIR/codeguard-agency" --dev > "$CG_LOG" 2>&1 &
+CG_PID=$!
+
+# cg_review BODY WANT NAME
+cg_review() {
+    local out
+    out=$(command curl -s -w ' HTTP %{http_code}' --max-time 60 -H "Content-Type: application/json" \
+        -d "$1" "http://127.0.0.1:$CG_PORT/api/v1/review")
+    if [[ "$out" == *"$2"* ]]; then
+        test_passed "Codeguard Agency - $3"
+    else
+        test_failed "Codeguard Agency - $3" "$out"
+    fi
+}
+
+if wait_for_kdeps_port "$CG_PORT" 40 "$CG_PID"; then
+    cg_review '{"code": "eval(input())"}' '"issue":"Text runs as code.","line":"eval(input())","severity":"critical"}],"severity":"critical"' \
+        "the findings of a reviewer reach the caller"
+    cg_review '{"code": "print(1)", "language": "python"}' '"fix_first":[]' "code with no problem has nothing to fix"
+    cg_review '{"language": "python"}' 'HTTP 400' "a request without code gets status 400"
+else
+    fail_server_startup "Codeguard Agency - server" "$CG_LOG"
+fi
+kill "$CG_PID" 2>/dev/null
+wait "$CG_PID" 2>/dev/null
+rm -rf "$CG_DIR" "$CG_LOG"
 
 echo ""

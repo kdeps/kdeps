@@ -37,7 +37,7 @@ PE_NAMES=$(grep -oE '^[[:space:]]+"[a-z0-9-]+",$' "$PROJECT_ROOT/pkg/registry/pu
 PE_BAD=""
 for name in $PE_NAMES; do
     out=$(pe install "$name")
-    [ -f "$PE_HOME/agents/$name/workflow.yaml" ] || PE_BAD="$PE_BAD
+    [ -f "$PE_HOME/agents/$name/workflow.yaml" ] || [ -f "$PE_HOME/agents/$name/agency.yaml" ] || PE_BAD="$PE_BAD
 $name: $out"
 done
 if [ -n "$PE_NAMES" ] && [ -z "$PE_BAD" ]; then
