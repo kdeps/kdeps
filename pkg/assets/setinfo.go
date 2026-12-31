@@ -48,7 +48,7 @@ type FlowStep struct {
 //
 //nolint:gochecknoglobals,lll // fixed table
 var setPurposes = map[string]string{
-	"harness":    "The text kdeps sends the model in agent mode: the sections of the system prompt, and the prompts behind compaction, goals, judges, prompt refinement and nudges.",
+	"harness":    "The text kdeps sends the model in an agent loop: the sections of the system prompt, and the prompts behind compaction, goals, judges, prompt refinement and nudges.",
 	"events":     "Thresholds the agent loop watches - tokens, rounds, bytes, repeated calls - and the action each runs when crossed.",
 	"actions":    "The vocabulary of what an event can do when it fires: compact, truncate, block, cap, force an answer, fail a task.",
 	"policy":     "Tool policies. permission.yaml: each built-in tool names a tier (T0 read, T1 write), each tier names the permission mode it needs, and default sets whether an unlisted tool is allowed or denied. tool-schemas.yaml: the core tools whose full definition goes on every request; the model loads the rest with load_tools.",
@@ -62,7 +62,7 @@ var setPurposes = map[string]string{
 	"docker":     "The Dockerfile, entrypoint and supervisor templates of a kdeps image.",
 	"k8s":        "The Deployment, Service and NetworkPolicy templates of a Kubernetes export.",
 	"schemas":    "The JSON schemas a workflow, resource, component and agency must match.",
-	"components": "Ready-made workflow steps (sql, browser, email, git, ocr...) a resource calls by name; in agent mode they are also tools.",
+	"components": "Ready-made workflow steps (sql, browser, email, git, ocr...) a resource calls by name; in an agent loop they are also tools.",
 	"providers":  "OpenAI-compatible LLM providers: base URL, chat path, API key setting and default model.",
 	"memory":     "How the agent's memory store files what it saves: entry types by key, the graph links between them, which tool results it captures, and what reads as done or resolved.",
 	"listeners":  "Ready-made event sources for deploy.input.listen: a Telegram poll, Slack Socket Mode and the Discord Gateway, each one transport block in YAML.",

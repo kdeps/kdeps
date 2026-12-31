@@ -43,6 +43,7 @@ new.gitignore: |
   *.kdeps
   *.kagency
   *.komponent
+  dist/
 
 # kdeps verify: how to publish what was checked.
 verify.next: |-
