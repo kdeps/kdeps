@@ -56,6 +56,6 @@ jobs:
           grep -c "^--- FAIL" ../../out.txt || true
           grep -o "before stop: job object tracked: [a-z]*" ../../out.txt | sort | uniq -c
           grep -o "^--- [A-Z]*: TestStopBashJobs ([0-9]" ../../out.txt | sort | uniq -c
-          awk '/^--- FAIL/{f=1} f' ../../out.txt | head -150
+          grep -B90 -A25 -m2 "^--- FAIL" ../../out.txt | grep -v "^=== RUN\|^--- PASS\|before stop" || true
           kill $(jobs -p) 2>/dev/null || true
           exit 0
