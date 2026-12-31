@@ -17,8 +17,8 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E tests for the names of commands: a person who types an old name gets its
-# result and the new name, and the new names do the work.
+# E2E tests for the names of commands: the new names do the work, and an old
+# name fails with the new name.
 
 set -uo pipefail
 
@@ -54,18 +54,26 @@ mkdir -p "$NAMES_DIR/home"
 (cd "$NAMES_DIR" && HOME="$NAMES_DIR/home" USERPROFILE="$NAMES_DIR/home" "$KDEPS_BIN" new shop >/dev/null 2>&1 </dev/null)
 
 names_expect "build --to package writes the package" 0 "shop-1.0.0.kdeps" build --to package -o dist
-names_expect "bundle package names build --to package" 0 "kdeps bundle package is now kdeps build --to package." bundle package --output dist
+names_expect "bundle package fails with build --to package" 1 "kdeps bundle package is now kdeps build --to package" bundle package --output dist2
+if [ ! -e "$NAMES_DIR/shop/dist2" ]; then
+    test_passed "an old name does nothing"
+else
+    test_failed "an old name does nothing" "bundle package wrote dist2"
+fi
 names_expect "build --to k8s prints the files" 0 "kind: Service" build --to k8s
 names_expect "a command with no argument shows an example" 1 "  kdeps add http_request fetch" add
 names_expect "a command names an argument that it does not use" 1 "kdeps doctor does not use \"b\"" doctor a b
 names_expect "a wrong target is named" 1 "did you mean \"docker\"?" build --to dockre
 names_expect "a flag of another target is an error" 1 "--gpu does nothing with --to package" build --to package --gpu cuda
 names_expect "model-server engines lists the engines" 0 "llama-server" model-server engines
-names_expect "llm list names model-server engines" 0 "kdeps llm list is now kdeps model-server engines." llm list
+names_expect "llm list fails with model-server engines" 1 "kdeps llm list is now kdeps model-server engines" llm list
+names_expect "exec fails with run, flags and all" 1 "kdeps exec is now kdeps run" exec helper --dev
+names_expect "an old group lists the new names" 1 "kdeps bundle export k8s      kdeps build --to k8s" bundle
+names_expect "--upgrade fails with upgrade --self" 1 "kdeps --upgrade is now kdeps upgrade --self" --upgrade
 names_expect "model --list lists the models" 0 "qwen" model --list
 names_expect "store license needs a key" 1 "kdeps store activate" store license
 names_expect "publish prints a free formula" 0 "name: invoice-bot" publish --no-fetch acme/invoice-bot@v1.2.0
-names_expect "create names publish" 0 "kdeps create is now kdeps publish." create --no-fetch acme/invoice-bot@v1.2.0
+names_expect "create fails with publish" 1 "kdeps create is now kdeps publish" create --no-fetch acme/invoice-bot@v1.2.0
 names_expect "upgrade refuses --self with a name" 1 "give no package names" upgrade --self shop
 names_expect "run --help has headings for its flags" 0 "Run one task, then stop:" run --help
 names_expect "help run is short and names the full help" 0 "All flags and examples: kdeps run --help" help run

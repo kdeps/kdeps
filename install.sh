@@ -95,7 +95,7 @@ execute() {
   if ! fetch_release; then
     newest=$TAG
     [ -z "$PINNED" ] && previous_release || no_download "$newest"
-    log_info "the files of ${newest} are not there yet: installing ${TAG}. To get ${newest} later, run: kdeps --upgrade"
+    log_info "the files of ${newest} are not there yet: installing ${TAG}. To get ${newest} later, run: kdeps upgrade --self"
     fetch_release || no_download "$TAG"
   fi
   (cd "${tmpdir}" && untar "${TARBALL}" >/dev/null)

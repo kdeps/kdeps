@@ -102,7 +102,7 @@ param(
                 }
             }
             if ($Tag) {
-                Write-Info "The files of $newest are not there yet: installing $Tag. To get $newest later, run: kdeps --upgrade"
+                Write-Info "The files of $newest are not there yet: installing $Tag. To get $newest later, run: kdeps upgrade --self"
                 $saved = Save-Release $Tag $tmpDir $false
             }
         }

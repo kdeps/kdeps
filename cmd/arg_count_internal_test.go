@@ -87,9 +87,3 @@ func TestMissingArgument_NamesWhatIsOnThisComputer(t *testing.T) {
 	_, _, err = runNames(t, "model-server", "show")
 	require.ErrorContains(t, err, "On this computer: gguf, ")
 }
-
-// The error for an old name has the examples of the new one.
-func TestMissingArgument_OldName(t *testing.T) {
-	_, _, err := runNames(t, "buy")
-	require.ErrorContains(t, err, "kdeps buy needs NAME\nFor example:\n  kdeps store buy invoice-agency\n")
-}

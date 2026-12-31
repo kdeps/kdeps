@@ -134,7 +134,7 @@ else
 fi
 
 serve_registry 1.1.0 "$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$FR_DIR/www/invoice-bot-1.1.0.kdeps")"
-OUT=$(fr update)
+OUT=$(fr upgrade --check)
 if output_grep "invoice-bot 1.0.0 -> 1.1.0: kdeps upgrade invoice-bot" "$OUT"; then
     test_passed "formula registries - update lists a package with a newer version"
 else
@@ -182,9 +182,9 @@ else
     test_failed "formula registries - upgrade takes a tag of a GitHub repository" "$OUT"
 fi
 
-OUT="$(fr install acme/none) $(fr install invoice-bto) $(fr exec hub-bto)"
+OUT="$(fr install acme/none) $(fr install invoice-bto) $(fr run hub-bto)"
 if output_grep "no public repository acme/none" "$OUT" && output_grep 'did you mean "invoice-bot"' "$OUT" &&
-    output_grep "did you mean kdeps run hub-bot" "$OUT"; then
+    output_grep "did you mean "hub-bot"" "$OUT"; then
     test_passed "formula registries - a wrong name gets a reason or a suggestion"
 else
     test_failed "formula registries - a wrong name gets a reason or a suggestion" "$OUT"
@@ -202,7 +202,7 @@ fi
 mkdir -p "$FR_DIR/rel/invoice-bot-1.0.0"
 cp "$FR_DIR/pkg/kdeps.pkg.yaml" "$FR_DIR/pkg/workflow.yaml" "$FR_DIR/rel/invoice-bot-1.0.0/"
 (cd "$FR_DIR/rel" && tar -czf "$FR_DIR/www/release.tar.gz" invoice-bot-1.0.0)
-OUT=$(fr create "http://127.0.0.1:$FR_PORT/release.tar.gz")
+OUT=$(fr publish "http://127.0.0.1:$FR_PORT/release.tar.gz")
 if output_grep "^name: invoice-bot" "$OUT" && output_grep "^type: workflow" "$OUT" && output_grep "^sha256: [0-9a-f]{64}" "$OUT"; then
     test_passed "formula registries - create writes a formula from an archive's manifest"
 else
@@ -212,14 +212,14 @@ fi
 # kdeps.pkg.yaml is optional: a new project can be published as it is.
 (cd "$FR_DIR/rel" && HOME="$FR_HOME" USERPROFILE="$FR_HOME" "$KDEPS_BIN" new bill >/dev/null 2>&1 &&
     tar -czf "$FR_DIR/www/bill.tar.gz" bill)
-OUT=$(fr create "http://127.0.0.1:$FR_PORT/bill.tar.gz")
+OUT=$(fr publish "http://127.0.0.1:$FR_PORT/bill.tar.gz")
 if output_grep "^name: bill" "$OUT" && output_grep "^version: 1.0.0" "$OUT" && output_grep "^type: workflow" "$OUT"; then
     test_passed "formula registries - create reads a project of kdeps new"
 else
     test_failed "formula registries - create reads a project of kdeps new" "$OUT"
 fi
 
-OUT=$(fr create --no-fetch "https://github.com/acme/invoice-bot/archive/refs/tags/v2.0.0.tar.gz")
+OUT=$(fr publish --no-fetch "https://github.com/acme/invoice-bot/archive/refs/tags/v2.0.0.tar.gz")
 if output_grep "^version: 2.0.0" "$OUT" && output_grep "^github: acme/invoice-bot" "$OUT"; then
     test_passed "formula registries - create --no-fetch names the package from a GitHub release URL"
 else

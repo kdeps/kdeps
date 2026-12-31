@@ -146,7 +146,7 @@ func fakeDocker(t *testing.T, script string) string {
 func runLLM(t *testing.T, args ...string) (string, error) {
 	t.Helper()
 	var out bytes.Buffer
-	c := newLLMCmd()
+	c := newModelServerCmd()
 	c.SetOut(&out)
 	c.SetErr(&out)
 	c.SetArgs(args)

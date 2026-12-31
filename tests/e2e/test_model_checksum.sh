@@ -58,7 +58,7 @@ YAML
         >"$dir/src/resources/chat.yaml"
     printf 'actionId: respond\nname: Respond\nflow:\n  requires: [chat]\napiResponse:\n  success: true\n' \
         >"$dir/src/resources/respond.yaml"
-    "$KDEPS_BIN" bundle package "$dir/src" --output "$dir/out" >/dev/null 2>&1
+    "$KDEPS_BIN" build --to package "$dir/src" --output "$dir/out" >/dev/null 2>&1
 }
 
 # sum_prepackage NAME runs bundle prepackage --include-models on the package
@@ -69,7 +69,7 @@ sum_prepackage() {
     goos="$(go env GOOS 2>/dev/null || uname -s | tr '[:upper:]' '[:lower:]')"
     goarch="$(go env GOARCH 2>/dev/null || uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"
     HOME="$SUM_DIR/home" USERPROFILE="$SUM_DIR/home" KDEPS_MODELS_DIR="$SUM_DIR/models" \
-        "$KDEPS_BIN" bundle prepackage "$pkg" --arch "$goos-$goarch" --include-models \
+        "$KDEPS_BIN" build --to binary "$pkg" --arch "$goos-$goarch" --include-models \
         --output "$SUM_DIR/$1/out" </dev/null 2>&1
 }
 

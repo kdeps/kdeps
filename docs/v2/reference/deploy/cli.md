@@ -13,7 +13,7 @@ Overview: [kdeps deploy](/deploy/).
 | [`kdeps build --to iso`](#kdeps-export-iso) | An image that starts on bare metal or in a virtual machine |
 | [`kdeps build --to k8s`](#kdeps-export-k8s) | The files for Kubernetes |
 
-Each flag belongs to some of these. `kdeps build --help` names them, and a flag that does nothing is an error. The old names (`kdeps bundle`, `kdeps export iso`, `kdeps export k8s`) still work: see [Current deprecations](/reference/stability#current-deprecations).
+Each flag belongs to some of these. `kdeps build --help` names them, and a flag that does nothing is an error. kdeps before 3.47 had other names for these: see [Names that changed](/reference/cli#names-that-changed).
 
 ## `kdeps build --to package` {#kdeps-bundle-package}
 

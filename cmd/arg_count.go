@@ -87,12 +87,9 @@ func missingArgs(use string, given int) string {
 }
 
 // argExamples are the first example calls of c, from its Example or its Long
-// text. The examples of an old name are calls of the new one.
+// text.
 func argExamples(c *cobra.Command) []string {
 	calls := []string{c.CommandPath() + " "}
-	if name := newName(strings.TrimPrefix(c.CommandPath(), c.Root().Name()+" ")); name != "" {
-		calls = append(calls, c.Root().Name()+" "+name+" ")
-	}
 	var out []string
 	for _, line := range strings.Split(c.Example+"\n"+c.Long, "\n") {
 		call := strings.TrimSpace(line)

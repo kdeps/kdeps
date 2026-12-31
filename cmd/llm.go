@@ -57,8 +57,8 @@ a model (kdeps model --list).`,
 	return c
 }
 
-// addServerCommands adds the commands that kdeps model-server and kdeps llm
-// both have.
+// addServerCommands adds the commands of kdeps model-server that take an
+// engine.
 func addServerCommands(c *cobra.Command) {
 	c.AddCommand(newLLMShowCmd())
 	c.AddCommand(newLLMClientConfigCmd())
@@ -66,16 +66,4 @@ func addServerCommands(c *cobra.Command) {
 	c.AddCommand(newLLMRunCmd())
 	c.AddCommand(newLLMExportCmd())
 	c.AddCommand(newLLMCoordinatorCmd())
-}
-
-// newLLMCmd is kdeps llm, the old name of kdeps model-server.
-func newLLMCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newLLMCmd")
-	c := newModelServerCmd()
-	c.ResetCommands()
-	c.Use = oldServerGroup
-	c.AddCommand(newLLMListCmd())
-	c.AddCommand(newLLMModelsCmd())
-	addServerCommands(c)
-	return c
 }

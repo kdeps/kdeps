@@ -57,7 +57,7 @@ deploy:
 WFEOF
 
 # ── Test 1: help flag ─────────────────────────────────────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s --help 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" build --to k8s --help 2>&1 || true)
 if output_grep_i "kubernetes|manifest|Deployment|k8s" "$OUTPUT"; then
     test_passed "export k8s - help describes Kubernetes export"
 else
@@ -65,7 +65,7 @@ else
 fi
 
 # ── Test 2: stdout output contains Deployment and Service ─────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s "$TMP_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$TMP_DIR" 2>/dev/null)
 if output_grep_fixed "kind: Deployment" "$OUTPUT" && output_grep_fixed "kind: Service" "$OUTPUT"; then
     test_passed "export k8s - generates Deployment and Service manifests"
 else
@@ -73,7 +73,7 @@ else
 fi
 
 # ── Test 3: workflow name appears in manifest ──────────────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s "$TMP_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$TMP_DIR" 2>/dev/null)
 if output_grep_fixed "name: k8s-e2e-test" "$OUTPUT"; then
     test_passed "export k8s - manifest contains workflow name"
 else
@@ -81,7 +81,7 @@ else
 fi
 
 # ── Test 4: replicas from workflow.yaml ───────────────────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s "$TMP_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$TMP_DIR" 2>/dev/null)
 if output_grep_fixed "replicas: 2" "$OUTPUT"; then
     test_passed "export k8s - replicas from workflow.yaml"
 else
@@ -113,7 +113,7 @@ API_BLOCK='  apiServer:
         methods: [GET]'
 
 write_scale_workflow "$API_BLOCK"
-OUTPUT=$("$KDEPS_BIN" export k8s "$SZ_DIR" 2>&1)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$SZ_DIR" 2>&1)
 if output_grep_fixed "apiVersion: serving.knative.dev/v1" "$OUTPUT" \
     && output_grep_fixed 'autoscaling.knative.dev/min-scale: "0"' "$OUTPUT" \
     && output_grep_fixed "containerConcurrency: 3" "$OUTPUT" \
@@ -129,7 +129,7 @@ write_scale_workflow "$API_BLOCK
     engine: keda
     max: 4
     idle: 2m"
-OUTPUT=$("$KDEPS_BIN" export k8s "$SZ_DIR" 2>&1)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$SZ_DIR" 2>&1)
 if output_grep_fixed "kind: HTTPScaledObject" "$OUTPUT" \
     && output_grep_fixed "kind: Deployment" "$OUTPUT" \
     && output_grep_fixed "scaledownPeriod: 120" "$OUTPUT" \
@@ -141,7 +141,7 @@ fi
 
 write_scale_workflow "  runtime:
     timezone: Etc/UTC"
-OUTPUT=$("$KDEPS_BIN" export k8s "$SZ_DIR" 2>&1)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$SZ_DIR" 2>&1)
 if output_grep_fixed "kind: Deployment" "$OUTPUT" \
     && output_grep_fixed "replicas: 1" "$OUTPUT" \
     && ! output_grep_fixed "serving.knative.dev" "$OUTPUT"; then
@@ -152,7 +152,7 @@ fi
 
 write_scale_workflow "  scale:
     max: 3"
-OUTPUT=$("$KDEPS_BIN" export k8s "$SZ_DIR" 2>&1)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$SZ_DIR" 2>&1)
 if output_grep_fixed "scale to zero needs apiServer or webServer" "$OUTPUT"; then
     test_passed "export k8s - scale.min 0 without an HTTP server fails"
 else
@@ -171,7 +171,7 @@ else
 fi
 
 # ── Test 6: --image flag sets container image ─────────────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s "$TMP_DIR" --image my-registry/app:v2 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$TMP_DIR" --image my-registry/app:v2 2>/dev/null)
 if output_grep_fixed "image: my-registry/app:v2" "$OUTPUT"; then
     test_passed "export k8s - --image flag sets container image"
 else
@@ -179,7 +179,7 @@ else
 fi
 
 # ── Test 7: port appears in manifest ─────────────────────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s "$TMP_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$TMP_DIR" 2>/dev/null)
 if output_grep_fixed "containerPort: 8080" "$OUTPUT"; then
     test_passed "export k8s - container port from workflow portNum"
 else
@@ -187,7 +187,7 @@ else
 fi
 
 # ── Test 8: resource limits in manifest ───────────────────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s "$TMP_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$TMP_DIR" 2>/dev/null)
 if output_grep_fixed "cpu:" "$OUTPUT" && output_grep_fixed "memory:" "$OUTPUT"; then
     test_passed "export k8s - resource limits appear in manifest"
 else
@@ -195,7 +195,7 @@ else
 fi
 
 # ── Test 9: env vars in manifest ──────────────────────────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s "$TMP_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$TMP_DIR" 2>/dev/null)
 if output_grep_fixed "APP_ENV" "$OUTPUT"; then
     test_passed "export k8s - env vars from workflow appear in manifest"
 else
@@ -211,7 +211,7 @@ fi
 
 # ── Test 10: --output writes to file ─────────────────────────────────────────
 OUTPUT_FILE="$TMP_DIR/k8s-manifest.yaml"
-"$KDEPS_BIN" export k8s "$TMP_DIR" --output "$OUTPUT_FILE" 2>/dev/null
+"$KDEPS_BIN" build --to k8s "$TMP_DIR" --output "$OUTPUT_FILE" 2>/dev/null
 if [ -f "$OUTPUT_FILE" ] && grep -q "kind: Deployment" "$OUTPUT_FILE"; then
     test_passed "export k8s - --output writes manifest to file"
 else
@@ -219,7 +219,7 @@ else
 fi
 
 # ── Test 11: default image uses name:version ──────────────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s "$TMP_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$TMP_DIR" 2>/dev/null)
 if output_grep_fixed "image: k8s-e2e-test:1.0.0" "$OUTPUT"; then
     test_passed "export k8s - default image is name:version"
 else
@@ -227,7 +227,7 @@ else
 fi
 
 # ── Test 12: nonexistent path returns error ───────────────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s /nonexistent/path 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" build --to k8s /nonexistent/path 2>&1 || true)
 if output_grep_i "error|not found|no such|exist" "$OUTPUT"; then
     test_passed "export k8s - rejects nonexistent workflow path"
 else
@@ -259,7 +259,7 @@ OLLAMA_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR" "$SZ_DIR" "$OLLAMA_DIR"' EXIT
 cp "$TMP_DIR/workflow_ollama.yaml" "$OLLAMA_DIR/workflow.yaml"
 
-OUTPUT=$("$KDEPS_BIN" export k8s "$OLLAMA_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$OLLAMA_DIR" 2>/dev/null)
 if output_grep_fixed "containerPort: 11434" "$OUTPUT"; then
     test_passed "export k8s - Ollama backend port (11434) present when installOllama: true"
 else
@@ -267,7 +267,7 @@ else
 fi
 
 # ── Test 14: no NetworkPolicy by default ──────────────────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s "$TMP_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$TMP_DIR" 2>/dev/null)
 if output_grep_fixed "kind: NetworkPolicy" "$OUTPUT"; then
     test_failed "export k8s - no NetworkPolicy without opt-in" "Output: $OUTPUT"
 else
@@ -275,7 +275,7 @@ else
 fi
 
 # ── Test 15: --network-policy flag emits NetworkPolicy ─────────────────────────
-OUTPUT=$("$KDEPS_BIN" export k8s "$TMP_DIR" --network-policy 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$TMP_DIR" --network-policy 2>/dev/null)
 if output_grep_fixed "kind: NetworkPolicy" "$OUTPUT" && output_grep_fixed "port: 8080" "$OUTPUT"; then
     test_passed "export k8s - --network-policy emits ingress-restricted policy"
 else
@@ -305,7 +305,7 @@ deploy:
     networkPolicy: true
 WFEOF
 
-OUTPUT=$("$KDEPS_BIN" export k8s "$NP_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$NP_DIR" 2>/dev/null)
 if output_grep_fixed "kind: NetworkPolicy" "$OUTPUT"; then
     test_passed "export k8s - agentSettings.networkPolicy enables NetworkPolicy"
 else
@@ -330,7 +330,7 @@ deploy:
         publicPath: /public
 WFEOF
 
-OUTPUT=$("$KDEPS_BIN" export k8s "$WEB_DIR" 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build --to k8s "$WEB_DIR" 2>/dev/null)
 if output_grep_fixed "tcpSocket" "$OUTPUT" && ! output_grep_fixed "name: api" "$OUTPUT"; then
     test_passed "export k8s - web-only workflow gets TCP probe and no api port"
 else

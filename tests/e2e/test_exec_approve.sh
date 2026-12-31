@@ -40,7 +40,7 @@ resources:
     component: {name: exec, with: {command: "echo deployed-it"}}
 YAML
 
-"$KDEPS_BIN" exec waits > "$EXAP_DIR/out.log" 2>&1 &
+"$KDEPS_BIN" run waits > "$EXAP_DIR/out.log" 2>&1 &
 KDEPS_PID=$!
 ID=""
 for _ in $(seq 1 60); do

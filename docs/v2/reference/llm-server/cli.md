@@ -3,7 +3,7 @@
 Overview: [kdeps LLM server](/llm-server/).
 
 
-`kdeps model-server` runs a server that answers model calls, or makes one for another computer. It takes an engine and a model, not a project. To pick the model of a project, use [`kdeps model`](/reference/cli-dev#kdeps-model). The old name, `kdeps llm`, still works.
+`kdeps model-server` runs a server that answers model calls, or makes one for another computer. It takes an engine and a model, not a project. To pick the model of a project, use [`kdeps model`](/reference/cli-dev#kdeps-model). kdeps before 3.47 had another name for it: see [Names that changed](/reference/cli#names-that-changed).
 
 Architecture, stock recipes, and client wiring: [LLM server reference](/reference/llm-server/). For a first read: [LLM server](/llm-server/).
 

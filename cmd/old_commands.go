@@ -19,7 +19,6 @@
 package cmd
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -86,10 +85,10 @@ func guessedCommand(word string) string {
 	return ""
 }
 
-// renamedCommands are the commands that have a new name, and that name. The old
-// ones keep working for the time that docs/v2/reference/stability.md says. The
-// commands of kdeps llm that are not here have the same name under
-// kdeps model-server.
+// renamedCommands are the commands that an older kdeps had, and the name of
+// each now. kdeps does not have the old ones: it names the new one in the
+// error. The commands of the llm group that are not here have the same name
+// under kdeps model-server.
 func renamedCommands() map[string]string {
 	return map[string]string{
 		"bundle build":          "build",
@@ -131,47 +130,80 @@ func newName(old string) string {
 	return renamedCommands()[old]
 }
 
-// renameHelp is the first lines of the help of an old name: its new name, or
-// the new name of each command of an old group.
-func renameHelp(old, name string) string {
-	if name != "" {
-		return notices.Text("old.renamed", "old", old, "new", name)
+// renamedNote says the new name of the old command that args start with, or
+// the new names of the commands of an old group. It is "" when args name no
+// old command.
+func renamedNote(args []string) string {
+	// The words of the command end at the first flag.
+	if flag := slices.IndexFunc(args, func(a string) bool { return strings.HasPrefix(a, "-") }); flag >= 0 {
+		args = args[:flag]
 	}
 	names := renamedCommands()
-	lines := []string{notices.Text("old.group", "old", old)}
+	for n := len(args); n > 0; n-- {
+		old := strings.Join(args[:n], " ")
+		if names[old] != "" {
+			return notices.Text("old.renamed", "old", old, "new", names[old])
+		}
+	}
+	if len(args) == 0 || !slices.Contains(oldGroups(), args[0]) {
+		return ""
+	}
+	if args[0] == oldServerGroup {
+		// kdeps llm run and the others have the same name in the new group.
+		old := strings.Join(args[:min(len(args), groupAndCommand)], " ")
+		return notices.Text("old.renamed", "old", old, "new", newName(old))
+	}
+	lines := []string{notices.Text("old.group", "old", args[0])}
 	for _, was := range slices.Sorted(maps.Keys(names)) {
-		if strings.HasPrefix(was, old+" ") {
+		if strings.HasPrefix(was, args[0]+" ") {
 			lines = append(lines, fmt.Sprintf("  %-28s kdeps %s", "kdeps "+was, names[was]))
 		}
 	}
 	return strings.Join(lines, "\n")
 }
 
-// markRenamedCommands takes the old names out of the help and the completion,
-// and makes each say its new name on stderr, where no script reads a result.
-func markRenamedCommands(root *cobra.Command) {
+// removeOldCommands takes each command with a new name out of kdeps, and
+// puts at each old name a command that only fails with the new name. Some
+// commands of kdeps store and kdeps export are made from the same code as an
+// old name, so root can have them under both names.
+func removeOldCommands(root *cobra.Command) {
 	var visit func(c *cobra.Command)
 	visit = func(c *cobra.Command) {
 		for _, sub := range c.Commands() {
+			old := strings.TrimPrefix(sub.CommandPath(), root.Name()+" ")
+			if slices.Contains(oldGroups(), old) || newName(old) != "" {
+				c.RemoveCommand(sub)
+				continue
+			}
 			visit(sub)
-		}
-		old := strings.TrimPrefix(c.CommandPath(), root.Name()+" ")
-		name := newName(old)
-		renamed := name != ""
-		if slices.Contains(oldGroups(), old) || renamed {
-			c.Hidden = true
-			c.Long = renameHelp(old, name) + "\n\n" + cmp.Or(c.Long, c.Short)
-		}
-		if !renamed || c.RunE == nil {
-			return
-		}
-		run := c.RunE
-		c.RunE = func(cmd *cobra.Command, args []string) error {
-			fmt.Fprintln(cmd.ErrOrStderr(), notices.Text("old.renamed", "old", old, "new", name))
-			return run(cmd, args)
 		}
 	}
 	visit(root)
+	for _, old := range slices.Concat(oldGroups(), slices.Sorted(maps.Keys(renamedCommands()))) {
+		words := strings.Fields(old)
+		parent, rest, _ := root.Find(words)
+		// A group that is gone answers for each of its commands.
+		if len(rest) > 0 && !parent.DisableFlagParsing && (parent == root || len(rest) == 1) {
+			parent.AddCommand(oldNameCommand(strings.Join(words[:len(words)-len(rest)+1], " ")))
+		}
+	}
+}
+
+// oldNameCommand is the command at the old name old. It reads no flag, needs
+// no asset, and is in no help and no completion.
+func oldNameCommand(old string) *cobra.Command {
+	words := strings.Fields(old)
+	return &cobra.Command{
+		Use:                words[len(words)-1],
+		Long:               renamedNote(words),
+		Hidden:             true,
+		DisableFlagParsing: true,
+		SilenceUsage:       true,
+		PersistentPreRunE:  func(*cobra.Command, []string) error { return nil },
+		RunE: func(_ *cobra.Command, args []string) error {
+			return errors.New(renamedNote(append(words, args...)))
+		},
+	}
 }
 
 // oldChatFlags are the flags of the chat that a bare kdeps was.
@@ -254,6 +286,9 @@ func useNewNames(dir string) error {
 	}
 	return nil
 }
+
+// groupAndCommand is the number of words that name a command of a group.
+const groupAndCommand = 2
 
 // newProjectFileMode is the mode of a file of a new project.
 const newProjectFileMode = 0o644

@@ -1,6 +1,6 @@
 # One coordinator that answers each query with many models.
-#   kdeps llm coordinator --file coordinator.yaml
-#   kdeps llm coordinator --file coordinator.yaml --ask "Why is the sky blue?"
+#   kdeps model-server coordinator --file coordinator.yaml
+#   kdeps model-server coordinator --file coordinator.yaml --ask "Why is the sky blue?"
 pick: 8          # how many models answer one query, or all
 enough: 6        # merge when this many answered (default: wait for all)
 timeout: 60s     # the cutoff for slow models

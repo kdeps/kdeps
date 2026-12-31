@@ -44,21 +44,21 @@ for c in "store activate" "store deactivate" "store license" "store buy"; do
     fi
 done
 
-OUTPUT=$(run_license logout)
+OUTPUT=$(run_license store deactivate)
 if [ $? -eq 0 ] && output_grep_fixed "No license key was saved" "$OUTPUT"; then
     test_passed "logout - says that no key was saved"
 else
     test_failed "logout - says that no key was saved" "Output: $OUTPUT"
 fi
 
-OUTPUT=$(run_license license)
+OUTPUT=$(run_license store license)
 if [ $? -ne 0 ] && output_grep_fixed "kdeps has no license key" "$OUTPUT"; then
     test_passed "license - with no key, says to use kdeps store activate"
 else
     test_failed "license - with no key, says to use kdeps store activate" "Output: $OUTPUT"
 fi
 
-OUTPUT=$(run_license login --key kdeps_e2e)
+OUTPUT=$(run_license store activate --key kdeps_e2e)
 if [ $? -ne 0 ] && output_grep_fixed "reach the marketplace" "$OUTPUT"; then
     test_passed "login - fails when the marketplace is not reachable"
 else
@@ -71,7 +71,7 @@ else
     test_failed "login - saves no key that it could not check" "The key file exists"
 fi
 
-OUTPUT=$(run_license buy)
+OUTPUT=$(run_license store buy)
 if [ $? -ne 0 ] && output_grep_i "buy needs NAME" "$OUTPUT"; then
     test_passed "buy - needs a package name"
 else
@@ -132,7 +132,7 @@ YEOF
         test_failed "info - shows the groups, their prices and how to buy" "Output: $OUTPUT"
     fi
 
-    OUTPUT=$(pack buy finance-pack)
+    OUTPUT=$(pack store buy finance-pack)
     if output_grep_fixed 'finance-pack costs $15 a month' "$OUTPUT" && output_grep_fixed "/packages/finance-pack" "$OUTPUT"; then
         test_passed "buy - prints the price and the page to pay"
     else
@@ -174,28 +174,28 @@ else
     test_failed "seller --help - names login and payouts" "Output: $OUTPUT"
 fi
 
-OUTPUT=$(run_seller seller)
+OUTPUT=$(run_seller store seller)
 if [ $? -ne 0 ] && output_grep_fixed "kdeps store seller login" "$OUTPUT"; then
     test_passed "seller - with no sign-in, says to use kdeps store seller login"
 else
     test_failed "seller - with no sign-in, says to use kdeps store seller login" "Output: $OUTPUT"
 fi
 
-OUTPUT=$(run_seller seller payouts)
+OUTPUT=$(run_seller store seller payouts)
 if [ $? -ne 0 ] && output_grep_fixed "kdeps store seller login" "$OUTPUT"; then
     test_passed "seller payouts - needs a sign-in"
 else
     test_failed "seller payouts - needs a sign-in" "Output: $OUTPUT"
 fi
 
-OUTPUT=$(run_seller seller logout)
+OUTPUT=$(run_seller store seller logout)
 if [ $? -eq 0 ] && output_grep_fixed "You were not signed in as a seller" "$OUTPUT"; then
     test_passed "seller logout - says that nobody was signed in"
 else
     test_failed "seller logout - says that nobody was signed in" "Output: $OUTPUT"
 fi
 
-OUTPUT=$(run_seller seller login)
+OUTPUT=$(run_seller store seller login)
 if [ $? -ne 0 ] && output_grep_fixed "reach the marketplace" "$OUTPUT"; then
     test_passed "seller login - fails when the marketplace is not reachable"
 else

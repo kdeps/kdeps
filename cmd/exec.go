@@ -19,75 +19,15 @@
 package cmd
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"github.com/spf13/cobra"
-
-	"github.com/kdeps/kdeps/v3/pkg/agent"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
-
-// newExecCmd creates the exec subcommand.
-func newExecCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newExecCmd")
-
-	flags := &RunFlags{}
-	cmd := &cobra.Command{
-		Use:   "exec <agent-name>",
-		Short: "Run an installed agent by name.",
-		Long: `Run an agent that was previously installed with 'kdeps install'.
-
-Agents are installed to ~/.kdeps/agents/<name>/ by default.
-Global settings from ~/.kdeps/config.yaml are loaded automatically (LLM API
-keys, registry token, etc.). A local .env file inside the agent directory is
-also loaded if present, and takes precedence over the global config.
-
-Examples:
-  kdeps run invoice-extractor
-  kdeps run autopilot --file /path/to/input.txt`,
-		Args: cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			kdeps_debug.Log("enter: execCmd.RunE")
-			return runInstalledAgent(cmd, args[0], flags)
-		},
-	}
-
-	cmd.Flags().IntVarP(&flags.Port, "port", "p", 0, "Port of the API server, in place of the port in workflow.yaml")
-	cmd.Flags().BoolVar(&flags.DevMode, "dev", false, "Enable dev/hot-reload mode")
-	cmd.Flags().StringVar(&flags.FileArg, "file", "", "Path to input file (file-source agents only)")
-	cmd.Flags().BoolVar(&flags.Events, "events", false, "Emit structured NDJSON events to stderr")
-	cmd.Flags().BoolVar(&flags.Interactive, "interactive", false, "Force interactive LLM REPL")
-	cmd.Flags().BoolVar(&flags.Memory, "memory", false,
-		"Turn the long-term memory on for each chat with loop: that does not set loop.memory itself")
-	cmd.Flags().Bool("debug", false, "Enable debug logging")
-	return cmd
-}
-
-// runInstalledAgent locates the named agent under the agents install dir and
-// delegates to the same run machinery used by 'kdeps run'.
-func runInstalledAgent(cmd *cobra.Command, name string, flags *RunFlags) error {
-	kdeps_debug.Log("enter: runInstalledAgent")
-
-	workflowPath, err := resolveInstalledAgentWorkflow(name)
-	if err != nil {
-		return err
-	}
-	agent.SetLoopMemoryDefault(flags.Memory)
-	ctx, cancel := context.WithCancel(processParent(cmd.Context()))
-	defer cancel()
-	withdraw, err := startControlAPI(ctx)
-	if err != nil {
-		return err
-	}
-	defer withdraw()
-	return ExecuteWorkflowStepsWithFlags(cmd, workflowPath, flags)
-}
 
 // installedAgentArg returns args with the name of an installed agent replaced by
 // its workflow. A file or a folder of that name comes first.

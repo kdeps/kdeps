@@ -94,14 +94,14 @@ pool: [{base_url: "http://127.0.0.1:$CO_FAKE_PORT"}]
 YAML
 
 # One of the 30 models is down
-OUTPUT=$("$KDEPS_BIN" llm coordinator --file "$CO_DIR/coordinator.yaml" --ask "hi" 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" model-server coordinator --file "$CO_DIR/coordinator.yaml" --ask "hi" 2>&1 || true)
 if echo "$OUTPUT" | grep -q 'MERGED 29 ANSWERS' && echo "$OUTPUT" | grep -q '29 of 30 models answered'; then
     test_passed "llm coordinator --ask - merges the answers, without the model that is down"
 else
     test_failed "llm coordinator --ask" "Output: $OUTPUT"
 fi
 
-OUTPUT=$("$KDEPS_BIN" llm coordinator --file "$CO_DIR/coordinator.yaml" --ask "SPLIT this" 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" model-server coordinator --file "$CO_DIR/coordinator.yaml" --ask "SPLIT this" 2>&1 || true)
 if echo "$OUTPUT" | grep -q 'COMBINED 2 TASKS' && echo "$OUTPUT" | grep -q 'Subagent: part two'; then
     test_passed "llm coordinator --ask - subagents do the parts of a query"
 else
@@ -110,12 +110,12 @@ fi
 
 # An agent loop on a kdeps host that uses the coordinator as its model server
 CO_PORT=$(co_port)
-LLM_API_KEY=co-key "$KDEPS_BIN" llm coordinator --file "$CO_DIR/coordinator.yaml" --host 127.0.0.1 --port "$CO_PORT" \
+LLM_API_KEY=co-key "$KDEPS_BIN" model-server coordinator --file "$CO_DIR/coordinator.yaml" --host 127.0.0.1 --port "$CO_PORT" \
     > "$CO_DIR/server.log" 2>&1 < /dev/null &
 CO_PID=$!
 co_wait "http://127.0.0.1:$CO_PORT/health"
 CO_CONFIG="$CO_DIR/config.yaml"
-KDEPS_CONFIG_PATH="$CO_CONFIG" "$KDEPS_BIN" llm client-config --save --url "http://127.0.0.1:$CO_PORT/v1" \
+KDEPS_CONFIG_PATH="$CO_CONFIG" "$KDEPS_BIN" model-server client-config --save --url "http://127.0.0.1:$CO_PORT/v1" \
     --api-key co-key > "$CO_DIR/save.log" 2>&1
 loop_workflow "$CO_DIR/wf" openai coordinator
 OUTPUT=$(printf 'say hi\n/quit\n' | env -u OPENAI_API_KEY -u KDEPS_LLM_OVERRIDE_URL KDEPS_CONFIG_PATH="$CO_CONFIG" \

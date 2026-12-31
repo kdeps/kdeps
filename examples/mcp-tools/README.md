@@ -12,7 +12,7 @@ Node.js. kdeps starts the MCP server with `npx`, which downloads it on the first
 
 ```bash
 kdeps install mcp-tools
-kdeps exec mcp-tools --dev
+kdeps run mcp-tools --dev
 ```
 
 ## Try it

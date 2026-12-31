@@ -48,7 +48,7 @@ test_package() {
     # Remove file/dir if it exists
     rm -rf "$package_file" 2>/dev/null || true
     
-    if "$KDEPS_BIN" bundle package "$workflow_dir" --output "$package_file" &> /dev/null; then
+    if "$KDEPS_BIN" build --to package "$workflow_dir" --output "$package_file" &> /dev/null; then
         # Package might create a directory or file - check both
         if [ -f "$package_file" ] || [ -d "$package_file" ]; then
             test_passed "$test_name"
@@ -71,7 +71,7 @@ test_package "$PROJECT_ROOT/examples/chatbot" "Package chatbot workflow"
 # workflow, and not the archive itself (it is written into that folder).
 DOT_DIR=$(mktemp -d)
 cp -R "$PROJECT_ROOT/examples/chatbot/." "$DOT_DIR/"
-if (cd "$DOT_DIR" && "$KDEPS_BIN" bundle package . > /dev/null 2>&1); then
+if (cd "$DOT_DIR" && "$KDEPS_BIN" build --to package . > /dev/null 2>&1); then
     DOT_PKG=$(ls "$DOT_DIR"/*.kdeps 2>/dev/null | head -1)
     DOT_LIST=$(tar -tzf "$DOT_PKG" 2>/dev/null)
     if printf '%s\n' "$DOT_LIST" | grep -qx 'workflow.yaml' && ! printf '%s\n' "$DOT_LIST" | grep -q '\.kdeps$'; then
@@ -83,11 +83,11 @@ else
     test_failed "Package from inside the project (bundle package .)" "Packaging failed"
 fi
 
-# A second package leaves out what kdeps bundle wrote into the folder: the
+# A second package leaves out what kdeps build wrote into the folder: the
 # first package and a prepackaged binary (here a stand-in file).
 printf 'bin' > "$DOT_DIR/chatbot-1.0.0-linux-amd64"
 cp "$DOT_DIR"/*.kdeps "$DOT_DIR/chatbot-0.9.0.kdeps" 2>/dev/null
-if (cd "$DOT_DIR" && "$KDEPS_BIN" bundle package . > /dev/null 2>&1); then
+if (cd "$DOT_DIR" && "$KDEPS_BIN" build --to package . > /dev/null 2>&1); then
     DOT_LIST=$(tar -tzf "$DOT_DIR/chatbot-1.0.0.kdeps" 2>/dev/null)
     if printf '%s\n' "$DOT_LIST" | grep -qx 'workflow.yaml' \
         && ! printf '%s\n' "$DOT_LIST" | grep -q 'linux-amd64\|\.kdeps$'; then
@@ -112,7 +112,7 @@ fi
 
 # An edited docker-compose.yml is kept on the next package, and kdeps says so.
 sed -i.bak 's/restart: unless-stopped/restart: always/' "$COMPOSE" && rm -f "$COMPOSE.bak"
-KEEP_OUT=$(cd "$DOT_DIR" && "$KDEPS_BIN" bundle package 2>&1)  # no path: the current folder
+KEEP_OUT=$(cd "$DOT_DIR" && "$KDEPS_BIN" build --to package 2>&1)  # no path: the current folder
 if grep -q 'restart: always' "$COMPOSE" && printf '%s' "$KEEP_OUT" | grep -q 'docker-compose.yml: kept'; then
     test_passed "bundle package keeps an edited docker-compose.yml"
 else

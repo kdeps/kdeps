@@ -47,12 +47,12 @@ func TestLLMClientConfigFlags(t *testing.T) {
 }
 
 func TestNewLLMCmdHasSubcommands(t *testing.T) {
-	cmd := newLLMCmd()
+	cmd := newModelServerCmd()
 	names := map[string]bool{}
 	for _, c := range cmd.Commands() {
 		names[c.Name()] = true
 	}
-	for _, want := range []string{"list", "models", "show", "client-config", "build", "run", "export"} {
+	for _, want := range []string{"engines", "show", "client-config", "build", "run", "export"} {
 		if !names[want] {
 			t.Errorf("missing subcommand %s", want)
 		}

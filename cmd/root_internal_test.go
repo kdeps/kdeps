@@ -141,8 +141,8 @@ func TestBootstrapRootConfig_LoadError(t *testing.T) {
 
 	root := NewRootCmd()
 	for name, stops := range map[string]bool{
-		"run": true, "validate": true, "test": true, "exec": true, "bundle": true,
-		"config": false, "doctor": false, "llm": false,
+		"run": true, "validate": true, "test": true, "build": true,
+		"config": false, "doctor": false, "model-server": false,
 	} {
 		c, _, err := root.Find([]string{name})
 		require.NoError(t, err)
