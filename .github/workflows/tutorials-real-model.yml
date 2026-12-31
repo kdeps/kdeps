@@ -24,8 +24,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        run: [1, 2]
-    name: lean notes helper ${{ matrix.run }}
+        include:
+          - {part: notes-helper, lean: "1", run: 1}
+          - {part: notes-helper, lean: "1", run: 2}
+          - {part: x-assistant, model: ministral3}
+          - {part: x-assistant, model: "qwen3.5:4b"}
+    name: ${{ matrix.part }} ${{ matrix.model }} ${{ matrix.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps, as the Quickstart says
@@ -34,5 +38,6 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Follow the Quickstart and the tutorials
         env:
-          LEAN: "1"
-        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE" notes-helper
+          LEAN: ${{ matrix.lean }}
+          MODEL: ${{ matrix.model }}
+        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE" ${{ matrix.part }}

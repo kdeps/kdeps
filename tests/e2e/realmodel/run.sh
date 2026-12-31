@@ -224,6 +224,27 @@ notes_helper() {
 
 }
 
+# x_assistant: the assistant template as its README says, with MODEL.
+x_assistant() {
+    title "Template: assistant with ${MODEL:-ministral3}"
+    cd "$WORK" || exit 1
+    kdeps new helper --template assistant
+    cd helper || return
+    [ -z "${MODEL:-}" ] || sed -i "s/name: ministral3 /name: $MODEL /" resources/assistant.yaml
+    grep -n "name:" resources/assistant.yaml
+    printf 'The door code of the office is 4471.\n' > facts.txt
+    for q in "Which files are here?" "What is the door code? It is in facts.txt." \
+        "Create the file hello.txt with the text hello."; do
+        t0=$(now)
+        echo "$q" | timeout 1500 kdeps run > "$WORK/answer.txt" 2> "$WORK/answer.err"
+        note "'$q' -> exit $? in $(since "$t0") s"
+        cat "$WORK/answer.txt"
+        tail -5 "$WORK/answer.err"
+    done
+    ls
+    cat hello.txt
+}
+
 telegram_bot() {
     title "Tutorial: Telegram bot (the Telegram servers are a stand-in)"
     project telegram-bot 3
@@ -260,6 +281,7 @@ for part in $PARTS; do
         news-digest) news_digest ;;
         notes-helper) notes_helper ;;
         telegram-bot) telegram_bot ;;
+        x-assistant) x_assistant ;;
         *) echo "unknown part: $part" ;;
     esac
     stop_server
