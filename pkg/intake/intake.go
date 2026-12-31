@@ -355,6 +355,10 @@ func (j *Job) take(turn *Turn, f *domain.CollectField, words *string, value any)
 		turn.Problems = append(turn.Problems, Problem{Field: f.Name, Said: text, Reason: reason})
 		return nil
 	}
+	// Small models say again what is known when the person only says yes or no.
+	if old, known := j.State.Values[f.Name]; known && j.State.Confirming && fmt.Sprint(old) == fmt.Sprint(good) {
+		return nil
+	}
 	j.State.Values[f.Name] = good
 	turn.Told = append(turn.Told, f.Name)
 	return nil
@@ -513,7 +517,9 @@ func plain(text string) string {
 }
 
 var reYes = regexp.MustCompile(
-	`^(?:yes|yep|yeah|y|ok|okay|correct|right|sure)(?: (?:please|thanks|thank you|correct|that is right|that s right))?$`,
+	`^(?:yes|yep|yeah|y|ok|okay|correct|right|sure|perfect|(?:that|this|it|all)(?: is| s) (?:right|correct|good|fine)|` +
+		`(?:that |it |all )?looks (?:right|good|fine))` +
+		`(?: (?:please|thanks|thank you|correct|(?:that|it)(?: is| s) (?:right|correct)))?$`,
 )
 
 // SaysYes reports whether a message is only a yes in English, which needs no

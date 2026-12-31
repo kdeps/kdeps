@@ -276,8 +276,20 @@ func TestKnown(t *testing.T) {
 	assert.Nil(t, job.Known(&job.Fields[0], ""))
 }
 
+func TestTake_AKnownValueIsNoChange(t *testing.T) {
+	job := booking(intake.State{Confirming: true, Values: map[string]any{"name": "Jan"}})
+	answer := found([3]string{"name", "klopt", "Jan"})
+	answer[intake.KeyConfirmed] = "yes"
+	turn := take(t, job, "klopt", answer)
+	assert.Empty(t, turn.Told)
+	assert.Equal(t, "yes", turn.Confirmed)
+}
+
 func TestWords(t *testing.T) {
-	assert.True(t, intake.SaysYes("Yes, please!"))
+	for _, message := range []string{"Yes, please!", "That is right", "that's right, thanks", "Looks good!", "yes, it's correct"} {
+		assert.True(t, intake.SaysYes(message), message)
+	}
+	assert.False(t, intake.SaysYes("that is right but at 8"))
 	assert.False(t, intake.SaysYes("yes but make it 5"))
 	assert.True(t, intake.Stops(" Cancel. ", []string{"cancel"}))
 	assert.False(t, intake.Stops("cancel the wine", []string{"cancel"}))
