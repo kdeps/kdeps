@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: exec
   description: Run a shell command through the kdeps API and return its stdout, stderr and exit code
-  version: "1.2.0"
+  version: "1.3.0"
 interface:
   inputs:
     - name: command
@@ -29,7 +29,7 @@ interface:
   # Each call posts to the kdeps API tool, which runs the exec executor; the
   # component output is the executor's structured result.
   output: "{{ fromJSON(output('call').body) }}"
-  outputFields: [success, exitCode, stdout, stderr, command, result, timedOut, error]
+  outputFields: [stdout, stderr, exitCode, success, command, result, timedOut, error]
 resources:
   - actionId: call
     name: Run command

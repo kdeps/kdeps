@@ -118,7 +118,8 @@ type ComponentInterface struct {
 	Output any `yaml:"output,omitempty"`
 	// OutputFields names every field of the result, when the result is an
 	// object with the same fields for each call. kdeps validate then finds
-	// a read of a field that the result does not have.
+	// a read of a field that the result does not have. The first one is the
+	// field that a step reads most: kdeps explain, info and add show it.
 	OutputFields []string `yaml:"outputFields,omitempty"`
 }
 

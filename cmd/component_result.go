@@ -26,6 +26,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
 // componentResult is what a component gives to the step that calls it, in the
@@ -44,15 +45,40 @@ type componentResult struct {
 	About string `yaml:"description"`
 	// Parsed says that the step gets a value with fields, not a text.
 	Parsed bool `yaml:"-"`
+	// Fields are the names of all fields of the result
+	// (interface.outputFields), the one that a step reads most first.
+	Fields []string `yaml:"-"`
+	// Text says that the result is known to be a text, which has no fields.
+	Text bool `yaml:"-"`
 }
 
-// resultOf reads what the tool of a component says about its result. A
-// component with no tool of its name has none.
+// known reports whether there is something to say about the result.
+func (r componentResult) known() bool {
+	return r.Gives != "" || len(r.Fields) > 0 || r.Text
+}
+
+// resultOf reads what the tool of a component says about its result, and
+// what the component itself says: the names of its fields, or that it is
+// text. A component with no tool of its name has only the second.
 func resultOf(comp *domain.Component) componentResult {
-	var result componentResult
 	if comp == nil {
-		return result
+		return componentResult{}
 	}
+	result := toolResult(comp)
+	if comp.Interface != nil {
+		output, _ := comp.Interface.Output.(string)
+		// A component with format: json gives a text unless the step asks
+		// for JSON, so it is not in this group.
+		result.Parsed = strings.Contains(output, "fromJSON(") && !strings.Contains(output, ".format')")
+		result.Fields = comp.Interface.OutputFields
+		result.Text = validator.GivesText(comp.Interface)
+	}
+	return result
+}
+
+// toolResult is what the tool of a component says about its result.
+func toolResult(comp *domain.Component) componentResult {
+	var result componentResult
 	data, err := assets.Open(toolsAssetSet).ReadFile(toolsAssetSet + "/" + comp.Metadata.Name + ".yaml")
 	if err != nil {
 		// The sql component runs the tool sql_ops: the address that the
@@ -64,12 +90,6 @@ func resultOf(comp *domain.Component) componentResult {
 	}
 	if result.Gives == "" {
 		result.Gives = returnSentences(result.About)
-	}
-	if comp.Interface != nil {
-		output, _ := comp.Interface.Output.(string)
-		// A component with format: json gives a text unless the step asks
-		// for JSON, so it is not in this group.
-		result.Parsed = strings.Contains(output, "fromJSON(") && !strings.Contains(output, ".format')")
 	}
 	return result
 }
@@ -105,21 +125,59 @@ func returnSentences(text string) string {
 	return strings.Join(found, " ")
 }
 
+// readID stands for the actionId of the step in an example of a read.
+const readID = "ID"
+
+// readExample is the expression that reads the result of the step id: its
+// main field when the fields are known, the whole result when it is text or
+// not known.
+func (r componentResult) readExample(id string) string {
+	if len(r.Fields) > 0 {
+		return fmt.Sprintf("get('%s').%s", id, r.Fields[0])
+	}
+	return fmt.Sprintf("get('%s')", id)
+}
+
 // read says how a later step reads the result.
 func (r componentResult) read() string {
-	if r.Parsed {
-		return "A later step reads a field of it with output('ID').NAME, where ID is the actionId of the step."
+	const where = ", where ID is the actionId of the step."
+	switch {
+	case len(r.Fields) > 0:
+		return "A later step reads a field of it, such as " + r.readExample(readID) + where
+	case r.Text:
+		return "It is text, with no fields. A later step reads it with " + r.readExample(readID) + where
+	case r.Parsed && strings.HasPrefix(r.Gives, "JSON list"):
+		return "It is a list. A later step reads an item of it with get('ID')[0], and a field of the item " +
+			"with get('ID')[0].NAME" + where
+	case r.Parsed:
+		return "A later step reads a field of it with get('ID').NAME" + where
 	}
-	return "A later step reads it with output('ID'), where ID is the actionId of the step."
+	return "A later step reads it with " + r.readExample(readID) + where
+}
+
+// fieldList is the line with the names of all fields of the result, "" when
+// they are not known.
+func (r componentResult) fieldList() string {
+	if len(r.Fields) == 0 {
+		return ""
+	}
+	return "Fields: " + strings.Join(r.Fields, ", ")
 }
 
 // writeComponentResult adds what a component gives back to kdeps info.
 func writeComponentResult(b *strings.Builder, comp *domain.Component) {
 	result := resultOf(comp)
-	if result.Gives == "" {
+	if !result.known() {
 		return
 	}
-	fmt.Fprintf(b, "\n## Result\n\n```text\n%s\n```\n\n%s\n", result.Gives, result.read())
+	b.WriteString("\n## Result\n\n")
+	if result.Gives != "" {
+		fmt.Fprintf(b, "```text\n%s\n```\n\n", result.Gives)
+	}
+	if fields := result.fieldList(); fields != "" {
+		fmt.Fprintf(b, "%s\n\n", fields)
+	}
+	fmt.Fprintf(b, "%s\n", result.read())
 	if result.Notes != "" {
 		fmt.Fprintf(b, "\n%s\n", result.Notes)
 	}

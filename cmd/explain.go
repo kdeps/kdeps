@@ -91,7 +91,7 @@ Examples:
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false,
 		"Print the keys as JSON: file, path, type, description, values, default, required, keys;"+
-			" gives, read, notes for a component")
+			" gives, fields, read, notes for a component")
 	cmd.Flags().StringVar(&dir, "dir", ".", "Project folder whose components/ kdeps explain knows too")
 	cmd.Flags().BoolVar(&asMarkdown, "markdown", false, "Print the key list page of the docs")
 	_ = cmd.Flags().MarkHidden("markdown")
@@ -181,6 +181,9 @@ type explainJSONKey struct {
 
 	// Gives is the form of the result of a component.
 	Gives string `json:"gives,omitempty"`
+	// Fields are the names of all fields of the result, when it has a fixed
+	// list of them: the one that a step reads most is first.
+	Fields []string `json:"fields,omitempty"`
 	// Read is how a later step reads that result.
 	Read string `json:"read,omitempty"`
 	// Notes are the limits of the component.
@@ -191,8 +194,9 @@ func explainJSON(out io.Writer, index *explainIndex, keys []editorschema.Key) er
 	list := make([]explainJSONKey, len(keys))
 	for i, key := range keys {
 		list[i].Key = key
-		if result := index.resultOf(key); result.Gives != "" {
+		if result := index.resultOf(key); result.known() {
 			list[i].Gives, list[i].Read, list[i].Notes = result.Gives, result.read(), result.Notes
+			list[i].Fields = result.Fields
 		}
 	}
 	encoder := json.NewEncoder(out)
