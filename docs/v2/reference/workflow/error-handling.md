@@ -51,7 +51,7 @@ flow:
 |--------|----------|
 | `continue` | downstream resources run; `get('resourceId')` returns the fallback |
 | `fail` | workflow stops and returns the error (default when no onError block) |
-| `retry` | resource is retried up to `maxRetries` times; then it returns the `fallback`, or fails when there is none |
+| `retry` | resource runs up to `maxRetries` times in all, the first attempt included; then it returns the `fallback`, or fails when there is none |
 
 ## Basic usage
 

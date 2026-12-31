@@ -48,7 +48,7 @@ If a stable part must change, kdeps deprecates it first. A deprecation has these
 4. The old part keeps working for a minimum of two minor releases and a minimum of 90 days, whichever is longer.
 5. A major release can remove it. A minor release can remove it only after step 4, and only if the release notes say so.
 
-If you rename a field, a command, or a package, the old name stays as an alias for the same period.
+If you rename a field, a command, or a package, the old name stays as an alias for the same period. One time kdeps did not do this: see the command names of 3.47 under [Exceptions](#exceptions).
 
 ## Exceptions
 

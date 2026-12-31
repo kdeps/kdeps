@@ -127,7 +127,7 @@ const categories: MenuCategory[] = [
           { title: 'Standalone binaries', desc: 'One self-contained executable. You do not install a runtime', link: '/deploy/binaries' },
           { title: 'Web server mode', desc: 'Static files and a proxy to your web app', link: '/deploy/webserver' },
           { title: 'TLS and HTTPS', desc: 'Your own domain with a certificate', link: '/deploy/tls-https' },
-          { title: 'Backup and restore', desc: 'What kdeps keeps on disk, and how to move it', link: '/workflow/data-on-disk' },
+          { title: 'Backup and restore', desc: 'What kdeps keeps on disk, and how to move it', link: '/workflow/data-on-disk#back-up' },
         ],
       },
       {
@@ -146,6 +146,7 @@ const categories: MenuCategory[] = [
     groups: [{
       items: [
         { title: 'Overview', desc: 'Find, install, and publish shared agents and components', link: '/registry/' },
+        { title: 'Share your own agent', desc: 'One file for a colleague, or by name for everybody', link: '/registry/#share-your-own-agent' },
         { title: 'kdeps registry CLI', desc: 'Commands to install and publish', link: '/reference/registry/cli' },
         { title: 'Formula spec', desc: 'The publishing format', link: '/reference/registry/formula-spec' },
       ],
