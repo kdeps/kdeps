@@ -64,7 +64,7 @@ The folders go everywhere the workflow goes:
 
 - `kdeps run`, `kdeps test` and `kdeps run` load them.
 - `kdeps validate` parses them. A file that does not parse fails `validate` and `run`.
-- `kdeps build --to package` puts them in the `.kdeps` archive. A prepackaged binary embeds that archive.
+- `kdeps build --to package` puts them in the `.kdeps` archive. A [standalone binary](/deploy/binaries) (`kdeps build --to binary`) has that archive inside.
 - `kdeps build` copies them into the Docker image next to `resources/`. `kdeps build --to iso` and `kdeps build --to k8s` use that image.
 
 `kdeps run` also installs the `harness`, `events` and `actions` asset sets. A workflow-only install (the `minimum`, `workflows` or `deploy` profile) has every feature.
