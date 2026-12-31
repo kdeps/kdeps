@@ -125,6 +125,10 @@ func addShipFlags(c *cobra.Command) {
 		}
 		c.Flags().StringP(name, short[name], value, usage)
 	}
+	groupFlags(c, "A Docker image", "gpu", "no-cache", "show-dockerfile")
+	groupFlags(c, "A file or a program", "include-models", "kdeps-version", "name")
+	groupFlags(c, "Kubernetes", "image", "network-policy")
+	groupFlags(c, "A machine image (iso)", "api-token-env", "format", "hostname", "show-config", "size")
 }
 
 // runShip gives the arguments and the flags to the command of the target.

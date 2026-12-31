@@ -106,6 +106,7 @@ version.`,
 	c.Flags().StringVar(&o.group, "group", "", "upload FILE as the group `GROUP` of an asset pack")
 	c.Flags().BoolVar(&o.noFetch, "no-fetch", false,
 		"for a free package: do not download the archive; leave sha256 and type empty")
+	groupFlags(c, "Asset pack", "group", "type")
 	return c
 }
 
