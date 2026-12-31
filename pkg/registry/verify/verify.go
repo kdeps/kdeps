@@ -231,7 +231,7 @@ func checkField(yamlPath, key string, val *yaml.Node, file string, findings *[]F
 	}
 
 	if isModelName(yamlPath, keyLower) && val.Value != "" && val.Value != defaultModel &&
-		!strings.Contains(val.Value, "{{") && !strings.Contains(val.Value, "(") {
+		!isExpression(val.Value) && !strings.Contains(strings.ToLower(yamlPath), "apiresponse.") {
 		*findings = append(*findings, Finding{
 			File:     file,
 			YAMLPath: yamlPath,
@@ -244,16 +244,19 @@ func checkField(yamlPath, key string, val *yaml.Node, file string, findings *[]F
 	}
 }
 
+// isExpression reports whether a model value is computed at run time, such
+// as {{ get('model') }} or get('llm').model: it names no model that who
+// installs the package must have.
+func isExpression(value string) bool {
+	return strings.Contains(value, "{{") || strings.Contains(value, "(")
+}
+
 // defaultModel needs no key and no large download.
 const defaultModel = "pybot"
 
 // isModelName reports whether the key at yamlPath names a model: model: NAME
 // or, under model:, name: NAME.
 func isModelName(yamlPath, key string) bool {
-	// A key of the body of a response is a name of the author, not a setting.
-	if strings.Contains(strings.ToLower(yamlPath), "apiresponse.response.") {
-		return false
-	}
 	return modelFields[key] || (key == "name" && strings.HasSuffix(strings.ToLower(yamlPath), ".model.name"))
 }
 

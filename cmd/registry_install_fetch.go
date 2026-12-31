@@ -33,6 +33,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/license"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -60,7 +61,8 @@ func resolvePackageInfo(ctx context.Context, ref string) (*packageInfo, error) {
 	kdeps_debug.Log("enter: resolvePackageInfo")
 	f, err := findFormula(ctx, ref)
 	if err != nil {
-		return nil, err
+		name := ref[strings.LastIndex(ref, "/")+1:]
+		return nil, fmt.Errorf("%w\n%s", err, notices.Text("info.find", "name", name))
 	}
 	if f.Version == "" || f.Tarball == "" {
 		return nil, fmt.Errorf("formula %s has no version or tarball", f.Name)
@@ -116,7 +118,10 @@ func verifySHA256(filePath, expected string) error {
 	}
 	got := hex.EncodeToString(h.Sum(nil))
 	if got != expected {
-		return fmt.Errorf("sha256 mismatch: expected %s, got %s", expected, got)
+		return fmt.Errorf("sha256 mismatch: expected %s, got %s\n"+
+			"The download is not the archive that the formula names, so kdeps did not install it. "+
+			"Try again. If it stays, tell the author of the package: a release must not change after it is published",
+			expected, got)
 	}
 	return nil
 }
@@ -161,7 +166,7 @@ func fetchArchive(rawURL, destPath string) (err error) {
 			return paidRefusalError(refusal)
 		}
 		if resp.StatusCode == stdhttp.StatusNotFound {
-			return errors.New("package archive not found (search the registries with kdeps search)")
+			return errors.New("package archive not found: the address is wrong, or the release was removed")
 		}
 		return fmt.Errorf("download returned status %d", resp.StatusCode)
 	}

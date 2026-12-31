@@ -46,6 +46,7 @@ new.gitignore: |
   *.iso
   *.raw
   *.qcow2
+  dist/
 
 # kdeps verify: how to publish what was checked.
 verify.next: |-

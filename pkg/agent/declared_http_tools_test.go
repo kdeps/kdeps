@@ -402,13 +402,22 @@ func TestTranscribeAudio_ModelOfTheFormat(t *testing.T) {
 	audio := filepath.Join(t.TempDir(), "a.wav")
 	require.NoError(t, os.WriteFile(audio, []byte("RIFF"), 0o600))
 	for _, tc := range []struct {
-		name, model, format, field, out string
-		args                            map[string]any
+		name, model, format, field, out, err string
+		args                                 map[string]any
 	}{
 		{name: "openai", model: "gpt-transcribe", format: "json", field: "languages[]", out: "hello there"},
 		{
 			name: "openai subtitles", model: "whisper-1", format: "srt", field: "language",
-			out: `{"text":"hello there","usage":{}}`, args: map[string]any{"responseFormat": "srt"},
+			err: "the answer has no times, so it cannot become srt", args: map[string]any{"responseFormat": "srt"},
+		},
+		{
+			name: "groq subtitles", model: "whisper-large-v3-turbo", format: "verbose_json", field: "language",
+			err:  "the answer has no times, so it cannot become vtt",
+			args: map[string]any{"backend": "groq", "responseFormat": "vtt"},
+		},
+		{
+			name: "openai segments", model: "whisper-1", format: "verbose_json", field: "language",
+			err: "the answer has no times", args: map[string]any{"responseFormat": "segments"},
 		},
 		{
 			name: "openai old model", model: "whisper-1", format: "text", field: "language",
@@ -427,7 +436,11 @@ func TestTranscribeAudio_ModelOfTheFormat(t *testing.T) {
 			args := map[string]any{"file": audio, "language": "en"}
 			maps.Copy(args, tc.args)
 			out, err := tool.Execute(args)
-			require.NoError(t, err)
+			if tc.err != "" {
+				require.ErrorContains(t, err, tc.err)
+			} else {
+				require.NoError(t, err)
+			}
 			assert.Equal(t, tc.out, out)
 			body := api.last(t).Body
 			for field, value := range map[string]string{"model": tc.model, "response_format": tc.format, tc.field: "en"} {

@@ -33,7 +33,7 @@ import (
 )
 
 // packageContextTokens estimates what an installed package in dir adds to
-// the LLM context in agent mode, where it is a tool: its name, description
+// the LLM context of an agent loop, where it is a tool: its name, description
 // and input schema. 0 when dir holds no component, workflow or agency.
 func packageContextTokens(dir string) int {
 	if data, err := os.ReadFile(componentYAMLPath(dir)); err == nil {
@@ -58,6 +58,6 @@ func packageContextTokens(dir string) int {
 // printPackageTokens says what the package in dir adds to the LLM context.
 func printPackageTokens(w io.Writer, dir string) {
 	if n := packageContextTokens(dir); n > 0 {
-		fmt.Fprintf(w, "  LLM context: about %d tokens as an agent-mode tool (its tool definition)\n", n)
+		fmt.Fprintf(w, "  LLM context: about %d tokens as a tool of an agent loop (its tool definition)\n", n)
 	}
 }

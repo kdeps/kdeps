@@ -68,7 +68,7 @@ component:
 | `type` | string | no | One of the [types](#loader-types). Omitted types follow the file extension, or for an address the type that the site names, and `text` is the type of any other file |
 | `columns` | array | no | CSV and Excel - column filter; empty loads all columns. For a data file: the fields of a record |
 | `records` | string | no | JSON, XML, YAML and TOML - where the records of the file are, such as `orders` or `Invoice.InvoiceLine`. One Document for each record |
-| `sections` | boolean | no | Markdown and HTML - `true` gives one Document for each heading, with the text below it |
+| `sections` | boolean | no | Markdown and HTML - `true` gives one Document for each heading, with the text below it. Subtitles - one Document for each minute |
 | `password` | string | no | PDF only - decryption password for encrypted PDFs |
 | `chunkSize` | number | no | When > 0, splits each loaded document into chunks of this size |
 | `chunkOverlap` | number | no | Characters of overlap between consecutive chunks |
@@ -91,6 +91,7 @@ component:
 | `json`, `xml`, `yaml`, `toml` | A data file, with `records`: one Document per record, as `name: value` lines, with `metadata.row`. Without `records` such a file is `text`: one Document of the file as it is. See [data files](/workflow/data-files#a-document-for-each-record) |
 | `archive` | A zip or tar archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`), or one file that gzip or bzip2 made smaller. Each file in it is read by its own type, and `metadata.filename` has its name in the archive. `notRead` in the output lists the files that gave no Document. See [Zip files and saved emails](/workflow/zip-and-email) |
 | `email` | A saved email (`.eml`, Outlook `.msg`) or a mailbox (`.mbox`). One Document for each email, with who sent it, to whom, when, the subject and the text, and `from`, `to`, `subject`, `date` and `attachments` in `metadata`. Then the Documents of each attachment, with `metadata.filename`. See [Zip files and saved emails](/workflow/zip-and-email#read-a-saved-email-in-a-step) |
+| `subtitles` | A subtitle file or the transcript of a meeting (`.srt`, `.vtt`). One Document with what was said, without the numbers and the times, and with the names of the speakers. `metadata` has `speakers`, `start` and `end` in seconds, and `time` as a clock. With `sections: true`, one Document for each minute. `type: text` gives the file as it is. See [Recordings, transcripts and subtitles](/workflow/recordings#read-the-transcript-of-zoom-or-teams) |
 | `directory` | Every file in a directory and its subfolders. A PDF, Office, OpenDocument, `.epub` or `.rtf` file, a web page, a Markdown file, an archive and a saved email is read by its own type. Any other file gives one Document of its text. A file that is not text (an image) is skipped |
 
 An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails with an error that says so. A file that is not text, such as a picture, fails as `type: text`.

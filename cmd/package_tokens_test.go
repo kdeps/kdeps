@@ -58,7 +58,7 @@ interface:
 
 	var out bytes.Buffer
 	printPackageTokens(&out, wf)
-	assert.Contains(t, out.String(), "tokens as an agent-mode tool")
+	assert.Contains(t, out.String(), "tokens as a tool of an agent loop")
 	out.Reset()
 	printPackageTokens(&out, t.TempDir())
 	assert.Empty(t, out.String())

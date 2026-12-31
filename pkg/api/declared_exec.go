@@ -55,6 +55,8 @@ type ExecToolSpec struct {
 	// Save makes the name of a file that the program writes: args read it as
 	// .save, and the answer is that path.
 	Save *SaveSpec `yaml:"save,omitempty"`
+	// Audio gets the recording of a speech program ready.
+	Audio *AudioSpec `yaml:"audio,omitempty"`
 	// Help adds a line to the error of a run whose stderr has a known text.
 	Help []ExecToolHelp `yaml:"help,omitempty"`
 }
@@ -64,6 +66,8 @@ type ExecToolHelp struct {
 	Match   string `yaml:"match"`
 	Text    string `yaml:"text"`              // a template
 	Replace bool   `yaml:"replace,omitempty"` // the text stands in for the stderr
+	// Fail makes the text an error too when the program says that all went well.
+	Fail bool `yaml:"fail,omitempty"`
 }
 
 // explain is the error text of a run: stderr with the Text of the first entry
@@ -83,6 +87,17 @@ func (s *ExecToolSpec) explain(r declaredRenderer, stderr string) string {
 		return stderr + "\n" + text
 	}
 	return stderr
+}
+
+// failed is the error of a run that ended with exit code 0 and said in its
+// stderr that it did not do the work.
+func (s *ExecToolSpec) failed(r declaredRenderer, stderr string) error {
+	for _, h := range s.Help {
+		if h.Fail && strings.Contains(stderr, h.Match) {
+			return fmt.Errorf("%s: %s: %s", r.name, s.Command, s.explain(r, stderr))
+		}
+	}
+	return nil
 }
 
 // resolvePaths checks the parameters of a block that name files, and finds a
@@ -133,6 +148,12 @@ func (s *ExecToolSpec) Validate() error {
 	for _, t := range s.Save.templates() {
 		srcs = append(srcs, t)
 	}
+	if err := s.Audio.validate(); err != nil {
+		return fmt.Errorf("exec: %w", err)
+	}
+	for _, t := range s.Audio.templates() {
+		srcs = append(srcs, t)
+	}
 	for i, a := range srcs {
 		if _, err := parseDeclaredTemplate(fmt.Sprintf("arg %d", i), a); err != nil {
 			return fmt.Errorf("exec: %w", err)
@@ -164,8 +185,21 @@ func callDeclaredExecTool(
 		}
 		return "", errors.New(msg)
 	}
-	r := declaredRenderer{name: name, data: map[string]any{"args": args, "env": env}}
+	call := func(ctx context.Context, args map[string]any) (string, error) {
+		return s.runOnce(ctx, declaredRenderer{name: name, data: map[string]any{"args": args, "env": env}}, bin)
+	}
+	if s.Audio != nil {
+		r := declaredRenderer{name: name, data: map[string]any{"args": args, "env": env}}
+		return s.Audio.run(ctx, r, args, 1, call) // the program itself uses all of the processor
+	}
+	return call(ctx, args)
+}
+
+// runOnce runs the program one time and renders its answer.
+func (s *ExecToolSpec) runOnce(ctx context.Context, r declaredRenderer, bin string) (string, error) {
+	name := r.name
 	var saved string
+	var err error
 	if s.Save != nil {
 		if saved, err = s.Save.file(r); err != nil {
 			return "", err
@@ -194,6 +228,9 @@ func callDeclaredExecTool(
 	if runErr != nil {
 		return "", fmt.Errorf("%s: %s: %w: %s", name, s.Command, runErr,
 			s.explain(r, strings.TrimSpace(stderr.String())))
+	}
+	if err = s.failed(r, strings.TrimSpace(stderr.String())); err != nil {
+		return "", err
 	}
 	if s.Save != nil {
 		return saved, nil
