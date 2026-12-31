@@ -19,7 +19,6 @@
 package llm
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -65,9 +64,6 @@ func (e *Executor) executeQuery(ctx *executor.ExecutionContext, config *domain.C
 		return nil, fmt.Errorf("%s.%w", queryKey, err)
 	}
 	base := api.WithWorkflow(ctx)
-	if base == nil {
-		base = context.Background()
-	}
 	set, err := api.OpenTables(base, source)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", queryKey, err)
