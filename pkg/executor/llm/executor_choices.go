@@ -420,8 +420,7 @@ func exampleRecords(value any) ([]domain.ScenarioItem, error) {
 		return nil, fmt.Errorf(
 			"context.fewShot.from: give a list of records with the fields prompt and answer, not %T", value)
 	}
-	const messages = 2
-	out := make([]domain.ScenarioItem, 0, messages*len(records))
+	var out []domain.ScenarioItem
 	for i, item := range records {
 		record, _ := item.(map[string]any)
 		prompt, answer := textOf(record["prompt"]), textOf(record["answer"])
