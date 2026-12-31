@@ -6,6 +6,6 @@ flow:
 apiResponse:
   success: true
   response:
-    analytics: "{{ get('analytics') }}"
-    batch_results: "{{ get('batchUpdate') }}"
+    analytics: "{{ output('analytics') }}"
+    batch_results: "{{ output('batchUpdate') }}"
     timestamp: "{{ info('current_time') }}"

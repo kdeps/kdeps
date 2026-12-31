@@ -12,7 +12,7 @@ flow:
 before:
   - "set('isModelsEndpoint', info('method') == 'GET' && info('path') == '/api/v1/models')"
   - "set('isChatEndpoint', info('method') == 'POST' && info('path') == '/api/v1/chat')"
-  - "set('llmResult', default(get('llmResource'), false))"
+  - "set('llmResult', default(output('llmResource'), false))"
   - "set('hasLLMError', safe(get('llmResult'), 'error') == true)"
   - "set('messageContent', default(safe(safe(get('llmResult'), 'message'), 'content'), ''))"
 

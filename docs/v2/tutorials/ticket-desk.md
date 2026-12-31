@@ -80,7 +80,7 @@ actionId: answer
 flow:
   requires: [list]
 apiResponse:
-  response: get('list').data
+  response: "{{ output('list').data }}"
 ```
 
 Start the project:

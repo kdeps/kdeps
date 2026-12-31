@@ -103,8 +103,8 @@ interface:
   inputs:
     - {name: url, type: string, required: true}
   output:                                   # what get('<caller>') returns
-    text: "{{ htmlText(get('viaAPI').body, 'article') }}"
-    status: "{{ get('viaAPI').statusCode }}"
+    text: "{{ htmlText(output('viaAPI').body, 'article') }}"
+    status: "{{ output('viaAPI').statusCode }}"
 ```
 
 </div>

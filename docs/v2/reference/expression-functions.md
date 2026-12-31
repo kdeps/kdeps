@@ -35,7 +35,7 @@ The [function list](/reference/function-list) has one line and an example for ea
 The four functions used in almost every resource: read data, write data, access uploaded files, and read request metadata.
 
 ### Get(key, typeHint?)
-Retrieves data from any source.
+Retrieves data from any source. With no `typeHint`, it looks in this order: the current item, values that `set()` stored, the session, the outputs of steps, and then the request (query, body, headers). For a step that can be skipped, use [`output()`](#output-resourceid), which reads step outputs only.
 
 - **key**: The key to look up.
 - **typeHint** (optional): Force a specific source (`param`, `header`, `session`, `saved`, `memory`, `item`, `file`, `filepath`, `filetype`).
@@ -169,15 +169,17 @@ input()                      # The same: the whole body, or the whole event of a
 ```
 
 ### Output(resourceId)
-Reads the output of a completed resource, the same as `get(resourceId)`. The guides use `get()`.
+Reads the output of a step, and nothing else. For a step that did not run, the result is `nil`.
 
 - **resourceId**: The actionId of the resource.
 
 **Examples:**
 ```yaml
-output('llmResource')     # the output of the step llmResource
-get('llmResource')        # the same
+output('llmResource')     # the output of the step llmResource, or nil
+get('llmResource')        # the same when the step ran
 ```
+
+`get('llmResource')` looks in more places. When the step did not run, it gives a query value, a body field or a header named `llmResource`, so a caller can set the value. Use `output()` for a step with `skip:`, or with `methods:` or `routes:` that leave out some requests. `kdeps validate` [warns](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped) about a `get()` of such a step.
 
 ### Usage(actionId?)
 Gives the tokens that the model calls of this run took so far: of one step, or of all steps.
