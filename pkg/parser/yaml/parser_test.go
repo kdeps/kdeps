@@ -2825,3 +2825,18 @@ func TestParser_ParseResource_UnknownKeysWarn(t *testing.T) {
 		})
 	}
 }
+
+// A file that is a text or a list is not a kdeps file: the error says so in
+// plain words, with no type of Go.
+func TestParser_AFileThatIsNotKeys(t *testing.T) {
+	for _, content := range []string{"just a text\n", "- one\n- two\n", "# A title\n\nA line of a README.\n"} {
+		path := filepath.Join(t.TempDir(), "workflow.yaml")
+		require.NoError(t, os.WriteFile(path, []byte(content), 0600))
+
+		_, err := yaml.NewParser(&mockSchemaValidator{}, &mockExprParser{}).ParseWorkflow(path)
+		require.Error(t, err, content)
+		assert.Contains(t, err.Error(), "this is not a kdeps file: a kdeps file has keys", content)
+		assert.NotContains(t, err.Error(), "interface", content)
+		assert.NotContains(t, err.Error(), "cannot unmarshal", content)
+	}
+}
