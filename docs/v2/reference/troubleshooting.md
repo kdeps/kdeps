@@ -45,9 +45,10 @@ Fix: open a new terminal. If that does not help, add the install folder to `PATH
 ```
 Error: workflow.yaml not found in directory: /home/you
 Error: no agency.yaml, component.yaml, or workflow.yaml found in .
+Error: invalid workflow directory: no workflow file found in .
 ```
 
-The command ran in a folder that is not a kdeps project.
+The command ran in a folder that is not a kdeps project. `kdeps run`, `kdeps test`, `kdeps validate` and `kdeps build` add the same line below the error: it gives the fix.
 
 Fix: go into the project folder (`cd my-agent`), or give its path: `kdeps run my-agent --dev`. To make a project, run `kdeps new my-agent`.
 
