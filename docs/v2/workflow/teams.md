@@ -38,7 +38,7 @@ kind: Workflow
 kdeps: ">=3.43.0"
 ```
 
-An older kdeps stops and says to run `kdeps --upgrade`. See [the kdeps version a project needs](/reference/workflow/configuration#the-kdeps-version-a-project-needs).
+An older kdeps stops and says to run `kdeps upgrade --self`. See [the kdeps version a project needs](/reference/workflow/configuration#the-kdeps-version-a-project-needs).
 
 ## Check each pull request
 

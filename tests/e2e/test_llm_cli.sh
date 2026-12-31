@@ -17,7 +17,7 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E: kdeps llm CLI (list / show / models / client-config / help).
+# E2E: kdeps model-server CLI (list / show / models / client-config / help).
 # No Docker build or running appliances required.
 
 set -uo pipefail
@@ -26,7 +26,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=common.sh
 source "$SCRIPT_DIR/common.sh"
 
-echo "Testing kdeps llm CLI"
+echo "Testing kdeps model-server CLI"
 
 # Help
 OUTPUT=$("$KDEPS_BIN" llm --help 2>&1 || true)
@@ -187,7 +187,7 @@ else
   test_failed "llm client-config --save" "Output: $OUTPUT; file: $(cat "$LLM_CONFIG")"
 fi
 
-# A config.yaml that cannot be read stops a run, but not kdeps llm
+# A config.yaml that cannot be read stops a run, but not kdeps model-server
 printf 'llm:\n  backend: ollama\nllm:\n  backend: openai\n' > "$LLM_CONFIG"
 OUTPUT=$(KDEPS_CONFIG_PATH="$LLM_CONFIG" "$KDEPS_BIN" validate "$LLM_TMP" 2>&1)
 RC=$?

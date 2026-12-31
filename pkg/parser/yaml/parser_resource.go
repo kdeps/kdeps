@@ -108,7 +108,7 @@ func checkKdepsVersion(rawData map[string]interface{}) error {
 		return nil
 	}
 	return domain.NewError(domain.ErrCodeParseError, fmt.Sprintf(
-		"this project needs kdeps %s, and this is kdeps %s: run kdeps --upgrade", text, version.Version), nil)
+		"this project needs kdeps %s, and this is kdeps %s: run kdeps upgrade --self", text, version.Version), nil)
 }
 
 // ParseResource parses a resource YAML file.

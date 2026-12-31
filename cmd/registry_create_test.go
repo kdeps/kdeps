@@ -192,14 +192,14 @@ func TestCommandsAndShortHelp(t *testing.T) {
 	root.SetOut(&out)
 	root.SetArgs([]string{"commands"})
 	require.NoError(t, root.Execute())
-	assert.Regexp(t, `(?m)^create +Write a formula`, out.String())
+	assert.Regexp(t, `(?m)^publish +Share a package`, out.String())
 	assert.Regexp(t, `(?m)^upgrade +Upgrade`, out.String())
 	assert.NotContains(t, out.String(), "completion")
 
 	out.Reset()
 	root.SetArgs([]string{"--help"})
 	require.NoError(t, root.Execute())
-	assert.Contains(t, out.String(), "kdeps create OWNER/REPO@TAG")
+	assert.Contains(t, out.String(), "kdeps commands", "the short help says where the other commands are")
 
 	out.Reset()
 	root.SetArgs([]string{"search", "--help"})

@@ -88,7 +88,7 @@ func ResolveTarget(destDir, entryName string, opts Options) (string, bool, error
 
 	cleanName := filepath.Clean(entryName)
 	if cleanName == "." {
-		return "", true, nil // the top folder itself, as kdeps bundle package and tar write it
+		return "", true, nil // the top folder itself, as kdeps build --to package and tar write it
 	}
 	if hasPathEscape(cleanName) {
 		return badPath()

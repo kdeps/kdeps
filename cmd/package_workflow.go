@@ -66,8 +66,8 @@ func printWorkflowPackageSuccess(archivePath, composeNote string) {
 	}
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintln(os.Stdout, "Next steps:")
-	fmt.Fprintf(os.Stdout, "  kdeps bundle build %s        # Docker image\n", shellPath(archivePath))
-	fmt.Fprintf(os.Stdout, "  kdeps bundle prepackage %s   # one binary, no Docker\n", shellPath(archivePath))
+	fmt.Fprintf(os.Stdout, "  kdeps build %s               # Docker image\n", shellPath(archivePath))
+	fmt.Fprintf(os.Stdout, "  kdeps build --to binary %s   # one binary, no Docker\n", shellPath(archivePath))
 }
 
 // PackageWorkflowWithFlags packages a workflow into a .kdeps file with injected flags.
@@ -113,7 +113,9 @@ func PackageWorkflowWithFlags(_ *cobra.Command, args []string, flags *PackageFla
 		kdepslog.Warn("failed to generate docker-compose.yml", "error", composeErr)
 	}
 
-	printWorkflowPackageSuccess(archivePath, composeNote)
+	if !flags.Quiet {
+		printWorkflowPackageSuccess(archivePath, composeNote)
+	}
 	return nil
 }
 

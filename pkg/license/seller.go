@@ -35,7 +35,7 @@ import (
 
 const (
 	// SellerTokenEnv holds the seller token in CI, in place of the file
-	// kdeps seller login writes.
+	// kdeps store seller login writes.
 	SellerTokenEnv = "KDEPS_SELLER_TOKEN"
 
 	sellerTokenFile = "seller.token"

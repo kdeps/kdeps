@@ -70,7 +70,7 @@ This is the format of an older kdeps. To change the files to the format of this 
 
 ## A package of an old project
 
-`kdeps validate --fix` does not change a `.kdeps` file. Change the project, then pack it again with `kdeps bundle package`. If you have only the package, unpack it first:
+`kdeps validate --fix` does not change a `.kdeps` file. Change the project, then pack it again with `kdeps build --to package`. If you have only the package, unpack it first:
 
 ```bash
 mkdir my-agent && tar xzf my-agent-1.0.0.kdeps -C my-agent
@@ -83,7 +83,7 @@ If you use an old command, kdeps names the new one.
 | Old | New |
 |---|---|
 | `kdeps registry install`, `search`, `list`, ... | `kdeps install`, `kdeps search`, `kdeps list`, ... |
-| `kdeps submit` | `kdeps create OWNER/REPO@TAG` |
+| `kdeps submit` | `kdeps publish OWNER/REPO@TAG` |
 | `kdeps chat`, `kdeps serve`, and `kdeps` with `--model` or `--system` | A project: `kdeps new my-agent --template assistant`, then `kdeps run` |
 | `kdeps konfig export` | `kdeps backup` |
 | `bot_connections` in `~/.kdeps/config.yaml` | `kdeps secret set telegram_bot_token`. See [Chat bots](/workflow/chat-bots). |

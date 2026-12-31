@@ -59,8 +59,8 @@ chat:
 **See all available aliases:**
 
 ```bash
-kdeps llm models              # known model aliases and sizes
-kdeps llm models llama        # only the names that contain llama
+kdeps model --list              # known model aliases and sizes
+kdeps model --list llama        # only the names that contain llama
 kdeps upgrade models           # newest registry (harvested nightly from HuggingFace)
 ```
 
@@ -75,7 +75,7 @@ Known aliases and their sizes:
 
 A chat with `loop:` needs a model that calls tools. A 1B model does not. Use `ministral3` or larger.
 
-The registry has 100+ aliases. Use `kdeps llm models` to see the full list.
+The registry has 100+ aliases. Use `kdeps model --list` to see the full list.
 
 **Use llamafile in a workflow:**
 
@@ -186,7 +186,7 @@ llm:
 Some GGUF aliases are `qwen3`, `qwen3.5`, `qwen3.5:9b`, `gemma4`, `glm4` and `yi1.5`. Many have quantization variants (`-q4`, `-q6`, `-q8`). The registry changes each night, so look for a name first:
 
 ```bash
-kdeps llm models qwen --type gguf
+kdeps model --list qwen --type gguf
 kdeps model qwen3.5 --plan          # the size, and a check of your disk and RAM
 ```
 

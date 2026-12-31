@@ -34,7 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
-// licenseListPad is the gap between two columns of kdeps license.
+// licenseListPad is the gap between two columns of kdeps store license.
 const licenseListPad = 2
 
 // licenseCommands are the commands of paid packages: login, logout, license
@@ -58,9 +58,9 @@ kdeps asks for the key, checks it with kdeps.io, and writes it to
 instead: it takes precedence over the file.
 
 The key is sent to kdeps.io and to no other host. Free packages need no key.`,
-		Example: `  kdeps login
-  kdeps login --key kdeps_...
-  echo "$KEY" | kdeps login`,
+		Example: `  kdeps store activate
+  kdeps store activate --key kdeps_...
+  echo "$KEY" | kdeps store activate`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			kdeps_debug.Log("enter: loginCmd.RunE")
@@ -97,7 +97,7 @@ func newLogoutCmd() *cobra.Command {
 		Use:   "logout",
 		Short: "Remove the saved license key",
 		Long: `Remove ~/.kdeps/license.key. The packages you installed keep running. Your
-purchases stay with the key: kdeps login brings them back.`,
+purchases stay with the key: kdeps store activate brings them back.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			removed, err := license.Remove()
@@ -209,8 +209,8 @@ address in a browser: you pay there, on Stripe's page.
 
 With a saved license key, the address carries a one-time code: the purchase
 joins your key, whatever email you type at the checkout. With no key, kdeps.io
-sends a key to the email you pay with: give it to kdeps login.`,
-		Example: `  kdeps buy invoice-agency`,
+sends a key to the email you pay with: give it to kdeps store activate.`,
+		Example: `  kdeps store buy invoice-agency`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: buyCmd.RunE")

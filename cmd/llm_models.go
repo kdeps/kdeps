@@ -39,16 +39,16 @@ func newLLMModelsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "models [text]",
 		Short: "List the llamafile and GGUF models that kdeps knows by name",
-		Long: `List the model files that kdeps knows by name. Use a name in --model of kdeps llm
+		Long: `List the model files that kdeps knows by name. Use a name in --model of kdeps model-server
 build, in kdeps model, or in model: of a chat.
 
 Give a text to see only the names that contain it. kdeps upgrade models gets
 the newest list.
 
 Examples:
-  kdeps llm models qwen
-  kdeps llm models --type llamafile
-  kdeps llm models llama3 --type gguf`,
+  kdeps model --list qwen
+  kdeps model --list --type llamafile
+  kdeps model --list llama3 --type gguf`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			return runLLMModels(kind, strings.Join(args, ""))
@@ -82,7 +82,7 @@ func runLLMModels(kind, text string) error {
 		return !strings.Contains(strings.ToLower(m.alias), strings.ToLower(text))
 	})
 	if len(models) == 0 {
-		return fmt.Errorf("no model name contains %q: kdeps llm models lists all of them", text)
+		return fmt.Errorf("no model name contains %q: kdeps model --list lists all of them", text)
 	}
 	slices.SortStableFunc(models, func(a, b harvestModel) int {
 		return cmp.Or(cmp.Compare(b.kind, a.kind), cmp.Compare(a.alias, b.alias))
@@ -100,7 +100,7 @@ func runLLMModels(kind, text string) error {
 	return nil
 }
 
-// harvestModel is one row of kdeps llm models.
+// harvestModel is one row of kdeps model --list.
 type harvestModel struct {
 	kind, alias, params, quant string
 	size                       int64

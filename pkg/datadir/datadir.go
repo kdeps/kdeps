@@ -74,7 +74,7 @@ var (
 )
 
 // Unpacked records that dir is the temporary folder of the package at path, a
-// .kdeps file or a program made by kdeps bundle prepackage.
+// .kdeps file or a program made by kdeps build --to binary.
 func Unpacked(dir, path string) {
 	if abs, err := filepath.Abs(path); err == nil {
 		path = abs

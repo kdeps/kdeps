@@ -21,6 +21,8 @@ package http
 import (
 	"os"
 	"strconv"
+
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 const (
@@ -36,7 +38,8 @@ const (
 )
 
 func apiAuthTokenRequiredError() string {
-	return "apiServer requires KDEPS_API_AUTH_TOKEN or api_auth_token in ~/.kdeps/config.yaml"
+	return "apiServer requires KDEPS_API_AUTH_TOKEN or api_auth_token in ~/.kdeps/config.yaml" +
+		notices.Text("run.no_token")
 }
 
 func debugModeFromEnv() bool {

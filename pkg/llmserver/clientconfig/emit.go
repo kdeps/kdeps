@@ -124,7 +124,7 @@ func emitYAML(base string, opts Options) string {
 
 // saveCommand is the command that writes the same settings.
 func saveCommand(base string, opts Options) string {
-	cmd := "kdeps llm client-config --save --url " + base
+	cmd := "kdeps model-server client-config --save --url " + base
 	if opts.Model != "" {
 		cmd += " --model " + opts.Model
 	}

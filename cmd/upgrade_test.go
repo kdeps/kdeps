@@ -380,6 +380,6 @@ func TestKdepsItself(t *testing.T) {
 	require.NoError(t, kdepsItself("kdeps", nil))
 	assert.Equal(t, cause, kdepsItself("scraper", cause))
 	for _, ref := range []string{"kdeps", "kdeps@3.40.0"} {
-		assert.ErrorContains(t, kdepsItself(ref, cause), "kdeps --upgrade")
+		assert.ErrorContains(t, kdepsItself(ref, cause), "kdeps upgrade --self")
 	}
 }

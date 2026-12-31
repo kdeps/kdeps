@@ -107,7 +107,7 @@ func workflowPathFor(cmd *cobra.Command) string {
 		args = top.Flags().Args()
 	}
 	switch {
-	case !top.HasParent(), top.Name() == "bundle":
+	case !top.HasParent(), top.Name() == "bundle", top.Name() == "build":
 		if len(args) > 0 {
 			return args[0]
 		}
@@ -115,7 +115,9 @@ func workflowPathFor(cmd *cobra.Command) string {
 			return p
 		}
 		return ""
-	case top.Name() == "run", top.Name() == "test", top.Name() == "validate":
+	case top.Name() == runName:
+		return pathArg(installedAgentArg(args))[0]
+	case top.Name() == "test", top.Name() == "validate":
 		return pathArg(args)[0]
 	case top.Name() == "exec":
 		if len(args) == 0 {

@@ -4,21 +4,21 @@ searchWords: share send colleague one file standalone executable binary
 
 # Prepackage - standalone executables
 
-`kdeps bundle prepackage` puts a `.kdeps` workflow archive into the kdeps binary. The result is one self-contained executable per architecture: copy it to the target machine and run it.
+`kdeps build --to binary` puts a `.kdeps` workflow archive into the kdeps binary. The result is one self-contained executable per architecture: copy it to the target machine and run it.
 
 ```text
-kdeps new -> kdeps run -> kdeps bundle package -> kdeps bundle prepackage -> one binary per target
+kdeps new -> kdeps run -> kdeps build --to package -> kdeps build --to binary -> one binary per target
 ```
 
 ```bash
-kdeps bundle package my-agent/ --output dist/
-kdeps bundle prepackage dist/my-agent-1.0.0.kdeps --output dist/
+kdeps build --to package my-agent/ --output dist/
+kdeps build --to binary dist/my-agent-1.0.0.kdeps --output dist/
 ./dist/my-agent-1.0.0-linux-amd64
 ```
 
 ## Give your agent to a person who has kdeps
 
-The `.kdeps` file of `kdeps bundle package` is the whole project in one file (about the size of your files). Send it. The other person runs it with kdeps:
+The `.kdeps` file of `kdeps build --to package` is the whole project in one file (about the size of your files). Send it. The other person runs it with kdeps:
 
 ```bash
 kdeps run my-agent-1.0.0.kdeps
@@ -42,5 +42,5 @@ The binary needs no kdeps installation and no Docker on the target machine. Add 
 ## Read next
 
 - [Prepackage - standalone executables reference](/reference/deploy/binaries) - every key, option and detail
-- [`kdeps bundle package`](/reference/deploy/cli#kdeps-bundle-package) - make the `.kdeps` archive
+- [`kdeps build --to package`](/reference/deploy/cli#kdeps-bundle-package) - make the `.kdeps` archive
 - [Docker deployment](/deploy/docker) - Containerized deployment

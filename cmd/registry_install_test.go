@@ -100,8 +100,8 @@ func TestRegistryInstall_WorkflowWithVersion(t *testing.T) {
 	err := doRegistryInstall(cmd, "my-agent@1.0.0")
 	require.NoError(t, err)
 	assert.Contains(t, out.String(), "my-agent")
-	assert.Contains(t, out.String(), "kdeps exec")
-	assert.Contains(t, out.String(), "kdeps exec my-agent")
+	assert.Contains(t, out.String(), "kdeps run")
+	assert.Contains(t, out.String(), "kdeps run my-agent")
 	_, statErr := os.Stat(filepath.Join(agentsDir, "my-agent", "workflow.yaml"))
 	assert.NoError(t, statErr)
 }
@@ -300,7 +300,7 @@ func TestInstallWorkflowOrAgency_Success(t *testing.T) {
 	destDir := filepath.Join(agentsDir, "new-agent")
 	assert.DirExists(t, destDir)
 	assert.FileExists(t, filepath.Join(destDir, "workflow.yaml"))
-	assert.Contains(t, buf.String(), "kdeps exec new-agent")
+	assert.Contains(t, buf.String(), "kdeps run new-agent")
 }
 
 // ---------------------------------------------------------------------------

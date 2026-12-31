@@ -3,28 +3,28 @@
 This page lists every field and option. The [overview](/deploy/kubernetes) shows what it does and a first example.
 
 
-`kdeps export k8s` writes Kubernetes manifests from your `workflow.yaml`. `deploy.scale` selects the output. An agent that a request can wake scales to zero with Knative by default.
+`kdeps build --to k8s` writes Kubernetes manifests from your `workflow.yaml`. `deploy.scale` selects the output. An agent that a request can wake scales to zero with Knative by default.
 
 ## Quick start
 
 ```bash
 # Generate manifests and print to stdout
-kdeps export k8s examples/chatbot
+kdeps build --to k8s examples/chatbot
 
 # Save to a file and apply
-kdeps export k8s examples/chatbot --output k8s.yaml
+kdeps build --to k8s examples/chatbot --output k8s.yaml
 kubectl apply -f k8s.yaml
 ```
 
-After the manifests, `kdeps export k8s` prints the rest on stderr: the
-`kdeps bundle build` line that makes the image (it takes the project directory),
+After the manifests, `kdeps build --to k8s` prints the rest on stderr: the
+`kdeps build` line that makes the image (it takes the project directory),
 a `kubectl create secret generic` line for each secret the manifests read
 (the API token comes from `kdeps config --token`), and the `kubectl apply`
 line.
 
 ```text
 Next:
-  kdeps bundle build examples/chatbot   # builds chatbot:1.0.0: push it to your registry (--image names it)
+  kdeps build examples/chatbot   # builds chatbot:1.0.0: push it to your registry (--image names it)
   kubectl create secret generic chatbot-auth --from-literal=api-token="$(kdeps config --token)"
   kubectl apply -f k8s.yaml   # a Knative Service: the cluster needs Knative Serving
 ```
@@ -32,7 +32,7 @@ Next:
 ## Command reference
 
 ```bash
-kdeps export k8s [path] [flags]
+kdeps build --to k8s [path] [flags]
 ```
 
 **Arguments:**
@@ -50,16 +50,16 @@ kdeps export k8s [path] [flags]
 
 ```bash
 # Stdout output using default image name
-kdeps export k8s examples/chatbot
+kdeps build --to k8s examples/chatbot
 
 # Custom image from a private registry
-kdeps export k8s examples/chatbot --image registry.example.com/chatbot:v1.2.0
+kdeps build --to k8s examples/chatbot --image registry.example.com/chatbot:v1.2.0
 
 # Save directly to a file
-kdeps export k8s examples/chatbot --output deploy/k8s.yaml
+kdeps build --to k8s examples/chatbot --output deploy/k8s.yaml
 
 # Full example with all flags
-kdeps export k8s examples/chatbot \
+kdeps build --to k8s examples/chatbot \
   --image registry.example.com/chatbot:v1.2.0 \
   --output deploy/k8s.yaml
 ```
@@ -96,7 +96,7 @@ Your cluster must run the engine:
 
 The cluster scales the pods, so each pod serves its port directly: the manifests set `KDEPS_SCALE_DIRECT=1`.
 
-`min: 0` needs one HTTP port to wake on. `kdeps export k8s` fails, and names the cause, when:
+`min: 0` needs one HTTP port to wake on. `kdeps build --to k8s` fails, and names the cause, when:
 
 - the workflow has no `apiServer` and no `webServer`;
 - `apiServer` and `webServer` use different ports;
@@ -174,7 +174,7 @@ If you do not set `resources`, kdeps writes no `resources:` block (Kubernetes de
 
 ## Generated manifests
 
-With a fixed count (`min` equal to `max`), `kdeps export k8s` writes a Deployment and a Service, separated by `---` (plus a NetworkPolicy when opted in).
+With a fixed count (`min` equal to `max`), `kdeps build --to k8s` writes a Deployment and a Service, separated by `---` (plus a NetworkPolicy when opted in).
 
 ## Deployment
 
@@ -233,7 +233,7 @@ spec:
           periodSeconds: 30        # re-probe every 30s
 ```
 
-When the cluster stops a pod (an update, a smaller count), the pod serves for 5 more seconds, so that a request that is already on its way gets an answer. The requests in progress then get [`deploy.limits.drain`](/reference/workflow/configuration#run-limits) to finish (60s by default). `kdeps export k8s` sets `terminationGracePeriodSeconds` to fit. Knative uses its own limit, `timeoutSeconds`.
+When the cluster stops a pod (an update, a smaller count), the pod serves for 5 more seconds, so that a request that is already on its way gets an answer. The requests in progress then get [`deploy.limits.drain`](/reference/workflow/configuration#run-limits) to finish (60s by default). `kdeps build --to k8s` sets `terminationGracePeriodSeconds` to fit. Knative uses its own limit, `timeoutSeconds`.
 
 ## Service
 
@@ -312,13 +312,13 @@ The generated Deployment expects `secretKeyRef.name` to be `{metadata.name}-auth
 
 ```bash
 kubectl apply -f deploy/auth-secret.yaml
-kdeps export k8s examples/chatbot --output k8s.yaml
+kdeps build --to k8s examples/chatbot --output k8s.yaml
 kubectl apply -f k8s.yaml
 ```
 
 ## Env secrets
 
-Secret-like keys in `runtime.env` (for example `OPENAI_API_KEY`) are not baked into the manifest. kdeps knows them by the name only: a value such as a database address with a password under a name like `DATABASE_URL` is written as plain text. `kdeps bundle build` stops with an error for a secret-like name. Export emits `secretKeyRef` entries against `{metadata.name}-env` instead:
+Secret-like keys in `runtime.env` (for example `OPENAI_API_KEY`) are not baked into the manifest. kdeps knows them by the name only: a value such as a database address with a password under a name like `DATABASE_URL` is written as plain text. `kdeps build` stops with an error for a secret-like name. Export emits `secretKeyRef` entries against `{metadata.name}-env` instead:
 
 ```yaml
 # deploy/env-secret.yaml
@@ -349,13 +349,13 @@ Pod `securityContext` defaults include `runAsNonRoot: true`, `seccompProfile.typ
 
 ```bash
 # 1. Build the Docker image
-kdeps bundle build examples/chatbot --tag registry.example.com/chatbot:v1.0.0
+kdeps build examples/chatbot --tag registry.example.com/chatbot:v1.0.0
 
 # 2. Push to registry
 docker push registry.example.com/chatbot:v1.0.0
 
 # 3. Generate manifests with the pushed image
-kdeps export k8s examples/chatbot \
+kdeps build --to k8s examples/chatbot \
   --image registry.example.com/chatbot:v1.0.0 \
   --output k8s.yaml
 
@@ -374,17 +374,17 @@ kubectl get ksvc chatbot
 The `examples/k8s-deployment/` directory contains a full workflow demonstrating Kubernetes settings:
 
 ```bash
-kdeps export k8s examples/k8s-deployment --image my-registry/k8s-example:1.0.0
+kdeps build --to k8s examples/k8s-deployment --image my-registry/k8s-example:1.0.0
 ```
 
 See `examples/k8s-deployment/README.md` for details.
 
 ## LLM appliance manifests
 
-Agent manifests use `kdeps export k8s` (this page). For an inference-only Deployment + Service:
+Agent manifests use `kdeps build --to k8s` (this page). For an inference-only Deployment + Service:
 
 ```bash
-kdeps llm export k8s --engine ollama --image REG/llm:1 --model llama3.2 -o llm.yaml
+kdeps model-server export k8s --engine ollama --image REG/llm:1 --model llama3.2 -o llm.yaml
 kubectl apply -f llm.yaml
 ```
 

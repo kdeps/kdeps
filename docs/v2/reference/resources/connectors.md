@@ -39,7 +39,7 @@ telegram_post: API error 401: {"ok":false,"description":"Unauthorized"} (the ser
 
 In the agent loop, a connector tool with no token is not offered to the model. When `loop.tools` names it, `kdeps validate` and `kdeps run` stop and say which token is missing.
 
-The `docker-compose.yml` of `kdeps bundle package` and the manifests of `kdeps export k8s` pass the token of each connector the workflow calls. See [Docker compose](/reference/deploy/docker#docker-compose) and [Kubernetes](/reference/deploy/kubernetes).
+The `docker-compose.yml` of `kdeps build --to package` and the manifests of `kdeps build --to k8s` pass the token of each connector the workflow calls. See [Docker compose](/reference/deploy/docker#docker-compose) and [Kubernetes](/reference/deploy/kubernetes).
 
 ## Connectors
 

@@ -69,7 +69,7 @@ part of the alias so you can trade size for quality:
 | `llama3.1:8b` | Llama 3.1 8B Instruct | Q4_K_M | ~5.2 GB |
 
 ```bash
-kdeps llamafile list      # all known aliases (the registry has 100+ models)
+kdeps model --list      # all known aliases (the registry has 100+ models)
 kdeps upgrade models       # newest registry (harvested nightly from HuggingFace)
 ```
 
@@ -92,7 +92,7 @@ chat resource --> kdeps resolves GGUF alias --> downloads .gguf (once)
                                             --> request answered
 ```
 
-Some aliases are `qwen3`, `qwen3.5`, `qwen3.5:9b`, `gemma4` and `glm4`. See `kdeps llm models --type gguf` for the full registry. The `model:` field also accepts a direct URL, absolute/relative path to a `.gguf`, or a bare filename in `~/.kdeps/models/`.
+Some aliases are `qwen3`, `qwen3.5`, `qwen3.5:9b`, `gemma4` and `glm4`. See `kdeps model --list --type gguf` for the full registry. The `model:` field also accepts a direct URL, absolute/relative path to a `.gguf`, or a bare filename in `~/.kdeps/models/`.
 
 Environment overrides: `KDEPS_LLAMA_SERVER_BIN` (binary path), `KDEPS_CTX_SIZE` (the default context). A chat sets its own with [`contextLength`](/reference/resources/llm#context-length).
 
@@ -555,14 +555,14 @@ When the model call fails, a served workflow does not answer `500 Internal serve
 
 ## Self-hosted LLM appliance
 
-Deploy a dedicated OpenAI-compatible server with `kdeps llm` (Docker, ISO, Kubernetes), then point this host at it with `backend: openai` and `base_url`.
+Deploy a dedicated OpenAI-compatible server with `kdeps model-server` (Docker, ISO, Kubernetes), then point this host at it with `backend: openai` and `base_url`.
 
 Stock engines: `ollama`, `llamafile`, `llama-server` / `gguf`, `llamacpp`, `vllm`, `tgi`, `sglang`, `localai`, `openai-compat`.
 
 ```bash
-kdeps llm list
-kdeps llm build --engine ollama --model llama3.2 --tag myorg/llm:1
-kdeps llm client-config --save --url http://192.168.1.50:8000/v1   # on this host
+kdeps model-server engines
+kdeps model-server build --engine ollama --model llama3.2 --tag myorg/llm:1
+kdeps model-server client-config --save --url http://192.168.1.50:8000/v1   # on this host
 ```
 
 ```yaml
@@ -571,7 +571,7 @@ llm:
   base_url: http://192.168.1.50:8000/v1
 ```
 
-See [LLM server appliance](/llm-server/) and [LLM commands](/reference/llm-server/cli).
+See [LLM server appliance](/llm-server/) and [Model server commands](/reference/llm-server/cli).
 
 ## See also
 

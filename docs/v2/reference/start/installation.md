@@ -164,10 +164,10 @@ See [`kdeps completion`](/reference/cli-machine#kdeps-completion) for what Tab o
 ## Update kdeps
 
 ```bash
-kdeps --upgrade
+kdeps upgrade --self
 ```
 
-This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps --upgrade`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
+This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps upgrade --self`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
 
 ## Uninstall kdeps {#remove-kdeps}
 
@@ -247,7 +247,7 @@ no GPU, no API key. The alias `llama3.2:1b` (~1.1 GB) downloads on its first run
 [Local models](/start/local-models).
 
 ```bash
-kdeps llamafile list      # see all known model aliases
+kdeps model --list      # see all known model aliases
 kdeps upgrade models       # newest registry (harvested nightly from HuggingFace)
 ```
 

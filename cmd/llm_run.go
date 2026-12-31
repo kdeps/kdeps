@@ -62,15 +62,15 @@ that download from Hugging Face can use gated models. Downloaded models are kept
 in a Docker volume.
 
 Examples:
-  kdeps llm run --engine ollama --model llama3.2 -p 8000
-  LLM_API_KEY=my-key kdeps llm run --engine ollama --model llama3.2
-  kdeps llm run --engine vllm --model Qwen/Qwen3-0.6B --gpu cuda -d`,
+  kdeps model-server run --engine ollama --model llama3.2 -p 8000
+  LLM_API_KEY=my-key kdeps model-server run --engine ollama --model llama3.2
+  kdeps model-server run --engine vllm --model Qwen/Qwen3-0.6B --gpu cuda -d`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runLLMRun(cmd, f)
 		},
 	}
-	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id (see: kdeps llm list)")
+	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id (see: kdeps model-server engines)")
 	cmd.Flags().StringVar(&f.Model, "model", "",
 		"Model to serve: a name of the engine, or for a GGUF or llamafile engine a catalog name, a URL or a file")
 	cmd.Flags().StringVar(&f.Tag, "tag", "", "Image tag (default kdeps-llm-<engine>:latest)")

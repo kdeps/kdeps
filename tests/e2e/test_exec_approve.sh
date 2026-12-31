@@ -13,14 +13,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# E2E: kdeps approve reaches an installed agent that runs with kdeps exec.
+# E2E: kdeps approve reaches an installed agent that runs with kdeps run.
 
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
-echo "Testing kdeps approve with kdeps exec..."
+echo "Testing kdeps approve with kdeps run..."
 
 EXAP_DIR=$(mktemp -d)
 KDEPS_PID=""

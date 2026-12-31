@@ -17,7 +17,7 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E tests for `kdeps export k8s` subcommand.
+# E2E tests for `kdeps build --to k8s` subcommand.
 
 set -uo pipefail
 

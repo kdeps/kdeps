@@ -136,9 +136,9 @@ Response:
 ## Step 6: package the agency (optional)
 
 ```bash
-kdeps bundle package .            # -> greeter-agency-1.0.0.kagency
+kdeps build --to package .            # -> greeter-agency-1.0.0.kagency
 kdeps run greeter-agency-1.0.0.kagency
-kdeps bundle build greeter-agency-1.0.0.kagency   # Docker image
+kdeps build greeter-agency-1.0.0.kagency   # Docker image
 ```
 
 ## Next steps

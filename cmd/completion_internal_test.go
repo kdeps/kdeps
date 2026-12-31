@@ -239,7 +239,7 @@ func TestCompletion_NamesOfPackagesAndComponents(t *testing.T) {
 		assert.Equal(t, "Answers questions about orders", values["shop-agent"], line)
 	}
 	values, _ := offered(t, "buy", "shop-agent", "")
-	assert.Empty(t, values, "kdeps buy takes one name")
+	assert.Empty(t, values, "kdeps store buy takes one name")
 
 	// kdeps info takes a component by its name alone.
 	values, _ = offered(t, "info", "http_req")

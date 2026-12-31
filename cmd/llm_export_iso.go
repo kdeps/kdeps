@@ -62,9 +62,9 @@ func newLLMExportISOCmd() *cobra.Command {
 No workflow path is required: engine and model only. The model is in the image.
 
 Examples:
-  kdeps llm export iso --engine ollama --model llama3.2 --show-config
-  kdeps llm export iso --engine ollama --model llama3.2 -o llm.iso
-  kdeps llm export iso --engine ollama --model llama3.2 --format qcow2 --skip-build --tag myorg/llm:1
+  kdeps model-server export iso --engine ollama --model llama3.2 --show-config
+  kdeps model-server export iso --engine ollama --model llama3.2 -o llm.iso
+  kdeps model-server export iso --engine ollama --model llama3.2 --format qcow2 --skip-build --tag myorg/llm:1
 
 Requires Docker and the linuxkit binary (auto-downloaded like agent export iso).`,
 		Args: cobra.NoArgs,

@@ -59,7 +59,7 @@ var credentialLine = regexp.MustCompile(
 	`(?i)^\s*(?:-\s+)?(?:apikey|password|token|bottoken|apptoken|signingsecret|webhooksecret|accesstoken)\s*:`)
 
 // Package checks the folder that is about to be published: Dir, and whether
-// kdeps create and kdeps install can use it. The manifest is what they read;
+// kdeps publish and kdeps install can use it. The manifest is what they read;
 // it is nil when they can read nothing.
 func Package(ctx context.Context, dir string) (*manifest.Manifest, Result, error) {
 	result, err := Dir(dir)

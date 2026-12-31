@@ -17,7 +17,7 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E tests for `kdeps bundle export` subcommand.
+# E2E tests for `kdeps export` subcommand.
 #
 # Tests:
 #   - Help flags work for export and export iso

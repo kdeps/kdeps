@@ -92,7 +92,7 @@ func llmModelFile(r *recipe.Recipe, model string) (*image.ModelFile, error) {
 		return nil, fmt.Errorf("%s has no %s file in the catalog: use --engine %s for this model",
 			model, format, otherEngine)
 	}
-	return nil, fmt.Errorf("unknown model %q: use a name from kdeps llm models --type %s, a URL or a file%s",
+	return nil, fmt.Errorf("unknown model %q: use a name from kdeps model --list --type %s, a URL or a file%s",
 		model, format, suggest.Hint(model, names()))
 }
 

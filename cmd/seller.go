@@ -52,11 +52,6 @@ kdeps.io keeps 15% of each payment, and you get 85%. Your share of a payment
 is in a hold for 30 days. After that it is available, and kdeps.io pays the
 available balance out each month when it is $50 or more.
 
-  kdeps seller login      sign in with your GitHub account
-  kdeps seller            your packages, sales and balance
-  kdeps seller payouts    give Stripe your bank details, one time
-  kdeps seller logout     sign out
-
 To sell a package, see kdeps publish. You need no sign-in to publish a free
 package or to buy one.`,
 		Args: cobra.NoArgs,
