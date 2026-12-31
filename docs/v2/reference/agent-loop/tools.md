@@ -511,7 +511,7 @@ kdeps token list                          # each token and whether it is valid
 kdeps token revoke <id>                   # delete one
 ```
 
-Tokens are YAML files in `~/.kdeps/tokens`. Without a valid token, kdeps refuses the call, and the error gives the grant command. `--ttl` takes a duration such as `30m`, `1h` or `7d`. `kdeps token grant` warns when nothing in the policy asks for the token.
+Tokens are YAML files in `~/.kdeps/tokens`. Without a valid token, kdeps refuses the call, and the error gives the grant command. `--ttl` takes a duration such as `30m`, `1h` or `7d`. `kdeps token grant` warns when nothing in the policy asks for the token. A grant or a revoke applies to an agent that runs, with no restart. A change of the policy file applies at the next start of `kdeps run`.
 
 ### Limits for the steps of a workflow
 
