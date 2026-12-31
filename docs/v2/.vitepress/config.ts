@@ -512,6 +512,7 @@ export default defineConfig({
           items: [
             { text: 'Advanced config', link: '/reference/advanced-config' },
             { text: 'Stability policy', link: '/reference/stability' },
+            { text: 'Upgrade notes', link: '/reference/upgrade-notes' },
             { text: 'Reliability', link: '/reference/reliability' },
             { text: 'Safety', link: '/reference/safety' },
             { text: 'Traceability', link: '/reference/traceability' },

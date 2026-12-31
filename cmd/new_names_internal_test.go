@@ -129,10 +129,11 @@ func TestOldName_FailsWithTheNewName(t *testing.T) {
 }
 
 // textFiles are the pages of the docs and the sources with the texts of kdeps.
-// The generated files, and the page that lists the old names, are not in it.
+// The generated files, and the pages that list the old names for a person who
+// upgrades, are not in it.
 func textFiles(t *testing.T) []string {
 	t.Helper()
-	skip := []string{"stability.md", "node_modules", ".vitepress", "setflow_gen.go", "key-list.md"}
+	skip := []string{"stability.md", "upgrade-notes.md", "node_modules", ".vitepress", "setflow_gen.go", "key-list.md"}
 	var out []string
 	for _, dir := range []string{"docs/v2", "cmd", "pkg/notices"} {
 		require.NoError(
@@ -162,7 +163,7 @@ func TestDocsAndTexts_UseTheNewNames(t *testing.T) {
 	)
 	allowed := regexp.MustCompile(
 		"kdeps update kdeps|^// commands of kdeps llm|is kdeps update:|is kdeps create:|" +
-			"kdeps llm run and the others")
+			"kdeps llm run and the others|On kdeps 3.46.0 or older")
 	for _, path := range textFiles(t) {
 		data, err := os.ReadFile(path)
 		require.NoError(t, err)

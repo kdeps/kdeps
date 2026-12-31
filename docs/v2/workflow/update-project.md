@@ -97,6 +97,7 @@ A project with a `workflow.pkl` file is for kdeps v0 or v1. This kdeps does not 
 
 ## See also
 
+- [Upgrade notes](/reference/upgrade-notes) - what changed in each release for a project that already runs
 - [Stability and deprecation policy](/reference/stability) - what can change in a release
 - [Install, update and remove kdeps](/start/installation)
 - [Testing](/workflow/testing)
