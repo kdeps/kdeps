@@ -228,7 +228,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 
 Exits with code 1 when any check has FAIL status.
 
-A check that does not pass prints one command that fixes it:
+`kdeps doctor` prints the checks that need your attention and how many passed. `--verbose` lists those too. A check that does not pass prints one command that fixes it:
 
 ```text
   [FAIL] PyBot: needs python3 on PATH: a new project runs on PyBot

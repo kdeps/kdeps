@@ -82,12 +82,21 @@ func TestClean_ShowsAndRemovesNothing(t *testing.T) {
 	assert.Regexp(t, `models +3\.0 MB +1 item`, out)
 	assert.Regexp(t, `agents +2 KB`, out)
 	assert.Regexp(t, `settings +10 B`, out)
-	assert.Regexp(t, `chats +- `, out)
+	assert.NotContains(t, out, "chats", "an empty kind takes no line")
+	assert.NotContains(t, out, "Does not come back:", "and neither does its heading")
 	assert.FileExists(t, model)
 	for _, flag := range []string{"--dry-run", "--yes", "--older-than=1d"} {
 		_, err = clean(t, "", flag)
 		require.ErrorContains(t, err, "name what to remove", flag)
 	}
+}
+
+func TestClean_NothingKept(t *testing.T) {
+	cleanHome(t)
+	out, err := clean(t, "")
+	require.NoError(t, err)
+	assert.Contains(t, out, "\nNothing to remove.\n")
+	assert.NotContains(t, out, "Comes back")
 }
 
 // Files that kdeps did not make are not items: the folder can be any folder

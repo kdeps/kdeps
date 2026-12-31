@@ -61,7 +61,7 @@ certutil -d sql:$HOME/.pki/nssdb -A -t C,, -n company -i example-root-ca.pem
 ## Check the network
 
 ```bash
-kdeps doctor
+kdeps doctor --verbose
 ```
 
 ```text
