@@ -163,7 +163,7 @@ chat:
       Context: {{ get('findDocs').results }}
       Question: {{ get('query') }}
 apiResponse:
-  response: "{{ get('answer') }}"
+  response: "{{ output('answer') }}"
 ```
 
 </div>

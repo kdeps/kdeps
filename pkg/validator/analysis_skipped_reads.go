@@ -22,16 +22,44 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-// reGetStep matches get('id') with one argument: the read that looks in the
-// step outputs first and in the request after that. A read with a second
-// argument, such as get('id', 'body'), names its source; get('id.field') does
-// not read the step id; and a method call such as data.get('id') in python
-// code is not a read of kdeps.
-var reGetStep = regexp.MustCompile(`(?:^|[^\w.])get\s*\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)`)
+// reGetRead matches get('id' and what comes after the name: ) for a read
+// with one argument, or the second argument when it is a text. get('id.field')
+// does not read the step id, and a method call such as data.get('id') in
+// python code is not a read of kdeps.
+var reGetRead = regexp.MustCompile(
+	`(?:^|[^\w.])get\s*\(\s*['"]([A-Za-z0-9_-]+)['"]\s*([,)])\s*(?:['"]([A-Za-z]+)['"]\s*[,)])?`)
+
+// reText matches a text in quotes inside an expression.
+var reText = regexp.MustCompile(`'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"`)
+
+// reNameAlone matches a name in an expression.
+var reNameAlone = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
+
+// How an expression reads a name without a source.
+const (
+	readGet     = iota // get('id')
+	readDefault        // get('id', 0): the second argument is a default, not a source
+	readName           // id: a name alone reads what get('id') reads
+)
+
+// readWords gives the two ways a warning names a read: at the start of the
+// message, and when it names the read again.
+func readWords(name string, form int) (string, string) {
+	get := "get('" + name + "')"
+	switch form {
+	case readDefault:
+		return "get('" + name + "', ...) with a default", "it"
+	case readName:
+		return "The name " + name + " alone, the same read as " + get + ",", "it"
+	default:
+		return get, get
+	}
+}
 
 // detectSkippedStepReads warns about get('id') where id is a step that does
 // not run on every request: it has skip:, or it runs only for some routes or
@@ -59,7 +87,12 @@ func detectSkippedStepReads(workflow *domain.Workflow) []AnalysisIssue {
 		if r == nil || r.Installed || (r.Validations != nil && len(r.Validations.Params) > 0) {
 			continue
 		}
-		for _, id := range getReads(r) {
+		if own := ownResultRead(r, notSteps); own != nil {
+			issues = append(issues, *own)
+		}
+		isStep := func(id string) bool { return steps[id] != nil && !notSteps[id] }
+		names, forms := getReads(r, isStep)
+		for _, id := range names {
 			other := steps[id]
 			if other == nil || other.Installed || id == r.ActionID || notSteps[id] {
 				continue
@@ -68,34 +101,147 @@ func detectSkippedStepReads(workflow *domain.Workflow) []AnalysisIssue {
 			if why == "" {
 				continue
 			}
+			first, again := readWords(id, forms[id])
 			issues = append(issues, AnalysisIssue{
 				ActionID: r.ActionID,
 				Severity: severityWarning,
 				Message: fmt.Sprintf(
-					"get('%s') reads the output of step %s, which %s. When %s does not run, get('%s') reads "+
+					"%s reads the output of step %s, which %s. When %s does not run, %s reads "+
 						"a query value, body field or header named %s from the request, so a caller can set "+
 						"the result of the step. Write output('%s'), which reads only the output of a step",
-					id, id, why, id, id, id, id),
+					first, id, why, id, again, id, id),
 			})
 		}
 	}
 	return issues
 }
 
-// getReads lists the names that the expressions of r read with a get of one
-// argument, each one time, sorted.
-func getReads(r *domain.Resource) []string {
-	var out []string
-	for _, s := range slices.Concat(resourceExpressionStrings(r), stepStrings(r), bareExpressions(r)) {
+// ownResultRead warns about a step that reads its own result with
+// get('id') in its after: lines or in its response. When the action gives no
+// result, as a query that finds no row does, the step has no output at that
+// time, and get('id') reads the request.
+func ownResultRead(r *domain.Resource, notSteps map[string]bool) *AnalysisIssue {
+	if notSteps[r.ActionID] || !domain.HasPrimaryResourceType(r) {
+		return nil
+	}
+	var texts []string
+	for _, ac := range r.After {
+		texts = append(texts, ac.Expr)
+		if ac.Component != nil {
+			texts = appendStrings(texts, ac.Component.With)
+		}
+		if ac.APIResponse != nil {
+			texts = appendStrings(texts, ac.APIResponse.Response)
+		}
+	}
+	if r.APIResponse != nil {
+		texts = appendStrings(texts, r.APIResponse.Response)
+		texts = appendStrings(texts, r.APIResponse.Success)
+	}
+	names, forms := readsOf(texts, nil, nil)
+	if !slices.Contains(names, r.ActionID) {
+		return nil
+	}
+	first, again := readWords(r.ActionID, forms[r.ActionID])
+	return &AnalysisIssue{
+		ActionID: r.ActionID,
+		Severity: severityWarning,
+		Message: fmt.Sprintf(
+			"%s reads the result of this step. When the action gives no result, as a query that "+
+				"finds no row does, %s reads a query value, body field or header named %s from the "+
+				"request, so a caller can set the result of the step. Write output('%s'), which reads only "+
+				"the output of a step",
+			first, again, r.ActionID, r.ActionID),
+	}
+}
+
+// getReads lists the names that the expressions of r read without a source,
+// each one time, sorted, and how each is read. A name alone counts only when
+// candidate says that it is a name of the workflow.
+func getReads(r *domain.Resource, candidate func(string) bool) ([]string, map[string]int) {
+	texts := slices.Concat(resourceExpressionStrings(r), stepStrings(r))
+	var exprs []string
+	for _, s := range texts {
+		if strings.Contains(s, "{{") {
+			exprs = append(exprs, expressionTexts(s)...)
+		}
+	}
+	bare := bareExpressions(r)
+	for _, s := range bare {
+		exprs = append(exprs, expressionTexts(s)...)
+	}
+	return readsOf(slices.Concat(texts, bare), exprs, candidate)
+}
+
+// readsOf lists the names that texts read with get('name') or with
+// get('name', default), and the names for which candidate is true that the
+// expressions exprs read as a name alone. It gives each name one time,
+// sorted, and how the first read of it is written.
+func readsOf(texts, exprs []string, candidate func(string) bool) ([]string, map[string]int) {
+	forms := map[string]int{}
+	add := func(name string, form int) {
+		if _, seen := forms[name]; !seen {
+			forms[name] = form
+		}
+	}
+	for _, s := range texts {
 		for _, text := range expressionTexts(s) {
-			for _, m := range reGetStep.FindAllStringSubmatch(text, -1) {
-				if !slices.Contains(out, m[1]) {
-					out = append(out, m[1])
+			for _, m := range reGetRead.FindAllStringSubmatch(text, -1) {
+				switch {
+				case m[2] == ")":
+					add(m[1], readGet)
+				case !isGetSource(m[3]):
+					add(m[1], readDefault)
 				}
 			}
 		}
 	}
-	slices.Sort(out)
+	for _, text := range exprs {
+		for _, name := range namesAlone(text) {
+			if candidate != nil && candidate(name) {
+				add(name, readName)
+			}
+		}
+	}
+	names := make([]string, 0, len(forms))
+	for name := range forms {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names, forms
+}
+
+// isGetSource reports whether s is a source that get('name', s) reads. Any
+// other second argument is a default.
+func isGetSource(s string) bool {
+	switch s {
+	case "item", "saved", "loop", "memory", "session", "output", "param", "query", "header",
+		"file", "info", "data", "body", "filepath", "filetype":
+		return true
+	}
+	return false
+}
+
+// namesAlone lists the names that the expression text reads as a name alone:
+// not a text in quotes, not a field (a.name, #.name), not a function (name()),
+// and not a key of a map ({name: 1}).
+func namesAlone(text string) []string {
+	text = reText.ReplaceAllString(text, "''")
+	var out []string
+	for _, loc := range reNameAlone.FindAllStringIndex(text, -1) {
+		before := strings.TrimRight(text[:loc[0]], " \t\n")
+		after := strings.TrimLeft(text[loc[1]:], " \t\n")
+		if loc[0] > 0 && strings.ContainsRune(".#$'", rune(text[loc[0]-1])) {
+			continue
+		}
+		if strings.HasPrefix(after, "(") {
+			continue
+		}
+		if strings.HasPrefix(after, ":") && (strings.HasSuffix(before, "{") || strings.HasSuffix(before, ",")) {
+			continue
+		}
+		out = append(out, text[loc[0]:loc[1]])
+	}
 	return out
 }
 

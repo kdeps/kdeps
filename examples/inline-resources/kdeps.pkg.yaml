@@ -1,5 +1,5 @@
 name: inline-resources
-version: "1.0.1"
+version: "1.0.2"
 type: workflow
 description: "Inline resources: shell, SQL and Python steps that run before and after an LLM step"
 tags:

@@ -113,7 +113,7 @@ flow:
 apiResponse:
   success: true
   response:
-    formal: "{{ get('main').message.content }}"
+    formal: "{{ output('main').message.content }}"
 ```
 
 </div>

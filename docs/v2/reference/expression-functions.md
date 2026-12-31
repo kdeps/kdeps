@@ -35,16 +35,17 @@ The [function list](/reference/function-list) has one line and an example for ea
 The four functions used in almost every resource: read data, write data, access uploaded files, and read request metadata.
 
 ### Get(key, typeHint?)
-Retrieves data from any source. With no `typeHint`, it looks in this order: the current item, values that `set()` stored, the session, the outputs of steps, and then the request (query, body, headers). For a step that can be skipped, use [`output()`](#output-resourceid), which reads step outputs only.
+Retrieves data from any source. With no `typeHint`, it looks in this order: the current item, values that `set()` stored, the session, the outputs of steps, and then the request (query, body, headers). For a step that can be skipped, use [`output()`](#output-resourceid), which reads step outputs only. For a value that a step that can be skipped stores with `set()`, use `get('name', 'memory')`. A default, as in `get('limit', 10)`, comes only after the request: see [get() reads a step that can be skipped](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped).
 
 - **key**: The key to look up.
-- **typeHint** (optional): Force a specific source (`param`, `header`, `session`, `saved`, `memory`, `item`, `file`, `filepath`, `filetype`).
+- **typeHint** (optional): Force a specific source (`param`, `query`, `body`, `header`, `session`, `saved`, `memory`, `output`, `item`, `file`, `filepath`, `filetype`).
 
 **Examples:**
 ```yaml
 get('q')                     # Auto-detect source
 get('Authorization', 'header') # Get from headers
 get('user_id', 'session')    # Get from session
+get('code', 'memory')        # Only what set() stored in this run
 get('last', 'saved', 0)      # What an earlier run saved, or 0
 get('limit', 10)             # 10 when there is no limit: a default of any type
 get('limit', 'param', 10)    # The source, and then the default

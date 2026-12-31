@@ -59,7 +59,7 @@ chat:
 apiResponse:
   success: true
   response:
-    data: get('respond')
+    data: "{{ output('respond') }}"
 ```
 
 </div>
@@ -84,7 +84,7 @@ chat:
 apiResponse:
   success: true
   response:
-    data: get('respond')
+    data: "{{ output('respond') }}"
 ```
 
 </div>
@@ -117,7 +117,7 @@ chat:
 apiResponse:
   success: true
   response:
-    data: get('respond')
+    data: "{{ output('respond') }}"
 ```
 
 </div>
@@ -151,7 +151,7 @@ chat:
 apiResponse:
   success: true
   response:
-    data: get('respond')
+    data: "{{ output('respond') }}"
 ```
 
 </div>
@@ -178,7 +178,7 @@ chat:
 apiResponse:
   success: true
   response:
-    data: get('respond')
+    data: "{{ output('respond') }}"
 ```
 
 </div>
@@ -209,7 +209,7 @@ chat:
 apiResponse:
   success: true
   response:
-    data: get('respond')
+    data: "{{ output('respond') }}"
 ```
 
 </div>
@@ -239,7 +239,7 @@ chat:
 apiResponse:
   success: true
   response:
-    data: get('respond')
+    data: "{{ output('respond') }}"
 ```
 
 </div>
@@ -265,7 +265,7 @@ chat:
 apiResponse:
   success: true
   response:
-    data: get('respond')
+    data: "{{ output('respond') }}"
 ```
 
 </div>
