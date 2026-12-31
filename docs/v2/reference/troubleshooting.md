@@ -254,7 +254,7 @@ expression execution failed: cannot fetch message from <nil> (1:13)
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
 
-- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no resource; did you mean get('llm')?` If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
+- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no resource; did you mean get('llm')?` For a name that is close to no step, such as a step that you removed, the warning lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`), and the warning goes. If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
 - **has the keys ...**: the value is there, and the field name after it is wrong. Use one of the keys that the note lists.
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Internal server error` and the log has the message.
@@ -290,6 +290,14 @@ For the reply of a chat step, `kdeps validate` finds the mistake before a run:
 ```text
 Error: resources/response.yaml:13:10: get('llm').message.contnt: message of the chat step llm has no field contnt; did you mean get('llm').message.content?
 ```
+
+For the result of `http_request` and `exec`, and of each component that names its fields with `interface.outputFields`, it finds a wrong first field:
+
+```text
+Error: resources/response.yaml:14:12: get('fetch').boddy: the output of the step fetch (http_request) has no field boddy; did you mean get('fetch').body?
+```
+
+If the step got an answer such as 404 and has no `failOnError`, the note says so: `the step fetch got HTTP 404 and the run went on`. The result is then the error page of the server, not your data. See [HTTP client](/reference/resources/http-client).
 
 - kdeps writes the note for an expression that is only a field read on the output of a step, such as `get('fetch').data.title`. The expression can be in a field of the response or in `{{ }}`, such as in a prompt.
 - If a step can have no such field, give a value for that case: `get('fetch').data.title ?? ''`. Then kdeps writes no note.

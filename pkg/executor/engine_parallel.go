@@ -135,7 +135,7 @@ func readsOnly(cfg *domain.ComponentCallConfig) bool {
 	if readOnlyTool == nil {
 		return false
 	}
-	if cfg.Name != "http_request" {
+	if cfg.Name != httpRequestComponent {
 		return readOnlyTool(cfg.Name)
 	}
 	for _, key := range []string{"saveTo", "data", "files"} {

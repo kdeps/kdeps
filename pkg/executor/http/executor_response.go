@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -105,7 +106,7 @@ func (e *Executor) processResponse(
 			resp.Status,
 			method,
 			urlStr,
-			strings.TrimSpace(textenc.Text(respBody, resp.Header.Get("Content-Type"))),
+			errorBody(textenc.Text(respBody, resp.Header.Get("Content-Type"))),
 		)}
 	}
 
@@ -115,6 +116,25 @@ func (e *Executor) processResponse(
 	}
 
 	return response, nil
+}
+
+// reHTMLTitle matches the title of an HTML page.
+var reHTMLTitle = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
+
+// errorBody is the body of a refused answer as the error shows it. An API
+// says what is wrong in a short text or in JSON, so that stays as it is. A
+// web page for a person is many lines of HTML with one fact in it: the
+// error shows its title.
+func errorBody(text string) string {
+	text = strings.TrimSpace(text)
+	start := strings.ToLower(text[:min(len(text), len("<!doctype html"))])
+	if !strings.HasPrefix(start, "<!doctype html") && !strings.HasPrefix(start, "<html") {
+		return text
+	}
+	if m := reHTMLTitle.FindStringSubmatch(text); m != nil && strings.TrimSpace(m[1]) != "" {
+		return "an HTML page with the title " + strconv.Quote(strings.Join(strings.Fields(m[1]), " "))
+	}
+	return "an HTML page"
 }
 
 // statusError is an answer that failOnError refuses. onError reads its status

@@ -30,15 +30,20 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - A chat step with no `loop:` on a llamafile or a GGUF model that reaches its time limit (`model.timeout`, 60 seconds by default) now fails after one call, with the error `MODEL_TIMEOUT`. Before, kdeps tried 3 more times, and each try waited behind the call before it, so the error came after about 4 minutes and the model server stayed busy after that. A step that sets `model.retries` keeps that count. Hosted models, Ollama and agent loops did not change. If a step relied on the later tries, give it more time with `model.timeout`, or set `model.retries: 3`.
 - The text of the `MODEL_TIMEOUT` error for a local model changed: it names `chat.model.timeout`, less text and a smaller model. The code and the status `504` did not change.
 
-**New warnings:**
+**New errors and warnings:**
 
-| Command | Warning | What to do |
+| Command | Message | What to do |
 |---|---|---|
+| `kdeps validate` | Error: `get('fetch').boddy: the output of the step fetch (http_request) has no field boddy` | The read was always empty. Use a field that the message names. kdeps checks the first field after `get('ID')` for `http_request`, `exec` and each component with `interface.outputFields`. |
+| `kdeps validate` | `get('summarize'): the project has no step summarize (steps: ...)` | Correct the name, or remove the read. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`). |
+| `kdeps run`, `kdeps test` | `A request got an error status and the run went on` (a note below a failed case of `kdeps test`) | An `http_request` step with no `failOnError` got an answer of 400 or higher. Set `failOnError: true` to stop the run at that step, or `failOnError: false` if you read `statusCode` yourself. The step does the same as before. |
 | `kdeps validate` | `file('faq.txt') reads a file that is not in the project` | Add the file or correct the path. See [Troubleshooting](/reference/troubleshooting#file-reads-a-file-that-is-not-in-the-project). |
 | `kdeps verify` | `the only model of this package is pybot` | Name a language model before you share the package, or say in the README that it answers with PyBot. |
 
 **Good to know:**
 
+- `kdeps add http_request` writes `failOnError: true` in the new step, so an answer such as 404 stops the run at that step. The default of the input did not change: a step without `failOnError` gives the answer to the next step, as before.
+- The error of an `http_request` step with `failOnError: true` shows the title of an HTML error page, not the whole page. The body of an API (text or JSON) stays in the error as it is.
 - `kdeps upgrade NAME` finds a new version of a package that you installed as `OWNER/REPO/NAME`, also when that registry is not under `registries:` in `~/.kdeps/config.yaml`.
 - A chat `prompt` that is only a list or a record, such as <span v-pre>`"{{ get('rows') }}"`</span>, goes to the model as JSON. Before, it was text such as `map[id:1 name:Ann]`.
 - The `write_file` tool and component make the folders of the path that are missing. Before, the step failed.

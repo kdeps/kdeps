@@ -66,6 +66,9 @@
                 "type": "string",
                 "enum": ["search", "sql", "smtp", "imap", "http"],
                 "description": "The input names a connection of this kind in ~/.kdeps/config.yaml; kdeps run prompts for a missing one."
+              },
+              "suggest": {
+                "description": "The value that kdeps add writes for the input in a new step. Use it for a value that is right for a new step and is not the default."
               }
             },
             "additionalProperties": false
@@ -82,6 +85,11 @@
         },
         "output": {
           "description": "The component's result, evaluated after its resources run (expressions resolved, maps and lists walked). Without it the result is the last resource's output."
+        },
+        "outputFields": {
+          "type": "array",
+          "description": "The names of all fields of the result, when the result is an object with the same fields for each call. kdeps validate then finds a read such as get('ID').NAME of a field that is not in the list.",
+          "items": {"type": "string", "minLength": 1}
         }
       },
       "additionalProperties": false

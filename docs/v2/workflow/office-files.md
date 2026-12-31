@@ -75,6 +75,8 @@ component:
 ```yaml
 # resources/report.yaml
 actionId: report
+flow:
+  requires: [orders]
 component:
   name: sheet_write
   with:

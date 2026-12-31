@@ -100,6 +100,7 @@ func (e *Engine) callComponent(
 	result, err := e.forContext(child).runComponentResources(comp, cfg.Name, child)
 	if err == nil && result != nil {
 		ctx.SetOutput(callerID, result)
+		e.noteErrorStatus(cfg, step, result, ctx)
 	}
 	return result, err
 }

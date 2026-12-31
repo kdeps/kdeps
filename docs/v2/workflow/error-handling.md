@@ -31,7 +31,7 @@ flow:
       status: "unavailable"  # what get('rate') gives after the last attempt
 ```
 
-Without `failOnError: true`, only a call with no answer fails: a `500` answer is a result, and `onError` does not run. The `retry:` input of `http_request` is a second way to try again. Use one of the two, not both: see [Reliability](/reference/reliability).
+Without `failOnError: true`, only a call with no answer fails: a `500` answer is a result, and `onError` does not run. `kdeps add http_request` writes `failOnError: true` in a new step. For a step that does not have the input, `kdeps run` logs the warning `A request got an error status and the run went on`. The `retry:` input of `http_request` is a second way to try again. Use one of the two, not both: see [Reliability](/reference/reliability).
 
 When the API does not answer, a later step that reads `get('rate')` gets the fallback, and the caller gets a reply:
 

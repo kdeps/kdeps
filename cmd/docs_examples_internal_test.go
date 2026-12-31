@@ -122,7 +122,7 @@ func (e docsExample) check(t *testing.T) ([]validator.AnalysisIssue, error) {
 		}
 		stubs[m[1]+m[2]] = true
 		write("resources/other-"+m[1]+m[2]+".yaml",
-			"actionId: "+m[1]+m[2]+"\ncomponent: {name: exec, with: {command: date}}\n")
+			"actionId: "+m[1]+m[2]+"\ncomponent: {name: python, with: {script: \"print(1)\"}}\n")
 	}
 }
 

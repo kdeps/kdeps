@@ -19,6 +19,8 @@
 package validator_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -509,6 +511,44 @@ func TestAnalyzeWorkflow_GetTypoWarns(t *testing.T) {
 	wa := validator.AnalyzeWorkflow(mkWorkflow("target", llm, resp))
 	require.Len(t, wa.Warnings(), 1)
 	assert.Contains(t, wa.Warnings()[0].Message, "get('llmm') names no resource; did you mean get('llm')?")
+}
+
+func TestAnalyzeWorkflow_GetOfNoStepWarns(t *testing.T) {
+	llm := mkResource("llm")
+	llm.Validations = &domain.ValidationsConfig{Required: []string{"order"}}
+	llm.Chat = &domain.ChatConfig{Tools: []domain.Tool{
+		{Name: "weather", Script: "llm", Parameters: map[string]domain.ToolParam{"place": {}}},
+	}}
+	resp := mkResource("target", "llm")
+	resp.Items = []string{"{{ get('removed').rows }}"}
+	resp.APIResponse = &domain.APIResponseConfig{Response: map[string]interface{}{
+		// A step that the project had: the two reads give one warning.
+		"answer": "get('summarize').message.content",
+		"model":  "{{ get('summarize')?.model }}",
+		// Names that are no step and have fields: a value of the request
+		// that validations: names, the item of items:, the parameter of a
+		// tool, a value of set(), and a read that python makes.
+		"order": "get('order').id",
+		"item":  "get('item').name",
+		"place": "get('place').city",
+		"saved": "{{ set('cart', get('q')) }}{{ get('cart').total }}",
+		"code":  "data.get('other').field",
+		"all":   "get('everything')",
+	}}
+	wa := validator.AnalyzeWorkflow(mkWorkflow("target", llm, resp))
+	var got []string
+	for _, w := range wa.Warnings() {
+		if strings.Contains(w.Message, "has no step") {
+			got = append(got, w.Message)
+		}
+	}
+	slices.Sort(got)
+	assert.Equal(t, []string{
+		"get('removed'): the project has no step removed (steps: llm, target). " +
+			"If removed is a value of the request, name it in validations: (required: or rules:)",
+		"get('summarize'): the project has no step summarize (steps: llm, target). " +
+			"If summarize is a value of the request, name it in validations: (required: or rules:)",
+	}, got)
 }
 
 func TestAnalyzeWorkflow_ComponentNoInterface(t *testing.T) {

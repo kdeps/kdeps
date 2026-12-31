@@ -48,6 +48,25 @@ component:
 `, c.CallYAML("fetch"))
 }
 
+func TestComponentCallYAML_WritesASuggestedValue(t *testing.T) {
+	c := &domain.Component{
+		Metadata: domain.ComponentMetadata{Name: "http_request"},
+		Interface: &domain.ComponentInterface{Inputs: []domain.ComponentInput{
+			{Name: "url", Type: "string", Required: true},
+			{Name: "failOnError", Type: "boolean", Default: false, Suggest: true, Description: "true stops the run"},
+			{Name: "method", Type: "string", Suggest: "GET"},
+			{Name: "timeout", Type: "string"},
+		}},
+	}
+	// A new step gets the suggested value, not the default.
+	assert.Equal(t, "actionId: fetch\nname: Call http_request\ncomponent:\n  name: http_request\n  with:\n"+
+		"    url: \"\"  # required\n    failOnError: true  # true stops the run\n    method: GET\n    # timeout: \"\"\n",
+		c.CallYAML("fetch"))
+	// --with wins over it.
+	assert.Contains(t, c.CallYAMLWith("fetch", map[string]string{"failOnError": "false"}),
+		"    failOnError: false  # true stops the run\n")
+}
+
 func TestComponentCallYAML_NoRequiredInputWritesTheFirst(t *testing.T) {
 	c := &domain.Component{
 		Metadata: domain.ComponentMetadata{Name: "python"},

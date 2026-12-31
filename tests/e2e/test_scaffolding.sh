@@ -295,6 +295,32 @@ else
 fi
 mv "$RESP_RES.keep" "$RESP_RES"
 
+# --- kdeps add http_request: a new step stops the run on an answer such as 404 ---
+if grep -q "^    failOnError: true  # " "$AGENT/resources/fetch.yaml"; then
+    test_passed "kdeps add http_request - the new step has failOnError: true"
+else
+    test_failed "kdeps add http_request - the new step has failOnError: true" "$(cat "$AGENT/resources/fetch.yaml")"
+fi
+
+# --- kdeps validate finds a wrong field on the result of http_request, and a read of a step that is gone ---
+cp "$RESP_RES" "$RESP_RES.keep"
+sed -i.bak "s|get('llm').model|get('fetch').boddy|" "$RESP_RES" && rm -f "$RESP_RES.bak"
+FIELD_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
+if [ $? -ne 0 ] && echo "$FIELD_OUT" \
+    | grep -qF "the output of the step fetch (http_request) has no field boddy; did you mean get('fetch').body?"; then
+    test_passed "kdeps validate - a wrong field on the result of http_request names the field"
+else
+    test_failed "kdeps validate - a wrong field on the result of http_request names the field" "$(echo "$FIELD_OUT" | tail -3)"
+fi
+sed -i.bak "s|get('fetch').boddy|get('summarize').message.content|" "$RESP_RES" && rm -f "$RESP_RES.bak"
+FIELD_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
+if [ $? -eq 0 ] && echo "$FIELD_OUT" | grep -qF "get('summarize'): the project has no step summarize (steps: "; then
+    test_passed "kdeps validate - a read of a step that the project does not have gets a warning with the steps"
+else
+    test_failed "kdeps validate - a read of a step that the project does not have gets a warning with the steps" "$(echo "$FIELD_OUT" | tail -3)"
+fi
+mv "$RESP_RES.keep" "$RESP_RES"
+
 # --- kdeps add python: request data goes in env:, and {{ }} inside the code warns ---
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add python transform 2>&1 </dev/null)
 if echo "$ADD_OUT" | grep -qF "pass request data in env: (Q: \"{{ get('q') }}\") and read os.environ['Q']"; then

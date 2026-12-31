@@ -44,7 +44,7 @@ component:
     data:                          # request body, serialized as JSON (POST, PUT, PATCH)
       name: "{{ get('name') }}"
     timeout: 30s                   # the limit of one attempt; with retry: the request is sent again
-    failOnError: false             # true: a 4xx/5xx fails the resource instead of returning a result
+    failOnError: true              # an answer such as 404 or 500 stops the run at this step
 ```
 
 </div>
@@ -58,7 +58,7 @@ component:
 | `data` | any | no | - | Request body: JSON, or the format of the `Content-Type` header. See [Request body](#request-body) |
 | `files` | object | no | - | Multipart form uploads: each key is a form field, each value a file path |
 | `timeout` | string | no | [`30s`](/reference/advanced-config#built-in-time-limits) | Hard stop for the request, e.g. `30s`. A bare number counts seconds. Text that is not a duration fails the step |
-| `failOnError` | bool | no | `false` | A non-2xx response becomes a resource error instead of a result, so `onError` runs. No response at all (refused, reset, timed out) is always an error |
+| `failOnError` | bool | no | `false` | `true`: a non-2xx response is an error of the step, so the run stops there or `onError` runs. `false`: the step gives the response, and you read `statusCode`. `kdeps add http_request` writes `true`. See [A response that is an error](#a-response-that-is-an-error). No response at all (refused, reset, timed out) is always an error |
 | `saveTo` | string | no | - | Stream a 2xx body into this file; the result reports `savedTo` and `bytes` instead of the body |
 | `retry` | object | no | - | `{maxAttempts, backoff, maxBackoff, retryOn}` - retry on the listed status codes |
 | `cache` | object | no | - | `{ttl, key}` - presence enables response caching, key defaults to the method, URL, headers and body |
@@ -542,6 +542,8 @@ component:
 
 Read the parsed body with `get('fetch').data`, the status with `get('fetch').statusCode`.
 
+These are all fields of the result. `kdeps validate` gives an error for another name after `get('fetch')`, such as `get('fetch').boddy` or `get('fetch').title`: the fields of the body are below `data`, as in `get('fetch').data.title`.
+
 ### Response accessors
 
 Resource-specific accessors read the same result:
@@ -561,6 +563,22 @@ before:
 See [Unified API](/reference/workflow/data-access#resource-specific-accessors) for details.
 
 ## Error handling
+
+### A response that is an error
+
+A server that answers 404 or 500 did answer, so the step has a result: the status and the error page of the server. `failOnError` says what the step does with it:
+
+| `failOnError` | An answer of 400 or higher |
+|---|---|
+| `true` | The step fails: `HTTP 404 Not Found from GET https://api.example.com/users/7: ...`. The run stops there, or [`onError`](/reference/workflow/error-handling) runs. `kdeps add http_request` writes this in a new step |
+| `false` | The step gives the answer. Read `get('fetch').statusCode` and decide |
+| not set | The same as `false`, and `kdeps run` logs the warning `A request got an error status and the run went on`. A failed case of `kdeps test` shows it as a note |
+
+Set `failOnError: true` unless a later step reads `statusCode`. Without it, the next step reads an error page as if it were your data.
+
+For an HTML error page, the error shows the title of the page and not the whole page. The body of an API, as text or JSON, stays in the error.
+
+### A check before the request
 
 Use preflight checks to validate before making requests:
 
