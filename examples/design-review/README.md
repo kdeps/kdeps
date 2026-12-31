@@ -1,8 +1,8 @@
 # Design review
 
-Four reviewers (scope, clarity, failure modes, readiness) check a design document at the same time. When any of them rejects it, the reply ends with a question, and your next request answers it.
+Four reviewers (scope, clarity, failure modes, readiness) check a design document at the same time. Paste it in your browser and get the findings of each. When any of them rejects it, the review ends with a question for you.
 
-![A design document goes in, and the findings of the four reviewers come back](./screenshot.png)
+![The page: a design document, and the findings of the four reviewers](./screenshot.png)
 
 ## Run
 
@@ -11,23 +11,23 @@ kdeps install design-review
 kdeps run design-review --dev
 ```
 
-## Try it
+Then open http://localhost:16400. The model (about 2.3 GB) downloads on the first review.
 
-In another terminal:
+## Use it from a program
 
 ```bash
 curl -s -c cookies.txt -b cookies.txt http://localhost:16400/api/v1/review \
-  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"doc": "Problem: the API reads the same rows on every request. Design: put a cache in front of the database. Retries: TBD"}'
 
 curl -s -c cookies.txt -b cookies.txt http://localhost:16400/api/v1/review \
-  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"answer": "2"}'
 ```
 
-The second request answers the question of the first: the cookie file keeps the session. The model (about 2.3 GB) downloads on the first request.
+The second request answers the question of the first: the cookie file keeps the session.
+
+The page cannot hold a token, so `/api/v1/review` has `public: true` in `workflow.yaml`: anyone who can reach the port can use it. `hostIp: "127.0.0.1"` keeps it on your computer. In a container, set `KDEPS_BIND_HOST=0.0.0.0`.
 
 ## How it works
 

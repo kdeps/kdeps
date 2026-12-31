@@ -45,7 +45,7 @@ cp -R "$SRC/." "$TEST_DIR/"
 python3 - "$TEST_DIR/workflow.yaml" "$API_PORT" <<'PYEOF'
 import sys
 p, port = sys.argv[1], sys.argv[2]
-s = open(p).read().replace("portNum: 16400", 'hostIp: "127.0.0.1"\n    portNum: ' + port)
+s = open(p).read().replace("portNum: 16400", 'portNum: ' + port)
 open(p, "w").write(s)
 PYEOF
 

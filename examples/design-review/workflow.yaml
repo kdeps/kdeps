@@ -4,15 +4,26 @@ kind: Workflow
 metadata:
   name: design-review
   description: Four reviewers check a design document in parallel; a rejection ends with a question the next request answers.
-  version: "1.0.3"
+  version: "1.1.0"
   targetActionId: reply
 
 deploy:
   apiServer:
+    hostIp: "127.0.0.1"  # this computer only: the page needs no token
     portNum: 16400
     routes:
       - path: /api/v1/review
         methods: [POST]
+        public: true  # the page in public/ cannot hold a token
+    cors:
+      allowOrigins:
+        - http://localhost:16400  # only this page: other websites cannot read the answers
+
+  webServer:
+    routes:
+      - serverType: static
+        path: /
+        publicPath: ./public
 
   runtime:
     timezone: Etc/UTC

@@ -13,10 +13,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# E2E: the web pages of the examples chatgpt-clone, codeguard-agency,
-# scraper-native, search-web-native and voice-assistant. The server gives the page, the route of its form needs no
-# token, other websites cannot read the answers, and it listens on this
-# computer only. No two published examples use the same port.
+# E2E: the web pages of the published examples. The server gives the page, the
+# route of its form needs no token, other websites cannot read the answers, and
+# it listens on this computer only. No two published examples use the same port.
 
 set -uo pipefail
 
@@ -71,8 +70,10 @@ PY
 WP_WEB_PID=$!
 
 # check_page NAME ROUTE FIELD VALUE WANT: WANT is in the answer to the form.
+# VALUE is a text, or a JSON list.
 check_page() {
     local name="$1" route="$2" field="$3" value="$4" want="$5" port pid url out
+    [[ "$value" == "["* ]] || value="\"$value\""
     port=$(free_port)
     url="http://127.0.0.1:$port"
     cp -r "$PROJECT_ROOT/examples/$name" "$WP_DIR/$name"
@@ -95,7 +96,7 @@ check_page() {
 
     # command curl: the curl of common.sh adds the token.
     out=$(command curl -s -i --max-time 120 -H "Content-Type: application/json" -H "Origin: https://example.com" \
-        -d "{\"$field\": \"$value\"}" "$url$route" | tr -d '\0\r')
+        -d "{\"$field\": $value}" "$url$route" | tr -d '\0\r')
     # Not "echo | grep -q": grep stops at the match, and pipefail then reports
     # the broken pipe of a long answer (a sound) as no match.
     if grep -aq "$want" <<< "$out"; then
@@ -118,8 +119,12 @@ check_page() {
     wait "$pid" 2>/dev/null
 }
 
+check_page batch-processing /process items "[]" '"totalItems":0'
 check_page chatgpt-clone /api/v1/chat message "Hello" "MOCK REPLY"
 check_page codeguard-agency /api/v1/review code "eval(input())" '"fix_first":\["Read the value with a parser'
+check_page design-review /api/v1/review doc "Retries: TBD" '"passed":false'
+check_page embedding-rag /index text "Go is a compiled language." '"indexed":true'
+check_page mcp-tools /chat message "Hello" "MOCK REPLY"
 check_page scraper-native /summarize url "http://127.0.0.1:$WP_WEB/" "MOCK REPLY"
 check_page search-web-native /search query "What is Go?" "MOCK REPLY"
 if command -v espeak-ng &> /dev/null; then
