@@ -51,6 +51,8 @@ const completionTimeout = 2 * time.Second
 func argumentNames() map[string]names {
 	return map[string]names{
 		"add":             stepNames,
+		"rename":          projectStepNames,
+		"remove":          projectStepNames,
 		"approve":         approvalNames,
 		"reject":          approvalNames,
 		"clean":           cleanNames,
@@ -362,6 +364,17 @@ func stepNames(cmd *cobra.Command, _ string) []string {
 		return append(out, described(agentKind, "One more agent of this agency"))
 	}
 	return append(out, componentNames(dir)...)
+}
+
+// projectStepNames are the steps of the project, for kdeps rename and
+// kdeps remove.
+func projectStepNames(cmd *cobra.Command, _ string) []string {
+	dir, _ := cmd.Flags().GetString("dir")
+	p, err := loadStepProject(dir)
+	if err != nil {
+		return nil
+	}
+	return p.names()
 }
 
 func approvalNames(cmd *cobra.Command, _ string) []string {

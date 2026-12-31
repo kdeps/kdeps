@@ -8,6 +8,8 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 |---|---|
 | Start a new project | [`kdeps new my-agent`](#kdeps-new) |
 | Add a step to a project | [`kdeps add python`](#kdeps-add) |
+| Rename a step in every file that names it | [`kdeps rename llm answer`](#kdeps-rename) |
+| Remove a step | [`kdeps remove fetch`](#kdeps-remove) |
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
 | Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
@@ -169,6 +171,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 - Circular dependency detection
 - Business rules
 - Static analysis (unreachable resources, bad expression refs, missing component inputs, chat tools that no resource runs)
+- A wrong field on the reply of a chat step: `get('llm').message.contnt` and `get('llm').content` are mistakes that name the correct read, `get('llm').message.content`. kdeps checks a chat step that gives the reply of the model as it is. A chat with `harness.output` (JSON, choices, extract, cite) has the fields of its own data, and kdeps does not check those
 - Answer quality settings of each `chat`: the names in `judgePreset`, `harness.sections` and `tools.skills`, and the pattern of each judge grader
 - The `events/`, `harness/`, `actions/` and `presets/` files of the project: a file that does not parse is an error. An unknown key, or an event that kdeps does not have, is a warning
 - Runtime configuration: each named connection (`sql`, `http` and others) and each cloud LLM API key that the workflow uses
@@ -545,6 +548,7 @@ kdeps add web_search search      # search the web (DuckDuckGo, no key)
 kdeps add python transform       # run a Python script
 kdeps add http_request fetch --with url=https://example.com   # with its url set
 kdeps add chat summarize         # another model step
+kdeps add http_request fetch --before llm   # the step llm reads it, not the last step
 kdeps add ../mycomp ask          # a component you wrote, from its folder
 kdeps add connector crm          # a new connector to a web service of your own
 ```
@@ -564,6 +568,7 @@ Next:
 | Flag | Description | Default |
 |---|---|---|
 | `--with NAME=VALUE` | Set an input of the component. Give the flag again for each input | none |
+| `--before STEP` | The step that reads the new step | the last step (`metadata.targetActionId`) |
 | `--dir` | The project folder | `.` |
 
 - `--with` writes the value into the new file, so the step is ready with no edit: `kdeps add http_request fetch --with url=https://example.com` gives a project that `kdeps validate` accepts, and an open `kdeps run --dev` loads it at once. The next steps then have no "fill in" line. A text input gets the value as text. An input of a different type gets the value as YAML: `--with failOnError=true`, `--with 'query={q: kdeps}'`. A name that is not an input of the component is an error that names the closest input and lists them all, and kdeps writes no file. A `chat` step has no inputs: edit its file.
@@ -576,9 +581,67 @@ Next:
 - A required input that has no value is written with an empty value to fill in. `kdeps validate` fails until each one is set, and an open `kdeps run --dev` serves the last version that loaded until then. Each optional input is a comment with its description. When no input is required, the first one is written.
 - The second argument is the step's `actionId` and file name. It defaults to the component name (`chat`, `chat2`, ... for chat steps).
 - kdeps adds the step to the `requires:` of the workflow's `targetActionId` step, in that list's own style, and keeps the other lines of that file.
+- `--before STEP` names a different reader: `kdeps add http_request fetch --before llm` adds `fetch` to the `requires:` of `llm`, so that the prompt of `llm` can read `get('fetch')`. The last step then does not require `fetch`. A name that is no step of the project is an error with the closest name and the list of the steps, and kdeps writes no file.
 - A name that is not a component is an error that names the closest one.
 - In an agent of an agency whose target step is inline in `workflow.yaml` (under `resources:`), kdeps adds the new step to that step's `requires:` in `workflow.yaml`.
 - In an agency folder (it has `agency.yaml`), `kdeps add agent NAME` writes `agents/NAME/workflow.yaml`, adds it to the `agents:` list of `agency.yaml` (an agency with no list finds it by itself), and prints the `agent:` resource that calls it. Add steps to an agent with `--dir agents/NAME`. Any other `kdeps add` in an agency folder names its agent folders.
+
+| Flag | Description | Default |
+|---|---|---|
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+
+---
+
+## `kdeps rename`
+
+Rename a step of a project in every file that names it. Run it in the project folder.
+
+```bash
+kdeps rename llm answer          # the step llm is now answer
+```
+
+```text
+Renamed the step llm to answer in 3 files: workflow.yaml, resources/answer.yaml, resources/response.yaml
+resources/llm.yaml is now resources/answer.yaml
+
+Next:
+  kdeps validate
+```
+
+- kdeps changes the `actionId` of the step, the `requires:` lists, `get('llm')` and `output('llm')` in expressions, `metadata.targetActionId`, `script:` of a chat tool, and `mock:`, `fail:`, `assert.steps` and `assert.approvals` of the tests in `workflow.yaml` and `evals/`. Every other line stays as it is.
+- A file `resources/llm.yaml` gets the new name. A file with a different name keeps its name.
+- An expression can read a step as a name alone: `llm.message.content` in place of `get('llm').message.content`. kdeps does not change such a line, because the name can be one of your own. It lists each one as `FILE:LINE` below `Not changed`.
+- An error names the closest step when OLD is no step of the project. A NEW that a different step has is an error too, and kdeps changes nothing.
+
+| Flag | Description | Default |
+|---|---|---|
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+
+---
+
+## `kdeps remove`
+
+Remove a step of a project. Run it in the project folder. To remove an installed package, use [`kdeps uninstall`](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile).
+
+```bash
+kdeps remove fetch               # the step fetch of this project
+```
+
+```text
+Removed the step fetch (resources/fetch.yaml)
+Took fetch out of the requires: in resources/llm.yaml
+
+Still names fetch. Change each by hand:
+  resources/llm.yaml:26
+
+Next:
+  kdeps validate
+```
+
+- kdeps deletes the file of the step and takes the step out of every `requires:` list. A `requires:` or a `flow:` that is then empty goes too.
+- kdeps does not change a line that reads the step, such as `get('fetch')` in a prompt, or a `mock:` of a test. Only you know what the line must read now, so kdeps lists each one as `FILE:LINE`.
+- A file that is not committed to git keeps a copy, `resources/fetch.yaml.bak`. kdeps does not load it.
+- The step that gives the answer (`metadata.targetActionId`) cannot go: set a different step there first. A step that is inline in `workflow.yaml` is yours to delete there.
 
 | Flag | Description | Default |
 |---|---|---|

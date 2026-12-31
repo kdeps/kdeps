@@ -58,7 +58,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 
 | Key | Holds | What it does |
 | :--- | :--- | :--- |
-| <span v-pre>`chat`</span> | group of keys | Asks a model. output('actionId') has the reply. |
+| <span v-pre>`chat`</span> | group of keys | Asks a model. get('STEP').message.content has the reply. |
 | <span v-pre>`chat.context`</span> | group of keys | What the model sees: prompt, history, files, examples. |
 | <span v-pre>`chat.context.contextLength`</span> | text | The context of the model in tokens: what the prompt, the history and the answer share. A local model (file, gguf, ollama) starts with this size. auto (or omitted) is the default size. Values: <span v-pre>`auto`</span>. |
 | <span v-pre>`chat.context.fewShot`</span> | group of keys | Examples of a question and the answer you want. |
@@ -306,7 +306,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 
 | Key | Holds | What it does |
 | :--- | :--- | :--- |
-| <span v-pre>`exec`</span> | group of keys | Runs a command in the shell. output('actionId') has what it prints. |
+| <span v-pre>`exec`</span> | group of keys | Runs a command in the shell. get('STEP') has what it prints. |
 | <span v-pre>`exec.args`</span> | list of text | Arguments. With them, the command runs without a shell. |
 | <span v-pre>`exec.command`</span> | text | The command. |
 | <span v-pre>`exec.env`</span> | names of your own | Environment variables |
@@ -341,7 +341,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 
 | Key | Holds | What it does |
 | :--- | :--- | :--- |
-| <span v-pre>`httpClient`</span> | group of keys | Sends an HTTP request. output('actionId') has statusCode, headers and body. |
+| <span v-pre>`httpClient`</span> | group of keys | Sends an HTTP request. get('STEP') has statusCode, headers and body. |
 | <span v-pre>`httpClient.accountName`</span> | text | Account of ~/.kdeps/config.yaml (identity.accounts) to log in with. |
 | <span v-pre>`httpClient.cache`</span> | group of keys | Keeps the answer for the next request that is the same. |
 | <span v-pre>`httpClient.cache.key`</span> | text | Name of the kept answer. Default: made from the request. |
@@ -381,7 +381,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 
 | Key | Holds | What it does |
 | :--- | :--- | :--- |
-| <span v-pre>`loader`</span> | group of keys | Reads a file, page or folder as text. output('actionId') has the documents. |
+| <span v-pre>`loader`</span> | group of keys | Reads a file, page or folder as text. get('STEP') has the documents. |
 | <span v-pre>`loader.chunkOverlap`</span> | number | How much of a part is also in the next one. |
 | <span v-pre>`loader.chunkSize`</span> | number | Cuts each document in parts of this length. |
 | <span v-pre>`loader.chunkSplitter`</span> | text | Where to cut: recursive, token or markdown. Values: <span v-pre>`recursive`</span>, <span v-pre>`token`</span>, <span v-pre>`markdown`</span>. |
@@ -396,7 +396,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 
 | Key | Holds | What it does |
 | :--- | :--- | :--- |
-| <span v-pre>`python`</span> | group of keys | Runs a Python script. output('actionId') has what it prints. |
+| <span v-pre>`python`</span> | group of keys | Runs a Python script. get('STEP') has what it prints. |
 | <span v-pre>`python.args`</span> | list of text | Arguments of the script (sys.argv). |
 | <span v-pre>`python.env`</span> | names of your own | Environment variables for the script (values are expressions); use for secrets instead of args |
 | <span v-pre>`python.script`</span> | text | The script itself. |
@@ -409,7 +409,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 
 | Key | Holds | What it does |
 | :--- | :--- | :--- |
-| <span v-pre>`searchLocal`</span> | group of keys | Searches the files of a folder. output('actionId') has the results. |
+| <span v-pre>`searchLocal`</span> | group of keys | Searches the files of a folder. get('STEP') has the results. |
 | <span v-pre>`searchLocal.fuzzy`</span> | true or false | true: also finds words with a typing error. Needs index. |
 | <span v-pre>`searchLocal.glob`</span> | text | Only files with such a name, for example *.md. |
 | <span v-pre>`searchLocal.graphBoost`</span> | true or false | true: puts files higher that a good result links to. Needs index. |

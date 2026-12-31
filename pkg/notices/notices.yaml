@@ -117,7 +117,7 @@ guess.new: "To make a project: kdeps new my-agent"
 guess.dev: "To run a project while you build it: kdeps run --dev"
 guess.ship: "To ship a project: kdeps build (a Docker image), or kdeps build --to with package, binary, iso or k8s"
 guess.validate: "To check a project: kdeps validate"
-guess.uninstall: "To remove an installed package: kdeps uninstall NAME"
+guess.uninstall: "To remove a step of a project: kdeps remove STEP. To remove an installed package: kdeps uninstall NAME"
 guess.list: "To see what is installed: kdeps list"
 guess.version: "To see the version: kdeps --version"
 # kdeps run with nothing to run, and with no API token.

@@ -52,6 +52,7 @@ const (
 func newAddCmd() *cobra.Command {
 	var dir string
 	var with []string
+	var before string
 	c := &cobra.Command{
 		Use:   "add COMPONENT|chat|agent [ID]",
 		Short: "Add a step to a project: a component call or a chat",
@@ -60,7 +61,8 @@ func newAddCmd() *cobra.Command {
 kdeps add writes resources/ID.yaml: a call to the component with each
 required input to fill in and each optional input commented out, or with
 chat, a model step. It adds ID to the requires: of the workflow's target
-step, so the new step runs before it.
+step, so the new step runs before it. --before STEP adds it to the
+requires: of STEP instead: name the step that reads the new one.
 
 COMPONENT is a component in components/ or a kdeps component (kdeps info
 components lists them; kdeps explain NAME shows one's inputs). ID
@@ -84,6 +86,7 @@ agent with --dir agents/NAME.`,
   kdeps add python transform       # run a Python script
   kdeps add http_request fetch --with url=https://example.com   # with its url set
   kdeps add chat summarize         # another model step
+  kdeps add http_request fetch --before llm   # the step llm reads it, not the last step
   kdeps add ../mycomp ask          # a component you wrote
   kdeps add connector crm          # your own component for an HTTP API
   kdeps add agent helper           # in an agency: a new agent`,
@@ -98,17 +101,23 @@ agent with --dir agents/NAME.`,
 			if (isConnector || isAgent) && len(with) > 0 {
 				return fmt.Errorf("--with sets an input of a component step: kdeps add %s takes none", args[0])
 			}
+			if (isConnector || isAgent) && before != "" {
+				return fmt.Errorf("--before names the step that reads a new step: kdeps add %s adds no step", args[0])
+			}
 			if isConnector {
 				return addConnector(cmd.OutOrStdout(), dir, id)
 			}
 			if isAgent {
 				return addAgent(cmd.OutOrStdout(), dir, id)
 			}
-			return addStepWith(cmd.OutOrStdout(), dir, args[0], id, addInputs{pairs: with, ask: addAsker(cmd)})
+			in := addInputs{pairs: with, ask: addAsker(cmd), before: before}
+			return addStepWith(cmd.OutOrStdout(), dir, args[0], id, in)
 		},
 	}
 	c.Flags().StringArrayVar(&with, "with", nil,
 		"Set an input of the component: NAME=VALUE (give it again for each input)")
+	c.Flags().StringVar(&before, "before", "",
+		"The step that reads the new step (default: the last step, metadata.targetActionId)")
 	c.Flags().StringVar(&dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
 	return c
 }
@@ -150,6 +159,10 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	if _, taken := steps[id]; taken {
 		return fmt.Errorf("a step named %s is already in %s", id, steps[id])
 	}
+	target, err := readerStep(string(wf), steps, in.before, id)
+	if err != nil {
+		return err
+	}
 	file := filepath.Join(resDir, id+".yaml")
 	if _, statErr := os.Stat(file); statErr == nil {
 		return fmt.Errorf("%s already exists", relPath(dir, file))
@@ -175,7 +188,6 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	}
 	fmt.Fprintf(w, "Created %s (%s)\n", relPath(dir, file), what)
 
-	target := yamlTopValue(string(wf), "targetActionId")
 	targetFile, wired, err := wireIntoTarget(wfPath, steps, target, id)
 	if err != nil {
 		return err
@@ -185,6 +197,43 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	}
 	printAddNext(w, comp, values, relPath(dir, file), target, id)
 	return nil
+}
+
+// readerStep is the step that reads the new step id: the target step of
+// wf, or before when it names a step of the project (a file of resources/
+// or an inline resource of wf).
+func readerStep(wf string, steps map[string]string, before, id string) (string, error) {
+	if before == "" {
+		return yamlTopValue(wf, "targetActionId"), nil
+	}
+	if before == id {
+		return "", fmt.Errorf("--before %s: a step cannot read itself. Name the step that reads %s", before, id)
+	}
+	names := inlineStepIDs(wf)
+	if steps[before] != "" || slices.Contains(names, before) {
+		return before, nil
+	}
+	for name := range steps {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	hint := ""
+	if c := suggest.Closest(before, names); c != "" {
+		hint = fmt.Sprintf(" (did you mean %s?)", c)
+	}
+	return "", fmt.Errorf("--before %s: the project has no step of that name%s. Its steps: %s",
+		before, hint, strings.Join(names, ", "))
+}
+
+// inlineStepIDs lists the actionIds of the inline resources of workflow.yaml.
+func inlineStepIDs(wf string) []string {
+	var ids []string
+	for _, l := range strings.Split(wf, "\n") {
+		if m := reInlineItem.FindStringSubmatch(strings.TrimRight(l, "\r")); m != nil {
+			ids = append(ids, m[2])
+		}
+	}
+	return ids
 }
 
 // printAddNext prints the next steps after kdeps add wrote file.
