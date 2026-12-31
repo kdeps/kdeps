@@ -358,16 +358,7 @@ The build process also automatically handles:
 
 ## Health checks
 
-Add a health endpoint:
-
-```yaml
-# workflow.yaml
-deploy:
-  apiServer:
-    routes:
-      - path: /health
-        methods: [GET]
-```
+An agent with an `apiServer` answers `/health` by itself, with no token. Do not add a route for it.
 
 In Docker Compose:
 ```yaml

@@ -36,7 +36,7 @@ The connection is a name and an address in `~/.kdeps/config.yaml`:
 ```yaml
 sql_connections:
   main:
-    connection: "sqlite:///var/data/app.db"
+    connection: "sqlite:///var/data/app.db"   # three slashes: the file /var/data/app.db
 ```
 
 The address can also start with `postgres://`, `mysql://`, `sqlserver://` or `oracle://`.

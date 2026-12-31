@@ -359,7 +359,10 @@ kdeps export k8s examples/chatbot \
   --image registry.example.com/chatbot:v1.0.0 \
   --output k8s.yaml
 
-# 4. Apply to your cluster
+# 4. Make the Secret with the API token (the pod does not start without it)
+kubectl create secret generic chatbot-auth --from-literal=api-token="$(openssl rand -hex 32)"
+
+# 5. Apply to your cluster
 kubectl apply -f k8s.yaml
 
 # 5. Verify (Knative, the default)
