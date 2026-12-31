@@ -48,9 +48,9 @@ func detectWebRoutes(workflow *domain.Workflow) []AnalysisIssue {
 		add(severityWarning, "deploy.webServer has no routes: it serves no page")
 	}
 	for _, permission := range web.Permissions {
-		if !slices.Contains(domain.WebPermissions, permission) {
+		if !slices.Contains(domain.WebPermissions(), permission) {
 			add(severityError, "deploy.webServer.permissions: unknown name %q: write %s",
-				permission, strings.Join(domain.WebPermissions, ", "))
+				permission, strings.Join(domain.WebPermissions(), ", "))
 		}
 	}
 	paths, ports := map[string]bool{}, map[int]string{}

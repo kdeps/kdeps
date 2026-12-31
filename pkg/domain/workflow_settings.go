@@ -615,11 +615,12 @@ type WebServerConfig struct {
 	Routes      []WebRoute `yaml:"routes"`
 }
 
-// WebPermissions are the browser features of the Permissions-Policy header, in
-// the order of the header. deploy.webServer.permissions takes these names.
-//
-//nolint:gochecknoglobals // a fixed list
-var WebPermissions = []string{"camera", "microphone", "geolocation"}
+// WebPermissions returns the browser features of the Permissions-Policy
+// header, in the order of the header. deploy.webServer.permissions takes these
+// names.
+func WebPermissions() []string {
+	return []string{"camera", "microphone", "geolocation"}
+}
 
 // WebRoute represents a web server route.
 type WebRoute struct {

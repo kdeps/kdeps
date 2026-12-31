@@ -128,8 +128,8 @@ func setReferrerPolicy(w stdhttp.ResponseWriter) {
 // off, but for the names in allowed (deploy.webServer.permissions), which the
 // pages of this server can use.
 func permissionsPolicy(allowed []string) string {
-	parts := make([]string, 0, len(domain.WebPermissions))
-	for _, feature := range domain.WebPermissions {
+	parts := make([]string, 0, len(domain.WebPermissions()))
+	for _, feature := range domain.WebPermissions() {
 		value := "()"
 		if slices.Contains(allowed, feature) {
 			value = "(self)"
