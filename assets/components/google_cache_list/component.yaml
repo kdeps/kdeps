@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: google_cache_list
-  description: List Google AI cached content entries through the kdeps API
-  version: "1.0.1"
+  description: List Google AI cached content entries. Needs a Google AI key in GOOGLE_API_KEY
+  version: "1.0.2"
 interface:
   inputs: []
   output: "{{ output('call').body }}"

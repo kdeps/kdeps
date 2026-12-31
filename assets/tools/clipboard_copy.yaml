@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.0.1
 category: system
 description: "Copy text to the user's system clipboard (pbcopy on macOS, xclip or xsel on Linux, clip on Windows). Use when the user asks to copy something. Returns {copied, tool}; copied is false when text is empty."
 outputFormat: json
@@ -14,11 +14,22 @@ python:
     if not text:
         print(json.dumps({"copied": False, "tool": ""}))
         sys.exit(0)
+    failed = ""
     for argv in (["pbcopy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"], ["clip"]):
         try:
-            subprocess.run(argv, input=text.encode("utf-8"), check=True, capture_output=True, timeout=10)
-        except (OSError, subprocess.SubprocessError):
+            # No pipe for the output: xclip stays in the background to hold the
+            # text, and with a pipe this call would wait for it to end.
+            done = subprocess.run(argv, input=text.encode("utf-8"), timeout=10,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except FileNotFoundError:
+            continue
+        except (OSError, subprocess.SubprocessError) as e:
+            failed = failed or f"{argv[0]} failed: {e}"
+            continue
+        if done.returncode != 0:
+            # On Linux, most often no screen: xclip and xsel need DISPLAY.
+            failed = failed or f"{argv[0]} failed with exit code {done.returncode} (on Linux it needs a screen: DISPLAY)"
             continue
         print(json.dumps({"copied": True, "tool": argv[0]}))
         sys.exit(0)
-    sys.exit("no clipboard command found (tried pbcopy, xclip, xsel, clip)")
+    sys.exit(failed or "no clipboard command found (tried pbcopy, xclip, xsel, clip): on Linux, install xclip")

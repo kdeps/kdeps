@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: notion_patch
-  description: Update Notion pages and blocks through the kdeps API
-  version: "1.0.0"
+  description: Update Notion pages and blocks. Needs a Notion token in NOTION_TOKEN
+  version: "1.0.1"
 interface:
   inputs:
     - name: path

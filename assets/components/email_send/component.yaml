@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: email_send
-  description: Send an email, with text or HTML and attachments, through the kdeps API
-  version: "1.0.0"
+  description: "Send an email, with text or HTML and attachments. Needs a mailbox: EMAIL_ADDRESS and EMAIL_PASSWORD"
+  version: "1.0.1"
 interface:
   inputs:
     - name: to

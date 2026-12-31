@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: voyageai_rerank
-  description: Rerank documents by relevance to a query through the kdeps API
-  version: "1.0.1"
+  description: Rerank documents by relevance to a query. Needs a Voyage AI key in VOYAGEAI_API_KEY
+  version: "1.0.2"
 interface:
   inputs:
     - name: documents

@@ -35,6 +35,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // Manager manages Python virtual environments using uv.
@@ -128,9 +129,18 @@ var RunUVFunc = func(ctx context.Context, args []string, env []string) error {
 		cmd.Env = env
 	}
 	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("%w, output: %s", err, string(output))
+		return uvError(err, output)
 	}
 	return nil
+}
+
+// uvError is the error of a uv command. A computer with no uv gets the way to
+// install it: "executable file not found" does not say what to do.
+func uvError(err error, output []byte) error {
+	if errors.Is(err, exec.ErrNotFound) {
+		return fmt.Errorf("%s: %w", notices.Text("python.no_uv"), err)
+	}
+	return fmt.Errorf("%w, output: %s", err, string(output))
 }
 
 func (m *Manager) EnsureVenv(
@@ -335,7 +345,7 @@ func (m *Manager) InstallTool(ctx context.Context, binaryName, pkg string, extra
 	args := append([]string{"tool", uvCmdInstall, pkg}, extraArgs...)
 	cmd := exec.CommandContext(ctx, "uv", args...)
 	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("uv tool install %s: %w\n%s", pkg, err, string(output))
+		return fmt.Errorf("uv tool install %s: %w", pkg, uvError(err, output))
 	}
 	return nil
 }

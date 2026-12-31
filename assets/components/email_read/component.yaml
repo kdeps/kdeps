@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: email_read
-  description: Read emails of a mailbox over IMAP, as a list, through the kdeps API
-  version: "1.0.0"
+  description: "Read emails of a mailbox over IMAP, as a list. Needs a mailbox: EMAIL_ADDRESS and EMAIL_PASSWORD"
+  version: "1.0.1"
 interface:
   inputs:
     - name: unread
