@@ -26,25 +26,25 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-type fakeModelFailure struct{ details map[string]any }
+type nextStepModelError struct{ details map[string]any }
 
-func (fakeModelFailure) Error() string { return "request timeout" }
+func (nextStepModelError) Error() string { return "request timeout" }
 
-func (f fakeModelFailure) ModelFailure() (int, string, string, map[string]any) {
+func (f nextStepModelError) ModelFailure() (int, string, string, map[string]any) {
 	return 504, "MODEL_TIMEOUT", "timed out", f.details
 }
 
-type fakeStepped struct{}
+type nextStepOwnError struct{}
 
-func (fakeStepped) Error() string    { return "download failed" }
-func (fakeStepped) NextStep() string { return "check the network" }
+func (nextStepOwnError) Error() string    { return "download failed" }
+func (nextStepOwnError) NextStep() string { return "check the network" }
 
 // The terminal names the same next step as the reply when a model call
 // failed, and no step when the error names none.
 func TestFailureNextStep(t *testing.T) {
-	model := fakeModelFailure{details: map[string]any{"nextStep": "give the step more time"}}
+	model := nextStepModelError{details: map[string]any{"nextStep": "give the step more time"}}
 	assert.Equal(t, "give the step more time", failureNextStep(fmt.Errorf("step answer: %w", model)))
-	assert.Equal(t, "check the network", failureNextStep(fmt.Errorf("step answer: %w", fakeStepped{})))
-	assert.Empty(t, failureNextStep(fakeModelFailure{}))
+	assert.Equal(t, "check the network", failureNextStep(fmt.Errorf("step answer: %w", nextStepOwnError{})))
+	assert.Empty(t, failureNextStep(nextStepModelError{}))
 	assert.Empty(t, failureNextStep(errors.New("other")))
 }
