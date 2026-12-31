@@ -434,54 +434,44 @@ func missingModels(workflows []*domain.Workflow) []string {
 // of a component, a name is also set by the scoped name in the environment
 // and by the .env file of the component, as in a run.
 func appendUnsetEnv(envs []string, wf *domain.Workflow) []string {
-	for _, name := range envNamesInParts(projectEnvParts(wf), requiredEnvPattern) {
-		if os.Getenv(name) == "" && wf.Settings.AgentSettings.Env[name] == "" && !slices.Contains(envs, name) {
-			envs = append(envs, name)
-		}
-	}
+	owner := map[*domain.Resource]*domain.Component{}
 	for _, component := range wf.Components {
 		if component == nil {
 			continue
 		}
-		var parts []any
 		for _, res := range component.Resources {
-			parts = append(parts, res)
+			owner[res] = component
 		}
-		for _, name := range envNamesInParts(parts, requiredEnvPattern) {
-			set := wf.Settings.AgentSettings.Env[name] != "" ||
-				executor.ComponentEnvIsSet(component.Metadata.Name, component.Dir, name)
-			if !set && !slices.Contains(envs, name) {
-				envs = append(envs, name)
+	}
+	inProject := func(name string) bool {
+		return os.Getenv(name) != "" || wf.Settings.AgentSettings.Env[name] != ""
+	}
+	for _, res := range wf.Resources {
+		isSet := inProject
+		if component := owner[res]; component != nil {
+			isSet = func(name string) bool {
+				return inProject(name) ||
+					executor.ComponentEnvIsSet(component.Metadata.Name, component.Dir, name)
 			}
+		}
+		envs = appendUnsetIn(envs, res, isSet)
+	}
+	if web := wf.Settings.WebServer; web != nil {
+		for _, route := range web.Routes {
+			envs = appendUnsetIn(envs, route.Headers, inProject)
 		}
 	}
 	return envs
 }
 
-// projectEnvParts lists the resources of wf that are not from a component,
-// and the headers of its web routes.
-func projectEnvParts(wf *domain.Workflow) []any {
-	fromComponent := map[*domain.Resource]bool{}
-	for _, component := range wf.Components {
-		if component == nil {
-			continue
-		}
-		for _, res := range component.Resources {
-			fromComponent[res] = true
+// appendUnsetIn adds each env('NAME') of part that isSet does not find.
+func appendUnsetIn(envs []string, part any, isSet func(string) bool) []string {
+	for _, name := range envNamesInParts([]any{part}, requiredEnvPattern) {
+		if !isSet(name) && !slices.Contains(envs, name) {
+			envs = append(envs, name)
 		}
 	}
-	var parts []any
-	for _, res := range wf.Resources {
-		if !fromComponent[res] {
-			parts = append(parts, res)
-		}
-	}
-	if web := wf.Settings.WebServer; web != nil {
-		for _, route := range web.Routes {
-			parts = append(parts, route.Headers)
-		}
-	}
-	return parts
+	return envs
 }
 
 // requiredEnvNames lists each env('NAME') with no fallback in the resources

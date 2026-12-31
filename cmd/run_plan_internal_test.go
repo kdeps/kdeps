@@ -390,5 +390,5 @@ func TestAppendUnsetEnv_ComponentDotEnvAndScopedName(t *testing.T) {
 
 	ofProject := &domain.Resource{ActionID: "out", Description: "{{ env('R21_IN_FILE') }}"}
 	wf.Resources = append(wf.Resources, ofProject)
-	assert.Equal(t, []string{"R21_IN_FILE", "R21_NOWHERE"}, appendUnsetEnv(nil, wf))
+	assert.Equal(t, []string{"R21_NOWHERE", "R21_IN_FILE"}, appendUnsetEnv(nil, wf))
 }
