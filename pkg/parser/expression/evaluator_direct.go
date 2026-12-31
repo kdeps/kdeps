@@ -64,6 +64,7 @@ func (e *Evaluator) evaluateDirect(
 	options = append(options, characterOptions()...)
 	options = append(options, listFieldOptions()...)
 	options = append(options, amountOptions()...)
+	options = append(options, recordKeyOptions()...)
 	if e.api != nil && e.api.Input != nil {
 		options = append(options, expr.Patch(inputField{}))
 	}

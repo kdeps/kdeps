@@ -1,6 +1,6 @@
 # Function list
 
-Every function that an expression can call: 279 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
+Every function that an expression can call: 284 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
 In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.
 
@@ -217,7 +217,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`sample(list, count?)`</span> | One random item, or some random items as a list | <span v-pre>`sample(['ann', 'bob', 'cy'])`</span> |
 | <span v-pre>`uniq(list)`</span> | Each value of a list one time | <span v-pre>`uniq([1, 2, 2, 3])`</span> gives <span v-pre>`[1,2,3]`</span> |
 | <span v-pre>`unique(list)`</span> | Each value of a list one time; 1 and 1.0 are the same value | <span v-pre>`unique([1, 1.0, 'a', 'a'])`</span> gives <span v-pre>`[1,"a"]`</span> |
-| <span v-pre>`uniqBy(list, field)`</span> | The first record for each value of a field | <span v-pre>`uniqBy([{c: 'a', n: 1}, {c: 'a', n: 2}], 'c')`</span> gives <span v-pre>`[{"c":"a","n":1}]`</span> |
+| <span v-pre>`uniqBy(list, field, settings?)`</span> | The first record for each value of a field, or of a list of fields. The settings are ignore_case and similar | <span v-pre>`uniqBy([{c: 'a', n: 1}, {c: 'a', n: 2}], 'c')`</span> gives <span v-pre>`[{"c":"a","n":1}]`</span> |
 | <span v-pre>`compact(list)`</span> | The list without nothing, empty texts, empty lists and empty records | <span v-pre>`compact([1, nil, '', 0])`</span> gives <span v-pre>`[1,0]`</span> |
 | <span v-pre>`without(list, value...)`</span> | The list without these values | <span v-pre>`without([1, 2, 3, 2], 2)`</span> gives <span v-pre>`[1,3]`</span> |
 | <span v-pre>`concat(list, other...)`</span> | Two or more lists as one | <span v-pre>`concat([1, 2], [3])`</span> gives <span v-pre>`[1,2,3]`</span> |
@@ -255,6 +255,16 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`stddev(list, 'population'?)`</span> | How far the numbers are from their mean | <span v-pre>`stddev([2, 4, 4, 6], 'population')`</span> gives <span v-pre>`1.4142135623731`</span> |
 | <span v-pre>`percentile(list, percent)`</span> | The value below which a percentage of the numbers are | <span v-pre>`percentile([1, 2, 3, 4, 5], 90)`</span> gives <span v-pre>`4.6`</span> |
 | <span v-pre>`stats(list)`</span> | The count, sum, min, max, mean, median and stddev of the numbers as one record | <span v-pre>`stats([1, 2, 3]).mean`</span> gives <span v-pre>`2`</span> |
+
+## Tables
+
+| Function | What it gives | Example |
+| :--- | :--- | :--- |
+| <span v-pre>`joinTables(rows, other, on, settings?)`</span> | The rows of a table with the fields of the rows of another table that have the same value, such as the customer of each order. on is a field that both have, or {field: 'field in other'}. The settings are keep, fields, prefix, first and ignore_case | <span v-pre>`joinTables([{order: 'A1', customer: 7}], [{id: 7, name: 'Ann'}], {customer: 'id'})`</span> gives <span v-pre>`[{"customer":7,"name":"Ann","order":"A1"}]`</span> |
+| <span v-pre>`duplicates(list, field?, settings?)`</span> | The values that are in a list more than one time, or the groups of records with the same value in a field. The settings are ignore_case and similar | <span v-pre>`duplicates(['a', 'b', 'a'])`</span> gives <span v-pre>`["a"]`</span> |
+| <span v-pre>`totals(rows, by, sums?)`</span> | A row for each value of a field, with the count of its rows and the sum of other fields. sums is a field, a list of fields, or {name: 'sum field'} with sum, mean, median, min, max, count, first, last or list | <span v-pre>`totals([{c: 'a', n: 1}, {c: 'b', n: 5}, {c: 'a', n: 2}], 'c', 'n')`</span> gives <span v-pre>`[{"c":"a","count":2,"n":3},{"c":"b","count":1,"n":5}]`</span> |
+| <span v-pre>`pivot(rows, rowField, columnField, valueField?, how?)`</span> | A row for each value of one field and a column for each value of another one, with the sum of a third field in the cells, or the count | <span v-pre>`pivot([{p: 'tea', m: 'Jan', n: 2}, {p: 'tea', m: 'Feb', n: 3}], 'p', 'm', 'n')`</span> gives <span v-pre>`[{"Feb":3,"Jan":2,"p":"tea"}]`</span> |
+| <span v-pre>`rename(record, names)`</span> | A record with other names for some fields. Also for a list of records | <span v-pre>`rename({nm: 'Ann'}, {nm: 'name'})`</span> gives <span v-pre>`{"name":"Ann"}`</span> |
 
 ## Records
 

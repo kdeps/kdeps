@@ -11,7 +11,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
 | Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
-| Find the function for a task | [`kdeps functions duplicates`](#kdeps-functions) |
+| Find the function for a task | [`kdeps functions distinct`](#kdeps-functions) |
 | See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
@@ -305,7 +305,7 @@ kdeps functions [NAME | WORD...] [flags]
 |---|---|
 | `kdeps functions` | The name of every function, group by group |
 | `kdeps functions formatMoney` | The arguments of one function, what it gives, and an example with its result. An argument with `?` can be left out |
-| `kdeps functions duplicates`, `kdeps functions list sort` | The functions that have every word in their name or description |
+| `kdeps functions distinct`, `kdeps functions list sort` | The functions that have every word in their name or description |
 | `kdeps functions "web addresses"` | The functions of one group |
 
 ```text

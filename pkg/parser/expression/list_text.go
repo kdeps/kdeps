@@ -21,6 +21,7 @@ package expression
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"strings"
 
@@ -56,7 +57,7 @@ func listCalls() map[string]listCall {
 		"pick":         {"pick(record, 'name', 'email')", two, 0, pickFields(false)},
 		"omit":         {"omit(record, 'password')", two, 0, pickFields(true)},
 		"unique":       {"unique(list)", 1, 1, unique},
-		"uniqBy":       {"uniqBy(list, 'field')", two, two, unique},
+		"uniqBy":       {"uniqBy(list, 'field'), or uniqBy(list, ['name', 'city'], {ignore_case: true})", two, three, uniqBy},
 		"countBy":      {"countBy(list), or countBy(list, 'field')", 1, two, countBy},
 		"keyBy":        {"keyBy(list, 'field')", two, two, keyBy},
 		"compact":      {"compact(list)", 1, 1, compact},
@@ -83,6 +84,7 @@ func listCalls() map[string]listCall {
 	} {
 		calls[name] = listCall{usage, 1, two, statistic}
 	}
+	maps.Copy(calls, tableCalls())
 	return calls
 }
 
@@ -292,19 +294,12 @@ func pickFields(omit bool) func(listArgs) (any, error) {
 	}
 }
 
-// unique is unique(list) and uniqBy(list, 'field').
 func unique(c listArgs) (any, error) {
 	items, err := c.list(0)
 	if err != nil {
 		return nil, err
 	}
-	field := ""
-	if len(c.args) > 1 {
-		if field, err = c.field(); err != nil {
-			return nil, err
-		}
-	}
-	return lists.Unique(items, field), nil
+	return lists.Unique(items, ""), nil
 }
 
 func countBy(c listArgs) (any, error) {
