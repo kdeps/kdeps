@@ -3,7 +3,8 @@ param([string]$Way)
 function Say($m) { Write-Host "`n===== $m =====" }
 function Try-It([string]$c) {
   Write-Host "`n> $c"
-  try { Invoke-Expression $c 2>&1 | Out-Host } catch { Write-Host "[error] $($_.Exception.Message)" }
+  $global:LASTEXITCODE = 0
+  try { Invoke-Expression $c | Out-Host } catch { Write-Host "[error] $($_.Exception.Message)" }
   Write-Host "[exit $LASTEXITCODE]"
 }
 function Reload-Path { $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') }
@@ -52,14 +53,22 @@ Try-It @'
 Say "7 test"; Try-It 'kdeps test'
 Say "8 add"; Try-It 'kdeps add http_request fetch --with url=https://kdeps.com'; Get-ChildItem resources | Out-Host
 Say "server log"; Get-Content "$work\run.log","$work\run.err" -Tail 25 | Out-Host
-Stop-Process -Id $p.Id; Start-Sleep 2
+Stop-Process -Id $p.Id; Start-Sleep 3
+function Left { Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'kdeps|pybot' -and $_.ProcessId -ne $PID -and $_.CommandLine -notmatch 'run\.ps1' } }
+Say "processes left after the server was stopped (hard stop, not Ctrl+C)"; Left | Format-List ProcessId,Name,CommandLine | Out-Host
 Say "update"
 Try-It 'kdeps upgrade --self'
+Try-It 'kdeps upgrade --self --target-version 3.46.0'; Try-It 'kdeps --version'
+$env:KDEPS_YES = '1'
 Try-It 'kdeps upgrade --self --target-version 3.46.0'; Try-It 'kdeps --version'
 Try-It 'kdeps --upgrade'; Try-It 'kdeps --version'
 Try-It 'kdeps upgrade --self --target-version 3.47.0'; Try-It 'kdeps --version'
 Say "uninstall"
 Set-Location $work; Try-It 'kdeps clean'; Try-It 'kdeps backup'; Get-ChildItem | Out-Host
+if ($Way -eq 'scoop') { Try-It 'scoop uninstall kdeps' } else { Try-It 'Remove-Item "$env:USERPROFILE\.local\bin\kdeps.exe"' }
+Try-It 'rm -r ~/.kdeps'
+Say "again, after the processes that are left are stopped"
+Left | ForEach-Object { Write-Host "stopping $($_.ProcessId) $($_.Name)"; Stop-Process -Id $_.ProcessId -Force }; Start-Sleep 2
 if ($Way -eq 'scoop') { Try-It 'scoop uninstall kdeps' } else { Try-It 'Remove-Item "$env:USERPROFILE\.local\bin\kdeps.exe"' }
 Try-It 'rm -r ~/.kdeps'
 Try-It 'Get-Command kdeps'; Try-It 'Test-Path ~/.kdeps'

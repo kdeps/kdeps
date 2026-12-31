@@ -8,7 +8,7 @@ say "1 install ($WAY)"
 if [ "$WAY" = brew ]; then try 'brew install kdeps/tap/kdeps'
 else
   for f in ~/.zshrc ~/.zprofile ~/.bashrc ~/.bash_profile ~/.profile; do [ -f "$f" ] && cp "$f" "$f.before"; done
-  try 'curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh'
+  if [ -n "$LOCAL_INSTALL" ]; then try "sh '$LOCAL_INSTALL'"; else try 'curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh'; fi
   for f in ~/.zshrc ~/.zprofile ~/.bashrc ~/.bash_profile ~/.profile; do
     [ -f "$f" ] && { echo "--- lines new in $f:"; diff "$f.before" "$f" 2>/dev/null || diff /dev/null "$f"; }
   done
@@ -38,9 +38,12 @@ try "curl -s -X POST http://localhost:16395/api/v1/chat -H \"Authorization: Bear
 say "7 test"; try 'kdeps test'
 say "8 add"; try 'kdeps add http_request fetch --with url=https://kdeps.com'; try 'kdeps add http_request fetch2 </dev/null'; ls resources
 say "server log since start"; tail -n 25 ../run.log
-kill $PID; sleep 2
+kill $PID; sleep 3
+say "processes left after the server stopped"; (ps -ef 2>/dev/null | grep -i 'kdeps\|pybot' | grep -v grep) || echo none
 say "update"
 try 'kdeps upgrade --self'
+try 'kdeps upgrade --self --target-version 3.46.0'; try 'kdeps --version'
+export KDEPS_YES=1
 try 'kdeps upgrade --self --target-version 3.46.0'; try 'kdeps --version'
 try 'kdeps --upgrade'; try 'kdeps --version'
 try 'kdeps upgrade --self --target-version 3.47.0'; try 'kdeps --version'
