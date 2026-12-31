@@ -233,6 +233,6 @@ func workflowPushHint(body []byte, err error) error {
 		return err
 	}
 	return fmt.Errorf("%w. The file has no resources: list, and this request replaces the whole workflow. "+
-		"To push a project with a resources/ folder, run kdeps bundle package and send the .kdeps file to %s",
+		"To push a project with a resources/ folder, run kdeps build --to package and send the .kdeps file to %s",
 		err, managementPath("/package"))
 }

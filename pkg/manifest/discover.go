@@ -200,5 +200,5 @@ func AgencyAgents(dir string) []string {
 	return out
 }
 
-// packedAgentExt is the extension of an agent packed with kdeps bundle package.
+// packedAgentExt is the extension of an agent packed with kdeps build --to package.
 const packedAgentExt = ".kdeps"

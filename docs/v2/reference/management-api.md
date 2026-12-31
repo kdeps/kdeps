@@ -13,7 +13,7 @@ These routes belong to a running workflow server.
 | `GET` | `/_kdeps/openapi` | ✓ | OpenAPI spec generated from the loaded workflow's routes. [`kdeps export openapi`](/reference/deploy/cli#kdeps-export-openapi) writes the same file with no server |
 | `GET` | `/_kdeps/schema` | ✓ | JSON Schema generated from the loaded workflow |
 | `PUT` | `/_kdeps/workflow` | ✓ | Replace the workflow with one YAML file that holds every resource inline, hot-reload |
-| `PUT` | `/_kdeps/package` | ✓ | Replace the project with a `.kdeps` file of `kdeps bundle package` (with `resources/`, `data/`, `scripts/`), hot-reload |
+| `PUT` | `/_kdeps/package` | ✓ | Replace the project with a `.kdeps` file of `kdeps build --to package` (with `resources/`, `data/`, `scripts/`), hot-reload |
 | `POST` | `/_kdeps/reload` | ✓ | Reload the workflow from the current on-disk file |
 
 ## Authentication
@@ -105,7 +105,7 @@ curl -X PUT \
   http://localhost:16395/_kdeps/workflow
 
 # Push a project that has a resources/ folder
-kdeps bundle package .          # writes myagent-2.0.0.kdeps
+kdeps build --to package .          # writes myagent-2.0.0.kdeps
 curl -X PUT \
   -H "Authorization: Bearer $KDEPS_MANAGEMENT_TOKEN" \
   -H "Content-Type: application/octet-stream" \
@@ -127,7 +127,7 @@ Which push to use:
 | Your project | Push |
 |---|---|
 | One `workflow.yaml` with a `resources:` list | `PUT /_kdeps/workflow` |
-| A `workflow.yaml` and a `resources/` folder (what `kdeps new` makes) | `kdeps bundle package .`, then `PUT /_kdeps/package` |
+| A `workflow.yaml` and a `resources/` folder (what `kdeps new` makes) | `kdeps build --to package .`, then `PUT /_kdeps/package` |
 
 A YAML push removes the `.yaml`/`.yml` files of the `resources/` folder, because the pushed file replaces the whole workflow. A package push replaces the files that the package has, and removes the resource files that it does not have. Other files, such as `data/` files the package does not name and `.env`, stay.
 

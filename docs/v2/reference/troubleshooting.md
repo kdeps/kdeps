@@ -259,7 +259,7 @@ If `{{ get('missingKey') }}` renders as empty string, the key does not exist in 
 ### Model not found or not started
 
 ```
-Error: unknown model "llama9": use a local model (kdeps llm models), a cloud model id, or set the backend (kdeps model llama9 --backend NAME)
+Error: unknown model "llama9": use a local model (kdeps model --list), a cloud model id, or set the backend (kdeps model llama9 --backend NAME)
 - llama3.2 did not start: model llama3.2: failed to download model from https://huggingface.co/...: ... The first chat request tries again.
 - pybot did not start: pybot: pybot needs python3 on PATH. The first chat request tries again.
 ```
@@ -267,7 +267,7 @@ Error: unknown model "llama9": use a local model (kdeps llm models), a cloud mod
 kdeps does not know the model name, or it cannot download or start the model.
 
 Fix:
-- **unknown model**: `kdeps llm models` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
+- **unknown model**: `kdeps model --list` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
 - **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). `kdeps run` starts all the same, and the first chat request tries the download again
 - **needs python3 on PATH**: the stand-in model PyBot is a Python program. Install Python 3, or select a different model with `kdeps model`
 

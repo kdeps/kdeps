@@ -593,7 +593,7 @@ workflow.yaml.
 | <span v-pre>`deploy.runtime.env`</span> | names of your own | Environment variables of the built image. Keep secrets out of this file: use .env or the secrets of the server. |
 | <span v-pre>`deploy.runtime.installOllama`</span> | true or false | true: the built image has Ollama. Default: only when a step uses it. |
 | <span v-pre>`deploy.runtime.lockFile`</span> | text | Has no effect. Use requirementsFile. |
-| <span v-pre>`deploy.runtime.networkPolicy`</span> | true or false | true: kdeps export k8s also writes a NetworkPolicy that allows only the ports of the servers. |
+| <span v-pre>`deploy.runtime.networkPolicy`</span> | true or false | true: kdeps build --to k8s also writes a NetworkPolicy that allows only the ports of the servers. |
 | <span v-pre>`deploy.runtime.osPackages`</span> | list | System packages in the built image, such as ffmpeg (apt or apk). |
 | <span v-pre>`deploy.runtime.packages`</span> | list | Has no effect. Use osPackages. |
 | <span v-pre>`deploy.runtime.pyprojectFile`</span> | text | Has no effect. Use pythonPackages or requirementsFile. |

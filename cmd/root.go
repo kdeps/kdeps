@@ -44,6 +44,7 @@ import (
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/suggest"
 	"github.com/kdeps/kdeps/v3/pkg/telemetry"
 	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
 	"github.com/kdeps/kdeps/v3/pkg/usage"
@@ -168,8 +169,7 @@ none), as kdeps run does.`,
 	rootCmd.PersistentFlags().Bool("verbose", false, "Enable verbose output")
 	rootCmd.PersistentFlags().Bool("debug", false, "Enable debug logging")
 	rootCmd.PersistentFlags().String("instrument", "",
-		"Record this run as a named debugging session in ~/.kdeps/instrument/<name>/ (--instrument=<name>; "+
-			"bare --instrument or --instrument=auto picks a timestamp): every log line, model call and tool call, for a model to read")
+		"Record this run for debugging, under this name or the time (see kdeps instrument)")
 	rootCmd.PersistentFlags().Lookup("instrument").NoOptDefVal = instrumentAuto
 
 	rootCmd.Flags().Bool("upgrade", false, "Check for and install the latest kdeps release, then exit")
@@ -184,6 +184,7 @@ none), as kdeps run does.`,
 	)
 
 	addSubcommands(rootCmd)
+	markRenamedCommands(rootCmd)
 	addEnvFileFlags(rootCmd)
 	rejectUnknownSubcommands(rootCmd)
 	explainArgErrors(rootCmd)
@@ -207,6 +208,13 @@ func rootArgs(cmd *cobra.Command, args []string) error {
 	}
 	if note := oldCommandNote(args); note != "" {
 		return fmt.Errorf("%q is a command of an older kdeps. %s", args[0], note)
+	}
+	if guess := guessedCommand(args[0]); guess != "" {
+		return fmt.Errorf(
+			"%q is not a kdeps command or a file. %s\nRun kdeps --help to see the commands",
+			args[0],
+			guess,
+		)
 	}
 	return unknownCommandError(cmd, args[0])
 }
@@ -244,6 +252,9 @@ func unknownCommandError(cmd *cobra.Command, word string) error {
 		near = append(near, cmd.CommandPath()+" "+name)
 	}
 	for _, group := range cmd.Commands() {
+		if group.Hidden {
+			continue // an old name
+		}
 		for _, sub := range group.Commands() {
 			if sub.Name() == word && sub.IsAvailableCommand() {
 				near = append(near, sub.CommandPath())
@@ -266,7 +277,7 @@ func explainArgErrors(root *cobra.Command) {
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
 		var bad *pflag.InvalidValueError
 		if !errors.As(err, &bad) {
-			return explainOldFlag(c, err)
+			return suggestFlag(c, explainOldFlag(c, err))
 		}
 		return fmt.Errorf("--%s needs %s, not %q\nRun %s --help to see the flags",
 			bad.GetFlag().Name, flagValueKind(bad.GetFlag().Value.Type()), bad.GetValue(), c.CommandPath())
@@ -306,6 +317,26 @@ func explainArgErrors(root *cobra.Command) {
 	}
 }
 
+// suggestFlag adds to an unknown flag error the flag of c that is closest to
+// what was typed, if one is close.
+func suggestFlag(c *cobra.Command, err error) error {
+	name, unknown := strings.CutPrefix(err.Error(), "unknown flag: --")
+	if !unknown || strings.Contains(name, "\n") {
+		return err
+	}
+	var names []string
+	c.Flags().VisitAll(func(f *pflag.Flag) {
+		if !f.Hidden {
+			names = append(names, f.Name)
+		}
+	})
+	near := suggest.Closest(name, names)
+	if near == "" {
+		return err
+	}
+	return fmt.Errorf("%w. Did you mean --%s?\nRun %s --help to see the flags", err, near, c.CommandPath())
+}
+
 // isArgCountError reports a cobra argument-count error (cobra.NoArgs,
 // ExactArgs, MinimumNArgs, MaximumNArgs, RangeArgs).
 func isArgCountError(err error) bool {
@@ -335,11 +366,12 @@ func runRoot(cmd *cobra.Command, args []string) error {
 	if up, _ := cmd.Flags().GetBool("upgrade"); up {
 		nightly, _ := cmd.Flags().GetBool("nightly")
 		targetVersion, _ := cmd.Flags().GetString("target-version")
+		fmt.Fprintln(cmd.ErrOrStderr(), notices.Text("old.renamed", "old", "--upgrade", "new", "upgrade --self"))
 		return runUpgradeCmd(cmd.OutOrStdout(), nightly, targetVersion)
 	}
 	for _, name := range []string{"nightly", "target-version"} {
 		if cmd.Flags().Changed(name) {
-			return fmt.Errorf("--%s works only with --upgrade: kdeps --upgrade --%s", name, name)
+			return fmt.Errorf("--%s works only with --upgrade: kdeps upgrade --self --%s", name, name)
 		}
 	}
 	path := ""
@@ -384,7 +416,8 @@ func runRootPersistentPreRun(cmd *cobra.Command) error {
 // doctor can help with the file.
 func needsConfig(cmd *cobra.Command) bool {
 	top := topCommand(cmd)
-	return !top.HasParent() || slices.Contains([]string{"run", "exec", "test", "validate", "bundle"}, top.Name())
+	return !top.HasParent() ||
+		slices.Contains([]string{"run", "exec", "test", "validate", "bundle", "build"}, top.Name())
 }
 
 // assetFreeCommands run without kdeps's assets, so they work offline before
@@ -392,10 +425,40 @@ func needsConfig(cmd *cobra.Command) bool {
 //
 //nolint:gochecknoglobals // fixed list
 var assetFreeCommands = []string{
-	"install", "update", "upgrade", "config", "uninstall", "list", "profile", "search", "info", "create", "verify",
-	"secret", "instrument", "token", "commands", "help", "completion", "__complete", "__completeNoDesc",
-	"model-guard", "approve", "reject", "mirror", "usage", "login", "logout", "license", "buy", "trust", "seller",
-	"publish", "eval", "functions",
+	"install",
+	"update",
+	"upgrade",
+	"config",
+	"uninstall",
+	"list",
+	"profile",
+	"search",
+	"info",
+	"create",
+	"verify",
+	"secret",
+	"instrument",
+	"token",
+	"commands",
+	"help",
+	"completion",
+	"__complete",
+	"__completeNoDesc",
+	"model-guard",
+	"approve",
+	"reject",
+	"mirror",
+	"usage",
+	"login",
+	"logout",
+	"license",
+	"buy",
+	"trust",
+	"seller",
+	"publish",
+	"store",
+	"eval",
+	"functions",
 }
 
 // commandSets are the asset sets each top-level command loads; a command
@@ -411,6 +474,7 @@ var commandSets = map[string][]string{
 	"new":       append(slices.Clone(assets.BaseSets), "templates"),
 	"export":    append(slices.Clone(assets.BaseSets), "docker", "k8s"),
 	"llm":       append(slices.Clone(assets.BaseSets), "docker", "k8s", "recipes"),
+	serverGroup: append(slices.Clone(assets.BaseSets), "docker", "k8s", "recipes"),
 	"llamafile": {"models"},
 	"model":     {"models"},
 	"schema":    append(slices.Clone(assets.BaseSets), componentsAssetSet, "models"),
@@ -437,10 +501,13 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 		return nil, false
 	}
 	switch top.Name() {
-	case "run", "exec", "bundle", "test":
+	case "run", "exec", "bundle", "build", "test":
 		sets := runAssetSets(workflowPathFor(cmd))
-		if top.Name() == "bundle" && cmd.Name() == "build" {
+		if cmd.Name() == "build" {
 			sets = append(sets, "docker") // the Dockerfile templates
+		}
+		if to, _ := cmd.Flags().GetString("to"); to == toK8s {
+			sets = append(sets, "k8s")
 		}
 		return sets, true
 	case "validate":
@@ -620,6 +687,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 }
 
 func addPackageCommands(rootCmd *cobra.Command) {
+	addCommandToGroup(rootCmd, groupPackage, newShipCmd())
 	addCommandToGroup(rootCmd, groupPackage, newBundleCmd())
 	addCommandToGroup(rootCmd, groupPackage, newTokenCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newUsageCmd())
@@ -633,6 +701,7 @@ func addDistributeCommands(rootCmd *cobra.Command) {
 	for _, c := range registryCommands() {
 		addCommandToGroup(rootCmd, groupDistribute, c)
 	}
+	addCommandToGroup(rootCmd, groupDistribute, newStoreCmd())
 	for _, c := range licenseCommands() {
 		addCommandToGroup(rootCmd, groupDistribute, c)
 	}
@@ -644,6 +713,7 @@ func addDistributeCommands(rootCmd *cobra.Command) {
 func addDeployCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDeploy, newExecCmd())
 	addCommandToGroup(rootCmd, groupDeploy, newExportCmd())
+	addCommandToGroup(rootCmd, groupDeploy, newModelServerCmd())
 	addCommandToGroup(rootCmd, groupDeploy, newLLMCmd())
 	addCommandToGroup(rootCmd, groupDeploy, newWorkerCmd())
 }

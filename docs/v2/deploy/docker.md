@@ -1,9 +1,9 @@
 # Docker deployment
 
-`kdeps bundle build` packages your workflow into a Docker image that starts an API server when run. kdeps generates the Dockerfile from your `workflow.yaml`.
+`kdeps build` packages your workflow into a Docker image that starts an API server when run. kdeps generates the Dockerfile from your `workflow.yaml`.
 
 ```text
-kdeps bundle build -> Docker image -> docker run -> API
+kdeps build -> Docker image -> docker run -> API
 ```
 
 ## Before you start
@@ -15,7 +15,7 @@ kdeps bundle build -> Docker image -> docker run -> API
 
 ```bash
 cd my-agent
-kdeps bundle build .          # makes the image my-agent:1.0.0
+kdeps build .          # makes the image my-agent:1.0.0
 ```
 
 The name and the version of the image come from `metadata` in `workflow.yaml`. At the end, the command prints the `docker run` line for your project. An agent with an API needs a token, and the container reads it from your shell:
@@ -43,7 +43,7 @@ curl -X POST http://localhost:16395/api/v1/chat \
 | `--show-dockerfile` | Shows the Dockerfile that kdeps writes. |
 | `--no-cache` | Builds with no Docker cache. |
 
-`kdeps bundle build` also takes a `.kdeps` file from [`kdeps bundle package`](/deploy/binaries), and an agency folder.
+`kdeps build` also takes a `.kdeps` file from [`kdeps build --to package`](/deploy/binaries), and an agency folder.
 
 ## When it does not work
 

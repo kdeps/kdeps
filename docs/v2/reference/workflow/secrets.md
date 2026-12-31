@@ -38,7 +38,7 @@ The first place that holds `NAME` wins:
 
 The same order serves a tool key such as `secret:typesafe_api_key`, and the check `kdeps run` and `kdeps validate` do before anything starts. Other environment variables are not secrets: use `env('NAME')` for those, or point a `config.yaml` secret at one with `${NAME}`.
 
-The environment comes first so that a shipped project gets its secrets the usual way, with no file: a Docker container, a Kubernetes pod, or a binary made by `kdeps bundle prepackage` on another machine. `kdeps bundle package` writes a `docker-compose.yml` that passes each `KDEPS_SECRET_<NAME>` the workflow reads from the shell or `.env`, and `kdeps export k8s` reads each one from the `<name>-env` Secret and prints the `kubectl create secret` line that makes it.
+The environment comes first so that a shipped project gets its secrets the usual way, with no file: a Docker container, a Kubernetes pod, or a binary made by `kdeps build --to binary` on another machine. `kdeps build --to package` writes a `docker-compose.yml` that passes each `KDEPS_SECRET_<NAME>` the workflow reads from the shell or `.env`, and `kdeps build --to k8s` reads each one from the `<name>-env` Secret and prints the `kubectl create secret` line that makes it.
 
 `config.yaml` comes before the machine vault so that a name kept there never asks for the vault password. A vault that is locked is passed over when a later place holds the name.
 

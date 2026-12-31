@@ -69,7 +69,7 @@ A variable that is not set gives an empty text. `kdeps validate` and `kdeps run`
 
 ## Docker and Kubernetes
 
-A template runs again in the container, with the variables of the container. `kdeps bundle package` and `kdeps export k8s` list them for you:
+A template runs again in the container, with the variables of the container. `kdeps build --to package` and `kdeps build --to k8s` list them for you:
 
 | In the template | `docker-compose.yml` | Kubernetes |
 |---|---|---|

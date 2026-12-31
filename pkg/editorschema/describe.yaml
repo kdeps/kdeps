@@ -153,7 +153,7 @@ workflow:
   deploy.runtime.baseOS: "System of the built image: alpine or ubuntu."
   deploy.runtime.installOllama: "true: the built image has Ollama. Default: only when a step uses it."
   deploy.runtime.env: "Environment variables of the built image. Keep secrets out of this file: use .env or the secrets of the server."
-  deploy.runtime.networkPolicy: "true: kdeps export k8s also writes a NetworkPolicy that allows only the ports of the servers."
+  deploy.runtime.networkPolicy: "true: kdeps build --to k8s also writes a NetworkPolicy that allows only the ports of the servers."
   deploy.runtime.resources: "Processor and memory of the container in Kubernetes."
   deploy.runtime.resources.cpuRequest: "Processor that the container needs, such as 500m."
   deploy.runtime.resources.cpuLimit: "The most processor that the container can use, such as 2."

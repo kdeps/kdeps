@@ -246,7 +246,7 @@ You can define component resources inline in `component.yaml` or in a `resources
 
 ## Files of a component
 
-A component can have scripts, prompts and data next to its `component.yaml`. `kdeps bundle package` puts them in the archive.
+A component can have scripts, prompts and data next to its `component.yaml`. `kdeps build --to package` puts them in the archive.
 
 <div v-pre>
 
@@ -338,7 +338,7 @@ The component's `interface.inputs` become the tool's parameter schema. Rules:
 Create a portable `.komponent` archive:
 
 ```bash
-kdeps bundle package ./my-component
+kdeps build --to package ./my-component
 # Output: my-component-1.0.0.komponent
 ```
 

@@ -130,7 +130,7 @@ func TestPlan_RunPlanPortFlag(t *testing.T) {
 	require.EqualError(t, err, "--port must be from 1 to 65535, not 65536")
 }
 
-// kdeps run --plan reads a package from kdeps bundle package, an agency,
+// kdeps run --plan reads a package from kdeps build --to package, an agency,
 // and refuses an invalid workflow.
 func TestPlan_RunPlanPackageAgencyInvalid(t *testing.T) {
 	planEnv(t)

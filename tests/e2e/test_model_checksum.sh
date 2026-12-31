@@ -122,7 +122,7 @@ YAML
         fi
     else
         test_failed "model check - a download with the catalog sha256 is kept and recorded in downloads.jsonl" \
-            "kdeps bundle package failed"
+            "kdeps build --to package failed"
     fi
 
     # The catalog sha256 does not match: the model is removed and not bundled.
@@ -136,7 +136,7 @@ YAML
             test_failed "model check - a download that is not the catalog file is removed" "$(tail -5 <<<"$out")"
         fi
     else
-        test_failed "model check - a download that is not the catalog file is removed" "kdeps bundle package failed"
+        test_failed "model check - a download that is not the catalog file is removed" "kdeps build --to package failed"
     fi
 }
 

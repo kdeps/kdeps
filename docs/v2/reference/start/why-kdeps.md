@@ -39,15 +39,15 @@ production, with no diff. The agent logic is in git. Only its connection to a
 specific model is not in git.
 
 The core loop needs nothing but git and the `kdeps` binary: edit YAML, commit,
-`kdeps run` or `kdeps bundle build`. Everything below builds on that.
+`kdeps run` or `kdeps build`. Everything below builds on that.
 
 ## Review, version, build, share
 
 - **Review** an agent change the way you review code - a diff of resources,
   validations, and prompts in a pull request.
 - **Version** with a git tag. A tag is a release. `kdeps validate` and
-  `kdeps bundle build` run against any checkout or tag.
-- **Build reproducibly** in CI: `kdeps validate` -> `kdeps bundle build` ->
+  `kdeps build` run against any checkout or tag.
+- **Build reproducibly** in CI: `kdeps validate` -> `kdeps build` ->
   `docker push`, triggered on tag. The same commit yields the same appliance,
   runtime and model pinned.
 - **Share (optional).** The [kdeps registry](/registry/) lets you install and

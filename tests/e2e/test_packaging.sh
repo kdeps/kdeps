@@ -67,7 +67,7 @@ test_package() {
 # Run tests
 test_package "$PROJECT_ROOT/examples/chatbot" "Package chatbot workflow"
 
-# kdeps bundle package . from inside the project: the archive holds the
+# kdeps build --to package . from inside the project: the archive holds the
 # workflow, and not the archive itself (it is written into that folder).
 DOT_DIR=$(mktemp -d)
 cp -R "$PROJECT_ROOT/examples/chatbot/." "$DOT_DIR/"
@@ -99,7 +99,7 @@ else
     test_failed "Package leaves out older packages and prepackaged binaries" "Packaging failed"
 fi
 
-# docker-compose.yml runs the image that kdeps bundle build tags (NAME:VERSION)
+# docker-compose.yml runs the image that kdeps build tags (NAME:VERSION)
 # and passes KDEPS_API_AUTH_TOKEN, which the API server needs to start.
 COMPOSE="$DOT_DIR/docker-compose.yml"
 if [ -f "$COMPOSE" ] && grep -q 'image: chatbot:1.0.0$' "$COMPOSE" \

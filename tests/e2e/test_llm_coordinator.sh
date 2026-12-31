@@ -17,7 +17,7 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E: kdeps llm coordinator. An agent loop gets one answer that a
+# E2E: kdeps model-server coordinator. An agent loop gets one answer that a
 # merge model makes from the answers of a pool of models.
 
 set -uo pipefail
@@ -26,7 +26,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=common.sh
 source "$SCRIPT_DIR/common.sh"
 
-echo "Testing kdeps llm coordinator"
+echo "Testing kdeps model-server coordinator"
 
 if ! command -v python3 > /dev/null 2>&1; then
     test_skipped "llm coordinator (python3 not found)"

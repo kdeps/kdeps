@@ -59,7 +59,7 @@ resources:
 	var out bytes.Buffer
 	printAgentNextSteps(&out, "bot", dir)
 	assert.Contains(t, out.String(), "Set OPENAI_API_KEY in "+filepath.Join(dir, ".env"))
-	assert.Contains(t, out.String(), "kdeps exec bot --dev")
+	assert.Contains(t, out.String(), "kdeps run bot --dev")
 
 	t.Setenv("OPENAI_API_KEY", "x")
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "x")
@@ -70,7 +70,7 @@ resources:
 
 	out.Reset()
 	printAgentNextSteps(&out, "bot", t.TempDir())
-	assert.Contains(t, out.String(), "kdeps exec bot")
+	assert.Contains(t, out.String(), "kdeps run bot")
 }
 
 // On a new computer kdeps install runs before the first asset download, so the
@@ -87,8 +87,8 @@ func TestPrintAgentNextSteps_NoAssetsYet(t *testing.T) {
 		printAgentNextSteps(&out, "bot", dir)
 		return out.String()
 	}
-	assert.Contains(t, nextSteps(map[string]string{"workflow.yaml": api}), "kdeps exec bot --dev")
-	assert.Contains(t, nextSteps(map[string]string{"agents/a/workflow.yaml": api}), "kdeps exec bot --dev")
+	assert.Contains(t, nextSteps(map[string]string{"workflow.yaml": api}), "kdeps run bot --dev")
+	assert.Contains(t, nextSteps(map[string]string{"agents/a/workflow.yaml": api}), "kdeps run bot --dev")
 	assert.NotContains(t, nextSteps(map[string]string{"workflow.yaml": "deploy:\n  input: {}\n"}), "--dev")
 	assert.NotContains(t, nextSteps(map[string]string{"workflow.yaml": "deploy: ["}), "--dev")
 

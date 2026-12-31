@@ -93,7 +93,7 @@ func LoadDefaultWarn(warn func(error)) ([]recipe.Entry, error) {
 // Load merges recipes. Later sources override earlier ones with the same id
 // (stock < user < project).
 //
-//kdeps:flow recipes: kdeps llm build or kdeps llm run > [the recipe is rendered into an image] > the LLM server starts > workflows call it
+//kdeps:flow recipes: kdeps model-server build or kdeps model-server run > [the recipe is rendered into an image] > the LLM server starts > workflows call it
 func Load(opts Options) ([]recipe.Entry, error) {
 	byID := make(map[string]recipe.Entry)
 
@@ -152,7 +152,7 @@ func Find(entries []recipe.Entry, id string) (*recipe.Entry, error) {
 	for i := range entries {
 		ids[i] = entries[i].Recipe.ID
 	}
-	return nil, fmt.Errorf("no engine %q: kdeps llm list shows them%s", id, suggest.Hint(id, ids))
+	return nil, fmt.Errorf("no engine %q: kdeps model-server engines shows them%s", id, suggest.Hint(id, ids))
 }
 
 func loadFS(fsys fs.FS, dir string, src recipe.Source, byID map[string]recipe.Entry) error {

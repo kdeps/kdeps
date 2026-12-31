@@ -55,7 +55,7 @@ func releaseArchiveURL(ref string) string {
 	return "https://github.com/" + m[1] + m[3] + "/archive/refs/tags/" + m[2] + m[4] + ".tar.gz"
 }
 
-// newRegistryCreateCmd is kdeps create: write a formula for a package archive.
+// newRegistryCreateCmd is kdeps publish: write a formula for a package archive.
 func newRegistryCreateCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryCreateCmd")
 	var noFetch bool
@@ -75,24 +75,28 @@ Add the formula as formulas/<name>.yaml to a registry: open a pull request
 to kdeps/registry, or commit it to a registry of your own.
 
 Examples:
-  kdeps create acme/invoice-bot@v1.2.0
-  kdeps create https://github.com/acme/invoice-bot/archive/refs/tags/v1.2.0.tar.gz
-  kdeps create --no-fetch https://github.com/acme/invoice-bot/archive/refs/tags/v1.2.0.tar.gz`,
+  kdeps publish acme/invoice-bot@v1.2.0
+  kdeps publish https://github.com/acme/invoice-bot/archive/refs/tags/v1.2.0.tar.gz
+  kdeps publish --no-fetch https://github.com/acme/invoice-bot/archive/refs/tags/v1.2.0.tar.gz`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			url := releaseArchiveURL(args[0])
-			f, err := createFormula(url, noFetch)
-			if err != nil {
-				return err
-			}
-			if !noFetch {
-				warnFormula(cmd.ErrOrStderr(), f)
-			}
-			return printFormulaYAML(cmd.OutOrStdout(), f)
+			return runCreate(cmd, args[0], noFetch)
 		},
 	}
 	c.Flags().BoolVar(&noFetch, "no-fetch", false, "do not download the archive; leave sha256 and type empty")
 	return c
+}
+
+// runCreate prints the formula of the release or the archive that ref names.
+func runCreate(cmd *cobra.Command, ref string, noFetch bool) error {
+	f, err := createFormula(releaseArchiveURL(ref), noFetch)
+	if err != nil {
+		return err
+	}
+	if !noFetch {
+		warnFormula(cmd.ErrOrStderr(), f)
+	}
+	return printFormulaYAML(cmd.OutOrStdout(), f)
 }
 
 // createFormula builds the formula for the archive at rawURL.

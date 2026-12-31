@@ -17,12 +17,12 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E tests for `kdeps exec` and `kdeps install` (local path)
+# E2E tests for `kdeps run` and `kdeps install` (local path)
 #
 # Tests:
-#   - kdeps exec --help works
-#   - kdeps exec on missing agent returns meaningful error
-#   - kdeps exec on manually installed agent does NOT error "not found"
+#   - kdeps run --help works
+#   - kdeps run on missing agent returns meaningful error
+#   - kdeps run on manually installed agent does NOT error "not found"
 #   - kdeps install rejects bad registry target gracefully
 #   - kdeps install --help works
 

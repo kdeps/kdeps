@@ -74,9 +74,9 @@ same time, and lets one model merge their answers. A file names the pool:
 With LLM_API_KEY set, clients must send that key.
 
 Examples:
-  kdeps llm coordinator
-  kdeps llm coordinator --file my-pool.yaml --host 0.0.0.0 -p 8100
-  kdeps llm coordinator --ask "Why is the sky blue?"`,
+  kdeps model-server coordinator
+  kdeps model-server coordinator --file my-pool.yaml --host 0.0.0.0 -p 8100
+  kdeps model-server coordinator --ask "Why is the sky blue?"`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)

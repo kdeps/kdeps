@@ -65,7 +65,7 @@ Source is auto-detected from the ref format:
 Behavior depends on package type:
 
   workflow / agency:
-    Installs to ~/.kdeps/agents/<name>/. Run it with kdeps exec <name>.
+    Installs to ~/.kdeps/agents/<name>/. Run it with kdeps run <name>.
 
   asset-group / profile (an asset pack):
     Installs its tools, recipes and other assets next to the assets of

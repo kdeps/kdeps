@@ -61,7 +61,7 @@ func TestLoadProjectDotEnv_Commands(t *testing.T) {
 	_, run, llmRun := dotEnvTree(t)
 	require.NoError(t, loadProjectDotEnv(llmRun, []string{dir}))
 	_, set := os.LookupEnv("KDEPS_T_CMD")
-	assert.False(t, set, "kdeps llm run does not read the project .env")
+	assert.False(t, set, "kdeps model-server run does not read the project .env")
 
 	require.NoError(t, loadProjectDotEnv(run, []string{dir}))
 	assert.Equal(t, "1", os.Getenv("KDEPS_T_CMD"))

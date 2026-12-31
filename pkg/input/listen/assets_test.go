@@ -104,7 +104,7 @@ func TestResolve(t *testing.T) {
 
 	useListener(t, "tg", []byte("version: 1.0.0\nkey: k\n"))
 	_, err = resolve(domain.ListenSpec{Listener: "missing"})
-	require.ErrorContains(t, err, "run kdeps update listeners/missing")
+	require.ErrorContains(t, err, "run kdeps upgrade listeners/missing")
 	_, err = resolve(domain.ListenSpec{Listener: "tg"})
 	require.ErrorContains(t, err, "belong in the workflow")
 

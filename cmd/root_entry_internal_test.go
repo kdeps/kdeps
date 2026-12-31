@@ -65,15 +65,74 @@ func TestRoot_NothingToRunPrintsHelp(t *testing.T) {
 	require.NoError(t, f.Close())
 	data, err := os.ReadFile(out)
 	require.NoError(t, err)
-	assert.Contains(t, string(data), "Example usage:")
+	assert.Contains(t, string(data), "Start here:")
 }
 
-// The short help starts with what a new user runs, not the package commands.
-func TestShortHelp_StartsWithAProject(t *testing.T) {
-	start := strings.Index(shortHelp, "Start a project:")
-	pkgs := strings.Index(shortHelp, "Packages:")
-	require.True(t, start > 0 && pkgs > start, shortHelp)
-	for _, line := range []string{"kdeps new DIR", "kdeps run --dev", "kdeps test", "kdeps model [NAME]"} {
-		assert.Less(t, strings.Index(shortHelp, line), pkgs, line)
+// The short help names five commands to start with, and where the rest are.
+func TestShortHelp_FiveCommandsToStart(t *testing.T) {
+	start, more, found := strings.Cut(shortHelp, "\nMore:\n")
+	require.True(t, found, shortHelp)
+	assert.Equal(t, 5, strings.Count(start, "\n  kdeps "), "a person keeps about five things in mind")
+	assert.Contains(t, more, "kdeps commands")
+	root := createRootCommand()
+	for line := range strings.Lines(shortHelp) {
+		name, ok := strings.CutPrefix(line, "  kdeps ")
+		if !ok {
+			continue
+		}
+		name = strings.Fields(name)[0]
+		c, _, err := root.Find([]string{name})
+		require.NoError(t, err, name)
+		assert.Equal(t, name, c.Name())
 	}
+}
+
+// kdeps commands has each command one time.
+func TestCommandSections_HaveEachCommandOnce(t *testing.T) {
+	var listed, want []string
+	for _, s := range commandSections() {
+		listed = append(listed, s.names...)
+	}
+	for _, c := range createRootCommand().Commands() {
+		if !c.Hidden && c.Name() != "help" && c.Name() != "completion" {
+			want = append(want, c.Name())
+		}
+	}
+	assert.ElementsMatch(t, want, listed)
+}
+
+func TestHelp_BoolFlagsHaveNoValueHint(t *testing.T) {
+	root := createRootCommand()
+	var out strings.Builder
+	root.SetOut(&out)
+	root.SetArgs([]string{"validate", "--help"})
+	require.NoError(t, root.Execute())
+	assert.Contains(t, out.String(), "--dry-run  ")
+	assert.NotContains(t, out.String(), "true|false")
+}
+
+func TestRootArgs_CommandsOfOtherTools(t *testing.T) {
+	root := createRootCommand()
+	t.Chdir(t.TempDir())
+	for word, want := range map[string]string{
+		"init": "kdeps new", "dev": "kdeps run --dev", "start": "kdeps run --dev",
+		"deploy": "kdeps build", "lint": "kdeps validate", "rm": "kdeps uninstall", "ls": "kdeps list",
+		"version": "kdeps --version",
+	} {
+		err := rootArgs(root, []string{word})
+		require.ErrorContains(t, err, "is not a kdeps command or a file. To ", word)
+		assert.ErrorContains(t, err, want)
+	}
+}
+
+func TestSuggestFlag(t *testing.T) {
+	root := createRootCommand()
+	root.SetArgs([]string{"run", "--prot", "3"})
+	require.EqualError(t, root.Execute(),
+		"unknown flag: --prot. Did you mean --port?\nRun kdeps run --help to see the flags")
+}
+
+func TestResolveDirectoryPath_NoProjectSaysWhatToDo(t *testing.T) {
+	_, _, err := ResolveDirectoryPath(t.TempDir())
+	require.ErrorContains(t, err, "To make a project: kdeps new my-agent")
 }

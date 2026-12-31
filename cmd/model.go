@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -48,7 +49,8 @@ const (
 
 func newModelCmd() *cobra.Command {
 	var dir, backend string
-	var plan bool
+	var plan, list bool
+	var kind string
 	c := &cobra.Command{
 		Use:   "model [NAME]",
 		Short: "Show or switch the model of each chat step in a project",
@@ -61,8 +63,13 @@ for every agent; --dir agents/NAME selects one.
 
 For a local model, it checks the free disk (for a download) and the RAM of
 this computer, and warns when the model may not fit. It never refuses one.
-With --plan, it shows the change and the check, and writes nothing.`,
+With --plan, it shows the change and the check, and writes nothing.
+
+--list shows the local models that kdeps knows by name, with their size. It
+needs no project. kdeps upgrade models gets the newest list.`,
 		Example: `  kdeps model                       # show the model of each chat step
+  kdeps model --list                # the local models that kdeps knows
+  kdeps model --list qwen           # those with qwen in the name
   kdeps model llama3.2              # local 1B llamafile (1.1 GB, offline)
   kdeps model llama3.2 --plan       # show the change and the disk and RAM check only
   kdeps model ministral3            # local 3B llamafile that calls tools
@@ -71,6 +78,12 @@ With --plan, it shows the change and the check, and writes nothing.`,
   kdeps model my-model --backend groq`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if list {
+				return runLLMModels(kind, strings.Join(args, ""))
+			}
+			if kind != "" {
+				return errors.New("--type works only with --list: kdeps model --list --type " + kind)
+			}
 			if len(args) == 0 {
 				return showModels(cmd.OutOrStdout(), dir)
 			}
@@ -86,6 +99,9 @@ With --plan, it shows the change and the check, and writes nothing.`,
 	c.Flags().StringVar(&dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
 	c.Flags().StringVar(&backend, "backend", "", "Backend for a model that is not in the catalog (for example groq)")
 	c.Flags().BoolVar(&plan, "plan", false, "Show the change and the disk and RAM check, and write nothing")
+	c.Flags().BoolVar(&list, "list", false,
+		"List the local models that kdeps knows; with NAME, those that have it in their name")
+	c.Flags().StringVar(&kind, "type", "", "With --list: only llamafile or gguf models")
 	return c
 }
 
@@ -127,7 +143,7 @@ func describeModel(name, backend string) (modelChoice, error) {
 		return modelChoice{backend: fileBackend, about: "a model file, kdeps downloads it on the first run"}, nil
 	}
 	return modelChoice{}, fmt.Errorf(
-		"unknown model %q: use a local model (kdeps llm models), a cloud model id, "+
+		"unknown model %q: use a local model (kdeps model --list), a cloud model id, "+
 			"or set the backend (kdeps model %s --backend NAME)%s", name, name, suggest.Hint(name, knownModelNames()))
 }
 

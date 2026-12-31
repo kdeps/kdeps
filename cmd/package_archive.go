@@ -82,7 +82,7 @@ func CreatePackageArchive(sourceDir, archivePath string, workflow *domain.Workfl
 }
 
 // GenerateDockerCompose writes a docker-compose.yml that runs the image
-// kdeps bundle build makes for the workflow. With an API server, it passes
+// kdeps build makes for the workflow. With an API server, it passes
 // KDEPS_API_AUTH_TOKEN from the shell or .env, and docker compose stops with
 // a message when it is not set (the server does not start without it).
 func GenerateDockerCompose(workflowDir, outputDir, _ string, workflow *domain.Workflow) error {
@@ -137,7 +137,7 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 	port := workflow.Settings.GetPortNum()
 
 	var b strings.Builder
-	b.WriteString("# docker compose up -d runs the image that kdeps bundle build makes.\n")
+	b.WriteString("# docker compose up -d runs the image that kdeps build makes.\n")
 	fmt.Fprintf(&b, "services:\n  %s:\n    image: %s\n", service, image)
 	fmt.Fprintf(&b, "    ports:\n      - \"%d:%d\"\n", port, port)
 	workflowFile := cmp.Or(manifest.Workflow(workflowDir), filepath.Join(workflowDir, manifest.WorkflowYAML))
@@ -265,7 +265,7 @@ func CreateArchiveWalkFunc(
 }
 
 // ShouldSkipFile determines if a file should be skipped: hidden entries,
-// and what kdeps bundle writes into the project folder (packages and
+// and what kdeps build writes into the project folder (packages and
 // prepackaged binaries), so a second package does not carry the first.
 func ShouldSkipFile(info os.FileInfo) bool {
 	kdeps_debug.Log("enter: ShouldSkipFile")
@@ -275,7 +275,7 @@ func ShouldSkipFile(info os.FileInfo) bool {
 	return !info.IsDir() && IsBundleOutput(info.Name())
 }
 
-// IsBundleOutput reports whether name is a file kdeps bundle writes: a
+// IsBundleOutput reports whether name is a file kdeps build writes: a
 // .kdeps, .kagency or .komponent package, or a prepackaged binary
 // (NAME-VERSION-os-arch, .exe on Windows).
 func IsBundleOutput(name string) bool {

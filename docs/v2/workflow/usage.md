@@ -142,7 +142,7 @@ deploy:
 - The day and the month are those of [`deploy.runtime.timezone`](/reference/workflow/configuration). kdeps counts them with the [history](#where-the-numbers-are), so they go on after a restart. With `KDEPS_USAGE_DIR=off`, or in a folder that kdeps cannot write, the calls fail.
 - `clientDay` counts each name under [`api_clients`](/reference/security#a-token-for-each-client). All callers with the main token, or with no token, are one client.
 - An agent that another agent calls keeps its own limits. The run of the caller counts those calls too.
-- `docker-compose.yml` of `kdeps bundle package` gets a volume for the history, and the prices. In Kubernetes, each pod counts its own calls and starts at 0.
+- `docker-compose.yml` of `kdeps build --to package` gets a volume for the history, and the prices. In Kubernetes, each pod counts its own calls and starts at 0.
 
 To answer in another way, use `onError` on the step:
 

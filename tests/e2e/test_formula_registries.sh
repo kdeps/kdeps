@@ -15,7 +15,7 @@
 
 # E2E: formula registries. kdeps reads formulas from its local copy of each
 # registry (~/.kdeps/registries/<owner>/<repo>), so search, info and install
-# need no server. The copy here is written by hand, as kdeps update leaves it;
+# need no server. The copy here is written by hand, as kdeps upgrade --check leaves it;
 # the package archive comes from a local HTTP server.
 
 set -uo pipefail
@@ -97,7 +97,7 @@ else
     test_failed "formula registries - install" "$OUT"
 fi
 
-if output_grep "kdeps exec invoice-bot --dev" "$OUT"; then
+if output_grep "kdeps run invoice-bot --dev" "$OUT"; then
     test_passed "formula registries - the next step of an agent with an API makes its token"
 else
     test_failed "formula registries - next step makes the API token" "$OUT"
@@ -168,7 +168,7 @@ mkdir -p "$FR_DIR/gh/bot-HEAD" "$FR_DIR/www/acme/bot/tar.gz"
 printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: hub-bot\n  version: 1.0.0\n' > "$FR_DIR/gh/bot-HEAD/workflow.yaml"
 (cd "$FR_DIR/gh" && tar -czf "$FR_DIR/www/acme/bot/tar.gz/HEAD" bot-HEAD && cp "$FR_DIR/www/acme/bot/tar.gz/HEAD" "$FR_DIR/www/acme/bot/tar.gz/v1.0.0")
 OUT=$(fr install https://github.com/acme/bot)
-if output_grep "Installed hub-bot" "$OUT" && output_grep "kdeps exec hub-bot" "$OUT" &&
+if output_grep "Installed hub-bot" "$OUT" && output_grep "kdeps run hub-bot" "$OUT" &&
     [ -f "$FR_HOME/agents/hub-bot/workflow.yaml" ]; then
     test_passed "formula registries - install takes the address of a GitHub repository"
 else
@@ -184,7 +184,7 @@ fi
 
 OUT="$(fr install acme/none) $(fr install invoice-bto) $(fr exec hub-bto)"
 if output_grep "no public repository acme/none" "$OUT" && output_grep 'did you mean "invoice-bot"' "$OUT" &&
-    output_grep "did you mean kdeps exec hub-bot" "$OUT"; then
+    output_grep "did you mean kdeps run hub-bot" "$OUT"; then
     test_passed "formula registries - a wrong name gets a reason or a suggestion"
 else
     test_failed "formula registries - a wrong name gets a reason or a suggestion" "$OUT"
@@ -198,7 +198,7 @@ else
     test_failed "formula registries - kdeps config" "$OUT"
 fi
 
-# kdeps create reads the manifest of a served release archive.
+# kdeps publish reads the manifest of a served release archive.
 mkdir -p "$FR_DIR/rel/invoice-bot-1.0.0"
 cp "$FR_DIR/pkg/kdeps.pkg.yaml" "$FR_DIR/pkg/workflow.yaml" "$FR_DIR/rel/invoice-bot-1.0.0/"
 (cd "$FR_DIR/rel" && tar -czf "$FR_DIR/www/release.tar.gz" invoice-bot-1.0.0)
@@ -234,7 +234,7 @@ else
 fi
 
 OUT=$(fr commands)
-if output_grep "^create +" "$OUT" && output_grep "^upgrade +" "$OUT"; then
+if output_grep "^publish +" "$OUT" && output_grep "^upgrade +" "$OUT"; then
     test_passed "formula registries - kdeps commands lists every command"
 else
     test_failed "formula registries - kdeps commands" "$OUT"

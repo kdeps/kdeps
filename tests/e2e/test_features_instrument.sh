@@ -26,7 +26,7 @@ source "$SCRIPT_DIR/common.sh"
 
 echo "Testing instrumented sessions..."
 
-HELP_OUT=$("$KDEPS_BIN" --help 2>&1 || true)
+HELP_OUT=$("$KDEPS_BIN" run --help 2>&1 || true)
 if output_grep_fixed --instrument "$HELP_OUT"; then
     test_passed "instrument - flag appears in help"
 else

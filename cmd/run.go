@@ -83,14 +83,18 @@ func runCommand(cmd *cobra.Command, args []string, flags *RunFlags) error {
 	return err
 }
 
+// runName is the command that runs a project or an installed agent.
+const runName = "run"
+
 func newRunCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRunCmd")
 	flags := &RunFlags{}
 
 	runCmd := &cobra.Command{
-		Use:   "run [workflow.yaml | package.kdeps]",
+		Use:   "run [workflow.yaml | package.kdeps | installed agent]",
 		Short: "Run a project on this computer",
-		Long: `Run a project on this computer: a workflow, an agency or a package.
+		Long: `Run a project on this computer: a workflow, an agency, a package, or an
+installed agent by its name. To see the names: kdeps list
 
 With no path, kdeps run runs the project in the current folder. The first run
 downloads the model of each chat step. A project with an API prints a
@@ -109,6 +113,9 @@ Examples:
 
   # Run workflow from .kdeps package
   kdeps run myapp.kdeps
+
+  # Run an agent that kdeps install put on this computer
+  kdeps run invoice-extractor
 
   # While you build: load the project again on each save
   kdeps run --dev
@@ -144,11 +151,15 @@ Examples:
   kdeps run my-agency.kagency --interactive`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			args = installedAgentArg(args)
+			if err := checkRunName(args); err != nil {
+				return err
+			}
 			return runCommand(cmd, args, flags)
 		},
 	}
 
-	runCmd.Flags().IntVar(&flags.Port, "port", 0, "Port of the API server, in place of the port in workflow.yaml")
+	runCmd.Flags().IntVarP(&flags.Port, "port", "p", 0, "Port of the API server, in place of the port in workflow.yaml")
 	runCmd.Flags().BoolVar(&flags.DevMode, "dev", false,
 		"Load the project again on each save, make an API token when there is none, "+
 			"and show the cause of a failed request")
@@ -162,6 +173,14 @@ Examples:
 		"Serve each POST route of apiServer as an A2A skill on stdin and stdout, for an A2A client "+
 			"that starts kdeps. Output other than A2A goes to stderr. Set one of --mcp and --a2a.")
 	addTaskFlags(runCmd, flags)
+	addRunModeFlags(runCmd, flags)
+
+	return runCmd
+}
+
+// addRunModeFlags adds the flags that few projects need, and the headings of
+// the help of kdeps run.
+func addRunModeFlags(runCmd *cobra.Command, flags *RunFlags) {
 	runCmd.Flags().StringVar(
 		&flags.FileArg, "file", "",
 		"File path to process (file input source only). Takes priority over stdin, KDEPS_FILE_PATH, and input.file.path config.",
@@ -181,7 +200,9 @@ Examples:
 			"The memory_save, memory_search, memory_list and memory_delete functions work without this flag.",
 	)
 
-	return runCmd
+	groupFlags(runCmd, "Chat", "interactive", "memory")
+	groupFlags(runCmd, "Run one task, then stop", "event", "file", "listener", "prompt", "skill", "tick")
+	groupFlags(runCmd, "Talk to other programs", "a2a", "events", "mcp")
 }
 
 // addTaskFlags adds the flags that give the workflow one task.
