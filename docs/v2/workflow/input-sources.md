@@ -51,7 +51,8 @@ deploy:
       - folder: { path: ~/Scans, match: "*.pdf" }   # each new file
       - id: weekly-scan
         schedule:
-          cron: "0 9 * * 1"                  # Mondays at 09:00
+          at: "9:00"                         # Mondays at 09:00
+          days: monday
 ```
 
 A listener does not send the answer. A later step sends it with a connector, such as `telegram_post`. See [Chat bots](/workflow/chat-bots).

@@ -22,7 +22,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
@@ -63,16 +62,31 @@ func dateArg(name string, value any) (time.Time, error) {
 }
 
 // dateAdd is dateAdd(date, amount) for days and dateAdd(date, amount,
-// 'months'): a date that is later, or earlier for an amount below zero.
+// 'months'): a date that is later, or earlier for an amount below zero. The
+// amount can also be a text with its unit: dateAdd(date, '2 hours').
 func dateAdd(args ...any) (time.Time, error) {
 	const least, most = 2, 3
-	usage := errors.New("invalid arguments for dateAdd: write dateAdd(date, 3) for days, or dateAdd(date, 1, 'month')")
+	usage := errors.New(
+		"invalid arguments for dateAdd: write dateAdd(date, 3) for days, dateAdd(date, 1, 'month') or dateAdd(date, '2 hours')",
+	)
 	if len(args) < least || len(args) > most {
 		return time.Time{}, usage
 	}
 	t, err := dateArg("dateAdd", args[0])
 	if err != nil {
 		return time.Time{}, err
+	}
+	if text, isText := args[1].(string); isText && len(args) == least {
+		if length, sign, ok := signedLength(text); ok {
+			if t, err = length.add(t, sign); err != nil {
+				return time.Time{}, fmt.Errorf("dateAdd: %w", err)
+			}
+			return t, nil
+		}
+		if _, isNumber := asFloat64(strings.TrimSpace(text)); !isNumber {
+			return time.Time{}, fmt.Errorf(
+				"dateAdd: %q is not a length of time: write 3 for days, '2 hours' or '1 day and 3 hours'", text)
+		}
 	}
 	amount, err := numberArg("dateAdd", args[1])
 	if err != nil {
@@ -94,6 +108,19 @@ func dateAdd(args ...any) (time.Time, error) {
 		return time.Time{}, fmt.Errorf("dateAdd: %w", err)
 	}
 	return out, nil
+}
+
+// signedLength reads a length of time in words, with a minus for an earlier
+// date.
+func signedLength(text string) (lengthOfTime, float64, bool) {
+	text = strings.TrimSpace(text)
+	length, minus := strings.CutPrefix(text, "-")
+	sign := 1.0
+	if minus {
+		sign = -1
+	}
+	parts, ok := lengthParts(length)
+	return parts, sign, ok
 }
 
 // workingDayUnit is an error for a unit that asks for working days: they
@@ -623,65 +650,6 @@ func holidayName(args ...any) (any, error) {
 		return none, nil
 	}
 	return name, nil
-}
-
-var (
-	reIn  = regexp.MustCompile(`^in (\d+|an?) (second|minute|hour|day|week|month|year)s?$`)
-	reAgo = regexp.MustCompile(`^(\d+|an?) (second|minute|hour|day|week|month|year)s? ago$`)
-	reDay = regexp.MustCompile(`^(next|last|this|on)? ?([a-z]+)$`)
-)
-
-// wordsTime reads a date in English words, counted from now in zone: now,
-// today, tomorrow, yesterday, friday, next friday, last friday, in 3 days,
-// 2 weeks ago. A day in words is at midnight.
-func wordsTime(text string, zone *time.Location, now time.Time) (time.Time, bool) {
-	now = now.In(zone)
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, zone)
-	words := strings.Join(strings.Fields(strings.ToLower(text)), " ")
-	switch words {
-	case "now":
-		return now, true
-	case "today":
-		return today, true
-	case "tomorrow":
-		return today.AddDate(0, 0, 1), true
-	case "yesterday":
-		return today.AddDate(0, 0, -1), true
-	}
-	sign, m := 1.0, reIn.FindStringSubmatch(words)
-	if m == nil {
-		if m = reAgo.FindStringSubmatch(words); m != nil {
-			sign = -1
-		}
-	}
-	if m != nil {
-		count, err := strconv.ParseFloat(m[1], 64)
-		if err != nil {
-			count = 1 // a, an
-		}
-		from := now
-		if m[2] != "second" && m[2] != "minute" && m[2] != "hour" {
-			from = today
-		}
-		out, addErr := workdays.Add(from, sign*count, m[2])
-		return out, addErr == nil
-	}
-	if m = reDay.FindStringSubmatch(words); m != nil {
-		day, ok := workdays.Weekday(m[2])
-		if !ok || len(m[2]) < len("mon") {
-			return time.Time{}, false
-		}
-		const week = 7
-		ahead := (int(day) - int(today.Weekday()) + week) % week
-		switch {
-		case m[1] == "last":
-			ahead -= week
-		case m[1] != "this" && ahead == 0:
-			ahead = week // friday on a Friday is the next one; this friday is today
-		}
-		return today.AddDate(0, 0, ahead), true
-	}
-	return time.Time{}, false
 }
 
 // workdayMistakes returns what is wrong with the arguments in quotes of a

@@ -134,13 +134,13 @@ plural(count, word, plural?) :: A count with its word in the one or the many for
 
 == Dates and times
 now() :: The time now :: now() :: today current time timestamp
-date(value, format?, zone?, language?) :: A date from a text or a number, to compare and to calculate with. Also from the words today, tomorrow, yesterday, next friday, in 3 days and 2 weeks ago :: date('2026-12-25') < date('2027-01-01') => true :: parse timestamp
+date(value, format?, zone?, language?) :: A date from a text or a number, to compare and to calculate with. Also from words: tomorrow, next friday, in 3 days, 2 weeks ago, tomorrow 9:00, friday at 5pm :: date('2026-12-25') < date('2027-01-01') => true :: parse timestamp
 duration(text) :: A length of time from a text such as 90m, 36h or 7d :: formatDuration(duration('90m')) => 1 hour, 30 minutes
 formatDate(date, format?, zone?, language?) :: A date as text, with a format such as 'DD/MM/YYYY HH:mm' or 'long' :: formatDate('2026-12-25T10:30:00Z', 'dddd D MMMM YYYY') => Friday 25 December 2026 :: today time strftime
 dateDiff(from, to, unit?) :: The whole days, or another unit, from one date to another :: dateDiff('2026-12-25', '2026-12-31') => 6 :: days between age
 timeAgo(date, language?) :: How long ago or how far ahead a date is, in words :: timeAgo(now() - duration('3h')) => 3 hours ago :: relative time
 timezone(name) :: A time zone by its name, for the functions of a date :: date('2026-12-25T10:00:00Z').In(timezone('Asia/Tokyo')).Hour() => 19
-dateAdd(date, amount, unit?) :: A date that is days later, or another unit: hours, weeks, months, quarters, years. A month keeps the day, or takes the last day of a short month :: dateAdd('2026-01-31', 1, 'month') => 2026-02-28T00:00:00Z :: add days months plus later earlier subtract
+dateAdd(date, amount, unit?) :: A date that is days later, or another unit: hours, weeks, months, quarters, years. The amount can have its unit in it: '2 hours', '1 day and 3 hours'. A month keeps the day, or takes the last day of a short month :: dateAdd('2026-01-31', 1, 'month') => 2026-02-28T00:00:00Z :: add days months plus later earlier subtract
 startOf(date, unit) :: The first moment of the hour, day, week, month, quarter or year of a date. A week starts on Monday :: startOf('2026-12-30', 'month') => 2026-12-01T00:00:00Z :: beginning first day truncate
 endOf(date, unit) :: The last second of the hour, day, week, month, quarter or year of a date :: endOf('2026-12-30', 'quarter') => 2026-12-31T23:59:59Z :: last day month end
 weekday(date) :: The day of the week as a number: 1 is Monday, 7 is Sunday :: weekday('2026-12-30') => 3 :: day of week monday

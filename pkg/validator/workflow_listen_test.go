@@ -78,7 +78,7 @@ func TestValidateInputConfig_Listen(t *testing.T) {
 		`poll.every "100ms"`: {
 			Listen: []domain.ListenSpec{{Poll: &domain.ListenPollSpec{Tool: "t", Every: "100ms"}}},
 		},
-		"set exactly one of schedule.cron and schedule.every": {
+		"set exactly one of schedule.at, schedule.cron and schedule.every": {
 			Listen: []domain.ListenSpec{{Schedule: &domain.ListenScheduleSpec{}}},
 		},
 		`schedule.cron "61 * * * *"`: {

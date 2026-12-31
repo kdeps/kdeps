@@ -1647,7 +1647,7 @@ holidayName('2027-04-27', 'NL')                      # King's Day
 ```
 
 ### Dates in words
-`date()`, and each function that takes a date, reads `now`, `today`, `tomorrow`, `yesterday`, `friday`, `next friday`, `last friday`, `in 3 days` and `2 weeks ago`, counted from now. See [Dates in words](/workflow/deadlines#dates-in-words).
+`date()`, and each function that takes a date, reads `now`, `today`, `tomorrow`, `yesterday`, `friday`, `next friday`, `last friday`, `in 3 days`, `2 weeks ago`, `9:00` and `tomorrow at 5pm`, counted from now. See [Dates in words](/workflow/deadlines#dates-in-words).
 
 ### Time zone
 `deploy.runtime.timezone` in `workflow.yaml` sets the time zone of the workflow. Without it, the workflow has the time zone of the computer. See [Runtime](/reference/workflow/configuration#runtime).

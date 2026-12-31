@@ -32,7 +32,7 @@ direction: right
 file: "file: new line" {shape: oval}
 fifo: "fifo: line in a named pipe" {shape: oval}
 poll: "poll: tool reply item" {shape: oval}
-sched: "schedule: a cron or every tick" {shape: oval}
+sched: "schedule: a time or an interval" {shape: oval}
 hook: "webhook: signed POST" {shape: oval}
 ws: "websocket: message a rule emits" {shape: oval}
 q: "queue per key"
@@ -77,8 +77,9 @@ deploy:
           start: "2026-01-01T00:00:00Z"    # .cursor before anything is saved
       - id: weekly-scan
         schedule:
-          cron: "0 9 * * 1"            # minute hour day-of-month month day-of-week: Mondays 09:00
-          timezone: Europe/Amsterdam   # IANA zone for cron; default deploy.runtime.timezone
+          at: "9:00"                   # or cron: "0 9 * * 1", or every: 15m
+          days: monday
+          timezone: Europe/Amsterdam   # IANA zone for at and cron; default deploy.runtime.timezone
           event: {task: scan}          # merged into each run input; input('time') is the tick time
       - id: github
         webhook:
@@ -106,9 +107,11 @@ deploy:
 | `poll.items` | A dotted path to the event list in the reply (`result`, `data.items`). A single object is one event. A path that leads nowhere is a warning in the log. |
 | `poll.cursor`, `poll.start` | The next cursor, a template over `.item` and `.cursor`, and the first cursor. |
 | `poll.watch` | Start a run only for what is new or changed: [Watch](#watch). |
-| `schedule.cron` | A five-field cron expression, or `@daily`, `@hourly`, `@weekly`. |
-| `schedule.every` | A fixed interval instead of `cron`: a Go duration of 1s or more (`15m`). |
-| `schedule.timezone`, `schedule.event` | The zone for `cron` (default: the [time zone of the workflow](/reference/workflow/configuration#runtime)), and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
+| `schedule.at` | A time of the day (`"9:00"`, `5pm`), or one date with its time (`"2027-01-05 09:00"`), or a list of them. A date comes one time. |
+| `schedule.days` | The days for a time in `at`: `monday`, `mon-fri`, `weekdays`, `weekend`, a day of the month (`1`, `15`), `last` (the last day of the month), or a list. Default: each day. |
+| `schedule.cron` | In place of `at`, a five-field cron expression (minute, hour, day of the month, month, day of the week), or `@daily`, `@hourly`, `@weekly`. |
+| `schedule.every` | A fixed interval in place of `at`: a Go duration of 1s or more (`15m`). |
+| `schedule.timezone`, `schedule.event` | The zone for `at` and `cron` (default: the [time zone of the workflow](/reference/workflow/configuration#runtime)), and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
 | `webhook.path`, `webhook.addr` | The URL path and the listen address. A JSON body is the event; a form body is its fields; another body is `{"body": "..."}`. JSON sent as a form (`curl -d` with no `Content-Type` header) is read as JSON. JSON that kdeps cannot read gets `400` and starts no run. |
 | `webhook.items` | A dotted path to a list in the body: one run per item ([Fan-out](#fan-out)). |
 | `webhook.wait` | `false` (default): answer `202` at once and run after; the answer names the run (see [Run status](#run-status)). `true`: run, then answer with the result, or `500` and the error. |
