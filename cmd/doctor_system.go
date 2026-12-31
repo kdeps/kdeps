@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -230,7 +231,7 @@ func networkCheck(ctx context.Context, spec doctorSystemSpec, p doctorProbe, pyb
 	}
 	if dialErr := p.dial(ctx, spec.Network.Host, networkTimeout(spec)); dialErr != nil {
 		c.Status = config.HealthWarn
-		c.Message = fmt.Sprintf("cannot reach %s: %v", spec.Network.Host, dialErr)
+		c.Message = cannotReach(spec.Network.Host, dialErr)
 		switch advice := netenv.Advice(dialErr); {
 		case advice != "":
 			c.Fix = advice
@@ -248,6 +249,21 @@ func networkCheck(ctx context.Context, spec doctorSystemSpec, p doctorProbe, pyb
 		c.Message += " through the proxy " + proxy
 	}
 	return c
+}
+
+// cannotReach is the message of a host that gave no answer. When the fix line
+// names the cause (a proxy or a certificate of a company), the message has no
+// cause of its own. Otherwise it has the cause without the request that Go
+// puts before it (Head "https://HOST:443": ...).
+func cannotReach(host string, err error) string {
+	if netenv.Advice(err) != "" {
+		return "cannot reach " + host
+	}
+	var reqErr *url.Error
+	if errors.As(err, &reqErr) && reqErr.Err != nil {
+		err = reqErr.Err
+	}
+	return fmt.Sprintf("cannot reach %s: %v", host, err)
 }
 
 // networkFallbackTimeout is the time a host gets to answer when
@@ -279,7 +295,7 @@ func modelHostCheck(ctx context.Context, spec doctorSystemSpec, p doctorProbe) (
 		return c, true
 	}
 	c.Status = config.HealthWarn
-	c.Message = fmt.Sprintf("cannot reach %s: %v. %s", host, dialErr, notices.Text("doctor.model_host"))
+	c.Message = cannotReach(host, dialErr) + ". " + notices.Text("doctor.model_host")
 	switch advice := netenv.Advice(dialErr); {
 	case advice != "":
 		c.Fix = advice

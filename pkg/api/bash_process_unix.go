@@ -32,6 +32,11 @@ func setProcessGroup(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 }
 
+// A process group on Unix needs no more than setProcessGroup.
+func trackProcessGroup(_ *exec.Cmd) {}
+
+func forgetProcessGroup(_ *exec.Cmd) {}
+
 func killProcessGroup(cmd *exec.Cmd) {
 	if cmd == nil || cmd.Process == nil {
 		return

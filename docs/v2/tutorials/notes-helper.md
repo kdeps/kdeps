@@ -11,7 +11,9 @@ Build an API that answers questions from a folder of notes. You do not tell the 
 POST /ask {"question": "..."} -> helper (list_files, read_file, ...) -> answer
 ```
 
-**Needs:** kdeps, and 3.2 GB of free disk for the model `ministral3`. A smaller model such as `llama3.2` does not call tools well. Step 5 needs no model.
+**Needs:** kdeps, and 3.9 GB of free disk for the model `qwen3.5:4b`. A smaller model such as `llama3.2` does not call tools. Step 5 needs no model.
+
+**Time:** a model that calls tools is slow on a computer with no graphics card. With 4 processor cores, the first answer needs 4 to 6 minutes, and a later one needs 1 to 4 minutes.
 
 ## 1. Make the project and the notes
 
@@ -77,14 +79,15 @@ validations:
   required: [question]
 chat:
   model:
-    name: ministral3
+    name: qwen3.5:4b
   context:
     scenario:
       - role: system
         prompt: |
           You answer questions from the notes in the folder notes/.
-          List the folder first, then read the files that can have the answer.
-          If the notes do not have the answer, say so.
+          Never answer from what you know. The answer is in the notes, or you say that the notes do not have it.
+          First call list_files with the path notes. Then call read_file for each file that can have the answer, with a path such as notes/office.md.
+          To add a note, call write_file with a path such as notes/parking.md.
     prompt: "{{ get('question') }}"
   loop:
     tools: [list_files, read_file]   # the only file tools of the model
@@ -131,13 +134,13 @@ curl -X POST http://localhost:16395/ask \
   -d '{"question":"What is the wifi password of the office?"}'
 ```
 
-The words of the answer come from the model:
+Wait for the answer: the first one needs some minutes. While you wait, the first terminal shows each tool call of the model. The words of the answer come from the model:
 
 ```json
 {
   "success": true,
   "data": {
-    "answer": "The wifi password is blue-kettle-42."
+    "answer": "The office wifi password is **blue-kettle-42** (network: acme-guest)."
   }
 }
 ```
@@ -178,7 +181,7 @@ curl -X POST http://localhost:16395/ask \
   -d '{"question":"Add a note that visitors park in row C."}'
 ```
 
-kdeps refuses the call. The model gets the error and tells you in its answer. The folder `notes/` has no new file. The first terminal has a `Tool call failed` line for `write_file` with the cause:
+kdeps refuses the call. The model gets the error, and its answer says that it has no permission to write. This answer can need 10 minutes, because the model tries more than one time. The folder `notes/` has no new file. The first terminal has a `Tool call failed` line for `write_file` with the cause:
 
 ```text
 permission denied: tool "write_file" requires permission "workspace-write" but current mode is "read-only" (set KDEPS_PERMISSION_MODE)
@@ -197,7 +200,7 @@ Start the project and send the same request again. Now the model writes the file
 {
   "success": true,
   "data": {
-    "answer": "I saved the note in notes/parking.md."
+    "answer": "Created a new note `notes/parking.md` with the information that visitors park in row C."
   }
 }
 ```
@@ -241,12 +244,12 @@ The model gets the first question and its answer again, so it knows what "the ne
 {
   "success": true,
   "data": {
-    "answer": "The network is acme-guest."
+    "answer": "The network name (SSID) is **acme-guest**."
   }
 }
 ```
 
-The same question with `"user":"ben"` gets no such answer, because that conversation is new. kdeps keeps the conversations on disk, so they are still there after a restart. `kdeps clean chats` removes them.
+The same question with `"user":"ben"` starts a new conversation. The model does not know the first question, so it searches the notes for "the network" and can answer that the notes do not have it. kdeps keeps the conversations on disk, so they are still there after a restart. `kdeps clean chats` removes them.
 
 ## 5. Test it with no model
 

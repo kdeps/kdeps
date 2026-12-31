@@ -128,6 +128,8 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Lists of records', '/workflow/lists'],
   ['Workflow basics', 'Combine and clean tables', '/workflow/tables'],
   ['Workflow basics', 'Sort messages into categories', '/workflow/categories'],
+  ['Workflow basics', 'Collect details in a chat', '/workflow/collect-details'],
+  ['Workflow basics', 'Take data out of documents', '/workflow/extract-data'],
   ['Workflow basics', 'Translate texts and files', '/workflow/translations'],
   ['Workflow basics', 'Read a whole website', '/workflow/websites'],
   ['Workflow basics', 'Recordings, transcripts and subtitles', '/workflow/recordings'],
@@ -142,6 +144,7 @@ const readingPath: [string, string, string][] = [
   ['Data and checks', 'Validation', '/workflow/validation'],
   ['Data and checks', 'Route restrictions', '/workflow/route-restrictions'],
   ['Data and checks', 'Error handling', '/workflow/error-handling'],
+  ['Data and checks', 'Debug on your computer', '/workflow/debug'],
   ['The model', 'LLM resource', '/workflow/resources/llm'],
   ['The model', 'Local models', '/start/local-models'],
   ['The model', 'LLM backends', '/workflow/resources/llm-backends'],
@@ -567,6 +570,8 @@ export default defineConfig({
             { text: 'Works with lists of records', link: '/workflow/lists' },
             { text: 'Combines two tables, finds duplicates, adds up groups', link: '/workflow/tables' },
             { text: 'Sorts tickets, emails and reviews into categories', link: '/workflow/categories' },
+            { text: 'Asks for the details of a booking or a request', link: '/workflow/collect-details' },
+            { text: 'Takes data out of invoices, orders and other documents', link: '/workflow/extract-data' },
             { text: 'Translates texts, app language files and Word files', link: '/workflow/translations' },
             { text: 'Answers from a whole website, finds broken links', link: '/workflow/websites' },
             { text: 'Writes down recordings, makes subtitles', link: '/workflow/recordings' },
@@ -596,6 +601,7 @@ export default defineConfig({
             { text: 'Secrets (vault)', link: '/workflow/secrets' },
             { text: 'Validation and control', link: '/workflow/validation' },
             { text: 'Error handling (onError)', link: '/workflow/error-handling' },
+            { text: 'Debug on your computer', link: '/workflow/debug' },
           ]
         },
         {

@@ -245,9 +245,15 @@ Run each fix line above, then run kdeps doctor again.
 A network can let `codeload.github.com` through and refuse `huggingface.co`. PyBot and cloud models then work, and a local language model does not download. `kdeps doctor` says so with the `Model downloads` check:
 
 ```text
-  [WARN] Model downloads: cannot reach huggingface.co:443: ... A local language model (kdeps model NAME) cannot download. PyBot and cloud models do not need this host
+  [WARN] Model downloads: cannot reach huggingface.co:443. A local language model (kdeps model NAME) cannot download. PyBot and cloud models do not need this host
          fix: The proxy proxy.example.com:8080 does not allow this address. Ask your IT department to allow it (https://kdeps.com/workflow/company-network)
+  15 checks passed (kdeps doctor --verbose lists them)
+
+Overall: kdeps works, with 1 warning (the [WARN] lines above)
+Run each fix line above, then run kdeps doctor again.
 ```
+
+The last line counts what is above it: `Overall: healthy` when every check passed, `Overall: kdeps works, with 1 warning` when a check warns, and `Overall: 1 problem to fix` when a check failed. Only a failed check makes the exit code 1.
 
 On Windows, a fix command is for PowerShell (for example
 `$env:OPENROUTER_API_KEY = "<your key>"`). The disk, RAM, port and network

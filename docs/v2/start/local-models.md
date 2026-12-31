@@ -8,6 +8,8 @@ searchWords: default model which model choose model change model no api key offl
 
 A local model runs on your machine. Your prompts and the replies do not leave it, and there is no bill for each call. kdeps downloads the model one time and starts it for you.
 
+A llamafile is a model in one file that runs by itself, with nothing to install. It is the default. Ollama is a separate program that runs models. GGUF is the usual file format of a local model: use it when you have such a file from another source.
+
 ```text
 kdeps model NAME -> first run: download -> runs offline
 ```
@@ -18,7 +20,8 @@ kdeps model NAME -> first run: download -> runs offline
 | :--- | :--- | :--- |
 | `pybot` | 14 MB | A first test. It is a rule-based chatbot, not a language model. It needs `python3`. |
 | `llama3.2` | 1.1 GB | Short answers and summaries on a small computer. It does not call tools. |
-| `ministral3` | 3.2 GB | Better answers, and tool calls. Use it for an [agent loop](/workflow/agent-loop/). |
+| `ministral3` | 3.2 GB | Better answers, and JSON with fixed fields, such as a category for a message. |
+| `qwen3.5:4b` | 3.9 GB | Tool calls. Use it for an [agent loop](/workflow/agent-loop/). With no graphics card, an answer with tool calls needs minutes. |
 | `llama3.1:8b` | 5.2 GB | Longer and harder tasks, if the computer has the memory. |
 
 A chat step that names no model runs on `pybot`. Set the model of a project with one command in the project folder:

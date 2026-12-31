@@ -62,6 +62,7 @@ kdeps instrument show night                    # after Ctrl+C
 - A recorded session holds request data. Remove it when you are done: `kdeps instrument rm night`.
 - kdeps does not record a run that you did not start with `--instrument`. For a failure of last night, you have the log only. Send the same request again with the recording on.
 - On your own computer, `kdeps run --dev --debug` also prints the full log.
+- [Debug an agent on your computer](/workflow/debug) shows the steps with an example.
 
 ## Send the same request again
 

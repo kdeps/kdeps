@@ -35,7 +35,7 @@ kdeps is open source. Anyone can run it on their own machine. A public agency or
 | Private institutions | Client, member, and student records | Their own server |
 | Hospitals and insurers | Patient records | Their datacenter server |
 | Banks | Customer and trading data | Their datacenter server |
-| Defense and intelligence | Classified work | The air-gapped appliance |
+| Defense and intelligence | Classified work | The air-gapped appliance (a machine that only serves models, with no network to the outside) |
 
 The first row is the default. The other rows use the same workflow with a different boundary.
 
@@ -43,7 +43,7 @@ The first row is the default. The other rows use the same workflow with a differ
 
 ### 1. A local model on your own machine
 
-A workflow `chat` with no `model:` runs on PyBot, a local rule-based chatbot. A `model:` alias runs a local llamafile. Neither sends data to an external API.
+A workflow `chat` with no `model:` runs on PyBot, a local rule-based chatbot. A `model:` alias runs a local llamafile (a model in one file that runs by itself). Neither sends data to an external API.
 
 ```bash
 kdeps new my-agent --template assistant   # a chat with loop: on a local model

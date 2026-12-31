@@ -62,4 +62,4 @@ To uninstall kdeps, see [Uninstall kdeps](/reference/start/installation#remove-k
 
 - [Quickstart](/workflow/quickstart) - make and run your first agent
 - [Full text](/reference/start/installation) - Linux packages, a build from source, a proxy, no internet, Tab completion
-- [Local models](/start/local-models) - llamafile and Ollama
+- [Local models](/start/local-models) - llamafile (a model in one file, the default) and Ollama

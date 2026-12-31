@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -270,7 +271,8 @@ func TestDoctorSystemChecks_ModelHost(t *testing.T) {
 	p.dial = func(_ context.Context, host string, _ time.Duration) error {
 		asked = append(asked, host)
 		if host == "huggingface.co:443" {
-			return errors.New("refused")
+			// As net/http gives it: the request, then the cause.
+			return &url.Error{Op: "Head", URL: "https://" + host, Err: errors.New("refused")}
 		}
 		return nil
 	}

@@ -301,7 +301,26 @@ func TestRunDoctor_FormatReport(t *testing.T) {
 	assert.Contains(t, formatted, "[PASS] Test A: ok")
 	assert.Contains(t, formatted, "[WARN] Test B: warning")
 	assert.Contains(t, formatted, "[FAIL] Test C: failed")
-	assert.Contains(t, formatted, "issues found")
+	assert.Contains(t, formatted, "Overall: 1 problem to fix (the [FAIL] lines above)")
+}
+
+// "healthy" right below a warning reads as a contradiction, so the last line
+// counts the warnings above it.
+func TestRunDoctor_FormatReport_Overall(t *testing.T) {
+	warned := &DoctorReport{Healthy: true, Checks: []HealthCheck{
+		{Name: "A", Status: HealthWarn, Message: "w"},
+		{Name: "B", Status: HealthWarn, Message: "w"},
+	}}
+	out := warned.FormatReport()
+	assert.Contains(t, out, "Overall: kdeps works, with 2 warnings (the [WARN] lines above)")
+	assert.NotContains(t, out, "healthy")
+
+	passed := &DoctorReport{Healthy: true, Checks: []HealthCheck{{Name: "A", Status: HealthPass, Message: "ok"}}}
+	assert.Contains(t, passed.FormatReport(), "Overall: healthy")
+
+	// A caller can set Healthy to false with no [FAIL] line of its own.
+	other := &DoctorReport{Healthy: false}
+	assert.Contains(t, other.FormatReport(), "Overall: problems to fix (see above)")
 }
 
 func TestRunDoctor_NilConfig(t *testing.T) {

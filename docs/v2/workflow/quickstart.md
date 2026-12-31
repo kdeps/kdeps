@@ -278,7 +278,8 @@ kdeps run --dev
 
 | You want | Run |
 | :--- | :--- |
-| Better answers and tool calls (3.2 GB) | `kdeps model ministral3` |
+| Better answers (3.2 GB) | `kdeps model ministral3` |
+| A model that calls tools (3.9 GB) | `kdeps model qwen3.5:4b` |
 | A cloud model, such as Claude | `kdeps model claude-sonnet-5-5`, then `kdeps validate` names the API key that is missing |
 
 [Local models](/start/local-models) has the full list.

@@ -251,6 +251,78 @@ The output of the step is `{"translation": "...", "language": "nl", "translated"
 
 A text with no good translation after a second try stays as it is and is in `check`. `translate` does not go with `choices`, `schema`, `keys` or `parser`. See [Translate texts and files](/workflow/translations) for a guide.
 
+### Details from a conversation
+
+`collect` takes details out of the messages of a person, checks them, keeps them for the next message, and says what to ask. The prompt is only the message:
+
+<div v-pre>
+
+```yaml
+# resources/collect.yaml
+chat:
+  context:
+    prompt: "{{ get('message') }}"
+  harness:
+    output:
+      collect:
+        fields:
+          name: the name of the person
+          date: {type: date, min: today, ask: "For which day?"}
+        confirm: true
+```
+
+</div>
+
+The output of the step is `{"status": "asking", "complete": false, "values": {"name": "Ann"}, "question": "For which day?", "field": "date", "told": ["name"], "other": false, "missing": ["date"], "problems": []}`.
+
+| Key | Meaning |
+|---|---|
+| `fields` | The details, in the order of the questions: `name: what it is`, or a map with `description`, `type`, `enum`, `ask`, `optional`, `min`, `max`, `pattern`, `country`, `check` and `message`. |
+| `session` | The name of the conversation, for a bot. Without it, kdeps uses the HTTP session of the caller. |
+| `have` | A record with the values that you know already. |
+| `confirm` | `true`: ask if all is right before `complete` is true. Or your own question. |
+| `change` | With `confirm`: the question after a "no". |
+| `stop` | The messages that end the conversation. The default is `[cancel, stop]`. |
+
+If the answer of the model is not JSON, kdeps asks one more time, then the step fails. `collect` does not go with `choices`, `translate`, `schema`, `keys`, `parser`, `rag.chunk` or `loop`. See [Collect details in a chat](/workflow/collect-details) for a guide.
+
+### Data from a document
+
+`extract` takes values and the rows of a table out of the document in `files` or in the prompt, and looks up each value in it:
+
+<div v-pre>
+
+```yaml
+# resources/read.yaml
+chat:
+  context:
+    files: [invoice.pdf]
+  harness:
+    output:
+      extract:
+        fields:
+          number: the number of the invoice
+          subtotal: {type: number}
+          vat: {type: number}
+          total: {type: number}
+          lines: {fields: {item: what it is, amount: {type: number}}}
+        totals: {total: subtotal + vat, subtotal: lines.amount}
+```
+
+</div>
+
+The output of the step is `{"complete": true, "values": {"number": "A-1", ...}, "words": {"total": "1.927,53", ...}, "missing": [], "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `fields` | The values: `name: what it is`, or a map with `description`, `type`, `enum`, `many`, `fields`, `ownWords`, `optional`, `min`, `max`, `pattern`, `country`, `check` and `message`. |
+| `totals` | Amounts that add up: `total: subtotal + vat`. `lines.amount` is the sum of a column. |
+| `rules` | Expressions that are true for good values: `values.due >= values.date`, or a map with `check` and `message`. |
+| `dates` | `dmy` or `mdy`: how to read `03/04/2027` when the document does not show it. |
+| `note` | More about the documents, for the model. |
+
+If the answer of the model is not JSON, kdeps asks for each half of the document, and what is not found is in `missing`. `extract` does not go with `choices`, `translate`, `collect`, `schema`, `keys`, `parser`, `rag.chunk` or `loop`. See [Take data out of documents](/workflow/extract-data) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml

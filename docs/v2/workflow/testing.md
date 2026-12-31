@@ -59,6 +59,8 @@ evals:
 
 You can mock any step: a model call, an HTTP request, a script.
 
+To test a step with the data of a request that failed, copy the recorded output of the step before it into `mock:`. See [Keep the input as a test](/workflow/debug#keep-the-input-as-a-test).
+
 ## What you can check
 
 | Check | Passes when |

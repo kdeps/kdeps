@@ -109,7 +109,7 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 	if report.Healthy {
 		return nil
 	}
-	return errors.New("health check failed — review warnings above")
+	return errors.New("kdeps doctor found a problem: see the [FAIL] lines above")
 }
 
 // wantsDetail reports whether --verbose or --debug is on.

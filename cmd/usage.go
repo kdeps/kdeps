@@ -44,7 +44,7 @@ func newUsageCmd() *cobra.Command {
 		Use:   "usage",
 		Short: "Show the tokens and the cost of the model calls of your agents",
 		Long: `Show the tokens and the cost of the model calls of your agents on this
-computer. kdeps run, exec and test write each call to ~/.kdeps/usage: the
+computer. kdeps run and kdeps test write each call to ~/.kdeps/usage: the
 agent, the step, the model, the number of tokens and the cost. No prompt and no
 answer. KDEPS_USAGE_DIR sets another folder, and KDEPS_USAGE_DIR=off keeps none.
 

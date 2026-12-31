@@ -143,6 +143,8 @@ Each component calls the API of the service with a path and a body. See [Connect
 
 ## Search your documents
 
+A search of your documents before the model answers is named RAG. A model with tools can also open the files itself: [Which way to read your own documents](/workflow/resources/rag#which-way-to-read-your-own-documents) compares the two.
+
 | You want to | Component | Read |
 | :--- | :--- | :--- |
 | Index documents and search them by meaning | `embedding`, `embedding_vectorize`, `embedding_search` | [Embedding](/workflow/resources/embedding) |
@@ -158,6 +160,8 @@ Each component calls the API of the service with a path and a body. See [Connect
 | Find notes of the knowledge vault | `knowledge_recall` | [Knowledge](/workflow/agent-loop/knowledge) |
 
 ## Other agents and tools
+
+MCP (Model Context Protocol) and A2A (Agent2Agent) are two open standards. With MCP, a model calls the tools of another program. With A2A, an agent calls another agent.
 
 | You want to | Component | Read |
 | :--- | :--- | :--- |

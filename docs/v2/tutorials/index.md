@@ -22,7 +22,8 @@ Do them in this order. Each one uses what the one before it shows.
 
 - Install kdeps. See [Installation](/start/installation).
 - Do the [Quickstart](/workflow/quickstart). It shows the commands that these tutorials use.
-- Have 1.1 GB of free disk for the model `llama3.2`. kdeps downloads it one time, and then it runs with no network. The notes helper uses `ministral3` (3.2 GB), because its model must call tools.
+- Have free disk for the models. kdeps downloads a model one time, and then it runs with no network. The page summarizer and the Telegram bot use `llama3.2` (1.1 GB). The ticket sorter and the news digest use `ministral3` (3.2 GB), because the small model makes too many errors there. The notes helper uses `qwen3.5:4b` (3.9 GB), because its model must call tools.
+- Know the waiting time on a computer with no graphics card. With 4 processor cores, `llama3.2` and `ministral3` answer in 1 to 30 seconds. The notes helper needs minutes for each answer.
 
 To use a different model, run `kdeps model NAME` in the project folder. See [Local models](/start/local-models).
 
