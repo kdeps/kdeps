@@ -307,7 +307,7 @@ jobs:
           cache: false
       - name: Lint cache key
         id: lintcache
-        run: echo "prefix=lint-linux-$(cat .golangci-lint-version)-" >> "$GITHUB_OUTPUT"
+        run: echo "prefix=lint-linux-static-$(cat .golangci-lint-version)-" >> "$GITHUB_OUTPUT"
       - name: Restore Go and golangci-lint caches
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -319,6 +319,7 @@ jobs:
           restore-keys: |
             ${{ steps.lintcache.outputs.prefix }}${{ hashFiles('go.sum') }}-
             ${{ steps.lintcache.outputs.prefix }}
+            lint-linux-
       - name: Asset versions bumped
         # In the merge queue too: two pull requests can each raise a version to
         # the same number. Each passes alone, and git merges the equal lines
@@ -474,6 +475,28 @@ jobs:
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version-file: 'go.mod'
+        # The cache of setup-go has go.sum as its only key and is saved once
+        # per go.sum, so it never held the objects of the static build: each
+        # E2E shard compiled kdeps again (70 seconds of the Build step, 20 with
+        # the objects). The E2E shards read the cache below instead.
+        cache: ${{ matrix.suite != 'e2e' }}
+
+    # What lint-cache saved on main today: the module cache and a build cache
+    # that holds the static build of `make build STATIC=1`.
+    - name: Go cache key for e2e
+      if: matrix.suite == 'e2e'
+      id: gocache
+      run: echo "prefix=lint-linux-static-$(cat .golangci-lint-version)-" >> "$GITHUB_OUTPUT"
+    - name: Restore Go caches for e2e
+      if: matrix.suite == 'e2e'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: *lint-cache-paths
+        key: ${{ steps.gocache.outputs.prefix }}${{ hashFiles('go.sum') }}-
+        restore-keys: |
+          ${{ steps.gocache.outputs.prefix }}${{ hashFiles('go.sum') }}-
+          ${{ steps.gocache.outputs.prefix }}
+          lint-linux-
 
     - name: Install uv
       run: scripts/ci-retry.sh 60 sh -c 'curl -LsSf https://astral.sh/uv/0.11.20/install.sh | sh' && echo "$HOME/.local/bin" >> $GITHUB_PATH
@@ -859,7 +882,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: key
         run: |
-          prefix="lint-linux-$(cat .golangci-lint-version)-"
+          prefix="lint-linux-static-$(cat .golangci-lint-version)-"
           echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
           # Braces: with $prefix directly before the hash, the shell read both
           # as one variable name and the key was "-<date>".
@@ -885,6 +908,11 @@ jobs:
       - name: Fill the caches
         if: steps.lookup.outputs.cache-hit != 'true'
         run: golangci-lint run --timeout=15m --config=.golangci.yml ./cmd/... ./pkg/... ./tests/... || true
+      # The E2E shards read this cache too and build kdeps static; the objects
+      # of that build are not those of a normal build (other build tags).
+      - name: Fill the build cache with the static build
+        if: steps.lookup.outputs.cache-hit != 'true'
+        run: make build STATIC=1
       - name: Save the caches
         if: steps.lookup.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
