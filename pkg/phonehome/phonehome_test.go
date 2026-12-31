@@ -23,6 +23,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 
@@ -98,7 +99,7 @@ func TestCurrent_OffUntilThePersonSaysYes(t *testing.T) {
 
 	info, err := os.Stat(phonehome.File())
 	require.NoError(t, err)
-	if info.Mode().Perm() != 0 { // Windows has no such bits
+	if runtime.GOOS != "windows" { // Windows has no such bits: Go shows 0666 for a file
 		assert.Zero(t, info.Mode().Perm()&0o077, "only the person reads the file")
 	}
 }
