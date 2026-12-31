@@ -191,6 +191,11 @@ func TestStopBashJobs(t *testing.T) {
 	id, _ := startJob(t, "trap '' TERM; while true; do date +%N > '"+mark+"'; sleep 0.2; done")
 	job := bashJobs.get(id)
 	StopBashJobs()
+	if job.running() {
+		// On Windows this failed two times in 300 merge queue runs and not in
+		// 1,080 runs made to find it, so the failure says what is left.
+		t.Log(stillRunningReport(job))
+	}
 	assert.False(t, job.running())
 	assert.Equal(t, "failed", job.status())
 	before, err := os.ReadFile(mark)

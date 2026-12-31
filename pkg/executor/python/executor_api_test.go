@@ -222,15 +222,17 @@ func TestExecutor_Run_TimeoutAbortsPromptly(t *testing.T) {
 	exec.SetExecCommandForTesting(func(_ string, _ ...string) *execpkg.Cmd {
 		// exec keeps the sleep in the killed process: a forked grandchild
 		// would hold the output pipe open and keep Wait blocked for the
-		// full 5s on shells that do not exec the last command (Ubuntu CI).
-		return execpkg.Command("sh", "-c", "exec sleep 5")
+		// full 30s on shells that do not exec the last command (Ubuntu CI).
+		return execpkg.Command("sh", "-c", "exec sleep 30")
 	})
 
 	started := time.Now()
 	_, err := exec.Run(t.Context(),
-		&domain.PythonConfig{Script: "time.sleep(5)", Timeout: "1ms"}, pythonexecutor.Runtime{})
+		&domain.PythonConfig{Script: "time.sleep(30)", Timeout: "1ms"}, pythonexecutor.Runtime{})
 	require.Error(t, err)
-	assert.Less(t, time.Since(started), 2*time.Second,
+	// The command sleeps for 30 seconds. On Windows the start of the shell
+	// alone took 2 seconds one time, so the limit is far from both.
+	assert.Less(t, time.Since(started), 10*time.Second,
 		"a timed-out command must abort instead of running to completion")
 }
 
