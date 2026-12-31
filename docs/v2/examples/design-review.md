@@ -93,7 +93,7 @@ export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps run examples/design-review/workflow.yaml
 ```
 
-Open http://localhost:16400 and press **Review**. The page shows the findings of each reviewer, and the options as buttons.
+Open `http://localhost:16400` and press **Review**. The page shows the findings of each reviewer, and the options as buttons.
 
 A program sends the same two requests:
 
