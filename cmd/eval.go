@@ -282,8 +282,13 @@ func (s *evalSession) run(text string, out, errOut io.Writer) error {
 		return evalError(err)
 	}
 	if _, known := env[name]; name != "" && !known && (value == nil || value == "") {
-		fmt.Fprintf(errOut, "Note: %s has no value. Store one with --set %s=VALUE, or with set('%s', VALUE)"+
-			" on a line before this one.\n", name, name, name)
+		if slices.Contains(expression.Functions(), name) {
+			fmt.Fprintf(errOut, "Note: %s is a function: write %s(). kdeps functions %s says what it takes.\n",
+				name, name, name)
+		} else {
+			fmt.Fprintf(errOut, "Note: %s has no value. Store one with --set %s=VALUE, or with set('%s', VALUE)"+
+				" on a line before this one.\n", name, name, name)
+		}
 	}
 	_, err = fmt.Fprintln(out, s.format(value))
 	return err

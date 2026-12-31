@@ -65,7 +65,7 @@ set('last', 20, 'saved')     # Store until the workflow changes it
 set('last', nil, 'saved')    # Remove it
 ```
 
-Another storage name, or a value that kdeps cannot save, stops the run. See [Keep a value for the next run](/reference/workflow/data-access#keep-a-value-for-the-next-run).
+Another storage name stops the run, and so does a value that kdeps cannot store, such as the result of a division by zero: test the divisor first, as in `total > 0 ? part / total : 0`. See [Keep a value for the next run](/reference/workflow/data-access#keep-a-value-for-the-next-run).
 
 ### File(pattern, selector?)
 Gives the text of an uploaded file, or of a file of the project by its path: `file('templates/letter.md')`.
