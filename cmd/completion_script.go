@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"bytes"
+	_ "embed" // the PowerShell script
 	"fmt"
 	"io"
 	"strings"
@@ -39,24 +40,186 @@ import (
 const bashWords = `    _get_comp_words_by_ref "$@" cur prev words cword`
 
 // bashOwnWords splits the line at spaces when bash-completion is not loaded.
-// A word in quotes with a space in it is then two words: file names with
-// spaces need the package.
+// A word in quotes is one word, also while its last quote is not typed yet.
 const bashOwnWords = `    if declare -F _get_comp_words_by_ref >/dev/null 2>&1; then
         _get_comp_words_by_ref "$@" cur prev words cword
         return
     fi
     # bash-completion is not loaded: split the line at spaces.
-    local line=${COMP_LINE:0:COMP_POINT}
-    read -r -a words <<< "$line"
-    if [[ -z $line || $line == *[[:space:]] ]]; then
-        words+=("")
-    fi
+    local line=${COMP_LINE:0:COMP_POINT} quote="" word="" char i
+    words=()
+    for (( i = 0; i < ${#line}; i++ )); do
+        char=${line:i:1}
+        if [[ -z $quote && $char == [[:space:]] ]]; then
+            if [[ -n $word ]]; then
+                words+=("$word")
+                word=""
+            fi
+            continue
+        fi
+        word+=$char
+        if [[ $char == "\\" && $quote != "'" ]]; then
+            i=$(( i + 1 ))
+            word+=${line:i:1}
+        elif [[ $char == "$quote" ]]; then
+            quote=""
+        elif [[ -z $quote && ( $char == "'" || $char == '"' ) ]]; then
+            quote=$char
+        fi
+    done
+    words+=("$word")
     cword=$(( ${#words[@]} - 1 ))
     cur=${words[cword]}
     prev=
     if (( cword > 0 )); then
         prev=${words[cword-1]}
     fi`
+
+// bashRequest is where cobra's bash script takes the words after "kdeps".
+const bashRequest = `    args=("${words[@]:1}")
+`
+
+// bashQuotedRequest gives kdeps the text of a last word whose quote is still
+// open. The shell cannot read such a line, so cobra's script got no answer.
+const bashQuotedRequest = bashRequest + `    __kdeps_quote=
+    if [[ $cur == [\'\"]* && ${cur:1} != *"${cur:0:1}"* ]]; then
+        __kdeps_quote=${cur:0:1}
+        args[${#args[@]}-1]=$(printf '%q' "${cur:1}")
+    fi
+`
+
+// bashTypes is where cobra's bash script starts to offer names.
+const bashTypes = `__kdeps_handle_completion_types() {
+`
+
+// bashQuotedTypes offers the names for a word with an open quote. bash puts
+// them after the quote as they are, and closes the quote when one name is
+// left. For a name that goes on, such as "upper(", a second one with the same
+// start keeps the quote open.
+const bashQuotedTypes = `# Offer the names for a word after an open quote.
+__kdeps_quoted_completions()
+{
+    local tab=$'\t' typed=${cur:1} line comp longest=0
+    COMPREPLY=()
+    for line in "${completions[@]}"; do
+        comp=${line%%$tab*}
+        if [[ $comp != "$typed"* ]]; then
+            continue
+        fi
+        if (( ${#comp} > longest )); then
+            longest=${#comp}
+        fi
+        if [[ $COMP_TYPE == 37 || $COMP_TYPE == 42 ]]; then
+            line=$comp
+        fi
+        COMPREPLY+=("$line")
+    done
+    if (( ${#COMPREPLY[@]} != 1 )); then
+        __kdeps_format_comp_descriptions $longest
+        return
+    fi
+    comp=${COMPREPLY[0]%%$tab*}
+    COMPREPLY=("$comp")
+    if (( (directive & 2) != 0 )); then
+        COMPREPLY=()
+        if [[ $comp != "$typed" ]]; then
+            COMPREPLY=("$comp" "$comp...")
+        fi
+    fi
+}
+
+` + bashTypes + `    if [[ -n $__kdeps_quote ]]; then
+        __kdeps_quoted_completions
+        return
+    fi
+`
+
+// bashSpecial is where cobra's bash script drops what stands before a : or =
+// of the word. bash does not split a word at them after an open quote.
+const bashSpecial = `__kdeps_handle_special_char()
+{
+`
+
+const bashQuotedSpecial = bashSpecial + `    if [[ -n $__kdeps_quote ]]; then
+        return
+    fi
+`
+
+// zshRequest is where cobra's zsh script has made the line that asks kdeps.
+const zshRequest = `    __kdeps_debug "About to call: eval ${requestComp}"
+`
+
+// zshQuotedRequest is that line for a word with an open quote.
+const zshQuotedRequest = `    if [[ -n $openQuote ]]; then
+        requestComp="${lineWords[1]} ${requestComp[(w)2]} ${lineWords[2,-2]} ${(qq)${lineWords[-1][2,-1]}}"
+        flagPrefix=
+    fi
+
+` + zshRequest
+
+// zshWords is where cobra's zsh script splits the line at every space.
+const zshWords = `    words=("${=words[1,CURRENT]}")
+`
+
+// zshOwnWords keeps the words of the line, and whether the last one has an
+// open quote.
+const zshOwnWords = `    local openQuote
+    local -a lineWords
+    lineWords=("${(@)words[1,CURRENT]}")
+    if [[ -n ${compstate[quote]} && ${lineWords[-1]} == [\'\"]* ]]; then
+        openQuote=${compstate[quote]}
+    fi
+` + zshWords
+
+// fishRequest is where cobra's fish script reads the words of the line.
+const fishRequest = `    # Extract the last arg and escape it in case it is a space
+    set -l lastArg (string escape -- (commandline -ct))
+`
+
+// fishQuotedRequest leaves out the open quote of the last word, and keeps a
+// word with a space in it one word.
+const fishQuotedRequest = `    if test (count $args) -gt 1
+        set args $args[1] (string escape -- $args[2..-1])
+    end
+    set -l quoted (string match -r -- "^['\"]" (commandline -ct))
+    set -l lastArg (string escape -- (__kdeps_word))
+`
+
+// fishWords is where the functions of cobra's fish script start.
+const fishWords = `function __kdeps_perform_completion
+`
+
+// fishOwnWords is the last word without its quote when that is still open.
+const fishOwnWords = `function __kdeps_word
+    set -l word (commandline -ct)
+    if string match -q -r -- '^(\'[^\']*|"[^"]*)$' "$word"
+        set word (string sub --start 2 -- "$word")
+    end
+    printf '%s\n' "$word"
+end
+
+` + fishWords
+
+// fishTyped is where cobra's fish script compares the names with the word.
+const (
+	fishTyped    = `    set -l prefix (commandline -t | string escape --style=regex)`
+	fishOwnTyped = `    set -l prefix (__kdeps_word | string escape --style=regex)`
+)
+
+// fishPrefix is where cobra's fish script finds the flag in --flag=value.
+const fishPrefix = `    set -l flagPrefix (string match -r -- '-.*=' "$lastArg")
+`
+
+const fishQuotedPrefix = fishPrefix + `    if test -n "$quoted"
+        set flagPrefix
+    end
+`
+
+// powershellScript is all of kdeps: cobra's script offers every file for a
+// folder or a .yaml file, and nothing for a word in quotes.
+//
+//go:embed completion.ps1
+var powershellScript string
 
 // bashOwnFiles stands in for _filedir of bash-completion: files with one of
 // the endings ("@(yaml|kdeps)") and folders, or only folders ("-d").
@@ -136,6 +299,9 @@ func shellScript(root *cobra.Command, shell string, descriptions bool) (string, 
 		changes = [][2]string{
 			{bashWords, bashOwnWords},
 			{results, bashOwnFiles + results},
+			{bashRequest, bashQuotedRequest},
+			{bashTypes, bashQuotedTypes},
+			{bashSpecial, bashQuotedSpecial},
 			{`filteringCmd="_filedir $fullFilter"`, `filteringCmd="__kdeps_filedir $fullFilter"`},
 			{`2>&1 && _filedir -d && popd`, `2>&1 && __kdeps_filedir -d && popd`},
 			{"            _filedir -d\n", "            __kdeps_filedir -d\n"},
@@ -147,15 +313,22 @@ func shellScript(root *cobra.Command, shell string, descriptions bool) (string, 
 		} else {
 			err = root.GenZshCompletionNoDesc(&buf)
 		}
+		changes = [][2]string{{zshWords, zshOwnWords}, {zshRequest, zshQuotedRequest}}
 	case "fish":
 		err = root.GenFishCompletion(&buf, descriptions)
-		changes = [][2]string{{fishAllFiles, fishOwnFiles}}
-	case "powershell":
-		if descriptions {
-			err = root.GenPowerShellCompletionWithDesc(&buf)
-		} else {
-			err = root.GenPowerShellCompletion(&buf)
+		changes = [][2]string{
+			{fishAllFiles, fishOwnFiles},
+			{fishRequest, fishQuotedRequest},
+			{fishPrefix, fishQuotedPrefix},
+			{fishWords, fishOwnWords},
+			{fishTyped, fishOwnTyped},
 		}
+	case "powershell":
+		request := cobra.ShellCompRequestCmd
+		if !descriptions {
+			request = cobra.ShellCompNoDescRequestCmd
+		}
+		buf.WriteString(strings.Replace(powershellScript, "@COMPLETE@", request, 1))
 	default:
 		return "", fmt.Errorf("no completion script for %q: use bash, zsh, fish or powershell", shell)
 	}
@@ -184,8 +357,7 @@ Load it in every new terminal:
   echo 'eval "$(kdeps completion bash)"' >> ~/.bashrc
 
 On macOS a terminal reads ~/.bash_profile, not ~/.bashrc: add the line there.
-The script works without the bash-completion package. With the package, Tab
-also completes a file name that has a space in it.`,
+The script works without the bash-completion package.`,
 		"zsh": `Load it in this terminal:
 
   source <(kdeps completion zsh)

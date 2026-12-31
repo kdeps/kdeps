@@ -204,7 +204,16 @@ func TestCompletion_FunctionsAndExpressions(t *testing.T) {
 	values, _ = offered(t, "eval", "upp")
 	assert.Equal(t, map[string]string{"upper(": "The text in capital letters"}, values)
 	assert.Equal(t, ":6", directive(t, "eval", "upp"), "the arguments follow with no space")
-	for _, typed := range []string{"", "upper(", "'upp", "1+"} {
+	// The name at the end of a longer expression.
+	for typed, want := range map[string]string{
+		"1 + upp": "1 + upper(", "lower(upp": "lower(upper(", "'it' + upp": "'it' + upper(",
+		`"a\"b" + upp`: `"a\"b" + upper(`,
+	} {
+		values, _ = offered(t, "eval", typed)
+		assert.Equal(t, map[string]string{want: "The text in capital letters"}, values, typed)
+	}
+	// Nothing in a text in quotes, for a field, or after a number.
+	for _, typed := range []string{"", "upper(", "'upp", "1+", "name.upp", "2upp", `"it's upp`, `'it\'s upp`} {
 		values, files = offered(t, "eval", typed)
 		assert.Empty(t, values, typed)
 		assert.False(t, files, typed)

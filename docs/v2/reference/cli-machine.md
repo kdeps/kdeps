@@ -181,7 +181,7 @@ Tab completes the names that a command takes:
 | `kdeps model` | Model names; the sizes of a local model (`qwen3:4b`) after you type its name |
 | `kdeps explain` | The keys of a workflow file, one part of the path at a time: `ch` gives `chat`, and `chat.` gives `chat.loop`, `chat.model` and the other keys below it. Also the components and their inputs |
 | `kdeps functions` | The functions of expressions, each with what it gives |
-| `kdeps eval` | A function for a name that you started: `upp` gives `upper(`. Not after an open quote |
+| `kdeps eval` | A function for a name that you started: `upp` gives `upper(`, and `'1 + upp` gives `'1 + upper(` |
 | `kdeps info`, `kdeps uninstall`, `kdeps upgrade --check` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
 | `kdeps install`, `kdeps store buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
 | `kdeps trust` | The installed packages that you bought |
