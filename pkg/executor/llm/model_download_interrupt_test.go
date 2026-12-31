@@ -315,6 +315,31 @@ func TestAria2cNoiseFilter_SingleLine(t *testing.T) {
 	)
 }
 
+// A download through aria2c shows the same line as a plain download: the name
+// of the file, a bar, the sizes, the percent and the time left.
+func TestAria2cProgressLine(t *testing.T) {
+	assert.Equal(t,
+		"  Downloading m.llamafile  [######------------------------] 226 MB / 1.0 GB (21%), about 2s left",
+		aria2cProgressLine("[#1627b7 226MiB/1.0GiB(21%) CN:16 DL:295MiB ETA:2s]", "m.llamafile"))
+	assert.Equal(t,
+		"  Downloading m.llamafile  [#############################-] 2.9 GB / 2.9 GB (99%)",
+		aria2cProgressLine("[#bb4bda 2.9GiB/2.9GiB(99%) CN:4 DL:452MiB]", "m.llamafile"))
+	// A readout in a form that kdeps does not know stays as it is.
+	assert.Equal(t, "[#1 0B/0B CN:1 DL:0B]", aria2cProgressLine("[#1 0B/0B CN:1 DL:0B]", "m.llamafile"))
+}
+
+// The filter of a named file writes that line in place.
+func TestAria2cNoiseFilter_NamedFile(t *testing.T) {
+	var out strings.Builder
+	f := &aria2cNoiseFilter{w: &out, name: "m.llamafile"}
+	_, err := f.Write([]byte("[#98e27a 385MiB/770MiB(50%) CN:10 DL:41MiB ETA:9s]\n"))
+	require.NoError(t, err)
+	f.Flush()
+	assert.Equal(t,
+		"\r  Downloading m.llamafile  [###############---------------] 385 MB / 770 MB (50%), about 9s left\x1b[K\n",
+		out.String())
+}
+
 // TestAria2cNoiseFilter_NoProgressNoOutput verifies nothing at all is written
 // (not even the trailing newline) when aria2c produced only noise.
 func TestAria2cNoiseFilter_NoProgressNoOutput(t *testing.T) {

@@ -29,6 +29,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/afero"
@@ -168,8 +170,8 @@ func downloadWithResume(ctx context.Context, dest, url string) error {
 	// Route all output to stderr. Readline manages stdout in raw mode and
 	// \r-based progress lines corrupt its display state; stderr is not
 	// touched by readline and the progress remains visible in the terminal.
-	outFilter := &aria2cNoiseFilter{w: os.Stderr}
-	errFilter := &aria2cNoiseFilter{w: os.Stderr}
+	outFilter := &aria2cNoiseFilter{w: os.Stderr, name: file}
+	errFilter := &aria2cNoiseFilter{w: os.Stderr, name: file}
 	cmd.Stdout = outFilter
 	cmd.Stderr = errFilter
 	runErr := cmd.Run()
@@ -202,7 +204,10 @@ func aria2cInterrupted(err error) bool {
 // are not actionable — the Go side already reports real failures. Only the
 // "[#gid …]" progress readout is kept, redrawn on one line via \r.
 type aria2cNoiseFilter struct {
-	w             io.Writer
+	w io.Writer
+	// name is the file that the progress line names. With no name the line
+	// is the readout of aria2c as it is.
+	name          string
 	buf           []byte
 	wroteProgress bool
 }
@@ -228,6 +233,9 @@ func (f *aria2cNoiseFilter) emitProgress(line []byte) {
 	if len(content) == 0 {
 		return
 	}
+	if f.name != "" {
+		content = []byte(aria2cProgressLine(string(content), f.name))
+	}
 	// \r + clear-to-end redraws the same terminal line for every update.
 	_, _ = fmt.Fprintf(f.w, "\r%s\x1b[K", content)
 	f.wroteProgress = true
@@ -248,6 +256,35 @@ func (f *aria2cNoiseFilter) Flush() {
 		f.wroteProgress = false
 	}
 }
+
+// aria2cReadout is the progress readout of aria2c, such as
+// "[#1627b7 226MiB/1.0GiB(21%) CN:16 DL:295MiB ETA:2s]". The time left is
+// not there for the last lines.
+var aria2cReadout = regexp.MustCompile(`^\[#\w+ ([\d.]+)(\w+)/([\d.]+)(\w+)\((\d+)%\)(?:.* ETA:(\w+))?.*\]$`)
+
+// aria2cProgressLine is the readout of aria2c as the line that the plain HTTP
+// download prints: the name, a bar, the sizes, the percent and the time left.
+// A readout that it cannot read stays as it is.
+func aria2cProgressLine(readout, name string) string {
+	m := aria2cReadout.FindStringSubmatch(readout)
+	if m == nil {
+		return readout
+	}
+	pct, err := strconv.ParseFloat(m[5], 64)
+	if err != nil {
+		return readout
+	}
+	line := fmt.Sprintf("  Downloading %s  [%s] %s %s / %s %s (%.0f%%)",
+		name, makeProgressBar(pct, progressBarWidth),
+		m[1], aria2cUnit(m[2]), m[3], aria2cUnit(m[4]), pct)
+	if m[6] != "" {
+		line += ", about " + m[6] + " left"
+	}
+	return line
+}
+
+// aria2cUnit is a size unit of aria2c (MiB) as the other downloads write it (MB).
+func aria2cUnit(unit string) string { return strings.Replace(unit, "iB", "B", 1) }
 
 // filterAria2cLine returns the progress readout content ("[#gid …]") for a
 // progress line, or nil for everything else: [ERROR]/[WARN]/[NOTICE] logs,
