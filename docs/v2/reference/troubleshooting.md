@@ -270,6 +270,18 @@ A resource file holds one step. A line with only `---` starts a second YAML docu
 warning: resources/call.yaml:8:12: get('API_KEY', 'env') does not read the environment: 'env' is the value that get gives when nothing has the name API_KEY. To read the variable, write env('API_KEY')
 ```
 
+### file() reads a file that is not in the project
+
+`kdeps validate` gives this warning:
+
+```text
+warning: resources/llm.yaml:7:9: file('faq.txt') reads a file that is not in the project: the step fails when it runs. Add faq.txt (the path starts at the folder of workflow.yaml), or correct the path
+```
+
+The step reads a file by a fixed path, and no file is at that path. The run then stops in that step with `file not found`. A case of `kdeps test` that mocks the step still passes, so the tests do not show it.
+
+Add the file, or correct the path. A path starts at the folder of `workflow.yaml`; in an agency, at the folder of that agent. kdeps does not warn about a pattern such as `file('*.pdf')`, about a path that an expression gives, or about a path that another step of the project names, because that step can write the file before it is read.
+
 ### get() reads a step that can be skipped
 
 `kdeps validate` gives this warning:

@@ -360,7 +360,7 @@ kdeps publish <owner>/<repo>@v1.2.0
 | A `.env` file, or one such as `.env.staging`, that git does not ignore | Add `.env` and `.env.*` to `.gitignore` (`kdeps new` does this) |
 | No name or version, or another one in `kdeps.pkg.yaml` | Change `metadata:` in the project file |
 
-It warns about a package with no description, and about a model that every user of the package then needs.
+It warns about a package with no description, and about a model that every user of the package then needs. It also warns when the only model of the package is `pybot`: PyBot is a rule-based chatbot with fixed answers, so who installs the package gets those answers until they run `kdeps model NAME`. A warning does not stop a publish. If you mean to ship with PyBot, say it in the README.
 
 ### Your own registry
 
