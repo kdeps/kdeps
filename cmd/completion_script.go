@@ -84,7 +84,7 @@ __kdeps_filedir()
         if [[ -d $name ]]; then
             continue
         fi
-        if [[ -z $endings || $name =~ \.($endings)$ ]]; then
+        if [[ -z $endings || ( $name == *.* && "|$endings|" == *"|${name##*.}|"* ) ]]; then
             COMPREPLY+=("$name")
         fi
     done
