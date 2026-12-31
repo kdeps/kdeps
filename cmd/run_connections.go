@@ -103,6 +103,9 @@ func ensureConnectionsAndKeys(dev, opensPort bool, workflows []*domain.Workflow)
 		return nil
 	}
 	if !config.CanPromptForConnections() {
+		if len(missingConns) == 0 && len(missingKeys) == 0 && !setBackend {
+			return nil // only the token: the error of CheckAPIAuthToken says how to set it
+		}
 		printMissingConnectionEnvVars(missingConns, missingKeys, setBackend, missingToken, modelBackends)
 		return nil
 	}

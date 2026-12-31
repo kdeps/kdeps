@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -109,6 +110,29 @@ func TestConfigCmd_Token(t *testing.T) {
 	out, err = run()
 	require.NoError(t, err)
 	assert.Equal(t, "from-env\n", out, "the variable wins, as in the server")
+}
+
+func TestConfigCmd_OneLongValueKeepsTheOthersNarrow(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(home, "config.yaml"))
+	t.Setenv("KDEPS_EXEC_TIMEOUT", "5s")
+	hosts := strings.Repeat("host.example.com,", 20) + "localhost"
+	t.Setenv("NO_PROXY", hosts)
+	c := newConfigCmd()
+	var out bytes.Buffer
+	c.SetOut(&out)
+	c.SetArgs(nil)
+	require.NoError(t, c.Execute())
+	assert.Contains(t, out.String(), hosts+"  ", "the long value is there in full")
+	for _, line := range strings.Split(out.String(), "\n") {
+		if strings.Contains(line, "exec.timeout") {
+			assert.Less(t, len(line), 120)
+			return
+		}
+	}
+	t.Fatalf("no exec.timeout in:\n%s", out.String())
 }
 
 func TestConfigCmd_SetAndShowForAnAgent(t *testing.T) {
