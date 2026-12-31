@@ -30,6 +30,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
+	"github.com/kdeps/kdeps/v3/pkg/runs/live"
 	"github.com/kdeps/kdeps/v3/pkg/runstate"
 )
 
@@ -181,7 +182,7 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 	if d.expired(item) {
 		if item.run != "" && store != nil {
 			_ = store.Expire(item.run)
-			d.opts.feeds.finish(item.run)
+			d.opts.feeds.Finish(item.run)
 		}
 		_, _ = fmt.Fprintf(
 			d.opts.Out,
@@ -192,15 +193,15 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 		return
 	}
 	if item.run != "" && store != nil {
-		if d.opts.running.skip(item.run) {
-			d.opts.feeds.finish(item.run)
+		if d.opts.running.Skip(item.run) {
+			d.opts.feeds.Finish(item.run)
 			_, _ = fmt.Fprintf(d.opts.Out, "[listen %s] run %s was cancelled before it started\n", d.id, item.run)
 			return
 		}
-		ctx, cancelled = d.opts.running.start(ctx, item.run)
+		ctx, cancelled = d.opts.running.Start(ctx, item.run)
 		ctx = withRunID(ctx, item.run) // the queue runs on its own context
 		_ = store.Start(item.run)
-		ctx = events.WithRunEmitter(ctx, runRecorder{id: item.run, store: store, feed: d.opts.feeds.get(item.run)})
+		ctx = events.WithRunEmitter(ctx, live.Recorder{ID: item.run, Store: store, Feed: d.opts.feeds.Get(item.run)})
 		ctx = executor.WithSuspend(ctx)
 		if item.resume != nil {
 			ctx = executor.WithResume(ctx, item.resume.Outputs, item.resume.ActionID, item.resume.Workflow)
@@ -214,7 +215,7 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 	}
 	if item.run != "" && store != nil && wasCancelled {
 		_ = store.Cancel(item.run)
-		d.opts.feeds.finish(item.run)
+		d.opts.feeds.Finish(item.run)
 		_, _ = fmt.Fprintf(d.opts.Out, "[listen %s] run %s cancelled\n", d.id, item.run)
 		return
 	}
@@ -222,7 +223,7 @@ func (d *dispatcher) execute(ctx context.Context, item queued) {
 		if fErr := store.Finish(item.run, result, err); fErr != nil && d.opts.Logger != nil {
 			d.opts.Logger.WarnContext(ctx, "listen: run not recorded", "listener", d.id, "err", fErr)
 		}
-		d.opts.feeds.finish(item.run)
+		d.opts.feeds.Finish(item.run)
 	}
 	report(d.opts, d.id, result, err)
 }
@@ -240,7 +241,7 @@ func (d *dispatcher) save(item queued, s *executor.SuspendedError) bool {
 		}
 		return false
 	}
-	d.opts.feeds.finish(item.run)
+	d.opts.feeds.Finish(item.run)
 	d.opts.approvals.watch(item.run, s.Name, s.Message)
 	_, _ = fmt.Fprintf(d.opts.Out, "[listen %s] run %s waits for approval %s (answer it: kdeps approve)\n",
 		d.id, item.run, s.Name)

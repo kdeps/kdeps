@@ -90,16 +90,3 @@ func TestStreamRun_StepsThenState(t *testing.T) {
 	_ = r404.Body.Close()
 	assert.Equal(t, http.StatusNotFound, r404.StatusCode)
 }
-
-func TestFeed_SlowSubscriberDoesNotBlock(t *testing.T) {
-	f := newFeed()
-	_, ch, unsubscribe := f.subscribe()
-	defer unsubscribe()
-	for range feedHistory + 10 {
-		f.Emit(events.ResourceStarted("wf", "a", "exec"))
-	}
-	assert.Len(t, ch, feedHistory, "the channel is full; the rest were dropped, not blocked")
-	assert.Len(t, f.hist, feedHistory)
-	var b *feeds
-	assert.Nil(t, b.get("x"), "a nil feed set has no feeds")
-}

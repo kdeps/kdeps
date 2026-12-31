@@ -42,6 +42,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
+	"github.com/kdeps/kdeps/v3/pkg/runs/live"
 )
 
 // Event is one listener event. It becomes the run's input.
@@ -79,10 +80,10 @@ type Options struct {
 	// Set by Run: runs use runCtx, which outlives ctx by Drain. sourcesDone
 	// closes when every source stopped; keyed queues then empty and stop.
 	runCtx      context.Context
-	runs        *runs.Store // the run store of webhooks that answer 202
-	feeds       *feeds      // the live step events of those runs
-	approvals   *approvals  // the saved runs that wait for a person
-	running     *running    // the webhook runs in progress, for a cancel
+	runs        *runs.Store   // the run store of webhooks that answer 202
+	feeds       *live.Feeds   // the live step events of those runs
+	approvals   *approvals    // the saved runs that wait for a person
+	running     *live.Running // the webhook runs in progress, for a cancel
 	sourcesDone chan struct{}
 	queues      *sync.WaitGroup
 }
@@ -186,9 +187,9 @@ func useRunStore(ctx context.Context, runStore *runs.Store, opts *Options, hub *
 	if runStore == nil {
 		return
 	}
-	opts.feeds = newFeeds()
+	opts.feeds = live.NewFeeds()
 	hub.feeds = opts.feeds
-	opts.running = newRunning()
+	opts.running = live.NewRunning()
 	hub.running = opts.running
 	out := opts.Out
 	opts.approvals = newApprovals(ctx, runStore, func(f string, a ...any) { _, _ = fmt.Fprintf(out, f, a...) })

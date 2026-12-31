@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 699 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 700 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -482,6 +482,7 @@ workflow.yaml.
 | <span v-pre>`deploy.apiServer.rateLimit.burst`</span> | number | Requests that a caller can send at once above that. |
 | <span v-pre>`deploy.apiServer.rateLimit.requestsPerMinute`</span> | number | Requests a minute for each IP address. 0 is no limit. |
 | <span v-pre>`deploy.apiServer.routes`</span> | list of groups of keys | The paths that the API answers. A step can limit itself to some of them with validations.routes. |
+| <span v-pre>`deploy.apiServer.routes[].background`</span> | true or false | true: the route answers 202 at once with the address of the run, and the workflow goes on. For work that takes minutes: GET that address for the state and the result. |
 | <span v-pre>`deploy.apiServer.routes[].description`</span> | text | What the route does. An MCP client shows it for the tool of the route. Default: the description of the workflow. |
 | <span v-pre>`deploy.apiServer.routes[].methods`</span> | list of text | HTTP methods of the route: GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD. |
 | <span v-pre>`deploy.apiServer.routes[].path`</span> | text | Required. Path of the route, such as /api/v1/chat. {name} is a path parameter: /users/{id}. |

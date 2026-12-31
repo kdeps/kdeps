@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/runs"
+	"github.com/kdeps/kdeps/v3/pkg/runs/live"
 )
 
 func savedRun(t *testing.T, deadline time.Duration) (*runs.Store, *approvals, *[]Event, *sync.Mutex) {
@@ -90,7 +91,7 @@ func TestApprovals_GoneListenerFails(t *testing.T) {
 func TestApprovals_CancelSavedRun(t *testing.T) {
 	store, a, got, _ := savedRun(t, time.Hour)
 	rec, _ := store.Get("r")
-	require.NoError(t, cancelRun(store, a, newRunning(), rec))
+	require.NoError(t, cancelRun(store, a, live.NewRunning(), rec))
 	r, _ := store.Get("r")
 	assert.Equal(t, runs.Cancelled, r.State)
 	_, saved := store.Checkpoint("r")
@@ -98,5 +99,5 @@ func TestApprovals_CancelSavedRun(t *testing.T) {
 	assert.Empty(t, *got, "it does not resume")
 	require.ErrorIs(t, a.cancel("r"), errNotWaiting)
 	r, _ = store.Get("r")
-	require.ErrorContains(t, cancelRun(store, a, newRunning(), r), "already cancelled")
+	require.ErrorContains(t, cancelRun(store, a, live.NewRunning(), r), "already cancelled")
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	bolt "go.etcd.io/bbolt"
 )
 
 func TestStore_Lifecycle(t *testing.T) {
@@ -195,4 +196,27 @@ func TestStore_Replace(t *testing.T) {
 	r, _ := s.Get("old")
 	assert.Equal(t, Cancelled, r.State)
 	assert.Equal(t, "replaced by run new", r.Error)
+}
+
+// A server that is up for months drops the answers that expired.
+func TestAccept_DropsExpiredRuns(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "runs.db"), time.Hour)
+	require.NoError(t, err)
+	defer s.Close()
+	now := time.Now()
+	s.now = func() time.Time { return now }
+	require.NoError(t, s.Accept("old", "public"))
+	require.NoError(t, s.Answered("old", Answer{Status: 200, Body: []byte("x")}, []byte(`"x"`), ""))
+	require.Equal(t, 200, s.Answer("old").Status)
+	caller, ok := s.Caller("old")
+	require.True(t, ok)
+	require.Equal(t, "public", caller)
+
+	now = now.Add(3 * time.Hour)
+	require.NoError(t, s.Accept("new", "token"))
+	require.Nil(t, s.Answer("old"))
+	require.NoError(t, s.db.View(func(tx *bolt.Tx) error {
+		require.Equal(t, 1, tx.Bucket(bucket).Stats().KeyN)
+		return nil
+	}))
 }

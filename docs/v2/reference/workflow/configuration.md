@@ -142,6 +142,10 @@ deploy:
         public: true           # opt out of API auth for this route - use for endpoints
                                # called by a browser frontend (it cannot hold a bearer
                                # token; anything shipped in JS is public anyway)
+      - path: /api/v1/report
+        methods: [POST]
+        background: true       # answer 202 at once, and run after that: for work that takes
+                               # minutes (see /workflow/long-requests)
     cors:
       allowOrigins:
         - http://localhost:16395
