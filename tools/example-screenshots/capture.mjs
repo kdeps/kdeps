@@ -46,7 +46,7 @@ function start(dir) {
     const timer = setTimeout(() => reject(new Error('not ready:\n' + log)), READY_MS);
     const read = (chunk) => {
       log += chunk;
-      if (/starting HTTP server[\s\S]*addr:/.test(log)) {
+      if (/^Server ready!/m.test(log)) {
         clearTimeout(timer);
         setTimeout(resolve, 1000);
       }

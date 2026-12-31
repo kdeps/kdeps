@@ -6,7 +6,7 @@ Paste code in your browser and get a review. One agent looks for security proble
 
 ## You need
 
-2.3 GB or more of disk space for the model, which downloads on the first review.
+2.3 GB or more of disk space for the model, which downloads the first time you start it.
 
 ## Run
 
@@ -15,7 +15,7 @@ kdeps install codeguard-agency
 kdeps run codeguard-agency --dev
 ```
 
-Then open http://localhost:16408.
+Then open http://localhost:16408 when kdeps prints `Server ready!`.
 
 ## Use it from a program
 

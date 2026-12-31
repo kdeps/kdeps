@@ -123,7 +123,7 @@ def ping(host):
       event.preventDefault();
       button.disabled = true;
       const start = Date.now();
-      const wait = () => show('busy', `The agents read your code... ${Math.round((Date.now() - start) / 1000)} s\nThe first time takes longer: the model (about 2.3 GB) downloads.`);
+      const wait = () => show('busy', `The agents read your code... ${Math.round((Date.now() - start) / 1000)} s\nWithout a graphics card this can take some minutes.`);
       wait();
       const timer = setInterval(wait, 1000);
       try {
