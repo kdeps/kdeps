@@ -26,6 +26,8 @@ With no `tools:` list, the model gets every built-in tool that is installed, wit
 | `memory_save`, `memory_search` | Keeps a fact, and finds it in a later session |
 | `ask_question` | Shows the user a question and ends the turn. The next message of the user is the answer |
 
+With `read_file`, `search_local` and `load_document`, the model can answer from a folder of your own documents. For many or long documents, an index is better: see [Which way to read your own documents](/workflow/resources/rag#which-way-to-read-your-own-documents).
+
 To see all the tools, or what the model is told about one tool:
 
 ```bash

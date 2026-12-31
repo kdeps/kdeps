@@ -76,7 +76,7 @@ kdeps run .                      # with [interactive]: a prompt, one run for eac
 
 ## Other agents and apps
 
-The same workflow can be a tool for an AI app. `kdeps run --mcp` serves each POST route as an MCP tool, and `kdeps run --a2a` serves it as an A2A skill. See [Use your agent in Claude and Cursor](/workflow/use-in-apps).
+The same workflow can be a tool for an AI app. MCP (Model Context Protocol) is the standard that apps such as Claude and Cursor use to call tools. A2A (Agent2Agent) is the standard with which one agent calls another. `kdeps run --mcp` serves each POST route as an MCP tool, and `kdeps run --a2a` serves it as an A2A skill. See [Use your agent in Claude and Cursor](/workflow/use-in-apps).
 
 ## Read next
 

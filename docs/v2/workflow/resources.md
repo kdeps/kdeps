@@ -47,7 +47,7 @@ chat:                         # the one action
 | Run a shell command | `component: exec` | [Exec](/workflow/resources/exec) |
 | Read or write a file | `component: file` | [File](/workflow/resources/file) |
 | Read a web page | `component: web_scraper` | [Web scraper](/workflow/resources/web-scraper) |
-| Answer from your documents | `component: load_document`, `embedding` | [RAG](/workflow/resources/rag) |
+| Answer from your documents | `component: load_document`, `embedding` | [RAG: search first, then answer](/workflow/resources/rag) |
 | Send or read email | `component: email_send`, `email_read` | [Email](/workflow/resources/email) |
 | Call another agent | `agent:` | [Agent resource](/agencies/agent-resource) |
 

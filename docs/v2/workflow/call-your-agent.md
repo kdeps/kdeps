@@ -157,4 +157,4 @@ If a call can cost money or send something, use an [idempotency key](/reference/
 - [Stream the reply](/reference/resources/llm#stream-the-reply) - show the text while the model writes it
 - [Security reference](/reference/security) - tokens, limits and proxies
 - [CORS](/workflow/cors) - calls from a web page on another address
-- [MCP and A2A](/reference/workflow/input-sources) - calls from another agent
+- [MCP and A2A](/reference/workflow/input-sources) - the two standards for calls from an AI app or from another agent
