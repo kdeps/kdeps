@@ -49,7 +49,7 @@ func coordinatorFile(t *testing.T, more string) string {
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		text := "said by " + body.Model
-		if strings.Contains(body.Messages[len(body.Messages)-1].Content, "Do not answer the question") {
+		if strings.Contains(body.Messages[len(body.Messages)-1].Content, "<question>") {
 			text = `{"tasks":[{"task":"first part"},{"task":"second part"}]}`
 		}
 		reply, _ := json.Marshal(text)

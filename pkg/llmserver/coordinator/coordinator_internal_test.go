@@ -259,7 +259,7 @@ pool:
 
 func planner(plan string) func(*http.Request, call) (int, string) {
 	return func(_ *http.Request, c call) (int, string) {
-		if strings.Contains(c.last, "Do not answer the question") {
+		if strings.Contains(c.last, "<question>") {
 			return http.StatusOK, plan
 		}
 		return http.StatusOK, "FINAL " + c.system
@@ -505,4 +505,32 @@ func TestConfigErrors(t *testing.T) {
 	}
 	_, err := Load(t.TempDir() + "/none.yaml")
 	require.Error(t, err)
+}
+
+func TestPlanRulesAreASystemMessage(t *testing.T) {
+	merge := newFake(t, nil, planner(`{"tasks": []}`))
+	pool := newFake(t, nil, echo)
+	_, err := start(t, subagentConfig, merge.URL, pool.URL, pool.URL).Ask(t.Context(), "Say hi")
+	require.NoError(t, err)
+	plan := merge.seen()[0]
+	// A small model takes rules after the question for the question itself.
+	assert.Contains(t, plan.system, "You plan work")
+	assert.Equal(t, "<question>\nSay hi\n</question>", plan.last)
+}
+
+func TestTaggedKeepsTheParts(t *testing.T) {
+	image := map[string]any{"type": "image_url"}
+	got := tagged([]any{
+		map[string]any{"role": "system", "content": "be short"},
+		map[string]any{"role": "user", "content": []any{
+			map[string]any{"type": "text", "text": "what is this?"}, image,
+		}},
+	})
+	require.Len(t, got, 2)
+	last, _ := got[1].(map[string]any)
+	parts, _ := last["content"].([]any)
+	require.Len(t, parts, 4)
+	assert.Equal(t, map[string]any{"type": "text", "text": "<question>\n"}, parts[0])
+	assert.Equal(t, image, parts[2])
+	assert.Equal(t, map[string]any{"type": "text", "text": "\n</question>"}, parts[3])
 }

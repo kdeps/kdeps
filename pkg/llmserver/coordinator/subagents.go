@@ -24,17 +24,26 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/parallel"
 )
 
 const (
-	planPrompt = `Do not answer the question above. Decide if it has parts that different experts can work on at the same time.
+	// planPrompt is a system message, and the question is between tags. A small
+	// model that reads the rules after the question takes the rules for the
+	// question, and makes tasks of them.
+	planPrompt = `You plan work. You never answer the question. ` +
+		`The last message of the user is one question, between <question> tags. ` +
+		`Decide if it asks for two or more separate things that different experts can work on at the same time.
 Reply with only JSON: {"tasks": [{"task": "...", "topic": "..."}]}
-- Use at most %d tasks. For a question with one part, reply {"tasks": []}.
+- Use at most %d tasks. For a question that asks for one thing, reply {"tasks": []}.
 - No task can need the result of another task. Write each task so that it is clear on its own.
 - topic is one of these, or empty: %s.`
+
+	questionOpen  = "<question>\n"
+	questionClose = "\n</question>"
 
 	taskPrompt = `The text above is the whole question, for context. Do only this task, which is one part of it: %s`
 
@@ -131,7 +140,7 @@ func (c *Coordinator) plan(
 	defer cancel()
 	limit := c.cfg.Subagents.Max
 	got, err := c.ask(ctx, c.cfg.Merge.Endpoint, c.cfg.Merge.Model, map[string]any{
-		keyMessages: withText(messages, fmt.Sprintf(planPrompt, limit, strings.Join(all, ", "))),
+		keyMessages: withSystem(tagged(messages), fmt.Sprintf(planPrompt, limit, strings.Join(all, ", "))),
 	}, depth)
 	var tasks []task
 	if err == nil {
@@ -143,6 +152,21 @@ func (c *Coordinator) plan(
 		return nil
 	}
 	return tasks[:min(len(tasks), limit)]
+}
+
+// tagged puts the last message between <question> tags.
+func tagged(messages []any) []any {
+	last, _ := messages[len(messages)-1].(map[string]any)
+	last = maps.Clone(last)
+	switch content := last[keyContent].(type) {
+	case string:
+		last[keyContent] = questionOpen + content + questionClose
+	case []any:
+		parts := []any{map[string]any{"type": "text", "text": questionOpen}}
+		parts = append(parts, content...)
+		last[keyContent] = append(parts, map[string]any{"type": "text", "text": questionClose})
+	}
+	return append(slices.Clone(messages[:len(messages)-1]), last)
 }
 
 // parseTasks reads the JSON of a plan, also with text or a code fence around it.

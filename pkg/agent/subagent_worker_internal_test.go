@@ -401,3 +401,62 @@ func TestSubagentModel_ANamedModelWins(t *testing.T) {
 	model, _, _ = none.subagentModel()
 	assert.Empty(t, model)
 }
+
+func TestWorkerTool_DoesNotOfferAReviewer(t *testing.T) {
+	tool := &tools.Tool{Parameters: map[string]domain.ToolParam{
+		"task":         {Type: "string", Description: "the task", Required: true},
+		"instructions": {Type: "string", Description: "for example a reviewer persona"},
+		"tools":        {Type: "string", Description: "read-only tools"},
+	}}
+	stock := tool.Parameters
+	workerTool(tool, 3)
+	assert.Contains(t, tool.Description, "up to 3 at the same time")
+	// A small model copies the example into its call.
+	assert.NotContains(t, tool.Parameters["instructions"].Description, "reviewer")
+	assert.Contains(t, tool.Parameters["instructions"].Description, "coding style")
+	assert.NotContains(t, tool.Parameters["tools"].Description, "read-only")
+	assert.Equal(t, "the task", tool.Parameters["task"].Description)
+	assert.Contains(t, stock["instructions"].Description, "reviewer", "the stock tool keeps its text")
+}
+
+// A subagent edits a file of its copy. The check of the edit must read the
+// file of the copy, not the file of the repository, which does not change yet.
+func TestWorkers_AnEditInTheCopyCountsAsApplied(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("edit_file needs python3")
+	}
+	dir := gitRepo(t)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "b.txt"), []byte("three\n"), 0o600))
+	edit := func(path, text string) []domain.StreamedToolCall {
+		return []domain.StreamedToolCall{
+			toolCall(toolNameReadFile, map[string]any{"file_path": path}),
+			toolCall(toolNameEditFile, map[string]any{"file_path": path, "line": 1, "text": text}),
+		}
+	}
+	s := &workerStreamer{plans: [][]domain.StreamedToolCall{
+		edit("a.txt", "uno"),                      // from the folder of the copy
+		edit(filepath.Join(dir, "b.txt"), "tres"), // a path of the repository
+	}}
+	runWorkers(t, s, domain.LoopSubagents{})
+	assert.Equal(t, "uno\ntwo\n", readText(t, filepath.Join(dir, "a.txt")))
+	assert.Equal(t, "tres\n", readText(t, filepath.Join(dir, "b.txt")))
+	// assert.True: a failure must not print the prompts.
+	seen := strings.Join(s.systems, "\n")
+	assert.False(t, strings.Contains(seen, "EDIT NOT APPLIED"), "the edit of a copy counts as applied")
+	assert.True(t, strings.Contains(seen, "[EDIT OK] a.txt md5 "))
+	assert.True(t, strings.Contains(seen, "[EDIT OK] "+filepath.Join(dir, "b.txt")+" md5 "))
+}
+
+func TestWorkers_AReportWithNoChangeSaysSo(t *testing.T) {
+	gitRepo(t)
+	s := &workerStreamer{plans: [][]domain.StreamedToolCall{
+		{toolCall(toolNameReadFile, map[string]any{"file_path": "a.txt"})},
+	}}
+	// One call of subagent in a reply just runs.
+	runWorkers(t, s, domain.LoopSubagents{})
+	assert.True(t, strings.Contains(s.results, "[kdeps] It changed no file."), s.results[max(0, len(s.results)-300):])
+
+	reply, err := workerReply("REPORT", nil, worktree.Result{Files: []string{"a.txt"}}, nil)
+	require.NoError(t, err)
+	assert.NotContains(t, reply, "changed no file")
+}

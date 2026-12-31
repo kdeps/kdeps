@@ -39,9 +39,17 @@ func resolveBackend(config *domain.ChatConfig) string {
 }
 
 // CatalogBackend is the backend of a model when neither the step nor
-// config.yaml names one: the provider of a cloud model such as gpt-4o-mini,
-// else a model file on this computer.
+// llm.backend of config.yaml names one: the backend of its entry in llm.models,
+// else the provider of a cloud model such as gpt-4o-mini, else a model file on
+// this computer.
 func CatalogBackend(model string) string {
+	// Without this, kdeps run tries to start a model that a server of
+	// llm.models has, and says that chat requests fail.
+	for _, entry := range ConfiguredModelEntries() {
+		if entry.Model == model && entry.Backend != "" {
+			return entry.Backend
+		}
+	}
 	if _, local := ResolveLlamafileAlias(model); !local {
 		if cloud := BackendForModel(model); cloud != "" {
 			return cloud

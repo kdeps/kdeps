@@ -365,8 +365,10 @@ subagent.worker.system: |-
 subagent.worker.copy: |-
   You work in your own copy of the repository: {folder}. Other subagents have their own copies. Keep your changes in this folder, and do not commit them unless the task says so: kdeps brings them back when you are done.
 subagent.worker.tool: "Hand a task to a subagent, a fresh agent that has not seen this conversation. It runs its own loop with the same tools as you: it can change files and run commands. State everything it needs in task: it knows only that text. Several subagent calls in one reply run in parallel, up to {limit} at the same time. Give each one a separate part of the work, with no two of them on the same lines of a file."
+subagent.worker.instructions: "Rules for its work that are not in the task, for example a coding style. Leave it out when the task says everything. Becomes part of its system prompt"
 subagent.worker.tools: "Tools it may call, separated by commas. Leave it out to give it every tool of this session; name tools only to narrow that"
 subagent.worker.changed: "[kdeps] Its changes are in the working directory now, not committed: {files}"
+subagent.worker.unchanged: "[kdeps] It changed no file. If its task was to change files, that task is not done."
 subagent.worker.conflict: "[kdeps] None of its changes are in the working directory, because these files also changed there: {files}. All its work is on the git branch {branch}. Merge it, or do the task again."
 subagent.worker.branch: "[kdeps] Its commits are on the git branch {branch}."
 # A subagent on another computer (loop.subagents.workers).

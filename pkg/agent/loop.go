@@ -288,6 +288,9 @@ type Config struct {
 	// WorkDir is the folder that the tools of this loop work in, when it is
 	// not the working directory of the process.
 	WorkDir string
+	// PathOf is where a path of a tool call is on disk, when the tools of
+	// this loop work in a copy of the repository. Nil: WorkDir decides.
+	PathOf func(path string) string
 	// Nested marks a side loop (a judge or a subagent). It gets no subagent
 	// tool, so a subagent never starts another one.
 	Nested bool
@@ -2397,9 +2400,12 @@ func (l *Loop) executeToolCalls(
 		})
 		result := `{"error":"interrupted by user"}`
 		editPath, isEdit := mutatingEditTarget(tc.Name, tc.Arguments)
+		// The file that the tool writes: in the copy of a subagent, that is
+		// not the path of the call.
+		editFile := l.onDisk(editPath)
 		md5Before := ""
 		if isEdit {
-			md5Before = fileMD5(editPath)
+			md5Before = fileMD5(editFile)
 		}
 		if ctx.Err() == nil { // Ctrl+C skips the remaining tools
 			result = l.dispatchOrRefuse(tc, w)
@@ -2413,7 +2419,7 @@ func (l *Loop) executeToolCalls(
 		content := l.toolResultMessage(tc, result)
 		note := ""
 		if ctx.Err() == nil {
-			note = l.toolStatusNote(tc, result, editPath, isEdit, md5Before, fileMD5(editPath))
+			note = l.toolStatusNote(tc, result, editPath, isEdit, md5Before, fileMD5(editFile))
 			content += note
 		}
 		l.emit(LoopEvent{

@@ -20,6 +20,7 @@ package agent
 
 import (
 	"encoding/json"
+	"path/filepath"
 
 	"github.com/spf13/afero"
 
@@ -51,6 +52,21 @@ func mutatingEditTarget(name, arguments string) (string, bool) {
 	normalizeToolArgs(toolNameEditFile, args)
 	path, _ := args[toolParamFilePath].(string)
 	return path, path != ""
+}
+
+// onDisk is the file that a tool of this loop reads or writes for path. A
+// subagent with a copy of the repository works in that copy, so a relative
+// path, and a path of the repository, are files of the copy.
+func (l *Loop) onDisk(path string) string {
+	switch {
+	case path == "":
+		return path
+	case l.config.PathOf != nil:
+		return l.config.PathOf(path)
+	case l.config.WorkDir != "" && !filepath.IsAbs(path):
+		return filepath.Join(l.config.WorkDir, path)
+	}
+	return path
 }
 
 // fileMD5 returns the hex md5 of the file's current bytes ("" when unreadable

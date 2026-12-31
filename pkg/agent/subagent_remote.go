@@ -182,6 +182,22 @@ func (m WorkerModel) of(task worker.Task) worker.Task {
 	if m.Model != "" {
 		task.Model = m.Model
 	}
+	if task.BaseURL != "" {
+		return task
+	}
+	// The chat has its model server on its own computer, so the task names no
+	// address. Without the entry of llm.models of this computer, a model on an
+	// OpenAI-compatible server would go to api.openai.com and ask for a key.
+	for _, entry := range executorLLM.ConfiguredModelEntries() {
+		if entry.Model != task.Model || entry.BaseURL == "" {
+			continue
+		}
+		task.BaseURL = entry.BaseURL
+		if entry.Backend != "" && m.Backend == "" {
+			task.Backend = entry.Backend
+		}
+		break
+	}
 	return task
 }
 

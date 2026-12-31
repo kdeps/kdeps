@@ -96,7 +96,9 @@ func workerReply(report string, runErr error, res worktree.Result, err error) (s
 	case note != "":
 		return report + "\n\n" + note, nil
 	}
-	return report, nil
+	// A weak model reads every report as "done". The report of a subagent that
+	// ran out of rounds only says what it wanted to do next.
+	return report + "\n\n" + notices.Text("subagent.worker.unchanged"), nil
 }
 
 // workerSpace is the copy that a subagent works in, nil for the folder itself,
@@ -131,6 +133,7 @@ func (l *Loop) runWorkerIn(space *worktree.Copy, req subagent.Request) (string, 
 	where := ""
 	if space != nil {
 		cfg.WorkDir = space.Dir()
+		cfg.PathOf = space.Path
 		ctx = api.WithWorkDir(ctx, cfg.WorkDir)
 		req.Task, req.Instructions = space.Text(req.Task), space.Text(req.Instructions)
 		where = notices.Text("subagent.worker.copy", "folder", cfg.WorkDir)
@@ -263,8 +266,14 @@ func workerNote(res worktree.Result) string {
 func workerTool(t *kdepstools.Tool, limit int) {
 	t.Description = notices.Text("subagent.worker.tool", "limit", strconv.Itoa(limit))
 	t.Parameters = maps.Clone(t.Parameters)
-	if p, ok := t.Parameters["tools"]; ok {
-		p.Description = notices.Text("subagent.worker.tools")
-		t.Parameters["tools"] = p
+	// The stock text gives a reviewer as the example of instructions. A small
+	// model copies the example, and its subagent then reviews and changes nothing.
+	for name, notice := range map[string]string{
+		"tools": "subagent.worker.tools", "instructions": "subagent.worker.instructions",
+	} {
+		if p, ok := t.Parameters[name]; ok {
+			p.Description = notices.Text(notice)
+			t.Parameters[name] = p
+		}
 	}
 }
