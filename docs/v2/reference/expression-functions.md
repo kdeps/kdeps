@@ -409,6 +409,7 @@ map(get('orders'), {name: .customer, total: .price * .qty, row: #index + 1})
 | Function | Result |
 |---|---|
 | `sortBy(orders, 'total')`, `sortBy(orders, 'total', 'desc')` | The rows in the order of a field. `sort(orders, 'total')` does the same |
+| `sortBy(orders, ['city', 'total'])` | The rows by city, and the rows of one city by total |
 | `sortBy(orders, .price * .qty)` | The rows in the order of a calculation |
 | `sort(list)`, `sort(list, 'desc')`, `reverse(list)` | A list of values in order, or the other way round |
 | `sortText(list)`, `sortText(rows, {by: 'name', language: 'sv'})` | Texts in the order of a dictionary. See [SortText](#sorttext-list-options) |
@@ -425,7 +426,8 @@ map(get('orders'), {name: .customer, total: .price * .qty, row: #index + 1})
 | `uniq(list)`, `concat(a, b)`, `flatten(lists)` | Each value one time, two lists as one, lists in a list as one |
 
 A field name in quotes can have dots: `groupBy(orders, 'customer.country')`. A field that is a number
-in a text, as in a CSV file, sorts as a number.
+in a text, as in a CSV file, sorts as a number. A row without a value in the field comes last, also
+with `'desc'`.
 
 The total for each city. In `before:` and `after:`, put an expression with `: ` or ` #` in it on the
 line below `- |`, because YAML gives these a meaning of their own:
@@ -456,7 +458,7 @@ mean(get('orders'), 'customer.age')
 ```
 
 A number in a text counts as a number, so the column of a CSV file or the fields of a form add up:
-`sum(['1', '2.5'])` is 3.5. A text that holds no number stops the run with an error that names it.
+`sum(['1', '2.5'])` is 3.5. An empty cell and `null` do not count. A text that holds no number stops the run with an error that names it.
 
 ### First(array) / last(array)
 Returns the first or last element of an array. With a number, they return that many elements as a
@@ -490,7 +492,7 @@ Reads CSV into a list of objects. The first row has the names. A column becomes 
 ```yaml
 fromCSV(input('fileContent'))
 fromCSV(get('text'), {delimiter: ';', numbers: false})
-sum(filter(fromCSV(get('text')), .qty != nil), .qty)      # leave out the empty cells
+sum(fromCSV(get('text')), 'qty')      # an empty cell does not count
 ```
 
 ### ToCSV(rows, columns?, options?)
@@ -1202,6 +1204,18 @@ sin(radians(30))        # 0.5
 degrees(atan2(1, 1))    # 45
 ```
 
+## Tables
+
+Functions for lists of records that belong together. See [Combine and clean tables](/workflow/tables) for a guide.
+
+| Function | Result |
+|---|---|
+| `joinTables(orders, customers, 'customer_id')`, `joinTables(orders, customers, {customer_id: 'id'})` | Each order with the fields of its customer. The settings are `keep` (`'left'`, `'matched'`, `'unmatched'`, `'all'`), `fields`, `prefix`, `first` and `ignore_case` |
+| `duplicates(list)`, `duplicates(people, 'email')` | The values that are there more than one time, or the groups of records with the same value. The settings are `ignore_case` and `similar` |
+| `totals(orders, 'city', 'amount')`, `totals(orders, 'city', {best: 'max amount'})` | A row for each city, with the count of its rows and the totals |
+| `pivot(orders, 'product', 'month', 'amount')` | A row for each product and a column for each month, with the sum of the amount. The fifth argument is another total, such as `'mean'` |
+| `rename(record, {old: 'new'})` | The record with other names for some fields. Also for a list of records |
+
 ## Lists
 
 Functions for parts of a list, the fields of records, sets and statistics. The name of a field is a text in quotes and can have dots (`'customer.country'`). A list that is not there counts as an empty list. See [Lists of records](/workflow/lists) for a guide.
@@ -1217,10 +1231,10 @@ Functions for parts of a list, the fields of records, sets and statistics. The n
 | `transpose(rows)` | The columns of a list of rows as rows |
 | `pluck(list, 'field')` | The field of each record. `null` for a record without it |
 | `pick(record, 'a', 'b')`, `omit(record, 'a')` | A record with only these fields, or without them. Also for a list of records, and with the fields as one list |
-| `keyBy(list, 'field')` | A record with each item under the value of its field |
+| `keyBy(list, 'field')` | A record with each item under the value of its field. A number finds it too: `byId[order.customer_id]` |
 | `countBy(list)`, `countBy(list, 'field')` | A record: each value with how many times it is there |
 | `minBy(list, 'field')`, `maxBy(list, 'field')` | The record with the lowest or the highest number in the field |
-| `unique(list)`, `uniqBy(list, 'field')` | Each value one time, or the first record for each value of a field |
+| `unique(list)`, `uniqBy(list, 'field')` | Each value one time, or the first record for each value of a field, or of a list of fields |
 | `compact(list)` | The list without `null`, empty texts, empty lists and empty records. `0` and `false` stay |
 | `without(list, value, ...)` | The list without these values |
 | `difference(list, other, ...)` | The items of the first list that no other list has |

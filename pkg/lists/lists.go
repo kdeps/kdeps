@@ -156,8 +156,8 @@ func Key(value any) string {
 	return "j" + string(encoded)
 }
 
-// label is the text of a value as the key of a record.
-func label(value any) string {
+// Label is the text of a value as the key of a record.
+func Label(value any) string {
 	switch v := value.(type) {
 	case nil:
 		return ""
@@ -198,7 +198,7 @@ func Unique(items []any, path string) []any {
 func CountBy(items []any, path string) map[string]any {
 	out := map[string]any{}
 	for _, item := range items {
-		key := label(valueOf(item, path))
+		key := Label(valueOf(item, path))
 		count, _ := out[key].(int)
 		out[key] = count + 1
 	}
@@ -210,7 +210,7 @@ func CountBy(items []any, path string) map[string]any {
 func KeyBy(items []any, path string) map[string]any {
 	out := make(map[string]any, len(items))
 	for _, item := range items {
-		out[label(Field(item, path))] = item
+		out[Label(Field(item, path))] = item
 	}
 	return out
 }

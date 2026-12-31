@@ -63,7 +63,7 @@ Examples:
   kdeps functions formatMoney
 
   # Find a function by what it does
-  kdeps functions duplicates
+  kdeps functions distinct
   kdeps functions list sort
 
   # The functions of one group
@@ -192,7 +192,7 @@ func printFunctionNames(out io.Writer, docs []expression.FunctionDoc) {
 		fmt.Fprintln(out, line)
 	}
 	fmt.Fprintf(out, "\n%d functions. Show one:  kdeps functions slug\n", len(docs))
-	fmt.Fprintln(out, "Find one by a word:     kdeps functions duplicates")
+	fmt.Fprintln(out, "Find one by a word:     kdeps functions distinct")
 	fmt.Fprintln(out, "Try one:                kdeps eval \"slug('Hello World')\"")
 }
 
