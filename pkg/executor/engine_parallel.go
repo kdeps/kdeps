@@ -357,10 +357,11 @@ func (e *Engine) logRun(
 		}
 	}
 	used := usage.From(ctx.Ctx).Total()
-	// With quiet steps this is the only line of a request, so each request
-	// that completed has one.
+	// With quiet steps this is the only line of an HTTP request, so each one
+	// that completed has it. A run of a file, a listener or a test has a
+	// request with no address.
 	route := ""
-	if e.quietSteps && err == nil && ctx.Request != nil && ctx.Request.Method != "" {
+	if e.quietSteps && err == nil && ctx.Request != nil && ctx.Request.URL != "" {
 		route = ctx.Request.Method + " " + ctx.Request.Path
 	}
 	if len(slowest) == 0 && used.Calls == 0 && route == "" {

@@ -228,7 +228,9 @@ func TestLogRun_QuietSteps(t *testing.T) {
 	e.logger = slog.New(slog.NewTextHandler(&buf, nil))
 	e.SetQuietSteps(true)
 	steps := []*domain.Resource{chatRes("a", "")}
-	ctx := &ExecutionContext{Request: &RequestContext{Method: "POST", Path: "/api/v1/chat"}}
+	ctx := &ExecutionContext{Request: &RequestContext{
+		Method: "POST", Path: "/api/v1/chat", URL: "http://localhost:16395/api/v1/chat",
+	}}
 
 	e.logRun(ctx, steps, make([]time.Duration, 1), time.Millisecond, nil)
 	assert.Contains(t, buf.String(), `msg="Run completed" route="POST /api/v1/chat" duration_ms=1`)
@@ -236,7 +238,9 @@ func TestLogRun_QuietSteps(t *testing.T) {
 
 	buf.Reset()
 	e.logRun(&ExecutionContext{}, steps, make([]time.Duration, 1), time.Millisecond, nil)
-	assert.Empty(t, buf.String(), "a quick run that no request started")
+	file := &ExecutionContext{Request: &RequestContext{Method: "POST", Path: "/file"}}
+	e.logRun(file, steps, make([]time.Duration, 1), time.Millisecond, nil)
+	assert.Empty(t, buf.String(), "a quick run that no HTTP request started")
 
 	e.stepLog()("Executing resource")
 	assert.Empty(t, buf.String(), "the lines of a step are debug lines")
