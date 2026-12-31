@@ -32,10 +32,12 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
+	"time"
 
 	"github.com/spf13/afero"
 	"github.com/spf13/pathologize"
+
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 // ErrDownloadInterrupted marks a download aborted by Ctrl+C or context
@@ -104,23 +106,28 @@ func downloadModelFile(
 	return dest, nil
 }
 
-// downloadLocks has one lock for each file that is or was downloaded, by path.
-//
-//nolint:gochecknoglobals // the model managers of a process share the models folder
-var downloadLocks sync.Map
+// downloadLockPoll is how often a waiting call looks if the download ended.
+const downloadLockPoll = 200 * time.Millisecond
 
-// lockDownload waits until no other call downloads dest, and returns the
-// function that lets the next call go on. Two requests for a model that is not
-// there yet would else write the same temporary file and break it. The error is
-// the one of ctx, when it ends first.
+// lockDownload waits until no other call, in this process or another, downloads
+// dest, and returns the function that lets the next one go on. Two requests for
+// a model that is not there yet would else write the same temporary file and
+// break it. The error is the one of ctx, when it ends first. In a folder that
+// can have no lock file, the download goes on without a lock.
 func lockDownload(ctx context.Context, dest string) (func(), error) {
-	entry, _ := downloadLocks.LoadOrStore(dest, make(chan struct{}, 1))
-	lock, _ := entry.(chan struct{})
-	select {
-	case lock <- struct{}{}:
-		return func() { <-lock }, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	for {
+		unlock, err := filelock.Take(dest+".lock", 0, downloadLockPoll)
+		if err == nil {
+			return unlock, nil
+		}
+		if !errors.Is(err, filelock.ErrBusy) {
+			return func() {}, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(downloadLockPoll):
+		}
 	}
 }
 

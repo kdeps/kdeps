@@ -465,7 +465,7 @@ func TestDownloadModelFile_SecondCallWaits(t *testing.T) {
 	go get()
 
 	// A caller that gives up while it waits gets the interrupt, not a download.
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
 	_, err := downloadModelFile(ctx, srv.URL+"/two.gguf", "m.gguf", dir, nil, AppFS)
 	require.ErrorIs(t, err, ErrDownloadInterrupted)
