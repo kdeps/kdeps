@@ -43,7 +43,7 @@ deploy:
     listen:
       - id: morning
         schedule:
-          cron: "0 8 * * *"   # each day at 08:00
+          at: "8:00"          # each day
           timezone: Europe/Amsterdam
 ```
 

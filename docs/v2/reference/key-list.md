@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 700 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 702 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -526,11 +526,13 @@ workflow.yaml.
 | <span v-pre>`deploy.input.listen[].poll.watch.selector`</span> | text | CSS selector, such as .price. Compares the text of these elements of a web page. |
 | <span v-pre>`deploy.input.listen[].poll.watch.value`</span> | text | Path to what is compared, such as data.price. Left out: the whole reply; for a list, only new items count. |
 | <span v-pre>`deploy.input.listen[].poll.with`</span> | names of your own | Arguments of the tool. Text can use .cursor. |
-| <span v-pre>`deploy.input.listen[].schedule`</span> | group of keys | Required. Starts a run at set times. Set cron or every. |
+| <span v-pre>`deploy.input.listen[].schedule`</span> | group of keys | Required. Starts a run at set times. Set at, cron or every. |
+| <span v-pre>`deploy.input.listen[].schedule.at`</span> | text or list of text | Required. Time of the day, such as 9:00 or 5pm, or one date with its time, such as 2027-01-05 09:00. Or a list of them. |
 | <span v-pre>`deploy.input.listen[].schedule.cron`</span> | text | Required. Minute, hour, day of month, month, day of week: 0 9 * * 1 is Monday at 9. Or @daily, @hourly. |
+| <span v-pre>`deploy.input.listen[].schedule.days`</span> | text or list of text | Days for a time in at: monday, mon-fri, weekdays, weekend, a day of the month such as 1, or last. Left out: each day. |
 | <span v-pre>`deploy.input.listen[].schedule.event`</span> | names of your own | Values that input('key') reads in each run. |
 | <span v-pre>`deploy.input.listen[].schedule.every`</span> | text | Required. Time between two runs, such as 15m. At least 1s. |
-| <span v-pre>`deploy.input.listen[].schedule.timezone`</span> | text | Time zone of cron, such as Europe/Amsterdam. Default: deploy.runtime.timezone, or that of the machine. |
+| <span v-pre>`deploy.input.listen[].schedule.timezone`</span> | text | Time zone of at and cron, such as Europe/Amsterdam. Default: deploy.runtime.timezone, or that of the machine. |
 | <span v-pre>`deploy.input.listen[].ttl`</span> | text | Longest wait in the queue; an event that waits longer does not run (its run is expired) |
 | <span v-pre>`deploy.input.listen[].webhook`</span> | group of keys | Required. Receives HTTP POST requests of another system. The body is the event. |
 | <span v-pre>`deploy.input.listen[].webhook.addr`</span> | text | Address to listen on. Default :16396. |

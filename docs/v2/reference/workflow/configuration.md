@@ -338,7 +338,7 @@ deploy:
 ```
 
 `runtime.timezone` is the time zone of the run: of `now()`, `date()` and
-`formatDate()`, of commands and Python scripts, of `loop.at` and of a `schedule.cron` that
+`formatDate()`, of commands and Python scripts, of `loop.at` and of a `schedule.at` or `schedule.cron` that
 names no zone. Write a name such as `Europe/Amsterdam`. Without it, the run has
 `defaults.timezone` of `~/.kdeps/config.yaml`, or else the time zone of the computer. A `TZ`
 variable of the shell or `.env` wins. In an agency, the time zone of the entry agent is the

@@ -94,7 +94,7 @@ func nextTick(spec *domain.ListenScheduleSpec) time.Time {
 		return time.Time{}
 	}
 	next := sched.Next(scheduleNow())
-	if zone, zoneErr := time.LoadLocation(spec.Timezone); spec.Timezone != "" && zoneErr == nil {
+	if zone, zoneErr := time.LoadLocation(spec.Timezone); spec.Timezone != "" && zoneErr == nil && !next.IsZero() {
 		next = next.In(zone)
 	}
 	return next
