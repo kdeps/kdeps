@@ -173,8 +173,8 @@ if has tls; then
     mkdir -p data && mv server.crt server.key data/
     sed -i 's#certFile: "server.crt"#certFile: "data/server.crt"#; s#keyFile: "server.key"#keyFile: "data/server.key"#' workflow.yaml
     grep -nE 'certFile|keyFile|portNum' workflow.yaml
-    if "$KDEPS_BIN" bundle build . --tag tls-agent:1.0.0 >"$WORK/tls-build.log" 2>&1; then
-        grep -nE 'EXPOSE|HEALTHCHECK|  CMD' <("$KDEPS_BIN" bundle build . --show-dockerfile 2>&1)
+    if "$KDEPS_BIN" build . --tag tls-agent:1.0.0 >"$WORK/tls-build.log" 2>&1; then
+        grep -nE 'EXPOSE|HEALTHCHECK|  CMD' <("$KDEPS_BIN" build . --show-dockerfile 2>&1)
         tail -4 "$WORK/tls-build.log"
         docker run -d --name deploy-extra-tls -p 8443:443 -e KDEPS_API_AUTH_TOKEN="$TOKEN" tls-agent:1.0.0 >/dev/null
         if wait_for "https://localhost:8443/health" 90 -k; then
@@ -190,7 +190,7 @@ if has tls; then
         docker rm -f deploy-extra-tls >/dev/null
     else
         tail -20 "$WORK/tls-build.log"
-        fail "kdeps bundle build with certificate files"
+        fail "kdeps build with certificate files"
     fi
 fi
 
@@ -199,7 +199,7 @@ if has knative || has keda; then
     note "A project and an image for the cluster"
     new_project "$WORK/k8s/$NAME"
     cd "$WORK/k8s/$NAME" || exit 1
-    "$KDEPS_BIN" bundle build . >"$WORK/build.log" 2>&1 && pass "kdeps bundle build" || { tail -20 "$WORK/build.log"; fail "kdeps bundle build"; }
+    "$KDEPS_BIN" build . >"$WORK/build.log" 2>&1 && pass "kdeps build" || { tail -20 "$WORK/build.log"; fail "kdeps build"; }
     kind create cluster --name "$CLUSTER" --wait 120s >/dev/null 2>&1 || fail "kind create cluster"
     kind load docker-image "$IMAGE" --name "$CLUSTER" >/dev/null 2>&1 || fail "kind load docker-image"
     kubectl create secret generic "$NAME-auth" --from-literal=api-token="$TOKEN"
@@ -209,7 +209,7 @@ if has knative; then
     note "Kubernetes page: the default file on a cluster with Knative Serving and Kourier"
     cp workflow.yaml "$WORK/workflow.orig"
     set_scale workflow.yaml "min: 0" "max: 2" "idle: 30s"
-    "$KDEPS_BIN" export k8s . --output "$WORK/knative.yaml" 2>&1 | tail -5
+    "$KDEPS_BIN" build --to k8s . --output "$WORK/knative.yaml" 2>&1 | tail -5
     grep -nE 'autoscaling|scale|timeoutSeconds|containerConcurrency|image:' "$WORK/knative.yaml"
     KN=https://github.com/knative/serving/releases/latest/download
     kubectl apply -f "$KN/serving-crds.yaml" >/dev/null
@@ -260,7 +260,7 @@ if has keda; then
     note "Kubernetes page: engine keda on a cluster with KEDA and its HTTP add-on"
     cp workflow.yaml "$WORK/workflow.orig"
     set_scale workflow.yaml "min: 0" "max: 2" "idle: 30s" "engine: keda"
-    "$KDEPS_BIN" export k8s . --output "$WORK/keda.yaml" 2>&1 | tail -5
+    "$KDEPS_BIN" build --to k8s . --output "$WORK/keda.yaml" 2>&1 | tail -5
     awk '/^kind: HTTPScaledObject/{f=1} f' "$WORK/keda.yaml"
     helm repo add kedacore https://kedacore.github.io/charts >/dev/null 2>&1
     helm repo update >/dev/null 2>&1
