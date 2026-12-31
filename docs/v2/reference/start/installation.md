@@ -154,9 +154,10 @@ Add-Content $PROFILE 'kdeps completion powershell | Out-String | Invoke-Expressi
 
 Open a new terminal, type `kdeps add ` and press Tab. `kdeps completion bash --help` prints these lines for bash, and so for each shell.
 
-- **bash** needs no other package. With the `bash-completion` package, Tab also completes a file name that has a space in it.
+- **bash** needs no other package.
 - **fish**: write the file again after an update of kdeps.
-- An expression of `kdeps eval` is in quotes, and no shell completes a word after an open quote: use `kdeps functions` to find a function.
+- Tab also works after an open quote: `kdeps eval 'upp` gives `kdeps eval 'upper(`, and `kdeps eval '1 + upp` gives `kdeps eval '1 + upper(`.
+- After an update from kdeps 3.46 or older, open a new terminal: the shell then loads the new script.
 
 See [`kdeps completion`](/reference/cli-machine#kdeps-completion) for what Tab offers for each command.
 

@@ -18,9 +18,10 @@
 # license notices and attribution when redistributing derived code.
 
 # E2E tests for Tab completion in a real shell: the script of `kdeps completion`
-# is loaded in bash (always) and in fish when it is installed, and asked what
-# Tab offers. zsh completes only at a prompt: it was tried by hand. bash runs without the bash-completion package, as on a
-# new computer.
+# is loaded in bash (always) and in fish and PowerShell when they are
+# installed, and asked what Tab offers. zsh completes only at a prompt: it was
+# tried by hand. bash runs without the bash-completion package, as on a new
+# computer.
 
 set -uo pipefail
 
@@ -31,7 +32,7 @@ echo "Testing Tab completion in the shells..."
 
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT
-mkdir -p "$WORK_DIR/proj/resources" "$WORK_DIR/proj/public"
+mkdir -p "$WORK_DIR/proj/resources" "$WORK_DIR/proj/public" "$WORK_DIR/proj/my folder"
 printf 'x\n' > "$WORK_DIR/proj/workflow.yaml"
 printf 'x\n' > "$WORK_DIR/proj/README.md"
 export KDEPS_BIN
@@ -79,6 +80,9 @@ offers "bash - a setting of config --set" bash "kdeps config --set resource_defa
 offers "bash - kdeps run takes project files, no others" bash "kdeps run " "workflow.yaml" "README.md"
 offers "bash - kdeps run takes folders" bash "kdeps run res" "resources"
 offers "bash - kdeps mirror takes folders only" bash "kdeps mirror " "public" "workflow.yaml"
+offers "bash - a function after an open quote" bash "kdeps eval 'upp" "upper("
+offers "bash - a function later in an expression in quotes" bash 'kdeps eval "1 + upp' "1 + upper("
+offers "bash - a flag after a folder with a space" bash "kdeps run 'my folder' --mc" "--mcp"
 
 # fish_tab LINE : what fish offers for LINE. `complete -C` asks without a prompt.
 fish_tab() {
@@ -97,9 +101,39 @@ if command -v fish >/dev/null 2>&1; then
     offers "fish - kdeps run takes project files, no others" fish "kdeps run " "workflow.yaml" "README.md"
     offers "fish - kdeps run takes folders" fish "kdeps run res" "resources/"
     offers "fish - kdeps mirror takes folders only" fish "kdeps mirror " "public/" "workflow.yaml"
+    offers "fish - a function after an open quote" fish "kdeps eval 'upp" "upper("
+    offers "fish - a function later in an expression in quotes" fish 'kdeps eval "1 + upp' "1 + upper("
+    offers "fish - a flag after a folder with a space" fish "kdeps run 'my folder' --mc" "--mcp"
 else
     test_skipped "fish - Tab completion (fish is not installed)"
 fi
+
+# PowerShell: TabExpansion2 is what Tab calls. "powershell" is Windows
+# PowerShell 5.1, "pwsh" is PowerShell 7.
+cat > "$WORK_DIR/tab.ps1" <<'PS1'
+Set-Alias kdeps $env:KDEPS_BIN
+kdeps completion powershell | Out-String | Invoke-Expression
+$line = $env:TAB_LINE
+(TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches | ForEach-Object { $_.CompletionText }
+PS1
+powershell_tab() {
+    (cd "$WORK_DIR/proj" && TAB_LINE="$1" "$POWERSHELL" -NoProfile -ExecutionPolicy Bypass -File ../tab.ps1 2>&1 </dev/null)
+}
+
+for POWERSHELL in pwsh powershell; do
+    if ! command -v "$POWERSHELL" >/dev/null 2>&1; then
+        test_skipped "$POWERSHELL - Tab completion ($POWERSHELL is not installed)"
+        continue
+    fi
+    offers "$POWERSHELL - a command" powershell "kdeps val" "validate"
+    offers "$POWERSHELL - a function after an open quote" powershell "kdeps eval 'upp" "'upper("
+    offers "$POWERSHELL - a function later in an expression" powershell 'kdeps eval "1 + upp' '"1 + upper('
+    offers "$POWERSHELL - the value of a flag" powershell "kdeps new x --template " "api-service"
+    offers "$POWERSHELL - the value of a flag after =" powershell "kdeps new x --template=sql" "--template=sql-agent"
+    offers "$POWERSHELL - kdeps run takes project files, no others" powershell "kdeps run " "workflow.yaml" "README.md"
+    offers "$POWERSHELL - kdeps mirror takes folders only" powershell "kdeps mirror " "public" "workflow.yaml"
+    offers "$POWERSHELL - a flag after a folder with a space" powershell "kdeps run 'my folder' --mc" "--mcp"
+done
 
 echo ""
 echo "Tab completion tests done"
