@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"os/exec"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -39,16 +40,22 @@ const pythonProbeScript = "import sys; sys.version_info[0] >= 3 or sys.exit(1); 
 // ErrNoPython is the error of FindPython when no Python 3 starts.
 var ErrNoPython = errors.New("no Python 3 that starts is on PATH")
 
-//nolint:gochecknoglobals // test-replaceable
-var probePython = func(ctx context.Context, path string) (string, error) {
+//nolint:gochecknoglobals // test-replaceable hooks, and what was found
+var (
+	// runtimeGOARCH is the processor that the checks are for.
+	runtimeGOARCH = runtime.GOARCH
+	appleToolsDir = findAppleTools
+	probePython   = runPythonProbe
+	// workingPythons is the interpreters that started, by path.
+	workingPythons sync.Map
+)
+
+func runPythonProbe(ctx context.Context, path string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, pythonProbeTimeout)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, path, "-c", pythonProbeScript).Output()
 	return strings.TrimSpace(string(out)), err
 }
-
-//nolint:gochecknoglobals // the interpreters that started, by path
-var workingPythons sync.Map
 
 // PythonNames are the commands that can be Python 3, in order. py is the
 // launcher that the installer of python.org puts on Windows, also when its box
@@ -66,8 +73,10 @@ func FindPython(ctx context.Context, names ...string) (string, error) {
 		if err != nil {
 			continue
 		}
-		if found, ok := workingPythons.Load(path); ok {
-			return found.(string), nil //nolint:errcheck // only strings are stored
+		if known, ok := workingPythons.Load(path); ok {
+			if found, isPath := known.(string); isPath {
+				return found, nil
+			}
 		}
 		interpreter, err := probePython(ctx, path)
 		if err != nil {

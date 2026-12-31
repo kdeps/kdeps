@@ -22,19 +22,15 @@ import (
 	"context"
 	"os"
 	"os/exec"
-	"runtime"
 	"strings"
 )
-
-//nolint:gochecknoglobals // test-replaceable: the processor the checks are for
-var runtimeGOARCH = runtime.GOARCH
 
 // AppleToolsInstall is the command that installs the Command Line Tools of
 // Apple. They have Python 3 too.
 const AppleToolsInstall = "xcode-select --install"
 
-//nolint:gochecknoglobals // test-replaceable
-var appleToolsDir = func(ctx context.Context) string {
+// findAppleTools is the folder of the active developer tools, or "".
+func findAppleTools(ctx context.Context) string {
 	out, err := exec.CommandContext(ctx, "xcode-select", "-p").Output()
 	if err != nil {
 		return ""

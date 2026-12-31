@@ -132,9 +132,6 @@ func SetupNextStep(err error) string {
 	return ""
 }
 
-//nolint:gochecknoglobals // test-replaceable
-var appleToolsMissing = kdepsconfig.AppleToolsMissing
-
 // AppleToolsError says that a llamafile did not start on a Mac that has no
 // Command Line Tools. Err is what the server said.
 type AppleToolsError struct{ Err error }

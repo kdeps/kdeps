@@ -42,6 +42,7 @@ import (
 	"github.com/spf13/afero"
 	"github.com/spf13/fileflow"
 
+	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
@@ -530,11 +531,15 @@ func markLlamafileCPUFallback() {
 // value larger than any real model is a safe "offload everything" sentinel.
 const llamafileGPULayers = "999"
 
-// startLlamafileServerFunc launches the server binary (overridable in tests).
-var startLlamafileServerFunc = startLlamafileServer //nolint:gochecknoglobals // test-replaceable hook
-
-// llamafileShell is the shell used to launch APE binaries (overridable in tests).
-var llamafileShell = "/bin/sh" //nolint:gochecknoglobals // test-replaceable hook
+//nolint:gochecknoglobals // test-replaceable hooks
+var (
+	// startLlamafileServerFunc launches the server binary.
+	startLlamafileServerFunc = startLlamafileServer
+	// llamafileShell is the shell used to launch APE binaries.
+	llamafileShell = "/bin/sh"
+	// appleToolsMissing is true when a Mac has no compiler for the APE loader.
+	appleToolsMissing = kdepsconfig.AppleToolsMissing
+)
 
 // llamafileStartTimeoutFunc returns the health-wait budget (overridable in tests).
 var llamafileStartTimeoutFunc = func() time.Duration { //nolint:gochecknoglobals // test-replaceable hook
