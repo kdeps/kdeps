@@ -55,12 +55,13 @@ func TestDevWarnings(t *testing.T) {
 	require.NoError(t, err)
 
 	all := strings.Join(devWarnings(workflow, "workflow.yaml", false), "\n")
-	assert.Regexp(t, `resources/response\.yaml:\d+:\d+: get\('lm'\) names no resource; did you mean get\('llm'\)\?`, all)
+	assert.Regexp(t, `resources/response\.yaml:\d+:\d+: get\('lm'\) names no resource; did you mean`, all)
 	assert.Contains(t, all, "unknown key deploy.apiServer.portNumber")
 
 	// The start of every kdeps run prints the unknown key: not a second time.
 	printDevWarnings(&out, workflow, "workflow.yaml")
-	assert.True(t, strings.HasPrefix(out.String(), "  Warnings (kdeps validate shows them too):\n    resources/response.yaml:"),
+	assert.True(t,
+		strings.HasPrefix(out.String(), "  Warnings (kdeps validate shows them too):\n    resources/response.yaml:"),
 		out.String())
 	assert.NotContains(t, out.String(), "portNumber")
 

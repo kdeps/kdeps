@@ -41,6 +41,9 @@ func (s *WebServer) HandleStaticRequest(
 		return
 	}
 	files := staticFiles{stdhttp.Dir(fullPath)}
+	if s.answerWrongMethod(w, r, files, route) {
+		return
+	}
 	noted := &statusNote{ResponseWriter: w}
 	defer s.hintNoFile(r, noted)
 	w = noted

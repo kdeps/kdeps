@@ -343,9 +343,9 @@ sets the `Allow` header. Fix the path or the method, or add the route under
 `apiServer.routes` in `workflow.yaml`.
 
 When the project also serves a web page at `/`, as the project of `kdeps new`
-does, a wrong path or method gets the plain text `404 page not found` from the
-web server. The response does not name the routes. The terminal of `kdeps run`
-does:
+does, a wrong method for the path of a route gets the same 405. A wrong path
+gets the plain text `404 page not found` from the web server. That response
+does not name the routes. The terminal of `kdeps run` does:
 
 ```
 [ WARN] 404 for POST /api/v1/chta: no route and no file in the public folder has this path. The routes: POST /api/v1/chat, GET /health, HEAD /health
