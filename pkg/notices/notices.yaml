@@ -195,6 +195,8 @@ model.download_not_found: "No file is at this address. See the model names with:
 model.download_refused: "{host} refused the download. Try again later, or pick another model with: kdeps model --list"
 # kdeps run: PyBot has no Python 3 to run on. {command} installs it.
 model.python_missing: "Install Python 3 with: {command}. Then open a new terminal and run again. Or use a language model, which needs no Python: kdeps model llama3.2 (1.1 GB)"
+# kdeps run: a llamafile on a Mac with an Apple chip and no developer tools.
+model.apple_tools_missing: "Install them one time with: {command}. A window opens; when it is done, send the message again."
 # kdeps run: the model of a chat step is no model name, address or file.
 model.not_found: "Set a model that kdeps knows with: kdeps model NAME (the names: kdeps model --list)"
 # kdeps run: under "Server ready!" when a local model did not start. {models}

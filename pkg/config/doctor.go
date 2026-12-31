@@ -53,7 +53,7 @@ func PythonInstallCommand(goos string) string {
 		return "winget install Python.Python.3.12"
 	case "darwin":
 		if _, err := execLookPath("brew"); err != nil {
-			return "xcode-select --install"
+			return AppleToolsInstall
 		}
 		return "brew install python"
 	default:
@@ -110,6 +110,7 @@ func RunDoctor(ctx context.Context, cfg *Config) *DoctorReport {
 	r.configValidation(cfg)
 	r.ollama(ctx, cfg)
 	r.python(ctx)
+	r.appleTools(ctx)
 	r.backendKey(cfg)
 	r.agents(cfg)
 	r.criticalEnv()
@@ -254,6 +255,13 @@ func (r *doctorRunner) python(ctx context.Context) {
 	}
 	r.addFix("Python", HealthWarn, "no Python 3 that starts is on PATH — python resources and PyBot will fail",
 		PythonInstallCommand(runtimeGOOS))
+}
+
+func (r *doctorRunner) appleTools(ctx context.Context) {
+	if AppleToolsMissing(ctx) {
+		r.addFix("Apple tools", HealthWarn,
+			"the Command Line Tools of Apple are not installed — local language models need them", AppleToolsInstall)
+	}
 }
 
 func (r *doctorRunner) backendKey(cfg *Config) {

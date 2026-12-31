@@ -448,6 +448,18 @@ The log of `kdeps run --dev` has `input_tokens` for each model call that finishe
 
 **kdeps 3.47.0 and older** try 4 times with a local model too. In a test with the 60 second limit and a prompt that the model reads in 100 seconds, the error came after 4 minutes, and the next request, a small one, failed after 4 more minutes, because the model server still worked on the calls that kdeps gave up. To free the model server at once, stop `kdeps run`, wait 15 seconds and start it again: the model server stops 10 seconds after the last kdeps that uses it. In the test, the first request after such a restart was answered in 0.4 seconds.
 
+### A local model needs the Command Line Tools of Apple
+
+```
+a local model on a Mac with an Apple chip needs the Command Line Tools of Apple, and they are not installed
+```
+
+A llamafile compiles a small loader the first time it starts on a Mac with an Apple chip (M1 or newer). For that it needs the Command Line Tools. A Mac with Homebrew has them. On kdeps 3.47.0 and older the error has `xcrun: error` or `No developer tools were found` in it.
+
+Fix: run `xcode-select --install`, finish the install in the window that opens, and send the message again. The tools also have the `python3` that PyBot needs.
+
+On kdeps 3.47.0 and older, also run `rm ~/.kdeps/bin/.llamafile_cpu_fallback`: after the failure, that version uses only the processor, not the graphics chip, until the file is gone.
+
 ### llamafile will not start (exec format / run-detectors errors)
 
 Llamafiles are portable executables that run themselves again through `/bin/sh`.

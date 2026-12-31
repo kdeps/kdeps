@@ -469,6 +469,12 @@ func (m *LlamafileManager) Serve(ctx context.Context, path string, port int) (in
 	}
 	remediated := false
 	servedPort, remediated, err = maybeRemediateCrash(ctx, m.logger, cfg, path, port, servedPort, err, remediated)
+	if err != nil && appleToolsMissing(ctx) {
+		// Not the GPU: with no compiler the file cannot start at all. The CPU
+		// fallback would stay on after the person installs the tools.
+		m.logger.WarnContext(ctx, "llamafile server failed to start", "error", err)
+		return 0, &AppleToolsError{Err: err}
+	}
 	if err == nil || alreadyOnCPUFallback || !isRetryableServeErr(err) {
 		return servedPort, err
 	}

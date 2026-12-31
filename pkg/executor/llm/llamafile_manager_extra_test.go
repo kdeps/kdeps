@@ -583,3 +583,28 @@ func TestLlamafileManager_Serve_StartLinesAreDebugLines(t *testing.T) {
 		assert.Equal(t, tc.want, strings.Contains(buf.String(), "ready"), buf.String())
 	}
 }
+
+func TestLlamafileManager_Serve_NoAppleTools(t *testing.T) {
+	origHome, origStart := userHomeDirFunc, startLlamafileServerFunc
+	origDo, origTools := httpDefaultClientDo, appleToolsMissing
+	t.Cleanup(func() {
+		userHomeDirFunc, startLlamafileServerFunc = origHome, origStart
+		httpDefaultClientDo, appleToolsMissing = origDo, origTools
+	})
+	homeDir := t.TempDir()
+	userHomeDirFunc = func() (string, error) { return homeDir, nil }
+	starts := 0
+	startLlamafileServerFunc = func(context.Context, string, int) (int, error) {
+		starts++
+		return 0, errors.New("xcrun: error")
+	}
+	httpDefaultClientDo = func(*stdhttp.Request) (*stdhttp.Response, error) { return nil, errors.New("no server") }
+	appleToolsMissing = func(context.Context) bool { return true }
+
+	_, err := NewLlamafileManagerWithDir(nil, t.TempDir()).Serve(t.Context(), "/fake/no-apple-tools.llamafile", 19996)
+	var missing *AppleToolsError
+	require.ErrorAs(t, err, &missing)
+	assert.Contains(t, SetupNextStep(err), "xcode-select --install")
+	assert.Equal(t, 1, starts)
+	assert.False(t, llamafileCPUFallbackActive(), "the GPU stays in use after the person installs the tools")
+}

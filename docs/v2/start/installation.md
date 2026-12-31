@@ -40,7 +40,8 @@ If the shell does not find `kdeps`, open a new terminal.
 
 ## What kdeps needs
 
-- **`python3`** for PyBot, the rule-based chatbot of a new project, and for Python steps.
+- **`python3`** for PyBot, the rule-based chatbot of a new project, and for Python steps. On Windows: `winget install Python.Python.3.12`. On a Mac: `xcode-select --install`.
+- **The Command Line Tools of Apple**, for a local language model on a Mac with an Apple chip: `xcode-select --install`. If you have Homebrew, you have them.
 - **Disk space for a model**, if you use a local language model. The smallest one is 1.1 GB. `kdeps model NAME` tells you if the disk and the memory are sufficient.
 - **No account and no API key.** A cloud model needs the key of its provider.
 
