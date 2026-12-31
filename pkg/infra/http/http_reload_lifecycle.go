@@ -86,6 +86,27 @@ func (s *Server) runHotReload(changeMsg string) {
 	if wasBroken {
 		fmt.Fprintln(s.noticeWriter(), notices.Text("run.reload_fixed"))
 	}
+	s.printReloadWarnings()
+}
+
+// printReloadWarnings says what kdeps validate warns about in the workflow
+// that the save loaded. The save loads, so no error says it: a step that
+// reads a name no step has would fail only at the next request.
+func (s *Server) printReloadWarnings() {
+	if s.Warnings == nil {
+		return
+	}
+	s.mu.RLock()
+	workflow := s.Workflow
+	s.mu.RUnlock()
+	warnings := s.Warnings(workflow)
+	if len(warnings) == 0 {
+		return
+	}
+	fmt.Fprintln(s.noticeWriter(), notices.Text("run.reload_warnings"))
+	for _, w := range warnings {
+		fmt.Fprintln(s.noticeWriter(), "    "+w)
+	}
 }
 
 func (s *Server) noticeWriter() io.Writer {

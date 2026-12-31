@@ -116,6 +116,48 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 	return printPermissionSettings(progressOut(), "  ", workflow)
 }
 
+// devWarnings is what kdeps validate warns about in workflow, each with its
+// file and line. kdeps run --dev prints the list when it starts and after
+// each save. With started, it leaves out what the start of kdeps run prints
+// for every run.
+func devWarnings(workflow *domain.Workflow, workflowPath string, started bool) []string {
+	if workflow == nil {
+		return nil
+	}
+	printed := map[string]bool{}
+	if started {
+		for _, w := range slices.Concat(validator.Deprecations(workflow),
+			validator.DataInCodeWarnings(workflow), validator.LoopWarnings(workflow)) {
+			printed[w.Message] = true
+		}
+	}
+	var issues []validator.AnalysisIssue
+	for _, w := range workflowWarnings(workflow) {
+		if !printed[w.Message] {
+			issues = append(issues, w)
+		}
+	}
+	problems := validator.NewLocator(filepath.Dir(workflowPath)).FromIssues(issues)
+	lines := make([]string, 0, len(problems))
+	for i := range problems {
+		problems[i].File = validator.ShownPath(problems[i].File)
+		lines = append(lines, problems[i].String())
+	}
+	return lines
+}
+
+// printDevWarnings prints devWarnings at the start of kdeps run --dev.
+func printDevWarnings(w io.Writer, workflow *domain.Workflow, workflowPath string) {
+	lines := devWarnings(workflow, workflowPath, true)
+	if len(lines) == 0 {
+		return
+	}
+	fmt.Fprintln(w, notices.Text("run.start_warnings"))
+	for _, l := range lines {
+		fmt.Fprintln(w, "    "+l)
+	}
+}
+
 // printPermissionSettings stops on a tool permission setting kdeps does not
 // know, and prints what is on (nothing at the defaults) and what of the workflow
 // it refuses.
@@ -441,6 +483,9 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 
 	if validateErr := validateWorkflowAndSecrets(workflow, workflowPath); validateErr != nil {
 		return validateErr
+	}
+	if flags.DevMode {
+		printDevWarnings(progressOut(), workflow, workflowPath)
 	}
 	unlimit, hostErr := limitHosts(withOtherAgents(workflow)...)
 	if hostErr != nil {
