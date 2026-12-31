@@ -183,11 +183,8 @@ func TestLoadNotionDirectory_NotFound(t *testing.T) {
 
 func TestLoadDirectory_NotFound(t *testing.T) {
 	t.Parallel()
-	// WalkDir on a nonexistent root calls fn with the error; fn returns nil,
-	// so WalkDir returns nil — result is empty docs, no error.
-	docs, err := loadDirectory(t.Context(), "/nonexistent/path/to/directory")
-	require.NoError(t, err)
-	assert.Empty(t, docs)
+	_, err := loadDirectory(t.Context(), "/nonexistent/path/to/directory")
+	require.ErrorContains(t, err, "loader directory: ")
 }
 
 func TestExecute_FullPipeline(t *testing.T) {

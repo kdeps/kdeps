@@ -25,11 +25,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/citation"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // entry is one text of a collection and the file or page that it came from.
-type entry struct{ text, source string }
+type entry struct{ text, source, place string }
 
 // entries are the documents that have a text, each text one time.
 func entries(documents []domain.VectorStoreDocument) []entry {
@@ -41,7 +42,7 @@ func entries(documents []domain.VectorStoreDocument) []entry {
 		}
 		seen[doc.Content] = true
 		source, _ := doc.Metadata["source"].(string)
-		out = append(out, entry{text: doc.Content, source: source})
+		out = append(out, entry{text: doc.Content, source: source, place: citation.Place(doc.Metadata)})
 	}
 	return out
 }
@@ -58,12 +59,12 @@ func change(ctx context.Context, db *sql.DB, do func(tx *sql.Tx) error) error {
 	return tx.Commit()
 }
 
-const upsertEntry = `INSERT INTO embeddings (collection, text, source) VALUES (?, ?, ?)
-	ON CONFLICT(collection, text) DO UPDATE SET source = excluded.source`
+const upsertEntry = `INSERT INTO embeddings (collection, text, source, place) VALUES (?, ?, ?, ?)
+	ON CONFLICT(collection, text) DO UPDATE SET source = excluded.source, place = excluded.place`
 
 func addEntries(ctx context.Context, tx *sql.Tx, query, collection string, all []entry) error {
 	for _, one := range all {
-		if _, err := tx.ExecContext(ctx, query, collection, one.text, one.source); err != nil {
+		if _, err := tx.ExecContext(ctx, query, collection, one.text, one.source, one.place); err != nil {
 			return err
 		}
 	}
@@ -81,7 +82,7 @@ func (e *Executor) addAll(
 ) (interface{}, error) {
 	query := upsertEntry
 	if operation == "index" {
-		query = `INSERT OR IGNORE INTO embeddings (collection, text, source) VALUES (?, ?, ?)`
+		query = `INSERT OR IGNORE INTO embeddings (collection, text, source, place) VALUES (?, ?, ?, ?)`
 	}
 	all := entries(documents)
 	err := change(ctx, db, func(tx *sql.Tx) error {

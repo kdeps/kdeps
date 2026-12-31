@@ -89,7 +89,8 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 	problems = append(problems, choiceProblems(chat)...)
 	problems = append(problems, translateProblems(chat)...)
 	problems = append(problems, collectProblems(chat)...)
-	return append(problems, extractProblems(chat)...)
+	problems = append(problems, extractProblems(chat)...)
+	return append(problems, citeProblems(chat)...)
 }
 
 // maxVotes is the most calls for one answer.
@@ -197,6 +198,31 @@ func extractProblems(chat *domain.ChatConfig) []string {
 	return append(problems, formProblems(chat, "extract")...)
 }
 
+// citeProblems reports the settings that do not go with harness.output.cite.
+func citeProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output.cite"
+	if chat.Cite == nil {
+		return nil
+	}
+	var problems []string
+	if text, isText := chat.Cite.From.(string); chat.Cite.From == nil && len(chat.Files) == 0 {
+		problems = append(problems, key+": it needs from, the texts that the answer comes from, "+
+			"such as \"{{ get('search') }}\", or the files of the chat")
+	} else if isText && !strings.Contains(text, "{{") {
+		problems = append(problems, fmt.Sprintf(
+			"%s: from: %q is a text and not the name of a step: write \"{{ get('...') }}\"", key, text))
+	}
+	for name, set := range map[string]bool{
+		"chat.tools": len(chat.Tools) > 0, "chat.rag.retriever": len(chat.RetrieverContext) > 0,
+	} {
+		if set {
+			problems = append(problems, name+" does not go with "+key+", which gives the model the texts of from")
+		}
+	}
+	slices.Sort(problems)
+	return append(problems, formProblems(chat, "cite")...)
+}
+
 // limitProblems reports a min or max that is not a value of the field.
 func limitProblems(field *domain.CollectField, path string) []string {
 	var problems []string
@@ -223,6 +249,7 @@ func formProblems(chat *domain.ChatConfig, own string) []string {
 		{key + "choices", !chat.Choices.IsZero()},
 		{key + "translate", chat.Translate != nil},
 		{key + "collect", chat.Collect != nil && own != "translate"}, // it is reported for collect
+		{key + "extract", chat.Extract != nil && own == "cite"},
 		{key + "schema", len(chat.JSONSchema) > 0},
 		{key + "keys", len(chat.JSONResponseKeys) > 0},
 		{key + "parser", chat.OutputParser != ""},

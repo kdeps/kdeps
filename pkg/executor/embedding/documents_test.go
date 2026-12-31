@@ -70,3 +70,26 @@ func TestDocuments(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, got["count"])
 }
+
+func TestPlaces(t *testing.T) {
+	e := embedding.NewExecutor()
+	ctx, path := newEmbeddingCtx(t), newTestDB(t)
+	run := func(config domain.EmbeddingConfig) map[string]interface{} {
+		config.DBPath, config.Collection = path, "places"
+		out, err := e.Execute(ctx, &config)
+		require.NoError(t, err)
+		return out.(map[string]interface{})
+	}
+	document := func(headings string) []domain.VectorStoreDocument {
+		return []domain.VectorStoreDocument{
+			{Content: "Up to 140 euros.", Metadata: map[string]any{"source": "a.md", "headings": headings}},
+			{Content: "Red bikes.", Metadata: map[string]any{"source": "b.pdf", "page": 2}},
+		}
+	}
+	run(domain.EmbeddingConfig{Operation: "replace", Documents: document("Travel")})
+	run(domain.EmbeddingConfig{Operation: "replace", Documents: document("Travel > Hotels")})
+	found := run(domain.EmbeddingConfig{Operation: "search", Text: "hotels"})
+	assert.Equal(t, []string{"Up to 140 euros."}, found["results"], "a word of the heading finds the text")
+	assert.Equal(t, []string{"Travel > Hotels"}, found["places"])
+	assert.Equal(t, []string{"page 2"}, run(domain.EmbeddingConfig{Operation: "search", Text: "bikes"})["places"])
+}

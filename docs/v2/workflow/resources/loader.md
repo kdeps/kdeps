@@ -12,7 +12,7 @@ component:
     source: /data/quarterly-report.pdf
 ```
 
-kdeps reads PDF, Word, Excel, PowerPoint, HTML, Markdown, CSV and text files, the files in a zip or tar archive, and saved emails with their attachments. The file extension selects the type.
+kdeps reads PDF, Word, Excel, PowerPoint, HTML, Markdown, CSV and text files, the files in a zip or tar archive, and saved emails with their attachments. The file extension selects the type. `source` can also be a folder: kdeps reads the files in it and in its subfolders, and lists the ones that it cannot read in `notRead`.
 
 ## Read a web page
 

@@ -77,7 +77,7 @@ component:
 
 </div>
 
-Run it again after the handbook changes. `replace` adds what is new and removes the texts that are not in the handbook anymore: `get('fill').added` and `get('fill').removed` have the numbers. A search then never finds an old text. With `operation: upsert`, the old texts stay. A search gives the file of each text in `sources`.
+Run it again after the handbook changes. `replace` adds what is new and removes the texts that are not in the handbook anymore: `get('fill').added` and `get('fill').removed` have the numbers. A search then never finds an old text. With `operation: upsert`, the old texts stay. A search gives the file of each text in `sources`, and its headings, page or row in `places`. To answer a question from the results, see [Answer from your own documents](/workflow/answer-from-documents).
 
 ## Read next
 

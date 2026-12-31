@@ -186,6 +186,7 @@ works too: `{"query": "Which language is compiled?"}`.
 
 ## Next steps
 
+- [Answer from your own documents](/workflow/answer-from-documents) - a model answers from the results, with the source
 - [Embedding component](/workflow/resources/embedding) - collections, delete, batch upsert
 - [Vector store](/workflow/resources/vector-store) - persistent vector storage
 - [search_local](/workflow/resources/search-local) - TF-IDF search over files on disk

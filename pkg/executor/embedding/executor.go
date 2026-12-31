@@ -174,29 +174,36 @@ func (e *Executor) ensureSchema(ctx context.Context, db *sql.DB) error {
 	if err != nil {
 		return err
 	}
-	return addSourceColumn(ctx, db)
+	return addColumns(ctx, db)
 }
 
-// addSourceColumn adds the source column (the file or URL a text came from)
-// to a database made before it existed.
-func addSourceColumn(ctx context.Context, db *sql.DB) error {
+// addColumns adds the columns that a database made by an older kdeps does not
+// have: source, the file or address of a text, and place, where in there it is.
+func addColumns(ctx context.Context, db *sql.DB) error {
 	rows, err := db.QueryContext(ctx, `SELECT name FROM pragma_table_info('embeddings')`)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
+	has := map[string]bool{}
 	for rows.Next() {
 		var name string
 		if err = rows.Scan(&name); err != nil {
 			return err
 		}
-		if name == "source" {
-			return nil
-		}
+		has[name] = true
 	}
 	if err = rows.Err(); err != nil {
 		return err
 	}
-	_, err = db.ExecContext(ctx, `ALTER TABLE embeddings ADD COLUMN source TEXT NOT NULL DEFAULT ''`)
-	return err
+	for _, column := range []string{"source", "place"} {
+		if has[column] {
+			continue
+		}
+		if _, err = db.ExecContext(
+			ctx, `ALTER TABLE embeddings ADD COLUMN `+column+` TEXT NOT NULL DEFAULT ''`); err != nil {
+			return err
+		}
+	}
+	return nil
 }

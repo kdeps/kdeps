@@ -84,6 +84,7 @@ func resourceExpressionStrings(r *domain.Resource) []string {
 	if r.Chat != nil {
 		out = append(out, r.Chat.Collect.Texts()...)
 		out = append(out, r.Chat.Extract.Texts()...)
+		out = append(out, r.Chat.Cite.Texts()...)
 	}
 	return out
 }

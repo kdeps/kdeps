@@ -16,6 +16,8 @@ load_document (load + chunk)  ->  embedding or vector_store component (index)  -
 
 To fill the index from a website, use [`site_read`](/workflow/websites#answer-from-a-website).
 
+For a full agent that answers from a folder and shows its sources, see [Answer from your own documents](/workflow/answer-from-documents).
+
 ## Which way to read your own documents
 
 There are two ways. With RAG, you index the documents one time, and each question searches the index. With the [agent loop](/workflow/agent-loop/), the model opens the files itself with [tools](/workflow/agent-loop/tools) such as `read_file`, `search_local` and `load_document`.
