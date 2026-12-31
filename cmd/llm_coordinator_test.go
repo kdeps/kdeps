@@ -97,7 +97,7 @@ func TestLLMCoordinatorServes(t *testing.T) {
 	ctx, stop := context.WithTimeout(t.Context(), time.Second)
 	defer stop()
 	var out bytes.Buffer
-	c := newLLMCmd()
+	c := newModelServerCmd()
 	c.SetOut(&out)
 	c.SetErr(&out)
 	c.SetArgs([]string{"coordinator", "-f", coordinatorFile(t, "name: many"), "--host", "0.0.0.0", "-p", "0"})

@@ -107,7 +107,7 @@ func workflowPathFor(cmd *cobra.Command) string {
 		args = top.Flags().Args()
 	}
 	switch {
-	case !top.HasParent(), top.Name() == "bundle", top.Name() == "build":
+	case !top.HasParent(), top.Name() == "build":
 		if len(args) > 0 {
 			return args[0]
 		}
@@ -116,18 +116,9 @@ func workflowPathFor(cmd *cobra.Command) string {
 		}
 		return ""
 	case top.Name() == runName:
-		return pathArg(installedAgentArg(args))[0]
+		return installedAgentFolder(pathArg(installedAgentArg(args))[0])
 	case top.Name() == "test", top.Name() == "validate":
 		return pathArg(args)[0]
-	case top.Name() == "exec":
-		if len(args) == 0 {
-			return ""
-		}
-		dir, err := kdepsAgentsDir()
-		if err != nil {
-			return ""
-		}
-		return filepath.Join(dir, args[0])
 	default:
 		return ""
 	}
@@ -360,4 +351,21 @@ func fileHasKey(path string, key string) (bool, error) {
 		}
 	}
 	return false, sc.Err()
+}
+
+// installedAgentFolder is the folder of the installed agent with the name
+// path, when path is no file here: an agent whose workflow is in a folder for
+// its version is scanned there. Any other path comes back as it is.
+func installedAgentFolder(path string) string {
+	if _, err := os.Stat(path); err == nil || checkPackageName(path) != nil {
+		return path
+	}
+	dir, err := kdepsAgentsDir()
+	if err != nil {
+		return path
+	}
+	if _, err = os.Stat(filepath.Join(dir, path)); err != nil {
+		return path
+	}
+	return filepath.Join(dir, path)
 }

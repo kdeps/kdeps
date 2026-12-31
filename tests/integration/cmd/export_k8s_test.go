@@ -78,7 +78,7 @@ deploy:
 	var out bytes.Buffer
 	rootCmd.SetOut(&out)
 	rootCmd.SetArgs([]string{
-		"export", "k8s", tmpDir,
+		"build", "--to", "k8s", tmpDir,
 		"--image", "my-org/my-app:v2",
 	})
 
@@ -117,7 +117,7 @@ deploy:
 	rootCmd := cmd.NewRootCmd()
 	var out bytes.Buffer
 	rootCmd.SetOut(&out)
-	rootCmd.SetArgs([]string{"export", "k8s", tmpDir})
+	rootCmd.SetArgs([]string{"build", "--to", "k8s", tmpDir})
 	assert.NoError(t, rootCmd.Execute())
 	assert.NotContains(t, out.String(), "kind: NetworkPolicy")
 
@@ -125,7 +125,7 @@ deploy:
 	rootCmd = cmd.NewRootCmd()
 	out.Reset()
 	rootCmd.SetOut(&out)
-	rootCmd.SetArgs([]string{"export", "k8s", tmpDir, "--network-policy"})
+	rootCmd.SetArgs([]string{"build", "--to", "k8s", tmpDir, "--network-policy"})
 	assert.NoError(t, rootCmd.Execute())
 	output := out.String()
 	assert.Contains(t, output, "kind: NetworkPolicy")
@@ -155,7 +155,7 @@ deploy:
 
 	// Execute export k8s command with output file flag
 	rootCmd := cmd.NewRootCmd()
-	rootCmd.SetArgs([]string{"export", "k8s", tmpDir, "--output", outputFile})
+	rootCmd.SetArgs([]string{"build", "--to", "k8s", tmpDir, "--output", outputFile})
 
 	err = rootCmd.Execute()
 	assert.NoError(t, err)

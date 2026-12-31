@@ -226,7 +226,7 @@ if echo "$PUSH_BODY" | grep -q "kdeps build --to package" && [ -f "$TEST_DIR/res
 else
     test_failed "Management API - a refused workflow push changes no file" "$PUSH_BODY; $(ls -R "$TEST_DIR")"
 fi
-(cd "$PUSH_DIR/p" && "$KDEPS_BIN" bundle package . >/dev/null 2>&1)
+(cd "$PUSH_DIR/p" && "$KDEPS_BIN" build --to package . >/dev/null 2>&1)
 PUSH_BODY=$(_mgmt_put package "$(ls "$PUSH_DIR"/p/*.kdeps)")
 if echo "$PUSH_BODY" | grep -q '"version":"1.1.0"' && grep -q "1\.1\.0" "$TEST_DIR/workflow.yaml"; then
     test_passed "Management API - a push of a kdeps build --to package file is served"

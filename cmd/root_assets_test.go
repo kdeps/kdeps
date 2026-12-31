@@ -120,19 +120,13 @@ func TestSetsFor_BareRunReadsTheCurrentFolder(t *testing.T) {
 // them needs them for its first bundle build.
 func TestSetsFor_BundleBuildLoadsDocker(t *testing.T) {
 	root := &cobra.Command{Use: "kdeps"}
-	bundle := &cobra.Command{Use: "bundle"}
-	build, pkg := &cobra.Command{Use: "build"}, &cobra.Command{Use: "package"}
-	root.AddCommand(bundle)
-	bundle.AddCommand(build, pkg)
+	build := &cobra.Command{Use: "build"}
+	root.AddCommand(build)
 
 	sets, ok := setsFor(build)
 	assert.True(t, ok)
 	assert.Contains(t, sets, "docker")
 	assert.NotContains(t, assets.BaseSets, "docker", "the shared list stays as it is")
-
-	sets, ok = setsFor(pkg)
-	assert.True(t, ok)
-	assert.NotContains(t, sets, "docker", "a package has no Dockerfile")
 }
 
 func TestPathArg(t *testing.T) {
@@ -182,15 +176,13 @@ func agentRunSets() []string {
 
 func TestSetsFor_OpaquePackageLoadsAgentSets(t *testing.T) {
 	root := &cobra.Command{Use: "kdeps"}
-	bundle := &cobra.Command{Use: "bundle"}
-	pkg := &cobra.Command{Use: "package"}
-	root.AddCommand(bundle)
-	bundle.AddCommand(pkg)
+	pkg := &cobra.Command{Use: "build"}
+	root.AddCommand(pkg)
 	require.NoError(t, pkg.ParseFlags([]string{"app.kdeps"}))
 
 	sets, ok := setsFor(pkg)
 	assert.True(t, ok)
-	assert.Equal(t, agentRunSets(), sets)
+	assert.Equal(t, append(agentRunSets(), "docker"), sets)
 }
 
 // TestSetsFor_ChatLoopLoadsAgentSets pins the first-run fix: a chat with
@@ -222,7 +214,7 @@ func TestSetsFor_ExecVersionDir(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(ver, "workflow.yaml"), []byte("chat:\n  model: x\n"), 0o644))
 
 	root := &cobra.Command{Use: "kdeps"}
-	exec := &cobra.Command{Use: "exec"}
+	exec := &cobra.Command{Use: "run"}
 	root.AddCommand(exec)
 	require.NoError(t, exec.ParseFlags([]string{"helper"}))
 

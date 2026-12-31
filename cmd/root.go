@@ -172,19 +172,17 @@ none), as kdeps run does.`,
 		"Record this run for debugging, under this name or the time (see kdeps instrument)")
 	rootCmd.PersistentFlags().Lookup("instrument").NoOptDefVal = instrumentAuto
 
-	rootCmd.Flags().Bool("upgrade", false, "Check for and install the latest kdeps release, then exit")
-	rootCmd.Flags().Bool(
-		"nightly", false,
-		"With --upgrade, check the nightly channel instead of the latest stable release",
-	)
-	rootCmd.Flags().String(
-		"target-version", "",
-		"With --upgrade, install this exact version instead of the latest "+
-			"(can be older than the running build, i.e. a downgrade); takes priority over --nightly",
-	)
+	// kdeps upgrade --self has these now. They stay as hidden flags, so that
+	// each fails with that name and not with "unknown flag".
+	rootCmd.Flags().Bool("upgrade", false, "Now: kdeps upgrade --self")
+	rootCmd.Flags().Bool("nightly", false, "Now: kdeps upgrade --self --nightly")
+	rootCmd.Flags().String("target-version", "", "Now: kdeps upgrade --self --target-version")
+	for _, name := range []string{"upgrade", "nightly", "target-version"} {
+		_ = rootCmd.Flags().MarkHidden(name)
+	}
 
 	addSubcommands(rootCmd)
-	markRenamedCommands(rootCmd)
+	removeOldCommands(rootCmd)
 	addEnvFileFlags(rootCmd)
 	rejectUnknownSubcommands(rootCmd)
 	explainArgErrors(rootCmd)
@@ -252,9 +250,6 @@ func unknownCommandError(cmd *cobra.Command, word string) error {
 		near = append(near, cmd.CommandPath()+" "+name)
 	}
 	for _, group := range cmd.Commands() {
-		if group.Hidden {
-			continue // an old name
-		}
 		for _, sub := range group.Commands() {
 			if sub.Name() == word && sub.IsAvailableCommand() {
 				near = append(near, sub.CommandPath())
@@ -359,18 +354,16 @@ func flagValueKind(typ string) string {
 	return "a value of type " + typ
 }
 
-// runRoot is bare kdeps [path]: --upgrade, else the workflow at path or
+// runRoot is bare kdeps [path]: the workflow at path or
 // ./workflow.yaml, else help.
 func runRoot(cmd *cobra.Command, args []string) error {
-	if up, _ := cmd.Flags().GetBool("upgrade"); up {
-		nightly, _ := cmd.Flags().GetBool("nightly")
-		targetVersion, _ := cmd.Flags().GetString("target-version")
-		fmt.Fprintln(cmd.ErrOrStderr(), notices.Text("old.renamed", "old", "--upgrade", "new", "upgrade --self"))
-		return runUpgradeCmd(cmd.OutOrStdout(), nightly, targetVersion)
+	// The flags of an older kdeps: each fails with the command of today.
+	if cmd.Flags().Changed("upgrade") {
+		return errors.New(notices.Text("old.renamed", "old", "--upgrade", "new", "upgrade --self"))
 	}
 	for _, name := range []string{"nightly", "target-version"} {
 		if cmd.Flags().Changed(name) {
-			return fmt.Errorf("--%s works only with --upgrade: kdeps upgrade --self --%s", name, name)
+			return fmt.Errorf("--%s is a flag of kdeps upgrade: kdeps upgrade --self --%s", name, name)
 		}
 	}
 	path := ""
@@ -416,16 +409,15 @@ func runRootPersistentPreRun(cmd *cobra.Command) error {
 func needsConfig(cmd *cobra.Command) bool {
 	top := topCommand(cmd)
 	return !top.HasParent() ||
-		slices.Contains([]string{"run", "exec", "test", "validate", "bundle", "build"}, top.Name())
+		slices.Contains([]string{"run", "test", "validate", "build"}, top.Name())
 }
 
 // assetFreeCommands run without kdeps's assets, so they work offline before
-// the first download (install and update are how the assets get installed).
+// the first download (install and upgrade are how the assets get installed).
 //
 //nolint:gochecknoglobals // fixed list
 var assetFreeCommands = []string{
 	"install",
-	"update",
 	"upgrade",
 	"config",
 	"uninstall",
@@ -433,7 +425,6 @@ var assetFreeCommands = []string{
 	"profile",
 	"search",
 	"info",
-	"create",
 	"verify",
 	"secret",
 	"instrument",
@@ -452,12 +443,7 @@ var assetFreeCommands = []string{
 	"forget",
 	"backup",
 	"restore",
-	"login",
-	"logout",
-	"license",
-	"buy",
 	"trust",
-	"seller",
 	"publish",
 	"store",
 	"eval",
@@ -466,7 +452,7 @@ var assetFreeCommands = []string{
 }
 
 // commandSets are the asset sets each top-level command loads; a command
-// not listed loads every set. run, exec, bundle, test, and bare kdeps choose
+// not listed loads every set. run, build, test, and bare kdeps choose
 // in runAssetSets: BaseSets, or RunSets when the workflow has a chat.
 //
 //nolint:gochecknoglobals // fixed table
@@ -477,16 +463,14 @@ var commandSets = map[string][]string{
 	"edit":      nil,
 	"new":       append(slices.Clone(assets.BaseSets), "templates"),
 	"export":    append(slices.Clone(assets.BaseSets), "docker", "k8s"),
-	"llm":       append(slices.Clone(assets.BaseSets), "docker", "k8s", "recipes"),
 	serverGroup: append(slices.Clone(assets.BaseSets), "docker", "k8s", "recipes"),
-	"llamafile": {"models"},
 	"model":     {"models"},
 	"schema":    append(slices.Clone(assets.BaseSets), componentsAssetSet, "models"),
 	"explain":   append(slices.Clone(assets.BaseSets), componentsAssetSet, "models"),
 	"knowledge": {"templates"},
 }
 
-// topCommand is the top-level command (run, exec, ...). The root stays the root.
+// topCommand is the top-level command (run, build, ...). The root stays the root.
 func topCommand(cmd *cobra.Command) *cobra.Command {
 	top := cmd
 	for top.HasParent() && top.Parent().HasParent() {
@@ -509,7 +493,7 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 		return nil, false
 	}
 	switch top.Name() {
-	case "run", "exec", "bundle", "build", "test":
+	case "run", "build", "test":
 		sets := runAssetSets(workflowPathFor(cmd))
 		if cmd.Name() == "build" {
 			sets = append(sets, "docker") // the Dockerfile templates
@@ -690,14 +674,12 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newRejectCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEnvCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newDoctorCmd())
-	addCommandToGroup(rootCmd, groupDevelop, newLlamafileCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newKnowledgeCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newInstrumentCmd())
 }
 
 func addPackageCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupPackage, newShipCmd())
-	addCommandToGroup(rootCmd, groupPackage, newBundleCmd())
 	addCommandToGroup(rootCmd, groupPackage, newTokenCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newUsageCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newCleanCmd())
@@ -720,9 +702,7 @@ func addDistributeCommands(rootCmd *cobra.Command) {
 }
 
 func addDeployCommands(rootCmd *cobra.Command) {
-	addCommandToGroup(rootCmd, groupDeploy, newExecCmd())
 	addCommandToGroup(rootCmd, groupDeploy, newExportCmd())
 	addCommandToGroup(rootCmd, groupDeploy, newModelServerCmd())
-	addCommandToGroup(rootCmd, groupDeploy, newLLMCmd())
 	addCommandToGroup(rootCmd, groupDeploy, newWorkerCmd())
 }

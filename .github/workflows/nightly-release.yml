@@ -155,7 +155,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           # A changed registry carries a bumped version (harvest.py), so the
-          # push triggers publish-assets and kdeps update picks it up.
+          # push triggers publish-assets and kdeps upgrade picks it up.
           git add assets/models/
           git commit -m "chore: update llamafile/GGUF registry [nightly]"
           git pull --rebase origin main

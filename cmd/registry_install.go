@@ -119,7 +119,7 @@ func isLocalFilePath(ref string) bool {
 		isPackageFile(ref)
 }
 
-// isPackageFile reports whether name ends as a package of kdeps bundle does.
+// isPackageFile reports whether name ends as a package of kdeps build does.
 func isPackageFile(name string) bool {
 	return strings.HasSuffix(name, ".kdeps") ||
 		strings.HasSuffix(name, ".kagency") ||

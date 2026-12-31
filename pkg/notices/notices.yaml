@@ -95,8 +95,8 @@ info.find: "Find a package, a component or a tool: kdeps search {name}"
 # The last line of the short help of a command: kdeps help NAME and -h.
 help.full: "All flags and examples: {command} --help"
 args.extra: "{command} does not use {arg}\nUsage: {usage}\nRun {command} --help for more"
-old.renamed: "kdeps {old} is now kdeps {new}. The old name still works."
-old.group: "The commands of kdeps {old} have a new name. The old names still work:"
+old.renamed: "kdeps {old} is now kdeps {new}"
+old.group: "kdeps {old} is a group of an older kdeps. Its commands now:"
 # A command that other tools have and kdeps names differently.
 guess.new: "To make a project: kdeps new my-agent"
 guess.dev: "To run a project while you build it: kdeps run --dev"
@@ -130,7 +130,7 @@ model.key_next: "Set {env} in the shell or in .env next to workflow.yaml before 
 model.on_server: "on {server} (llm.backend in ~/.kdeps/config.yaml). For the copy that kdeps runs itself, add --backend file"
 model.no_tools: "Warning: this project has an agent loop (a chat step with loop:). {model} does not call tools.\nUse ministral3 (or larger) for an agent that uses tools: kdeps model ministral3"
 
-# kdeps bundle: a database of the project is not in the package.
+# kdeps build: a database of the project is not in the package.
 package.database_left_out: "Left out {file}: it has the data of this computer. kdeps makes a new database where the package runs."
 
 # kdeps uninstall: the agent has data in its databases.

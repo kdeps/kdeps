@@ -8,7 +8,7 @@ Ask a question in your browser. The agent searches DuckDuckGo and answers from t
 
 ```bash
 kdeps install search-web-native
-kdeps exec search-web-native --dev
+kdeps run search-web-native --dev
 ```
 
 Then open http://localhost:16398. The model (about 1.1 GB) downloads on the first question.

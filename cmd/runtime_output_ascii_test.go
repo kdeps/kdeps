@@ -35,7 +35,6 @@ func runtimeOutputSources() []string {
 		"run*.go",
 		"package*.go",
 		"build*.go",
-		"bundle*.go",
 		"prepackage*.go",
 		"export*.go",
 		"../pkg/config/bootstrap.go",

@@ -134,7 +134,7 @@ rm resources/other.yaml
 printf 'actionId: other\napiResponse:\n  response:\n    n: "{{ env.YT_TYPO }}"\n' >resources/other.yaml
 yt_check "a variable that is not set" "$("$KDEPS_BIN" validate . </dev/null 2>&1)" \
     "other.yaml:4: {{ env.YT_TYPO }} is empty, because YT_TYPO is not set"
-"$KDEPS_BIN" bundle package . </dev/null >"$YT_DIR/package.log" 2>&1
+"$KDEPS_BIN" build --to package . </dev/null >"$YT_DIR/package.log" 2>&1
 yt_check "docker-compose.yml asks for it" "$(cat docker-compose.yml)" "YT_TYPO=\${YT_TYPO:?set YT_TYPO}"
 yt_check "kdeps verify reads the name" "$("$KDEPS_BIN" verify . </dev/null 2>&1)" "templated 1.0.0 (workflow)"
 
@@ -155,7 +155,7 @@ else
     fail_server_startup "workflow templates - workflow.yaml.j2 takes a new port" "$YT_DIR/run.log"
 fi
 yt_stop
-"$KDEPS_BIN" bundle package . </dev/null >"$YT_DIR/package.log" 2>&1
+"$KDEPS_BIN" build --to package . </dev/null >"$YT_DIR/package.log" 2>&1
 YT_FILES=$(tar tzf templated-1.0.0.kdeps 2>&1)
 yt_check "a package has the template" "$YT_FILES" "public/index.html.j2"
 if echo "$YT_FILES" | grep -q 'index.html$'; then

@@ -56,8 +56,8 @@ if ! answered "$DEV_OUT"; then
   exit 1
 fi
 
-"$KDEPS_BIN" bundle package . >/dev/null
-"$KDEPS_BIN" bundle prepackage appliance-1.0.0.kdeps --arch "$TARGET" --include-models --output "$WORK/dist"
+"$KDEPS_BIN" build --to package . >/dev/null
+"$KDEPS_BIN" build --to binary appliance-1.0.0.kdeps --arch "$TARGET" --include-models --output "$WORK/dist"
 APP="$WORK/dist/appliance-1.0.0-$TARGET"
 ls -la "$APP"
 

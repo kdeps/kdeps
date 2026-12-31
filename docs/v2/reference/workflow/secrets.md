@@ -22,7 +22,7 @@ global -> cfg
 
 | File | Used by | Commit it? |
 |---|---|---|
-| `secrets.age` next to `workflow.yaml` or `agency.yaml` | `secret('NAME')` in that workflow | Yes. It is encrypted, and `kdeps bundle` puts it in the appliance. |
+| `secrets.age` next to `workflow.yaml` or `agency.yaml` | `secret('NAME')` in that workflow | Yes. It is encrypted, and `kdeps build` puts it in the appliance. |
 | `~/.kdeps/secrets.age` | `secret('NAME')` when neither the project vault nor `config.yaml` has `NAME`, and `${secret:NAME}` in `~/.kdeps/config.yaml` | No. It holds the secrets of this machine. |
 
 Both files are written with mode `0600`. Use the same password for both: kdeps asks for it one time per run.
@@ -52,7 +52,7 @@ secrets:
 
 A value that names an environment variable that is not set (or is empty), or that is empty itself, is left out with a warning (`${TELEGRAM_TOKEN} is not set in the environment`). The name then counts as missing, so `kdeps run` stops before it starts and does not pass an empty secret.
 
-Use it on a machine of your own where a password prompt is in the way. `config.yaml` is plain text: kdeps writes it with mode `0600`, `kdeps bundle` leaves it out, and it should not go in a repository. For a project you share, keep the secret in the project vault.
+Use it on a machine of your own where a password prompt is in the way. `config.yaml` is plain text: kdeps writes it with mode `0600`, `kdeps build` leaves it out, and it should not go in a repository. For a project you share, keep the secret in the project vault.
 
 ## Commands
 
@@ -131,7 +131,7 @@ kdeps expands the values in memory when it reads the file. The file on disk keep
 
 ## In an appliance
 
-`kdeps bundle` includes `secrets.age`. Give the password at run time:
+`kdeps build` includes `secrets.age`. Give the password at run time:
 
 ```bash
 docker run -e KDEPS_VAULT_PASSWORD="$VAULT_PASSWORD" myregistry/myagent:latest

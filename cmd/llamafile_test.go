@@ -25,13 +25,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewLlamafileCmd(t *testing.T) {
-	c := newLlamafileCmd()
-	require.NotNil(t, c)
-	assert.Equal(t, "llamafile", c.Use)
-	assert.Len(t, c.Commands(), 1) // list; the registries update with kdeps upgrade models
-}
-
 func TestNewLlamafileListCmd(t *testing.T) {
 	c := newLlamafileListCmd()
 	require.NotNil(t, c)

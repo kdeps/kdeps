@@ -20,7 +20,7 @@ These parts are the public interface. A minor or patch release does not remove t
 |---|---|
 | The `workflow.yaml`, resource, component, and agency schema for `apiVersion: kdeps.io/v1` | Field names, field types, the default values, the `requires:` order |
 | Expression functions and operators | `get()`, `set()`, `info()`, `{{ }}` blocks |
-| CLI commands and their flags | `kdeps run`, `kdeps validate`, `kdeps bundle`, `--dev` |
+| CLI commands and their flags | `kdeps run`, `kdeps validate`, `kdeps build`, `--dev` |
 | Environment variables that start with `KDEPS_` | `KDEPS_REGISTRY_MIRROR`, `KDEPS_REQUIRE_SIGNED` |
 | Keys in `~/.kdeps/config.yaml` | `registry_keys`, `require_signed` |
 | The HTTP API that a workflow serves | Routes, the request and response envelope, status codes |
@@ -57,6 +57,7 @@ kdeps can change a stable part without a deprecation period for one of these rea
 - **Security.** If an old behavior is not safe, a patch release can turn it off. The release notes tell you what changed and how to get the old behavior back, if that is possible.
 - **Bugs.** If a part does not do what the documentation says, kdeps fixes the part to agree with the documentation. If many workflows depend on the old behavior, kdeps deprecates it instead.
 - **Third-party removals.** If a model provider, a package index, or another external service removes something, kdeps cannot keep it.
+- **The command names of 3.47.** kdeps 3.47 gave some commands a new name and removed the old names in the same release, with no deprecation period. An old name fails and prints the new one. See [Names that changed](/reference/cli#names-that-changed).
 
 ## Current deprecations
 
@@ -66,7 +67,6 @@ kdeps can change a stable part without a deprecation period for one of these rea
 | Unknown top-level resource keys, and moved ones such as `restrictToRoutes` (ignored, with a warning) | The key the warning names; see [Unknown or moved resource key](/reference/troubleshooting#unknown-or-moved-resource-key) | 3.21 | 3.23.0, and 90 days after 3.21.0; then they are errors |
 | Unknown keys inside a step, such as `httpClient.body` or `exec.cwd` (ignored, with a warning) | The key the warning names | 3.42 | 3.44.0, and 90 days after 3.42.0; then they are errors |
 | `args`, `lockFile`, `packages`, `pyprojectFile` and `repositories` under `deploy.runtime` (they never had an effect; now with a warning) | `env`, `requirementsFile`, `osPackages`, `pythonPackages` | 3.42 | 3.44.0, and 90 days after 3.42.0 |
-| The commands `bundle`, `export iso`, `export k8s`, `exec`, `update`, `create`, `llm`, `llamafile`, `login`, `logout`, `license`, `buy` and `seller`, and the flag `--upgrade` (they work, and print the new name on stderr) | The command that kdeps names; see [Names that changed](/reference/cli#names-that-changed) | 3.47 | 3.49.0, and 90 days after 3.47.0 |
 
 Deprecations from before this policy stay until a major release.
 
@@ -76,7 +76,7 @@ Deprecations from before this policy stay until a major release.
 2. Run `kdeps validate` on each workflow with the new binary. Fix each deprecation warning. For a key that moved, `kdeps validate --fix` does it. See [Update an old project](/workflow/update-project).
 3. Run your tests with the new binary. To test without a model, set `KDEPS_LLM_OVERRIDE_URL` to a stub server.
 
-A built image from `kdeps bundle` contains its own runtime. It does not change when you upgrade the `kdeps` binary on your computer.
+A built image from `kdeps build` contains its own runtime. It does not change when you upgrade the `kdeps` binary on your computer.
 
 ## Related
 

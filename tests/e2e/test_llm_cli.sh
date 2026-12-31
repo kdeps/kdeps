@@ -29,7 +29,7 @@ source "$SCRIPT_DIR/common.sh"
 echo "Testing kdeps model-server CLI"
 
 # Help
-OUTPUT=$("$KDEPS_BIN" llm --help 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" model-server --help 2>&1 || true)
 if echo "$OUTPUT" | grep -qiE 'list|show|models|build|run|export|wizard'; then
   test_passed "llm - help lists subcommands"
 else
@@ -37,7 +37,7 @@ else
 fi
 
 # list stock recipes
-OUTPUT=$("$KDEPS_BIN" llm list 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" model-server engines 2>&1 || true)
 if echo "$OUTPUT" | grep -q 'ollama'; then
   test_passed "llm list - includes ollama"
 else
@@ -45,7 +45,7 @@ else
 fi
 
 # show recipe
-OUTPUT=$("$KDEPS_BIN" llm show ollama 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" model-server show ollama 2>&1 || true)
 if echo "$OUTPUT" | grep -qiE 'API|Engine|Client config|ollama'; then
   test_passed "llm show ollama - details"
 else
@@ -53,14 +53,14 @@ else
 fi
 
 # unknown recipe errors
-if "$KDEPS_BIN" llm show not-a-real-engine-xyz 2>/dev/null; then
+if "$KDEPS_BIN" model-server show not-a-real-engine-xyz 2>/dev/null; then
   test_failed "llm show unknown - expects error" "command succeeded"
 else
   test_passed "llm show unknown - expects error"
 fi
 
 # client-config yaml
-OUTPUT=$("$KDEPS_BIN" llm client-config --url http://127.0.0.1:8000/v1 --format yaml 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" model-server client-config --url http://127.0.0.1:8000/v1 --format yaml 2>&1 || true)
 if echo "$OUTPUT" | grep -qiE 'base_url|openai|8000|backend'; then
   test_passed "llm client-config yaml"
 else
@@ -68,7 +68,7 @@ else
 fi
 
 # client-config export
-OUTPUT=$("$KDEPS_BIN" llm client-config --url http://127.0.0.1:8000/v1 --format export 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" model-server client-config --url http://127.0.0.1:8000/v1 --format export 2>&1 || true)
 if echo "$OUTPUT" | grep -qiE 'export|KDEPS|BASE|8000'; then
   test_passed "llm client-config export"
 else
@@ -76,21 +76,21 @@ else
 fi
 
 # models help / bad type
-OUTPUT=$("$KDEPS_BIN" llm models --help 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" model --list --help 2>&1 || true)
 if echo "$OUTPUT" | grep -qiE 'type|llamafile|gguf|harvest'; then
   test_passed "llm models help"
 else
   test_failed "llm models help" "Output: $OUTPUT"
 fi
 
-if "$KDEPS_BIN" llm models --type notvalid 2>/dev/null; then
+if "$KDEPS_BIN" model --list --type notvalid 2>/dev/null; then
   test_failed "llm models bad type - expects error" "succeeded"
 else
   test_passed "llm models bad type - expects error"
 fi
 
 # models list (may be empty harvest)
-OUTPUT=$("$KDEPS_BIN" llm models 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" model --list 2>&1 || true)
 if [ $? -eq 0 ] || echo "$OUTPUT" | grep -qiE 'TYPE|Harvest|ALIAS'; then
   test_passed "llm models runs"
 else
@@ -98,7 +98,7 @@ else
 fi
 
 # build/run require engine - should error without flags
-if "$KDEPS_BIN" llm build 2>/dev/null; then
+if "$KDEPS_BIN" model-server build 2>/dev/null; then
   test_failed "llm build no flags - expects error" "succeeded"
 else
   test_passed "llm build no flags - expects error"
@@ -107,7 +107,7 @@ fi
 # The model file of a GGUF engine goes into the image
 LLM_TMP=$(mktemp -d)
 printf 'GGUF' > "$LLM_TMP/my-model.gguf"
-OUTPUT=$("$KDEPS_BIN" llm build --engine llama-server --model "$LLM_TMP/my-model.gguf" --require-auth --show-dockerfile 2>&1 || true)
+OUTPUT=$("$KDEPS_BIN" model-server build --engine llama-server --model "$LLM_TMP/my-model.gguf" --require-auth --show-dockerfile 2>&1 || true)
 if echo "$OUTPUT" | grep -q '"my-model.gguf", "/models/model.gguf"' && echo "$OUTPUT" | grep -q 'LLM_AUTH_REQUIRED=true'; then
   test_passed "llm build - own model file and required key"
 else
@@ -115,7 +115,7 @@ else
 fi
 
 # An engine that checks no key refuses one
-OUTPUT=$(LLM_API_KEY=k "$KDEPS_BIN" llm run --engine openai-compat 2>&1 || true)
+OUTPUT=$(LLM_API_KEY=k "$KDEPS_BIN" model-server run --engine openai-compat 2>&1 || true)
 if echo "$OUTPUT" | grep -q 'does not check an API key'; then
   test_passed "llm run - a key that nobody checks is an error"
 else
@@ -123,7 +123,7 @@ else
 fi
 
 # Kubernetes: GPU, volume and secrets
-OUTPUT=$("$KDEPS_BIN" llm export k8s --engine vllm --image reg/llm:1 --model org/m --gpu cuda \
+OUTPUT=$("$KDEPS_BIN" model-server export k8s --engine vllm --image reg/llm:1 --model org/m --gpu cuda \
   --storage 50Gi --api-key-secret llm-key --hf-token-secret hf 2>&1 || true)
 K8S_OK=1
 for want in 'nvidia.com/gpu: 1' 'kind: PersistentVolumeClaim' 'LLM_AUTH_REQUIRED' 'HF_TOKEN' 'startupProbe'; do
@@ -136,7 +136,7 @@ else
 fi
 
 # Kubernetes: model servers behind the llm-d router
-OUTPUT=$("$KDEPS_BIN" llm export k8s --engine vllm --image reg/llm:1 --model org/m --gpu cuda --gpus 2 \
+OUTPUT=$("$KDEPS_BIN" model-server export k8s --engine vllm --image reg/llm:1 --model org/m --gpu cuda --gpus 2 \
   --replicas 3 --router llm-d -o "$LLM_TMP/llm.yaml" 2>&1 || true)
 if grep -q 'nvidia.com/gpu: 2' "$LLM_TMP/llm.yaml" && grep -q 'replicas: 3' "$LLM_TMP/llm.yaml" \
   && grep -q 'app.kubernetes.io/name: kdeps-llm-vllm' "$LLM_TMP/llm-router-values.yaml" \
@@ -147,7 +147,7 @@ else
 fi
 
 # Kubernetes: separate pods for the prompt and for the answer
-OUTPUT=$("$KDEPS_BIN" llm export k8s --engine vllm --image reg/llm:1 --model org/m --gpu cuda \
+OUTPUT=$("$KDEPS_BIN" model-server export k8s --engine vllm --image reg/llm:1 --model org/m --gpu cuda \
   --prefill 2 --router llm-d --rdma-resource rdma/ib -o "$LLM_TMP/pd.yaml" 2>&1 || true)
 if grep -q 'name: kdeps-llm-vllm-prefill' "$LLM_TMP/pd.yaml" && grep -q 'name: kdeps-llm-vllm-decode' "$LLM_TMP/pd.yaml" \
   && grep -q 'rdma/ib: 1' "$LLM_TMP/pd.yaml" && grep -q 'kind: NetworkPolicy' "$LLM_TMP/pd.yaml" \
@@ -158,7 +158,7 @@ else
 fi
 
 # Kubernetes: one model over several machines
-OUTPUT=$("$KDEPS_BIN" llm export k8s --engine sglang --image reg/llm:1 --model org/m --gpu cuda --gpus 8 \
+OUTPUT=$("$KDEPS_BIN" model-server export k8s --engine sglang --image reg/llm:1 --model org/m --gpu cuda --gpus 8 \
   --nodes 2 --router llm-d -o "$LLM_TMP/nodes.yaml" 2>&1 || true)
 if grep -q 'kind: LeaderWorkerSet' "$LLM_TMP/nodes.yaml" && grep -q 'size: 2' "$LLM_TMP/nodes.yaml" \
   && grep -q 'org.kdeps.llm-node: leader' "$LLM_TMP/nodes-router-values.yaml" \
@@ -169,7 +169,7 @@ else
 fi
 
 # The ISO has the key of the server
-OUTPUT=$(LLM_API_KEY=k1 "$KDEPS_BIN" llm export iso --engine ollama --model llama3.2 --require-auth --show-config 2>&1 || true)
+OUTPUT=$(LLM_API_KEY=k1 "$KDEPS_BIN" model-server export iso --engine ollama --model llama3.2 --require-auth --show-config 2>&1 || true)
 if echo "$OUTPUT" | grep -q 'LLM_API_KEY=k1'; then
   test_passed "llm export iso - key"
 else
@@ -179,7 +179,7 @@ fi
 # client-config --save writes config.yaml and keeps what is there
 LLM_CONFIG="$LLM_TMP/config.yaml"
 printf '# my notes\nllm:\n  backend: ollama\ndefaults:\n  timezone: UTC\n' > "$LLM_CONFIG"
-OUTPUT=$(KDEPS_CONFIG_PATH="$LLM_CONFIG" "$KDEPS_BIN" llm client-config --save --url http://127.0.0.1:1 --model m1 2>&1 || true)
+OUTPUT=$(KDEPS_CONFIG_PATH="$LLM_CONFIG" "$KDEPS_BIN" model-server client-config --save --url http://127.0.0.1:1 --model m1 2>&1 || true)
 if grep -q 'base_url: "http://127.0.0.1:1/v1"' "$LLM_CONFIG" && grep -q '# my notes' "$LLM_CONFIG" \
   && grep -q 'timezone: UTC' "$LLM_CONFIG" && grep -q 'm1' "$LLM_CONFIG" && echo "$OUTPUT" | grep -q 'was ollama'; then
   test_passed "llm client-config --save"
@@ -192,7 +192,7 @@ printf 'llm:\n  backend: ollama\nllm:\n  backend: openai\n' > "$LLM_CONFIG"
 OUTPUT=$(KDEPS_CONFIG_PATH="$LLM_CONFIG" "$KDEPS_BIN" validate "$LLM_TMP" 2>&1)
 RC=$?
 if [ $RC -ne 0 ] && echo "$OUTPUT" | grep -q 'kdeps config --edit' \
-  && KDEPS_CONFIG_PATH="$LLM_CONFIG" "$KDEPS_BIN" llm list > /dev/null 2>&1; then
+  && KDEPS_CONFIG_PATH="$LLM_CONFIG" "$KDEPS_BIN" model-server engines > /dev/null 2>&1; then
   test_passed "a config.yaml that cannot be read stops validate"
 else
   test_failed "a config.yaml that cannot be read stops validate" "rc=$RC Output: $OUTPUT"
@@ -201,7 +201,7 @@ fi
 # A broken recipe of your own does not break the others; a typo gets a hint
 mkdir -p "$LLM_TMP/p/llm-servers"
 printf 'id: [' > "$LLM_TMP/p/llm-servers/bad.yaml"
-OUTPUT=$(cd "$LLM_TMP/p" && "$KDEPS_BIN" llm show olama 2>&1 || true)
+OUTPUT=$(cd "$LLM_TMP/p" && "$KDEPS_BIN" model-server show olama 2>&1 || true)
 if echo "$OUTPUT" | grep -q 'bad.yaml' && echo "$OUTPUT" | grep -q 'did you mean "ollama"'; then
   test_passed "llm show - broken recipe and typo"
 else
@@ -229,7 +229,7 @@ case "$(uname -s 2>/dev/null)" in
   *)
     printf '#!/bin/sh\necho "docker $*"\n' > "$LLM_TMP/docker"
     chmod +x "$LLM_TMP/docker"
-    OUTPUT=$(PATH="$LLM_TMP:$PATH" LLM_API_KEY=secret-key "$KDEPS_BIN" llm run --engine ollama --model llama3.2 \
+    OUTPUT=$(PATH="$LLM_TMP:$PATH" LLM_API_KEY=secret-key "$KDEPS_BIN" model-server run --engine ollama --model llama3.2 \
       --host 127.0.0.1 -p 18080 --gpu cuda 2>&1 || true)
     if echo "$OUTPUT" | grep -q 'docker run --rm -p 127.0.0.1:18080:8000 --gpus all -e LLM_MODEL=llama3.2 -e LLM_API_KEY' \
       && ! echo "$OUTPUT" | grep -q 'secret-key'; then

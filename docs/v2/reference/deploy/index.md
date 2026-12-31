@@ -11,8 +11,8 @@ This page is a full pipeline for CI: package the workflow, build a Docker image,
 direction: right
 
 A: "1. Validate\nkdeps validate\nworkflow.yaml"
-B: "2. Package\nkdeps bundle\npackage"
-C: "3. Build\nkdeps bundle\nbuild + docker push"
+B: "2. Package\nkdeps build\n--to package"
+C: "3. Build\nkdeps build\n+ docker push"
 D: "4. Deploy\nkubectl\napply"
 
 A -> B -> C -> D

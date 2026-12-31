@@ -14,7 +14,7 @@ To install it yourself: `apt install espeak-ng`, `brew install espeak-ng` or `wi
 
 ```bash
 kdeps install voice-assistant
-kdeps exec voice-assistant --dev
+kdeps run voice-assistant --dev
 ```
 
 Then open http://localhost:16405. The model (about 1.1 GB) downloads on the first question.

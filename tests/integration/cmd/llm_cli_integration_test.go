@@ -66,7 +66,7 @@ func kdepsBin(t *testing.T) string {
 func TestLLMCLIListShowClientConfig(t *testing.T) {
 	bin := kdepsBin(t)
 
-	out, err := exec.Command(bin, "llm", "list").CombinedOutput()
+	out, err := exec.Command(bin, "model-server", "engines").CombinedOutput()
 	if err != nil {
 		t.Fatalf("llm list: %v\n%s", err, out)
 	}
@@ -74,7 +74,7 @@ func TestLLMCLIListShowClientConfig(t *testing.T) {
 		t.Fatalf("list missing ollama: %s", out)
 	}
 
-	out, err = exec.Command(bin, "llm", "show", "ollama").CombinedOutput()
+	out, err = exec.Command(bin, "model-server", "show", "ollama").CombinedOutput()
 	if err != nil {
 		t.Fatalf("llm show: %v\n%s", err, out)
 	}
@@ -82,7 +82,7 @@ func TestLLMCLIListShowClientConfig(t *testing.T) {
 		t.Fatalf("show output: %s", out)
 	}
 
-	out, err = exec.Command(bin, "llm", "client-config",
+	out, err = exec.Command(bin, "model-server", "client-config",
 		"--url", "http://127.0.0.1:8000/v1",
 		"--format", "yaml",
 	).CombinedOutput()
@@ -95,14 +95,14 @@ func TestLLMCLIListShowClientConfig(t *testing.T) {
 	}
 
 	// models --type invalid
-	cmd := exec.Command(bin, "llm", "models", "--type", "nope")
+	cmd := exec.Command(bin, "model", "--list", "--type", "nope")
 	out, err = cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("expected error for bad --type, got: %s", out)
 	}
 
 	// models empty filter
-	out, err = exec.Command(bin, "llm", "models").CombinedOutput()
+	out, err = exec.Command(bin, "model", "--list").CombinedOutput()
 	if err != nil {
 		t.Fatalf("llm models: %v\n%s", err, out)
 	}

@@ -186,7 +186,7 @@ func TestRootCmd_UpgradeFlagShortCircuits(t *testing.T) {
 	var out bytes.Buffer
 	root.SetOut(&out)
 	root.SetErr(&out)
-	root.SetArgs([]string{"--upgrade"})
+	root.SetArgs([]string{"upgrade", "--self"})
 	require.NoError(t, root.Execute())
 	assert.Contains(t, out.String(), "up to date")
 }
@@ -320,7 +320,7 @@ func TestRootCmd_UpgradeTargetVersionFlagShortCircuits(t *testing.T) {
 	var out bytes.Buffer
 	root.SetOut(&out)
 	root.SetErr(&out)
-	root.SetArgs([]string{"--upgrade", "--target-version", "v2.5.0"})
+	root.SetArgs([]string{"upgrade", "--self", "--target-version", "v2.5.0"})
 	require.NoError(t, root.Execute())
 	assert.Equal(t, "2.5.0", gotTag, "leading v must be stripped")
 	assert.Contains(t, out.String(), "Downgraded to v2.5.0")
@@ -341,7 +341,7 @@ func TestRootCmd_UpgradeNightlyFlagShortCircuits(t *testing.T) {
 	var out bytes.Buffer
 	root.SetOut(&out)
 	root.SetErr(&out)
-	root.SetArgs([]string{"--upgrade", "--nightly"})
+	root.SetArgs([]string{"upgrade", "--self", "--nightly"})
 	require.NoError(t, root.Execute())
 	assert.Contains(t, out.String(), "already on the latest nightly")
 }
@@ -364,14 +364,16 @@ func TestRunUpgradeCmd_NeverOffersAnOlderBuild(t *testing.T) {
 }
 
 func TestRootCmd_UpgradeOnlyFlagsNeedUpgrade(t *testing.T) {
-	for _, args := range [][]string{{"--nightly"}, {"--target-version", "3.1.0"}} {
+	for _, args := range [][]string{{"--nightly"}, {"--target-version", "3.1.0"}, {"--nightly", "--upgrade"}} {
 		root := NewRootCmd()
 		root.SetOut(io.Discard)
 		root.SetErr(io.Discard)
 		root.SetArgs(args)
 		err := root.Execute()
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "works only with --upgrade")
+		assert.Regexp(t,
+			"is a flag of kdeps upgrade: kdeps upgrade --self --|kdeps --upgrade is now kdeps upgrade --self",
+			err.Error())
 	}
 }
 

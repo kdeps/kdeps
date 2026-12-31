@@ -29,9 +29,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 )
 
-// orCurrentDir returns args, or "." when none is given: kdeps bundle
-// package, bundle build and export work on the current folder, like run,
-// test and validate.
+// orCurrentDir returns args, or "." when none is given: kdeps build and
+// kdeps export work on the current folder, like run, test and validate.
 func orCurrentDir(args []string) []string {
 	if len(args) == 0 {
 		return []string{"."}

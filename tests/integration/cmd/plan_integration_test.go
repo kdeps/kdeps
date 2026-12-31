@@ -135,7 +135,7 @@ func TestPlan_RunPlanPortFlag(t *testing.T) {
 func TestPlan_RunPlanPackageAgencyInvalid(t *testing.T) {
 	planEnv(t)
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
-	require.NoError(t, runRoot(t, "bundle", "package", ".", "--output", "dist"))
+	require.NoError(t, runRoot(t, "build", "--to", "package", ".", "--output", "dist"))
 	pkg := filepath.Join("dist", "my-agent-1.0.0.kdeps")
 	out, err := runRootOut(t, "run", pkg, "--plan")
 	require.NoError(t, err)

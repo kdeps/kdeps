@@ -9,7 +9,7 @@ const steps = [
   { n: '01', title: 'Write YAML', cmd: 'kdeps new my-agent', text: 'One command makes the project. Each file in resources/ is one step.', href: '/workflow/quickstart' },
   { n: '02', title: 'Run it', cmd: 'kdeps run --dev', text: 'kdeps serves it as an API, a listener, a file job, or a prompt, and loads it again when you save.', href: '/workflow/input-sources' },
   { n: '03', title: 'Test it', cmd: 'kdeps test', text: 'The tests are in the same YAML. They run in the process and need no model.', href: '/workflow/testing' },
-  { n: '04', title: 'Ship it', cmd: 'kdeps bundle package .', text: 'Ship the same file as an image, a binary, or a bootable ISO.', href: '/deploy/' },
+  { n: '04', title: 'Ship it', cmd: 'kdeps build --to package .', text: 'Ship the same file as an image, a binary, or a bootable ISO.', href: '/deploy/' },
 ]
 </script>
 
@@ -33,8 +33,8 @@ const steps = [
 
         <TermCast
           name="test-package"
-          title="kdeps test, kdeps bundle package ."
-          label="Terminal recording: kdeps test passes three tests, then kdeps bundle package makes the file my-agent-1.0.0.kdeps."
+          title="kdeps test, kdeps build --to package ."
+          label="Terminal recording: kdeps test passes three tests, then kdeps build --to package makes the file my-agent-1.0.0.kdeps."
           :width="1082"
           :height="860"
         >Steps 03 and 04, recorded on the project from the first recording.</TermCast>

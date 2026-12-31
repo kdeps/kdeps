@@ -507,7 +507,7 @@ my-agent/
 └── .gitignore
 ```
 
-`.env.example` lists the variables that the template reads. Copy it to `.env` and put your values in it. `.gitignore` keeps `.env`, the databases of the project and the output of `kdeps bundle` out of git.
+`.env.example` lists the variables that the template reads. Copy it to `.env` and put your values in it. `.gitignore` keeps `.env`, the databases of the project and the output of `kdeps build` out of git.
 
 `public/index.html` is a web page on the port of the API (`webServer` in `workflow.yaml`). It asks for the API token once and keeps it in the browser: the file has no token, and the API route needs one as before. In a terminal, `kdeps run --dev` also prints a [sign-in link](/reference/security#sign-in-link-of-a-page), so you do not have to enter the token. The page shows the Markdown of an answer: headings, lists, tables, code and links. It makes each element itself, so an answer cannot add a script or a picture of its own (more in [Markdown and web pages](/workflow/markdown-html#show-the-answer-in-the-web-page-of-your-project)). If you do not want a page, delete the `webServer` block and the folder.
 

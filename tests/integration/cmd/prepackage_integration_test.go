@@ -357,11 +357,11 @@ func TestGoldenPath_DeployBinaryCarriesTheProject(t *testing.T) {
 		found, _, findErr := root.Find(args[1:])
 		require.NoError(t, findErr, line)
 		assert.NotEqual(t, root.Name(), found.Name(), "not a kdeps command: %q", line)
-		assert.NotEqual(t, "bundle", found.Name(), "only the group, not a command: %q", line)
+		assert.False(t, found.Hidden, "a name of an older kdeps: %q", line)
 	}
 	assert.Equal(t, 3, commands)
 	dist := t.TempDir()
-	require.NoError(t, runRoot(t, "bundle", "package", project, "--output", dist))
+	require.NoError(t, runRoot(t, "build", "--to", "package", project, "--output", dist))
 	kdepsFile := filepath.Join(dist, "my-agent-1.0.0.kdeps")
 	require.FileExists(t, kdepsFile)
 
@@ -431,7 +431,7 @@ func TestGoldenPath_IncludeModelsOnPybotNamesTheFix(t *testing.T) {
 	project, err := filepath.Abs("my-agent")
 	require.NoError(t, err)
 	dist := t.TempDir()
-	require.NoError(t, runRoot(t, "bundle", "package", project, "--output", dist))
+	require.NoError(t, runRoot(t, "build", "--to", "package", project, "--output", dist))
 
 	err = cmd.PrePackageWithFlags(t.Context(), []string{filepath.Join(dist, "my-agent-1.0.0.kdeps")},
 		&cmd.PrePackageFlags{

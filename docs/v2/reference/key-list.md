@@ -616,7 +616,7 @@ workflow.yaml.
 | <span v-pre>`deploy.runtime.versions.kdeps`</span> | text | Version of kdeps, such as 3.41.0. |
 | <span v-pre>`deploy.runtime.versions.ollama`</span> | text | Version of Ollama, such as 0.5.4. |
 | <span v-pre>`deploy.runtime.versions.uv`</span> | text | Version of uv, such as 0.6.3. |
-| <span v-pre>`deploy.scale`</span> | group of keys | Copies of the workflow in a cluster (kdeps export k8s). Default: scale to zero with Knative. |
+| <span v-pre>`deploy.scale`</span> | group of keys | Copies of the workflow in a cluster (kdeps build --to k8s). Default: scale to zero with Knative. |
 | <span v-pre>`deploy.scale.engine`</span> | text | Autoscaler for scale to zero: knative (default) or keda (HTTP add-on). Values: <span v-pre>`knative`</span>, <span v-pre>`keda`</span>. |
 | <span v-pre>`deploy.scale.idle`</span> | text | Keep the last copy this long after the last request (Go duration). |
 | <span v-pre>`deploy.scale.max`</span> | number | Highest copy count. 0: no limit. min equal to max: a fixed count, no autoscaler. |

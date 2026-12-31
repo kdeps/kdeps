@@ -77,8 +77,9 @@ func TestRootEntry_UnknownCommandIsNamed(t *testing.T) {
 			"\nRun kdeps --help to see the commands"},
 		{[]string{"package", "my-agent"}, `"package" is not a kdeps command or a file. ` +
 			"To ship a project: kdeps build (a Docker image), or kdeps build --to with package, binary, iso or k8s\nRun kdeps --help to see the commands"},
-		{[]string{"llamafile", "nosuch"}, `"nosuch" is not a kdeps llamafile command` +
-			"\nRun kdeps llamafile --help to see the commands"},
+		{[]string{"store", "nosuch"}, `"nosuch" is not a kdeps store command` +
+			"\nRun kdeps store --help to see the commands"},
+		{[]string{"llamafile", "list"}, "kdeps llamafile list is now kdeps model --list"},
 		{[]string{"help", "nosuch"}, `"nosuch" is not a kdeps command or a file` +
 			"\nRun kdeps --help to see the commands"},
 		{[]string{"doctor", "a", "b"}, "kdeps doctor does not use \"b\"" +
@@ -116,7 +117,7 @@ func TestRootEntry_OfflineRegistryIsNamed(t *testing.T) {
 	orig := formulas.ArchiveURL
 	formulas.ArchiveURL = func(string) string { return "http://127.0.0.1:1/x" }
 	t.Cleanup(func() { formulas.ArchiveURL = orig })
-	for _, args := range [][]string{{"info", "llama3.2"}, {"update"}, {"search", "llama"}} {
+	for _, args := range [][]string{{"info", "llama3.2"}, {"upgrade", "--check"}, {"search", "llama"}} {
 		rootEntryEnv(t)
 		root := cmd.NewRootCmd()
 		root.SetOut(&bytes.Buffer{})

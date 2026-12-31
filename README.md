@@ -69,7 +69,8 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        
 
 ```bash
 kdeps new my-agent && cd my-agent
-kdeps run --dev           # makes an API token, serves :16395, loads the project again when you save a file
+kdeps run --dev           # makes an API token, serves :16395, loads the project again when you save a file,
+                          # and prints a warning for a probable mistake, with its file and line
 ```
 
 **3. Ask a question.** kdeps prints a link that opens the page of the project signed in. You can also open http://localhost:16395 and enter the API token, which `kdeps config --token` prints.
@@ -108,6 +109,8 @@ my-agent/
   public/
     index.html       # the web page
 ```
+
+**From an older kdeps?** kdeps 3.47 gave some commands a new name and does not have the old ones: `kdeps exec NAME` is `kdeps run NAME`, `kdeps bundle package` is `kdeps build --to package`, and `kdeps llm` is `kdeps model-server`. An old name fails and prints the new one. The full list is in [Names that changed](https://kdeps.com/reference/cli#names-that-changed).
 
 The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install. Then do a [tutorial](https://kdeps.com/tutorials/): each one builds a useful agent from an empty folder.
 

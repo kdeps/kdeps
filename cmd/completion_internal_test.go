@@ -63,25 +63,25 @@ func TestCompletion_Arguments(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(component, "component.yaml"), []byte("kind: Component\n"), 0o600))
 
 	for line, want := range map[string][]string{
-		"add ":                 {"chat", "connector", "http_request", "greeter"},
-		"add http_r":           {"http_request"},
-		"model qw":             {"qwen3"},
-		"model qwen3:":         {"qwen3:4b"},
-		"model py":             {"pybot"},
-		"info components/http": {"components/http_request"},
-		"info gree":            {"greeter"},
-		"install tools/calc":   {"tools/calculator"},
-		"uninstall ":           {"greeter"},
-		"list ":                {"model", "tools"},
-		"profile ":             {"minimum", "full", "custom"},
-		"llm show ":            {"llama-server"},
-		"new x --template ":    {"api-service", "component"},
-		"validate --format ":   {"text", "json", "github"},
-		"export iso --format ": {"qcow2"},
-		"llm run --gpu ":       {"vulkan"},
-		"llm run --engine ":    {"llama-server"},
-		"model x --backend ":   {"openai", "anthropic"},
-		"schema ":              {"workflow", "evals"},
+		"add ":                       {"chat", "connector", "http_request", "greeter"},
+		"add http_r":                 {"http_request"},
+		"model qw":                   {"qwen3"},
+		"model qwen3:":               {"qwen3:4b"},
+		"model py":                   {"pybot"},
+		"info components/http":       {"components/http_request"},
+		"info gree":                  {"greeter"},
+		"install tools/calc":         {"tools/calculator"},
+		"uninstall ":                 {"greeter"},
+		"list ":                      {"model", "tools"},
+		"profile ":                   {"minimum", "full", "custom"},
+		"model-server show ":         {"llama-server"},
+		"new x --template ":          {"api-service", "component"},
+		"validate --format ":         {"text", "json", "github"},
+		"build --format ":            {"qcow2"},
+		"model-server run --gpu ":    {"vulkan"},
+		"model-server run --engine ": {"llama-server"},
+		"model x --backend ":         {"openai", "anthropic"},
+		"schema ":                    {"workflow", "evals"},
 	} {
 		values, files := offered(t, strings.Split(line, " ")...)
 		assert.False(t, files, line)
@@ -102,7 +102,7 @@ func TestCompletion_NothingOrFiles(t *testing.T) {
 	t.Setenv(secrets.EnvPassword, "")
 	t.Setenv(secrets.EnvPasswordFile, "")
 	for _, line := range []string{
-		"add http_request ", "new ", "token grant ", "token revoke ", "secret rm ", "instrument show ", "exec ",
+		"add http_request ", "new ", "token grant ", "token revoke ", "secret rm ", "instrument show ",
 	} {
 		values, files := offered(t, strings.Split(line, " ")...)
 		assert.Empty(t, values, line)
@@ -233,12 +233,12 @@ func TestCompletion_NamesOfPackagesAndComponents(t *testing.T) {
 	// A folder that is not a registry is passed over.
 	require.NoError(t, os.MkdirAll(filepath.Join(home, ".kdeps", "registries", "acme", "empty"), 0o750))
 
-	for _, line := range []string{"edit shop", "buy shop", "install shop", "info shop", "edit other shop"} {
+	for _, line := range []string{"edit shop", "store buy shop", "install shop", "info shop", "edit other shop"} {
 		values, files := offered(t, strings.Split(line, " ")...)
 		assert.False(t, files, line)
 		assert.Equal(t, "Answers questions about orders", values["shop-agent"], line)
 	}
-	values, _ := offered(t, "buy", "shop-agent", "")
+	values, _ := offered(t, "store", "buy", "shop-agent", "")
 	assert.Empty(t, values, "kdeps store buy takes one name")
 
 	// kdeps info takes a component by its name alone.
@@ -250,23 +250,20 @@ func TestCompletion_NamesOfPackagesAndComponents(t *testing.T) {
 
 func TestCompletion_FilesByTheirKind(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	for _, line := range []string{"run ", "test ", "validate ", "verify ", "doctor ", "env ", "export k8s ", "bundle build "} {
+	for _, line := range []string{"run ", "test ", "validate ", "verify ", "doctor ", "env ", "build ", "export ci "} {
 		words := strings.Split(line, " ")
 		values, _ := offered(t, words...)
 		assert.Contains(t, values, "yaml", line)
 		assert.Contains(t, values, "kdeps", line)
 		assert.Equal(t, ":8", directive(t, words...), line)
 	}
-	values, _ := offered(t, "bundle", "prepackage", "")
-	assert.NotContains(t, values, "yaml")
-	assert.Contains(t, values, "kdeps")
 
 	// A folder.
 	for _, line := range []string{"mirror ", "knowledge init ", "add --dir ", "schema --output ", "knowledge --vault "} {
 		assert.Equal(t, ":16", directive(t, strings.Split(line, " ")...), line)
 	}
 	// The output of another command is a file.
-	for _, line := range []string{"export k8s --output ", "test --junit ", "llm run --model ", "run --event "} {
+	for _, line := range []string{"export ci --output ", "test --junit ", "model-server run --model ", "run --event "} {
 		assert.Equal(t, ":0", directive(t, strings.Split(line, " ")...), line)
 	}
 }
@@ -275,11 +272,11 @@ func TestCompletion_NoFilesForAValueOfYourOwn(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Chdir(t.TempDir())
 	for _, line := range []string{
-		"commands ", "config ", "update ", "usage ", "license ", "login ", "logout ", "worker ",
-		"llm list ", "secret list ", "token list ", "knowledge build ", "seller login ",
-		"forget ", "create ", "knowledge add ", "knowledge recall ", "llm models ",
+		"commands ", "config ", "usage ", "store license ", "store activate ", "store deactivate ", "worker ",
+		"model-server engines ", "secret list ", "token list ", "knowledge build ", "store seller login ",
+		"forget ", "knowledge add ", "knowledge recall ", "exec ", "update ",
 		"run --port ", "run --prompt ", "run --skill ", "run --listener ", "run --tick ", "test --run ",
-		"export iso --hostname ", "token grant --ttl ", "search --limit ", "clean --older-than ",
+		"build --hostname ", "token grant --ttl ", "search --limit ", "clean --older-than ",
 		"config --add-client ", "publish --monthly ",
 	} {
 		words := strings.Split(line, " ")
@@ -295,17 +292,16 @@ func TestCompletion_ValuesOfFlags(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	t.Chdir(t.TempDir())
 	for line, want := range map[string][]string{
-		"export ci --for ":            {"github", "gitlab"},
-		"bundle export ci --for ":     {"gitlab"},
-		"bundle export iso --format ": {"raw"},
-		"bundle export iso --gpu ":    {"cuda"},
-		"llm models --type ":          {"llamafile", "gguf"},
-		"llm export k8s --router ":    {"llm-d"},
-		"search --type ":              {"component", "agency"},
-		"publish --type ":             {"asset-group", "profile"},
-		"worker --model ":             {"pybot"},
-		"knowledge build --model ":    {"pybot"},
-		"config --set ":               {"llm.backend=", "defaults.timezone="},
+		"export ci --for ":                  {"gitlab"},
+		"build --format ":                   {"raw"},
+		"build --gpu ":                      {"cuda"},
+		"model --type ":                     {"llamafile", "gguf"},
+		"model-server export k8s --router ": {"llm-d"},
+		"search --type ":                    {"component", "agency"},
+		"publish --type ":                   {"asset-group", "profile"},
+		"worker --model ":                   {"pybot"},
+		"knowledge build --model ":          {"pybot"},
+		"config --set ":                     {"llm.backend=", "defaults.timezone="},
 	} {
 		values, files := offered(t, strings.Split(line, " ")...)
 		assert.False(t, files, line)

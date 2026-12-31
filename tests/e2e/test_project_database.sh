@@ -113,7 +113,7 @@ else
     fail_server_startup "Project database - server" "$TEST_DIR/server.log"
 fi
 
-if (cd "$TEST_DIR" && "$KDEPS_BIN" bundle package shop --output elsewhere >package.log 2>&1) &&
+if (cd "$TEST_DIR" && "$KDEPS_BIN" build --to package shop --output elsewhere >package.log 2>&1) &&
     PKG="$(cd "$TEST_DIR/elsewhere" && ls *.kdeps)" && db_start "$TEST_DIR/elsewhere" "$PKG"; then
     OUT="$(db_order cup)"
     db_stop

@@ -51,18 +51,18 @@ else
     test_failed "uninstall kdeps says how to update and remove kdeps itself" "rc=$RC output: $OUTPUT"
 fi
 OUTPUT=$("$KDEPS_BIN" --nightly 2>&1) && RC=0 || RC=$?
-if [ "$RC" -ne 0 ] && output_grep_fixed "works only with --upgrade" "$OUTPUT"; then
-    test_passed "--nightly without --upgrade is an error"
+if [ "$RC" -ne 0 ] && output_grep_fixed "is a flag of kdeps upgrade: kdeps upgrade --self --nightly" "$OUTPUT"; then
+    test_passed "--nightly alone names kdeps upgrade --self"
 else
-    test_failed "--nightly without --upgrade is an error" "rc=$RC output: $OUTPUT"
+    test_failed "--nightly alone names kdeps upgrade --self" "rc=$RC output: $OUTPUT"
 fi
 
-# --- Test: update --help shows usage ---
-OUTPUT=$("$KDEPS_BIN" update --help 2>&1) || true
-if output_grep_fixed "update" "$OUTPUT"; then
-    test_passed "update --help shows usage"
+# --- Test: upgrade --help shows usage ---
+OUTPUT=$("$KDEPS_BIN" upgrade --help 2>&1) || true
+if output_grep_fixed "kdeps upgrade --check" "$OUTPUT"; then
+    test_passed "upgrade --help shows usage"
 else
-    test_failed "update --help shows usage" "output: $OUTPUT"
+    test_failed "upgrade --help shows usage" "output: $OUTPUT"
 fi
 
 # --- Test: kdeps commands lists the install, uninstall and upgrade commands ---

@@ -131,10 +131,6 @@ func TestCobraRunEHandlers(t *testing.T) {
 			"new",
 			func() error { return newNewCmd().RunE(&cobra.Command{}, []string{"test-agent-" + t.Name()}) },
 		},
-		{
-			"exec",
-			func() error { return newExecCmd().RunE(&cobra.Command{}, []string{"missing-agent"}) },
-		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

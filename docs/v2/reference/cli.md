@@ -88,7 +88,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 
 ### Names that changed
 
-The old names work, and each prints its new name. [Current deprecations](/reference/stability#current-deprecations) says for how long.
+kdeps 3.47 gave these commands a new name, and does not have the old ones. An old name fails and prints the new one. Change each script that calls an old name.
 
 | Old | New |
 |---|---|

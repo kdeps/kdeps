@@ -38,7 +38,7 @@ run_capturing() {
 }
 
 # --- Test: exec help ---
-run_capturing "$KDEPS_BIN" exec --help
+run_capturing "$KDEPS_BIN" run --help
 if output_grep_i "exec|agent|install|run" "$OUTPUT"; then
     test_passed "exec - help flag works"
 else
@@ -47,7 +47,7 @@ fi
 
 # --- Test: exec on missing agent gives install hint ---
 FAKE_AGENTS_DIR=$(mktemp -d)
-run_capturing env KDEPS_AGENTS_DIR="$FAKE_AGENTS_DIR" "$KDEPS_BIN" exec no-such-agent-xyz
+run_capturing env KDEPS_AGENTS_DIR="$FAKE_AGENTS_DIR" "$KDEPS_BIN" run no-such-agent-xyz
 if [ $EXIT_CODE -ne 0 ] && output_grep_i "not installed|install|not found" "$OUTPUT"; then
     test_passed "exec - missing agent returns meaningful error with install hint"
 else
@@ -73,7 +73,7 @@ YAML
 sed -i "s#/dev/null#$NULL_PATH#" "$AGENT_DIR/workflow.yaml"
 # Run exec — it should attempt to start the agent (not fail with "not found").
 # We expect a run-related error (no server, missing resources, etc.) but NOT "not found".
-run_capturing env KDEPS_AGENTS_DIR="$FAKE_AGENTS_DIR" "$KDEPS_BIN" exec hello-agent
+run_capturing env KDEPS_AGENTS_DIR="$FAKE_AGENTS_DIR" "$KDEPS_BIN" run hello-agent
 if output_grep_i "not installed|no agent.*found" "$OUTPUT"; then
     test_failed "exec - manually installed agent found in KDEPS_AGENTS_DIR" "exit=$EXIT_CODE output=$OUTPUT"
 else

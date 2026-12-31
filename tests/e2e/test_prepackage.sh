@@ -54,7 +54,7 @@ YAML
 test_prepackage_help() {
     local test_name="prepackage --help shows flags"
     local output
-    if output=$("$KDEPS_BIN" bundle prepackage --help 2>&1); then
+    if output=$("$KDEPS_BIN" build --to binary --help 2>&1); then
         if output_grep_fixed "--arch" "$output" && \
            output_grep_fixed "--output" "$output" && \
            output_grep_fixed "--kdeps-version" "$output"; then
@@ -72,7 +72,7 @@ test_prepackage_bad_extension() {
     local test_name="prepackage rejects non-.kdeps input"
     local tmp_file
     tmp_file="$(mktemp).yaml"
-    if "$KDEPS_BIN" bundle prepackage "$tmp_file" --arch linux-amd64 &>/dev/null; then
+    if "$KDEPS_BIN" build --to binary "$tmp_file" --arch linux-amd64 &>/dev/null; then
         test_failed "$test_name" "Expected error for non-.kdeps file"
     else
         test_passed "$test_name"
@@ -83,7 +83,7 @@ test_prepackage_bad_extension() {
 # Test 3: prepackage rejects nonexistent file
 test_prepackage_missing_file() {
     local test_name="prepackage rejects nonexistent .kdeps file"
-    if "$KDEPS_BIN" bundle prepackage /nonexistent/path/agent.kdeps --arch linux-amd64 &>/dev/null; then
+    if "$KDEPS_BIN" build --to binary /nonexistent/path/agent.kdeps --arch linux-amd64 &>/dev/null; then
         test_failed "$test_name" "Expected error for missing file"
     else
         test_passed "$test_name"
@@ -100,10 +100,10 @@ test_prepackage_bad_arch() {
 
     # Package first
     local pkg_file="$tmp_out/e2e-agent-1.0.0.kdeps"
-    "$KDEPS_BIN" bundle package "$workflow_dir" --output "$tmp_out" &>/dev/null
+    "$KDEPS_BIN" build --to package "$workflow_dir" --output "$tmp_out" &>/dev/null
 
     if [ -f "$pkg_file" ]; then
-        if "$KDEPS_BIN" bundle prepackage "$pkg_file" --arch "plan9-386" --output "$tmp_out" &>/dev/null; then
+        if "$KDEPS_BIN" build --to binary "$pkg_file" --arch "plan9-386" --output "$tmp_out" &>/dev/null; then
             test_failed "$test_name" "Expected error for unsupported arch"
         else
             test_passed "$test_name"
@@ -124,7 +124,7 @@ test_prepackage_host_arch() {
     tmp_out="$(mktemp -d)"
 
     # Package the workflow
-    if ! "$KDEPS_BIN" bundle package "$workflow_dir" --output "$tmp_out" &>/dev/null; then
+    if ! "$KDEPS_BIN" build --to package "$workflow_dir" --output "$tmp_out" &>/dev/null; then
         test_skipped "$test_name (package step failed)"
         rm -rf "$workflow_dir" "$tmp_out"
         return 0
@@ -148,7 +148,7 @@ test_prepackage_host_arch() {
     local bin_dir="$tmp_out/bin"
     mkdir -p "$bin_dir"
 
-    if "$KDEPS_BIN" bundle prepackage "$pkg_file" --arch "$host_arch" --output "$bin_dir" &>/dev/null; then
+    if "$KDEPS_BIN" build --to binary "$pkg_file" --arch "$host_arch" --output "$bin_dir" &>/dev/null; then
         # At least one binary should exist in bin_dir
         local binary
         binary="$(find "$bin_dir" -type f | head -1)"
@@ -238,7 +238,7 @@ test_prepackage_include_models() {
     printf 'fake llamafile binary' > "$models_dir/e2e-fake.llamafile"
     chmod +x "$models_dir/e2e-fake.llamafile"
 
-    if ! "$KDEPS_BIN" bundle package "$workflow_dir" --output "$tmp_out" &>/dev/null; then
+    if ! "$KDEPS_BIN" build --to package "$workflow_dir" --output "$tmp_out" &>/dev/null; then
         test_skipped "$test_name (package step failed)"
         rm -rf "$workflow_dir" "$tmp_out" "$models_dir"
         return 0
@@ -250,7 +250,7 @@ test_prepackage_include_models() {
     goos="$(go env GOOS 2>/dev/null || uname -s | tr '[:upper:]' '[:lower:]')"
     goarch="$(go env GOARCH 2>/dev/null || uname -m | sed 's/x86_64/amd64/')"
 
-    if ! KDEPS_MODELS_DIR="$models_dir" "$KDEPS_BIN" bundle prepackage "$pkg_file" \
+    if ! KDEPS_MODELS_DIR="$models_dir" "$KDEPS_BIN" build --to binary "$pkg_file" \
         --arch "$goos-$goarch" --include-models --output "$tmp_out" &>/dev/null; then
         test_failed "$test_name" "prepackage --include-models failed"
         rm -rf "$workflow_dir" "$tmp_out" "$models_dir"
@@ -273,7 +273,7 @@ test_prepackage_include_models() {
         # wrong — the prepackage runtime differs in size from the local test binary).
         local nomodels_out nomodels_bin base_size bin_size
         nomodels_out="$(mktemp -d)"
-        KDEPS_MODELS_DIR="$models_dir" "$KDEPS_BIN" bundle prepackage "$pkg_file" \
+        KDEPS_MODELS_DIR="$models_dir" "$KDEPS_BIN" build --to binary "$pkg_file" \
             --arch "$goos-$goarch" --output "$nomodels_out" &>/dev/null
         nomodels_bin="$(find "$nomodels_out" -name "e2e-chat-agent-*" -type f ! -name "*.kdeps" | head -1)"
         bin_size="$(stat -f%z "$bin_file" 2>/dev/null || stat -c%s "$bin_file")"
@@ -299,7 +299,7 @@ test_prepackage_include_models_pybot() {
     local tmp out pkg_file goos goarch
     tmp="$(mktemp -d)"
     if ! (cd "$tmp" && "$KDEPS_BIN" new app --template api-service &>/dev/null &&
-        "$KDEPS_BIN" bundle package app --output "$tmp/out" &>/dev/null); then
+        "$KDEPS_BIN" build --to package app --output "$tmp/out" &>/dev/null); then
         test_failed "$test_name" "kdeps new or bundle package failed"
         rm -rf "$tmp"
         return 0
@@ -307,7 +307,7 @@ test_prepackage_include_models_pybot() {
     pkg_file="$(find "$tmp/out" -name "*.kdeps" -type f | head -1)"
     goos="$(go env GOOS 2>/dev/null || uname -s | tr '[:upper:]' '[:lower:]')"
     goarch="$(go env GOARCH 2>/dev/null || uname -m | sed 's/x86_64/amd64/')"
-    if out=$(KDEPS_MODELS_DIR="$tmp/models" "$KDEPS_BIN" bundle prepackage "$pkg_file" \
+    if out=$(KDEPS_MODELS_DIR="$tmp/models" "$KDEPS_BIN" build --to binary "$pkg_file" \
         --arch "$goos-$goarch" --include-models --output "$tmp/dist" 2>&1); then
         test_failed "$test_name" "prepackage succeeded with no model file"
     elif grep -qF "PyBot is not a model file, so it is not bundled. For a local model, run: kdeps model llama3.2" <<<"$out" &&

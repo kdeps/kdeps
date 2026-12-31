@@ -24,7 +24,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -69,53 +68,62 @@ func shipProject(t *testing.T) string {
 	return home
 }
 
-// Each old name is a command of kdeps that no help shows, and its new name is
-// one too, with each flag that the old one has.
-func TestRenamedCommands_OldAndNewExist(t *testing.T) {
+// kdeps has no old name: each one only fails with its new name, which is a
+// command that the help shows.
+func TestRenamedCommands_OnlyTheNewExist(t *testing.T) {
 	root := createRootCommand()
 	for old, name := range renamedCommands() {
-		was, rest, err := root.Find(strings.Fields(old))
+		was, _, err := root.Find(strings.Fields(old))
 		require.NoError(t, err, old)
-		require.Empty(t, rest, old)
 		assert.True(t, was.Hidden, "%s is in the help", old)
-		is, _, err := root.Find(strings.Fields(name))
+		assert.True(t, was.DisableFlagParsing, "%s is still a command that works", old)
+		assert.Empty(t, was.Commands(), old)
+		is, rest, err := root.Find(strings.Fields(name))
 		require.NoError(t, err, name)
 		assert.False(t, is.Hidden, "%s is an old name", name)
-		was.Flags().VisitAll(func(f *pflag.Flag) {
-			assert.NotNil(t, is.Flag(f.Name), "kdeps %s has --%s, and kdeps %s does not", old, f.Name, name)
-		})
-	}
-}
-
-// kdeps model-server has each command of kdeps llm, but for the two that have
-// another name.
-func TestModelServer_HasTheCommandsOfLLM(t *testing.T) {
-	names := func(c *cobra.Command) []string {
-		var out []string
-		for _, sub := range c.Commands() {
-			out = append(out, sub.Name())
+		if len(rest) > 0 {
+			require.True(t, strings.HasPrefix(rest[0], "--"), "kdeps %s is no command", name)
+			assert.NotNil(t, is.Flag(strings.TrimPrefix(rest[0], "--")), "kdeps %s", name)
 		}
-		return out
 	}
-	assert.ElementsMatch(t, append(names(newLLMCmd()), "engines"), append(names(newModelServerCmd()), "list", "models"))
+	for _, group := range oldGroups() {
+		was, _, err := root.Find([]string{group})
+		require.NoError(t, err, group)
+		assert.True(t, was.Hidden && was.DisableFlagParsing, group)
+	}
 }
 
-func TestRenamedCommand_WorksAndSaysItsNewName(t *testing.T) {
+func TestOldName_FailsWithTheNewName(t *testing.T) {
 	shipProject(t)
 	for old, want := range map[string]string{
-		"llm list":       "kdeps llm list is now kdeps model-server engines.",
-		"llm models":     "kdeps llm models is now kdeps model --list.",
-		"llm show vllm":  "kdeps llm show is now kdeps model-server show.",
-		"llamafile list": "kdeps llamafile list is now kdeps model --list.",
-		"export k8s":     "kdeps export k8s is now kdeps build --to k8s.",
+		"exec shop --dev":       "kdeps exec is now kdeps run",
+		"update":                "kdeps update is now kdeps upgrade --check",
+		"login --key k":         "kdeps login is now kdeps store activate",
+		"seller payouts":        "kdeps seller payouts is now kdeps store seller payouts",
+		"llm list":              "kdeps llm list is now kdeps model-server engines",
+		"llm models":            "kdeps llm models is now kdeps model --list",
+		"llm show vllm":         "kdeps llm show is now kdeps model-server show",
+		"llm":                   "kdeps llm is now kdeps model-server",
+		"llamafile list":        "kdeps llamafile list is now kdeps model --list",
+		"export k8s -o a.yaml":  "kdeps export k8s is now kdeps build --to k8s",
+		"bundle package . -o d": "kdeps bundle package is now kdeps build --to package",
+		"bundle export iso":     "kdeps bundle export iso is now kdeps build --to iso",
 	} {
-		notes, _, err := runNames(t, strings.Fields(old)...)
-		require.NoError(t, err, old)
-		assert.Contains(t, notes, want)
+		_, _, err := runNames(t, strings.Fields(old)...)
+		require.EqualError(t, err, want, old)
 	}
+	for _, group := range []string{"bundle", "bundle --help", "llamafile nosuch"} {
+		_, _, err := runNames(t, strings.Fields(group)...)
+		require.ErrorContains(t, err, "is a group of an older kdeps. Its commands now:\n", group)
+	}
+	_, _, err := runNames(t, "bundle")
+	require.ErrorContains(t, err, "\n  kdeps bundle package         kdeps build --to package")
+	assert.Empty(t, renamedNote(nil))
+	assert.Empty(t, renamedNote([]string{"run", "update"}), "an agent with the name of an old command")
+
 	for _, name := range []string{"model-server engines", "model --list", "model-server show vllm", "build --to k8s"} {
-		notes, _, err := runNames(t, strings.Fields(name)...)
-		require.NoError(t, err, name)
+		notes, _, runErr := runNames(t, strings.Fields(name)...)
+		require.NoError(t, runErr, name)
 		assert.NotContains(t, notes, "is now kdeps")
 	}
 }
@@ -150,11 +158,11 @@ func textFiles(t *testing.T) []string {
 // No page of the docs and no text of kdeps teaches an old name.
 func TestDocsAndTexts_UseTheNewNames(t *testing.T) {
 	old := regexp.MustCompile(
-		`kdeps (bundle (build|package|prepackage|export)|export (iso|k8s)|exec|update|--upgrade|create|llamafile|llm|login|logout|license|buy|seller)\b`,
+		`kdeps (bundle|export (iso|k8s)|exec|update|--upgrade|create|llamafile|llm|login|logout|license|buy|seller)\b`,
 	)
 	allowed := regexp.MustCompile(
-		"The old names? \\(?|The old name, `kdeps llm`|old name of|kdeps update kdeps|" +
-			"kdeps model-server and kdeps llm|^// commands of kdeps llm|is kdeps update:|is kdeps create:")
+		"kdeps update kdeps|^// commands of kdeps llm|is kdeps update:|is kdeps create:|" +
+			"kdeps llm run and the others")
 	for _, path := range textFiles(t) {
 		data, err := os.ReadFile(path)
 		require.NoError(t, err)
@@ -337,18 +345,21 @@ func TestNew_ProjectHasTheNewNames(t *testing.T) {
 	assert.Equal(t, "kdeps updates nothing", withNewNames("kdeps updates nothing"))
 }
 
-// The help of an old name starts with the new one. That of an old group lists
-// the new name of each command, which cobra hides.
 func TestOldName_HelpSaysTheNewName(t *testing.T) {
 	for args, want := range map[string]string{
-		"seller":       "kdeps seller is now kdeps store seller.",
-		"llm run":      "kdeps llm run is now kdeps model-server run.",
-		"bundle build": "kdeps bundle build is now kdeps build.",
-		"bundle":       "  kdeps bundle package         kdeps build --to package",
-		"llamafile":    "  kdeps llamafile list         kdeps model --list",
+		"help seller":    "kdeps seller is now kdeps store seller\n",
+		"help exec":      "kdeps exec is now kdeps run\n",
+		"help llamafile": "  kdeps llamafile list         kdeps model --list\n",
 	} {
-		out, _, err := runNames(t, append(strings.Fields(args), "--help")...)
+		out, _, err := runNames(t, strings.Fields(args)...)
 		require.NoError(t, err, args)
 		assert.Contains(t, out, want)
+	}
+	out, _, err := runNames(t, "--help")
+	require.NoError(t, err)
+	out2, _, err := runNames(t, "commands")
+	require.NoError(t, err)
+	for _, old := range []string{"exec", "bundle", "llamafile", "seller"} {
+		assert.NotRegexp(t, `(?m)^\s*(kdeps )?`+old+`\b`, out+out2)
 	}
 }

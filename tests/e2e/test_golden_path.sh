@@ -830,7 +830,7 @@ gp_bad_input() {
         run nosuch.yaml
     gp_expect_error "kdeps package points to kdeps build --to" \
         "\"package\" is not a kdeps command or a file. To ship a project: kdeps build (a Docker image)" package my-agent
-    gp_expect_error "an unknown subcommand fails" "\"nosuch\" is not a kdeps llamafile command" llamafile nosuch
+    gp_expect_error "an unknown subcommand fails" "\"nosuch\" is not a kdeps store command" store nosuch
     gp_expect_error "an unknown help topic fails" "\"nosuch\" is not a kdeps command or a file" help nosuch
     gp_expect_error "an extra argument is named" "kdeps doctor does not use \"b\"" doctor a b
     gp_expect_error "a bad flag value is named" "--port needs a whole number, not \"abc\"" run --port abc workflow.yaml

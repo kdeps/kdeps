@@ -87,7 +87,7 @@ func stdTerminal() (io.Reader, io.Writer, bool) {
 }
 
 // SetBoughtPackage says that this process runs pkg, a package from the
-// marketplace that the person has not trusted. kdeps run and kdeps exec call
+// marketplace that the person has not trusted. kdeps run calls
 // it before the run starts.
 func SetBoughtPackage(pkg BoughtPackage) {
 	boughtRun.Lock()
