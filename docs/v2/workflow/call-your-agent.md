@@ -29,6 +29,22 @@ The answer is in `data`:
 {"success": true, "data": {"answer": "..."}, "meta": {"requestID": "..."}}
 ```
 
+## PowerShell on Windows {#powershell}
+
+In PowerShell, use this form. kdeps prints it when an agent starts on Windows:
+
+```powershell
+'{"q":"Hello!"}' | curl.exe -X POST http://localhost:16395/api/v1/chat `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+- **`curl.exe`, not `curl`.** In Windows PowerShell 5.1, `curl` is a different command, `Invoke-WebRequest`.
+- **The body goes in on stdin.** Windows PowerShell 5.1 changes the quotes of a JSON text that is an argument, so `-d '{"q":"Hello!"}'` sends text that is not JSON.
+- **A line ends with a backtick**, where the other shells have `\`.
+- **A JSON text for a kdeps flag** has the same problem. Save it in a file and give the file: `kdeps run . --event "@event.json"`.
+- **Git Bash and WSL** use the `curl` command of the section above.
+
 ## Python
 
 ```python

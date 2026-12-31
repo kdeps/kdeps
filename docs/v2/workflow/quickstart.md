@@ -107,11 +107,21 @@ kdeps config --token
 
 A program calls the same agent with HTTP. Paste the command that kdeps printed in the second terminal. It works as printed: `kdeps config --token` reads the token that the first run saved.
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" -d '{"q":"Hello!"}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{"q":"Hello!"}' | curl.exe -X POST http://localhost:16395/api/v1/chat `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 The agent answers with JSON. `data` has the answer and the name of the model. The `meta` part has the id and the time of the request, and the model that ran:
 
@@ -131,15 +141,7 @@ The agent answers with JSON. `data` has the answer and the name of the model. Th
 }
 ```
 
-On Windows, in PowerShell, kdeps prints a different command. Paste that one:
-
-```powershell
-'{"q":"Hello!"}' | curl.exe -X POST http://localhost:16395/api/v1/chat `
-  -H "Authorization: Bearer $(kdeps config --token)" `
-  -H "Content-Type: application/json" --data-binary '@-'
-```
-
-It uses `curl.exe`, because `curl` is a different command in Windows PowerShell 5.1, and it sends the body on stdin. In Git Bash and WSL, use the first command.
+In PowerShell on Windows, kdeps prints the command of the second tab. [Call your agent from a program](/workflow/call-your-agent#powershell) says why it is different.
 
 ## 5. See how it works
 
@@ -265,7 +267,7 @@ kdeps add http_request fetch --with url=https://kdeps.com
 
 The command writes `resources/fetch.yaml` with the address that the step gets, and makes the response step require it. Without `--with`, `kdeps add` asks for the address in a terminal.
 
-`--with` needs a kdeps release after 3.47.0. If kdeps answers `unknown flag: --with`, your kdeps is 3.47.0 or older. Run `kdeps add http_request fetch`, then set `url: https://kdeps.com` in `resources/fetch.yaml`.
+`--with` needs a kdeps release after 3.47.0. On an older one, run `kdeps add http_request fetch`, then set `url: https://kdeps.com` in `resources/fetch.yaml`.
 
 In `resources/response.yaml`, add one line below `answer:`. It reads the output of the new step:
 

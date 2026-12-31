@@ -29,11 +29,10 @@ To use a different model, run `kdeps model NAME` in the project folder. See [Loc
 
 ## On Windows
 
-The tutorials work in PowerShell, also in Windows PowerShell 5.1. Three things are different there:
+The tutorials work in PowerShell, also in Windows PowerShell 5.1.
 
-- **`curl` commands.** Select the tab **Windows (PowerShell)** of the command. It uses `curl.exe` and sends the body on stdin, because PowerShell changes the quotes of a JSON text that is an argument. When an agent starts, kdeps also prints the command in this form.
-- **The `.env` file and the YAML files.** Make them with an editor, such as Notepad or VS Code. Do not make `.env` with `echo ... > .env`: Windows PowerShell 5.1 writes a file that kdeps cannot read, and kdeps says `could not read .env`.
-- **Git Bash and WSL.** Use the commands of the tab **macOS or Linux**.
+- For a `curl` command, select the tab **Windows (PowerShell)**. In Git Bash and WSL, use the tab **macOS or Linux**.
+- Make `.env` and the YAML files with an editor, such as Notepad or VS Code. A `.env` from `echo ... > .env` in Windows PowerShell 5.1 gives `could not read .env`.
 
 ## What each tutorial shows
 
