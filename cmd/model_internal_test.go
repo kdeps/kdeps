@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -59,6 +60,17 @@ func TestSetChatModel(t *testing.T) {
 			"chat:\n  model:\n    backend: ollama\n    name: x\n", "llama3.2", "",
 			"chat:\n  model:\n    backend: ollama\n    name: llama3.2\n",
 		},
+		"a model on one line": {
+			"chat:\n  model: {name: pybot, timeout: 60s}  # small\n  context:\n    prompt: hi\n", "llama3.2:1b", "",
+			"chat:\n  model: {name: 'llama3.2:1b', timeout: 60s} # small\n  context:\n    prompt: hi\n",
+		},
+		"a cloud model on one line": {
+			"chat:\n  model: {timeout: 60s}\n", "claude-sonnet-4-6", "anthropic",
+			"chat:\n  model: {backend: anthropic, name: claude-sonnet-4-6, timeout: 60s}\n",
+		},
+		"a local model on one line": {
+			"chat:\n  model: {backend: anthropic, name: x}\n", "pybot", "", "chat:\n  model: {name: pybot}\n",
+		},
 		"keeps a name outside chat": {
 			"name: Step\nchat:\n  model:\n    name: pybot\n", "llama3.2", "",
 			"name: Step\nchat:\n  model:\n    name: llama3.2\n",
@@ -77,6 +89,23 @@ func TestCurrentModel(t *testing.T) {
 	assert.Equal(t, "groq", backend)
 	name, _ = currentModel(strings.Split("apiResponse:\n  name: x\n", "\n"))
 	assert.Empty(t, name)
+}
+
+func TestCurrentModel_OneLine(t *testing.T) {
+	name, backend := currentModel([]string{"chat:", "  model: {name: m, backend: groq}"})
+	assert.Equal(t, "m", name)
+	assert.Equal(t, "groq", backend)
+}
+
+func TestSwitchModel_LeavesAFileItCannotChange(t *testing.T) {
+	dir := modelProject(t)
+	path := filepath.Join(dir, "resources", "llm.yaml")
+	text := "actionId: llm\nchat:\n  model: {\n    timeout: 60s}\n"
+	require.NoError(t, os.WriteFile(path, []byte(text), 0o600))
+	require.ErrorContains(t, switchModel(io.Discard, dir, "pybot", "", false), "leaves the file as it is")
+	after, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, text, string(after))
 }
 
 func modelProject(t *testing.T) string {
