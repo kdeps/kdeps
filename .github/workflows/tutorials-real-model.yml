@@ -2,38 +2,21 @@ name: Tutorials with a real model
 
 # Follows the Quickstart and the five tutorials as a newcomer does: the
 # released kdeps from the install script, the real llama3.2 (1.1 GB) and
-# ministral3 (3.2 GB), each request of the pages. It prints the answers, the
-# waiting times and what kdeps shows, for a person to read. It needs about 30
-# minutes, so it runs only by hand or when its own files change. Not a
-# required check.
+# ministral3 (3.2 GB) and qwen3.5:4b (3.9 GB), each request of the pages. It
+# prints the answers, the waiting times and what kdeps shows, for a person to
+# read. It needs about an hour, so it runs only by hand (Actions, Run
+# workflow). Not a check of a pull request.
 
 on:
-  pull_request:
-    paths:
-      - 'tests/e2e/realmodel/**'
-      - '.github/workflows/tutorials-real-model.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: tutorials-real-model-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   tutorials-real-model:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {part: x-page-summary}
-          - {part: "page-summary ticket-desk news-digest"}
-          - {part: notes-helper}
-          - {part: notes-helper, again: 2}
-    name: ${{ matrix.part }} ${{ matrix.again }}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps, as the Quickstart says
@@ -41,7 +24,4 @@ jobs:
           curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Follow the Quickstart and the tutorials
-        env:
-          MODEL: ${{ matrix.model }}
-          PROMPT: ${{ matrix.prompt }}
-        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE" ${{ matrix.part }}
+        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE"

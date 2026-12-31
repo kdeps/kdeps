@@ -234,7 +234,7 @@ The reply is the row that the database saved. SQLite keeps `true` as `1`. The wo
 
 Ask for the list again with the `curl` command of step 2. It now has this ticket.
 
-The first start downloads the model. On a computer with 4 processor cores and no graphics card, an answer takes about 4 seconds.
+The first start downloads the model. On a computer with 4 processor cores and no graphics card, an answer takes about 6 seconds.
 
 If the model answers with a category that is not in the list, the step `sort` fails and nothing is saved.
 

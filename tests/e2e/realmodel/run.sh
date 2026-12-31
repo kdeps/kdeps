@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Follows the Quickstart and the five tutorials with a real local model, as a
-# newcomer does: the released kdeps, the model download, each request of the
-# page. It prints each answer, how long it took, and what kdeps showed while
-# the person waited. It judges nothing: a person reads the log.
+# Follows the Quickstart and the five tutorials with the real local models, as
+# a newcomer does: the released kdeps, the model downloads, each request of
+# the page. It prints each answer, how long it took, and what kdeps showed
+# while the person waited. It judges nothing: a person reads the log.
+# Run it after a change to a model step of those pages, or to the models.
 #
 # Usage: run.sh REPO_ROOT [quickstart|page-summary|ticket-desk|news-digest|notes-helper|telegram-bot ...]
 # With no name it runs all six. It needs kdeps on the PATH, curl, python3,
-# script(1), 6 GB of free disk and the network.
+# script(1), 10 GB of free disk and the network.
 
 ROOT=$(cd "$1" && pwd)
 shift
@@ -231,148 +232,6 @@ telegram_bot() {
     kill "$standin" 2>/dev/null
 }
 
-# ---- One-off experiments: other prompts and other models -------------------
-
-x_page_summary() {
-    title "Experiment: a long page, cut to 800 words"
-    project page-summary 3
-    sed -i "s/{{ .*toMarkdown(get('fetch').body).* }}/{{ truncateWords(toMarkdown(get('fetch').body), 800) }}/" resources/summary.yaml
-    start_server .
-    ask POST /summary '{"url":"https://en.wikipedia.org/wiki/Tea"}'
-    server_log_since | grep -i "warn\|error\|tokens" | cut -c1-300 | head -20
-    stop_server
-    title "Experiment: a long page, cut to 3000 words, timeout 5m"
-    sed -i "s/, 800) }}/, 3000) }}/" resources/summary.yaml
-    sed -i "s/^    name: llama3.2$/    name: llama3.2\n    timeout: 5m/" resources/summary.yaml
-    cat resources/summary.yaml
-    kdeps validate | tail -2
-    start_server .
-    ask POST /summary '{"url":"https://en.wikipedia.org/wiki/Tea"}'
-    server_log_since | grep -i "warn\|error\|tokens" | cut -c1-300 | head -20
-    stop_server
-}
-
-tickets() {
-    while IFS='|' read -r want message; do
-        ask POST /tickets "$(python3 -c 'import json,sys; print(json.dumps({"message": sys.argv[1]}))' "$message")" > "$WORK/t.out"
-        printf '%-22s -> %s | %s | %s\n' "$want" \
-            "$(grep -o '"category": "[a-z]*"' "$WORK/t.out" | cut -d'"' -f4)" \
-            "$(grep -o '"urgent": [0-9]' "$WORK/t.out")" \
-            "$(head -1 "$WORK/t.out" | grep -o 'HTTP.*') $(grep -o '"summary": ".*"' "$WORK/t.out" | cut -c1-110)"
-    done <<'TICKETS'
-bug, urgent|The export button gives an error and I cannot send my invoices.
-bug, urgent|The export button gives an error and I cannot send my invoices.
-bug, urgent|The export button gives an error and I cannot send my invoices.
-billing|I paid twice this month, please refund one payment.
-question|How do I change my password?
-bug|Your app crashes when I open the settings page.
-billing or question|Can I get an invoice with our VAT number?
-bug, urgent|Nothing loads since this morning, our whole team is blocked!
-question|Do you have a dark mode?
-billing|My card was charged but my account still says unpaid.
-question|What are your opening hours?
-bug|The search gives no results for words with an accent.
-question|Is there a discount for schools?
-bug|I get a blank page after I log in.
-billing|Please cancel my subscription and send the last invoice.
-TICKETS
-}
-
-x_ticket_desk() {
-    title "Experiment: ticket sorter, the page as it is (${MODEL:-llama3.2})"
-    project ticket-desk 4
-    [ -n "${MODEL:-}" ] && sed -i "s/name: llama3.2/name: $MODEL/" resources/sort.yaml
-    start_server .
-    tickets
-    server_log_since | grep -i "warn\|error" | cut -c1-300 | head
-    stop_server
-    title "Experiment: ticket sorter, a prompt that says what each category is"
-    rm -rf data
-    python3 - <<'PY'
-import re
-p = "resources/sort.yaml"
-s = open(p).read()
-new = """    prompt: |
-      Sort this message from a customer.
-      category:
-      - billing: about money. A payment, an invoice, a refund, a price, a subscription.
-      - bug: something in the product does not work or gives an error.
-      - question: the customer asks how to do something, or asks for information.
-      urgent is true only if the customer cannot work.
-      summary is the message in one short sentence, in your own words.
-
-      Message: {{ get('message') }}
-"""
-s = re.sub(r"    prompt: \|\n.*?Message: \{\{ get\('message'\) \}\}\n", new, s, flags=re.S)
-open(p, "w").write(s)
-PY
-    cat resources/sort.yaml
-    start_server .
-    tickets
-    server_log_since | grep -i "warn\|error" | cut -c1-300 | head
-    stop_server
-}
-
-x_news_digest() {
-    title "Experiment: news digest with a short text for each item (${MODEL:-llama3.2})"
-    project news-digest 3
-    [ -n "${MODEL:-}" ] && sed -i "s/name: llama3.2/name: $MODEL/" resources/digest.yaml
-    sed -i "s/text: .summary/text: truncateWords(.summary, 60)/" resources/digest.yaml
-    run_logged "$WORK/tick.log" "kdeps run --tick morning"
-    grep -A40 "Output:" "$WORK/tick.log" | cut -c1-2500
-    grep "duration_ms" "$WORK/tick.log" | tail -1
-    title "Experiment: news digest, a short text and a prompt with the count"
-    python3 - <<'PY'
-p = "resources/digest.yaml"
-s = open(p).read()
-a = s.index("    prompt: |")
-s = s[:a] + """    prompt: |
-      Here are {{ len(get('news').data) }} news items as JSON.
-      Write a digest for a busy reader: one line for each item, {{ len(get('news').data) }} lines in total.
-      Each line starts with the title of the item, then says in one sentence what is new.
-      Write only these lines.
-
-      {{ toJSON(map(get('news').data, {title: .title, text: truncateWords(.summary, 60)})) }}
-"""
-open(p, "w").write(s)
-PY
-    cat resources/digest.yaml
-    kdeps validate | tail -2
-    run_logged "$WORK/tick.log" "kdeps run --tick morning"
-    grep -A40 "Output:" "$WORK/tick.log" | cut -c1-2500
-    grep "duration_ms" "$WORK/tick.log" | tail -1
-}
-
-x_notes_helper() {
-    title "Experiment: notes helper with ${MODEL:-ministral3}, prompt: ${PROMPT:-page}"
-    project notes-helper 3
-    sed -i "s/name: ministral3/name: ${MODEL:-ministral3}/" resources/helper.yaml
-    if [ "${PROMPT:-page}" = better ]; then
-        python3 - <<'PY'
-p = "resources/helper.yaml"
-s = open(p).read()
-old = s[s.index("          You answer"):s.index("\n    prompt:") + 1]
-new = """          You answer questions from the notes in the folder notes/.
-          Never answer from what you know: the answer is in the notes or you say that the notes do not have it.
-          First call list_files with the path notes. Then call read_file for each file that can have the answer, with a path such as notes/office.md.
-          To add a note, call write_file with a path such as notes/parking.md.
-"""
-open(p, "w").write(s.replace(old, new))
-PY
-    fi
-    cat resources/helper.yaml
-    start_server .
-    ask POST /ask '{"question":"What is the wifi password of the office?"}'
-    server_log_since | grep "Tool call\|tool:\|input_tokens" | cut -c1-260
-    ask POST /ask '{"question":"How much can a hotel night cost?"}'
-    server_log_since | grep "Tool call\|tool:\|input_tokens" | cut -c1-260
-    ask POST /ask '{"question":"Add a note that visitors park in row C."}'
-    server_log_since | grep "Tool call\|tool:\|input_tokens" | cut -c1-260
-    ls notes
-    tail -n +1 notes/*
-    stop_server
-}
-
 title "The computer"
 kdeps --version
 echo "CPUs: $(nproc)"
@@ -387,10 +246,6 @@ for part in $PARTS; do
         news-digest) news_digest ;;
         notes-helper) notes_helper ;;
         telegram-bot) telegram_bot ;;
-        x-page-summary) x_page_summary ;;
-        x-ticket-desk) x_ticket_desk ;;
-        x-news-digest) x_news_digest ;;
-        x-notes-helper) x_notes_helper ;;
         *) echo "unknown part: $part" ;;
     esac
     stop_server
