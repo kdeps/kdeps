@@ -50,7 +50,9 @@ func NewTemporaryFileStore(baseDir string) (*TemporaryFileStore, error) {
 		stopped: false,
 	}
 
-	go store.cleanupLoop(30*time.Minute, cleanupLoopInterval)
+	// The server deletes the files of a request when its run ends. This finds
+	// what is left over, and must not take a file from a run that is long.
+	go store.cleanupLoop(24*time.Hour, cleanupLoopInterval)
 
 	return store, nil
 }

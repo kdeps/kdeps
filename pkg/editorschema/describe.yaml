@@ -24,6 +24,7 @@ workflow:
   deploy.apiServer.routes[].methods: "HTTP methods of the route: GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD."
   deploy.apiServer.routes[].description: "What the route does. An MCP client shows it for the tool of the route. Default: the description of the workflow."
   deploy.apiServer.routes[].public: "true: the route needs no API token. For a page in a browser, which cannot keep a token secret."
+  deploy.apiServer.routes[].background: "true: the route answers 202 at once with the address of the run, and the workflow goes on. For work that takes minutes: GET that address for the state and the result."
   deploy.apiServer.cors: "Which web pages of other addresses can call the API from a browser."
   deploy.apiServer.cors.allowOrigins: "Addresses of the pages that can call the API, such as https://app.example.com."
   deploy.apiServer.cors.allowMethods: "HTTP methods that such a page can use."

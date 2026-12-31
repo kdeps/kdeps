@@ -63,6 +63,7 @@ func TestFilePaths(t *testing.T) {
 		"the two files of compare_files": {
 			toolCompareFiles, map[string]any{"old_path": "/a", "new_path": "/b", "file_path": "/no"}, []string{"/a", "/b"},
 		},
+		"the tables of table_query": {toolTableQuery, map[string]any{"files": []any{"/a", "/b"}}, []string{"/a", "/b"}},
 		"uploads and saveTo": {
 			toolHTTPRequest,
 			map[string]any{"files": map[string]any{"b": "/2", "a": "/1"}, "saveTo": "/3", "path": 4},

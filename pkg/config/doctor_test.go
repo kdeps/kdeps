@@ -502,3 +502,20 @@ func TestDoctorModelsDir_DefaultPath(t *testing.T) {
 	require.Len(t, r.checks, 1)
 	assert.Contains(t, r.checks[0].Message, "~/.kdeps/models")
 }
+
+func TestDoctorReport_HidePassed(t *testing.T) {
+	report := &DoctorReport{Healthy: true, Checks: []HealthCheck{
+		{Name: "Disk", Status: HealthPass, Message: "45 GB free"},
+		{Name: "Port", Status: HealthWarn, Message: "in use", Fix: "kdeps run --port 16396"},
+	}}
+	assert.NotContains(t, report.FormatReport(), "passed (")
+	report.HidePassed()
+	text := report.FormatReport()
+	assert.NotContains(t, text, "Disk")
+	assert.Contains(t, text, "[WARN] Port: in use")
+	assert.Contains(t, text, "  1 check passed (kdeps doctor --verbose lists them)\n")
+
+	report.Checks = append(report.Checks, HealthCheck{Name: "RAM", Status: HealthPass})
+	report.HidePassed()
+	assert.Contains(t, report.FormatReport(), "  2 checks passed (")
+}

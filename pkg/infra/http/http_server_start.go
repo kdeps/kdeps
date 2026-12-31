@@ -29,7 +29,7 @@ func (s *Server) logStartingHTTPS(addr, certFile string) {
 }
 
 func (s *Server) logStartingHTTP(addr string) {
-	s.logger.Info("starting HTTP server", "addr", addr)
+	s.logger.Debug("starting HTTP server", "addr", addr)
 }
 
 func (s *Server) listenAndServe(addr string) error {

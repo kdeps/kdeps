@@ -29,6 +29,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
 )
 
@@ -36,6 +37,11 @@ import (
 // the command, and what it writes to stdout past them.
 func runNames(t *testing.T, args ...string) (string, string, error) {
 	t.Helper()
+	// The setup of a command keeps the installer of assets for the whole process.
+	t.Cleanup(func() {
+		assets.SetOnDemand(nil)
+		assets.SetPublished(nil)
+	})
 	root := createRootCommand()
 	var out strings.Builder
 	root.SetOut(&out)

@@ -92,6 +92,7 @@ Examples:
 	cmd.Flags().StringVar(&f.Model.Backend, "backend", "", "Backend of the model (default: the one of the chat)")
 	cmd.Flags().
 		StringVar(&f.Model.BaseURL, "base-url", "", "Address of the model server (default: the one of the chat)")
+	groupFlags(cmd, "Model", "backend", "base-url", "model")
 	return cmd
 }
 

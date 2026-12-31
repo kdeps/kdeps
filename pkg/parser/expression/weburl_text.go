@@ -360,8 +360,13 @@ func urlEncode(args ...any) (string, error) {
 var operatorCall = regexp.MustCompile(`(?:^|[^.\w'"])(startsWith|endsWith|contains|matches)\(`)
 
 // OperatorCallHint says how to write an operator that an expression calls as
-// a function, when that is why it does not parse; else "".
+// a function, when that is why it does not parse, and that join() is not for
+// two tables; else "".
 func OperatorCallHint(text, reason string) string {
+	if strings.Contains(reason, "too many arguments to call join ") {
+		return "join makes one text of a list: join(list, ', '). For the rows of two tables that belong together, " +
+			"write joinTables(orders, customers, {customer_id: 'id'})"
+	}
 	m := operatorCall.FindStringSubmatch(text)
 	if m == nil {
 		return ""

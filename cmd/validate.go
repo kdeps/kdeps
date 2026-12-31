@@ -85,6 +85,9 @@ comments. What it cannot decide, it lists for you to change. A file that is not
 in a git repository keeps a copy, NAME.bak.
 
 Examples:
+  # Check the project in the current folder
+  kdeps validate
+
   # Validate workflow file
   kdeps validate workflow.yaml
 

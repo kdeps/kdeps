@@ -87,6 +87,75 @@ func FillDocument(data []byte, values map[string]any) ([]byte, *Filled, error) {
 	return file, out, err
 }
 
+// FillText puts values in the {{name}} places of a text. A line with
+// {{items.price}} is written again for each item of the list items, and left
+// out when the list is empty.
+func FillText(text string, values map[string]any) (string, error) {
+	f := &filler{values: values, used: map[string]bool{}}
+	var b strings.Builder
+	for line := range strings.Lines(text) {
+		for _, item := range f.itemsOf(line) {
+			f.item = item
+			b.WriteString(f.line(line))
+		}
+	}
+	if len(f.missing) > 0 {
+		slices.Sort(f.missing)
+		return "", fmt.Errorf("the text has {{%s}}, and there is no value for it: the values are %s",
+			strings.Join(slices.Compact(f.missing), "}}, {{"),
+			strings.Join(slices.Sorted(maps.Keys(values)), ", "))
+	}
+	return b.String(), nil
+}
+
+// itemsOf gives, for each time that a line of a text is written, the items of
+// the lists that it names: one time and no items for a line without a list.
+func (f *filler) itemsOf(line string) []map[string]any {
+	lists, longest := f.lists(placePattern().FindAllStringSubmatch(line, -1))
+	if len(lists) == 0 {
+		return []map[string]any{nil}
+	}
+	rows := make([]map[string]any, longest)
+	for i := range rows {
+		rows[i] = itemsAt(lists, i)
+	}
+	return rows
+}
+
+// line puts the values in one line.
+func (f *filler) line(text string) string {
+	return placePattern().ReplaceAllStringFunc(text, func(place string) string {
+		return f.value(placePattern().FindStringSubmatch(place)[1])
+	})
+}
+
+// lists finds the lists that places name with a dot, and the length of the
+// longest one.
+func (f *filler) lists(places [][]string) (map[string][]any, int) {
+	lists, longest := map[string][]any{}, 0
+	for _, m := range places {
+		name, _, dotted := strings.Cut(m[1], ".")
+		if list, isList := f.values[name].([]any); isList && dotted {
+			lists[name] = list
+			longest = max(longest, len(list))
+			f.used[name] = true
+		}
+	}
+	return lists, longest
+}
+
+// itemsAt is item i of each list, or an empty one after the end of a list.
+func itemsAt(lists map[string][]any, i int) map[string]any {
+	items := make(map[string]any, len(lists))
+	for name, list := range lists {
+		items[name] = map[string]any(nil)
+		if i < len(list) {
+			items[name] = list[i]
+		}
+	}
+	return items
+}
+
 type filler struct {
 	values  map[string]any
 	item    map[string]any // the lists of the row, each with one item
@@ -208,18 +277,11 @@ func (f *filler) row(content string) (string, bool, error) {
 	if err != nil {
 		return "", false, err
 	}
-	lists := map[string][]any{}
-	longest := 0
+	var places [][]string
 	for _, texts := range scan.paragraphs {
-		for _, m := range placePattern().FindAllStringSubmatch(joined(texts), -1) {
-			name, _, dotted := strings.Cut(m[1], ".")
-			if list, isList := f.values[name].([]any); isList && dotted {
-				lists[name] = list
-				longest = max(longest, len(list))
-				f.used[name] = true
-			}
-		}
+		places = append(places, placePattern().FindAllStringSubmatch(joined(texts), -1)...)
 	}
+	lists, longest := f.lists(places)
 	if len(lists) == 0 {
 		return "", false, nil
 	}
@@ -227,13 +289,7 @@ func (f *filler) row(content string) (string, bool, error) {
 	content = regexp.MustCompile(`\s\w+:(paraId|textId)="[^"]*"`).ReplaceAllString(content, "")
 	var b strings.Builder
 	for i := range max(longest, 1) { // a table without rows is a damaged file
-		f.item = map[string]any{}
-		for name, list := range lists {
-			f.item[name] = map[string]any(nil)
-			if i < len(list) {
-				f.item[name] = list[i]
-			}
-		}
+		f.item = itemsAt(lists, i)
 		text, textErr := f.text(content)
 		if textErr != nil {
 			return "", false, textErr

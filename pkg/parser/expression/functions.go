@@ -157,9 +157,10 @@ func envNames() []string {
 }
 
 // usedNames collects the names an expression reads, and the ones it declares.
-// The names of functions it calls are left to UnknownCalls.
+// called has the names of the functions it calls, for UnknownCalls and names
+// that are a function and a value.
 type usedNames struct {
-	read, declared []string
+	read, declared, called []string
 }
 
 func (v *usedNames) Visit(node *ast.Node) {
@@ -172,6 +173,7 @@ func (v *usedNames) Visit(node *ast.Node) {
 		// Walk visits the callee just before the arguments, so its name is
 		// already in read.
 		if id, ok := n.Callee.(*ast.IdentifierNode); ok {
+			v.called = append(v.called, id.Value)
 			if i := slices.Index(v.read, id.Value); i >= 0 {
 				v.read = slices.Delete(v.read, i, i+1)
 			}

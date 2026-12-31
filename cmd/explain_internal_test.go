@@ -99,7 +99,7 @@ func TestExplainCmd_WaysToWriteAPath(t *testing.T) {
 	assert.Contains(t, out, "deploy.apiServer.routes\n  In workflow.yaml\n")
 	assert.Contains(t, out, "  Holds:     list of groups of keys\n")
 	assert.Regexp(t, `(?m)^  path +text +Required\. `, out)
-	assert.Contains(t, out, "Show one:  kdeps explain deploy.apiServer.routes.description\n")
+	assert.Contains(t, out, "Show one:  kdeps explain deploy.apiServer.routes.background\n")
 
 	out, err = runExplainCmd(t, "deploy.apiServer.routes.path")
 	require.NoError(t, err)

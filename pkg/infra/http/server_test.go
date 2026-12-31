@@ -1461,7 +1461,8 @@ func TestServer_CorsMiddleware_MaxAgeAndExposed(t *testing.T) {
 
 	got = serve(nil, stdhttp.MethodOptions)
 	assert.Empty(t, got.Get("Access-Control-Max-Age"))
-	assert.Equal(t, "X-Request-Id, Retry-After, Idempotent-Replayed", got.Get("Access-Control-Expose-Headers"))
+	assert.Equal(t, "X-Request-Id, Retry-After, Idempotent-Replayed, Location",
+		got.Get("Access-Control-Expose-Headers"))
 	assert.Contains(t, got.Get("Access-Control-Allow-Headers"), "X-Api-Key")
 }
 

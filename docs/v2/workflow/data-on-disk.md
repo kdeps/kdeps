@@ -13,7 +13,7 @@ Comes back when kdeps needs it:
 ...
 ```
 
-The command removes nothing until you name something.
+The list has only the kinds that hold something. The command removes nothing until you name something.
 
 ## Free some space
 

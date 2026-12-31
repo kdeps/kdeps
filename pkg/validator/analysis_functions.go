@@ -164,7 +164,23 @@ func otherLanguages(name string) string {
 	case "today":
 		return "formatDate(now())"
 	default:
+		if use := fillNames(name); use != "" {
+			return use
+		}
 		return compareNames(name)
+	}
+}
+
+// fillNames is otherLanguages for reading a text and filling its places.
+func fillNames(name string) string {
+	switch strings.ToLower(name) {
+	case "filltemplate", "fill_template", "filltext", "render", "rendertemplate", "render_template", "template",
+		"mustache", "handlebars", "interpolate", "mailmerge", "substitutevars":
+		return "fill(text, record), which fills the {{name}} places of a text"
+	case "readfile", "read_file", "loadfile", "file_get_contents", "opentext", "readtext":
+		return "file('templates/letter.md')"
+	default:
+		return ""
 	}
 }
 
@@ -692,6 +708,30 @@ func listNames(name string) string {
 	case "flat", "flatmap", "array_flatten", "flattendeep", "flatten_deep", "collapse":
 		return "flatten(lists)"
 	default:
+		return tableNames(name)
+	}
+}
+
+// tableNames is otherLanguages for the functions for two tables, groups of
+// rows and the names of columns.
+func tableNames(name string) string {
+	switch strings.ToLower(name) {
+	case "leftjoin", "innerjoin", "outerjoin", "fulljoin", "rightjoin", "left_join", "inner_join", "lookup",
+		"vlookup", "xlookup", "hlookup", "joinby", "jointable", "join_tables", "mergeby", "mergetables", "joinrows",
+		"joinon", "merge_by", "antijoin", "semijoin":
+		return "joinTables(orders, customers, {customer_id: 'id'})"
+	case "pivottable", "pivot_table", "crosstab", "pivotby", "pivot_wider", "unstack":
+		return "pivot(rows, 'product', 'month', 'amount')"
+	case "groupsum", "groupbysum", "subtotal", "subtotals", "sumgroups", "group_sum", "summarizeby", "sumif", "sumifs",
+		"rollup", "totalby", "totalsby":
+		return "totals(rows, 'city', 'amount')"
+	case "renamekeys", "rename_keys", "renamecolumns", "rename_columns", "renamekey", "renamefield", "renamefields",
+		"mapkeys", "remapkeys", "renamecolumn":
+		return "rename(record, {old_name: 'new_name'})"
+	case "duplicated", "findduplicates", "find_duplicates", "getduplicates", "duplicatesby", "repeated", "doubles",
+		"dupes", "finddupes":
+		return "duplicates(list), or duplicates(list, 'field')"
+	default:
 		return memberNames(name)
 	}
 }
@@ -776,7 +816,8 @@ func setNames(name string) string {
 		"cumulative_sum", "runningtotals":
 		return "runningTotal(list)"
 	case "describe", "summary", "summarize", "statistics", "summarystats", "aggregate", "summarise", "fivenum":
-		return "stats(list) for count, sum, min, max, mean, median and stddev"
+		return "stats(list) for count, sum, min, max, mean, median and stddev, or totals(rows, 'city', 'amount') " +
+			"for each city"
 	case "mostcommon", "most_common", "modes", "mostfrequent", "majority", "commonest":
 		return "mode(list)"
 	default:

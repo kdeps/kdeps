@@ -11,7 +11,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
 | Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
-| Find the function for a task | [`kdeps functions duplicates`](#kdeps-functions) |
+| Find the function for a task | [`kdeps functions distinct`](#kdeps-functions) |
 | See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
@@ -42,6 +42,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 |---|---|---|
 | `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: kdeps run prints `Reload failed:` with the file and the error (a mistyped key gets a did-you-mean), the last good workflow keeps answering, and each answer carries the error in a `Kdeps-Reload-Error` header until a save loads again. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
 | `--port, -p` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. | The port in `workflow.yaml` |
+| `--verbose` | Show each step of the start: load, validation, environment, models. Without it, `kdeps run` prints the workflow, warnings, the models that it starts, and the address | `false` |
 | `--debug` | Enable debug logging | `false` |
 | `--interactive` | Open an [interactive prompt](/reference/workflow/input-sources#interactive-source) alongside the running workflow | `false` |
 | `--file` | File path to process (file input source only). Takes priority over stdin, `KDEPS_FILE_PATH`, and `input.file.path` config | |
@@ -116,7 +117,21 @@ A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port
 
 A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"instal" is not a kdeps command or a file. Did you mean kdeps install?`. An unknown subcommand of a group, such as `kdeps model-server nosuch`, also fails with exit 1.
 
-A wrong argument count, a bad flag value and an unknown help topic also fail with exit 1. The message names the problem and the correct usage, for example `--port needs a whole number, not "abc"`.
+A command with a missing argument says what it needs, shows examples, and names what fits on this computer when the list is short. Type the command alone when you do not know its arguments:
+
+```text
+$ kdeps add
+Error: kdeps add needs COMPONENT, chat or agent
+For example:
+  kdeps add http_request fetch     # call an HTTP API
+  kdeps add web_search search      # search the web (DuckDuckGo, no key)
+  kdeps add python transform       # run a Python script
+Run kdeps add --help for more
+```
+
+A command with one argument too many names it: `kdeps doctor does not use "b"`.
+
+A bad flag value and an unknown help topic also fail with exit 1. The message names the problem and the correct usage, for example `--port needs a whole number, not "abc"`.
 
 ```bash
 kdeps                    # runs ./workflow.yaml
@@ -290,7 +305,7 @@ kdeps functions [NAME | WORD...] [flags]
 |---|---|
 | `kdeps functions` | The name of every function, group by group |
 | `kdeps functions formatMoney` | The arguments of one function, what it gives, and an example with its result. An argument with `?` can be left out |
-| `kdeps functions duplicates`, `kdeps functions list sort` | The functions that have every word in their name or description |
+| `kdeps functions distinct`, `kdeps functions list sort` | The functions that have every word in their name or description |
 | `kdeps functions "web addresses"` | The functions of one group |
 
 ```text

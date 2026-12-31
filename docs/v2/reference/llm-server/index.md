@@ -114,7 +114,7 @@ To test a workflow or an agent session without any model, point every model call
 
 ```bash
 export KDEPS_LLM_OVERRIDE_URL=http://127.0.0.1:8099   # POST /v1/chat/completions; the resource's model name is sent as is
-kdeps run my-agent/workflow.yaml                       # [4/5] prints: Every chat call goes to http://127.0.0.1:8099
+kdeps run my-agent/workflow.yaml                       # prints: Every chat call goes to http://127.0.0.1:8099
 ```
 
 ## Stock recipes

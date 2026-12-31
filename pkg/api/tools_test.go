@@ -105,6 +105,7 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolSheetWrite,
 		toolSQLOps,
 		toolSQLRead,
+		toolTableQuery,
 		testReadTool,
 		toolVectorStore,
 		toolWordWrite,

@@ -98,7 +98,9 @@ gp_run() {
     # No token and no terminal: one clear error, no worker started.
     out=$("$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
     rc=$?
-    if [ "$rc" -ne 0 ] && grep -q "export KDEPS_API_AUTH_TOKEN" <<<"$out" &&
+    if [ "$rc" -ne 0 ] && [ "$(grep -c "requires KDEPS_API_AUTH_TOKEN" <<<"$out")" = 1 ] &&
+        grep -q "kdeps run --dev makes a token.*set KDEPS_API_AUTH_TOKEN" <<<"$out" &&
+        ! grep -q "Missing runtime configuration" <<<"$out" &&
         ! grep -q "scale to zero" <<<"$out"; then
         test_passed "golden path - no token gives one clear error"
     else
@@ -830,7 +832,7 @@ gp_bad_input() {
         "\"package\" is not a kdeps command or a file. To ship a project: kdeps build (a Docker image)" package my-agent
     gp_expect_error "an unknown subcommand fails" "\"nosuch\" is not a kdeps llamafile command" llamafile nosuch
     gp_expect_error "an unknown help topic fails" "\"nosuch\" is not a kdeps command or a file" help nosuch
-    gp_expect_error "an extra argument is named" "kdeps doctor got the wrong number of arguments (2)" doctor a b
+    gp_expect_error "an extra argument is named" "kdeps doctor does not use \"b\"" doctor a b
     gp_expect_error "a bad flag value is named" "--port needs a whole number, not \"abc\"" run --port abc workflow.yaml
 }
 

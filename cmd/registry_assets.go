@@ -61,6 +61,7 @@ func splitRefs(args []string) ([]string, []string) {
 
 // runAssets runs one asset operation and prints its changes.
 func runAssets(cmd *cobra.Command, opts assetsetup.UpdateOptions) error {
+	opts.Verbose = wantsDetail(cmd)
 	return assetsetup.RunAssetUpdate(cmd.Context(), cmd.OutOrStdout(), opts)
 }
 

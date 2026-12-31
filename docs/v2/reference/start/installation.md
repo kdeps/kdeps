@@ -205,7 +205,7 @@ Your projects are not in `~/.kdeps`. They stay where you made them.
 The binary ships no prompts, schemas, templates or tool definitions. The first command downloads only the parts it needs from kdeps.io, with no question, and prints one line:
 
 ```text
-Installed what this command needs; the rest installs the first time it is used. To install a profile now: kdeps profile
+Downloading the parts of kdeps that this command needs (first time only)...
 ```
 
 To install more at once, run `kdeps profile` (a picker in the terminal) or `kdeps profile <name>`. The profiles are `minimum`, `workflows`, `agent`, `deploy` and `full`. `KDEPS_PROFILE=<name>` installs one on the first run.

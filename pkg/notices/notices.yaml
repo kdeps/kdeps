@@ -84,6 +84,17 @@ old.konfig: "To move your settings to another computer: kdeps backup and kdeps r
 old.gone: "This kdeps has no such command"
 old.pkl: "\nThis is a project of kdeps v1 (workflow.pkl). This kdeps does not read .pkl files: make a new project with kdeps new, and copy your prompts into it"
 # A command that has a new name; the old one works.
+args.missing: "{command} needs {needs}"
+args.examples: "For example:"
+args.names: "On this computer: {names}"
+args.help: "Run {command} --help for more"
+
+# kdeps info with a name that nothing has.
+info.find: "Find a package, a component or a tool: kdeps search {name}"
+
+# The last line of the short help of a command: kdeps help NAME and -h.
+help.full: "All flags and examples: {command} --help"
+args.extra: "{command} does not use {arg}\nUsage: {usage}\nRun {command} --help for more"
 old.renamed: "kdeps {old} is now kdeps {new}. The old name still works."
 old.group: "The commands of kdeps {old} have a new name. The old names still work:"
 # A command that other tools have and kdeps names differently.
@@ -148,8 +159,13 @@ export.k8s.usage_limits: |-
 # kdeps run --plan.
 run.plan_next: "Next: kdeps run {path} without --plan starts it"
 
-# First run of any command that needs assets: no profile question is asked.
-assets.first_run: "Installed what this command needs; the rest installs the first time it is used. To install a profile now: kdeps profile"
+# The first time that a command needs parts of kdeps: they are downloaded, with
+# no question. assets.progress is for a slow download without a terminal.
+assets.first_use: "Downloading the parts of kdeps that this command needs (first time only)..."
+assets.progress: "Downloaded {count}"
+assets.current: "The installed parts of kdeps are up to date."
+assets.new_available: "{count} parts of kdeps are not on this computer yet. A command that needs one downloads it. To get them now: kdeps upgrade"
+assets.new_installed: "Installed {count} new parts of kdeps (kdeps list --assets lists them)."
 
 # kdeps test: a workflow with no apiServer and no evals.
 test.no_routes: "nothing to test. This workflow has no evals: and no apiServer route. For a workflow with a listener, add evals: with event:, for any other, with input:. Or try it with: kdeps run"
@@ -550,6 +566,7 @@ publish.free_ref: "a free package comes from a release on GitHub: kdeps publish 
 publish.paid_file: "a package with a price comes from a file: kdeps build --to package makes it, and kdeps publish FILE --monthly PRICE uploads it"
 publish.fetch_file: "--no-fetch is for a free package: kdeps publish --no-fetch OWNER/REPO@TAG"
 # kdeps upgrade with --check and --self.
+upgrade.program: "The kdeps program has its own version. To check it: kdeps upgrade --self --check"
 upgrade.self_next: "To install it: kdeps upgrade --self"
 upgrade.check_all: "--check looks at everything that is installed: give no names with it"
 upgrade.self_only: "--self is for kdeps itself: give no package names with it"

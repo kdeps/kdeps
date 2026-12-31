@@ -152,7 +152,7 @@ kdeps secret edit            # decrypt into your editor, encrypt again on exit
 
 ## `kdeps commands`
 
-List every command with its one-line summary, by task. `kdeps`, `kdeps help` and `kdeps --help` print the short help: the five commands to start with, and where to find the others. `kdeps help COMMAND` prints the full help of one command.
+List every command with its one-line summary, by task. `kdeps`, `kdeps help` and `kdeps --help` print the short help: the five commands to start with, and where to find the others. `kdeps help COMMAND` and `kdeps COMMAND -h` print the short help of one command: what it does, a few examples and the flags that you need most. `kdeps COMMAND --help` prints every flag and example.
 
 ```bash
 kdeps commands
@@ -182,7 +182,7 @@ Tab completes the names that a command takes:
 | `kdeps explain` | The keys of a workflow file, one part of the path at a time: `ch` gives `chat`, and `chat.` gives `chat.loop`, `chat.model` and the other keys below it. Also the components and their inputs |
 | `kdeps functions` | The functions of expressions, each with what it gives |
 | `kdeps eval` | A function for a name that you started: `upp` gives `upper(`, and `'1 + upp` gives `'1 + upper(` |
-| `kdeps info`, `kdeps uninstall`, `kdeps upgrade --check` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
+| `kdeps info`, `kdeps uninstall`, `kdeps upgrade` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
 | `kdeps install`, `kdeps store buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
 | `kdeps trust` | The installed packages that you bought |
 | `kdeps run`, `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
@@ -228,7 +228,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 
 Exits with code 1 when any check has FAIL status.
 
-A check that does not pass prints one command that fixes it:
+`kdeps doctor` prints the checks that need your attention and how many passed. `--verbose` lists those too. A check that does not pass prints one command that fixes it:
 
 ```text
   [FAIL] PyBot: needs python3 on PATH: a new project runs on PyBot
@@ -349,7 +349,7 @@ kdeps profile                         # choose the profile again, or tick sets a
 | Command | Assets |
 |---|---|
 | `kdeps install <ref>...` | Install sets or items (`@version` pins), and what they require; `--group` installs one group of an [asset pack](/reference/registry/formula-spec#asset-pack); each line shows the item's estimated LLM context tokens, and the total is printed last |
-| `kdeps upgrade --check` | Download every registry again and list the installed packages and assets that have a newer version; installs nothing |
+| `kdeps upgrade --check` | Download every registry again and list the installed packages and assets that have a newer version; installs nothing. Parts of kdeps that are not on this computer yet are one line; `--verbose` names them |
 | `kdeps upgrade [ref]...` | No args: every installed asset and the profile; a package: the version its formula names. See [Upgrading a package](/reference/registry/cli#upgrading-a-package) |
 | `kdeps uninstall <ref>...` | Remove items (comma-separated or several args); required items cannot be removed |
 | `kdeps list --assets` | Every asset with its version, state (`source`, `downloaded`, `pinned`, `removed`), shelf and estimated LLM context tokens, with the installed total |

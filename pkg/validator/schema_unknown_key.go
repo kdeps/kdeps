@@ -19,6 +19,7 @@
 package validator
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,6 +33,9 @@ import (
 // does not allow (a typo such as promt for prompt).
 const additionalPropertyType = "additional_property_not_allowed"
 
+// requiredKeyType is gojsonschema's error type for a missing required key.
+const requiredKeyType = "required"
+
 // unknownKeyHint returns "; did you mean "prompt"?" for an unknown key that
 // is close to a key the schema allows at the same place, or "".
 func unknownKeyHint(doc map[string]interface{}, desc gojsonschema.ResultError) string {
@@ -43,6 +47,27 @@ func unknownKeyHint(doc map[string]interface{}, desc gojsonschema.ResultError) s
 		return ""
 	}
 	return suggest.Hint(key, allowedKeys(doc, desc.Field()))
+}
+
+// misspelledRequired returns "; you wrote "actionID"" for a required key that
+// is missing because the file has a key that is close to it, or "".
+func misspelledRequired(doc map[string]interface{}, desc gojsonschema.ResultError) string {
+	if doc == nil || desc.Type() != requiredKeyType {
+		return ""
+	}
+	key, _ := desc.Details()["property"].(string)
+	written, _ := desc.Value().(map[string]interface{})
+	allowed := allowedKeys(doc, desc.Field())
+	var unknown []string
+	for name := range written {
+		if !slices.Contains(allowed, name) {
+			unknown = append(unknown, name)
+		}
+	}
+	if near := suggest.Closest(key, unknown); near != "" {
+		return `; you wrote "` + near + `"`
+	}
+	return ""
 }
 
 // allowedKeys lists the keys the schema allows at field, a gojsonschema

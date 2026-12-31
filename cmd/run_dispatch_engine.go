@@ -340,7 +340,7 @@ func newExecutorRegistry(ctx context.Context) *executor.Registry {
 
 // localModelAlreadyCached reports whether a file/gguf model is fully on disk
 // and ready to serve without a network download.
-func localModelAlreadyCached(backend, model string) bool {
+func localModelAlreadyCached(model string) bool {
 	if cached := executorLLM.DownloadedModelAliases(); cached[model] {
 		return true
 	}
@@ -348,8 +348,9 @@ func localModelAlreadyCached(backend, model string) bool {
 		info, err := os.Stat(model)
 		return err == nil && !info.IsDir()
 	}
-	if backend != agentBackendFile {
-		return false
+	if executorLLM.IsPybotModel(model) {
+		dir, err := executorLLM.DefaultModelsDir()
+		return err == nil && executorLLM.PybotInstalled(dir)
 	}
 	// Known alias with a complete cache file under models dir.
 	if executorLLM.NeedsLlamafileDownload(model) {

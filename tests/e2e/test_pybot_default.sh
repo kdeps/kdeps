@@ -106,6 +106,11 @@ pb_warm() {
     else
         test_failed "pybot warm-up - pybot is running before Server ready!" "$(grep -E "pybot|Server ready" "$log" | head -5)"
     fi
+    if grep -qE "\[[1-5]/5\]|Schema valid|starting HTTP server" "$log"; then
+        test_failed "start output - no step details without --verbose" "$(head -30 "$log")"
+    else
+        test_passed "start output - no step details without --verbose"
+    fi
     body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
         -H "Authorization: Bearer warm-token" -H "Content-Type: application/json" \
         -d "$(grep -oE "\-d '[^']*'" "$log" | head -1 | sed "s/^-d '//; s/'\$//")" --max-time 30)

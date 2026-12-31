@@ -8,7 +8,7 @@ All commands support these global flags:
 
 | Flag | Description |
 |---|---|
-| `--verbose` | Show the INFO lines of kdeps itself (default: WARN). The run log of `kdeps run` shows its INFO lines (steps, requests) without this flag |
+| `--verbose` | Show the INFO lines of kdeps itself (default: WARN), and each step of the start of `kdeps run`. The run log of `kdeps run` shows its INFO lines (steps, requests) without this flag |
 | `--debug` | Enable DEBUG-level log output with source locations |
 | `--instrument[=<name>]` | Record the run as a named session in `~/.kdeps/instrument/<name>/` (prompts, model and tool calls, workflow events, every log line) for a model to debug; bare `--instrument` (or `--instrument=auto`) names it by time. See [Record a session](/reference/troubleshooting#record-a-session-for-a-model-to-debug) and `kdeps instrument` |
 
@@ -32,7 +32,7 @@ kdeps run workflow.yaml
 #         {"time":"...","level":"INFO","msg":"Resource completed","actionID":"fetch","output":"object (5 keys)","duration_ms":3,"request_id":"..."}
 ```
 
-The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain text on stdout; the log lines on stderr are JSON.
+The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; the log lines on stderr are JSON.
 
 ## Commands
 

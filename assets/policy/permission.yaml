@@ -1,4 +1,4 @@
-version: 1.32.0
+version: 1.33.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -26,6 +26,7 @@ tools:
   load_document: T0
   compare_files: T0
   sheet_read: T0
+  table_query: T0        # reads files into a database in memory; only SELECT runs
   pdf_form_read: T0
   transcribe_audio: T0
   ocr_image: T0

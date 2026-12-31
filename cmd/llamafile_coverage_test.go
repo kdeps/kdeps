@@ -157,6 +157,7 @@ func TestEnsureLLMBackendStep_OverrideURLStartsNoLocalModel(t *testing.T) {
 // model that did not start without failing the run.
 func TestWarmupLlamafiles_StartsEachModel(t *testing.T) {
 	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir()) // PyBot is not installed yet
 	orig := warmLocalModelFunc
 	t.Cleanup(func() { warmLocalModelFunc = orig })
 	var started []string

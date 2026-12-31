@@ -17,6 +17,7 @@
 package runs
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -121,6 +122,10 @@ type stored struct {
 	Record
 	// Checkpoint is the saved run of a run that waits; never in GET.
 	Checkpoint *Checkpoint `json:"checkpoint,omitempty"`
+	// Caller is who started the run of a background route; never in GET.
+	Caller string `json:"caller,omitempty"`
+	// Answer is what the route answered; GET /_kdeps/runs/<id>/result sends it.
+	Answer *Answer `json:"answer,omitempty"`
 	// Event is the event the run started with, for a replay; never in GET.
 	Event   map[string]any `json:"event,omitempty"`
 	Expires time.Time      `json:"expires"`
@@ -138,11 +143,106 @@ type Checkpoint struct {
 	Workflow string `json:"workflow,omitempty"`
 }
 
+// Answer is the HTTP answer of a run on a background route.
+type Answer struct {
+	Status int                 `json:"status"`
+	Header map[string][]string `json:"header,omitempty"`
+	Body   []byte              `json:"body,omitempty"`
+}
+
+// Accept records a new queued run of a background route. caller is who can
+// read it.
+func (s *Store) Accept(id, caller string) error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b, err := tx.CreateBucketIfNotExists(bucket)
+		if err != nil {
+			return err
+		}
+		if err = s.prune(b); err != nil {
+			return err
+		}
+		r := Record{ID: id, State: Queued, Queued: s.now()}
+		return putStored(b, stored{Record: r, Caller: caller, Expires: s.now().Add(s.ttl)})
+	})
+}
+
+// Answered records the end of a run of a background route: its answer, the
+// result in it, and the error of a run that failed.
+func (s *Store) Answered(id string, answer Answer, result json.RawMessage, failure string) error {
+	return s.change(id, func(st *stored) {
+		now := s.now()
+		st.Answer, st.Result, st.Finished, st.State = &answer, result, &now, Done
+		if failure != "" {
+			st.State, st.Error = Failed, failure
+		}
+	})
+}
+
+// Answer returns what the route of run id answered, or nil.
+func (s *Store) Answer(id string) *Answer {
+	st, _ := s.stored(id)
+	return st.Answer
+}
+
+// Caller returns who started run id.
+func (s *Store) Caller(id string) (string, bool) {
+	st, ok := s.stored(id)
+	return st.Caller, ok
+}
+
+// stored returns the whole record of a run that has not expired.
+func (s *Store) stored(id string) (stored, bool) {
+	var (
+		r  stored
+		ok bool
+	)
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		if b := tx.Bucket(bucket); b != nil {
+			raw := b.Get([]byte(id))
+			ok = raw != nil && json.Unmarshal(raw, &r) == nil && s.now().Before(r.Expires)
+		}
+		return nil
+	})
+	return r, ok
+}
+
 // Store keeps runs in one bolt file. Only one process opens a file.
 type Store struct {
 	db  *bolt.DB
 	ttl time.Duration
 	now func() time.Time
+	// pruned is when Accept last dropped the expired runs (guarded by the
+	// write transaction of db).
+	pruned time.Time
+}
+
+// pruneEvery is how often Accept drops the expired runs: a server that is up
+// for months must not keep each answer it gave.
+const pruneEvery = time.Hour
+
+// prune drops the expired runs, at most once in pruneEvery.
+func (s *Store) prune(b *bolt.Bucket) error {
+	now := s.now()
+	if now.Sub(s.pruned) < pruneEvery {
+		return nil
+	}
+	s.pruned = now
+	var drop [][]byte
+	_ = b.ForEach(func(k, raw []byte) error {
+		var r struct {
+			Expires time.Time `json:"expires"`
+		}
+		if json.Unmarshal(raw, &r) != nil || !now.Before(r.Expires) {
+			drop = append(drop, bytes.Clone(k))
+		}
+		return nil
+	})
+	for _, k := range drop {
+		if err := b.Delete(k); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Open opens the store at path. It drops expired runs, and marks the runs
@@ -158,7 +258,7 @@ func Open(path string, ttl time.Duration) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("runs: open %s: %w", path, err)
 	}
-	s := &Store{db: db, ttl: ttl, now: time.Now}
+	s := &Store{db: db, ttl: ttl, now: time.Now, pruned: time.Now()}
 	if err = s.recover(); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -191,20 +291,8 @@ func (s *Store) Queue(id, listener string, event map[string]any, replayOf string
 
 // Event returns the event run id started with.
 func (s *Store) Event(id string) (map[string]any, bool) {
-	var (
-		r  stored
-		ok bool
-	)
-	_ = s.db.View(func(tx *bolt.Tx) error {
-		b := tx.Bucket(bucket)
-		if b == nil {
-			return nil
-		}
-		raw := b.Get([]byte(id))
-		ok = raw != nil && json.Unmarshal(raw, &r) == nil && s.now().Before(r.Expires) && r.Event != nil
-		return nil
-	})
-	return r.Event, ok
+	r, ok := s.stored(id)
+	return r.Event, ok && r.Event != nil
 }
 
 // Start marks a run as running.
@@ -342,19 +430,7 @@ func (s *Store) Finish(id string, result any, runErr error) error {
 
 // Get returns a run that has not expired.
 func (s *Store) Get(id string) (Record, bool) {
-	var (
-		r  stored
-		ok bool
-	)
-	_ = s.db.View(func(tx *bolt.Tx) error {
-		b := tx.Bucket(bucket)
-		if b == nil {
-			return nil
-		}
-		raw := b.Get([]byte(id))
-		ok = raw != nil && json.Unmarshal(raw, &r) == nil && s.now().Before(r.Expires)
-		return nil
-	})
+	r, ok := s.stored(id)
 	return r.Record, ok
 }
 

@@ -203,6 +203,11 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', distinct(get('t')))":                 "write unique(list)",
 		"set('a', uniqueby(get('t')))":                 "write uniqBy(list, 'field')",
 		"set('a', frequencies(get('t')))":              "write countBy(list), or countBy(list, 'field')",
+		"set('a', vlookup(get('t')))":                  "write joinTables(orders, customers, {customer_id: 'id'})",
+		"set('a', pivot_table(get('t')))":              "write pivot(rows, 'product', 'month', 'amount')",
+		"set('a', sumif(get('t')))":                    "write totals(rows, 'city', 'amount')",
+		"set('a', renamekeys(get('t')))":               "write rename(record, {old_name: 'new_name'})",
+		"set('a', finddupes(get('t')))":                "write duplicates(list), or duplicates(list, 'field')",
 		"set('a', indexby(get('t')))":                  "write keyBy(list, 'field')",
 		"set('a', column(get('t')))":                   "write pluck(list, 'field')",
 		"set('a', slice(get('t')))":                    "write list[1:3] for the items 1 and 2, drop(list, 2) or first(list, 2)",
@@ -389,6 +394,8 @@ func TestUnknownFunctionHint(t *testing.T) {
 
 func TestFunctionHint(t *testing.T) {
 	assert.Equal(t, "write formatNumber(number, digits)", validator.FunctionHint("toFixed"))
+	assert.Contains(t, validator.FunctionHint("renderTemplate"), "write fill(text, record)")
+	assert.Contains(t, validator.FunctionHint("readFile"), "write file(")
 	assert.Equal(t, "did you mean slug()?", validator.FunctionHint("slugg"))
 	assert.Empty(t, validator.FunctionHint("frobnicate"))
 }

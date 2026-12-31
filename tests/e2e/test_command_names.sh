@@ -56,6 +56,8 @@ mkdir -p "$NAMES_DIR/home"
 names_expect "build --to package writes the package" 0 "shop-1.0.0.kdeps" build --to package -o dist
 names_expect "bundle package names build --to package" 0 "kdeps bundle package is now kdeps build --to package." bundle package --output dist
 names_expect "build --to k8s prints the files" 0 "kind: Service" build --to k8s
+names_expect "a command with no argument shows an example" 1 "  kdeps add http_request fetch" add
+names_expect "a command names an argument that it does not use" 1 "kdeps doctor does not use \"b\"" doctor a b
 names_expect "a wrong target is named" 1 "did you mean \"docker\"?" build --to dockre
 names_expect "a flag of another target is an error" 1 "--gpu does nothing with --to package" build --to package --gpu cuda
 names_expect "model-server engines lists the engines" 0 "llama-server" model-server engines
@@ -66,6 +68,8 @@ names_expect "publish prints a free formula" 0 "name: invoice-bot" publish --no-
 names_expect "create names publish" 0 "kdeps create is now kdeps publish." create --no-fetch acme/invoice-bot@v1.2.0
 names_expect "upgrade refuses --self with a name" 1 "give no package names" upgrade --self shop
 names_expect "run --help has headings for its flags" 0 "Run one task, then stop:" run --help
+names_expect "help run is short and names the full help" 0 "All flags and examples: kdeps run --help" help run
+names_expect "run -h is the same short help" 0 "All flags and examples: kdeps run --help" run -h
 
 mkdir -p "$NAMES_DIR/home/.kdeps/agents"
 cp -R "$NAMES_DIR/shop" "$NAMES_DIR/home/.kdeps/agents/helper"

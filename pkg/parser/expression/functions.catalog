@@ -13,7 +13,7 @@ default(value, fallback) :: The value, or the fallback when the value is not the
 safe(record, path) :: A field deep in a record by its path, or nothing when a part of the path is not there :: safe({user: {city: 'Oslo'}}, 'user.city') => Oslo
 env(name, default?) :: An environment variable, or the default when it is not set :: env('APP_ENV', 'development') :: environment variable
 secret(name) :: A secret from the vault of kdeps secret :: secret('API_KEY') => ! :: api key password
-file(pattern, selector?) :: The content of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' :: file('*.pdf', 'count')
+file(pattern, selector?) :: The text of a file of the project by its path, or of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' :: file('*.pdf', 'count') :: read text template load open
 fileExists(path) :: True when there is a file at the path :: fileExists('/no/such/file') => false
 componentDir() :: The folder of the component that the step is in :: componentDir() => !
 info(field) :: A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client' :: info('method')
@@ -46,6 +46,7 @@ hasSuffix(text, suffix) :: True when the text ends with the suffix :: hasSuffix(
 split(text, separator, limit?) :: The parts of a text between a separator, as a list :: split('a,b,c', ',') => ["a","b","c"] :: explode tokenize
 splitAfter(text, separator, limit?) :: The parts of a text, each with the separator at its end :: splitAfter('a,b,c', ',') => ["a,","b,","c"]
 join(list, separator?) :: The items of a list as one text :: join(['a', 'b', 'c'], ', ') => a, b, c :: implode concatenate
+fill(text, values) :: The text with the values of a record in its {{name}} places. A place without a value is an error :: fill('Dear {{Name}}, you owe {{Amount}}.', {Name: 'Ann', Amount: 80}) => Dear Ann, you owe 80. :: template letter mail merge placeholder mustache format interpolate
 replace(text, old, new) :: The text with every old part replaced. For a pattern, use regexReplace() :: replace('a-b-c', '-', '+') => a+b+c :: substitute
 repeat(text, count) :: The text a number of times :: repeat('ab', 3) => ababab :: times
 indexOf(text, part) :: The place of a part in a text or of a value in a list, from 0, or -1 :: indexOf('hello', 'l') => 2 :: position search
@@ -186,7 +187,7 @@ shuffle(list) :: The list in a random order :: shuffle([1, 2, 3]) :: random orde
 sample(list, count?) :: One random item, or some random items as a list :: sample(['ann', 'bob', 'cy']) :: pick random choice
 uniq(list) :: Each value of a list one time :: uniq([1, 2, 2, 3]) => [1,2,3] :: duplicates distinct dedupe
 unique(list) :: Each value of a list one time; 1 and 1.0 are the same value :: unique([1, 1.0, 'a', 'a']) => [1,"a"] :: duplicates distinct dedupe
-uniqBy(list, field) :: The first record for each value of a field :: uniqBy([{c: 'a', n: 1}, {c: 'a', n: 2}], 'c') => [{"c":"a","n":1}]
+uniqBy(list, field, settings?) :: The first record for each value of a field, or of a list of fields. The settings are ignore_case and similar :: uniqBy([{c: 'a', n: 1}, {c: 'a', n: 2}], 'c') => [{"c":"a","n":1}]
 compact(list) :: The list without nothing, empty texts, empty lists and empty records :: compact([1, nil, '', 0]) => [1,0] :: remove empty null blank
 without(list, value...) :: The list without these values :: without([1, 2, 3, 2], 2) => [1,3]
 concat(list, other...) :: Two or more lists as one :: concat([1, 2], [3]) => [1,2,3] :: combine lists
@@ -221,6 +222,13 @@ variance(list, 'population'?) :: How far the numbers are from their mean, square
 stddev(list, 'population'?) :: How far the numbers are from their mean :: stddev([2, 4, 4, 6], 'population') => 1.4142135623731 :: standard deviation
 percentile(list, percent) :: The value below which a percentage of the numbers are :: percentile([1, 2, 3, 4, 5], 90) => 4.6 :: p90 p95 quantile
 stats(list) :: The count, sum, min, max, mean, median and stddev of the numbers as one record :: stats([1, 2, 3]).mean => 2 :: summary statistics
+
+== Tables
+joinTables(rows, other, on, settings?) :: The rows of a table with the fields of the rows of another table that have the same value, such as the customer of each order. on is a field that both have, or {field: 'field in other'}. The settings are keep, fields, prefix, first and ignore_case :: joinTables([{order: 'A1', customer: 7}], [{id: 7, name: 'Ann'}], {customer: 'id'}) => [{"customer":7,"name":"Ann","order":"A1"}] :: combine merge two lists lookup vlookup match sql left join
+duplicates(list, field?, settings?) :: The values that are in a list more than one time, or the groups of records with the same value in a field. The settings are ignore_case and similar :: duplicates(['a', 'b', 'a']) => ["a"] :: double twice repeated near fuzzy
+totals(rows, by, sums?) :: A row for each value of a field, with the count of its rows and the sum of other fields. sums is a field, a list of fields, or {name: 'sum field'} with sum, mean, median, min, max, count, first, last or list :: totals([{c: 'a', n: 1}, {c: 'b', n: 5}, {c: 'a', n: 2}], 'c', 'n') => [{"c":"a","count":2,"n":3},{"c":"b","count":1,"n":5}] :: subtotal aggregate group by summary
+pivot(rows, rowField, columnField, valueField?, how?) :: A row for each value of one field and a column for each value of another one, with the sum of a third field in the cells, or the count :: pivot([{p: 'tea', m: 'Jan', n: 2}, {p: 'tea', m: 'Feb', n: 3}], 'p', 'm', 'n') => [{"Feb":3,"Jan":2,"p":"tea"}] :: crosstab pivot table matrix
+rename(record, names) :: A record with other names for some fields. Also for a list of records :: rename({nm: 'Ann'}, {nm: 'name'}) => {"name":"Ann"} :: change column name header key
 
 == Records
 keys(record) :: The names of the fields of a record :: keys({b: 1, a: 2}) => ["a","b"] :: fields names

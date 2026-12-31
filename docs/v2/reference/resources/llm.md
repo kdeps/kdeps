@@ -628,11 +628,13 @@ data: {"success":true,"data":{"reply":"Hi there."},"meta":{...}}
 | `text` | The next piece of the reply of the step `actionId` |
 | `restart` | Remove the text of this `actionId`: the model answers again, after a tool call or a failed attempt |
 | `done` | The full answer: the same JSON that a caller without a stream gets. The last event |
-| `error` | The full error answer, when the request fails after the first `text`. The last event |
+| `error` | The full error answer, when the request fails after the first event. The last event |
+| `ping` | An empty `text`: kdeps works on the answer. Skip it |
 
 The `text` events are a preview. Show the answer of `done` when it comes.
 
 - A request that fails before the first event gets the usual error status and JSON, not a stream.
+- When nothing comes for 15 seconds, kdeps sends a `ping` event, so that a proxy does not close the stream. The stream has then begun, so a later failure is an `error` event.
 - Every chat with `streaming: true` sends its text, also one that is not the last step. Set it only on the chat whose text the caller may see.
 - kdeps sends no `text` events for a chat with judges, `harness.output` as JSON, an output parser or `streamThinking`: the text is not final or not text. The caller gets `done`.
 - While a chat offers tools, its text stops at the first `{`, `[`, `<` or backtick, because a tool call can start there. `done` has the full reply.

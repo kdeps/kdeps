@@ -115,14 +115,15 @@ for _ in $(seq 1 100); do
     [ "$(command curl -s -o /dev/null -w '%{http_code}' --max-time 1 "$B/_kdeps/runs/none")" = "404" ] && break
     sleep 0.2
 done
-post() { # n
-    command curl -s --max-time 10 -H 'Content-Type: application/json' -d "{\"k\":\"a\",\"n\":$1,\"sleep\":0}" "$B/work" \
-        | python3 -c 'import json,sys;print(json.load(sys.stdin)["run"])' 2>/dev/null
-}
 error() { command curl -s --max-time 10 "$B/_kdeps/runs/$1" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("error",""))' 2>/dev/null; }
-D1=$(post 1)
-D2=$(post 2)
-D3=$(post 3)
+# One curl sends the three events: a new process for each one can take longer
+# than the window on a busy Windows runner, and then each event runs.
+event() { printf '{"k":"a","n":%s,"sleep":0}' "$1"; }
+TT_JSON='Content-Type: application/json'
+read -r D1 D2 D3 < <(command curl -s --max-time 10 -H "$TT_JSON" -d "$(event 1)" "$B/work" \
+    --next -s --max-time 10 -H "$TT_JSON" -d "$(event 2)" "$B/work" \
+    --next -s --max-time 10 -H "$TT_JSON" -d "$(event 3)" "$B/work" \
+    | python3 -c 'import re,sys;print(*re.findall(r"\"run\":\s*\"([^\"]+)\"", sys.stdin.read()))' | tr -d '\r')
 if wait_state "$D3" "done" && [ "$(state "$D1")" = "cancelled" ] && [ "$(error "$D1")" = "replaced by run $D2" ] \
     && [ "$(error "$D2")" = "replaced by run $D3" ] && [ "$(tr -d '[:space:]' < "$TT_DIR/ran")" = "3" ]; then
     test_passed "listen debounce - a burst with one key runs once, with the last event"

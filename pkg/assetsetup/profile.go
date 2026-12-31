@@ -58,7 +58,7 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	// checkout just runs.
 	ask := in != nil && !profileChosen(root) && !c.Disabled()
 	if ready && !ask {
-		completeSets(ctx, w, root, c, need)
+		completeSets(ctx, w, w, root, c, need)
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, firstRunAssetTimeout*5) //nolint:mnd // picker + download
@@ -74,8 +74,7 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 		return notInstalled(need, err)
 	}
 	if len(targets) > 0 {
-		fmt.Fprintf(w, "Installing %s (needed by this command)...\n", strings.Join(targets, ", "))
-		watchDownloads(w, c, assetsLabel)
+		watchFirstUse(w, c, notices.Text("assets.first_use"))
 		if _, err = assets.Update(ctx, root, c, targets, false); err != nil {
 			return notInstalled(need, err)
 		}
@@ -83,15 +82,16 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	if err = recordEmpty(root, empty); err != nil {
 		return err
 	}
-	if firstRun && !profileChosen(root) {
-		fmt.Fprintln(w, notices.Text("assets.first_run"))
-	}
 	_ = assets.MarkInitialized(root)
 	onChange()
 	if still := unmet(need); len(still) > 0 {
 		return notInstalled(still, nil)
 	}
-	completeSets(ctx, w, root, c, need)
+	progress := w
+	if len(targets) > 0 {
+		progress = io.Discard // the line about downloads is there already
+	}
+	completeSets(ctx, w, progress, root, c, need)
 	return nil
 }
 
@@ -99,8 +99,8 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 // command such as kdeps validate installs one tool when a project names it,
 // and the set then looked complete to kdeps run, which went on with no
 // subagent tool. A chosen profile decides for itself, so it is left as it is.
-// The command can do without the rest: with no network it says so and goes on.
-func completeSets(ctx context.Context, w io.Writer, root string, c *assets.Client, need []string) {
+// The command can do without the rest: with no network it says so on w and goes on.
+func completeSets(ctx context.Context, w, progress io.Writer, root string, c *assets.Client, need []string) {
 	if c.Disabled() || profileChosen(root) {
 		return
 	}
@@ -115,8 +115,7 @@ func completeSets(ctx context.Context, w io.Writer, root string, c *assets.Clien
 	}
 	ctx, cancel := context.WithTimeout(ctx, firstRunAssetTimeout)
 	defer cancel()
-	fmt.Fprintf(w, "Installing the rest of %s (needed by this command)...\n", strings.Join(sets, ", "))
-	watchDownloads(w, c, assetsLabel)
+	watchFirstUse(progress, c, notices.Text("assets.first_use"))
 	if _, err := assets.Update(ctx, root, c, sets, false); err != nil {
 		fmt.Fprintf(w, "Not installed: %v\nkdeps goes on with what is there. Later: kdeps install %s\n",
 			err, strings.Join(sets, " "))
@@ -763,7 +762,7 @@ func SelectProfileWith(ctx context.Context, w io.Writer, in io.Reader, name stri
 func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) error {
 	return func(id string) error {
 		root, c := assets.Root(), assets.NewClient()
-		watchDownloads(w, c, id)
+		watchFirstUse(w, c, "")
 		changes, err := assets.Update(ctx, root, c, []string{id}, false)
 		if err != nil {
 			if errors.Is(err, assets.ErrNoIndex) {
@@ -773,7 +772,9 @@ func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) 
 		}
 		for _, ch := range changes {
 			if ch.ID == id && ch.Action == assets.ActionInstall {
-				fmt.Fprintf(w, "Installed %s %s (first use).\n", id, ch.To)
+				if namedInProject(id) {
+					fmt.Fprintf(w, "Installed %s %s (first use).\n", id, ch.To)
+				}
 				onChange()
 				return nil
 			}
@@ -785,6 +786,9 @@ func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) 
 	}
 }
 
-// assetsLabel starts each download line of the sets a command needs:
-// "assets  downloaded 3/29 defaults/shell".
-const assetsLabel = "assets"
+// namedInProject reports whether a person writes the name of this item in a
+// project: a component or a tool. The other items are parts of kdeps itself,
+// such as memory/rules, and their names tell a person nothing.
+func namedInProject(id string) bool {
+	return strings.HasPrefix(id, "components/") || strings.HasPrefix(id, "tools/")
+}

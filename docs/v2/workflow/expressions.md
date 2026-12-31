@@ -62,7 +62,9 @@ kdeps eval --set q='  Hello World ' "q | squish | slug"  # hello-world
 
 `--set` gives a value a name, as `set()` does in a step. See [`kdeps eval`](/reference/cli-dev#kdeps-eval).
 
-`kdeps functions` lists the functions, and `kdeps functions WORD` finds one by what it does: `kdeps functions duplicates` gives `uniq(list)` and `unique(list)`. See the [function list](/reference/function-list).
+A stored value can have the name of a function: after `set('totals', ...)`, `sum(totals)` reads the value and `totals(rows, 'city')` calls the function.
+
+`kdeps functions` lists the functions, and `kdeps functions WORD` finds one by what it does: `kdeps functions distinct` gives `uniq(list)` and `unique(list)`. See the [function list](/reference/function-list).
 
 ## A value with no braces
 

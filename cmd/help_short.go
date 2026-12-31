@@ -15,6 +15,7 @@
 package cmd
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"regexp"
@@ -25,6 +26,7 @@ import (
 	"github.com/spf13/pflag"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // shortHelp is what kdeps, kdeps help and kdeps --help print: the few commands
@@ -120,8 +122,107 @@ func groupedFlags(flags *pflag.FlagSet) string {
 	return strings.Join(parts, "\n\n")
 }
 
-// setShortHelp makes the root help the short list; subcommands keep the
-// full cobra help.
+const (
+	// maxHelpExamples is how many example calls the short help of a command has.
+	maxHelpExamples = 3
+	// maxHelpFlags is how many flags it has. A command with more puts those that
+	// a person needs less often below a heading (groupFlags).
+	maxHelpFlags = 5
+	// maxHelpList is how many lines a list in it has.
+	maxHelpList = 6
+)
+
+// commandHelp is the short help of c, for kdeps help NAME and -h: what c does,
+// its subcommands, a few examples and the flags with no heading. --help has everything.
+func commandHelp(c *cobra.Command) string {
+	parts := []string{helpSummary(c)}
+	if list := helpSubcommands(c); list != "" {
+		parts = append(parts, "Commands:\n"+list)
+	} else {
+		parts = append(parts, "Usage:\n  "+c.UseLine())
+	}
+	if calls := helpExamples(c); calls != "" {
+		parts = append(parts, "Examples:\n"+calls)
+	}
+	if flags := helpFlags(c); flags != "" {
+		parts = append(parts, "Flags:\n"+flags)
+	}
+	return strings.Join(append(parts, notices.Text("help.full", "command", c.CommandPath())), "\n\n") + "\n"
+}
+
+// helpSummary is the first paragraph of the help of c, and the list after it
+// when the paragraph ends in a colon and the list is short.
+func helpSummary(c *cobra.Command) string {
+	paragraphs := strings.Split(strings.TrimSpace(cmp.Or(c.Long, c.Short)), "\n\n")
+	intro, colon := strings.CutSuffix(paragraphs[0], ":")
+	switch {
+	case !colon || len(paragraphs) == 1:
+		return paragraphs[0]
+	case strings.Count(paragraphs[1], "\n") < maxHelpList:
+		return paragraphs[0] + "\n\n" + paragraphs[1]
+	}
+	return intro + "."
+}
+
+// helpSubcommands are the commands of a group with their summaries.
+func helpSubcommands(c *cobra.Command) string {
+	var lines []string
+	for _, sub := range c.Commands() {
+		if sub.IsAvailableCommand() {
+			lines = append(lines, fmt.Sprintf("  %-*s  %s", sub.NamePadding(), sub.Name(), sub.Short))
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// helpExamples are the first example calls of c with their comments.
+func helpExamples(c *cobra.Command) string {
+	text := c.Example
+	if text == "" {
+		_, text, _ = strings.Cut(c.Long, "\nExamples:\n")
+	}
+	var out, comment []string
+	calls := 0
+	for _, line := range strings.Split(text, "\n") {
+		if line != "" && !strings.HasPrefix(line, " ") {
+			break // the text after the examples
+		}
+		call := strings.TrimSpace(line)
+		if call == "" || strings.HasPrefix(call, "#") {
+			comment = append(comment, line)
+			continue
+		}
+		if len(out) == 0 || !strings.HasSuffix(out[len(out)-1], "\\") {
+			calls++ // not the rest of the call on the line before
+		}
+		if calls > maxHelpExamples {
+			break
+		}
+		out = append(append(out, comment...), line)
+		comment = nil
+	}
+	return strings.Trim(strings.Join(out, "\n"), "\n")
+}
+
+// helpFlags are the flags of c with no heading, each with its first sentence.
+func helpFlags(c *cobra.Command) string {
+	set := pflag.NewFlagSet(c.Name(), pflag.ContinueOnError)
+	count := 0
+	c.NonInheritedFlags().VisitAll(func(f *pflag.Flag) {
+		if f.Hidden || f.Name == "help" || len(f.Annotations[flagGroupKey]) > 0 || count == maxHelpFlags {
+			return
+		}
+		count++
+		short := *f
+		short.Usage, _, _ = strings.Cut(strings.TrimSuffix(f.Usage, "."), ". ")
+		set.AddFlag(&short)
+	})
+	return strings.TrimRight(plainBoolFlags(set.FlagUsages()), " \n")
+}
+
+// setShortHelp makes the root help the short list. For a subcommand, kdeps help
+// NAME and -h are short, and --help is the full cobra help. A command group
+// lists its subcommands in both, and an old name shows all that it can do.
 func setShortHelp(root *cobra.Command) {
 	cobra.AddTemplateFunc("plainBoolFlags", plainBoolFlags)
 	cobra.AddTemplateFunc("groupedFlags", groupedFlags)
@@ -130,11 +231,14 @@ func setShortHelp(root *cobra.Command) {
 	root.SetUsageTemplate(strings.ReplaceAll(usage, ".FlagUsages |", ".FlagUsages | plainBoolFlags |"))
 	cobraHelp := root.HelpFunc()
 	root.SetHelpFunc(func(c *cobra.Command, args []string) {
-		if c != root {
+		switch {
+		case c == root:
+			fmt.Fprint(c.OutOrStdout(), shortHelp)
+		case c.Hidden, slices.Contains(args, "--help"):
 			cobraHelp(c, args)
-			return
+		default:
+			fmt.Fprint(c.OutOrStdout(), commandHelp(c))
 		}
-		fmt.Fprint(c.OutOrStdout(), shortHelp)
 	})
 }
 

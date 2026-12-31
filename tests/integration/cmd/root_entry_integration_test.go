@@ -81,10 +81,10 @@ func TestRootEntry_UnknownCommandIsNamed(t *testing.T) {
 			"\nRun kdeps llamafile --help to see the commands"},
 		{[]string{"help", "nosuch"}, `"nosuch" is not a kdeps command or a file` +
 			"\nRun kdeps --help to see the commands"},
-		{[]string{"doctor", "a", "b"}, "kdeps doctor got the wrong number of arguments (2)" +
+		{[]string{"doctor", "a", "b"}, "kdeps doctor does not use \"b\"" +
 			"\nUsage: kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]" +
 			"\nRun kdeps doctor --help for more"},
-		{[]string{"verify", "a", "b"}, "kdeps verify got the wrong number of arguments (2)" +
+		{[]string{"verify", "a", "b"}, "kdeps verify does not use \"b\"" +
 			"\nUsage: kdeps verify [path] [flags]\nRun kdeps verify --help for more"},
 		{[]string{"run", "--port", "abc", "workflow.yaml"}, `--port needs a whole number, not "abc"` +
 			"\nRun kdeps run --help to see the flags"},

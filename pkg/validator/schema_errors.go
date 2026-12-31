@@ -56,6 +56,9 @@ func (sv *SchemaValidator) enhanceErrorMessage(
 	if hint := unknownKeyHint(sv.docs[schemaType], desc); hint != "" {
 		return desc.String() + hint
 	}
+	if hint := misspelledRequired(sv.docs[schemaType], desc); hint != "" {
+		return desc.String() + hint
+	}
 	field := resolveRequiredFieldName(desc.Field(), desc.String())
 	errorType := desc.Type()
 	descStr := desc.String()

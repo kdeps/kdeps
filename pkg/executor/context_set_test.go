@@ -287,3 +287,30 @@ func TestSet_SavedLastsToTheNextRun(t *testing.T) {
 	_, err = run("set('last', 1, 'saved')")
 	require.ErrorContains(t, err, "not valid JSON")
 }
+
+// set() gave false for these and the run went on with the value from before.
+func TestSet_AValueThatCannotBeStored(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	workflow := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "avg"}}
+	ctx, err := executor.NewExecutionContext(t.Context(), workflow)
+	require.NoError(t, err)
+	run := func(expr string) (any, error) {
+		one := &domain.Expression{Raw: expr, Type: domain.ExprTypeDirect}
+		return expression.NewEvaluator(ctx.API).Evaluate(one, map[string]any{"pipe": make(chan int)})
+	}
+	for expr, want := range map[string]string{
+		"set('avg', 0/0)":            "set('avg') stored nothing: the result is not a number: the expression divides zero by zero",
+		"set('avg', 1/0, 'session')": "set('avg') stored nothing: the result is not a number: the expression divides by zero",
+		"set('avg', 0/0, 'saved')":   "set('avg') stored nothing",
+		"set('row', {a: [1, 0/0]})":  "set('row') stored nothing: a value in it is not a number (NaN)",
+		"set('p', {a: pipe})":        "set('p') stored nothing: a value in it is a chan int, which kdeps cannot store",
+	} {
+		_, err = run(expr)
+		require.ErrorContains(t, err, want, expr)
+	}
+	got, err := run("set('avg', 5) and get('avg') == 5")
+	require.NoError(t, err)
+	assert.Equal(t, true, got)
+}

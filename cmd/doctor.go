@@ -50,7 +50,8 @@ func newDoctorCmd() *cobra.Command {
   - The knowledge vault: its folder and how many notes it has
   - Your own tool policy and budget events in ~/.kdeps
 
-Each check that does not pass prints one fix command. The disk, RAM, port
+Each check that does not pass prints one fix command. --verbose also lists the
+checks that pass. The disk, RAM, port
 and network limits are in doctor_checks.yaml in the kdeps source.
 
 Give a workflow, its folder, a .kdeps package or an agency to also check its
@@ -87,6 +88,9 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 			report.Healthy = false
 		}
 	}
+	if !wantsDetail(cmd) {
+		report.HidePassed() // not the checks of a workflow below: the person asked for those
+	}
 	if len(args) == 1 {
 		checks, err := doctorWorkflowChecks(ctx, args[0])
 		if err != nil {
@@ -105,6 +109,16 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 	return errors.New("health check failed — review warnings above")
+}
+
+// wantsDetail reports whether --verbose or --debug is on.
+func wantsDetail(cmd *cobra.Command) bool {
+	if cmd == nil {
+		return false
+	}
+	verbose, _ := cmd.Flags().GetBool("verbose")
+	debug, _ := cmd.Flags().GetBool("debug")
+	return verbose || debug
 }
 
 // approvalEmailChecks checks the approval email settings when they are on:

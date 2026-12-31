@@ -296,8 +296,7 @@ func explainArgErrors(root *cobra.Command) {
 			if err == nil || !isArgCountError(err) {
 				return err
 			}
-			return fmt.Errorf("%s got the wrong number of arguments (%d)\nUsage: %s\nRun %s --help for more",
-				c.CommandPath(), len(args), c.UseLine(), c.CommandPath())
+			return argCountError(c, args, check)
 		}
 	}
 	wrap(root)
@@ -449,6 +448,10 @@ var assetFreeCommands = []string{
 	"reject",
 	"mirror",
 	"usage",
+	"clean",
+	"forget",
+	"backup",
+	"restore",
 	"login",
 	"logout",
 	"license",
@@ -495,7 +498,11 @@ func topCommand(cmd *cobra.Command) *cobra.Command {
 func setsFor(cmd *cobra.Command) ([]string, bool) {
 	top := topCommand(cmd)
 	if !top.HasParent() {
-		return runAssetSets(workflowPathFor(cmd)), true
+		path := workflowPathFor(cmd)
+		if path == "" {
+			return nil, false // nothing to run: kdeps shows its help
+		}
+		return runAssetSets(path), true
 	}
 	if slices.Contains(assetFreeCommands, top.Name()) {
 		return nil, false
