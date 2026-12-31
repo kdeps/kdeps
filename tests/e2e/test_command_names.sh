@@ -68,6 +68,8 @@ names_expect "publish prints a free formula" 0 "name: invoice-bot" publish --no-
 names_expect "create names publish" 0 "kdeps create is now kdeps publish." create --no-fetch acme/invoice-bot@v1.2.0
 names_expect "upgrade refuses --self with a name" 1 "give no package names" upgrade --self shop
 names_expect "run --help has headings for its flags" 0 "Run one task, then stop:" run --help
+names_expect "help run is short and names the full help" 0 "All flags and examples: kdeps run --help" help run
+names_expect "run -h is the same short help" 0 "All flags and examples: kdeps run --help" run -h
 
 mkdir -p "$NAMES_DIR/home/.kdeps/agents"
 cp -R "$NAMES_DIR/shop" "$NAMES_DIR/home/.kdeps/agents/helper"

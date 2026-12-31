@@ -79,6 +79,7 @@ Examples:
 	cmd.Flags().BoolVarP(&f.Detach, "detach", "d", false, "Run container in background")
 	cmd.Flags().StringVar(&f.GPU, "gpu", "", "GPU to use, in the image and in the container: cuda|rocm|intel|vulkan")
 	cmd.Flags().BoolVar(&f.Build, "build", true, "Build image before run")
+	groupFlags(cmd, "Image and network", "build", "host", "tag")
 	_ = cmd.MarkFlagRequired("engine")
 	return cmd
 }

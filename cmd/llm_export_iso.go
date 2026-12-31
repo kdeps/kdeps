@@ -87,6 +87,8 @@ Requires Docker and the linuxkit binary (auto-downloaded like agent export iso).
 	cmd.Flags().StringVar(&f.GPU, "gpu", "", "GPU profile for image build: cuda|rocm|intel|vulkan")
 	cmd.Flags().BoolVar(&f.RequireAuth, "require-auth", false,
 		"Write the value of LLM_API_KEY into the image, and ask each client for it")
+	groupFlags(cmd, "The machine", "arch", "hostname", "require-auth", "size")
+	groupFlags(cmd, "One step at a time", "config-only", "show-config", "skip-build", "tag")
 	_ = cmd.MarkFlagRequired("engine")
 	return cmd
 }
