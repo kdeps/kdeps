@@ -1,0 +1,34 @@
+name: tmp get started
+on:
+  push:
+    branches: [claude/project-thread-8gx8p4]
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-latest, how: brew}
+          - {os: macos-15-intel, how: script}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: bash tmp-getstarted/mac.sh ${{ matrix.how }}
+  win:
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: ./tmp-getstarted/win.ps1
+      - if: matrix.shell == 'powershell'
+        shell: powershell
+        run: ./tmp-getstarted/win.ps1
