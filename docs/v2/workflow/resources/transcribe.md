@@ -9,7 +9,7 @@ name: Transcribe Audio
 component:
   name: transcribe_audio        # needs OPENAI_API_KEY
   with:
-    file: /data/meeting.mp3     # required, a full path
+    file: meeting.m4a           # any sound or video file
     backend: openai             # openai (default) | groq | local
 ```
 
@@ -20,6 +20,8 @@ component:
 | `transcribe_audio` | `OPENAI_API_KEY`, or `GROQ_API_KEY` with `backend: groq` | You want no setup, and the audio can go to a provider. |
 | `transcribe_audio_offline` | The `whisper-cli` program and a model file on your computer | The audio must stay on your computer. |
 
+Both take any sound or video file. For a format that the program or the service does not read, such as `.m4a` or a video for `whisper-cli`, and for a recording over 25 MB, kdeps uses `ffmpeg`, which you install one time.
+
 kdeps does not install `whisper-cli`. Install it (`brew install whisper-cpp`, or build whisper.cpp) and download a model one time:
 
 ```bash
@@ -28,7 +30,7 @@ curl -L -o ~/.kdeps/models/ggml-base.en.bin \
   https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
 ```
 
-This model knows only English. For a different language, see the reference.
+This model knows only English. For a different language, download `ggml-base.bin` in the same way and set `language`, such as `language: nl`.
 
 ## Read the result
 
@@ -43,8 +45,11 @@ apiResponse:
     text: get('transcribe')
 ```
 
+For the time of each sentence, set `responseFormat: segments`. For subtitles, set `srt` or `vtt`. See [Recordings, transcripts and subtitles](/workflow/recordings).
+
 ## Read next
 
+- [Recordings, transcripts and subtitles](/workflow/recordings) - minutes of a meeting, subtitles for a video, transcripts of Zoom and Teams
 - [Transcribe components reference](/reference/resources/transcribe) - every key, option and detail
 - [Component resource](/agencies/component-resource) - how `component:` calls pass `with:` inputs
 - [Speech components](/workflow/resources/speak) - the other direction: text to sound

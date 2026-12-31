@@ -92,6 +92,8 @@ type HTTPToolSpec struct {
 	// Authorization: Bearer. kdeps caches it, gets a new one when it expires,
 	// and once more after a 401 answer.
 	OAuth2 *HTTPToolOAuth2 `yaml:"oauth2,omitempty"`
+	// Audio gets the recording of a speech service ready and joins its answers.
+	Audio *AudioSpec `yaml:"audio,omitempty"`
 	// Before holds the calls that go out first, in order. The url, headers,
 	// body, files, form and result of the tool read their answers as
 	// .steps.NAME.
@@ -183,6 +185,8 @@ var declaredToolFuncs = template.FuncMap{
 	"base": func(p any) string { return filepath.Base(fmt.Sprint(p)) },
 	// fileSize is the size of a file in bytes.
 	"fileSize": fileSize,
+	// firstFile is the first of some paths that is a file, or the first path.
+	"firstFile": firstFile,
 	// answerURL is an https address from the answer of a before: step.
 	"answerURL": answerURL,
 	// isObject reports whether v is a JSON object, not a text, list or number.
@@ -242,6 +246,9 @@ func (s *HTTPToolSpec) Validate() error {
 			return fmt.Errorf("http: timeout: %w", err)
 		}
 	}
+	if err := s.Audio.validate(); err != nil {
+		return fmt.Errorf("http: %w", err)
+	}
 	srcs, err := s.templates()
 	if err != nil {
 		return err
@@ -268,6 +275,7 @@ func (s *HTTPToolSpec) templates() (map[string]string, error) {
 		srcs["form "+k] = v
 	}
 	maps.Copy(srcs, s.Save.templates())
+	maps.Copy(srcs, s.Audio.templates())
 	maps.Copy(srcs, s.Pages.templates())
 	if err := s.Pages.validate(); err != nil {
 		return nil, err
@@ -430,6 +438,11 @@ func callDeclaredHTTPTool(
 	}
 	if missing = strings.TrimSpace(missing); missing != "" {
 		return "", fmt.Errorf("%s: %s", name, missing)
+	}
+	if s.Audio != nil {
+		return s.Audio.run(ctx, r, args, audioCalls, func(ctx context.Context, args map[string]any) (string, error) {
+			return s.callInParts(ctx, r, []map[string]any{args})
+		})
 	}
 	calls, err := s.splitArgs(r, args)
 	if err != nil {

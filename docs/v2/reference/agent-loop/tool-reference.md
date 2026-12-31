@@ -324,8 +324,8 @@ These always-on tools invoke the corresponding kdeps executor directly:
 |------|-------------|
 | `http_request` | Make an HTTP request (GET/POST/PUT/DELETE/PATCH) |
 | `search_local` | Search files in a folder (`path`), or, with no `path`, the working directory. Dot-directories, vendor/build folders (`node_modules`, `vendor`, `target`, caches), and files over 1 MiB are skipped. Key and credential files are never returned |
-| `transcribe_audio` | Transcribe an audio file through a Whisper API (OpenAI, Groq, or a local HTTP server); a declared HTTP tool |
-| `transcribe_audio_offline` | Transcribe offline with whisper.cpp (`whisper-cli`), no API key; a declared exec tool |
+| `transcribe_audio` | Transcribe a sound or video file through a Whisper API (OpenAI, Groq, or a local HTTP server), as text, segments with times, or subtitles; a declared HTTP tool |
+| `transcribe_audio_offline` | Transcribe offline with whisper.cpp (`whisper-cli`), no API key, as text, segments with times, or subtitles; a declared exec tool |
 | `speak_text` | Turn text into a sound file with ElevenLabs, Groq or a local HTTP server; a declared HTTP tool |
 | `speak_text_offline` | Turn text into a WAV file with `espeak-ng`, no API key; a declared exec tool |
 | `generate_image` | Make a picture from a text with OpenAI or a local HTTP server; a declared HTTP tool |

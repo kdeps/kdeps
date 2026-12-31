@@ -96,7 +96,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | Make or read a QR code or a barcode | `qr_write`, `qr_read` | [QR codes](/workflow/qr-codes) |
 | Get the text of a picture or a scanned PDF | `ocr_image`, `ocr_pdf` | [OCR](/workflow/resources/ocr) |
 | Turn text into sound | `speak_text`, `speak_text_offline` | [Speech](/workflow/resources/speak) |
-| Turn sound into text | `transcribe_audio`, `transcribe_audio_offline` | [Transcribe](/workflow/resources/transcribe) |
+| Turn sound into text | `transcribe_audio`, `transcribe_audio_offline` | [Recordings, transcripts and subtitles](/workflow/recordings) |
 | Copy a text to the clipboard | `clipboard_copy` | [Built-in tools reference](/reference/agent-loop/tools) |
 
 ## Databases

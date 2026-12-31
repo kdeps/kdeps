@@ -1219,6 +1219,16 @@ Functions for lists of records that belong together. See [Combine and clean tabl
 | `pivot(orders, 'product', 'month', 'amount')` | A row for each product and a column for each month, with the sum of the amount. The fifth argument is another total, such as `'mean'` |
 | `rename(record, {old: 'new'})` | The record with other names for some fields. Also for a list of records |
 
+## Transcripts and subtitles
+
+A segment is a record with `start` and `end` in seconds, `text` and sometimes `speaker`. Each function takes a list of segments, or the text of an `.srt` or `.vtt` file. See [Recordings, transcripts and subtitles](/workflow/recordings) for a guide.
+
+| Function | Result |
+|---|---|
+| `transcript(file('meeting.vtt'))` | The list of segments. It also reads the JSON that a speech service gives with times |
+| `transcriptText(segments)`, `transcriptText(segments, {times: false})` | A text to read: `[12:40] Ann: Hello.` |
+| `subtitles(segments)`, `subtitles(segments, 'vtt', {width: 32, lines: 1, shift: -2.5})` | A subtitle file. `width` is the most characters on a line (42), `lines` the most lines at one time (2), and `shift` moves the times by a number of seconds |
+
 ## Lists
 
 Functions for parts of a list, the fields of records, sets and statistics. The name of a field is a text in quotes and can have dots (`'customer.country'`). A list that is not there counts as an empty list. See [Lists of records](/workflow/lists) for a guide.

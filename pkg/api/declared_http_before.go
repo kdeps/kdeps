@@ -120,6 +120,20 @@ func fileSize(path any) (int64, error) {
 	return info.Size(), nil
 }
 
+// firstFile is the first path that is a file here. When none is, it is the
+// first path, so the error of the program names the file that kdeps prefers.
+func firstFile(paths ...string) string {
+	for _, path := range paths {
+		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			return path
+		}
+	}
+	if len(paths) == 0 {
+		return ""
+	}
+	return paths[0]
+}
+
 // answerURL is an address that a service gave in its answer, as it is when it
 // is an https address (or one of this computer, for tests), and an error
 // otherwise: the file of a step must not go to another kind of address.
