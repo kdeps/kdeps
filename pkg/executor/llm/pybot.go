@@ -284,7 +284,9 @@ func writeTarEntry(r io.Reader, target string) error {
 // PythonMissingError says that PyBot has no Python 3 to run on.
 type PythonMissingError struct{}
 
-func (*PythonMissingError) Error() string { return "pybot needs Python 3, and no Python 3 on PATH starts" }
+func (*PythonMissingError) Error() string {
+	return "pybot needs Python 3, and no Python 3 on PATH starts"
+}
 
 // NextStep is the command that installs Python on this system.
 func (*PythonMissingError) NextStep() string {
