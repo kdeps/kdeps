@@ -74,7 +74,7 @@ Installs `kdeps.exe` into `%USERPROFILE%\.local\bin` and adds it to your user `P
 wget -qO- https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
 ```
 
-> Note: [Git Bash](https://git-scm.com/downloads/win) or [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) also work if you prefer the shell-based installer above.
+> Note: [Git Bash](https://git-scm.com/downloads/win) or [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) also work if you prefer the shell-based installer above. Git Bash has `curl` and no `wget`, so use the `curl` command there.
 
 ## From source
 
@@ -180,7 +180,13 @@ This installs the newest stable release, or prints the command of your package m
 
    Without `--encrypt`, the backup file holds your API keys as plain text.
 
-2. Remove the binary the way you installed it:
+2. Stop each server of kdeps with `Ctrl+C`. The program that holds a local model, or PyBot, stays for up to 30 minutes after the last request. On macOS and Linux, that does not stop the next steps. On Windows, it locks `kdeps.exe` and a file in `.kdeps`: you get `Access to the path ... is denied`, or Scoop says that kdeps is still running. Stop it first:
+
+   ```powershell
+   Stop-Process -Name kdeps
+   ```
+
+3. Remove the binary the way you installed it:
 
    | Installed with | Command |
    |---|---|
@@ -195,8 +201,17 @@ This installs the newest stable release, or prints the command of your package m
    | Arch package | `sudo pacman -R kdeps` |
    | `go install` | `rm "$(go env GOPATH)/bin/kdeps"` |
 
-3. If you used `install.sh`, remove the line that it added to your shell file. The line has `.local/bin` in it. Keep it if other programs are in that folder.
-4. Delete the folder: `rm -r ~/.kdeps`.
+   After an upgrade on Windows, the folder also has the hidden files `.kdeps.exe.old` and, after an upgrade that failed, `.kdeps.exe.new`. Remove them with `Remove-Item -Force "$env:USERPROFILE\.local\bin\.kdeps.exe.*"`.
+
+4. If you used `install.sh`, remove the line that it added to your shell file. The line has `.local/bin` in it. Keep it if other programs are in that folder. `install.ps1` added the folder to the `PATH` of your Windows user. To remove it there:
+
+   ```powershell
+   $dir = "$env:USERPROFILE\.local\bin"
+   $rest = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -and $_ -ne $dir }
+   [Environment]::SetEnvironmentVariable('Path', ($rest -join ';'), 'User')
+   ```
+
+5. Delete the folder: `rm -r ~/.kdeps`. The same command works in PowerShell.
 
 Your projects are not in `~/.kdeps`. They stay where you made them.
 

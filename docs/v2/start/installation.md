@@ -27,7 +27,7 @@ scoop install kdeps
 
 :::
 
-The scripts install the latest release into `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows) and add that folder to your `PATH`.
+The scripts install the latest release into `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows) and add that folder to your `PATH`. In Git Bash on Windows, use the script for macOS or Linux.
 
 ## Check the install
 
@@ -53,6 +53,8 @@ kdeps upgrade --self --target-version 3.47.0   # one version, also an older one
 
 - On kdeps 3.46.0 or older, the command is `kdeps --upgrade`. `kdeps upgrade --self` is new in 3.47.0.
 - kdeps does not update itself. A server stays on its version until you run the command.
+- With `--target-version`, kdeps asks before it installs. With an install from Homebrew or Scoop, it installs nothing: it prints the commands that get that version.
+- On Windows, `Access is denied` means that a kdeps program still runs. Stop your servers, run `Stop-Process -Name kdeps`, then run the command again. kdeps keeps the version that you had.
 - `kdeps upgrade` without `--self` is a different command: it updates the assets and packages that kdeps downloaded, not kdeps.
 - Before an upgrade, read the [Upgrade notes](/reference/upgrade-notes): what changed for a project that already runs, and what you must do. [Before you upgrade](/reference/stability#before-you-upgrade) has the steps. If the new version breaks your agent, `--target-version` is the way back.
 
