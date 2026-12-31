@@ -126,6 +126,11 @@ func (c *collector) open() error {
 	if err = c.load(); err != nil {
 		return err
 	}
+	return c.known()
+}
+
+// known adds what collect.have gives to the values.
+func (c *collector) known() error {
 	have, err := c.value(c.collect.Have)
 	if err != nil {
 		return fmt.Errorf("have: %w", err)
@@ -133,7 +138,7 @@ func (c *collector) open() error {
 	if text, ok := have.(string); ok {
 		_ = json.Unmarshal([]byte(text), &have)
 	}
-	known, ok := have.(map[string]any)
+	record, ok := have.(map[string]any)
 	if !ok && have != nil && have != "" {
 		return fmt.Errorf("have: give a record with the names of the fields, not %T", have)
 	}
@@ -145,7 +150,7 @@ func (c *collector) open() error {
 		if _, has := c.job.State.Values[field.Name]; has {
 			continue
 		}
-		if value := c.job.Known(field, known[field.Name]); value != nil {
+		if value := c.job.Known(field, record[field.Name]); value != nil {
 			c.job.State.Values[field.Name] = value
 		}
 	}
@@ -199,15 +204,15 @@ func (c *collector) read(message string) (*intake.Turn, error) {
 	chat.Prompt, chat.LiteralPrompt, chat.PromptVars, chat.GoTemplate = c.job.Prompt(message), true, nil, false
 	chat.AnswerForm, chat.JSONResponse, chat.JSONSchema = c.job.Instruction(), true, c.job.Schema()
 	for try := 1; ; try++ {
-		result, err := c.e.executeOnce(c.ctx, &chat)
-		if errors.Is(err, errNotJSON) && try < choiceTries {
+		result, askErr := c.e.executeOnce(c.ctx, &chat)
+		if errors.Is(askErr, errNotJSON) && try < choiceTries {
 			continue
 		}
-		if errors.Is(err, errNotJSON) && strings.EqualFold(c.config.Model, defaultBuiltinModel) {
-			err = fmt.Errorf("%w. %s", err, notices.Text("run.pybot_hint"))
+		if errors.Is(askErr, errNotJSON) && strings.EqualFold(c.config.Model, defaultBuiltinModel) {
+			askErr = fmt.Errorf("%w. %s", askErr, notices.Text("run.pybot_hint"))
 		}
-		if err != nil {
-			return nil, err
+		if askErr != nil {
+			return nil, askErr
 		}
 		answer, _ := result.(map[string]any)
 		return turn, c.job.Take(turn, message, answer)
@@ -235,7 +240,7 @@ func (c *collector) check(field *domain.CollectField, value any) (string, error)
 		return "", nil
 	}
 	env := c.valuesEnv(value)
-	ok, err := executor.EvaluateExpression(c.evaluator, env, inBraces(field.Check))
+	ok, err := executor.EvaluateExpression(c.evaluator, env, field.CheckText())
 	if err != nil {
 		return "", fmt.Errorf("check: %w", err)
 	}
@@ -245,14 +250,6 @@ func (c *collector) check(field *domain.CollectField, value any) (string, error)
 		return "", nil
 	}
 	return fmt.Sprintf("%v is not possible.", value), nil
-}
-
-// inBraces lets check: be written with and without {{ }}.
-func inBraces(text string) string {
-	if executor.ContainsExpressionSyntax(text) {
-		return text
-	}
-	return "{{ " + text + " }}"
 }
 
 // valuesEnv is the names that the texts of a field can use: value, and the

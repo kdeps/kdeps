@@ -1824,7 +1824,7 @@ func TestWriteFile_RoundTripsAndRefusesUnwritable(t *testing.T) {
 
 	_, err = tool.Execute(map[string]any{"file_path": dir, "content": "x"})
 	require.ErrorContains(t, err, "is a directory")
-	_, err = tool.Execute(map[string]any{"file_path": filepath.Join(dir, "no", "such", "f.txt"), "content": "x"})
+	_, err = tool.Execute(map[string]any{"file_path": filepath.Join(path, "f.txt"), "content": "x"})
 	require.ErrorContains(t, err, "write_file:")
 	if runtime.GOOS == "windows" {
 		return // chmod does not enforce POSIX permission bits on Windows

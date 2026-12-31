@@ -60,23 +60,23 @@ func (j *Job) Known(f *domain.CollectField, value any) any {
 func (j *Job) convert(f *domain.CollectField, words string, value any) (any, string) {
 	text := strings.TrimSpace(fmt.Sprint(value))
 	switch f.Kind() {
-	case domain.FieldTypeInteger, domain.FieldTypeNumber:
+	case domain.CollectInteger, domain.CollectNumber:
 		return number(f, value, text)
-	case domain.FieldTypeBoolean:
+	case domain.CollectBoolean:
 		return yesOrNo(value, text), ""
-	case domain.FieldTypeDate:
+	case domain.CollectDate:
 		return j.day(f, words, text)
-	case domain.FieldTypeTime:
+	case domain.CollectTime:
 		return j.clock(f, words, text)
-	case domain.FieldTypeEmail:
+	case domain.CollectEmail:
 		email := contact.ParseEmail(text)
 		if !email.Valid {
 			return nil, "That is not an email address: " + email.Reason + "."
 		}
 		return email.Address, ""
-	case domain.FieldTypePhone:
+	case domain.CollectPhone:
 		return phone(f, words, text)
-	case domain.FieldTypeURL:
+	case domain.CollectURL:
 		if !strings.Contains(text, "://") {
 			text = "https://" + text // people leave it out
 		}
@@ -85,12 +85,13 @@ func (j *Job) convert(f *domain.CollectField, words string, value any) (any, str
 			return nil, "That is not a web address: " + parts.Reason + "."
 		}
 		return text, ""
-	case domain.FieldTypeIBAN:
+	case domain.CollectIBAN:
 		iban := contact.ParseIBAN(text)
 		if !iban.Valid {
 			return nil, "That is not a bank account number: " + iban.Reason + "."
 		}
 		return iban.Number, ""
+	case domain.CollectText:
 	}
 	return textValue(f, text)
 }
@@ -128,7 +129,7 @@ func number(f *domain.CollectField, value any, text string) (any, string) {
 			return nil, fmt.Sprintf("%q is not a number.", text)
 		}
 	}
-	if f.Kind() == domain.FieldTypeInteger && n != math.Trunc(n) {
+	if f.Kind() == domain.CollectInteger && n != math.Trunc(n) {
 		return nil, fmt.Sprintf("%s is not a whole number.", plainNumber(n))
 	}
 	low, hasLow := limitNumber(f.Min)
@@ -136,7 +137,7 @@ func number(f *domain.CollectField, value any, text string) (any, string) {
 	if reason := outside(hasLow && n < low, hasHigh && n > high, plainNumber(low), plainNumber(high)); reason != "" {
 		return nil, reason
 	}
-	if f.Kind() == domain.FieldTypeInteger {
+	if f.Kind() == domain.CollectInteger {
 		return int(n), ""
 	}
 	return n, ""
@@ -196,7 +197,9 @@ func phone(f *domain.CollectField, words, text string) (any, string) {
 }
 
 // aroundDay are words next to a day that do not change it.
-var aroundDay = regexp.MustCompile(`(?i)\b(?:on|the|of|by|for|please|morning|afternoon|evening|night)\b|\b(\d{1,2})(?:st|nd|rd|th)\b|[,.]`)
+var aroundDay = regexp.MustCompile(
+	`(?i)\b(?:on|the|of|by|for|please|morning|afternoon|evening|night)\b|\b(\d{1,2})(?:st|nd|rd|th)\b|[,.]`,
+)
 
 // reWeekday is a weekday at the start of a date.
 var reWeekday = regexp.MustCompile(`(?i)^(?:mon|tues|wednes|thurs|fri|satur|sun)day `)
@@ -288,12 +291,12 @@ func (j *Job) clock(f *domain.CollectField, words, text string) (any, string) {
 	good := func(clock string) bool { return (low == "" || clock >= low) && (high == "" || clock <= high) }
 	if own, spoken := j.clockOf(words); spoken {
 		sameButHalf := ok && at.Minute() == own.Minute() && at.Hour()%halfDay == own.Hour()%halfDay
-		clear := own.Hour() >= halfDay || own.Hour() == 0 || reHalf.MatchString(words)
-		if clear || !sameButHalf {
+		sure := own.Hour() >= halfDay || own.Hour() == 0 || reHalf.MatchString(words)
+		if sure || !sameButHalf {
 			at, ok = own, true
 		}
 		later := own.Add(halfDay * time.Hour)
-		if !clear && !good(at.Format(clockLayout)) && good(later.Format(clockLayout)) {
+		if !sure && !good(at.Format(clockLayout)) && good(later.Format(clockLayout)) {
 			at = later
 		}
 	}
@@ -339,18 +342,20 @@ func LimitProblem(f *domain.CollectField, limit any) string {
 	}
 	job := &Job{Now: time.Now()}
 	switch f.Kind() {
-	case domain.FieldTypeInteger, domain.FieldTypeNumber:
+	case domain.CollectInteger, domain.CollectNumber:
 		if _, ok := limitNumber(limit); !ok {
 			return fmt.Sprintf("%q is not a number", text)
 		}
-	case domain.FieldTypeDate:
+	case domain.CollectDate:
 		if job.limitDay(limit) == "" {
 			return fmt.Sprintf("%q is not a date: write 2027-01-31, today or in 3 months", text)
 		}
-	case domain.FieldTypeTime:
+	case domain.CollectTime:
 		if job.limitClock(limit) == "" {
 			return fmt.Sprintf("%q is not a time of the day: write 17:30, in quotes", text)
 		}
+	case domain.CollectText, domain.CollectBoolean, domain.CollectEmail, domain.CollectPhone,
+		domain.CollectURL, domain.CollectIBAN: // CollectField has no limits for these
 	}
 	return ""
 }

@@ -34,18 +34,18 @@ const maxDayWords = 6
 
 var (
 	reClock = regexp.MustCompile(`(?i)\b(?:at )?\d{1,2}:\d{2}(?: ?[ap]\.?m\b\.?)?|\b(?:at )?\d{1,2} ?[ap]\.?m\b\.?|` +
-		`\bnoon\b|\b(?:half past|quarter past|quarter to) (?:\d{1,2}|` + strings.Join(smallNumbers, "|") + `)\b`)
+		`\bnoon\b|\b(?:half past|quarter past|quarter to) (?:\d{1,2}|` + strings.Join(smallNumbers(), "|") + `)\b`)
 	reParts     = regexp.MustCompile(`(?i)^(half past|quarter past|quarter to) (\w+)$`)
 	reHourAlone = regexp.MustCompile(`(?i)^(?:at |om |um |à )?(\d{1,2}) ?(?:o'?clock|uur|uhr|h|heures?)?$`)
 	rePhone     = regexp.MustCompile(`(?:\+|\b)\(?\d[\d ()./-]{5,}\d\b`)
 	reWord      = regexp.MustCompile(`[\p{L}\p{N}][\p{L}\p{N}'’/-]*`)
 )
 
-// smallNumbers are the numbers that people write as a word.
-//
-//nolint:gochecknoglobals // a constant list
-var smallNumbers = []string{
-	"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+// smallNumbers are the numbers that people write as a word, from zero on.
+func smallNumbers() []string {
+	return []string{
+		"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+	}
 }
 
 // reading is the words of a message that kdeps reads itself, for a field.
@@ -80,16 +80,16 @@ func (j *Job) own(message string) []reading {
 
 func (j *Job) find(f *domain.CollectField, message string) []string {
 	switch f.Kind() {
-	case domain.FieldTypeDate:
+	case domain.CollectDate:
 		return j.findDays(message)
-	case domain.FieldTypeTime:
+	case domain.CollectTime:
 		return reClock.FindAllString(message, -1)
-	case domain.FieldTypePhone:
+	case domain.CollectPhone:
 		return slices.DeleteFunc(rePhone.FindAllString(message, -1), func(text string) bool {
 			number, err := contact.ParsePhone(text, f.Country)
 			return err != nil || !number.Valid
 		})
-	case domain.FieldTypeEmail, domain.FieldTypeURL, domain.FieldTypeIBAN:
+	case domain.CollectEmail, domain.CollectURL, domain.CollectIBAN:
 		found, _ := textfind.Extract(message, string(f.Kind()))
 		texts := make([]string, 0, len(found))
 		for _, one := range found {
@@ -98,6 +98,7 @@ func (j *Job) find(f *domain.CollectField, message string) []string {
 			}
 		}
 		return texts
+	case domain.CollectText, domain.CollectInteger, domain.CollectNumber, domain.CollectBoolean:
 	}
 	return nil
 }
@@ -170,7 +171,7 @@ func smallNumber(word string) (int, bool) {
 	if n, err := strconv.Atoi(word); err == nil {
 		return n, true
 	}
-	n := slices.Index(smallNumbers, strings.ToLower(word))
+	n := slices.Index(smallNumbers(), strings.ToLower(word))
 	return n, n >= 0
 }
 

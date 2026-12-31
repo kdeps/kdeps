@@ -45,7 +45,10 @@ func (c *talk) say(t *testing.T, message string) (map[string]any, error) {
 		Metadata: domain.WorkflowMetadata{Name: "bookings"},
 	}, c.id)
 	require.NoError(t, err)
-	ctx.Request = &executor.RequestContext{Method: http.MethodPost, Body: map[string]any{"message": message, "chat": c.id}}
+	ctx.Request = &executor.RequestContext{
+		Method: http.MethodPost,
+		Body:   map[string]any{"message": message, "chat": c.id},
+	}
 	if c.items != nil {
 		ctx.Items = c.items
 	}
@@ -75,7 +78,8 @@ func home(t *testing.T) {
 func TestCollect_AConversation(t *testing.T) {
 	home(t)
 	for _, session := range []string{"", "bot-{{ get('chat') }}"} {
-		s := newChatServer(t,
+		s := newChatServer(
+			t,
 			`{"found": [{"field": "name", "words": "", "value": "John"}, {"field": "people", "words": "for four", "value": "4"}]}`,
 			`{"found": [{"field": "name", "words": "Ann", "value": "Ann"}]}`,
 			`{"found": []}`,
@@ -139,13 +143,23 @@ func TestCollect_StopHaveAndCheck(t *testing.T) {
 	home(t)
 	c := &talk{server: newChatServer(t), id: "v", collect: &domain.Collect{
 		Have: map[string]any{"name": "{{ 'Ann' }}", "date": ""},
-		Fields: domain.CollectFields{{Name: "name"}, {
-			Name: "date", Type: "date", Check: "formatDate(value, 'dddd') != 'Monday'", Message: "We are closed on Mondays.",
-		}},
+		Fields: domain.CollectFields{
+			{Name: "name"},
+			{
+				Name:    "date",
+				Type:    "date",
+				Check:   "formatDate(value, 'dddd') != 'Monday'",
+				Message: "We are closed on Mondays.",
+			},
+		},
 	}}
 	out := c.hears(t, "2027-01-04", "We are closed on Mondays. Please tell me: date")
 	assert.Equal(t, map[string]any{"name": "Ann"}, out["values"])
-	assert.Equal(t, []any{map[string]any{"field": "date", "said": "2027-01-04", "reason": "We are closed on Mondays."}}, out["problems"])
+	assert.Equal(
+		t,
+		[]any{map[string]any{"field": "date", "said": "2027-01-04", "reason": "We are closed on Mondays."}},
+		out["problems"],
+	)
 	out = c.hears(t, "Cancel", "")
 	assert.Equal(t, "cancelled", out["status"])
 	assert.Equal(t, false, out["complete"])
@@ -158,8 +172,12 @@ func TestCollect_StopHaveAndCheck(t *testing.T) {
 func TestCollect_ItemsAreNoConversation(t *testing.T) {
 	home(t)
 	c := &talk{
-		server: newChatServer(t), id: "v", items: map[string]any{"current": "x", "count": 2},
-		collect: &domain.Collect{Fields: domain.CollectFields{{Name: "from", Type: "date"}, {Name: "mail", Type: "email"}}},
+		server: newChatServer(t),
+		id:     "v",
+		items:  map[string]any{"current": "x", "count": 2},
+		collect: &domain.Collect{
+			Fields: domain.CollectFields{{Name: "from", Type: "date"}, {Name: "mail", Type: "email"}},
+		},
 	}
 	assert.Equal(t, []any{"mail"}, c.hears(t, "2027-01-04", "Please tell me: mail")["missing"])
 	assert.Equal(t, []any{"from"}, c.hears(t, "ann@example.com", "Please tell me: from")["missing"])

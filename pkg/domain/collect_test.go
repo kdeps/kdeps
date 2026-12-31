@@ -75,3 +75,22 @@ func TestCollect_Problem(t *testing.T) {
 	}
 	assert.Empty(t, one(domain.CollectField{Type: "string", Pattern: "a", Enum: []string{"a"}}).Problem())
 }
+
+func TestCollect_Texts(t *testing.T) {
+	var none *domain.Collect
+	assert.Empty(t, none.Texts())
+	collect := &domain.Collect{
+		Session: "s",
+		Confirm: "c",
+		Change:  "h",
+		Have:    map[string]any{"a": "v"},
+		Fields: domain.CollectFields{
+			{Min: "today", Max: 3, Ask: "q", Message: "m", Check: "value > 1"},
+			{Check: "{{ x }}"},
+		},
+	}
+	for _, want := range []string{"s", "c", "h", "v", "today", "q", "m", "{{ value > 1 }}", "{{ x }}"} {
+		assert.Contains(t, collect.Texts(), want)
+	}
+	assert.Contains(t, (&domain.Collect{Have: "{{ r }}"}).Texts(), "{{ r }}")
+}

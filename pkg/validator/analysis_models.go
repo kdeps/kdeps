@@ -192,7 +192,10 @@ func collectProblems(chat *domain.ChatConfig) []string {
 			value any
 		}{{"min", field.Min}, {"max", field.Max}} {
 			if problem := intake.LimitProblem(field, limit.value); problem != "" {
-				problems = append(problems, fmt.Sprintf("%s.collect: fields.%s: %s: %s", key, field.Name, limit.name, problem))
+				problems = append(
+					problems,
+					fmt.Sprintf("%s.collect: fields.%s: %s: %s", key, field.Name, limit.name, problem),
+				)
 			}
 		}
 	}

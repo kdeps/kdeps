@@ -181,7 +181,7 @@ When a value is not good, kdeps does not keep it. The question then starts with 
 
 </div>
 
-`check` can also use the output of an earlier step, such as the days that are full: `not (value in get('fullDays'))`.
+`check` can also use the output of an earlier step, such as the days that are full: `not (value in get('fullDays'))`, with `fullDays` in `flow.requires`.
 
 ## Your own questions
 

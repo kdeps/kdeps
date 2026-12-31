@@ -101,7 +101,7 @@ func (j *Job) Instruction() string {
 		b.WriteString("\n- " + fieldLine(&j.Fields[i]))
 	}
 	fmt.Fprintf(&b, "\nToday is %s.", j.Now.Format(dayLine))
-	if slices.ContainsFunc(j.Fields, func(f domain.CollectField) bool { return f.Kind() == domain.FieldTypeDate }) {
+	if slices.ContainsFunc(j.Fields, func(f domain.CollectField) bool { return f.Kind() == domain.CollectDate }) {
 		const week = 7
 		days := make([]string, week)
 		for i := range days {
@@ -113,7 +113,9 @@ func (j *Job) Instruction() string {
 		`"words": the words of the message about it, copied exactly, "value": the value of the field}]}` +
 		". The list is empty when the message says nothing about the fields.")
 	if j.State.Confirming {
-		b.WriteString(" " + KeyConfirmed + ` is "yes" when the person agrees, "no" when something is wrong, or else "neither".`)
+		b.WriteString(
+			" " + KeyConfirmed + ` is "yes" when the person agrees, "no" when something is wrong, or else "neither".`,
+		)
 	}
 	b.WriteString("\n" + example + "\n")
 	return b.String()
@@ -151,30 +153,36 @@ func fieldLine(f *domain.CollectField) string {
 	if f.Description != "" {
 		line += ": " + f.Description
 	}
-	switch f.Kind() {
-	case domain.FieldTypeInteger:
-		line += " (a whole number)"
-	case domain.FieldTypeNumber:
-		line += " (a number)"
-	case domain.FieldTypeBoolean:
-		line += " (true or false)"
-	case domain.FieldTypeDate:
-		line += " (a date, as YYYY-MM-DD)"
-	case domain.FieldTypeTime:
-		line += " (a time of the day, as HH:MM from 00:00 to 23:59)"
-	case domain.FieldTypeEmail:
-		line += " (an email address)"
-	case domain.FieldTypePhone:
-		line += " (a phone number)"
-	case domain.FieldTypeURL:
-		line += " (a web address)"
-	case domain.FieldTypeIBAN:
-		line += " (a bank account number, IBAN)"
-	}
+	line += typeHint(f.Kind())
 	if len(f.Enum) > 0 {
 		line += " (one of: " + strings.Join(f.Enum, ", ") + ")"
 	}
 	return line
+}
+
+func typeHint(kind domain.CollectType) string {
+	switch kind {
+	case domain.CollectText:
+	case domain.CollectInteger:
+		return " (a whole number)"
+	case domain.CollectNumber:
+		return " (a number)"
+	case domain.CollectBoolean:
+		return " (true or false)"
+	case domain.CollectDate:
+		return " (a date, as YYYY-MM-DD)"
+	case domain.CollectTime:
+		return " (a time of the day, as HH:MM from 00:00 to 23:59)"
+	case domain.CollectEmail:
+		return " (an email address)"
+	case domain.CollectPhone:
+		return " (a phone number)"
+	case domain.CollectURL:
+		return " (a web address)"
+	case domain.CollectIBAN:
+		return " (a bank account number, IBAN)"
+	}
+	return ""
 }
 
 // Schema is the JSON schema of the answer of the model: a list of what it
@@ -292,14 +300,16 @@ func (j *Job) oneEach(answer map[string]any) map[string]any {
 func (j *Job) misread(f *domain.CollectField, words string, value any) bool {
 	good, reason := j.convert(f, words, value)
 	switch f.Kind() {
-	case domain.FieldTypeText:
+	case domain.CollectText:
 		text := plain(fmt.Sprint(value))
 		return len(f.Enum) == 0 && (text == yes || text == no) || len(f.Enum) > 0 && reason != "" && !j.asked(f)
-	case domain.FieldTypeInteger, domain.FieldTypeNumber:
+	case domain.CollectInteger, domain.CollectNumber:
 		if n, ok := amount.ParseNumber(fmt.Sprint(value), ""); !ok || n != 0 {
 			return !ok && !j.asked(f)
 		}
-		return !strings.Contains(words, "0") && !strings.Contains(strings.ToLower(words), smallNumbers[0])
+		return !strings.Contains(words, "0") && !strings.Contains(strings.ToLower(words), smallNumbers()[0])
+	case domain.CollectBoolean, domain.CollectDate, domain.CollectTime, domain.CollectEmail, domain.CollectPhone,
+		domain.CollectURL, domain.CollectIBAN:
 	}
 	return good == nil && !j.asked(f)
 }
@@ -310,7 +320,7 @@ func (j *Job) asked(f *domain.CollectField) bool { return j.State.Field == f.Nam
 // it: words that kdeps read for another field, or the whole of a long message
 // that was no answer to a question about this field.
 func (j *Job) isOther(f *domain.CollectField, message, value string) bool {
-	if f.Kind() != domain.FieldTypeText || len(f.Enum) > 0 {
+	if f.Kind() != domain.CollectText || len(f.Enum) > 0 {
 		return false
 	}
 	text := plain(value)
@@ -358,25 +368,19 @@ func (j *Job) bareAnswer(turn *Turn, message string) error {
 		return nil
 	}
 	text := strings.TrimSpace(message)
-	switch f.Kind() {
-	case domain.FieldTypeText:
-		if enumValue(f.Enum, text) == "" {
+	kind := f.Kind()
+	switch {
+	case kind == domain.CollectInteger || kind == domain.CollectNumber:
+		n, ok := onlyNumber(text)
+		if !ok || len(strings.Fields(text)) > 1 {
 			return nil
 		}
-	case domain.FieldTypeInteger, domain.FieldTypeNumber:
-		if n, ok := onlyNumber(text); !ok || len(strings.Fields(text)) > 1 {
-			return nil
-		} else {
-			return j.take(turn, f, &text, n)
-		}
-	case domain.FieldTypeTime:
-		if !reHourAlone.MatchString(text) {
-			return nil
-		}
-	default:
-		return nil
+		return j.take(turn, f, &text, n)
+	case kind == domain.CollectText && enumValue(f.Enum, text) != "",
+		kind == domain.CollectTime && reHourAlone.MatchString(text):
+		return j.take(turn, f, &text, text)
 	}
-	return j.take(turn, f, &text, text)
+	return nil
 }
 
 // askedNumber takes the only number of a message for the number that the
@@ -384,7 +388,7 @@ func (j *Job) bareAnswer(turn *Turn, message string) error {
 func (j *Job) askedNumber(turn *Turn, message string) error {
 	f := j.field(j.State.Field)
 	if f == nil || turn.has(f.Name) ||
-		f.Kind() != domain.FieldTypeInteger && f.Kind() != domain.FieldTypeNumber {
+		f.Kind() != domain.CollectInteger && f.Kind() != domain.CollectNumber {
 		return nil
 	}
 	for _, r := range j.read {
@@ -508,7 +512,9 @@ func plain(text string) string {
 	}), " ")
 }
 
-var reYes = regexp.MustCompile(`^(?:yes|yep|yeah|y|ok|okay|correct|right|sure)(?: (?:please|thanks|thank you|correct|that is right|that s right))?$`)
+var reYes = regexp.MustCompile(
+	`^(?:yes|yep|yeah|y|ok|okay|correct|right|sure)(?: (?:please|thanks|thank you|correct|that is right|that s right))?$`,
+)
 
 // SaysYes reports whether a message is only a yes in English, which needs no
 // model.

@@ -177,7 +177,14 @@ func TestTake_NumberThatTheModelDidNotSee(t *testing.T) {
 }
 
 func TestPass_AsksForAnOptionalFieldOneTime(t *testing.T) {
-	all := map[string]any{"name": "Ann", "people": 4, "date": "2027-01-01", "time": "19:00", "phone": "+31612345678", "seat": "inside"}
+	all := map[string]any{
+		"name":   "Ann",
+		"people": 4,
+		"date":   "2027-01-01",
+		"time":   "19:00",
+		"phone":  "+31612345678",
+		"seat":   "inside",
+	}
 	job := booking(intake.State{Values: all, Field: "wishes"})
 	turn := take(t, job, "Is there parking?", found())
 	assert.Equal(t, "wishes", job.Next(turn).Name, "a question is no answer")
@@ -206,7 +213,7 @@ func TestInstruction_NamesTheFieldsAndTheDays(t *testing.T) {
 
 func TestKinds(t *testing.T) {
 	for _, test := range []struct {
-		kind      domain.FieldType
+		kind      domain.CollectType
 		said      string
 		want      any
 		wantError string

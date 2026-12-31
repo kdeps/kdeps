@@ -30,18 +30,29 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
-// The types that only a field of harness.output.collect has.
+// CollectType is what the value of a field of harness.output.collect must be.
+type CollectType string
+
+// The types of a field.
 const (
-	FieldTypeText FieldType = "text"
-	FieldTypeTime FieldType = "time"
+	CollectText    CollectType = "text"
+	CollectInteger CollectType = "integer"
+	CollectNumber  CollectType = "number"
+	CollectBoolean CollectType = "boolean"
+	CollectDate    CollectType = "date"
+	CollectTime    CollectType = "time"
+	CollectEmail   CollectType = "email"
+	CollectPhone   CollectType = "phone"
+	CollectURL     CollectType = "url"
+	CollectIBAN    CollectType = "iban"
 )
 
-// CollectTypes are the types that a field of harness.output.collect can have.
+// CollectTypes are the names of the types.
 func CollectTypes() []string {
 	return []string{
-		string(FieldTypeText), string(FieldTypeInteger), string(FieldTypeNumber), string(FieldTypeBoolean),
-		string(FieldTypeDate), string(FieldTypeTime), string(FieldTypeEmail), string(FieldTypePhone),
-		string(FieldTypeURL), string(FieldTypeIBAN),
+		string(CollectText), string(CollectInteger), string(CollectNumber), string(CollectBoolean),
+		string(CollectDate), string(CollectTime), string(CollectEmail), string(CollectPhone),
+		string(CollectURL), string(CollectIBAN),
 	}
 }
 
@@ -63,16 +74,16 @@ type Collect struct {
 
 // CollectField is one detail that the agent needs.
 type CollectField struct {
-	Name        string    `yaml:"-"`
-	Description string    `yaml:"description,omitempty"`
-	Type        FieldType `yaml:"type,omitempty"`
-	Enum        []string  `yaml:"enum,omitempty"`
-	Ask         string    `yaml:"ask,omitempty"`
-	Optional    bool      `yaml:"optional,omitempty"`
-	Min         any       `yaml:"min,omitempty"`
-	Max         any       `yaml:"max,omitempty"`
-	Pattern     string    `yaml:"pattern,omitempty"`
-	Country     string    `yaml:"country,omitempty"`
+	Name        string      `yaml:"-"`
+	Description string      `yaml:"description,omitempty"`
+	Type        CollectType `yaml:"type,omitempty"`
+	Enum        []string    `yaml:"enum,omitempty"`
+	Ask         string      `yaml:"ask,omitempty"`
+	Optional    bool        `yaml:"optional,omitempty"`
+	Min         any         `yaml:"min,omitempty"`
+	Max         any         `yaml:"max,omitempty"`
+	Pattern     string      `yaml:"pattern,omitempty"`
+	Country     string      `yaml:"country,omitempty"`
 	// Check is an expression that is true for a good value, and Message says
 	// what is wrong with another one.
 	Check   string `yaml:"check,omitempty"`
@@ -80,9 +91,9 @@ type CollectField struct {
 }
 
 // Kind is the type of the field, or text.
-func (f *CollectField) Kind() FieldType {
-	if f.Type == "" || f.Type == FieldTypeString {
-		return FieldTypeText
+func (f *CollectField) Kind() CollectType {
+	if f.Type == "" || f.Type == "string" {
+		return CollectText
 	}
 	return f.Type
 }
@@ -165,18 +176,15 @@ func (f *CollectField) problem() error {
 		return fmt.Errorf("there is no type %q%s (types: %s)", f.Type,
 			suggest.Hint(string(f.Type), types), strings.Join(types, ", "))
 	}
-	if len(f.Enum) > 0 && kind != FieldTypeText {
+	if len(f.Enum) > 0 && kind != CollectText {
 		return fmt.Errorf("enum is for a text, not for the type %s", kind)
 	}
-	if f.Country != "" && kind != FieldTypePhone {
+	if f.Country != "" && kind != CollectPhone {
 		return errors.New("country is for the type phone")
 	}
-	if f.Min != nil || f.Max != nil {
-		switch kind {
-		case FieldTypeInteger, FieldTypeNumber, FieldTypeDate, FieldTypeTime:
-		default:
-			return fmt.Errorf("min and max are for a number, a date and a time, not for the type %s", kind)
-		}
+	limited := []CollectType{CollectInteger, CollectNumber, CollectDate, CollectTime}
+	if (f.Min != nil || f.Max != nil) && !slices.Contains(limited, kind) {
+		return fmt.Errorf("min and max are for a number, a date and a time, not for the type %s", kind)
 	}
 	if f.Pattern != "" {
 		if _, err := regexp.Compile(f.Pattern); err != nil {
@@ -184,4 +192,39 @@ func (f *CollectField) problem() error {
 		}
 	}
 	return nil
+}
+
+// Texts are the settings that can hold an expression, with check: in braces.
+func (c *Collect) Texts() []string {
+	if c == nil {
+		return nil
+	}
+	out := []string{c.Session, c.Change}
+	add := func(value any) {
+		if text, ok := value.(string); ok {
+			out = append(out, text)
+		}
+	}
+	add(c.Confirm)
+	add(c.Have)
+	if known, ok := c.Have.(map[string]any); ok {
+		for _, value := range known {
+			add(value)
+		}
+	}
+	for i := range c.Fields {
+		field := &c.Fields[i]
+		add(field.Min)
+		add(field.Max)
+		out = append(out, field.Ask, field.Message, field.Country, field.CheckText())
+	}
+	return out
+}
+
+// CheckText is check: in the braces of an expression.
+func (f *CollectField) CheckText() string {
+	if f.Check == "" || strings.Contains(f.Check, "{{") {
+		return f.Check
+	}
+	return "{{ " + f.Check + " }}"
 }
