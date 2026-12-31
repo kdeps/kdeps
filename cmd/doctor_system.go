@@ -80,7 +80,7 @@ type doctorProbe struct {
 	freeDisk   func(dir string) uint64
 	totalRAM   func() uint64
 	portFree   func(port int) bool
-	lookPython func() bool
+	lookPython func(ctx context.Context) bool
 	dial       func(ctx context.Context, host string, timeout time.Duration) error
 	getenv     func(string) string
 	goos       string
@@ -100,8 +100,8 @@ var newDoctorProbe = func() doctorProbe {
 			_ = ln.Close()
 			return true
 		},
-		lookPython: func() bool {
-			_, err := config.FindPython(context.Background(), config.PythonNames()...)
+		lookPython: func(ctx context.Context) bool {
+			_, err := config.FindPython(ctx, config.PythonNames()...)
 			return err == nil
 		},
 		dial: func(ctx context.Context, host string, timeout time.Duration) error {
@@ -141,7 +141,7 @@ func doctorSystemChecks(ctx context.Context, p doctorProbe) []config.HealthCheck
 		diskCheck(spec, p, modelsDir),
 		ramCheck(spec, p),
 		portCheck(spec, p),
-		pybotCheck(p, modelsDir, pybotReady),
+		pybotCheck(ctx, p, modelsDir, pybotReady),
 		networkCheck(ctx, spec, p, pybotReady),
 	}
 	if c, ok := modelHostCheck(ctx, spec, p); ok {
@@ -195,10 +195,10 @@ func portCheck(spec doctorSystemSpec, p doctorProbe) config.HealthCheck {
 	}
 }
 
-func pybotCheck(p doctorProbe, modelsDir string, ready bool) config.HealthCheck {
+func pybotCheck(ctx context.Context, p doctorProbe, modelsDir string, ready bool) config.HealthCheck {
 	c := config.HealthCheck{Name: "PyBot"}
 	switch {
-	case !p.lookPython():
+	case !p.lookPython(ctx):
 		c.Status = config.HealthFail
 		c.Message = "needs python3 on PATH: a new project runs on PyBot"
 		c.Fix = config.PythonInstallCommand(p.goos)
