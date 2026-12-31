@@ -52,7 +52,7 @@ resource_defaults:
     timeout: "60s"
 EOF
 
-OUTPUT=$(KDEPS_CONFIG_PATH="$CONFIG_PATH" KDEPS_SKIP_BOOTSTRAP=1 "$KDEPS_BIN" doctor 2>&1) || true
+OUTPUT=$(KDEPS_CONFIG_PATH="$CONFIG_PATH" KDEPS_SKIP_BOOTSTRAP=1 "$KDEPS_BIN" doctor --verbose 2>&1) || true
 if output_grep_fixed "kdeps doctor" "$OUTPUT"; then
     test_passed "[PASS] doctor produces report header"
 else
@@ -75,6 +75,13 @@ if output_grep_fixed "Overall" "$OUTPUT"; then
     test_passed "[PASS] doctor reports overall status"
 else
     test_failed "[FAIL] doctor reports overall status" "got: $OUTPUT"
+fi
+
+OUTPUT=$(KDEPS_CONFIG_PATH="$CONFIG_PATH" KDEPS_SKIP_BOOTSTRAP=1 "$KDEPS_BIN" doctor 2>&1) || true
+if output_grep "[0-9]+ checks? passed" "$OUTPUT" && ! output_grep_fixed "[PASS]" "$OUTPUT"; then
+    test_passed "[PASS] doctor counts the passed checks and lists the others"
+else
+    test_failed "[FAIL] doctor counts the passed checks and lists the others" "got: $OUTPUT"
 fi
 
 # ── doctor with typo in config ─────────────────────────────────────────────

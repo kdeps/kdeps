@@ -15,6 +15,7 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -23,6 +24,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -238,7 +240,7 @@ func TestRunDoctor_AddsSystemChecks(t *testing.T) {
 	doctorSystemChecksFunc = func(context.Context) []config.HealthCheck {
 		return []config.HealthCheck{{
 			Name: "PyBot", Status: config.HealthFail, Message: "needs python3", Fix: "brew install python",
-		}}
+		}, {Name: "Disk", Status: config.HealthPass, Message: "45 GB free"}}
 	}
 	var err error
 	out := captureStdout(t, func() { err = runDoctor(nil, nil) })
@@ -246,4 +248,14 @@ func TestRunDoctor_AddsSystemChecks(t *testing.T) {
 	assert.Contains(t, out, "[FAIL] PyBot: needs python3")
 	assert.Contains(t, out, "fix: brew install python")
 	assert.Contains(t, out, "Run each fix line above, then run kdeps doctor again.")
+	assert.NotContains(t, out, "45 GB free")
+	assert.Regexp(t, `\n  \d+ checks? passed \(kdeps doctor --verbose lists them\)\n`, out)
+
+	cmd := &cobra.Command{}
+	cmd.Flags().Bool("verbose", true, "")
+	var all bytes.Buffer
+	cmd.SetOut(&all)
+	require.Error(t, runDoctor(cmd, nil))
+	assert.Contains(t, all.String(), "[PASS] Disk: 45 GB free")
+	assert.NotContains(t, all.String(), "passed (")
 }
