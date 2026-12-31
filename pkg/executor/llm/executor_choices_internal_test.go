@@ -23,6 +23,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 func ticketLabels() *domain.Choices {
@@ -83,7 +84,7 @@ func TestChoices_AsksAgain(t *testing.T) {
 
 func TestChoices_PyBotCannotChoose(t *testing.T) {
 	_, err := chosen(&domain.ChatConfig{Model: "pybot", Choices: ticketLabels()}, "Hello there")
-	require.ErrorContains(t, err, "run: kdeps model ministral3")
+	require.ErrorContains(t, err, notices.Text("run.pybot_hint"))
 }
 
 func TestChoices_Many(t *testing.T) {
