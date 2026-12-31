@@ -38,9 +38,6 @@ const metaDescription = "description"
 // loadAddress reads a page or a file on the web. A page gives the text that it
 // is about, without its menu and footer. A file is read as one on the disk.
 func loadAddress(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, []NotRead, error) {
-	if ctx == nil {
-		ctx = context.Background()
-	}
 	reply, err := website.Fetch(ctx, cfg.Source, maxLoaderInputBytes())
 	if err != nil {
 		var large *website.TooLargeError
