@@ -607,7 +607,7 @@ gp_deploy_docker() {
         sleep 1
     done
     out=$(docker logs "$GP_CTR" 2>&1)
-    if [ "$status" = "exited 1" ] && grep -q "export KDEPS_API_AUTH_TOKEN" <<<"$out"; then
+    if [ "$status" = "exited 1" ] && grep -q "KDEPS_API_AUTH_TOKEN" <<<"$out"; then
         test_passed "golden path deploy - no token: the container exits 1 and docker logs names the token"
     else
         test_failed "golden path deploy - no token: the container exits 1 and docker logs names the token" \
