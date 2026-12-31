@@ -30,6 +30,11 @@ autorestart=true
 ; One retry: a configuration error (no token, no key) fails each start the
 ; same way, and each start adds seconds before the container stops.
 startretries=1
+; A start counts as failed when kdeps stops in its first 10 seconds. With the
+; default of 1 second, a start that took longer than that to report the
+; configuration error (a slow or busy host) counted as a success, so kdeps
+; was started again without end and the container never stopped.
+startsecs=10
 ; docker logs shows the kdeps output: Ready, the Try it command and errors.
 stdout_logfile=/dev/stdout
 stdout_logfile_maxbytes=0

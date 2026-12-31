@@ -28,6 +28,7 @@ docker logs <container>   # kdeps output: Server ready!, the Try it command, err
 ```
 
 - An `apiServer` does not start without `KDEPS_API_AUTH_TOKEN`. The container then stops with exit code 1, and `docker logs` names the variable to set.
+- When kdeps stops in its first 10 seconds two times in a row, the container stops with exit code 1. When it stops later, it is started again.
 - `docker stop` stops the container with exit code 0.
 
 ## Packaging

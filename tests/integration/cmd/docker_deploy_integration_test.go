@@ -63,6 +63,7 @@ func TestGoldenPath_DockerImageOfANewProject(t *testing.T) {
 	assert.Contains(t, files["supervisord.conf"], "[eventlistener:exit_on_fatal]")
 	_, kdepsProgram, _ := strings.Cut(files["supervisord.conf"], "[program:kdeps]")
 	assert.Contains(t, kdepsProgram, "\nstartretries=1\n", "one retry: the container stops fast")
+	assert.Contains(t, kdepsProgram, "\nstartsecs=10\n", "a start that fails after more than a second is still a failed start")
 
 	script := filepath.Join(t.TempDir(), "entrypoint.sh")
 	require.NoError(t, os.WriteFile(script, []byte(files["entrypoint.sh"]), 0o755))

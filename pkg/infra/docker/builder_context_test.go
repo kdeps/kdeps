@@ -185,6 +185,10 @@ func TestBuildContext_KdepsOutputAndFatalExit(t *testing.T) {
 	// the container stops in seconds, not after a minute of restarts.
 	kdepsProgram, _, _ = strings.Cut(kdepsProgram, "[eventlistener")
 	assert.Contains(t, kdepsProgram, "\nstartretries=1\n")
+	// A start that needs more than a second to report the error is still a
+	// failed start: with the default startsecs of 1 it counted as a success
+	// and kdeps was started again without end.
+	assert.Contains(t, kdepsProgram, "\nstartsecs=10\n")
 	assert.Contains(t, sv, "[eventlistener:exit_on_fatal]")
 	assert.Contains(t, sv, "events=PROCESS_STATE_FATAL")
 	assert.Contains(t, sv, `touch /tmp/kdeps.fatal; kill -TERM "$PPID"`)
