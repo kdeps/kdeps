@@ -196,6 +196,9 @@ http.no_route: "no route {method} {path}; this server's routes: {routes}"
 http.no_file: "404 for {method} {path}: no route and no file in the public folder has this path. The routes: {routes}"
 http.wrong_method: "{path} takes {allowed}, not {method}"
 run.reload_fixed: "  Reloaded: the last save loads again."
+# kdeps run --dev: a save that loads, with what kdeps validate warns about.
+run.reload_warnings: "\n  Reloaded, with warnings:"
+run.start_warnings: "  Warnings (kdeps validate shows them too):"
 
 # kdeps run with the prompt (interactive input). Step logs are off.
 run.repl_start: |2-

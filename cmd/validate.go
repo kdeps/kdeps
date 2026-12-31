@@ -323,7 +323,14 @@ func (v *validation) printParsed() {
 
 func (v *validation) printDone() {
 	fmt.Fprintln(v.out)
-	fmt.Fprintln(v.out, "Validation successful!")
+	switch n := len(v.warnings); n {
+	case 0:
+		fmt.Fprintln(v.out, "Validation successful!")
+	case 1:
+		fmt.Fprintln(v.out, "Validation successful, with 1 warning: read it above.")
+	default:
+		fmt.Fprintf(v.out, "Validation successful, with %d warnings: read them above.\n", n)
+	}
 }
 
 func (v *validation) withParser(label, path string, parse func(*yaml.Parser) error) error {
