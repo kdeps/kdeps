@@ -308,10 +308,19 @@ kdeps run                  # the schedule and the API together
 
 Start a run by hand while `kdeps run` is on:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/check \
   -H "Authorization: Bearer $(kdeps config --token)"
 ```
+
+```powershell [Windows (PowerShell)]
+curl.exe -X POST http://localhost:16395/check `
+  -H "Authorization: Bearer $(kdeps config --token)"
+```
+
+:::
 
 ```json
 {"data":{"before":[{"name":"tea","price":3},{"name":"coffee","price":4}],"changed":true,"now":[{"name":"tea","price":3},{"name":"coffee","price":5}],"run":3},"success":true}
