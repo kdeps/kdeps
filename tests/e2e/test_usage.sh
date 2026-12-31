@@ -98,6 +98,16 @@ else
     test_failed "Usage - the log has the tokens of the run" "$(grep -A1 completed "$LOG_FILE" | tail -8)"
 fi
 
+# One log entry for a request: the line at its end names the route, and the
+# lines of each step need --verbose.
+if [ "$(grep -c "Run completed" "$LOG_FILE")" = "1" ] &&
+    grep -A1 "Run completed" "$LOG_FILE" | grep -q 'route: "GET /ask"' &&
+    ! grep -q "Executing resource\|Resource completed\|Building execution graph" "$LOG_FILE"; then
+    test_passed "Usage - the log has one entry for the request, with its route"
+else
+    test_failed "Usage - the log has one entry for the request, with its route" "$(tail -12 "$LOG_FILE")"
+fi
+
 if grep -A1 "Run completed" "$LOG_FILE" | grep -q "cost_usd: "; then
     test_passed "Usage - the log has the cost of the run"
 else

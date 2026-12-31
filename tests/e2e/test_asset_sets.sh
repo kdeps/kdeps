@@ -302,7 +302,8 @@ fi
 
 # --- workflow mode: providers, defaults, components ---------------------------
 : > "$SA_LOG"
-OUT=$(sa "$KDEPS_BIN" run "$SA_WF/workflow.yaml" --file "$(native "$SA_DIR/input.txt")")
+# --verbose: the log line of the chat step names its timeout.
+OUT=$(sa "$KDEPS_BIN" run "$SA_WF/workflow.yaml" --verbose --file "$(native "$SA_DIR/input.txt")")
 if [ -n "$(requests_with "E2E-WORKFLOW-PROMPT hello")" ] && grep -q "/e2e/v1/chat/completions" "$SA_DIR/mock.err" 2>/dev/null ||
     [ -n "$(requests_with "E2E-WORKFLOW-PROMPT hello")" ]; then
     test_passed "asset sets - providers: a workflow chat call goes to the asset-only provider"

@@ -8,13 +8,13 @@ A hosted model costs money for each token. kdeps counts the tokens of every mode
 
 ## In the log
 
-A step that called a model has its tokens in the log. The line at the end of the run has the total:
+The line at the end of the run has the tokens of the run. With `kdeps run --verbose`, each step that called a model has a line with its tokens too:
 
 ```text
 11:13:48.503 [ INFO] Resource completed
   actionID: "summarize"  output: "object (4 keys)"  duration_ms: 1841  input_tokens: 2000  output_tokens: 400  cached_tokens: 1200  request_id: "34f50282-..."
 11:13:48.505 [ INFO] Run completed
-  duration_ms: 1843  slowest: "summarize 1841ms"  input_tokens: 2000  output_tokens: 400  cached_tokens: 1200  request_id: "34f50282-..."
+  route: "POST /api/v1/summary"  duration_ms: 1843  slowest: "summarize 1841ms"  input_tokens: 2000  output_tokens: 400  cached_tokens: 1200  request_id: "34f50282-..."
 ```
 
 `cached_tokens` is the part of `input_tokens` that the provider read from its prompt cache. Most providers ask less for it. `tokens_estimated: true` says that a provider reported no count, so kdeps counted the text.

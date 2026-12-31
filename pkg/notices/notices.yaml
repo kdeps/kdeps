@@ -175,7 +175,7 @@ assets.new_installed: "Installed {count} new parts of kdeps (kdeps list --assets
 test.no_routes: "nothing to test. This workflow has no evals: and no apiServer route. For a workflow with a listener, add evals: with event:, for any other, with input:. Or try it with: kdeps run"
 
 # kdeps run: hints after a model start.
-run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model ministral3"
+run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2 (1.1 GB)"
 run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"
 
 # kdeps validate / kdeps run: the secret('NAME') a workflow reads.
