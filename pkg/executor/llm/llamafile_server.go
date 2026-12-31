@@ -61,16 +61,29 @@ var (
 //nolint:gochecknoglobals // process-wide one-time init
 var shutdownOnce sync.Once
 
-// holdSignalShutdown makes the signal hook leave the local model servers up.
-// A caller that drains runs after a signal sets it, and calls
-// ShutdownLocalServers when the runs finished.
+// signalHook says what the signal hook of the local model servers does.
 //
-//nolint:gochecknoglobals // process-wide one-time toggle
-var holdSignalShutdown atomic.Bool
+//nolint:gochecknoglobals // process-wide one-time toggles
+var signalHook = struct {
+	// hold makes the hook leave the servers up. A caller that drains runs
+	// after a signal sets it, and calls ShutdownLocalServers when the runs
+	// finished.
+	hold atomic.Bool
+	// owned is set when kdeps stops itself after a signal. The hook ends the
+	// process when it is not set.
+	owned atomic.Bool
+	exit  func(code int)
+}{exit: os.Exit}
 
 // HoldSignalShutdown sets whether SIGINT and SIGTERM leave the local model
 // servers up for the caller to stop.
-func HoldSignalShutdown(hold bool) { holdSignalShutdown.Store(hold) }
+func HoldSignalShutdown(hold bool) { signalHook.hold.Store(hold) }
+
+// OwnSignals says that the caller stops kdeps after SIGINT and SIGTERM. With
+// no owner, such as one run of a workflow, the signal hook of the model
+// servers ends the process: Go stops doing that for a signal that a program
+// listens to.
+func OwnSignals() { signalHook.owned.Store(true) }
 
 // keepLocalServers makes ShutdownLocalServers leave the servers up, for a
 // caller that stops them later (StopKeptServers).
@@ -161,23 +174,31 @@ const (
 // SignalShutdown does what a SIGTERM does to the local model servers: it
 // stops them, unless HoldSignalShutdown is set.
 func SignalShutdown() {
-	if !holdSignalShutdown.Load() {
+	if !signalHook.hold.Load() {
 		ShutdownLocalServers()
 	}
 }
 
+// signalExitBase plus the number of the signal is the exit code of a process
+// that a signal ends, as shells report it: 130 for Ctrl+C, 143 for SIGTERM.
+const signalExitBase = 128
+
 // registerShutdownHookOnce sets up a SIGINT/SIGTERM handler that kills all tracked
 // local model servers when the process exits, unless HoldSignalShutdown is set.
+// It ends the process too, unless OwnSignals ran.
 func registerShutdownHookOnce() {
 	shutdownOnce.Do(func() {
 		go func() {
 			ch := make(chan os.Signal, 1)
 			signal.Notify(ch, syscall.SIGINT, syscall.SIGTERM)
-			for range ch {
-				if holdSignalShutdown.Load() {
+			for sig := range ch {
+				if signalHook.hold.Load() {
 					continue
 				}
 				ShutdownLocalServers()
+				if number, ok := sig.(syscall.Signal); ok && !signalHook.owned.Load() {
+					signalHook.exit(signalExitBase + int(number))
+				}
 				return
 			}
 		}()
@@ -344,13 +365,13 @@ func serveLocalProcess(
 	// Reuse in-memory tracked server if still healthy.
 	if port == 0 {
 		if served, ok := cfg.served[key]; ok && isHealthy(ctx, localServerURL(served)) {
-			logger.InfoContext(ctx, cfg.label+" already running", "url", localServerURL(served))
+			logger.DebugContext(ctx, cfg.label+" already running", "url", localServerURL(served))
 			holdLease(ctx, served)
 			return served, nil
 		}
 		// Check cross-process state file: another kdeps process may already serve this model.
 		if saved := readServerPortFile(key); saved != 0 && isHealthy(ctx, localServerURL(saved)) {
-			logger.InfoContext(ctx, cfg.label+" already running (cross-process)", "url", localServerURL(saved))
+			logger.DebugContext(ctx, cfg.label+" already running (cross-process)", "url", localServerURL(saved))
 			cfg.served[key] = saved
 			holdLease(ctx, saved) // another kdeps process started it: this one uses it too
 			return saved, nil
@@ -358,7 +379,7 @@ func serveLocalProcess(
 		// Probe the backend's well-known port before allocating a random one.
 		// Its context size is not known, so a chat that sets one does not use it.
 		if key == path && cfg.defaultPort != 0 && isHealthy(ctx, localServerURL(cfg.defaultPort)) {
-			logger.InfoContext(
+			logger.DebugContext(
 				ctx, cfg.label+" already running on default port",
 				"url", localServerURL(cfg.defaultPort),
 			)
@@ -375,13 +396,13 @@ func serveLocalProcess(
 
 	serverURL := localServerURL(port)
 	if isHealthy(ctx, serverURL) {
-		logger.InfoContext(ctx, cfg.label+" already running", "url", serverURL)
+		logger.DebugContext(ctx, cfg.label+" already running", "url", serverURL)
 		cfg.served[key] = port
 		holdLease(ctx, port)
 		return port, nil
 	}
 
-	logger.InfoContext(ctx, "starting "+cfg.label, "path", path, "port", port)
+	logger.DebugContext(ctx, "starting "+cfg.label, "path", path, "port", port)
 	pid, startErr := cfg.startServer(ctx, path, port)
 	if startErr != nil {
 		return 0, startErr
@@ -396,7 +417,7 @@ func serveLocalProcess(
 	}
 	// Health OK means the process is up but the model may still be loading.
 	WaitForCompletionsReadyFunc(ctx, serverURL)
-	logger.InfoContext(ctx, cfg.label+" ready", "url", serverURL)
+	logger.DebugContext(ctx, cfg.label+" ready", "url", serverURL)
 	cfg.served[key] = port
 	if pid > 0 && cfg.pids != nil {
 		cfg.pids[key] = pid

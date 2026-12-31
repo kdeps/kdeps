@@ -66,8 +66,8 @@ func printWorkflowPackageSuccess(archivePath, composeNote string) {
 	}
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintln(os.Stdout, "Next steps:")
-	fmt.Fprintf(os.Stdout, "  kdeps bundle build %s        # Docker image\n", shellPath(archivePath))
-	fmt.Fprintf(os.Stdout, "  kdeps bundle prepackage %s   # one binary, no Docker\n", shellPath(archivePath))
+	fmt.Fprintf(os.Stdout, "  kdeps build %s               # Docker image\n", shellPath(archivePath))
+	fmt.Fprintf(os.Stdout, "  kdeps build --to binary %s   # one binary, no Docker\n", shellPath(archivePath))
 }
 
 // PackageWorkflowWithFlags packages a workflow into a .kdeps file with injected flags.
@@ -77,7 +77,7 @@ func PackageWorkflowWithFlags(_ *cobra.Command, args []string, flags *PackageFla
 	fmt.Fprintf(os.Stdout, "Packaging: %s\n\n", workflowDir)
 
 	if err := ValidateWorkflowDir(workflowDir); err != nil {
-		return fmt.Errorf("invalid workflow directory: %w", err)
+		return fmt.Errorf("invalid workflow directory: %w%s", err, noProjectNote(workflowDir))
 	}
 
 	workflowPath := findWorkflowFilePackageFunc(workflowDir)
@@ -96,7 +96,7 @@ func PackageWorkflowWithFlags(_ *cobra.Command, args []string, flags *PackageFla
 
 	workflow, err := parser.ParseWorkflow(workflowPath)
 	if err != nil {
-		return fmt.Errorf("failed to parse workflow: %w", err)
+		return parseWorkflowError(err)
 	}
 
 	outputDir, pkgName := resolvePackageOutputDir(
@@ -113,7 +113,9 @@ func PackageWorkflowWithFlags(_ *cobra.Command, args []string, flags *PackageFla
 		kdepslog.Warn("failed to generate docker-compose.yml", "error", composeErr)
 	}
 
-	printWorkflowPackageSuccess(archivePath, composeNote)
+	if !flags.Quiet {
+		printWorkflowPackageSuccess(archivePath, composeNote)
+	}
 	return nil
 }
 

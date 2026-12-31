@@ -35,7 +35,7 @@ label: "{{ default(get('name'), 'unknown') }}"
 ## Running the Example
 
 ```bash
-kdeps run examples/hybrid-expressions/workflow.yaml
+kdeps run examples/hybrid-expressions/workflow.yaml --dev
 ```
 
 In another terminal:

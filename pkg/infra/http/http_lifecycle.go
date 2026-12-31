@@ -42,7 +42,7 @@ func shutdownHTTPServerIfRunning(
 	if httpServer == nil {
 		return nil
 	}
-	logger.InfoContext(ctx, "shutting down "+label+" server")
+	logger.DebugContext(ctx, "shutting down "+label+" server")
 	return httpServer.Shutdown(ctx)
 }
 

@@ -136,8 +136,24 @@ type ChatConfig struct {
 	// JSONSchema constrains the response to a specific JSON object schema (implies jsonResponse).
 	// Not supported by Anthropic. Example: {"type":"object","properties":{"answer":{"type":"string"}}}
 	JSONSchema map[string]any `yaml:"jsonSchema,omitempty"`
-	Streaming  bool           `yaml:"streaming,omitempty"` // Stream tokens from LLM as they are generated
-	Timeout    string         `yaml:"timeout,omitempty"`
+	// Choices are the labels that the answer must be one of, such as the
+	// categories of a message. ManyChoices lets the answer have more than one.
+	// Votes asks the model that many times: the label with the most votes wins,
+	// and its share of the votes is the confidence.
+	Choices     *Choices `yaml:"choices,omitempty"`
+	ManyChoices bool     `yaml:"manyChoices,omitempty"`
+	Votes       int      `yaml:"votes,omitempty"`
+	// Translate makes the answer a translation of the prompt.
+	Translate *Translate `yaml:"translate,omitempty"`
+	// AnswerForm tells the model what to do and the form of its JSON answer,
+	// in place of the text for JSONSchema. Runtime-only.
+	AnswerForm string `yaml:"-" json:"-"`
+	// Vote is which of the votes this call is, so that model.cache keeps an
+	// answer for each. Runtime-only.
+	Vote int `yaml:"-" json:"-"`
+
+	Streaming bool   `yaml:"streaming,omitempty"` // Stream tokens from LLM as they are generated
+	Timeout   string `yaml:"timeout,omitempty"`
 	// Cache is how long the answer to a request is kept (1h, 7d). The same
 	// request then gets it again, with no model call. Empty: not kept.
 	Cache string `yaml:"cache,omitempty"`
@@ -203,6 +219,10 @@ type ChatConfig struct {
 	// user (example input) then assistant (example output). Injected after scenario:
 	// messages and before runtime history.
 	FewShot []ScenarioItem `yaml:"fewShot,omitempty"`
+
+	// FewShotFrom is an expression that gives more examples: a list of records
+	// with the fields prompt and answer, such as the rows of a CSV file.
+	FewShotFrom string `yaml:"fewShotFrom,omitempty"`
 
 	// FewShotSelectK, when > 0, dynamically selects the K most similar examples
 	// from FewShot based on word-overlap similarity to the current Prompt.

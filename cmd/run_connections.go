@@ -84,6 +84,7 @@ func ensureConnectionsAndKeys(dev, opensPort bool, workflows []*domain.Workflow)
 	refs, modelBackends, needsToken := scanWorkflows(workflows)
 	needsToken = needsToken && opensPort
 	unsetBackend := chatWithoutBackend(workflows)
+	configNotSet = nil
 	if len(refs) == 0 && len(modelBackends) == 0 && !needsToken {
 		return nil
 	}
@@ -104,6 +105,7 @@ func ensureConnectionsAndKeys(dev, opensPort bool, workflows []*domain.Workflow)
 	}
 	if !config.CanPromptForConnections() {
 		printMissingConnectionEnvVars(missingConns, missingKeys, setBackend, missingToken, modelBackends)
+		configNotSet = missingNames(missingConns, missingKeys)
 		return nil
 	}
 
@@ -169,7 +171,8 @@ func runtimeConfigError(quiet bool, workflows []*domain.Workflow) error {
 	return missingConfig(missingConns, missingKeys, missingEnvs, toolErrs)
 }
 
-func missingConfig(conns []connRef, keys, envs, toolErrs []string) error {
+// missingNames names each connection and API key that is not set.
+func missingNames(conns []connRef, keys []string) []string {
 	var names []string
 	for _, r := range conns {
 		names = append(names, fmt.Sprintf("%s connection %q", r.kind, r.name))
@@ -177,6 +180,11 @@ func missingConfig(conns []connRef, keys, envs, toolErrs []string) error {
 	for _, b := range keys {
 		names = append(names, b+" API key")
 	}
+	return names
+}
+
+func missingConfig(conns []connRef, keys, envs, toolErrs []string) error {
+	names := missingNames(conns, keys)
 	for _, e := range envs {
 		names = append(names, "environment variable "+e)
 	}
@@ -470,7 +478,8 @@ func printMissingConnectionEnvVars(
 	missingToken bool,
 	modelBackends []string,
 ) {
-	if len(missingConns) == 0 && len(missingKeys) == 0 && !setBackend && !missingToken || isScaleWorker() {
+	// With only the token missing, the error of CheckAPIAuthToken says how to set it.
+	if len(missingConns) == 0 && len(missingKeys) == 0 && !setBackend || isScaleWorker() {
 		return
 	}
 

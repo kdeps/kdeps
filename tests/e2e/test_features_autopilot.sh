@@ -37,11 +37,11 @@ component:
     context: "test context"
 EOF
 
-    if "$KDEPS_BIN" bundle package "$tmpdir" --output "$tmpdir/out.kdeps" &>/dev/null 2>&1; then
+    if "$KDEPS_BIN" build --to package "$tmpdir" --output "$tmpdir/out.kdeps" &>/dev/null 2>&1; then
         test_passed "autopilot resource type recognized in workflow YAML"
     else
         local output
-        output=$("$KDEPS_BIN" bundle package "$tmpdir" --output "$tmpdir/out.kdeps" 2>&1 || true)
+        output=$("$KDEPS_BIN" build --to package "$tmpdir" --output "$tmpdir/out.kdeps" 2>&1 || true)
         test_failed "autopilot resource type recognized" "packaging failed: $output"
     fi
 

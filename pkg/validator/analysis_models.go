@@ -26,6 +26,7 @@ import (
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
+	"github.com/kdeps/kdeps/v3/pkg/translation"
 )
 
 // chatBackendLocal is a server on this machine that the user starts.
@@ -82,6 +83,90 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 	if len(chat.JSONSchema) > 0 {
 		if _, err := gojsonschema.NewSchema(gojsonschema.NewGoLoader(chat.JSONSchema)); err != nil {
 			problems = append(problems, "chat.harness.output.schema is not a JSON schema: "+err.Error())
+		}
+	}
+	problems = append(problems, choiceProblems(chat)...)
+	return append(problems, translateProblems(chat)...)
+}
+
+// maxVotes is the most calls for one answer.
+const maxVotes = 25
+
+// choiceProblems reports the settings that do not go with harness.output.choices.
+func choiceProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output"
+	if chat.Choices.IsZero() {
+		var problems []string
+		if chat.ManyChoices {
+			problems = append(problems, key+".many needs "+key+".choices, the labels to choose from")
+		}
+		if chat.Votes != 0 {
+			problems = append(problems, key+".votes needs "+key+".choices, the labels to choose from")
+		}
+		return problems
+	}
+	var problems []string
+	if problem := chat.Choices.Problem(); problem != "" {
+		problems = append(problems, key+".choices: "+problem)
+	}
+	for _, other := range []struct {
+		name string
+		set  bool
+	}{
+		{key + ".schema", len(chat.JSONSchema) > 0},
+		{key + ".keys", len(chat.JSONResponseKeys) > 0},
+		{key + ".parser", chat.OutputParser != ""},
+		{"chat.rag.chunk", chat.InParts()},
+	} {
+		if other.set {
+			problems = append(problems, fmt.Sprintf(
+				"%s does not go with %s.choices, which sets the form of the answer: use a chat step for each",
+				other.name, key))
+		}
+	}
+	if chat.Votes < 0 || chat.Votes > maxVotes {
+		problems = append(problems, fmt.Sprintf("%s.votes: %d is not from 1 to %d", key, chat.Votes, maxVotes))
+	}
+	if chat.Votes > 1 && chat.ManyChoices {
+		problems = append(problems, key+".votes does not go with many: votes are for one choice")
+	}
+	return problems
+}
+
+// translateProblems reports the settings that do not go with
+// harness.output.translate.
+func translateProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output"
+	if chat.Translate == nil {
+		return nil
+	}
+	var problems []string
+	if problem := chat.Translate.Problem(); problem != "" {
+		problems = append(problems, key+".translate: "+problem)
+	}
+	format := strings.TrimSpace(chat.Translate.Format)
+	if format != "" && !isExpression(format) && !slices.Contains(translation.Formats(), format) {
+		problems = append(
+			problems,
+			fmt.Sprintf("%s.translate.format: there is no format %q%s (formats: %s)", key, format,
+				suggest.Hint(format, translation.Formats()), strings.Join(translation.Formats(), ", ")),
+		)
+	}
+	for _, other := range []struct {
+		name string
+		set  bool
+	}{
+		{key + ".choices", !chat.Choices.IsZero()},
+		{key + ".schema", len(chat.JSONSchema) > 0},
+		{key + ".keys", len(chat.JSONResponseKeys) > 0},
+		{key + ".parser", chat.OutputParser != ""},
+		{"chat.rag.chunk", chat.InParts()},
+		{"chat.loop", chat.Loop != nil},
+	} {
+		if other.set {
+			problems = append(problems, fmt.Sprintf(
+				"%s does not go with %s.translate, which sets the form of the answer: use a chat step for each",
+				other.name, key))
 		}
 	}
 	return problems

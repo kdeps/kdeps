@@ -68,7 +68,10 @@ func (h *PrettyHandler) Handle(ctx context.Context, r slog.Record) error {
 		})
 	}
 
-	buf.WriteString("\n")
+	// An attribute of more than one line ends its own line.
+	if !strings.HasSuffix(buf.String(), "\n") {
+		buf.WriteString("\n")
+	}
 
 	_, err := h.writer.Write([]byte(buf.String()))
 	return err

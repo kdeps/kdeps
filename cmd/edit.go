@@ -32,11 +32,13 @@ import (
 func newEditCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newEditCmd")
 	return &cobra.Command{
-		Use:   "edit NAME...",
+		Use: "edit NAME...",
+		Example: `  kdeps edit invoice-extractor
+  kdeps edit acme/tools/scraper`,
 		Short: "Open a formula in your editor",
 		Long: `Open each formula NAME (name or owner/repo/name) in your editor, in the
 local copy of its registry under ~/.kdeps/registries. kdeps install reads the
-changed formula at once, so you can test it. kdeps update replaces the copy;
+changed formula at once, so you can test it. kdeps upgrade --check replaces the copy;
 publish the change on GitHub (kdeps prints the link).
 
 The editor is $KDEPS_EDITOR, $VISUAL, $EDITOR, then vi. kdeps config --edit

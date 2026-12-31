@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# E2E: kdeps update against a local copy of the published assets/ in kdeps/packages.
+# E2E: kdeps upgrade --check against a local copy of the published assets/ in kdeps/packages.
 #
 # Publishes one newer tool definition and one newer harness section, then
 # checks --check, a bare update, --list, a pinned downgrade, --remove (and the
@@ -9,7 +9,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
-echo "Testing kdeps update and upgrade..."
+echo "Testing kdeps upgrade --check and upgrade..."
 
 if ! command -v python3 >/dev/null 2>&1; then
     test_skipped "update - python3 not available for the local asset server"
@@ -48,7 +48,7 @@ for _ in $(seq 1 50); do
     sleep 0.1
 done
 
-# A registry archive with one formula, so kdeps update can download it.
+# A registry archive with one formula, so kdeps upgrade --check can download it.
 mkdir -p "$UPD_DIR/reg/registry-HEAD/formulas" "$UPD_PUB/kdeps/registry/tar.gz"
 printf 'name: e2e\nversion: 1.0.0\ntype: workflow\ntarball: http://127.0.0.1/e2e.kdeps\n' > "$UPD_DIR/reg/registry-HEAD/formulas/e2e.yaml"
 (cd "$UPD_DIR/reg" && tar -czf "$UPD_PUB/kdeps/registry/tar.gz/HEAD" registry-HEAD)
@@ -57,7 +57,7 @@ printf 'name: e2e\nversion: 1.0.0\ntype: workflow\ntarball: http://127.0.0.1/e2e
 upd() {
     local sub=(upgrade)
     case "${1:-}" in
-    --check) sub=(update); shift ;;
+    --check) sub=(upgrade --check); shift ;;
     --list) sub=(list --assets); shift ;;
     --remove) sub=(uninstall); shift ;;
     esac
@@ -79,7 +79,7 @@ else
     test_failed "update" "$OUT"
 fi
 
-OUT=$(HOME="$UPD_DIR" KDEPS_ASSETS_URL=off KDEPS_ASSETS_DIR="$UPD_ROOT" "$KDEPS_BIN" llamafile list 2>&1)
+OUT=$(HOME="$UPD_DIR" KDEPS_ASSETS_URL=off KDEPS_ASSETS_DIR="$UPD_ROOT" "$KDEPS_BIN" model --list 2>&1)
 if output_grep "GGUF +e2e-fresh-model" "$OUT" && ! output_grep "GGUF +qwen3\.6 " "$OUT"; then
     test_passed "update models/gguf replaces the model registry"
 else
@@ -167,7 +167,7 @@ h.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), functools.partial(h.Simpl
     done
     fr() { HOME="$FR_DIR" KDEPS_ASSETS_SRC= KDEPS_ASSETS_DIR="$FR_DIR/store" "$@" 2>&1 </dev/null; }
 
-    if OUT=$(fr env KDEPS_ASSETS_URL=off "$KDEPS_BIN" llamafile list); then
+    if OUT=$(fr env KDEPS_ASSETS_URL=off "$KDEPS_BIN" model --list); then
         test_failed "first run offline refuses to start" "$OUT"
     elif output_grep "run kdeps (install|upgrade)" "$OUT"; then
         test_passed "first run offline refuses to start"
@@ -175,8 +175,8 @@ h.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), functools.partial(h.Simpl
         test_failed "first run offline message" "$OUT"
     fi
 
-    OUT=$(fr env KDEPS_ASSETS_URL="http://127.0.0.1:$FR_PORT" KDEPS_PROFILE= "$KDEPS_BIN" llamafile list)
-    if output_grep "Installing models" "$OUT" && output_grep "GGUF" "$OUT" && [ ! -e "$FR_DIR/store/presets" ]; then
+    OUT=$(fr env KDEPS_ASSETS_URL="http://127.0.0.1:$FR_PORT" KDEPS_PROFILE= "$KDEPS_BIN" model --list)
+    if output_grep "Downloading the parts of kdeps that this command needs" "$OUT" && output_grep "GGUF" "$OUT" && [ -e "$FR_DIR/store/models" ] && [ ! -e "$FR_DIR/store/presets" ]; then
         test_passed "first run without a terminal installs only what the command needs"
     else
         test_failed "first run download" "$OUT"
@@ -223,7 +223,7 @@ h.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), functools.partial(h.Simpl
         test_failed "KDEPS_PROFILE item list" "$OUT"
     fi
 
-    OUT=$(fr env KDEPS_ASSETS_URL=off "$KDEPS_BIN" llamafile list)
+    OUT=$(fr env KDEPS_ASSETS_URL=off "$KDEPS_BIN" model --list)
     if ! output_grep "Installing" "$OUT" && output_grep "GGUF" "$OUT"; then
         test_passed "installed assets work offline"
     else
@@ -239,4 +239,4 @@ fi
 rm -rf "$FR_DIR"
 
 echo ""
-echo "kdeps update E2E: done"
+echo "kdeps upgrade --check E2E: done"

@@ -9,7 +9,7 @@ validations:
   routes:
     - /api/v1/models
 
-# Model ids are llamafile registry aliases (kdeps llamafile list);
+# Model ids are llamafile registry aliases (kdeps model --list);
 # each resolves to a local llamafile downloaded on first use.
 before:
   - >-

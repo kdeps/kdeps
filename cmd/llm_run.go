@@ -52,7 +52,7 @@ func newLLMRunCmd() *cobra.Command {
 	f := &llmRunFlags{}
 	cmd := &cobra.Command{
 		Use:   "run",
-		Short: "Build (optional) and run an LLM appliance locally with Docker",
+		Short: "Run a model server on this computer, in Docker",
 		Long: `Run a standalone LLM appliance on the local Docker daemon.
 
 No workflow path is required.
@@ -62,15 +62,15 @@ that download from Hugging Face can use gated models. Downloaded models are kept
 in a Docker volume.
 
 Examples:
-  kdeps llm run --engine ollama --model llama3.2 -p 8000
-  LLM_API_KEY=my-key kdeps llm run --engine ollama --model llama3.2
-  kdeps llm run --engine vllm --model Qwen/Qwen3-0.6B --gpu cuda -d`,
+  kdeps model-server run --engine ollama --model llama3.2 -p 8000
+  LLM_API_KEY=my-key kdeps model-server run --engine ollama --model llama3.2
+  kdeps model-server run --engine vllm --model Qwen/Qwen3-0.6B --gpu cuda -d`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runLLMRun(cmd, f)
 		},
 	}
-	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id (see: kdeps llm list)")
+	cmd.Flags().StringVar(&f.Engine, "engine", "", llmEngineUsage)
 	cmd.Flags().StringVar(&f.Model, "model", "",
 		"Model to serve: a name of the engine, or for a GGUF or llamafile engine a catalog name, a URL or a file")
 	cmd.Flags().StringVar(&f.Tag, "tag", "", "Image tag (default kdeps-llm-<engine>:latest)")
@@ -79,6 +79,7 @@ Examples:
 	cmd.Flags().BoolVarP(&f.Detach, "detach", "d", false, "Run container in background")
 	cmd.Flags().StringVar(&f.GPU, "gpu", "", "GPU to use, in the image and in the container: cuda|rocm|intel|vulkan")
 	cmd.Flags().BoolVar(&f.Build, "build", true, "Build image before run")
+	groupFlags(cmd, "Image and network", "build", "host", "tag")
 	_ = cmd.MarkFlagRequired("engine")
 	return cmd
 }
@@ -142,7 +143,7 @@ func prepareLLMImage(cmd *cobra.Command, f *llmRunFlags, r *recipe.Recipe, tag s
 		return checkDocker(cmd.Context())
 	}
 	if f.Model == "" && r.NeedsModel() {
-		return fmt.Errorf("recipe %q needs --model", r.ID)
+		return fmt.Errorf("the engine %s needs --model: the model to serve", r.ID)
 	}
 	file, err := llmModelFile(r, f.Model)
 	if err != nil {

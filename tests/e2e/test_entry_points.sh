@@ -71,11 +71,25 @@ fi
 # --- no workflow.yaml: help -------------------------------------------------
 mkdir -p "$EP_DIR/empty"
 OUT=$(cd "$EP_DIR/empty" && "$KDEPS_BIN" < /dev/null 2>&1)
-if output_grep_fixed "Example usage:" "$OUT"; then
+if output_grep_fixed "Start here:" "$OUT"; then
     test_passed "entry points - bare kdeps with no workflow.yaml prints help"
 else
     test_failed "entry points - bare kdeps with no workflow.yaml prints help" "$(printf '%s' "$OUT" | tail -c 400)"
 fi
+
+# --- a wrong guess names the command to run ---------------------------------
+ep_guess() {
+    local want="$1"; shift
+    OUT=$(cd "$EP_DIR/empty" && "$KDEPS_BIN" "$@" < /dev/null 2>&1)
+    if output_grep_fixed "$want" "$OUT"; then
+        test_passed "entry points - kdeps $* says: $want"
+    else
+        test_failed "entry points - kdeps $* says: $want" "$(printf '%s' "$OUT" | tail -c 400)"
+    fi
+}
+ep_guess "kdeps new my-agent" init
+ep_guess "Did you mean --port?" run --prot 3
+ep_guess "To make a project: kdeps new my-agent" run
 
 # --- the agent REPL is gone: --agent-loop is an unknown flag ------------------
 OUT=$(cd "$EP_DIR/empty" && "$KDEPS_BIN" --agent-loop < /dev/null 2>&1)

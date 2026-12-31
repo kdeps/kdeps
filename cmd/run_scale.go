@@ -67,11 +67,26 @@ func progressOut() io.Writer {
 	return os.Stdout
 }
 
-// progressToStderr sends the progress lines to stderr, for a command whose
-// stdout is a script (kdeps env).
+// startDetail is w for a line of the start that only --verbose shows.
+func startDetail(w io.Writer) io.Writer {
+	if showStartDetail.Load() {
+		return w
+	}
+	return io.Discard
+}
+
+// What kdeps run prints while it starts.
 //
 //nolint:gochecknoglobals // set once by the command
-var progressToStderr bool
+var (
+	// progressToStderr sends the progress lines to stderr, for a command whose
+	// stdout is a script (kdeps env).
+	progressToStderr bool
+	// showStartDetail is on with --verbose and --debug: kdeps run then prints
+	// each step of the start. Without them it prints the workflow, what needs a
+	// person's attention, and the address.
+	showStartDetail atomic.Bool
+)
 
 // isScaleWorker reports whether this process is a worker that the
 // scale-to-zero front started. The front already printed the startup
@@ -156,7 +171,7 @@ func scaleFrontPorts(workflow *domain.Workflow, flags *RunFlags) ([]frontPort, e
 	}
 	// Schedules come last: they hold no front address, so the indexes of
 	// the served ports stay the same.
-	ticks, err := listen.WakeSchedules(listenSpecs(workflow))
+	ticks, err := listen.WakeSchedules(listenSpecs(workflow), workflow.Metadata.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -214,6 +229,7 @@ type scaleFront struct {
 	now        <-chan struct{}  // closed on a second signal: end the runs now
 	stops      *stopHub         // nil: stop the worker with a signal
 	models     string           // the file where idle workers record the model servers they leave up
+	notRunning string           // the file where a worker writes the local models that did not start
 	workflow   *domain.Workflow // the routes the front prints a curl command for
 
 	mu     sync.Mutex
@@ -314,6 +330,11 @@ func (f *scaleFront) serve(ctx context.Context) error {
 		// After the last worker stops: a model server outlives an idle worker.
 		defer llm.StopKeptServers(context.WithoutCancel(ctx), f.models)
 	}
+	if notRunning, tmpErr := os.CreateTemp("", "kdeps-scale-not-running-*"); tmpErr == nil {
+		f.notRunning = notRunning.Name()
+		_ = notRunning.Close()
+		defer os.Remove(f.notRunning)
+	}
 	// Start the workflow once, so a setup error stops kdeps run now and not
 	// on the first request. Idle then stops it.
 	if _, startErr := f.acquire(ctx); startErr != nil {
@@ -321,6 +342,7 @@ func (f *scaleFront) serve(ctx context.Context) error {
 		return withDoctorHint(fmt.Errorf("scale to zero: %w", startErr))
 	}
 	f.release()
+	modelsNotRunning = readModelsNotRunning(f.notRunning)
 	names := make([]string, len(lns))
 	for i, ln := range lns {
 		names[i] = ln.Addr().String()
@@ -331,7 +353,7 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	}
 	fmt.Fprintf(os.Stdout, "  Scale to zero%s: the workflow stops after %s with no request\n", where, f.idle)
 	fmt.Fprintln(os.Stdout, "  The next request or schedule tick after that starts it again")
-	fmt.Fprintln(os.Stdout, "\nServer ready!")
+	printServerReady(os.Stdout)
 	if len(lns) > 0 {
 		printTryIt(f.workflow, lns[0].Addr().String())
 	}
@@ -537,7 +559,7 @@ func (f *scaleFront) startWorker(w *scaleWorker) error {
 		w.token = newStopToken()
 		f.stops.expect(w.token)
 		env = append(env, scaleStopAddrEnv+"="+f.stops.addr(), scaleStopTokenEnv+"="+w.token,
-			scaleModelsEnv+"="+f.models)
+			scaleModelsEnv+"="+f.models, scaleNotRunningEnv+"="+f.notRunning)
 	}
 	env = workerEnv(os.Environ(), env...)
 	fmt.Fprintln(os.Stdout, "  Starting the workflow")

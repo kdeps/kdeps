@@ -45,3 +45,6 @@ func (s *Server) GetWorkflowPathForTesting() string {
 	kdeps_debug.Log("enter: GetWorkflowPathForTesting")
 	return s.workflowPath
 }
+
+// ConfigureRouterForTest adds the middleware and the routes, as Start does.
+func (s *Server) ConfigureRouterForTest() error { return s.configureRouter(false) }

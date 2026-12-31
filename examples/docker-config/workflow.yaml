@@ -19,11 +19,9 @@ deploy:
     timezone: "UTC"
     pythonVersion: "3.12"
 
-    # Base OS for Docker build (alpine or ubuntu)
-    # --gpu forces ubuntu; otherwise workflow baseOS wins over CLI default
+    # Base system of the Docker image: alpine (the default) or ubuntu.
+    # kdeps build --gpu cuda always uses ubuntu.
     baseOS: "alpine"
-
-    # Install Ollama for local LLM support
 
     # Python packages to install
     pythonPackages:
@@ -40,17 +38,15 @@ deploy:
       - curl
       - jq
 
-    # LLM models to download (optional)
-
 resources:
   - actionId: llm
     name: LLM Chat
     chat:
       model:
-        name: llama3.2:1b
+        name: llama3.2
       context:
-        # Backend will be auto-detected and installed in Docker image
-        # Local backend: ollama (default). Online providers: openai, anthropic, google, cohere, mistral, together, perplexity, groq, deepseek
+        # kdeps runs this model itself. kdeps build puts the model file into
+        # the image, so the container needs no download.
         role: "user"
         prompt: "{{ get('q') }}"
 

@@ -8,7 +8,7 @@ Add your texts to a small database, then search them by keyword. It needs no mod
 
 ```bash
 kdeps install embedding-rag
-kdeps exec embedding-rag --dev
+kdeps run embedding-rag --dev
 ```
 
 ## Try it

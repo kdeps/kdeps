@@ -28,6 +28,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/netenv"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 
 	"github.com/moby/moby/api/types/build"
 	"github.com/moby/moby/client"
@@ -72,6 +73,9 @@ func (c *Client) BuildImage(
 
 	resp, err := c.Cli.ImageBuild(ctx, buildContext, buildOptions)
 	if err != nil {
+		if client.IsErrConnectionFailed(err) {
+			return fmt.Errorf("%s\n(%w)", notices.Text("build.no_docker"), err)
+		}
 		return fmt.Errorf("start docker build: %w", err)
 	}
 	defer func() {

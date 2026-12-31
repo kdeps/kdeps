@@ -91,9 +91,10 @@ func doRegistryInfo(cmd *cobra.Command, ref string) error {
 				fmt.Fprint(cmd.OutOrStdout(), renderMarkdown(text))
 				return nil
 			}
-			return fmt.Errorf("info: %w", err)
+			return fmt.Errorf("info: %w\n%s", err, notices.Text("info.find", "name", ref))
 		}
 		printFormula(cmd.OutOrStdout(), f)
+		printListingCapabilities(processParent(cmd.Context()), cmd.OutOrStdout(), f)
 		return nil
 	}
 
@@ -141,8 +142,8 @@ func namesInputs(text string, inputs []domain.ComponentInput) bool {
 	})
 }
 
-// printFormula shows a formula and where it comes from, then the README of
-// its GitHub repository when it has one.
+// printFormula shows a formula and where it comes from, then its README
+// when it has one.
 func printFormula(w io.Writer, f formulas.Formula) {
 	fmt.Fprintf(w, "Name:        %s\n", f.Name)
 	fmt.Fprintf(w, "Version:     %s\n", f.Version)
@@ -175,8 +176,19 @@ func printFormula(w io.Writer, f formulas.Formula) {
 	if f.GitHub == "" || formulaAssetID(f) != "" {
 		return
 	}
-	if readme, err := fetchRemoteReadme(f.GitHub); err == nil {
+	if readme, err := formulaReadme(f, fetchReadmeURL); err == nil {
 		fmt.Fprintln(w)
 		fmt.Fprint(w, renderMarkdown(readme))
 	}
+}
+
+// formulaReadme is the README of the package of f: the one that the formula
+// names, and else the README of its GitHub repository. fetch downloads one.
+func formulaReadme(f formulas.Formula, fetch func(string) (string, error)) (string, error) {
+	if strings.HasPrefix(f.Readme, "https://") {
+		if readme, err := fetch(f.Readme); err == nil {
+			return readme, nil
+		}
+	}
+	return fetchRemoteReadme(f.GitHub)
 }

@@ -21,6 +21,7 @@ package executor
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -72,8 +73,10 @@ func checkStagePermission(ctx *ExecutionContext, resource *domain.Resource) erro
 	if stagePermission == nil {
 		return nil
 	}
+	detail := stageDetail(resource.Exec, resource.Python, resource.HTTPClient, resource.Component)
+	run := withStageQuestion(ctx, resource.ActionID, detail)
 	for _, stage := range primaryStages(resource, componentsOf(ctx)) {
-		if err := stagePermission(runContext(ctx), stage); err != nil {
+		if err := stagePermission(run, stage); err != nil {
 			return &stageDeniedError{actionID: resource.ActionID, err: err}
 		}
 	}
@@ -86,8 +89,9 @@ func checkInlinePermission(ctx *ExecutionContext, inline *domain.InlineResource)
 	if stagePermission == nil {
 		return nil
 	}
+	run := withStageQuestion(ctx, "", stageDetail(inline.Exec, inline.Python, inline.HTTPClient, inline.Component))
 	for _, stage := range inlineStages(inline, componentsOf(ctx)) {
-		if err := stagePermission(runContext(ctx), stage); err != nil {
+		if err := stagePermission(run, stage); err != nil {
 			return &stageDeniedError{err: err}
 		}
 	}
@@ -166,6 +170,97 @@ func componentsOf(ctx *ExecutionContext) map[string]*domain.Component {
 		return nil
 	}
 	return ctx.Workflow.Components
+}
+
+// StageQuestion is what the permission check needs to ask a person about a
+// step: which step it is, what it does, and who answers.
+type StageQuestion struct {
+	// ActionID is the step, "" for an entry of before: or after:.
+	ActionID string
+	// Detail is what the step runs, in a few words: the command of an exec:
+	// step, the address of a request. It is empty for other kinds.
+	Detail string
+	// Components are the components that the step runs inside, the outermost
+	// first. It is empty for a step of the workflow itself.
+	Components []string
+	// Approve answers for the request (the y/N of a chat, the approver of a
+	// test). It is nil when the request has no one to answer.
+	Approve func(name, message string) (bool, error)
+}
+
+type stageQuestionKey struct{}
+
+// stageDetailMax bounds the text of a step in a question.
+const stageDetailMax = 300
+
+// withStageQuestion is the context of the run, with the StageQuestion of the
+// step. It is nil outside a run.
+func withStageQuestion(ctx *ExecutionContext, actionID, detail string) context.Context {
+	run := runContext(ctx)
+	if run == nil {
+		return nil
+	}
+	q := StageQuestion{ActionID: actionID, Detail: detail}
+	q.Components, _ = run.Value(componentCallsKey{}).([]string)
+	if ctx.Request != nil {
+		q.Approve = ctx.Request.Approve
+	}
+	return WithStageQuestion(run, q)
+}
+
+// WithStageQuestion returns ctx carrying q.
+func WithStageQuestion(ctx context.Context, q StageQuestion) context.Context {
+	return context.WithValue(ctx, stageQuestionKey{}, q)
+}
+
+// StageQuestionFrom is the StageQuestion of the step that ctx runs.
+func StageQuestionFrom(ctx context.Context) (StageQuestion, bool) {
+	if ctx == nil {
+		return StageQuestion{}, false
+	}
+	q, ok := ctx.Value(stageQuestionKey{}).(StageQuestion)
+	return q, ok
+}
+
+// stageDetail says what a step runs, as its file has it: expressions are not
+// evaluated.
+func stageDetail(
+	exec *domain.ExecConfig, python *domain.PythonConfig, http *domain.HTTPClientConfig,
+	call *domain.ComponentCallConfig,
+) string {
+	var detail string
+	switch {
+	case exec != nil:
+		detail = exec.Command + " " + strings.Join(exec.Args, " ")
+	case python != nil && python.ScriptFile != "":
+		detail = "python " + python.ScriptFile
+	case python != nil:
+		detail = "python: " + python.Script
+	case http != nil:
+		detail = http.Method + " " + http.URL
+	case call != nil:
+		detail = inputsText(call.With)
+	}
+	detail = strings.Join(strings.Fields(detail), " ")
+	if len(detail) > stageDetailMax {
+		detail = detail[:stageDetailMax] + "..."
+	}
+	return detail
+}
+
+// inputsText is the inputs of a component call on one line, in the order of
+// their names.
+func inputsText(with map[string]any) string {
+	names := make([]string, 0, len(with))
+	for name := range with {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	parts := make([]string, 0, len(names))
+	for _, name := range names {
+		parts = append(parts, fmt.Sprintf("%s: %v", name, with[name]))
+	}
+	return strings.Join(parts, ", ")
 }
 
 // runContext is the context of the run, nil outside a run.

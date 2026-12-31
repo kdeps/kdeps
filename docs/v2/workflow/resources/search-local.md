@@ -11,11 +11,13 @@ name: Search
 component:
   name: search_local              # from the components asset set; a components/search_local/ of your own wins
   with:
-    path: "{{ get('path', '/data') }}"   # directory to search; empty searches the working project's folders
+    path: /data                           # directory to search; empty searches the working project's folders
     query: "{{ get('query') }}"          # keyword in file contents; query or glob is required
 ```
 
 </div>
+
+Give `path` in the file. A `path` that comes from a request lets the caller search each folder that the user of kdeps can read, such as `/etc`, unless `KDEPS_WORKSPACE_ROOT` names the folder that steps can use.
 
 ## Read the result
 

@@ -52,6 +52,13 @@ not_started:
   status: 503
   code: MODEL_NOT_STARTED
   next_step: "kdeps could not download or start {model} on this machine. Run: kdeps doctor"
+# kdeps could not get the file of a local model: no connection, a proxy that
+# refuses the host, a wrong address, or a name that is no model. Same status
+# and code as not_started.
+not_downloaded:
+  status: 503
+  code: MODEL_NOT_STARTED
+  next_step: "kdeps could not get the model {model}. The output of kdeps run on this machine names the fix (https://kdeps.com/reference/troubleshooting#model-not-found-or-not-started)"
 # Any other provider status.
 default:
   status: 502

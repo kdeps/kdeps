@@ -235,7 +235,9 @@ func resolveKdepsFileInDirectory(packagePath string) (string, string, func(), er
 	}
 
 	if kdepsFile == "" {
-		return "", "", nil, fmt.Errorf("workflow.yaml not found in directory: %s", packagePath)
+		return "", "", nil, fmt.Errorf(
+			"workflow.yaml not found in directory: %s%s", packagePath, noProjectNote(packagePath),
+		)
 	}
 
 	return resolveBuildKdepsPackage(kdepsFile)
@@ -254,7 +256,7 @@ func parseWorkflow(workflowPath string) (*domain.Workflow, error) {
 
 	workflow, err := yamlParser.ParseWorkflow(workflowPath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse workflow: %w", err)
+		return nil, parseWorkflowError(err)
 	}
 
 	return workflow, nil
@@ -425,3 +427,13 @@ func LoadWorkflowPackage(
 }
 
 // setupDockerBuilder creates and configures the Docker builder.
+
+// parseWorkflowError says that the workflow did not parse. The parser starts
+// most of its errors with the same words: they are not said twice.
+func parseWorkflowError(err error) error {
+	const start = "failed to parse workflow"
+	if strings.HasPrefix(err.Error(), start) {
+		return err
+	}
+	return fmt.Errorf(start+": %w", err)
+}

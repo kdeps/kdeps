@@ -102,6 +102,11 @@ func extraBodyFields(cfg *domain.ChatConfig, backend string) map[string]any {
 	if !ownServer && !takesExtraSampling(backend) {
 		return fields
 	}
+	if backend == BackendFile || backend == BackendGGUF {
+		// An old llama.cpp reads the whole prompt again for each request
+		// without it. A newer one does this by itself.
+		fields["cache_prompt"] = true
+	}
 	if cfg.TopK != nil {
 		fields["top_k"] = *cfg.TopK
 	}

@@ -1,6 +1,6 @@
 # loader component
 
-The `load_document` component reads a file or a directory into structured `Document` objects (plain text and metadata). It is the first step of a RAG pipeline.
+The `load_document` component reads a file, a directory or a web page into structured `Document` objects (plain text and metadata). It is the first step of a RAG pipeline.
 
 ```yaml
 # resources/load.yaml
@@ -13,6 +13,24 @@ component:
 ```
 
 kdeps reads PDF, Word, Excel, PowerPoint, HTML, Markdown, CSV and text files, the files in a zip or tar archive, and saved emails with their attachments. The file extension selects the type.
+
+## Read a web page
+
+`source` can be an address:
+
+```yaml
+# resources/page.yaml
+actionId: page
+component:
+  name: load_document
+  with:
+    source: https://example.com/returns
+    sections: true            # a document for each heading of the page
+```
+
+kdeps gets the page and keeps the text that the page is about, as Markdown with its headings, lists, tables and links. It leaves out the menu, the header, the footer and the notice about cookies. `metadata` has the address in `source`, the `title` and the `description`. An address of a PDF, a Word file or another file is read as that file.
+
+The output is a text with JSON. Read it with `fromJSON`: <code v-pre>{{ fromJSON(get('page')).documents[0].content }}</code>.
 
 ## Read next
 

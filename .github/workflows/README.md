@@ -81,7 +81,7 @@ If a previous nightly release failed mid-upload, the workflow will automatically
 ### harvest-openrouter.yml
 **Trigger**: Daily at 6:15 AM UTC, Manual via workflow_dispatch
 
-Refreshes the OpenRouter free-model catalog (`assets/models/openrouter.yaml`) from the public models API. No API key. When the list changes, the harvester bumps the registry version, the workflow opens a pull request with that file (`scripts/ci-bot-pr.sh`), auto-merge sends it through the merge queue, and Publish Assets ships it after the merge. `kdeps update models/openrouter` then installs it. An unchanged list does not commit.
+Refreshes the OpenRouter free-model catalog (`assets/models/openrouter.yaml`) from the public models API. No API key. When the list changes, the harvester bumps the registry version, the workflow opens a pull request with that file (`scripts/ci-bot-pr.sh`), auto-merge sends it through the merge queue, and Publish Assets ships it after the merge. `kdeps upgrade models/openrouter` then installs it. An unchanged list does not commit.
 
 **Manual Trigger**:
 1. Go to Actions tab in GitHub

@@ -79,7 +79,7 @@ func parseListener(data []byte, name string) (domain.ListenSpec, error) {
 func transports(s domain.ListenSpec) int {
 	n := 0
 	for _, ok := range []bool{
-		s.Fifo != nil, s.File != nil, s.Folder != nil, s.Poll != nil, s.Schedule != nil, s.Webhook != nil, s.Websocket != nil,
+		s.Fifo != nil, s.File != nil, s.Folder != nil, s.Poll != nil, s.Schedule != nil, s.Later != nil, s.Webhook != nil, s.Websocket != nil,
 	} {
 		if ok {
 			n++
@@ -106,7 +106,7 @@ func resolve(spec domain.ListenSpec) (domain.ListenSpec, error) {
 	data, err := readListener(spec.Listener)
 	if errors.Is(err, fs.ErrNotExist) {
 		return spec, fmt.Errorf(
-			"listener %s is not installed: run kdeps update listeners/%s",
+			"listener %s is not installed: run kdeps upgrade listeners/%s",
 			spec.Listener,
 			spec.Listener,
 		)

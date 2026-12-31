@@ -56,6 +56,7 @@ func installWorkflowOrAgency(cmd *cobra.Command, manifest *domain.KdepsPkg, srcD
 	}
 	if manifest.Replaces != "" {
 		printUpgraded(cmd.OutOrStdout(), manifest, version, result)
+		printBoughtNotice(cmd.OutOrStdout(), manifest, destDir)
 		return nil
 	}
 
@@ -66,6 +67,7 @@ func installWorkflowOrAgency(cmd *cobra.Command, manifest *domain.KdepsPkg, srcD
 		fmt.Fprintf(w, "  %s\n", manifest.Description)
 	}
 	printPackageTokens(w, destDir)
+	printBoughtNotice(w, manifest, destDir)
 	printAgentNextSteps(w, manifest.Name, destDir)
 	return nil
 }
@@ -122,6 +124,7 @@ func installRegistryComponent(cmd *cobra.Command, manifest *domain.KdepsPkg, src
 	}
 	if statErr == nil {
 		printUpgraded(cmd.OutOrStdout(), manifest, version, result)
+		printBoughtNotice(cmd.OutOrStdout(), manifest, destDir)
 		return nil
 	}
 
@@ -132,6 +135,7 @@ func installRegistryComponent(cmd *cobra.Command, manifest *domain.KdepsPkg, src
 		fmt.Fprintf(w, "  %s\n", manifest.Description)
 	}
 	printPackageTokens(w, destDir)
+	printBoughtNotice(w, manifest, destDir)
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Usage in your workflow:")
 	inputs, _ := componentInputs(destDir)

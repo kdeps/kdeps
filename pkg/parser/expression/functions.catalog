@@ -13,7 +13,7 @@ default(value, fallback) :: The value, or the fallback when the value is not the
 safe(record, path) :: A field deep in a record by its path, or nothing when a part of the path is not there :: safe({user: {city: 'Oslo'}}, 'user.city') => Oslo
 env(name, default?) :: An environment variable, or the default when it is not set :: env('APP_ENV', 'development') :: environment variable
 secret(name) :: A secret from the vault of kdeps secret :: secret('API_KEY') => ! :: api key password
-file(pattern, selector?) :: The content of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' :: file('*.pdf', 'count')
+file(pattern, selector?) :: The text of a file of the project by its path, or of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' :: file('*.pdf', 'count') :: read text template load open
 fileExists(path) :: True when there is a file at the path :: fileExists('/no/such/file') => false
 componentDir() :: The folder of the component that the step is in :: componentDir() => !
 info(field) :: A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client' :: info('method')
@@ -46,6 +46,7 @@ hasSuffix(text, suffix) :: True when the text ends with the suffix :: hasSuffix(
 split(text, separator, limit?) :: The parts of a text between a separator, as a list :: split('a,b,c', ',') => ["a","b","c"] :: explode tokenize
 splitAfter(text, separator, limit?) :: The parts of a text, each with the separator at its end :: splitAfter('a,b,c', ',') => ["a,","b,","c"]
 join(list, separator?) :: The items of a list as one text :: join(['a', 'b', 'c'], ', ') => a, b, c :: implode concatenate
+fill(text, values) :: The text with the values of a record in its {{name}} places. A place without a value is an error :: fill('Dear {{Name}}, you owe {{Amount}}.', {Name: 'Ann', Amount: 80}) => Dear Ann, you owe 80. :: template letter mail merge placeholder mustache format interpolate
 replace(text, old, new) :: The text with every old part replaced. For a pattern, use regexReplace() :: replace('a-b-c', '-', '+') => a+b+c :: substitute
 repeat(text, count) :: The text a number of times :: repeat('ab', 3) => ababab :: times
 indexOf(text, part) :: The place of a part in a text or of a value in a list, from 0, or -1 :: indexOf('hello', 'l') => 2 :: position search
@@ -133,12 +134,30 @@ plural(count, word, plural?) :: A count with its word in the one or the many for
 
 == Dates and times
 now() :: The time now :: now() :: today current time timestamp
-date(value, format?, zone?, language?) :: A date from a text or a number, to compare and to calculate with :: date('2026-12-25') < date('2027-01-01') => true :: parse timestamp
+date(value, format?, zone?, language?) :: A date from a text or a number, to compare and to calculate with. Also from words: tomorrow, next friday, in 3 days, 2 weeks ago, tomorrow 9:00, friday at 5pm :: date('2026-12-25') < date('2027-01-01') => true :: parse timestamp
 duration(text) :: A length of time from a text such as 90m, 36h or 7d :: formatDuration(duration('90m')) => 1 hour, 30 minutes
 formatDate(date, format?, zone?, language?) :: A date as text, with a format such as 'DD/MM/YYYY HH:mm' or 'long' :: formatDate('2026-12-25T10:30:00Z', 'dddd D MMMM YYYY') => Friday 25 December 2026 :: today time strftime
 dateDiff(from, to, unit?) :: The whole days, or another unit, from one date to another :: dateDiff('2026-12-25', '2026-12-31') => 6 :: days between age
 timeAgo(date, language?) :: How long ago or how far ahead a date is, in words :: timeAgo(now() - duration('3h')) => 3 hours ago :: relative time
 timezone(name) :: A time zone by its name, for the functions of a date :: date('2026-12-25T10:00:00Z').In(timezone('Asia/Tokyo')).Hour() => 19
+dateAdd(date, amount, unit?) :: A date that is days later, or another unit: hours, weeks, months, quarters, years. The amount can have its unit in it: '2 hours', '1 day and 3 hours'. A month keeps the day, or takes the last day of a short month :: dateAdd('2026-01-31', 1, 'month') => 2026-02-28T00:00:00Z :: add days months plus later earlier subtract
+startOf(date, unit) :: The first moment of the hour, day, week, month, quarter or year of a date. A week starts on Monday :: startOf('2026-12-30', 'month') => 2026-12-01T00:00:00Z :: beginning first day truncate
+endOf(date, unit) :: The last second of the hour, day, week, month, quarter or year of a date :: endOf('2026-12-30', 'quarter') => 2026-12-31T23:59:59Z :: last day month end
+weekday(date) :: The day of the week as a number: 1 is Monday, 7 is Sunday :: weekday('2026-12-30') => 3 :: day of week monday
+weekNumber(date) :: The week of the year, as ISO 8601 counts it :: weekNumber('2026-12-30') => 53 :: iso week calendar week
+quarter(date) :: The quarter of the year, 1 to 4 :: quarter('2026-12-30') => 4
+
+== Deadlines and opening hours
+addWorkingDays(date, days, holidays?, weekend?) :: The date that many working days later, at the same time of day. The weekend and the holidays are not working days. The holidays are a country such as 'NL', or a list of dates :: addWorkingDays('2026-12-30', 3, 'NL') => 2027-01-05T00:00:00Z :: business days due date deadline sla
+workingDays(from, to, holidays?, weekend?) :: The working days from one date to another. The holidays are a country such as 'NL', or a list of dates :: workingDays('2026-12-30', '2027-01-08') => 7 :: business days between count networkdays
+isWorkingDay(date, holidays?, weekend?) :: True when the date is not in the weekend and not a holiday :: isWorkingDay('2027-01-02') => false :: business day weekend holiday
+isOpen(hours, date?, zone?, holidays?) :: True when a place with these opening hours is open at the date, or now :: isOpen('Mon-Fri 09:00-17:00, Sat 10-14', '2026-12-30 16:59') => true :: opening hours business hours office open closed
+nextOpen(hours, date?, zone?, holidays?) :: The date when the place is open at it, else the next moment that the place opens :: nextOpen('Mon-Fri 09:00-17:00', '2026-12-31 18:00', '', 'NL') => 2027-01-04T09:00:00Z :: opening hours next business hour
+closesAt(hours, date?, zone?, holidays?) :: The moment that the place closes, or nothing when it is closed at the date :: closesAt('Mon-Fri 09:00-12:00 13:00-17:00', '2026-12-30 10:00') => 2026-12-30T12:00:00Z :: opening hours closing time
+workingHours(from, to, hours, zone?, holidays?) :: How many hours a place with these opening hours is open between two moments :: workingHours('2026-12-30 16:00', '2026-12-31 10:30', 'Mon-Fri 09:00-17:00') => 2.5 :: business hours sla response time elapsed
+addWorkingHours(date, amount, hours, zone?, holidays?) :: The moment at which a place with these opening hours has been open for that many hours :: addWorkingHours('2026-12-31 16:00', 4, 'Mon-Fri 09:00-17:00', '', 'NL') => 2027-01-04T12:00:00Z :: business hours sla deadline due
+publicHolidays(country, year?) :: The public holidays of a country or region in a year, each with its date and name :: publicHolidays('NL', 2027)[0] => {"date":"2027-01-01","name":"New Year's Day"} :: bank holidays national
+holidayName(date, country) :: The name of the public holiday on a date, or nothing :: holidayName('2027-04-27', 'NL') => King's Day :: bank holiday national
 
 == Lists
 len(value) :: The number of items in a list, of fields in a record, or of characters in a text :: len([5, 6, 7]) => 3 :: length size count
@@ -168,7 +187,7 @@ shuffle(list) :: The list in a random order :: shuffle([1, 2, 3]) :: random orde
 sample(list, count?) :: One random item, or some random items as a list :: sample(['ann', 'bob', 'cy']) :: pick random choice
 uniq(list) :: Each value of a list one time :: uniq([1, 2, 2, 3]) => [1,2,3] :: duplicates distinct dedupe
 unique(list) :: Each value of a list one time; 1 and 1.0 are the same value :: unique([1, 1.0, 'a', 'a']) => [1,"a"] :: duplicates distinct dedupe
-uniqBy(list, field) :: The first record for each value of a field :: uniqBy([{c: 'a', n: 1}, {c: 'a', n: 2}], 'c') => [{"c":"a","n":1}]
+uniqBy(list, field, settings?) :: The first record for each value of a field, or of a list of fields. The settings are ignore_case and similar :: uniqBy([{c: 'a', n: 1}, {c: 'a', n: 2}], 'c') => [{"c":"a","n":1}]
 compact(list) :: The list without nothing, empty texts, empty lists and empty records :: compact([1, nil, '', 0]) => [1,0] :: remove empty null blank
 without(list, value...) :: The list without these values :: without([1, 2, 3, 2], 2) => [1,3]
 concat(list, other...) :: Two or more lists as one :: concat([1, 2], [3]) => [1,2,3] :: combine lists
@@ -203,6 +222,14 @@ variance(list, 'population'?) :: How far the numbers are from their mean, square
 stddev(list, 'population'?) :: How far the numbers are from their mean :: stddev([2, 4, 4, 6], 'population') => 1.4142135623731 :: standard deviation
 percentile(list, percent) :: The value below which a percentage of the numbers are :: percentile([1, 2, 3, 4, 5], 90) => 4.6 :: p90 p95 quantile
 stats(list) :: The count, sum, min, max, mean, median and stddev of the numbers as one record :: stats([1, 2, 3]).mean => 2 :: summary statistics
+
+== Tables
+joinTables(rows, other, on, settings?) :: The rows of a table with the fields of the rows of another table that have the same value, such as the customer of each order. on is a field that both have, or {field: 'field in other'}. The settings are keep, fields, prefix, first and ignore_case :: joinTables([{order: 'A1', customer: 7}], [{id: 7, name: 'Ann'}], {customer: 'id'}) => [{"customer":7,"name":"Ann","order":"A1"}] :: combine merge two lists lookup vlookup match sql left join
+duplicates(list, field?, settings?) :: The values that are in a list more than one time, or the groups of records with the same value in a field. The settings are ignore_case and similar :: duplicates(['a', 'b', 'a']) => ["a"] :: double twice repeated near fuzzy
+totals(rows, by, sums?) :: A row for each value of a field, with the count of its rows and the sum of other fields. sums is a field, a list of fields, or {name: 'sum field'} with sum, mean, median, min, max, count, first, last or list :: totals([{c: 'a', n: 1}, {c: 'b', n: 5}, {c: 'a', n: 2}], 'c', 'n') => [{"c":"a","count":2,"n":3},{"c":"b","count":1,"n":5}] :: subtotal aggregate group by summary
+pivot(rows, rowField, columnField, valueField?, how?) :: A row for each value of one field and a column for each value of another one, with the sum of a third field in the cells, or the count :: pivot([{p: 'tea', m: 'Jan', n: 2}, {p: 'tea', m: 'Feb', n: 3}], 'p', 'm', 'n') => [{"Feb":3,"Jan":2,"p":"tea"}] :: crosstab pivot table matrix
+accuracy(rows, expected, given) :: How many rows got the right label: expected is the field with the label that a row must have, given the field with the one that it got. The result has right, total, share, labels, mistakes and wrong, the rows that are wrong :: accuracy([{label: 'bug', choice: 'bug'}, {label: 'bug', choice: 'question'}], 'label', 'choice').share => 0.5 :: evaluate classify category confusion matrix precision recall score
+rename(record, names) :: A record with other names for some fields. Also for a list of records :: rename({nm: 'Ann'}, {nm: 'name'}) => {"name":"Ann"} :: change column name header key
 
 == Records
 keys(record) :: The names of the fields of a record :: keys({b: 1, a: 2}) => ["a","b"] :: fields names
@@ -245,11 +272,17 @@ chart(settings) :: A chart as an SVG picture: bars, lines, a pie and more :: cha
 qr(text, settings?) :: A QR code as an SVG picture, or as a PNG data address :: qr('https://kdeps.com') :: qrcode
 barcode(text, settings?) :: A barcode as an SVG picture: Code 128, EAN-13 and more :: barcode('12345670', {type: 'ean8'})
 
+== Transcripts and subtitles
+transcript(text) :: What is said in a subtitle file (.srt, .vtt) or in the JSON of a speech service, as a list of start, end, text and speaker, with the times in seconds :: transcript('1\n00:00:01,000 --> 00:00:02,500\nHello.') => [{"end":2.5,"start":1,"text":"Hello."}] :: srt vtt parse captions meeting
+transcriptText(segments, settings?) :: A transcript to read or to give to a model: a line for each speaker or part, with its time. {times: false} leaves the times out :: transcriptText([{start: 65, end: 70, speaker: 'Ann', text: 'Hello.'}]) => [1:05] Ann: Hello. :: meeting minutes
+subtitles(segments, format?, settings?) :: A subtitle file: 'srt' (default) or 'vtt'. Long parts become more than one subtitle. The settings are width, lines and shift (seconds) :: subtitles([{start: 0, end: 2, text: 'Hello.'}], 'vtt') => WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello. :: srt captions video
+
 == Compare
 diff(old, new, settings?) :: What changed between two texts, as lines with + and - :: diff('a\nb', 'a\nc') :: compare changed
 changes(old, new, settings?) :: What changed between two records, lists or tables, as a list of changes :: changes({a: 1}, {a: 2}).changes => [{"change":"changed","new":2,"old":1,"path":"a"}] :: compare changed
 similarity(a, b, settings?) :: How alike two texts are, from 0 to 1 :: similarity('kitten', 'sitting') => 0.6154 :: fuzzy levenshtein
 secureEqual(a, b) :: True when two texts are the same, in a time that does not show where they differ :: secureEqual('abc', 'abc') => true
+checkTranslation(source, translation?, settings?) :: What a translated language file lacks: texts that are missing, and texts that lost a {name}. A .po file has both languages in it. The settings are format and keep :: checkTranslation('{"a": "Hi {name}", "b": "Bye"}', '{"a": "Dag {naam}"}').broken[0].reason => it has no {name} :: i18n locale language missing compare
 
 == Ids, hashes and tokens
 uuid(version?) :: A new id. uuid(7) starts with the time, so new ids sort after old ones :: uuid() :: guid id

@@ -80,3 +80,51 @@ func TestLooksLikeAPICall(t *testing.T) {
 	assert.False(t, looksLikeAPICall(stdhttp.MethodGet, "/app.js.map"))
 	assert.False(t, looksLikeAPICall(stdhttp.MethodHead, "/favicon.ico"))
 }
+
+// A static route at / takes a request with the path of an API route and
+// another method. The answer is the 405 of the API with the methods of the
+// path, not the plain 404 of the file server. A file of the page stays a file.
+func TestStaticRoute_WrongMethodOfAnAPIRoute(t *testing.T) {
+	wf := &domain.Workflow{Settings: domain.WorkflowSettings{
+		APIServer: &domain.APIServerConfig{Routes: []domain.Route{
+			{Path: "/api/v1/chat", Methods: []string{stdhttp.MethodPost}},
+			{Path: "/api/v1/chat", Methods: []string{stdhttp.MethodPut, stdhttp.MethodPost}},
+			{Path: "/notes", Methods: []string{stdhttp.MethodPost}},
+		}},
+		WebServer: &domain.WebServerConfig{
+			Routes: []domain.WebRoute{{Path: "/", ServerType: serverTypeStatic, PublicPath: "./public"}},
+		},
+	}}
+	s, err := NewWebServer(wf, slog.New(slog.DiscardHandler))
+	require.NoError(t, err)
+	s.WorkflowDir = t.TempDir()
+	public := filepath.Join(s.WorkflowDir, "public")
+	require.NoError(t, os.MkdirAll(filepath.Join(public, "notes"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(public, "index.html"), []byte("<p>hi</p>"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(public, "notes", "index.html"), []byte("<p>notes</p>"), 0o600))
+
+	router := NewRouter()
+	s.RegisterRoutesOn(context.WithoutCancel(t.Context()), router)
+	ask := func(method, path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+		return rec
+	}
+
+	rec := ask(stdhttp.MethodGet, "/api/v1/chat")
+	assert.Equal(t, stdhttp.StatusMethodNotAllowed, rec.Code)
+	assert.Equal(t, "POST, PUT", rec.Header().Get("Allow"))
+	assert.Contains(t, rec.Body.String(), "/api/v1/chat takes POST, PUT, not GET")
+
+	assert.Equal(t, stdhttp.StatusMethodNotAllowed, ask(stdhttp.MethodDelete, "/notes").Code)
+	assert.NotEqual(t, stdhttp.StatusMethodNotAllowed, ask(stdhttp.MethodGet, "/notes/").Code,
+		"a page with the path of a route stays a page")
+	assert.Equal(t, stdhttp.StatusNotFound, ask(stdhttp.MethodPost, "/api/v1/chta").Code)
+	assert.Equal(t, stdhttp.StatusOK, ask(stdhttp.MethodGet, "/").Code)
+
+	assert.Nil(t, apiMethods(nil, "/api/v1/chat"))
+	app := &domain.WebRoute{Path: "/", SPA: true}
+	assert.False(t, s.answerWrongMethod(httptest.NewRecorder(),
+		httptest.NewRequest(stdhttp.MethodGet, "/api/v1/chat", nil), staticFiles{stdhttp.Dir(public)}, app),
+		"an app page takes every GET")
+}

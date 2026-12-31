@@ -209,7 +209,7 @@ fi
 mv "$TEST_DIR/ping.good" "$TEST_DIR/resources/ping.yaml"
 rm -f "$BAD_BODY"
 
-# Test 4c: push a project: the file of kdeps bundle package, and a workflow file
+# Test 4c: push a project: the file of kdeps build --to package, and a workflow file
 # without its resources/ folder, which is refused and changes no file.
 PUSH_DIR=$(mktemp -d)
 mkdir "$PUSH_DIR/p"
@@ -220,18 +220,18 @@ _mgmt_put() { # path file
         "http://127.0.0.1:${MGMT_PORT}/_kdeps/$1" 2>/dev/null
 }
 PUSH_BODY=$(_mgmt_put workflow "$PUSH_DIR/p/workflow.yaml")
-if echo "$PUSH_BODY" | grep -q "kdeps bundle package" && [ -f "$TEST_DIR/resources/ping.yaml" ] &&
+if echo "$PUSH_BODY" | grep -q "kdeps build --to package" && [ -f "$TEST_DIR/resources/ping.yaml" ] &&
     grep -q "1\.0\.0" "$TEST_DIR/workflow.yaml"; then
     test_passed "Management API - a refused workflow push changes no file"
 else
     test_failed "Management API - a refused workflow push changes no file" "$PUSH_BODY; $(ls -R "$TEST_DIR")"
 fi
-(cd "$PUSH_DIR/p" && "$KDEPS_BIN" bundle package . >/dev/null 2>&1)
+(cd "$PUSH_DIR/p" && "$KDEPS_BIN" build --to package . >/dev/null 2>&1)
 PUSH_BODY=$(_mgmt_put package "$(ls "$PUSH_DIR"/p/*.kdeps)")
 if echo "$PUSH_BODY" | grep -q '"version":"1.1.0"' && grep -q "1\.1\.0" "$TEST_DIR/workflow.yaml"; then
-    test_passed "Management API - a push of a kdeps bundle package file is served"
+    test_passed "Management API - a push of a kdeps build --to package file is served"
 else
-    test_failed "Management API - a push of a kdeps bundle package file is served" "$PUSH_BODY"
+    test_failed "Management API - a push of a kdeps build --to package file is served" "$PUSH_BODY"
 fi
 rm -rf "$PUSH_DIR"
 

@@ -159,7 +159,7 @@ Browsers show a warning, because they do not trust the staging CA. When the test
 Publish 80 and 443. Mount a volume for the LE cache:
 
 ```bash
-kdeps bundle build myagent-1.0.0.kdeps --tag myregistry/myagent:latest
+kdeps build myagent-1.0.0.kdeps --tag myregistry/myagent:latest
 
 docker run --rm -p 80:80 -p 443:443 \
   -v kdeps-le:/var/lib/kdeps/letsencrypt \
@@ -199,7 +199,7 @@ deploy:
 Many clusters prefer Ingress TLS (cert-manager) and keep kdeps on plain HTTP inside the cluster. That remains fully supported - omit `letsEncrypt` and terminate TLS at the Ingress.
 
 ```bash
-kdeps export k8s myagent-1.0.0.kdeps --image REG/myagent:1 -o k8s.yaml
+kdeps build --to k8s myagent-1.0.0.kdeps --image REG/myagent:1 -o k8s.yaml
 # Edit Service/Ingress to publish 80/443 and attach a PVC to cacheDir when using in-pod LE
 kubectl apply -f k8s.yaml
 ```
@@ -214,7 +214,7 @@ If you already run Caddy, Traefik, or Nginx for TLS:
 
 ## LLM server appliances
 
-`kdeps llm` appliances expose OpenAI-compatible `/v1`. For a custom domain HTTPS front-end, either:
+`kdeps model-server` appliances expose OpenAI-compatible `/v1`. For a custom domain HTTPS front-end, either:
 
 - Put Caddy/Traefik/Nginx with Let's Encrypt in front of the appliance port (8000), or
 - Run a kdeps agent/API package with `letsEncrypt` that proxies to the appliance

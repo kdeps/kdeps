@@ -32,6 +32,8 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/office"
+	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
 const (
@@ -68,15 +70,7 @@ func sheetRead(path string, args map[string]any) (map[string]any, error) {
 	if err != nil {
 		return nil, bareError(err)
 	}
-	book, err := office.OpenWorkbook(data)
-	if err != nil {
-		return nil, err
-	}
-	sheet, err := book.Sheet(stringArg(args, argSheet))
-	if err != nil {
-		return nil, err
-	}
-	table, err := sheet.Table(intArg(args, argHeaderRow))
+	book, sheet, table, err := openTable(path, data, args)
 	if err != nil {
 		return nil, err
 	}
@@ -112,6 +106,32 @@ func sheetRead(path string, args map[string]any) (map[string]any, error) {
 		out["note"] = office.NoResultNote(sheet.NoResult)
 	}
 	return out, nil
+}
+
+// openTable reads the rows of the sheet that args name. A CSV file is a
+// workbook with one sheet, which has the name of the file.
+func openTable(
+	path string, data []byte, args map[string]any,
+) (*office.Workbook, *office.Sheet, *office.Table, error) {
+	name, headerRow := stringArg(args, argSheet), intArg(args, argHeaderRow)
+	if ext := strings.ToLower(filepath.Ext(path)); ext == ".csv" || ext == ".tsv" {
+		if name != "" {
+			return nil, nil, nil, errors.New("a CSV file has no sheets: leave sheet out")
+		}
+		table, err := csvTable(data, headerRow)
+		name = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+		return &office.Workbook{Names: []string{name}}, &office.Sheet{Name: name}, table, err
+	}
+	book, err := office.OpenWorkbook(data)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	sheet, err := book.Sheet(name)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	table, err := sheet.Table(headerRow)
+	return book, sheet, table, err
 }
 
 // SheetWrite writes rows or cells to one sheet of an Excel file, which it makes
@@ -350,4 +370,25 @@ func namesArg(args map[string]any, name string) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+// csvTable reads the rows of a CSV file with the names in row headerRow.
+func csvTable(data []byte, headerRow int) (*office.Table, error) {
+	text := strings.ReplaceAll(textenc.Text(data, ""), "\r\n", "\n")
+	if headerRow > 1 {
+		lines := strings.SplitAfterN(text, "\n", headerRow)
+		if len(lines) < headerRow {
+			return nil, fmt.Errorf("the file has no row %d", headerRow)
+		}
+		text = lines[headerRow-1]
+	}
+	columns, rows, err := expression.CSVTable(text)
+	if err != nil {
+		return nil, err
+	}
+	table := &office.Table{Columns: columns, Rows: make([]map[string]any, len(rows))}
+	for i, row := range rows {
+		table.Rows[i], _ = row.(map[string]any)
+	}
+	return table, nil
 }

@@ -34,7 +34,7 @@ You can also grant a token through the [kdeps API](/reference/api), with the too
 
 The `action` of a token must be the same text as the command, file path, URL, query or expression of the call. For a tool that has none of these, it is the arguments of the call as JSON. Read the action before you grant it. For `write_file`, the token covers the path, not the content.
 
-A token does not open a tool of tier T2 (`ask`) or T3 (`token`). A T2 tool asks a person at each call, and a T3 tool needs `kdeps token grant`.
+An approval token does not open a tool of tier T2 (`ask`) or T3 (`token`). A T2 tool asks a person at each call. A T3 tool needs a different token, a [capability token](/reference/agent-loop/tools#permission-modes) from `kdeps token grant`: it covers each call of the tool until its time ends, not one call.
 
 ## Tools
 

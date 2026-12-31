@@ -46,8 +46,10 @@ type ExportFlags struct {
 	Arch       string
 	Size       string
 	// APITokenEnv names the env var whose value becomes the image's API auth
-	// token (kdeps export iso). An ISO cannot take env at boot.
+	// token (kdeps build --to iso). An ISO cannot take env at boot.
 	APITokenEnv string
+	// Verbose also prints the ways to start the image other than QEMU.
+	Verbose bool
 }
 
 // newExportCmd creates the export parent command.
@@ -55,9 +57,10 @@ func newExportCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newExportCmd")
 	exportCmd := &cobra.Command{
 		Use:   "export",
-		Short: "Export workflow to different formats",
-		Long: `Export a kdeps workflow as a bootable image, Kubernetes manifests or an OpenAPI file, write
-the CI file that checks it, or connect it to an app as an MCP tool`,
+		Short: "Write a project's OpenAPI file or CI file, or connect it to an app as an MCP tool",
+		Long: `Write the OpenAPI file of a project or the CI file that checks it, or connect
+the project to an app as an MCP tool. For an image, a program or the files for
+Kubernetes, see kdeps build.`,
 	}
 
 	exportCmd.AddCommand(newExportISOCmd())

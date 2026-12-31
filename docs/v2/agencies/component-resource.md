@@ -34,7 +34,7 @@ component:
 | Option | Description |
 |---|---|
 | `name` | Component name (required): a component of kdeps, an installed one, or a folder under `components/` |
-| `version` | Pin a specific installed version (registry components only) |
+| `version` | The version that the component must have. kdeps does not pick a version with it: when the `metadata.version` of the component is another one, the step fails |
 | `with` | Key-value inputs passed to the component. Inside the component, `input('<key>')` reads the value of this call, so the same component can be called multiple times with different inputs in one workflow |
 
 ## Output

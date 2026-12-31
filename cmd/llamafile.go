@@ -30,24 +30,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func newLlamafileCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newLlamafileCmd")
-
-	cmd := &cobra.Command{
-		Use:   "llamafile",
-		Short: "Local model registry management (llamafile + GGUF)",
-		Long: `Manage the local model registry for llamafile and GGUF models.
-
-Llamafiles are self-contained executable LLM binaries; GGUF files are
-quantized model weights run via llama.cpp. Both serve an OpenAI-compatible
-endpoint with no cloud dependencies. ` + "`kdeps upgrade models`" + ` refreshes the registry.`,
-	}
-
-	cmd.AddCommand(newLlamafileListCmd())
-
-	return cmd
-}
-
 func newLlamafileListCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newLlamafileListCmd")
 

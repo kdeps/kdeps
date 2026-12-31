@@ -33,8 +33,8 @@ import (
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
-	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
+	"github.com/kdeps/kdeps/v3/pkg/runs/live"
 )
 
 // RunsPath is the webhook path prefix that answers the state of a run:
@@ -95,10 +95,9 @@ func openRuns(specs []domain.ListenSpec, projectDir string) (*runs.Store, error)
 }
 
 // runStatus answers GET /_kdeps/runs/<id> with the run as JSON, or 404.
-// With Accept: text/event-stream it streams the run (streamRun).
+// With Accept: text/event-stream it streams the run (live.Answer).
 // The id is random, so only the caller that got the 202 knows it.
 func runStatus(h *webhookHub) http.Handler {
-	store, live := h.runs, h.feeds
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimPrefix(r.URL.Path, RunsPath)
 		if !strings.Contains(id, "/") && r.Method != http.MethodGet {
@@ -109,58 +108,17 @@ func runStatus(h *webhookHub) http.Handler {
 			decide(w, r, h, run, verb)
 			return
 		}
-		if strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
-			streamRun(w, r, store, live, id)
-			return
-		}
-		rec, ok := store.Get(id)
-		if !ok {
+		if !live.Answer(w, r, h.runs, h.feeds, id) {
 			http.Error(w, "no such run, or it expired", http.StatusNotFound)
-			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(rec)
 	})
 }
-
-// runRecorder is the run emitter of one webhook run: it sends each step to
-// the live feed, and records in the store when the run waits for an approval
-// and when it goes on.
-type runRecorder struct {
-	id    string
-	store *runs.Store
-	feed  *feed
-}
-
-func (r runRecorder) Emit(ev events.Event) {
-	if r.feed != nil {
-		r.feed.Emit(ev)
-	}
-	if ev.Event == events.EventApprovalWaiting {
-		if ev.Detail == "" {
-			// The run is saved: Suspend writes waiting with the checkpoint, in
-			// one change. A waiting state here first would let an approve or a
-			// restart see a waiting run with no checkpoint.
-			return
-		}
-		a := runs.Approval{Token: ev.Detail}
-		if m, ok := ev.Data.(map[string]string); ok {
-			a.Name, a.Message = m["name"], m["message"]
-		}
-		_ = r.store.Wait(r.id, a)
-		return
-	}
-	_ = r.store.Resume(r.id)
-}
-
-// Close is a no-op: the dispatcher ends the run.
-func (runRecorder) Close() { _ = struct{}{} }
 
 // decide answers POST /_kdeps/runs/<id>/approve, /reject and /cancel. It
 // needs the API auth token: the run id lets a caller read a run, not change
 // it.
 func decide(w http.ResponseWriter, r *http.Request, h *webhookHub, id, verb string) {
-	store, saved, live := h.runs, h.approvals, h.running
+	store, saved, running := h.runs, h.approvals, h.running
 	tool := map[string]string{
 		"approve": "approval_grant", "reject": "approval_revoke", "cancel": "-", "replay": "-",
 	}[verb]
@@ -191,7 +149,7 @@ func decide(w http.ResponseWriter, r *http.Request, h *webhookHub, id, verb stri
 		return
 	}
 	if verb == "cancel" {
-		if err := cancelRun(store, saved, live, rec); err != nil {
+		if err := cancelRun(store, saved, running, rec); err != nil {
 			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
@@ -244,19 +202,19 @@ func replayRun(w http.ResponseWriter, h *webhookHub, rec runs.Record) {
 // cancelRun cancels a run in any state that is not final: a queued run does
 // not start, a running run (also one that waits in the process) stops, and a
 // saved run loses its checkpoint.
-func cancelRun(store *runs.Store, saved *approvals, live *running, rec runs.Record) error {
+func cancelRun(store *runs.Store, saved *approvals, running *live.Running, rec runs.Record) error {
 	switch {
 	case runs.Finished(rec.State):
 		return fmt.Errorf("the run is already %s", rec.State)
-	case live != nil && live.cancel(rec.ID):
+	case running != nil && running.Cancel(rec.ID):
 		return nil // the dispatcher records it as cancelled when the run ends
 	case saved != nil && rec.State == runs.Waiting:
 		if err := saved.cancel(rec.ID); err == nil {
 			return nil
 		}
 	}
-	if live != nil {
-		live.cancelQueued(rec.ID) // queued: the dispatcher skips it
+	if running != nil {
+		running.CancelQueued(rec.ID) // queued: the dispatcher skips it
 	}
 	return store.Cancel(rec.ID)
 }

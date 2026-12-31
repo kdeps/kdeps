@@ -62,7 +62,7 @@ Projects the skill creates are distributable by default:
 kdeps validate
 kdeps verify
 git tag v1.0.0 && git push --tags
-kdeps create <owner>/<repo>@v1.0.0
+kdeps publish <owner>/<repo>@v1.0.0
 # Open a PR to https://github.com/kdeps/registry with the printed formula
 ```
 

@@ -29,9 +29,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 )
 
-// orCurrentDir returns args, or "." when none is given: kdeps bundle
-// package, bundle build and export work on the current folder, like run,
-// test and validate.
+// orCurrentDir returns args, or "." when none is given: kdeps build and
+// kdeps export work on the current folder, like run, test and validate.
 func orCurrentDir(args []string) []string {
 	if len(args) == 0 {
 		return []string{"."}
@@ -40,7 +39,7 @@ func orCurrentDir(args []string) []string {
 }
 
 // orCurrentPackage returns args, or the package in the current folder when
-// none is given: the one kdeps bundle package . writes (NAME-VERSION.kdeps
+// none is given: the one kdeps build --to package . writes (NAME-VERSION.kdeps
 // or .kagency from workflow.yaml or agency.yaml), else the only package
 // there.
 func orCurrentPackage(args []string) ([]string, error) {
@@ -51,7 +50,7 @@ func orCurrentPackage(args []string) ([]string, error) {
 		if _, err := os.Stat(p); err == nil {
 			return []string{p}, nil
 		}
-		return nil, fmt.Errorf("no %s here: run kdeps bundle package . first, or name a package", p)
+		return nil, fmt.Errorf("no %s here: run kdeps build --to package . first, or name a package", p)
 	}
 	var found []string
 	for _, ext := range []string{"*.kdeps", "*.kagency"} {
@@ -64,13 +63,13 @@ func orCurrentPackage(args []string) ([]string, error) {
 		return found, nil
 	case 0:
 		return nil, errors.New(
-			"no .kdeps or .kagency package here: run kdeps bundle package . first, or name a package")
+			"no .kdeps or .kagency package here: run kdeps build --to package . first, or name a package")
 	default:
 		return nil, fmt.Errorf("more than one package here (%s): name the one to use", strings.Join(found, ", "))
 	}
 }
 
-// packageOfCurrentDir is the package name kdeps bundle package . writes
+// packageOfCurrentDir is the package name kdeps build --to package . writes
 // for the workflow or agency in the current folder, or "".
 func packageOfCurrentDir() string {
 	m, err := manifest.Project(".")

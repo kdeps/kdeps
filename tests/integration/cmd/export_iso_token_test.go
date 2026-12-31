@@ -51,7 +51,7 @@ func TestExportISO_APIServerNeedsToken_Integration(t *testing.T) {
 	t.Setenv("ISO_TOKEN_IT", "")
 
 	root := cmd.NewRootCmd()
-	root.SetArgs([]string{"export", "iso", dir, "--api-token-env", "ISO_TOKEN_IT"})
+	root.SetArgs([]string{"build", "--to", "iso", dir, "--api-token-env", "ISO_TOKEN_IT"})
 	err := root.Execute()
 	require.ErrorContains(t, err, "set ISO_TOKEN_IT, or name another env var with --api-token-env")
 }
@@ -62,6 +62,6 @@ func TestExportISO_ShowConfigWithoutToken_Integration(t *testing.T) {
 	t.Setenv("ISO_TOKEN_IT", "")
 
 	root := cmd.NewRootCmd()
-	root.SetArgs([]string{"export", "iso", dir, "--api-token-env", "ISO_TOKEN_IT", "--show-config"})
+	root.SetArgs([]string{"build", "--to", "iso", dir, "--api-token-env", "ISO_TOKEN_IT", "--show-config"})
 	require.NoError(t, root.Execute(), "--show-config needs no token; it prints a placeholder")
 }

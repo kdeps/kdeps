@@ -134,6 +134,7 @@ Use a random id. Everybody who has the id has the session. See [Sessions](/workf
 | Status | Meaning | What to do |
 | :--- | :--- | :--- |
 | `200` | The workflow ran. | Read `data`. |
+| `202` | The route has `background: true`, and the run goes on. | Ask for the [result](/workflow/long-requests#get-the-result) at `status`. |
 | `400` | A field is missing or wrong. | Read `error.message` and `error.details`. |
 | `401` | The token is missing or wrong. | Send `Authorization: Bearer TOKEN` or `X-Api-Key: TOKEN`. |
 | `404`, `405` | No such route, or not with this method. | The message lists the routes or the methods. |
@@ -142,7 +143,14 @@ Use a random id. Everybody who has the id has the session. See [Sessions](/workf
 | `500` | A step failed. | Look for `meta.requestID` in the log of `kdeps run`. |
 | `503` | `maxConcurrent` requests run already. | Wait for the seconds in `Retry-After`. |
 
-A model can take minutes, so set a long timeout in the client. The run does not stop when the client leaves. If a call can cost money or send something, use an [idempotency key](/reference/security#idempotency-keys) so that a second try does not run it again.
+A model can take minutes:
+
+- **Set a long timeout in the client.** Or give the route [`background: true`](/workflow/long-requests): it then answers `202` at once, and the client asks for the result later.
+- **The run does not stop when the client leaves.**
+
+::: warning A second try runs the agent again
+If a call can cost money or send something, use an [idempotency key](/reference/security#idempotency-keys) so that a second try does not run it again.
+:::
 
 ## See also
 

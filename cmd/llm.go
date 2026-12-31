@@ -24,30 +24,46 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// newLLMCmd creates the parent `kdeps llm` command group.
-// LLM appliances do not take a workflow path argument (see plan: deploy selected engine only).
-func newLLMCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newLLMCmd")
-	cmd := &cobra.Command{
-		Use:   "llm",
-		Short: "Provision standalone LLM server appliances (Docker, ISO, K8s)",
-		Long: `Build and export standalone LLM inference appliances for Docker, ISO, and Kubernetes.
+const (
+	// serverGroup is the group that runs and ships a model server.
+	serverGroup = "model-server"
+	// oldServerGroup is its old name.
+	oldServerGroup = "llm"
+)
 
-These appliances serve OpenAI-compatible /v1 endpoints. Point any kdeps host at them
-with backend: openai and base_url (see: kdeps llm client-config).
+// newModelServerCmd is kdeps model-server. Its commands take an engine and a
+// model, not a project.
+func newModelServerCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newModelServerCmd")
+	c := &cobra.Command{
+		Use:   serverGroup,
+		Short: "Run or ship a server that answers model calls (Docker, ISO, Kubernetes)",
+		Long: `Run a server that answers model calls, or make one for another computer: a
+Docker image, an ISO or files for Kubernetes. It has the OpenAI API (/v1).
+kdeps model-server client-config prints the settings that point kdeps at it.
 
-Unlike bundle/export for agents, llm commands do not take a workflow path:
-select an engine recipe and model only.`,
+You need this only when many computers share one model. A project on one
+computer runs its model by itself: kdeps model picks it.
+
+These commands take no project. Pick an engine (kdeps model-server engines) and
+a model (kdeps model --list).`,
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error { return c.Help() },
 	}
-	cmd.AddCommand(newLLMListCmd())
-	cmd.AddCommand(newLLMModelsCmd())
-	cmd.AddCommand(newLLMShowCmd())
-	cmd.AddCommand(newLLMClientConfigCmd())
-	cmd.AddCommand(newLLMBuildCmd())
-	cmd.AddCommand(newLLMRunCmd())
-	cmd.AddCommand(newLLMExportCmd())
-	cmd.AddCommand(newLLMCoordinatorCmd())
-	return cmd
+	engines := newLLMListCmd()
+	engines.Use = "engines"
+	c.AddCommand(engines)
+	addServerCommands(c)
+	return c
+}
+
+// addServerCommands adds the commands of kdeps model-server that take an
+// engine.
+func addServerCommands(c *cobra.Command) {
+	c.AddCommand(newLLMShowCmd())
+	c.AddCommand(newLLMClientConfigCmd())
+	c.AddCommand(newLLMBuildCmd())
+	c.AddCommand(newLLMRunCmd())
+	c.AddCommand(newLLMExportCmd())
+	c.AddCommand(newLLMCoordinatorCmd())
 }

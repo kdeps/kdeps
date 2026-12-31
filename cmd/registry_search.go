@@ -47,7 +47,7 @@ func newRegistrySearchCmd() *cobra.Command {
 registries: in ~/.kdeps/config.yaml. TEXT matches a name, description or tag
 without case; /REGEX/ is a regular expression. Without either, it lists the
 agents, agencies and components that people published. A registry kdeps has no copy
-of yet is downloaded first; kdeps update downloads every registry again.`,
+of yet is downloaded first; kdeps upgrade --check downloads every registry again.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: registrySearchCmd.RunE")

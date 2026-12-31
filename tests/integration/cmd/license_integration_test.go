@@ -50,8 +50,8 @@ func runLicenseRoot(t *testing.T, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// TestLoginLicenseLogout saves a key with kdeps login, lists what it covers
-// with kdeps license, and removes it with kdeps logout, against a
+// TestLoginLicenseLogout saves a key with kdeps store activate, lists what it covers
+// with kdeps store license, and removes it with kdeps store deactivate, against a
 // marketplace that knows one key.
 func TestLoginLicenseLogout(t *testing.T) {
 	const key = "kdeps_integration"
@@ -73,25 +73,25 @@ func TestLoginLicenseLogout(t *testing.T) {
 	t.Setenv(license.URLEnv, srv.URL)
 	t.Chdir(t.TempDir())
 
-	_, err := runLicenseRoot(t, "license")
+	_, err := runLicenseRoot(t, "store", "license")
 	require.ErrorContains(t, err, "kdeps has no license key")
 
-	_, err = runLicenseRoot(t, "login", "--key", "kdeps_wrong")
+	_, err = runLicenseRoot(t, "store", "activate", "--key", "kdeps_wrong")
 	require.ErrorContains(t, err, "does not know this license key")
 
-	out, err := runLicenseRoot(t, "login", "--key", key)
+	out, err := runLicenseRoot(t, "store", "activate", "--key", key)
 	require.NoError(t, err)
 	assert.Contains(t, out, "It covers 1 item.")
 	data, err := os.ReadFile(filepath.Join(home, ".kdeps", "license.key"))
 	require.NoError(t, err)
 	assert.Equal(t, key+"\n", string(data))
 
-	out, err = runLicenseRoot(t, "license")
+	out, err = runLicenseRoot(t, "store", "license")
 	require.NoError(t, err)
 	assert.Contains(t, out, "invoice-agency")
 	assert.Contains(t, out, "one-time")
 
-	out, err = runLicenseRoot(t, "logout")
+	out, err = runLicenseRoot(t, "store", "deactivate")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Removed the license key")
 	_, err = os.Stat(filepath.Join(home, ".kdeps", "license.key"))
@@ -164,7 +164,7 @@ func TestInstallAssetPackGroup(t *testing.T) {
 	assert.Equal(t, "finance-pack", lock.Items["harness/ledger"].Source)
 }
 
-// TestSellerLoginPublishStatus signs a seller in with kdeps seller login,
+// TestSellerLoginPublishStatus signs a seller in with kdeps store seller login,
 // uploads a package with kdeps publish, and reads the account with kdeps
 // seller, against a marketplace that knows one seller.
 func TestSellerLoginPublishStatus(t *testing.T) {
@@ -232,9 +232,9 @@ func TestSellerLoginPublishStatus(t *testing.T) {
 	require.NoError(t, os.WriteFile(file, archive.Bytes(), 0o600))
 
 	_, err := runLicenseRoot(t, "publish", file, "--monthly", "15")
-	require.ErrorContains(t, err, "kdeps seller login")
+	require.ErrorContains(t, err, "kdeps store seller login")
 
-	out, err := runLicenseRoot(t, "seller", "login")
+	out, err := runLicenseRoot(t, "store", "seller", "login")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Type this code:\n  WXYZ-9876")
 	assert.Contains(t, out, "Signed in as acme")
@@ -255,18 +255,18 @@ func TestSellerLoginPublishStatus(t *testing.T) {
 	_, err = runLicenseRoot(t, "publish", file, "--monthly", "5", "--group", "ledger")
 	require.ErrorContains(t, err, "give --name and --version")
 
-	out, err = runLicenseRoot(t, "seller")
+	out, err = runLicenseRoot(t, "store", "seller")
 	require.NoError(t, err)
 	assert.Contains(t, out, "$12.75 in the 30-day hold")
 	assert.Regexp(t, `invoice-bot\s+1\s+\$12\.75`, out)
 
-	out, err = runLicenseRoot(t, "seller", "payouts")
+	out, err = runLicenseRoot(t, "store", "seller", "payouts")
 	require.NoError(t, err)
 	assert.Contains(t, out, "https://connect.stripe.com/setup/x")
 
-	out, err = runLicenseRoot(t, "seller", "logout")
+	out, err = runLicenseRoot(t, "store", "seller", "logout")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Signed out")
-	_, err = runLicenseRoot(t, "seller")
-	require.ErrorContains(t, err, "kdeps seller login")
+	_, err = runLicenseRoot(t, "store", "seller")
+	require.ErrorContains(t, err, "kdeps store seller login")
 }

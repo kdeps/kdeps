@@ -54,7 +54,8 @@ metadata:
   version: "1.0.0"
   description: "A multi-agent pipeline"
   # Entry-point agent - resolved by metadata.name in an agent's workflow.yaml.
-  # If omitted, the first discovered agent is used, with a warning.
+  # If omitted, kdeps run starts the first agent, with a warning: the first
+  # entry of agents:, or with no agents: list the first folder by name.
   targetAgentId: greeter-agent
 
 # Optional: explicit agent list.
@@ -85,7 +86,7 @@ or `.kdeps` archives). kdeps resolves all listed paths relative to the agency di
 | `targetAgentId` names no agent | Error, with the nearest name |
 | Two agents have the same `metadata.name` | Error |
 | The `agents:` list does not have the folder of an agent | Warning. It is an error if a step calls that agent |
-| `targetAgentId` is not set, and there is more than one agent | Warning. `kdeps run` starts the first agent |
+| `targetAgentId` is not set, and there is more than one agent | Warning, with the name of the agent that `kdeps run` starts: the first entry of `agents:`. With no `agents:` list, it is the first folder under `agents/` in the order of the alphabet |
 | Agents call each other in a circle, and no step in it has a condition | Warning |
 | `metadata` or an `agent:` step has an unknown key | Warning. kdeps ignores the key |
 | Two agents set one variable to different values in their `.env` | Warning. Every agent gets the first value |
@@ -157,28 +158,28 @@ portable `.kagency` archive (a gzip-compressed tar).
 
 ```bash
 # Pack the agency -> produces my-agency-1.0.0.kagency
-kdeps bundle package my-agency/
+kdeps build --to package my-agency/
 
 # Custom name / output directory
-kdeps bundle package my-agency/ --name my-agency-1.0.0 --output dist/
+kdeps build --to package my-agency/ --name my-agency-1.0.0 --output dist/
 ```
 
 You can then use the `.kagency` archive as a directory:
 
 ```bash
 kdeps run     my-agency-1.0.0.kagency
-kdeps bundle build   my-agency-1.0.0.kagency   # build Docker image
-kdeps export iso my-agency-1.0.0.kagency # export bootable ISO
+kdeps build   my-agency-1.0.0.kagency   # build Docker image
+kdeps build --to iso my-agency-1.0.0.kagency # export bootable ISO
 ```
 
 ## Running as Docker
 
 ```bash
 # Build a Docker image from the entry-point agent (greeter-agent in this example)
-kdeps bundle build my-agency/
+kdeps build my-agency/
 
 # Or from a packed archive
-kdeps bundle build my-agency-1.0.0.kagency --tag myregistry/my-agency:latest
+kdeps build my-agency-1.0.0.kagency --tag myregistry/my-agency:latest
 ```
 
 The generated Docker image runs the entry-point agent (`targetAgentId`) inside a
@@ -189,10 +190,10 @@ the Python packages, the OS packages, the models and the `env:` values of every 
 
 ```bash
 # Export to a bootable EFI ISO
-kdeps export iso my-agency/
+kdeps build --to iso my-agency/
 
 # Export from a packed archive
-kdeps export iso my-agency-1.0.0.kagency --output my-agency.iso
+kdeps build --to iso my-agency-1.0.0.kagency --output my-agency.iso
 ```
 
 The ISO boots a minimal LinuxKit system that runs the agency's entry-point agent as a
@@ -204,7 +205,7 @@ You can embed a `.kagency` archive (or a plain `.kdeps` workflow archive) direct
 into the kdeps binary. The result is one binary with no dependencies:
 
 ```bash
-kdeps bundle prepackage my-agency-1.0.0.kagency --output dist/
+kdeps build --to binary my-agency-1.0.0.kagency --output dist/
 
 # The binary auto-detects the embedded archive and runs it
 ./dist/my-agency-linux-amd64

@@ -55,7 +55,7 @@ apiResponse:
 </div>
 
 ```bash
-curl -s localhost:16395/api/v1/summary -H 'Content-Type: application/json' \
+curl -s localhost:16395/api/v1/summary -H "Authorization: Bearer $(kdeps config --token)" -H 'Content-Type: application/json' \
   -d '{"csv": "id,city,total\n1,Oslo,30\n2,Bergen,12.5\n3,Oslo,7.5"}'
 ```
 
@@ -136,7 +136,7 @@ pick(orders, 'id', 'city')         # each record with only id and city
 pick(user, ['name', 'email'])      # one record, the fields as a list
 omit(user, 'password', 'token')    # the record without these fields
 keyBy(orders, 'id')                # {'1': {...}, '2': {...}, '3': {...}}
-keyBy(orders, 'id')['2'].city      # Bergen
+keyBy(orders, 'id')['2'].city      # Bergen, also with the number 2
 ```
 
 `pick()` and `omit()` take one record or a list of records. With `keyBy()`, the last record stays when two have the same value.
@@ -149,6 +149,7 @@ countBy(orders, 'city')             # {Bergen: 1, Oslo: 2}
 groupBy(orders, 'city')             # {Bergen: [...], Oslo: [...]}
 sortBy(orders, 'total')             # the lowest total first
 sortBy(orders, 'total', 'desc')     # the highest total first
+sortBy(orders, ['city', 'total'])   # by city, and in one city by total
 first(sortBy(orders, 'total', 'desc'), 3)   # the top 3
 maxBy(orders, 'total')              # the record with the highest total
 minBy(orders, 'total')              # the record with the lowest total
@@ -210,7 +211,7 @@ stats(pluck(orders, 'total'))
 - `stddev()` and `variance()` divide by the count less one, as for a sample of a larger group. This is what a spreadsheet does with `STDEV`. With `'population'` they divide by the count.
 - `percentile()` takes a percentage from 0 to 100. A value between two numbers is on the line between them.
 - `mode()` gives a list, because two values can be there as many times.
-- An item without a value (`null`) does not count. A text that holds no number stops the run with an error that names the text.
+- An item without a value (`null`) does not count, and for `sum`, `max`, `min`, `mean` and `median` an empty text does not count too. A text that holds no number stops the run with an error that names the text.
 - A list with no numbers gives 0 for `stddev`, `variance` and `percentile`, and `null` for the fields of `stats` other than `count` and `sum`.
 
 ## Names from other tools
@@ -231,5 +232,6 @@ an expression calls partition(), which is not a function of kdeps; write filter(
 
 ## See also
 
+- [Combine and clean tables](/workflow/tables) for two lists that belong together, duplicates and totals
 - [Make a report](/workflow/reports) for CSV text and tables
 - [Expression functions reference](/reference/expression-functions#lists)

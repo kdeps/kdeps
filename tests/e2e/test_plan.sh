@@ -131,7 +131,7 @@ plan_main() {
     plan_kdeps model pybot >/dev/null
 
     # A package: extracted to a temp folder, planned, removed.
-    if plan_kdeps bundle package . --output dist >"$PLAN_DIR/package.log"; then
+    if plan_kdeps build --to package . --output dist >"$PLAN_DIR/package.log"; then
         out=$(plan_kdeps run dist/my-agent-1.0.0.kdeps --plan)
         rc=$?
         if [ "$rc" -eq 0 ] && grep -qF "Plan for my-agent v1.0.0, nothing is started:" <<<"$out" &&

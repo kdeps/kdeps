@@ -1,0 +1,18 @@
+version: 1.0.0
+kdeps: ">=3.47.0"
+category: file
+description: 'Delete files on the file server of the user. A file that is deleted does not come back: to keep it, move it with file_server_move.'
+constraints: 'It deletes files, and no folders. Call file_server_list with the same path first when you use a pattern, to see what goes.'
+outputFormat: '{"deleted": [paths], "count"}'
+seeAlso: file_server_list, file_server_move
+parameters:
+  path:
+    type: string
+    description: 'A file (out/orders.csv) or a pattern (out/*.tmp)'
+    required: true
+  min_age:
+    type: string
+    description: 'Only files that did not change for this time, such as 30d for the old ones'
+  server:
+    type: string
+    description: 'Leave it out, unless the user gave the server a name in the settings (FILE_SERVER_<NAME>_URL)'

@@ -99,18 +99,18 @@ func downloadModelFile(
 func downloadViaHTTP(ctx context.Context, rawURL, dest, basename string) error {
 	resp, httpErr := httpGet(ctx, rawURL)
 	if httpErr != nil {
-		return fmt.Errorf("failed to download model from %s: %w", rawURL, httpErr)
+		return &DownloadError{URL: rawURL, Err: httpErr}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != stdhttp.StatusOK {
-		return fmt.Errorf("download failed (HTTP %d) for %s", resp.StatusCode, rawURL)
+		return &DownloadError{URL: rawURL, Status: resp.StatusCode}
 	}
 	body := newProgressReader(resp.Body, resp.ContentLength, basename)
 	if writeErr := writeDownloadToFile(dest, body); writeErr != nil {
 		if ctx.Err() != nil {
 			return fmt.Errorf("download of %s: %w", rawURL, ErrDownloadInterrupted)
 		}
-		return fmt.Errorf("the download stopped: %w", writeErr)
+		return &DownloadError{URL: rawURL, Err: writeErr, Stopped: true}
 	}
 	return nil
 }

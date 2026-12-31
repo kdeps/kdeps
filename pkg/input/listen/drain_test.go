@@ -168,7 +168,7 @@ func TestWakeAddrs(t *testing.T) {
 	addrs, err = WakeAddrs([]domain.ListenSpec{sched})
 	require.NoError(t, err, "a schedule wakes kdeps by its timer")
 	assert.Empty(t, addrs)
-	ticks, err := WakeSchedules([]domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "/a"}}, sched})
+	ticks, err := WakeSchedules([]domain.ListenSpec{{Webhook: &domain.ListenWebhookSpec{Path: "/a"}}, sched}, "shop")
 	require.NoError(t, err)
 	require.Len(t, ticks, 1)
 	assert.Equal(t, "weekly", ticks[0].ID)

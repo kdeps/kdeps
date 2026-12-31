@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -50,6 +51,7 @@ func (e *Evaluator) evaluateDirect(
 		expr.Patch(listJoin{}),
 		expr.Function(listJoinFunc, joinLists),
 		expr.Patch(conditionTruth{}),
+		expr.Patch(&eitherValue{}),
 		expr.Patch(wordEdge{}),
 		truthOption(),
 	}
@@ -62,6 +64,7 @@ func (e *Evaluator) evaluateDirect(
 	options = append(options, characterOptions()...)
 	options = append(options, listFieldOptions()...)
 	options = append(options, amountOptions()...)
+	options = append(options, recordKeyOptions()...)
 	if e.api != nil && e.api.Input != nil {
 		options = append(options, expr.Patch(inputField{}))
 	}
@@ -81,6 +84,11 @@ func (e *Evaluator) evaluateDirect(
 
 	if err = notANumber(result); err != nil {
 		return nil, fmt.Errorf("expression execution failed: %w", err)
+	}
+
+	if object := reflect.TypeOf(result); object != nil && object.Kind() == reflect.Map &&
+		object.Key().Kind() == reflect.Interface {
+		result = placeValues(result) // an object with text keys, as a response has it
 	}
 
 	// Debug: Print expression evaluation

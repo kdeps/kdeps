@@ -24,7 +24,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | :--- | :--- |
 | Run a script or a command | [Run code](#run-code) |
 | Call an API, read a page, search the web | [The web](#the-web) |
-| Read, write, search or pack files | [Files](#files) |
+| Read, write, search or pack files, also on a server | [Files](#files) |
 | Read or make JSON, Excel, Word, PDF, HTML, charts | [Data and documents](#data-and-documents) |
 | Work with pictures, sound and scanned text | [Pictures and sound](#pictures-and-sound) |
 | Query a database | [Databases](#databases) |
@@ -52,9 +52,11 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | :--- | :--- | :--- |
 | Call an HTTP API | `http_request` | [HTTP client](/workflow/resources/http-client) |
 | Get the title, the text and the links of a page | `web_scraper` | [Web scraper](/workflow/resources/web-scraper) |
+| Read all the pages of a website, list them, or find the broken links | `site_read`, `site_pages`, `site_check` | [Read a whole website](/workflow/websites) |
 | Use a page that needs a real browser | `browser`, `browser_session`, `browser_cdp_open` | [Browser](/workflow/resources/browser) |
 | Find pages on the web | `web_search`, `exa_search` | [Search](/workflow/resources/search) |
 | Look up a subject or a computed answer | `wikipedia`, `wolfram_alpha` | [Built-in tools reference](/reference/agent-loop/tools) |
+| Remind somebody, or run the workflow again at a later time | `later_add`, `later_list`, `later_cancel` | [Reminders and follow-ups](/workflow/later) |
 | Read a news feed | `feed_read` | [Watch for changes](/workflow/watch) |
 | Do a task on the screen of this computer | `computer_use` | [Computer use](/workflow/resources/computer-use) |
 
@@ -65,6 +67,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | Read, write, copy, move or delete a file, with a structured result | `file` | [File](/workflow/resources/file) |
 | Read, write or change a text file, with a text result | `read_file`, `write_file`, `edit_file` | [Built-in tools](/workflow/agent-loop/tools) |
 | List a folder, read the end of a log, get the MD5 of a file | `list_files`, `tail_file`, `md5_file` | [Tool reference](/reference/agent-loop/tool-reference) |
+| List, fetch, send, move or delete files on an SFTP, FTP or WebDAV server or in an S3 bucket | `file_server_list`, `file_server_get`, `file_server_put`, `file_server_move`, `file_server_delete` | [Files on a server](/workflow/file-servers) |
 | Search the files of a folder | `search_local` | [search_local](/workflow/resources/search-local) |
 | See what changed between two versions of a file | `compare_files` | [Compare files](/workflow/compare) |
 | Make or unpack a zip or tar.gz archive | `archive_write`, `archive_read` | [Zip files and saved emails](/workflow/zip-and-email) |
@@ -75,13 +78,15 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | :--- | :--- | :--- |
 | Read or write JSON, XML, YAML or TOML | `data_read`, `data_write` | [Data files](/workflow/data-files) |
 | Read or write an Excel sheet | `sheet_read`, `sheet_write` | [Office files](/workflow/office-files) |
+| Ask a question over CSV and Excel files with SQL | `table_query` | [Combine and clean tables](/workflow/tables#ask-a-question-with-sql) |
 | Make a Word file | `word_write` | [Office files](/workflow/office-files) |
 | Make a PDF from Markdown | `pdf_write` | [PDF files](/workflow/pdf) |
 | Join, split or protect PDF files | `pdf_pages` | [PDF files](/workflow/pdf) |
 | Read or fill in a PDF form | `pdf_form_read`, `pdf_form_fill` | [PDF files](/workflow/pdf) |
+| Put other texts in a Word, PowerPoint or Excel file, such as a translation | `office_texts` | [Translate texts and files](/workflow/translations#word-powerpoint-and-excel) |
 | Make a web page from Markdown | `html_write` | [Markdown and HTML](/workflow/markdown-html) |
 | Draw a chart | `chart_write` | [Charts](/workflow/charts) |
-| Get the text of a PDF, Word, CSV or other document | `load_document` | [Loader](/workflow/resources/loader) |
+| Get the text of a PDF, Word, CSV or other document, or of a web page | `load_document` | [Loader](/workflow/resources/loader) |
 
 ## Pictures and sound
 
@@ -92,7 +97,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | Make or read a QR code or a barcode | `qr_write`, `qr_read` | [QR codes](/workflow/qr-codes) |
 | Get the text of a picture or a scanned PDF | `ocr_image`, `ocr_pdf` | [OCR](/workflow/resources/ocr) |
 | Turn text into sound | `speak_text`, `speak_text_offline` | [Speech](/workflow/resources/speak) |
-| Turn sound into text | `transcribe_audio`, `transcribe_audio_offline` | [Transcribe](/workflow/resources/transcribe) |
+| Turn sound into text | `transcribe_audio`, `transcribe_audio_offline` | [Recordings, transcripts and subtitles](/workflow/recordings) |
 | Copy a text to the clipboard | `clipboard_copy` | [Built-in tools reference](/reference/agent-loop/tools) |
 
 ## Databases

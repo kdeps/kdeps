@@ -54,9 +54,9 @@ func argumentNames() map[string]names {
 		"approve":         approvalNames,
 		"reject":          approvalNames,
 		"clean":           cleanNames,
-		"buy":             formulaNames,
+		"store buy":       formulaNames,
 		"edit":            formulaNames,
-		"exec":            agentNames,
+		"trust":           boughtNames,
 		"functions":       functionNames,
 		"info":            infoNames,
 		"install":         installNames,
@@ -65,14 +65,14 @@ func argumentNames() map[string]names {
 		"instrument show": sessionNames,
 		"knowledge move":  lostProjectNames,
 		// A text of your own: the files of the folder are not it.
-		"create":            noNames,
 		"forget":            noNames,
 		"knowledge add":     noNames,
 		"knowledge explain": noNames,
 		"knowledge recall":  noNames,
-		"llm models":        noNames,
+		"later cancel":      laterNames,
+		"later run":         laterNames,
 		"list":              func(*cobra.Command, string) []string { return assets.Shelves },
-		"llm show":          recipeNames,
+		"model-server show": recipeNames,
 		"model":             modelNames,
 		"new":               noNames,
 		"profile":           func(*cobra.Command, string) []string { return append(assets.ProfileNames(), "custom") },
@@ -98,11 +98,11 @@ func fileKinds() map[string][]string {
 	project := []string{"yaml", "yml", "kdeps", "kagency"}
 	return map[string][]string{
 		"run": project, "test": project, "validate": project, "verify": project, "doctor": project, "env": project,
-		"bundle build": project, "bundle package": project, "bundle prepackage": {"kdeps", "kagency"},
-		"export ci": project, "export iso": project, "export k8s": project, "export mcp": project,
-		"export openapi": project, "bundle export ci": project, "bundle export iso": project,
-		"bundle export k8s": project, "bundle export mcp": project, "bundle export openapi": project,
+		"build":     project,
+		"export ci": project, "export mcp": project, "export openapi": project,
 		"mirror": nil, "knowledge init": nil,
+		// The copy that was found: its archive, its license file, or its folder.
+		"store seller trace": {"kdeps", "kagency", "komponent", "gz", "tgz", "txt"},
 	}
 }
 
@@ -120,7 +120,7 @@ func takesFile(flag *pflag.Flag) bool {
 func folderFlags() map[string][]string {
 	return map[string][]string{
 		"dir": nil, "vault": nil,
-		"output": {"bundle package", "bundle prepackage", "schema"},
+		"output": {"build", "schema"},
 	}
 }
 
@@ -155,24 +155,21 @@ func choiceNames() map[string][]string {
 	gpus := []string{"cuda", "rocm", "intel", "vulkan"}
 	services := []string{"github", "gitlab"}
 	return map[string][]string{
-		"validate --format":          {formatText, formatJSON, formatGitHub},
-		"export iso --format":        {"iso", "raw", "qcow2"},
-		"bundle export iso --format": {"iso", "raw", "qcow2"},
-		"bundle export iso --gpu":    gpus,
-		"export ci --for":            services,
-		"bundle export ci --for":     services,
-		"llm models --type":          {"llamafile", "gguf"},
-		"llm export k8s --router":    {"llm-d"},
-		"search --type":              {"component", "workflow", "agency", "tool"},
-		"publish --type":             {"asset-group", "profile"},
-		"llm client-config --format": {"yaml", "env", "export"},
-		"llm export iso --format":    {"iso", "qcow2"},
-		"bundle build --gpu":         gpus,
-		"export iso --gpu":           gpus,
-		"llm build --gpu":            gpus,
-		"llm run --gpu":              gpus,
-		"llm export iso --gpu":       gpus,
-		"llm export k8s --gpu":       gpus[:3],
+		"validate --format":                   {formatText, formatJSON, formatGitHub},
+		"export ci --for":                     services,
+		"model-server export k8s --router":    {"llm-d"},
+		"search --type":                       {"component", "workflow", "agency", "tool"},
+		"publish --type":                      {"asset-group", "profile"},
+		"model-server client-config --format": {"yaml", "env", "export"},
+		"model-server export iso --format":    {"iso", "qcow2"},
+		"build --to":                          shipTargetNames(),
+		"build --format":                      {"iso", "raw", "qcow2"},
+		"build --gpu":                         gpus,
+		"model --type":                        {"llamafile", "gguf"},
+		"model-server build --gpu":            gpus,
+		"model-server run --gpu":              gpus,
+		"model-server export iso --gpu":       gpus,
+		"model-server export k8s --gpu":       gpus[:3],
 	}
 }
 
@@ -187,6 +184,8 @@ func addCompletions(root *cobra.Command) {
 		switch offer := arguments[path]; {
 		case offer != nil:
 			cmd.ValidArgsFunction = completeArguments(offer, takesMany(path))
+		case path == "run":
+			cmd.ValidArgsFunction = completeRun(endings)
 		case takesFile:
 			cmd.ValidArgsFunction = completeFiles(endings)
 		case path == "explain":
@@ -247,6 +246,44 @@ func completeFiles(endings []string) cobra.CompletionFunc {
 	}
 }
 
+// completeRun offers the installed agents with the project files and the
+// folders of this folder, for kdeps run NAME. The shell completes the files
+// itself when no agent starts with the typed text, or when it is a path.
+func completeRun(endings []string) cobra.CompletionFunc {
+	files := completeFiles(endings)
+	return func(cmd *cobra.Command, args []string, typed string) ([]string, cobra.ShellCompDirective) {
+		if len(args) > 0 || strings.HasPrefix(typed, ".") || strings.ContainsAny(typed, `/~\`) {
+			return files(cmd, args, typed)
+		}
+		var out []string
+		for _, name := range agentNames(cmd, typed) {
+			if strings.HasPrefix(name, typed) {
+				out = append(out, described(name, "an installed agent"))
+			}
+		}
+		if len(out) == 0 {
+			return files(cmd, args, typed)
+		}
+		slices.Sort(out)
+		// The shell offers either names or files: give it the files as names.
+		entries, _ := os.ReadDir(".")
+		for _, entry := range entries {
+			name := entry.Name()
+			if !strings.HasPrefix(name, typed) || strings.HasPrefix(name, ".") {
+				continue
+			}
+			switch info, err := os.Stat(name); { // Stat follows a link to a folder
+			case err != nil:
+			case info.IsDir():
+				out = append(out, name+"/")
+			case slices.Contains(endings, strings.TrimPrefix(filepath.Ext(name), ".")):
+				out = append(out, name)
+			}
+		}
+		return out, cobra.ShellCompDirectiveNoFileComp
+	}
+}
+
 func completeFlag(cmd *cobra.Command, name string, offer names) {
 	_ = cmd.RegisterFlagCompletionFunc(name, // it fails for a flag that is not there
 		func(cmd *cobra.Command, _ []string, typed string) ([]string, cobra.ShellCompDirective) {
@@ -289,6 +326,22 @@ func componentNames(dir string) []string {
 	for _, name := range yamlparser.AssetComponentNames() {
 		if comp, err := yamlparser.InstalledAssetComponent(name); err == nil {
 			out = append(out, described(name, comp.Metadata.Description))
+		}
+	}
+	// kdeps downloads a component on its first use: offer the published ones
+	// that are not here yet, from the list that kdeps last downloaded.
+	known := map[string]bool{} // installed, or removed by the user
+	if items, err := assets.Items("components", assets.Root()); err == nil {
+		for _, item := range items {
+			known[item.Name] = true
+		}
+	}
+	if saved, err := assets.SavedIndex(); err == nil {
+		for id, item := range saved.Items {
+			set, name, splitErr := assets.SplitID(id)
+			if splitErr == nil && set == "components" && name != "" && !known[name] {
+				out = append(out, described(name, item.Description))
+			}
 		}
 	}
 	for _, name := range listLocalComponents(filepath.Join(dir, "components")) {

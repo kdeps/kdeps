@@ -58,7 +58,7 @@ YAML
         >"$dir/src/resources/chat.yaml"
     printf 'actionId: respond\nname: Respond\nflow:\n  requires: [chat]\napiResponse:\n  success: true\n' \
         >"$dir/src/resources/respond.yaml"
-    "$KDEPS_BIN" bundle package "$dir/src" --output "$dir/out" >/dev/null 2>&1
+    "$KDEPS_BIN" build --to package "$dir/src" --output "$dir/out" >/dev/null 2>&1
 }
 
 # sum_prepackage NAME runs bundle prepackage --include-models on the package
@@ -69,7 +69,7 @@ sum_prepackage() {
     goos="$(go env GOOS 2>/dev/null || uname -s | tr '[:upper:]' '[:lower:]')"
     goarch="$(go env GOARCH 2>/dev/null || uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"
     HOME="$SUM_DIR/home" USERPROFILE="$SUM_DIR/home" KDEPS_MODELS_DIR="$SUM_DIR/models" \
-        "$KDEPS_BIN" bundle prepackage "$pkg" --arch "$goos-$goarch" --include-models \
+        "$KDEPS_BIN" build --to binary "$pkg" --arch "$goos-$goarch" --include-models \
         --output "$SUM_DIR/$1/out" </dev/null 2>&1
 }
 
@@ -122,7 +122,7 @@ YAML
         fi
     else
         test_failed "model check - a download with the catalog sha256 is kept and recorded in downloads.jsonl" \
-            "kdeps bundle package failed"
+            "kdeps build --to package failed"
     fi
 
     # The catalog sha256 does not match: the model is removed and not bundled.
@@ -136,7 +136,7 @@ YAML
             test_failed "model check - a download that is not the catalog file is removed" "$(tail -5 <<<"$out")"
         fi
     else
-        test_failed "model check - a download that is not the catalog file is removed" "kdeps bundle package failed"
+        test_failed "model check - a download that is not the catalog file is removed" "kdeps build --to package failed"
     fi
 }
 

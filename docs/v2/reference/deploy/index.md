@@ -11,8 +11,8 @@ This page is a full pipeline for CI: package the workflow, build a Docker image,
 direction: right
 
 A: "1. Validate\nkdeps validate\nworkflow.yaml"
-B: "2. Package\nkdeps bundle\npackage"
-C: "3. Build\nkdeps bundle\nbuild + docker push"
+B: "2. Package\nkdeps build\n--to package"
+C: "3. Build\nkdeps build\n+ docker push"
 D: "4. Deploy\nkubectl\napply"
 
 A -> B -> C -> D
@@ -28,25 +28,25 @@ Validate the schema and dependencies before you package the workflow:
 kdeps validate workflow.yaml
 ```
 
-This catches YAML syntax errors, missing dependencies, circular references, and bad expressions before they reach production. Always run this in CI before you package.
+This catches YAML syntax errors, missing dependencies, circular references, and bad expressions before they reach production. It also fails when an API key or a connection of the workflow is not set (`missing runtime configuration`). In CI, where the keys are not set, run `kdeps validate --skip-env`: it checks only the files.
 
 ## Step 2: package
 
 Create a portable `.kdeps` archive containing the workflow and all resources:
 
 ```bash
-kdeps bundle package . --output dist/
+kdeps build --to package . --output dist/
 # Creates: dist/my-agent-1.0.0.kdeps
 ```
 
-The archive includes `workflow.yaml`, all resource files, Python requirements, data files, and assets. Respects `.kdepsignore` exclusions. Hidden files (`.env`, `.git`), earlier packages (`.kdeps`, `.kagency`, `.komponent`) and binaries from `kdeps bundle prepackage` (`NAME-VERSION-os-arch`) stay out, so packaging again in the same folder does not carry them. The [databases of the project](/workflow/databases#keep-the-data-when-you-deploy) stay out too: they have the data of your computer.
+The archive includes `workflow.yaml`, all resource files, Python requirements, data files, and assets. Respects `.kdepsignore` exclusions. Hidden files (`.env`, `.git`), earlier packages (`.kdeps`, `.kagency`, `.komponent`) and binaries from `kdeps build --to binary` (`NAME-VERSION-os-arch`) stay out, so packaging again in the same folder does not carry them. The [databases of the project](/workflow/databases#keep-the-data-when-you-deploy) stay out too: they have the data of your computer.
 
 ## Step 3: build Docker image
 
 Build a Docker image from the package:
 
 ```bash
-kdeps bundle build dist/my-agent-1.0.0.kdeps \
+kdeps build dist/my-agent-1.0.0.kdeps \
   --tag registry.example.com/my-agent:v1.0.0
 docker push registry.example.com/my-agent:v1.0.0
 ```
@@ -54,7 +54,7 @@ docker push registry.example.com/my-agent:v1.0.0
 No Dockerfile needed - kdeps generates a multi-stage build from your workflow config. GPU support is a flag away:
 
 ```bash
-kdeps bundle build dist/my-agent-1.0.0.kdeps \
+kdeps build dist/my-agent-1.0.0.kdeps \
   --tag registry.example.com/my-agent:v1.0.0-gpu \
   --gpu cuda
 docker push registry.example.com/my-agent:v1.0.0-gpu
@@ -67,7 +67,7 @@ See [Docker deployment](/deploy/docker) for base OS selection, offline mode, and
 Generate Kubernetes manifests and apply them:
 
 ```bash
-kdeps export k8s dist/my-agent-1.0.0.kdeps \
+kdeps build --to k8s dist/my-agent-1.0.0.kdeps \
   --image registry.example.com/my-agent:v1.0.0 \
   --output k8s.yaml
 
@@ -104,11 +104,11 @@ jobs:
         run: kdeps validate --skip-env --format github
 
       - name: Package
-        run: kdeps bundle package . --output dist/
+        run: kdeps build --to package . --output dist/
 
       - name: Build and Push
         run: |
-          kdeps bundle build dist/*.kdeps \
+          kdeps build dist/*.kdeps \
             --tag ${{ secrets.REGISTRY }}/my-agent:${{ github.ref_name }}
           docker push ${{ secrets.REGISTRY }}/my-agent:${{ github.ref_name }}
         env:
@@ -116,7 +116,7 @@ jobs:
 
       - name: Deploy to K8s
         run: |
-          kdeps export k8s dist/*.kdeps \
+          kdeps build --to k8s dist/*.kdeps \
             --image ${{ secrets.REGISTRY }}/my-agent:${{ github.ref_name }} \
             --output k8s.yaml
           kubectl apply -f k8s.yaml
@@ -133,10 +133,10 @@ deploy:
   script:
     - curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
     - kdeps validate --skip-env workflow.yaml
-    - kdeps bundle package . --output dist/
-    - kdeps bundle build dist/*.kdeps --tag $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
+    - kdeps build --to package . --output dist/
+    - kdeps build dist/*.kdeps --tag $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
-    - kdeps export k8s dist/*.kdeps --image $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG --output k8s.yaml
+    - kdeps build --to k8s dist/*.kdeps --image $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG --output k8s.yaml
     - kubectl apply -f k8s.yaml
 ```
 

@@ -82,12 +82,21 @@ func TestClean_ShowsAndRemovesNothing(t *testing.T) {
 	assert.Regexp(t, `models +3\.0 MB +1 item`, out)
 	assert.Regexp(t, `agents +2 KB`, out)
 	assert.Regexp(t, `settings +10 B`, out)
-	assert.Regexp(t, `chats +- `, out)
+	assert.NotContains(t, out, "chats", "an empty kind takes no line")
+	assert.NotContains(t, out, "Does not come back:", "and neither does its heading")
 	assert.FileExists(t, model)
 	for _, flag := range []string{"--dry-run", "--yes", "--older-than=1d"} {
 		_, err = clean(t, "", flag)
 		require.ErrorContains(t, err, "name what to remove", flag)
 	}
+}
+
+func TestClean_NothingKept(t *testing.T) {
+	cleanHome(t)
+	out, err := clean(t, "")
+	require.NoError(t, err)
+	assert.Contains(t, out, "\nNothing to remove.\n")
+	assert.NotContains(t, out, "Comes back")
 }
 
 // Files that kdeps did not make are not items: the folder can be any folder
@@ -138,6 +147,7 @@ func TestClean_EachKind(t *testing.T) {
 		"indexes":   putBytes(t, 1, k, "projects", "docs-0123456789ab", "index.db"),
 		"temp":      putBytes(t, 1, tmp, "kdeps-uploads", "scan.pdf"),
 		"values":    putBytes(t, 1, k, "saved", "shop.json"),
+		"later":     putBytes(t, 1, k, "later", "shop.json"),
 		"listeners": putBytes(t, 1, k, "projects", "shop-0123456789ab", "listen", "price.watch"),
 		"prompts":   putBytes(t, 1, k, "projects", "shop-0123456789ab", "prompt", "history"),
 		"sessions":  putBytes(t, 1, k, "http-sessions", "shop.db"),

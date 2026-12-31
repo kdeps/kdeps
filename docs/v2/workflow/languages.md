@@ -91,6 +91,7 @@ A Python program in a `python` or `exec` component reads and writes UTF-8, on Wi
 
 ## See also
 
+- [Translate texts and files](/workflow/translations) - an app, a document or subtitles in another language
 - [Make a report](/workflow/reports) - tables, dates and numbers
 - [Expression helpers](/workflow/expression-helpers) - functions for text
 - [`load_document`](/workflow/resources/loader) - read files for search

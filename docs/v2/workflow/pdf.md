@@ -21,7 +21,7 @@ chat:
 </div>
 
 ```bash
-curl -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" -F question="What is the total?" -F file=@invoice.pdf http://localhost:16395/ask
+curl -H "Authorization: Bearer $(kdeps config --token)" -F question="What is the total?" -F file=@invoice.pdf http://localhost:16395/ask
 ```
 
 The full text goes to the model. For a long PDF, [use only the parts that you need](/workflow/resources/embedding).

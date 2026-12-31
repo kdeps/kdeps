@@ -231,6 +231,7 @@ var (
 			"files":             "context.files",
 			"contextLength":     "context.contextLength",
 			"fewShot":           "context.fewShot.examples", "fewShotSelectK": "context.fewShot.selectK",
+			"fewShotFrom":             "context.fewShot.from",
 			"fewShotMaxTokens":        "context.fewShot.maxTokens",
 			"fewShotEmbeddingModel":   "context.fewShot.embeddingModel",
 			"fewShotEmbeddingBackend": "context.fewShot.embeddingBackend",
@@ -239,6 +240,10 @@ var (
 			"jsonResponse":   "harness.output.json", "jsonResponseKeys": "harness.output.keys",
 			"jsonSchema":                "harness.output.schema",
 			"outputParser":              "harness.output.parser",
+			"choices":                   "harness.output.choices",
+			"manyChoices":               "harness.output.many",
+			"votes":                     "harness.output.votes",
+			"translate":                 "harness.output.translate",
 			"tools":                     "tools.list",
 			"componentTools":            "tools.components",
 			"toolChoice":                "tools.choice",
@@ -762,18 +767,18 @@ func resourceKeyWarning(k *yaml.Node) string {
 	return unknownKeyWarning(k, "resource", sortedKeys(resourceKnownKeys))
 }
 
-// unknownKeyWarning names a key k that the mapping at path does not have.
+// unknownKeyWarning names a key k that the mapping at path does not have, and
+// the key it is close to, or else the keys that the mapping has.
 func unknownKeyWarning(k *yaml.Node, path string, known []string) string {
-	hint := ""
 	c := stepKeyNames[path[strings.LastIndex(path, ".")+1:]+"."+k.Value]
 	if c == "" {
 		c = suggest.Closest(k.Value, known)
 	}
+	hint := "known keys: " + strings.Join(known, ", ")
 	if c != "" {
-		hint = " (did you mean " + path + "." + c + "?)"
+		hint = "did you mean " + path + "." + c + "?"
 	}
-	return fmt.Sprintf("line %d: unknown key %s.%s%s (known keys: %s)",
-		k.Line, path, k.Value, hint, strings.Join(known, ", "))
+	return fmt.Sprintf("line %d: unknown key %s.%s (%s)", k.Line, path, k.Value, hint)
 }
 
 // yamlKeys returns the YAML key of each field of a struct type.

@@ -3,16 +3,22 @@ kind: Component
 metadata:
   name: embedding
   description: Run one embedding operation through the kdeps API
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: operation
       type: string
       required: true
-      description: "index, search, upsert, delete, vectorize, embed_query or rerank"
+      description: "index, search, upsert, replace, delete, vectorize, embed_query or rerank"
     - name: text
       type: string
       description: Text to index, search for, upsert or delete
+    - name: documents
+      type: array
+      description: "More texts in one call, for index, upsert and replace: the documents of load_document or site_read. replace makes the collection hold only these"
+    - name: keep
+      type: array
+      description: "For replace: sources whose texts stay as they are"
     - name: source
       type: string
       description: File or URL the text came from (index, upsert); search returns it in sources
@@ -63,6 +69,8 @@ resources:
       data:
         operation: "{{ get('embedding.operation') }}"
         text: "{{ get('embedding.text') }}"
+        documents: "{{ get('embedding.documents') }}"
+        keep: "{{ get('embedding.keep') }}"
         source: "{{ get('embedding.source') }}"
         collection: "{{ get('embedding.collection') }}"
         dbPath: "{{ get('embedding.dbPath') }}"

@@ -52,7 +52,7 @@ apiResponse:
   file: out/report.pdf         # send this file as the body, in place of the JSON
   statusCode: 201              # HTTP status, 200 to 599, or an expression (default: 200)
   meta:                        # optional: model/backend reported in the meta of the reply
-    model: llama3.2:1b
+    model: llama3.2
     backend: file
 ```
 
@@ -158,7 +158,7 @@ apiResponse:
   response:
     answer: get('llmResource')
   meta:
-    model: llama3.2:1b         # reported in the meta of the reply
+    model: llama3.2         # reported in the meta of the reply
     backend: file
 ```
 
@@ -200,7 +200,7 @@ Response format:
     "answer": "The response text..."
   },
   "meta": {
-    "model": "llama3.2:1b",
+    "model": "llama3.2",
     "backend": "file"
   }
 }

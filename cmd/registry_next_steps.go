@@ -50,7 +50,7 @@ func printAgentNextSteps(w io.Writer, name, dir string) {
 	if needsToken {
 		fmt.Fprintln(w, notices.Text("install.exec_api", "name", name))
 	} else {
-		fmt.Fprintf(w, "  kdeps exec %s\n", name)
+		fmt.Fprintf(w, "  kdeps run %s\n", name)
 	}
 	if findReadmeInDir(dir) != "" {
 		fmt.Fprintf(w, "  kdeps info %s   # its README\n", name)
@@ -60,7 +60,7 @@ func printAgentNextSteps(w io.Writer, name, dir string) {
 // agentNeeds lists the variables that the agent or agency in dir reads and
 // that are not set, and reports whether its API needs a token that is
 // not set. Before the first asset download kdeps has no schemas to read the
-// agent with: then only the API is looked up, in the plain YAML, and kdeps exec
+// agent with: then only the API is looked up, in the plain YAML, and kdeps run
 // names the variables.
 func agentNeeds(dir string) ([]string, bool) {
 	workflows, err := installedWorkflows(dir)

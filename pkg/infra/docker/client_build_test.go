@@ -69,7 +69,9 @@ func TestBuildImage_Mock_DaemonError(t *testing.T) {
 	})
 	err := c.BuildImage(t.Context(), "Dockerfile", "test:latest", strings.NewReader("FROM alpine"), false)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "start docker build: ")
+	// With no Docker, the error says what to start and how to build with no Docker.
+	assert.True(t, strings.HasPrefix(err.Error(), "kdeps cannot reach Docker. Start Docker"), err.Error())
+	assert.Contains(t, err.Error(), "kdeps build --to binary")
 	assert.NotContains(t, err.Error(), "failed to build image", "the caller says that once")
 }
 

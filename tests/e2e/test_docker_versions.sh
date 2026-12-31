@@ -54,12 +54,12 @@ resources:
 WFEOF
 
 PACKAGE_FILE="$VERSIONS_DIR/test.kdeps"
-if ! "$KDEPS_BIN" bundle package "$VERSIONS_DIR" --output "$PACKAGE_FILE" &> /dev/null; then
+if ! "$KDEPS_BIN" build --to package "$VERSIONS_DIR" --output "$PACKAGE_FILE" &> /dev/null; then
     test_failed "docker versions - package workflow" "bundle package failed"
     return 0 2>/dev/null || exit 0
 fi
 
-OUTPUT=$("$KDEPS_BIN" bundle build "$PACKAGE_FILE" --show-dockerfile 2>/dev/null)
+OUTPUT=$("$KDEPS_BIN" build "$PACKAGE_FILE" --show-dockerfile 2>/dev/null)
 if output_grep_fixed "kdeps/kdeps/v2.0.0/install.sh" "$OUTPUT" \
     && output_grep_fixed "ghcr.io/astral-sh/uv:0.6.3" "$OUTPUT"; then
     test_passed "docker versions - show-dockerfile pins kdeps and uv"
@@ -83,8 +83,8 @@ deploy:
 WFEOF
 
 INVALID_PKG="$INVALID_DIR/test.kdeps"
-if "$KDEPS_BIN" bundle package "$INVALID_DIR" --output "$INVALID_PKG" &> /dev/null; then
-    if ! "$KDEPS_BIN" bundle build "$INVALID_PKG" --show-dockerfile &> /dev/null; then
+if "$KDEPS_BIN" build --to package "$INVALID_DIR" --output "$INVALID_PKG" &> /dev/null; then
+    if ! "$KDEPS_BIN" build "$INVALID_PKG" --show-dockerfile &> /dev/null; then
         test_passed "docker versions - rejects invalid pin"
     else
         test_failed "docker versions - rejects invalid pin" "expected Dockerfile generation to fail"

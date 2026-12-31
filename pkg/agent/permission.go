@@ -324,7 +324,13 @@ func strictness(mode PermissionMode) int {
 // Unset is danger-full-access (unrestricted). A value kdeps does not know is
 // read-only: a typo such as "readonly" must not give full access. kdeps run
 // stops on such a value before it starts (PermissionSettings).
+//
+// With no value set, the run of a bought package that the person has not
+// trusted is ask (see permission_bought.go).
 func resolvePermissionMode() PermissionMode {
+	if _, bought := boughtAsks(); bought {
+		return PermissionAsk
+	}
 	return parsePermissionMode(os.Getenv(PermissionModeEnv))
 }
 
@@ -347,7 +353,13 @@ func parsePermissionMode(value string) PermissionMode {
 // KDEPS_PERMISSION_MODE like resolvePermissionMode (unset is
 // danger-full-access, unknown is read-only), but maps ask to
 // danger-full-access so headless runs never block.
+//
+// A bought package is in ask mode because nobody chose a mode: with no one to
+// ask, its model gets the read-only tools, not full access.
 func resolveStaticFallbackMode() PermissionMode {
+	if _, bought := boughtAsks(); bought {
+		return PermissionReadOnly
+	}
 	if m := resolvePermissionMode(); m != PermissionAsk {
 		return m
 	}

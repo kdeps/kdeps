@@ -26,6 +26,7 @@ send -> smtp: "one email"
 | `EMAIL_USERNAME` | | The name to sign in with, when it is not the address (`apikey` for some mail services) |
 | `SMTP_HOST`, `SMTP_PORT` | | The server that sends. The host can hold the port: `mail.example.com:465` |
 | `IMAP_HOST`, `IMAP_PORT` | | The server that has the mailbox |
+| `EMAIL_SAVE_TO` | | A folder. `email_send` writes each email there as an `.eml` file and sends nothing: [look before you send](/workflow/letters#look-before-you-send) |
 
 kdeps knows the servers of these addresses:
 
@@ -57,7 +58,7 @@ The connection is always encrypted: TLS on port 465 (SMTP) and 993 (IMAP), START
 | `in_reply_to` | string | | The `message_id` of the email that this one answers |
 | `attachments` | array | | Paths of files. An invitation of [`calendar_write`](/workflow/calendar#take-bookings-and-send-invitations) gets buttons to accept |
 
-The output is `{message_id, to, refused}`. `refused` has each address that the server did not take, with its reason. The step fails when the server takes none.
+The output is `{message_id, to, refused}`. `refused` has each address that the server did not take, with its reason. The step fails when the server takes none. With `EMAIL_SAVE_TO` set, `saved` has the path of the file and nothing is sent.
 
 <div v-pre>
 
@@ -85,7 +86,7 @@ component:
 | `since` | string | | A date (`2026-12-01`) or a number of days (`7d`) |
 | `folder` | string | `INBOX` | The folder. A wrong name is an error that lists the folders |
 | `limit` | integer | `10` | How many emails at most, the newest first |
-| `mark_read` | boolean | `false` | Mark the returned emails as read. Without it, the mailbox does not change |
+| `mark_read` | boolean | `false` | Mark the returned emails as read, at the time of the read. A step that fails later does not make them unread again. Without it, the mailbox does not change |
 | `save_to` | string | | A folder for the attachments. Without it, you get their names only |
 | `max_chars` | integer | `10000` | Cut each text after this many characters |
 

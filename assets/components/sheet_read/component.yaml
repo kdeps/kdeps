@@ -2,14 +2,14 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: sheet_read
-  description: Read the rows of a sheet of an Excel or OpenDocument file
-  version: "1.0.0"
+  description: Read the rows of a sheet of an Excel, OpenDocument or CSV file
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
       type: string
       required: true
-      description: "Path of the .xlsx or .ods file"
+      description: "Path of the .xlsx, .ods, .csv or .tsv file"
     - name: sheet
       type: string
       description: "Name of the sheet. Empty is the first one that is not hidden"

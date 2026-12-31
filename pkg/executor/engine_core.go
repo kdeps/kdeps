@@ -49,8 +49,11 @@ type Engine struct {
 	// executeFunc, when set via SetExecuteFunc, replaces the full Execute body.
 	// Used by tests (e.g. pkg/input/llm) to inject a stub engine without the
 	// full executor stack.
-	executeFunc         func(*domain.Workflow, interface{}) (interface{}, error)
-	debugMode           bool
+	executeFunc func(*domain.Workflow, interface{}) (interface{}, error)
+	debugMode   bool
+	// quietSteps moves the log lines of each step to the debug level: the
+	// line at the end of the run is then the only one of a run.
+	quietSteps          bool
 	emitter             events.Emitter
 	componentSetupCache sync.Map // keyed by component name, value struct{}{}
 	componentSetupMu    sync.Mutex

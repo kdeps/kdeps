@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -77,6 +78,8 @@ type HealthCheck struct {
 type DoctorReport struct {
 	Checks  []HealthCheck
 	Healthy bool
+	// Hidden is how many passed checks HidePassed took out of Checks.
+	Hidden int
 }
 
 type doctorRunner struct {
@@ -109,6 +112,14 @@ func RunDoctor(ctx context.Context, cfg *Config) *DoctorReport {
 	return &DoctorReport{Checks: r.checks, Healthy: r.healthy}
 }
 
+// HidePassed takes the checks that passed out of the report and counts them,
+// so what needs a person's attention is not one line of fifteen.
+func (r *DoctorReport) HidePassed() {
+	all := len(r.Checks)
+	r.Checks = slices.DeleteFunc(r.Checks, func(c HealthCheck) bool { return c.Status == HealthPass })
+	r.Hidden += all - len(r.Checks)
+}
+
 // FormatReport formats the doctor report as a human-readable string.
 func (r *DoctorReport) FormatReport() string {
 	var b strings.Builder
@@ -124,6 +135,9 @@ func (r *DoctorReport) FormatReport() string {
 		}
 	}
 
+	if r.Hidden > 0 {
+		fmt.Fprintf(&b, "  %d %s passed (kdeps doctor --verbose lists them)\n", r.Hidden, checksText(r.Hidden))
+	}
 	b.WriteString("\n")
 	if r.Healthy {
 		b.WriteString("Overall: healthy\n")
@@ -381,4 +395,11 @@ func backendOrDefault(backend string) string {
 		return fileBackendStr
 	}
 	return backend
+}
+
+func checksText(n int) string {
+	if n == 1 {
+		return "check"
+	}
+	return "checks"
 }

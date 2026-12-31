@@ -34,10 +34,12 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/capabilities"
 )
 
 const (
-	// KeyEnv holds the key in CI, in place of the file kdeps login writes.
+	// KeyEnv holds the key in CI, in place of the file kdeps store activate writes.
 	KeyEnv = "KDEPS_KEY"
 	// URLEnv names another marketplace, for a test or a company's own.
 	URLEnv = "KDEPS_MARKET_URL"
@@ -81,7 +83,7 @@ func Path() (string, error) {
 	return filepath.Join(home, ".kdeps", keyFile), nil
 }
 
-// Key is the license key: $KDEPS_KEY, else the file kdeps login wrote. It is
+// Key is the license key: $KDEPS_KEY, else the file kdeps store activate wrote. It is
 // empty when kdeps has no key.
 func Key() string {
 	if k := strings.TrimSpace(os.Getenv(KeyEnv)); k != "" {
@@ -187,6 +189,51 @@ func Claim(ctx context.Context, key string) (string, error) {
 		return "", err
 	}
 	return out.Claim, nil
+}
+
+// ListingReport is what the marketplace says about a paid package before a
+// purchase: what its files can do, and who sells it.
+type ListingReport struct {
+	capabilities.Report
+
+	// Seller is the name of the seller on kdeps.io.
+	Seller string `json:"seller"`
+	// SellerVerified is true when Stripe checked the identity of the
+	// seller. It says who sells, not that the package is safe. A
+	// marketplace in test mode never sets it.
+	SellerVerified bool `json:"seller_verified"`
+}
+
+// Capabilities asks the marketplace what a paid package can do, as it read
+// the archive that the seller uploaded, and who sells it. It needs no key:
+// anyone may look before they buy. group is "" for the whole listing.
+func Capabilities(ctx context.Context, listing, version, group string) (ListingReport, error) {
+	var report ListingReport
+	path := "/api/v1/market/capabilities/" + url.PathEscape(listing) + "/" + url.PathEscape(version)
+	if group != "" {
+		path += "?group=" + url.QueryEscape(group)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, BaseURL()+path, nil)
+	if err != nil {
+		return report, err
+	}
+	client := &http.Client{Timeout: requestTimeout}
+	resp, err := client.Do(req)
+	if err != nil {
+		return report, fmt.Errorf("reach the marketplace: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return report, fmt.Errorf("the marketplace answered status %d", resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	if err != nil {
+		return report, fmt.Errorf("read the marketplace answer: %w", err)
+	}
+	if err = json.Unmarshal(body, &report); err != nil {
+		return report, fmt.Errorf("read the marketplace answer: %w", err)
+	}
+	return report, nil
 }
 
 // BuyURL is the page of a listing on the marketplace; claim, when not empty,

@@ -15,6 +15,7 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -23,6 +24,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -30,6 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
 // healthyProbe is a computer where every system check passes.
@@ -64,7 +67,7 @@ func checkNamed(t *testing.T, checks []config.HealthCheck, name string) config.H
 
 func TestDoctorSystemChecks_AllPass(t *testing.T) {
 	checks := doctorSystemChecks(context.Background(), healthyProbe(t))
-	require.Len(t, checks, 5)
+	require.Len(t, checks, 6)
 	for _, c := range checks {
 		assert.Equal(t, config.HealthPass, c.Status, c.Name)
 		assert.Empty(t, c.Fix, c.Name)
@@ -238,7 +241,7 @@ func TestRunDoctor_AddsSystemChecks(t *testing.T) {
 	doctorSystemChecksFunc = func(context.Context) []config.HealthCheck {
 		return []config.HealthCheck{{
 			Name: "PyBot", Status: config.HealthFail, Message: "needs python3", Fix: "brew install python",
-		}}
+		}, {Name: "Disk", Status: config.HealthPass, Message: "45 GB free"}}
 	}
 	var err error
 	out := captureStdout(t, func() { err = runDoctor(nil, nil) })
@@ -246,4 +249,80 @@ func TestRunDoctor_AddsSystemChecks(t *testing.T) {
 	assert.Contains(t, out, "[FAIL] PyBot: needs python3")
 	assert.Contains(t, out, "fix: brew install python")
 	assert.Contains(t, out, "Run each fix line above, then run kdeps doctor again.")
+	assert.NotContains(t, out, "45 GB free")
+	assert.Regexp(t, `\n  \d+ checks? passed \(kdeps doctor --verbose lists them\)\n`, out)
+
+	cmd := &cobra.Command{}
+	cmd.Flags().Bool("verbose", true, "")
+	var all bytes.Buffer
+	cmd.SetOut(&all)
+	require.Error(t, runDoctor(cmd, nil))
+	assert.Contains(t, all.String(), "[PASS] Disk: 45 GB free")
+	assert.NotContains(t, all.String(), "passed (")
+}
+
+// A network can let the host of PyBot through and refuse the host of the
+// local language models. doctor then names that host: it is no "healthy"
+// with nothing to read.
+func TestDoctorSystemChecks_ModelHost(t *testing.T) {
+	p := healthyProbe(t)
+	var asked []string
+	p.dial = func(_ context.Context, host string, _ time.Duration) error {
+		asked = append(asked, host)
+		if host == "huggingface.co:443" {
+			return errors.New("refused")
+		}
+		return nil
+	}
+	checks := doctorSystemChecks(context.Background(), p)
+	assert.Equal(t, []string{"codeload.github.com:443", "huggingface.co:443"}, asked)
+	assert.Equal(t, config.HealthPass, checkNamed(t, checks, "Network").Status)
+	c := checkNamed(t, checks, "Model downloads")
+	assert.Equal(t, config.HealthWarn, c.Status)
+	assert.Equal(t, "cannot reach huggingface.co:443: refused. "+notices.Text("doctor.model_host"), c.Message)
+	assert.Contains(t, c.Message, "PyBot and cloud models do not need this host")
+	assert.Contains(t, c.Fix, "network.proxy=")
+
+	// Behind a proxy that refuses the host, the fix names the proxy.
+	t.Setenv("https_proxy", "http://proxy.example.com:8080")
+	t.Setenv("HTTPS_PROXY", "http://proxy.example.com:8080")
+	c = checkNamed(t, doctorSystemChecks(context.Background(), p), "Model downloads")
+	assert.Contains(t, c.Fix, "the proxy proxy.example.com:8080")
+
+	p.dial = func(context.Context, string, time.Duration) error { return nil }
+	c = checkNamed(t, doctorSystemChecks(context.Background(), p), "Model downloads")
+	assert.Equal(t, config.HealthPass, c.Status)
+	assert.Equal(t, "reached huggingface.co:443", c.Message)
+}
+
+// Offline mode and a mirror make no download from the model host, so the
+// check is not there.
+func TestDoctorSystemChecks_ModelHostNotAsked(t *testing.T) {
+	for _, name := range []string{"KDEPS_OFFLINE_MODE", mirror.Env} {
+		p := healthyProbe(t)
+		value := "true"
+		if name == mirror.Env {
+			value = t.TempDir()
+		}
+		p.getenv = func(k string) string {
+			if k == name {
+				return value
+			}
+			return ""
+		}
+		p.dial = func(_ context.Context, host string, _ time.Duration) error {
+			assert.NotEqual(t, "huggingface.co:443", host)
+			return nil
+		}
+		for _, c := range doctorSystemChecks(context.Background(), p) {
+			assert.NotEqual(t, "Model downloads", c.Name, name)
+		}
+	}
+}
+
+func TestNetworkTimeout(t *testing.T) {
+	var spec doctorSystemSpec
+	assert.Equal(t, networkFallbackTimeout, networkTimeout(spec))
+	spec.Network.Timeout = "7s"
+	assert.Equal(t, 7*time.Second, networkTimeout(spec))
 }

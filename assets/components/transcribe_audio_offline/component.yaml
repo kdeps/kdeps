@@ -3,22 +3,33 @@ kind: Component
 metadata:
   name: transcribe_audio_offline
   description: Transcribe audio offline with whisper.cpp through the kdeps API
-  version: "1.0.1"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file
       type: string
       required: true
-      description: Absolute path to the audio file (flac, mp3, ogg, wav)
+      description: 'Path to the recording: flac, mp3, ogg or wav, and with ffmpeg any other sound or video file'
     - name: language
       type: string
       default: en
-      description: ISO-639-1 code
+      description: ISO-639-1 code of the language that is spoken, or auto
+    - name: model
+      type: string
+      default: base
+      description: 'Size of the model: tiny, base, small, medium or large-v3-turbo'
     - name: modelPath
       type: string
-      description: 'Absolute path to a GGML model file. Empty uses <models dir>/ggml-base.en.bin'
-  # body is the transcribed text. A missing whisper-cli is an error. The HTTP envelope stays inside the call.
-  output: "{{ output('call').body }}"
+      description: 'Path to a GGML model file, in place of model'
+    - name: prompt
+      type: string
+      description: Spelling hints for names and terms
+    - name: responseFormat
+      type: string
+      default: text
+      description: 'text, segments (a list with start, end and text), srt or vtt (subtitles)'
+  # body is the transcribed text, or the list of segments as JSON. A missing whisper-cli is an error. The HTTP envelope stays inside the call.
+  output: "{{ get('transcribe_audio_offline.responseFormat') == 'segments' ? fromJSON(output('call').body) : output('call').body }}"
 resources:
   - actionId: call
     name: Transcribe offline
@@ -29,8 +40,11 @@ resources:
       headers:
         Content-Type: application/json
       failOnError: true
-      timeout: 600s
+      timeout: 7200s  # a recording of some hours
       data:
         file: "{{ get('transcribe_audio_offline.file') }}"
         language: "{{ get('transcribe_audio_offline.language') }}"
+        model: "{{ get('transcribe_audio_offline.model') }}"
         modelPath: "{{ get('transcribe_audio_offline.modelPath') }}"
+        prompt: "{{ get('transcribe_audio_offline.prompt') }}"
+        responseFormat: "{{ get('transcribe_audio_offline.responseFormat') }}"

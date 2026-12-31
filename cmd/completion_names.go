@@ -91,26 +91,50 @@ func functionNames(*cobra.Command, string) []string {
 	return out
 }
 
-// startOfName matches a word that can be the start of the name of a function.
-var startOfName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*$`)
+// startOfName matches the name at the end of an expression, when it can be
+// the start of a function: not a field after a dot, not the end of 2x.
+var startOfName = regexp.MustCompile(`(?:^|[^A-Za-z0-9_.$])([A-Za-z][A-Za-z0-9]*)$`)
 
-// completeExpression offers the functions for an expression of kdeps eval
-// that is a name so far: "upp" gives "upper(".
+// openText reports whether the end of an expression is inside a text in
+// quotes, where a word is not a function.
+func openText(typed string) bool {
+	var quote rune
+	escaped := false
+	for _, char := range typed {
+		switch {
+		case escaped:
+			escaped = false
+		case quote != 0 && quote != '`' && char == '\\':
+			escaped = true
+		case quote != 0 && char == quote:
+			quote = 0
+		case quote == 0 && strings.ContainsRune("'\"`", char):
+			quote = char
+		}
+	}
+	return quote != 0
+}
+
+// completeExpression offers the functions for the name at the end of an
+// expression of kdeps eval: "upp" gives "upper(", and "1 + le" gives
+// "1 + len(".
 func completeExpression(_ *cobra.Command, _ []string, typed string) ([]string, cobra.ShellCompDirective) {
-	if !startOfName.MatchString(typed) {
+	found := startOfName.FindStringSubmatch(typed)
+	if found == nil || openText(typed) {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
+	before := strings.TrimSuffix(typed, found[1])
 	var out []string
 	for _, doc := range expression.Catalog() {
-		if strings.HasPrefix(doc.Name, typed) {
-			out = append(out, described(doc.Name+"(", doc.Summary))
+		if strings.HasPrefix(doc.Name, found[1]) {
+			out = append(out, described(before+doc.Name+"(", doc.Summary))
 		}
 	}
 	return out, noSpace
 }
 
 // formulaNames are the packages of the registries that are on this computer
-// (kdeps update downloads them). Nothing is downloaded for a Tab.
+// (kdeps upgrade --check downloads them). Nothing is downloaded for a Tab.
 func formulaNames(*cobra.Command, string) []string {
 	root, err := formulas.Root()
 	if err != nil {
@@ -164,11 +188,11 @@ func listenerNames(cmd *cobra.Command, _ string) []string {
 }
 
 // tickNames are the listeners that kdeps run --tick can run once: a
-// schedule, a poll or a folder.
+// schedule, a poll, a folder or the jobs for later.
 func tickNames(cmd *cobra.Command, _ string) []string {
 	var out []string
 	for _, l := range projectListeners(cmd) {
-		if !l.Next.IsZero() || l.Tool != "" || l.Folder != "" {
+		if !l.Next.IsZero() || l.Tool != "" || l.Folder != "" || l.Kind == "later" {
 			out = append(out, described(l.ID, l.Kind))
 		}
 	}

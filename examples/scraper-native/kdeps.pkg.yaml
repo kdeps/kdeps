@@ -1,5 +1,5 @@
 name: scraper-native
-version: "1.1.0"
+version: "1.1.2"
 type: workflow
 description: "Summarizes a web page: send its address, get back three to five sentences"
 tags:

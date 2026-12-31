@@ -27,7 +27,7 @@ A chat step that names no model runs on `pybot`. Set the model of a project with
 kdeps model ministral3          # set it on each chat step
 kdeps model ministral3 --plan   # show the change only
 kdeps model                     # show the model of each chat step
-kdeps llm models                # list every model that kdeps knows
+kdeps model --list                # list every model that kdeps knows
 ```
 
 `kdeps model` tells you the size of the download and if the disk and the memory are sufficient. The models are in `~/.kdeps/models`.

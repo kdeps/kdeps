@@ -65,6 +65,6 @@ func (s *WebServer) runAppCommand(ctx context.Context, route *domain.WebRoute, a
 // Stop stops the web server and cleans up running commands.
 func (s *WebServer) Stop(ctx context.Context) {
 	debugEnter("Stop")
-	s.logBackgroundInfo(ctx, "stopping web server and cleaning up commands")
+	s.logger.DebugContext(ctx, "stopping web server and cleaning up commands")
 	s.stopApps(ctx)
 }

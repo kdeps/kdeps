@@ -83,6 +83,11 @@ func performDockerBuild(
 		}
 	}
 	fmt.Fprintln(os.Stdout, "Run with:")
+	// -e KDEPS_API_AUTH_TOKEN passes a value that the shell must have. With
+	// none, the container stops some seconds after its start.
+	if workflow != nil && workflow.Settings.APIServer != nil && os.Getenv("KDEPS_API_AUTH_TOKEN") == "" {
+		fmt.Fprintln(os.Stdout, "  export KDEPS_API_AUTH_TOKEN=$(openssl rand -hex 32)   # the token that callers send")
+	}
 	fmt.Fprintf(os.Stdout, "  docker run %s %s\n", strings.Join(portFlags, " "), imageName)
 
 	return nil

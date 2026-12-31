@@ -57,11 +57,11 @@ A `component:` is a ready-made step that you call by name and give values under 
 
 ```bash
 kdeps info components           # list the components
-kdeps add http_request fetch    # write resources/fetch.yaml with every input as a comment
+kdeps add http_request fetch --with url=https://example.com   # write resources/fetch.yaml with its url, and every other input as a comment
 kdeps add chat summary          # add a model step
 ```
 
-`kdeps add` also makes the last step require the new one. Then run `kdeps validate`: it names each required input that is empty.
+`kdeps add` also makes the last step require the new one. `--with NAME=VALUE` sets an input. In a terminal, `kdeps add` asks for a required input that you did not set. Then run `kdeps validate`: it names each required input that is empty.
 
 `kdeps add` does not know which of your new steps reads another. If `summary` reads `get('fetch')`, put `requires: [fetch]` under `flow:` in `resources/summary.yaml`, as in the example at the top of this page. Without it, `get('fetch')` can be empty when `summary` runs.
 

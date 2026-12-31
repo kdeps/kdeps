@@ -28,6 +28,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/formulas"
 )
 
 // TestDoRegistryInfo_GithubRef tests the GitHub owner/repo path that calls fetchRemoteReadme.
@@ -99,7 +101,9 @@ func TestDoRegistryInfo_FormulaInAnotherRegistry(t *testing.T) {
 	c.SetOut(&out)
 	require.NoError(t, doRegistryInfo(c, "acme/tools/scraper"))
 	assert.Contains(t, out.String(), "Registry:    acme/tools")
-	require.ErrorContains(t, doRegistryInfo(c, "nope"), "info: no formula named")
+	err := doRegistryInfo(c, "nope")
+	require.ErrorContains(t, err, "info: no formula named")
+	require.ErrorContains(t, err, "\nFind a package, a component or a tool: kdeps search nope")
 
 	// A name that no formula has can be a component of kdeps.
 	out.Reset()
@@ -150,4 +154,27 @@ func TestDoRegistryInfo_LocalComponentBeforeSameNamedSet(t *testing.T) {
 	out.Reset()
 	require.NoError(t, doRegistryInfo(c, "memory"))
 	assert.Contains(t, out.String(), "Memory Component")
+}
+
+// A package in a repository of many packages names its own README: info
+// shows that one, not the README of the repository.
+func TestFormulaReadme(t *testing.T) {
+	var asked []string
+	fetch := func(url string) (string, error) {
+		asked = append(asked, url)
+		return "# Private chat page\n", nil
+	}
+	f := formulas.Formula{GitHub: "kdeps/packages", Readme: "https://example.com/chat-page/1.0.0.md"}
+	readme, err := formulaReadme(f, fetch)
+	require.NoError(t, err)
+	assert.Equal(t, "# Private chat page\n", readme)
+	assert.Equal(t, []string{"https://example.com/chat-page/1.0.0.md"}, asked)
+
+	// An address that is not https is not downloaded.
+	f = formulas.Formula{Readme: "http://example.com/x.md", GitHub: "not a ref"}
+	_, err = formulaReadme(f, func(string) (string, error) {
+		t.Error("must not download")
+		return "", nil
+	})
+	require.Error(t, err)
 }

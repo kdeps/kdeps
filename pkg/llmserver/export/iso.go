@@ -160,7 +160,7 @@ func GenerateLinuxKitYAML(opts ISOOptions) (string, error) {
 		return "", fmt.Errorf("marshal linuxkit config: %w", err)
 	}
 	header := fmt.Sprintf(
-		"# kdeps llm appliance: engine=%s image=%s\n# Client: backend openai, base_url http://HOST:%d%s\n",
+		"# kdeps model-server appliance: engine=%s image=%s\n# Client: backend openai, base_url http://HOST:%d%s\n",
 		opts.Recipe.ID,
 		opts.Image,
 		opts.Recipe.API.Port,

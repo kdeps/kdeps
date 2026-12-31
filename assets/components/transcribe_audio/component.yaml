@@ -3,13 +3,13 @@ kind: Component
 metadata:
   name: transcribe_audio
   description: Transcribe audio or video through a Whisper API with the kdeps API
-  version: "1.2.0"
+  version: "1.3.0"
 interface:
   inputs:
     - name: file
       type: string
       required: true
-      description: Absolute path to the audio/video file (mp3, mp4, mpeg, mpga, m4a, wav, webm)
+      description: 'Path to the recording: any sound or video file'
     - name: backend
       type: string
       default: openai
@@ -29,12 +29,12 @@ interface:
     - name: responseFormat
       type: string
       default: text
-      description: text, json, verbose_json, srt or vtt
+      description: 'text, segments (a list with start, end and text), srt or vtt (subtitles), json or verbose_json'
     - name: temperature
       type: string
       description: Sampling temperature 0-1
-  # body is the transcribed text. The HTTP envelope stays inside the call.
-  output: "{{ output('call').body }}"
+  # body is the transcribed text, or the list of segments as JSON. The HTTP envelope stays inside the call.
+  output: "{{ get('transcribe_audio.responseFormat') == 'segments' ? fromJSON(output('call').body) : output('call').body }}"
 resources:
   - actionId: call
     name: Transcribe
@@ -45,7 +45,7 @@ resources:
       headers:
         Content-Type: application/json
       failOnError: true
-      timeout: 300s
+      timeout: 7200s  # a long recording goes out in parts
       data:
         file: "{{ get('transcribe_audio.file') }}"
         backend: "{{ get('transcribe_audio.backend') }}"

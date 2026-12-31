@@ -44,6 +44,8 @@ curl -k https://localhost:16395/health    # -k: accept your own certificate
 
 `kdeps run` now prints its "Try it" command with `https://`. A call with `http://` gets status 400. Restart kdeps after you replace the files.
 
+Certificate files were run in three places: with `kdeps run`, under [systemd](/deploy/keep-running) on port 443, and in a [Docker](/deploy/docker) container on port 443, where the health check of the image stays healthy. `letsEncrypt:` needs a public domain and open ports 80 and 443, and was not run in a test: try it first on a domain that nothing depends on.
+
 ## Read next
 
 - [TLS and HTTPS (custom domains) reference](/reference/deploy/tls-https) - every key, option and detail

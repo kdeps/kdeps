@@ -81,7 +81,7 @@ func readPushFile(t *testing.T, dir, rel string) string {
 	return string(data)
 }
 
-// pushPackage is a package as kdeps bundle package writes it: the first
+// pushPackage is a package as kdeps build --to package writes it: the first
 // entry is the folder itself.
 func pushPackage(t *testing.T, files ...string) []byte {
 	t.Helper()
@@ -165,7 +165,7 @@ func TestPushWorkflow_WithoutResourcesKeepsTheProject(t *testing.T) {
 	server, dir := pushProject(t)
 	rec := putWorkflow(server, pushVersion("2.0.0"))
 	assert.Equal(t, stdhttp.StatusUnprocessableEntity, rec.Code)
-	assert.Contains(t, rec.Body.String(), "kdeps bundle package")
+	assert.Contains(t, rec.Body.String(), "kdeps build --to package")
 	assertUnchanged(t, dir)
 }
 

@@ -61,14 +61,17 @@ certutil -d sql:$HOME/.pki/nssdb -A -t C,, -n company -i example-root-ca.pem
 ## Check the network
 
 ```bash
-kdeps doctor
+kdeps doctor --verbose
 ```
 
 ```text
   [PASS] Network: reached codeload.github.com:443 through the proxy proxy.example.com:8080
+  [PASS] Model downloads: reached huggingface.co:443
 ```
 
-The line says when the proxy does not answer, needs a login, or shows a certificate that this computer does not trust, and gives the command that sets it right.
+`Network` is the host of PyBot and of the parts of kdeps. `Model downloads` is the host of the local language models. A proxy can allow one and refuse the other, so kdeps asks both.
+
+Each line says when the proxy does not answer, needs a login, or shows a certificate that this computer does not trust, and gives the command that sets it right.
 
 ## Settings for one project
 
@@ -85,7 +88,7 @@ KDEPS_CA_FILE=/etc/ssl/example-root-ca.pem
 
 ## Docker images
 
-`kdeps bundle build` and `kdeps llm build` use both settings:
+`kdeps build` and `kdeps model-server build` use both settings:
 
 - The steps of the build use the proxy. The image does not keep its address or its password.
 - The image has your certificate, and trusts it.

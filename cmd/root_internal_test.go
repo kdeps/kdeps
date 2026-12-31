@@ -141,8 +141,8 @@ func TestBootstrapRootConfig_LoadError(t *testing.T) {
 
 	root := NewRootCmd()
 	for name, stops := range map[string]bool{
-		"run": true, "validate": true, "test": true, "exec": true, "bundle": true,
-		"config": false, "doctor": false, "llm": false,
+		"run": true, "validate": true, "test": true, "build": true,
+		"config": false, "doctor": false, "model-server": false,
 	} {
 		c, _, err := root.Find([]string{name})
 		require.NoError(t, err)
@@ -227,15 +227,15 @@ func runArgErrorsRoot(args ...string) (string, error) {
 
 func TestExplainArgErrors_Count(t *testing.T) {
 	_, err := runArgErrorsRoot("doctor", "extra")
-	require.EqualError(t, err, "kdeps doctor got the wrong number of arguments (1)\n"+
+	require.EqualError(t, err, "kdeps doctor does not use \"extra\"\n"+
 		"Usage: kdeps doctor [flags]\nRun kdeps doctor --help for more")
 	_, err = runArgErrorsRoot("validate", "a", "b")
-	require.EqualError(t, err, "kdeps validate got the wrong number of arguments (2)\n"+
+	require.EqualError(t, err, "kdeps validate does not use \"b\"\n"+
 		"Usage: kdeps validate [path] [flags]\nRun kdeps validate --help for more")
 	_, err = runArgErrorsRoot("validate", "a")
 	require.NoError(t, err)
 	_, err = runArgErrorsRoot("a.yaml", "b.yaml")
-	require.EqualError(t, err, "kdeps got the wrong number of arguments (2)\n"+
+	require.EqualError(t, err, "kdeps does not use \"b.yaml\"\n"+
 		"Usage: kdeps [flags]\nRun kdeps --help for more")
 	_, err = runArgErrorsRoot("custom")
 	require.EqualError(t, err, "custom check", "a command's own check keeps its text")

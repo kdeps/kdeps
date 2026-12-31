@@ -58,37 +58,37 @@ When given an agency, the bootable image runs the entry-point agent.
 
 Examples:
   # Export to bootable ISO (default, EFI)
-  kdeps export iso examples/chatbot
+  kdeps build --to iso examples/chatbot
 
   # Export agency to bootable ISO
-  kdeps export iso examples/agency
+  kdeps build --to iso examples/agency
 
   # Export agency package to bootable ISO
-  kdeps export iso my-agency-1.0.0.kagency
+  kdeps build --to iso my-agency-1.0.0.kagency
 
   # Export with custom output path
-  kdeps export iso examples/chatbot --output my-agent.iso
+  kdeps build --to iso examples/chatbot --output my-agent.iso
 
   # Export as raw disk image (default EFI)
-  kdeps export iso examples/chatbot --format raw --output my-agent.raw
+  kdeps build --to iso examples/chatbot --format raw --output my-agent.raw
 
   # Export as legacy BIOS raw image
-  kdeps export iso examples/chatbot --format raw-bios
+  kdeps build --to iso examples/chatbot --format raw-bios
 
   # Export as QEMU disk image
-  kdeps export iso examples/chatbot --format qcow2
+  kdeps build --to iso examples/chatbot --format qcow2
 
   # Export with GPU support (builds Ubuntu-based Docker image)
-  kdeps export iso examples/chatbot --gpu cuda
+  kdeps build --to iso examples/chatbot --gpu cuda
 
   # Show generated LinuxKit YAML config
-  kdeps export iso examples/chatbot --show-config
+  kdeps build --to iso examples/chatbot --show-config
 
   # Set custom hostname for the VM
-  kdeps export iso examples/chatbot --hostname my-agent
+  kdeps build --to iso examples/chatbot --hostname my-agent
 
   # Build for ARM64 (e.g., Raspberry Pi, AWS Graviton)
-  kdeps export iso examples/chatbot --arch arm64`,
+  kdeps build --to iso examples/chatbot --arch arm64`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return exportISOInternal(cmd, orCurrentDir(args), flags)

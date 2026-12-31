@@ -29,12 +29,12 @@ flow:
   loop:                       # optional: repeat while a condition holds -- see /workflow/loop
     while: "loop.index() < 5"
 
-# Gate whether the resource runs at all -- see /workflow/validation
+# When the resource runs and what it reads -- see /workflow/validation
 validations:
   methods: [POST]                # only run on POST requests
   routes: [/api/v1/endpoint]    # only run on this route
-  headers: [Authorization]      # only run when this header is present
-  params: [q, limit]            # only run when these params are present
+  headers: [Authorization]      # get() reads only these headers; this is not a gate, the step runs without the header
+  params: [q, limit]            # get() reads only these parameters; the step runs without them
   skip:
     - get('skip') == true       # skip silently if true
   check:
@@ -185,7 +185,7 @@ Approve or reject the step in one of these ways:
 | Email | With approval email set up, kdeps emails the question to a person when the step starts to wait. See [Ask by email](#ask-by-email). |
 | A chat message | A step before the approval sends the run link with a connector. `info('ID')` is the run id. |
 
-The [permission mode](/reference/agent-loop/tools#permission-modes) still counts after a grant. In `read-only`, a step that changes something waits for its approval and is then refused.
+The [permission mode](/reference/agent-loop/tools#permission-modes) still counts after a grant. In `read-only`, a step that changes something waits for its approval and is then refused. So for an agent that must change nothing but for one step that a person approves, do not use `read-only`: use the lowest mode that lets that step run, and put `approval:` on the step.
 
 <div v-pre>
 

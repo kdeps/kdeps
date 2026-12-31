@@ -24,7 +24,13 @@ Expression helpers are small functions for the values in a workflow: make JSON t
 | Check or tidy an email address, a phone number, an IBAN or a name | `isEmail(text)`, `parseEmail(text).address`, `parsePhone(text, 'US').number`, `isIban(text)`, `parseCard(text).brand`, `titleCase(name)`: see [Email addresses, phone numbers and names](/workflow/contact-details) |
 | Work out a distance, find the nearest places, or read a country, a postal code or an address | `distance(from, to)`, `nearest(place, list, 3)`, `parseCoordinates(text).lat`, `mapLink(place)`, `country(text).code`, `parsePostcode(text, 'GB').postcode`, `checkAddress(record).valid`, `formatAddress(record)`: see [Places, distances and addresses](/workflow/places) |
 | Make a slug or a file name, change the style of a name, tidy a pasted text, count words, pad or wrap | `slug(text)`, `fileName(text)`, `snakeCase(text)`, `sentenceCase(text)`, `squish(text)`, `cleanText(text)`, `wordCount(text)`, `truncateWords(text, 20)`, `padLeft(text, 8, '0')`, `wrap(text, 72)`: see [Slugs, file names and tidy text](/workflow/text-forms) |
+| Put the values of a record in a text, such as a letter | `fill(file('templates/letter.md'), person)`: see [Letters and emails to a list](/workflow/letters) |
+| Say when something is due, count working days, or check opening hours | `dateAdd(date, 1, 'month')`, `addWorkingDays(date, 3, 'NL')`, `addWorkingHours(date, 8, 'Mon-Fri 09:00-17:00')`, `workingDays(from, to)`, `startOf(now(), 'month')`, `weekday(date)`, `isOpen('Mon-Fri 09:00-17:00')`, `nextOpen(hours)`, `date('tomorrow')`: see [Deadlines, working days and opening hours](/workflow/deadlines) |
 | Cut a list into batches, get one field of each record, count how many of each, or get statistics | `chunk(list, 10)`, `range(5)`, `pluck(orders, 'total')`, `countBy(orders, 'city')`, `keyBy(orders, 'id')`, `unique(list)`, `compact(list)`, `difference(a, b)`, `stddev(list)`, `percentile(list, 90)`, `stats(list)`: see [Lists of records](/workflow/lists) |
+| Put two tables together, find rows that are there twice, add up the rows of each group | `joinTables(orders, customers, {customer_id: 'id'})`, `duplicates(people, 'email')`, `totals(orders, 'city', 'amount')`, `pivot(orders, 'product', 'month', 'amount')`, `rename(rows, {old: 'new'})`: see [Combine and clean tables](/workflow/tables) |
+| See how many labels of a model are right | `accuracy(rows, 'label', 'choice')`: see [Sort messages into categories](/workflow/categories) |
+| Find what a translated file lacks | `checkTranslation(source, translation)`: see [Translate texts and files](/workflow/translations) |
+| Read a transcript or a subtitle file, write subtitles | `transcript(file('meeting.vtt'))`, `transcriptText(segments)`, `subtitles(segments, 'srt')`: see [Recordings, transcripts and subtitles](/workflow/recordings) |
 | Make a new id, a random code, a hash, a signature or a token | `uuid()`, `randomText(6, 'digits')`, `hash(text)`, `hmac(key, data)`, `jwt(claims, key)`, `jwtVerify(token, key)`: see [Ids, hashes, signatures and tokens](/workflow/ids-and-signatures) |
 
 ## Json()
@@ -171,7 +177,7 @@ before:
   # Result (formatted with indentation):
   # {
   #   "response": "...",
-  #   "model": "llama3.2:1b",
+  #   "model": "llama3.2",
   #   "tokens": 150
   # }
 ```
@@ -258,7 +264,7 @@ before:
     set('config', {
       "timeout": default(get('timeout'), 30),
       "retries": default(get('retries'), 3),
-      "model": default(get('model'), 'llama3.2:1b')
+      "model": default(get('model'), 'llama3.2')
     })
 ```
 

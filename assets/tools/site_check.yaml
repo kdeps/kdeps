@@ -1,0 +1,24 @@
+version: 1.0.0
+kdeps: ">=3.47.0"
+category: web
+description: 'Find the broken links and pictures of a website, with the pages that they are on.'
+constraints: 'It opens each page and each link one time, which takes some minutes for a large site. It follows the robots.txt of the site and changes nothing.'
+outputFormat: '{"broken": [{"url", "text" of the link, "why", "status", "on": [the pages with the link]}], "count": the number of broken ones, "notChecked": [links of sites that refuse programs or ask for a login], "pages", "links": the numbers of what was checked, "more": true when the site has more pages than limit}'
+seeAlso: site_read, site_pages
+parameters:
+  url:
+    type: string
+    description: 'The address where the check starts, such as https://example.com. An address with a folder checks only the pages in that folder'
+    required: true
+  include:
+    type: array
+    description: 'Only the pages whose path fits one of these patterns, such as /docs/*. A * is any text'
+  exclude:
+    type: array
+    description: 'Leave out the pages whose path fits one of these patterns, such as /blog/*'
+  limit:
+    type: integer
+    description: 'The most pages to read. Default: 100'
+  outside:
+    type: boolean
+    description: 'false: check only the links in the site. Default: true, also the links to other sites and the pictures'

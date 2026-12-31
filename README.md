@@ -9,7 +9,9 @@
 <p align="center">
   kdeps is an open-source runtime for AI workflows and agents.<br>
   You write the steps as YAML files, and one binary runs them on your own machine,<br>
-  with a local model by default: no account, no API bill, and no network necessary.
+  and the models can run there too: no account, no API bill, and no network necessary.<br>
+  A new project answers with PyBot, a built-in chatbot with fixed answers.<br>
+  One command, <code>kdeps model llama3.2</code>, gives it a real local model.
 </p>
 
 <p align="center">
@@ -65,11 +67,12 @@ curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        # Windows PowerShell
 ```
 
-**2. Make a project and run it.**
+**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB), which needs `python3`.
 
 ```bash
 kdeps new my-agent && cd my-agent
-kdeps run --dev           # makes an API token, serves :16395, loads the project again when you save a file
+kdeps run --dev           # makes an API token, serves :16395, loads the project again when you save a file,
+                          # and prints a warning for a probable mistake, with its file and line
 ```
 
 **3. Ask a question.** kdeps prints a link that opens the page of the project signed in. You can also open http://localhost:16395 and enter the API token, which `kdeps config --token` prints.
@@ -86,14 +89,14 @@ curl -X POST http://localhost:16395/api/v1/chat \
 {"success": true, "data": {"answer": "Hi there - what do you need?", "model": "pybot"}}
 ```
 
-The first project answers with PyBot, a rule-based chatbot (14 MB, needs `python3`). The reply also has a `meta` part with the id of the request.
+The answer is from PyBot, not from a language model. The reply also has a `meta` part with the id of the request.
 
 **4. Go on from here.**
 
 ```bash
-kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
 kdeps test                    # run the tests of the project: no model, no token
 kdeps add http_request fetch  # add a step; kdeps info components lists the others
+kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
 kdeps doctor                  # check the setup if something does not work
 ```
 
@@ -109,16 +112,16 @@ my-agent/
     index.html       # the web page
 ```
 
+**From an older kdeps?** kdeps 3.47 gave some commands a new name and does not have the old ones: `kdeps exec NAME` is `kdeps run NAME`, `kdeps bundle package` is `kdeps build --to package`, and `kdeps llm` is `kdeps model-server`. An old name fails and prints the new one. The full list is in [Names that changed](https://kdeps.com/reference/cli#names-that-changed).
+
 The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install. Then do a [tutorial](https://kdeps.com/tutorials/): each one builds a useful agent from an empty folder.
 
 To run a ready-made agent instead, install one of the [examples](https://kdeps.io/examples). It runs from any folder:
 
 ```bash
 kdeps install chatgpt-clone      # a chat page with local models
-kdeps exec chatgpt-clone --dev   # then open http://localhost:16395
+kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 ```
-
-Some packages on kdeps.io have a price. `kdeps buy <name>` prints the page to pay, and `kdeps login` saves the license key that kdeps.io sends to your email. See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages). To sell your own, see [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package): `kdeps publish` uploads it with a price, and you get 85% of each payment.
 
 ## Documentation
 
@@ -140,11 +143,17 @@ Some packages on kdeps.io have a price. `kdeps buy <name>` prints the page to pa
 |---|---|
 | A chat bot on Telegram, Slack, Discord or WhatsApp | [Chat bots](https://kdeps.com/workflow/chat-bots) |
 | An agent that tells you when a price, a page, a feed or a folder changes | [Watch for changes](https://kdeps.com/workflow/watch) |
+| A bot that takes reminders, or a follow-up some days after an order | [Reminders and follow-ups](https://kdeps.com/workflow/later) |
 | Answers over your own documents (RAG), offline | [`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files) |
 | Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
 | A limit on the tokens and the cost of your agents | [Usage and cost](https://kdeps.com/workflow/usage) |
 | An agent that reads and writes files: PDF, Excel, Word, PowerPoint, zip, saved emails, JSON, XML, YAML, Markdown | [PDF](https://kdeps.com/workflow/pdf), [Office files](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [data files](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
+| An agent that sorts tickets, emails or reviews into your categories, and shows how many it got right | [Sort messages into categories](https://kdeps.com/workflow/categories) |
+| An agent that translates texts, the language files of an app, subtitles or a Word file | [Translate texts and files](https://kdeps.com/workflow/translations) |
+| An agent that answers from all the pages of a website, or finds its broken links | [Read a whole website](https://kdeps.com/workflow/websites) |
+| The minutes of a recorded meeting, or subtitles for a video | [Recordings, transcripts and subtitles](https://kdeps.com/workflow/recordings) |
+| An agent that fetches and sends files on SFTP, FTP, S3 or Nextcloud | [Files on a server](https://kdeps.com/workflow/file-servers) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |
 | A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |
@@ -152,6 +161,16 @@ Some packages on kdeps.io have a price. `kdeps buy <name>` prints the page to pa
 | An AI appliance on a USB stick | [Prepackaged bundles](https://kdeps.com/reference/deploy/cli#kdeps-bundle-prepackage) |
 
 More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/). To build one of these step by step, start with a [tutorial](https://kdeps.com/tutorials/).
+
+## Paid packages
+
+Some packages on kdeps.io have a price:
+
+- **Buy.** `kdeps store buy <name>` shows what the files of the package can do, and prints the page to pay. `kdeps store activate` saves the license key that kdeps.io sends to your email.
+- **Run.** A package that you bought asks before each step that can change something, until you run `kdeps trust <name>`.
+- **Sell.** `kdeps publish` uploads your package with a price, and you get 85% of each payment.
+
+See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package).
 
 ## How it works
 
@@ -226,13 +245,13 @@ See the [agent docs](https://kdeps.com/workflow/agent-loop/).
 Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO, or one binary.
 
 ```bash
-kdeps bundle build .                                          # container image
-kdeps bundle prepackage my-agent-1.0.0.kdeps --include-models # binary with the model
+kdeps build .                                          # container image
+kdeps build --to binary my-agent-1.0.0.kdeps --include-models # binary with the model
 ```
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
 
-For more than one machine, `kdeps llm coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
+For more than one machine, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 

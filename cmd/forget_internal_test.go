@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,6 +33,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
+	"github.com/kdeps/kdeps/v3/pkg/later"
 )
 
 func forget(t *testing.T, answer string, args ...string) (string, error) {
@@ -151,17 +153,25 @@ func TestForget_SavedValuesAndListeners(t *testing.T) {
 	base := putText(t, "x", dir, "runs", "listen.db")
 	wal := putText(t, "ann@example.com", dir, "runs", "listen.db-wal")
 	place := putText(t, "12", dir, "listen", "in.offset")
+	for id, text := range map[string]string{"r1": "Mail ann@example.com", "r2": "Mail Bob"} {
+		_, _, err := later.Open("shop").Add(later.Job{ID: id, Listener: "r", At: time.Now(), Text: text})
+		require.NoError(t, err)
+	}
 
 	out, err := forget(t, "y", "ann@example.com")
 	require.NoError(t, err)
 	assert.Contains(t, out, "values/shop/customer")
 	assert.Contains(t, out, "listeners/shop-0123456789ab/in.failed")
 	assert.Contains(t, out, "broken.json", "a file that kdeps cannot read is for the person")
-	assert.Contains(t, out, "Deleted 3 items.")
+	assert.Contains(t, out, "Deleted 4 items.")
 	for _, gone := range []string{failed, base, wal} {
 		assert.NoFileExists(t, gone)
 	}
 	assert.FileExists(t, place)
+	jobs, err := later.Open("shop").Jobs()
+	require.NoError(t, err)
+	require.Len(t, jobs, 1)
+	assert.Equal(t, "r2", jobs[0].ID)
 	all, err := saved.All()
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{"last": 20.0}, all)

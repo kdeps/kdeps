@@ -267,9 +267,19 @@ func TestFirstRun_NoProfileQuestionNamesKdepsProfile(t *testing.T) {
 	assert.Empty(t, assets.MissingOf([]string{"schemas"}))
 	assert.NotEmpty(t, assets.MissingOf([]string{"docker"}), "only the needed sets")
 	assert.NotContains(t, out.String(), "What will you use kdeps for")
-	assert.Equal(t, 1, strings.Count(out.String(), "To install a profile now: kdeps profile"))
+	assert.Equal(t, "Downloading the parts of kdeps that this command needs (first time only)...\n", out.String())
 
 	out.Reset()
-	require.NoError(t, assetsetup.EnsureSets(t.Context(), &out, nil, []string{"docker"}))
-	assert.NotContains(t, out.String(), "kdeps profile", "named on the first run only")
+	require.NoError(t, assetsetup.EnsureSets(t.Context(), &out, nil, []string{"schemas"}))
+	assert.Empty(t, out.String(), "nothing to download the second time")
+
+	// One set has only some of its items, and another has none: still one line.
+	assets.SetOnDemand(assetsetup.InstallComponentOnDemand(t.Context(), io.Discard))
+	t.Cleanup(func() { assets.SetOnDemand(nil) })
+	require.True(t, assets.InstallOnDemand("tools/read_file"))
+	assets.SetOnDemand(nil)
+	out.Reset()
+	require.NoError(t, assetsetup.EnsureSets(t.Context(), &out, nil, []string{"docker", "tools"}))
+	assert.Equal(t, 1, strings.Count(out.String(), "first time only"), out.String())
+	assert.Empty(t, assets.MissingRequired([]string{"tools"}))
 }

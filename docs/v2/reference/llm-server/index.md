@@ -8,10 +8,10 @@ kdeps agent or workflow. Build it one time (Docker, ISO, or Kubernetes). Each kd
 network connects to it over `/v1`.
 
 ```bash
-kdeps llm run --engine ollama --model llama3.2 -p 8000   # build and run one engine and model
+kdeps model-server run --engine ollama --model llama3.2 -p 8000   # build and run one engine and model
 ```
 
-**Not this?** `kdeps llm` deploys *only* the model server. To package an agent
+**Not this?** `kdeps model-server` deploys *only* the model server. To package an agent
 (workflow + model) as an image, that is [kdeps deploy](/deploy/). To run a model
 locally with no server at all, the default llamafile backend already does that -
 see [Local models](/start/local-models).
@@ -26,7 +26,7 @@ Serves workflow hosts. On each host, set `backend: openai` and `base_url` under 
 direction: right
 
 A: "Recipe catalog" {shape: rectangle}
-B: "kdeps llm build" {shape: rectangle}
+B: "kdeps model-server build" {shape: rectangle}
 C: Docker {shape: rectangle}
 D: ISO {shape: rectangle}
 E: Kubernetes {shape: rectangle}
@@ -46,36 +46,36 @@ E -> F: serve
 No workflow path argument - select engine and model only.
 
 ```bash
-kdeps llm list     # stock and user recipes (the engines)
-kdeps llm models   # the llamafile and GGUF models that kdeps knows by name
+kdeps model-server engines     # stock and user recipes (the engines)
+kdeps model --list   # the llamafile and GGUF models that kdeps knows by name
 
 # Inspect a recipe
-kdeps llm show ollama
-kdeps llm show vllm
+kdeps model-server show ollama
+kdeps model-server show vllm
 
 # Print client config for a running appliance
-kdeps llm client-config --url http://192.168.1.50:8000/v1
-kdeps llm client-config --url http://llm:8000/v1 --format export
+kdeps model-server client-config --url http://192.168.1.50:8000/v1
+kdeps model-server client-config --url http://llm:8000/v1 --format export
 ```
 
 Build and export:
 
 ```bash
 # Local / Docker
-kdeps llm build --engine ollama --model llama3.2 --tag myorg/llm:1
-kdeps llm build --engine ollama --model llama3.2 --show-dockerfile
-kdeps llm run --engine ollama --model llama3.2 -p 8000
+kdeps model-server build --engine ollama --model llama3.2 --tag myorg/llm:1
+kdeps model-server build --engine ollama --model llama3.2 --show-dockerfile
+kdeps model-server run --engine ollama --model llama3.2 -p 8000
 
 # GPU engines (required for vllm / tgi / sglang)
-kdeps llm build --engine vllm --model meta-llama/Llama-3.2-1B-Instruct --gpu cuda --tag myorg/vllm:1
+kdeps model-server build --engine vllm --model meta-llama/Llama-3.2-1B-Instruct --gpu cuda --tag myorg/vllm:1
 
 # Kubernetes
-kdeps llm export k8s --image myorg/llm:1 --engine ollama --model llama3.2 -o llm.yaml   # --model: the pod downloads it, because the image above does not hold it
+kdeps model-server export k8s --image myorg/llm:1 --engine ollama --model llama3.2 -o llm.yaml   # --model: the pod downloads it, because the image above does not hold it
 
 # ISO / bootable (LinuxKit)
-kdeps llm export iso --engine ollama --model llama3.2 --show-config
-kdeps llm export iso --engine ollama --model llama3.2 -o llm.iso
-kdeps llm export iso --engine ollama --model llama3.2 --config-only -o llm.yml
+kdeps model-server export iso --engine ollama --model llama3.2 --show-config
+kdeps model-server export iso --engine ollama --model llama3.2 -o llm.iso
+kdeps model-server export iso --engine ollama --model llama3.2 --config-only -o llm.yml
 ```
 
 ## Client contract
@@ -102,8 +102,8 @@ export KDEPS_LLM_BASE_URL=http://192.168.1.50:8000/v1
 kdeps can write the settings to `config.yaml` for you. Your comments and your other settings stay:
 
 ```bash
-kdeps llm client-config --save --url http://192.168.1.50:8000/v1
-kdeps llm client-config --save --url http://192.168.1.50:8000/v1 --api-key my-key --model llama3.2
+kdeps model-server client-config --save --url http://192.168.1.50:8000/v1
+kdeps model-server client-config --save --url http://192.168.1.50:8000/v1 --api-key my-key --model llama3.2
 ```
 
 Without `--save`, the command prints the lines. Put them below the `llm:` that the file already has, because a second `llm:` is an error.
@@ -114,12 +114,12 @@ To test a workflow or an agent session without any model, point every model call
 
 ```bash
 export KDEPS_LLM_OVERRIDE_URL=http://127.0.0.1:8099   # POST /v1/chat/completions; the resource's model name is sent as is
-kdeps run my-agent/workflow.yaml                       # [4/5] prints: Every chat call goes to http://127.0.0.1:8099
+kdeps run my-agent/workflow.yaml                       # prints: Every chat call goes to http://127.0.0.1:8099
 ```
 
 ## Stock recipes
 
-Stock recipes are the `recipes` asset set, installed and updated by `kdeps upgrade` (`kdeps llm list`):
+Stock recipes are the `recipes` asset set, installed and updated by `kdeps upgrade` (`kdeps model-server engines`):
 
 | ID | Engine | Model strategy | GPU | Notes |
 |----|--------|----------------|-----|-------|
@@ -184,7 +184,7 @@ These keys are optional:
 |-----|--------------|
 | `engine.api_key` | Who checks the API key. `native`: the command reads `LLM_API_KEY` and the engine checks the key. `gateway`: the engine cannot check a key, so kdeps puts a small proxy on `api.port`. The engine then listens on `127.0.0.1` and `engine.internal_port`. With no value, nobody checks a key, and kdeps refuses `LLM_API_KEY` and `--require-auth` for this recipe |
 | `engine.gpu_images` | The base image for each `--gpu` value, for example `cuda: "org/image:cuda"` |
-| `models.cache_dir` | The folder where the engine keeps its downloads. `kdeps llm run` and `--storage` put a volume there |
+| `models.cache_dir` | The folder where the engine keeps its downloads. `kdeps model-server run` and `--storage` put a volume there |
 | `models.pull_script` | The shell script that downloads `$LLM_MODEL` for `--pull-at-build` |
 | `models.token_env` | The variable with the token for gated models |
 
@@ -193,26 +193,26 @@ These keys are optional:
 ## Docker
 
 ```bash
-kdeps llm build --engine ollama --model llama3.2 --tag myorg/llm:1
+kdeps model-server build --engine ollama --model llama3.2 --tag myorg/llm:1
 docker run --rm -p 8000:8000 myorg/llm:1
 ```
 
 Preview with no build:
 
 ```bash
-kdeps llm build --engine ollama --model llama3.2 --show-dockerfile
+kdeps model-server build --engine ollama --model llama3.2 --show-dockerfile
 ```
 
 GPU profiles:
 
 ```bash
-kdeps llm build --engine vllm --model facebook/opt-125m --gpu cuda --tag myorg/vllm:1
+kdeps model-server build --engine vllm --model facebook/opt-125m --gpu cuda --tag myorg/vllm:1
 ```
 
 A model file of your own:
 
 ```bash
-kdeps llm run --engine llama-server --model ./my-model.gguf
+kdeps model-server run --engine llama-server --model ./my-model.gguf
 ```
 
 Example compose: `examples/llm-server/docker-compose.yml`.
@@ -220,16 +220,16 @@ Example compose: `examples/llm-server/docker-compose.yml`.
 ## Kubernetes
 
 ```bash
-kdeps llm build --engine ollama --model llama3.2 --tag REG/llm:1
+kdeps model-server build --engine ollama --model llama3.2 --tag REG/llm:1
 docker push REG/llm:1
-kdeps llm export k8s --engine ollama --image REG/llm:1 --model llama3.2 -o llm.yaml
+kdeps model-server export k8s --engine ollama --image REG/llm:1 --model llama3.2 -o llm.yaml
 kubectl apply -f llm.yaml
 ```
 
 The file has a Deployment and a Service (ClusterIP). The probes use the health path of the recipe, and the pod has one hour for the first download. Add `--gpu cuda` for a GPU, `--storage 50Gi` to keep the model when the pod starts again, and `--api-key-secret` for a key.
 
 ```bash
-kdeps llm client-config --url http://kdeps-llm-ollama:8000/v1 --model llama3.2
+kdeps model-server client-config --url http://kdeps-llm-ollama:8000/v1 --model llama3.2
 ```
 
 ## Distributed inference
@@ -246,9 +246,9 @@ One server has a limit: the model must fit on its GPU, and its GPU answers all c
 You can use `--gpus` and `--router` in one command:
 
 ```bash
-kdeps llm build --engine vllm --model Qwen/Qwen3-32B --gpu cuda --tag REG/vllm:1
+kdeps model-server build --engine vllm --model Qwen/Qwen3-32B --gpu cuda --tag REG/vllm:1
 docker push REG/vllm:1
-kdeps llm export k8s --engine vllm --image REG/vllm:1 --model Qwen/Qwen3-32B \
+kdeps model-server export k8s --engine vllm --image REG/vllm:1 --model Qwen/Qwen3-32B \
   --gpu cuda --gpus 2 --replicas 4 --router llm-d -o llm.yaml
 ```
 
@@ -263,7 +263,7 @@ helm install kdeps-llm-vllm oci://ghcr.io/llm-d/charts/llm-d-router-standalone \
 Clients call the router, not the pods:
 
 ```bash
-kdeps llm client-config --url http://kdeps-llm-vllm-epp:8000/v1 --model Qwen/Qwen3-32B
+kdeps model-server client-config --url http://kdeps-llm-vllm-epp:8000/v1 --model Qwen/Qwen3-32B
 ```
 
 ### Why a router
@@ -275,7 +275,7 @@ A Kubernetes Service does not know how busy a model server is. The [llm-d](https
 A model server does two kinds of work. It reads the prompt (prefill), and then it writes the answer one token at a time (decode). A long prompt stops the answers of other clients for a moment. With `--prefill`, different pods do the two kinds of work:
 
 ```bash
-kdeps llm export k8s --engine vllm --image REG/vllm:1 --model Qwen/Qwen3-32B \
+kdeps model-server export k8s --engine vllm --image REG/vllm:1 --model Qwen/Qwen3-32B \
   --gpu cuda --gpus 2 --prefill 4 --replicas 2 --router llm-d \
   --rdma-resource rdma/ib -o llm.yaml
 ```
@@ -295,7 +295,7 @@ Use it for a large model with long prompts, for example 10,000 tokens in and 1,0
 Some models do not fit on the GPUs of one machine. With `--nodes`, several machines run one copy of the model together:
 
 ```bash
-kdeps llm export k8s --engine vllm --image REG/vllm:1 --model REPLACE/WITH-A-LARGE-MODEL \
+kdeps model-server export k8s --engine vllm --image REG/vllm:1 --model REPLACE/WITH-A-LARGE-MODEL \
   --gpu cuda --gpus 8 --nodes 2 --rdma-resource rdma/ib -o llm.yaml
 ```
 
@@ -315,16 +315,16 @@ This makes one group of 2 pods with 8 GPUs each, so the model has 16 GPUs. Only 
 - The router pod asks the cluster for 12 CPUs and 16 GiB of memory. To change this, set `router.epp.resources` and `router.proxy.resources` in the values file.
 - Build the image again if it is from an older kdeps. An older image does not read `--gpus` or `--nodes`, and an older `sglang` image has no metrics for the router.
 - `--storage` works only for one pod. For more pods, build the image with `--pull-at-build`, so that each pod has the model at the start.
-- A recipe of your own can use `--gpus` if its command reads the variable `LLM_GPUS`. It can use `--router` if its `engine.kind` is `vllm` or `sglang`. For `--nodes`, its command must also read `LWS_GROUP_SIZE`, `LWS_WORKER_INDEX` and `LWS_LEADER_ADDRESS`. For `--prefill`, it must read `LLM_API_PORT` and `LLM_KV_TRANSFER`. `kdeps llm show vllm` shows an example.
+- A recipe of your own can use `--gpus` if its command reads the variable `LLM_GPUS`. It can use `--router` if its `engine.kind` is `vllm` or `sglang`. For `--nodes`, its command must also read `LWS_GROUP_SIZE`, `LWS_WORKER_INDEX` and `LWS_LEADER_ADDRESS`. For `--prefill`, it must read `LLM_API_PORT` and `LLM_KV_TRANSFER`. `kdeps model-server show vllm` shows an example.
 
 `--api-key-secret` works with the router: the router sends the key of the client to the pod, and the pod checks it.
 
 ## ISO / bootable image
 
 ```bash
-kdeps llm export iso --engine ollama --model llama3.2 --show-config
-kdeps llm export iso --engine ollama --model llama3.2 --config-only -o llm.yml
-kdeps llm export iso --engine ollama --model llama3.2 -o llm.iso
+kdeps model-server export iso --engine ollama --model llama3.2 --show-config
+kdeps model-server export iso --engine ollama --model llama3.2 --config-only -o llm.yml
+kdeps model-server export iso --engine ollama --model llama3.2 -o llm.iso
 ```
 
 Requires Docker and linuxkit (auto-downloaded, same tooling family as agent `export iso`). Formats: `iso` (default), `qcow2`.
@@ -334,13 +334,13 @@ Requires Docker and linuxkit (auto-downloaded, same tooling family as agent `exp
 A server without a key answers everyone who can reach its port. To ask for a key, set `LLM_API_KEY` when you start it:
 
 ```bash
-LLM_API_KEY=my-key kdeps llm run --engine ollama --model llama3.2
+LLM_API_KEY=my-key kdeps model-server run --engine ollama --model llama3.2
 docker run --rm -p 8000:8000 -e LLM_API_KEY=my-key myorg/llm:1
 ```
 
 A client without the key gets status 401. On each kdeps host, set `openai_api_key: my-key` below `llm:`. The health path stays open, so that Docker and Kubernetes can check the server. The llama.cpp engines also show the model name on `/v1/models` without a key.
 
-- With `--require-auth` on `kdeps llm build`, the container does not start without a key. On `kdeps llm export iso` the flag does more: it writes the value of `LLM_API_KEY` into the image, so keep that image private.
+- With `--require-auth` on `kdeps model-server build`, the container does not start without a key. On `kdeps model-server export iso` the flag does more: it writes the value of `LLM_API_KEY` into the image, so keep that image private.
 - On Kubernetes, put the key in a Secret and use `--api-key-secret`.
 - The key goes over plain HTTP. For clients outside your network, put [HTTPS](/deploy/tls-https) in front.
 
@@ -351,7 +351,7 @@ All stock engines check the key, except the template `openai-compat`.
 - [Data sovereignty](/start/data-sovereignty) - prompts stay on your network
 - [Agent loop](/workflow/agent-loop/) - a chat that calls tools, on this server
 - [LLM backends](/workflow/resources/llm-backends) - client-side backend selection
-- [LLM commands](/reference/llm-server/cli) - full CLI flag reference
+- [Model server commands](/reference/llm-server/cli) - full CLI flag reference
 - [Docker deployment](/deploy/docker) - agent images (not appliances)
 - [Kubernetes deployment](/deploy/kubernetes) - agent manifests
 - Example project: `examples/llm-server/`

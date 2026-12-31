@@ -1,0 +1,22 @@
+version: 1.0.0
+kdeps: ">=3.47.0"
+category: file
+description: 'Move files on the file server of the user to another folder there, or give one file a new name. Use it to put a file in a folder such as done/ after you worked with it.'
+constraints: 'Both paths are on the server. A file that has the new name already stays as it is, and the call is an error, unless overwrite is true.'
+outputFormat: '{"files": [{"from", "path": the new place}], "count"}'
+seeAlso: file_server_list, file_server_get, file_server_delete
+parameters:
+  path:
+    type: string
+    description: 'A file (out/orders.csv) or a pattern (out/*.csv)'
+    required: true
+  to:
+    type: string
+    description: 'The folder on the server, such as done/. For one file it can be its new name: done/orders-1.csv'
+    required: true
+  overwrite:
+    type: boolean
+    description: 'true: replace a file that is on the server already. Without it, that is an error and nothing changes'
+  server:
+    type: string
+    description: 'Leave it out, unless the user gave the server a name in the settings (FILE_SERVER_<NAME>_URL)'

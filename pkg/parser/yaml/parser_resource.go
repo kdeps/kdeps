@@ -24,6 +24,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/spf13/afero"
@@ -32,6 +33,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 	"github.com/kdeps/kdeps/v3/pkg/version"
 	"github.com/kdeps/kdeps/v3/pkg/yamlutil"
@@ -61,7 +63,9 @@ func (p *Parser) readPreprocessAndValidateYAML(
 	// Parse YAML into generic map first for schema validation.
 	var rawData map[string]interface{}
 	if unmarshalErr := decodeText(rendered.Text, &rawData); unmarshalErr != nil {
-		return nil, domain.NewError(domain.ErrCodeParseError, "failed to parse YAML", rendered.Error(unmarshalErr))
+		return nil, domain.NewError(
+			domain.ErrCodeParseError, "failed to parse YAML", rendered.Error(notKeys(unmarshalErr)),
+		)
 	}
 
 	// Before the schema: a newer project can have keys that this kdeps does
@@ -108,7 +112,7 @@ func checkKdepsVersion(rawData map[string]interface{}) error {
 		return nil
 	}
 	return domain.NewError(domain.ErrCodeParseError, fmt.Sprintf(
-		"this project needs kdeps %s, and this is kdeps %s: run kdeps --upgrade", text, version.Version), nil)
+		"this project needs kdeps %s, and this is kdeps %s: run kdeps upgrade --self", text, version.Version), nil)
 }
 
 // ParseResource parses a resource YAML file.
@@ -176,4 +180,20 @@ func (p *Parser) loadResources(workflow *domain.Workflow, workflowPath string) e
 	}
 
 	return oneError(errors.Join(problems...))
+}
+
+// notAMap is what the YAML library says of a file that is a text or a list.
+var notAMap = regexp.MustCompile(
+	"cannot unmarshal !!(str|seq|int|float|bool)( `[^`]*`)? into map\\[string\\]interface \\{\\}",
+)
+
+// notKeys says in plain words that a file is not a set of keys. The text of
+// the YAML library names types of Go.
+func notKeys(err error) error {
+	text := err.Error()
+	plain := notAMap.ReplaceAllString(text, notices.Text("yaml.not_keys"))
+	if plain == text {
+		return err
+	}
+	return errors.New(plain)
 }

@@ -75,25 +75,25 @@ func loadAgentProfile(agentName string) {
 // parseWorkflowStep parses the workflow file and prints step [1/5] progress.
 func parseWorkflowStep(workflowPath string) (*domain.Workflow, error) {
 	kdeps_debug.Log("enter: parseWorkflowStep")
-	fmt.Fprintln(progressOut(), "\n[1/5] Parsing workflow...")
+	fmt.Fprintln(startDetail(progressOut()), "\n[1/5] Parsing workflow...")
 	workflow, err := ParseWorkflowFile(workflowPath)
 	if err != nil {
-		return nil, err // "[1/5] Parsing workflow..." above names the step
+		return nil, err
 	}
 	fmt.Fprintf(
-		progressOut(),
+		startDetail(progressOut()),
 		"  Loaded: %s v%s\n",
 		workflow.Metadata.Name,
 		workflow.Metadata.Version,
 	)
-	fmt.Fprintf(progressOut(), "  Resources: %d\n", len(workflow.Resources))
+	fmt.Fprintf(startDetail(progressOut()), "  Resources: %d\n", len(workflow.Resources))
 	return workflow, nil
 }
 
 // validateWorkflowStep validates the workflow and prints step [2/5] progress.
 func validateWorkflowStep(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: validateWorkflowStep")
-	fmt.Fprintln(progressOut(), "\n[2/5] Validating workflow...")
+	fmt.Fprintln(startDetail(progressOut()), "\n[2/5] Validating workflow...")
 	// Warn first: an ignored key often explains a validation error.
 	for _, w := range validator.Deprecations(workflow) {
 		fmt.Fprintf(progressOut(), "  Warning: %s\n", warningText(w))
@@ -101,12 +101,12 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		return fmt.Errorf("workflow validation failed: %w", validateErr)
 	}
-	fmt.Fprintln(progressOut(), "  Schema valid")
+	fmt.Fprintln(startDetail(progressOut()), "  Schema valid")
 	for _, w := range append(validator.DataInCodeWarnings(workflow), validator.LoopWarnings(workflow)...) {
 		fmt.Fprintf(progressOut(), "  Warning: %s\n", warningText(w))
 	}
-	fmt.Fprintln(progressOut(), "  Dependencies resolved")
-	fmt.Fprintf(progressOut(), "  Target: %s\n", workflow.Metadata.TargetActionID)
+	fmt.Fprintln(startDetail(progressOut()), "  Dependencies resolved")
+	fmt.Fprintf(startDetail(progressOut()), "  Target: %s\n", workflow.Metadata.TargetActionID)
 	if names := config.EnvWins(); len(names) > 0 {
 		fmt.Fprintf(progressOut(), "  From the environment, not from config.yaml: %s\n", strings.Join(names, ", "))
 	}
@@ -114,6 +114,48 @@ func validateWorkflowStep(workflow *domain.Workflow) error {
 		fmt.Fprintf(progressOut(), "  Traces: %s\n", target)
 	}
 	return printPermissionSettings(progressOut(), "  ", workflow)
+}
+
+// devWarnings is what kdeps validate warns about in workflow, each with its
+// file and line. kdeps run --dev prints the list when it starts and after
+// each save. With started, it leaves out what the start of kdeps run prints
+// for every run.
+func devWarnings(workflow *domain.Workflow, workflowPath string, started bool) []string {
+	if workflow == nil {
+		return nil
+	}
+	printed := map[string]bool{}
+	if started {
+		for _, w := range slices.Concat(validator.Deprecations(workflow),
+			validator.DataInCodeWarnings(workflow), validator.LoopWarnings(workflow)) {
+			printed[w.Message] = true
+		}
+	}
+	var issues []validator.AnalysisIssue
+	for _, w := range workflowWarnings(workflow) {
+		if !printed[w.Message] {
+			issues = append(issues, w)
+		}
+	}
+	problems := validator.NewLocator(filepath.Dir(workflowPath)).FromIssues(issues)
+	lines := make([]string, 0, len(problems))
+	for i := range problems {
+		problems[i].File = validator.ShownPath(problems[i].File)
+		lines = append(lines, problems[i].String())
+	}
+	return lines
+}
+
+// printDevWarnings prints devWarnings at the start of kdeps run --dev.
+func printDevWarnings(w io.Writer, workflow *domain.Workflow, workflowPath string) {
+	lines := devWarnings(workflow, workflowPath, true)
+	if len(lines) == 0 {
+		return
+	}
+	fmt.Fprintln(w, notices.Text("run.start_warnings"))
+	for _, l := range lines {
+		fmt.Fprintln(w, "    "+l)
+	}
 }
 
 // printPermissionSettings stops on a tool permission setting kdeps does not
@@ -180,7 +222,7 @@ func validateOtherAgents(workflow *domain.Workflow) error {
 		if err != nil {
 			return fmt.Errorf("agent %s: workflow validation failed: %w", name, err)
 		}
-		fmt.Fprintf(progressOut(), "  Agent %s: valid\n", name)
+		fmt.Fprintf(startDetail(progressOut()), "  Agent %s: valid\n", name)
 	}
 	return nil
 }
@@ -213,7 +255,7 @@ func printApprovalEmail(w io.Writer, workflow *domain.Workflow) {
 // setupEnvironmentStep sets up the execution environment and prints step [3/5] progress.
 func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: setupEnvironmentStep")
-	fmt.Fprintln(os.Stdout, "\n[3/5] Setting up environment...")
+	fmt.Fprintln(startDetail(os.Stdout), "\n[3/5] Setting up environment...")
 	useTimezone(os.Stdout, workflow)
 	if setupErr := setupEnvironmentFunc(ctx, workflow); setupErr != nil {
 		return fmt.Errorf("environment setup failed: %w", setupErr)
@@ -232,20 +274,20 @@ func setupEnvironmentStep(ctx context.Context, workflow *domain.Workflow) error 
 	printDotEnvLine(os.Stdout)
 	if workflow.Settings.AgentSettings.PythonVersion != "" {
 		fmt.Fprintf(
-			os.Stdout,
+			startDetail(os.Stdout),
 			"  Python: %s (uv)\n",
 			workflow.Settings.AgentSettings.PythonVersion,
 		)
 		if len(workflow.Settings.AgentSettings.PythonPackages) > 0 {
 			fmt.Fprintf(
-				os.Stdout,
+				startDetail(os.Stdout),
 				"  Packages: %d\n",
 				len(workflow.Settings.AgentSettings.PythonPackages),
 			)
 		}
 		return nil
 	}
-	fmt.Fprintln(os.Stdout, "  No Python packages required")
+	fmt.Fprintln(startDetail(os.Stdout), "  No Python packages required")
 	return nil
 }
 
@@ -268,10 +310,10 @@ func setupOtherAgents(ctx context.Context, workflow *domain.Workflow) error {
 // chat request does not wait for it.
 func ensureLLMBackendStep(workflow *domain.Workflow) error {
 	kdeps_debug.Log("enter: ensureLLMBackendStep")
-	fmt.Fprintln(os.Stdout, "\n[4/5] Checking LLM backend...")
+	fmt.Fprintln(startDetail(os.Stdout), "\n[4/5] Checking LLM backend...")
 	workflow = withAgentChats(workflow)
 	if !domain.HasChatResources(workflow) {
-		fmt.Fprintln(os.Stdout, "  No local LLM backend required")
+		fmt.Fprintln(startDetail(os.Stdout), "  No local LLM backend required")
 		return nil
 	}
 	if u := llm.OverrideURL(); u != "" {
@@ -290,7 +332,7 @@ func ensureLLMBackendStep(workflow *domain.Workflow) error {
 		warmupLlamafiles(workflow)
 		return nil
 	}
-	fmt.Fprintln(os.Stdout, "  No local LLM backend required")
+	fmt.Fprintln(startDetail(os.Stdout), "  No local LLM backend required")
 	return nil
 }
 
@@ -331,25 +373,107 @@ func needsLlamafileWarmup(workflow *domain.Workflow) bool {
 //nolint:gochecknoglobals // test-replaceable hook
 var warmLocalModelFunc = llm.WarmModel
 
+// modelsNotRunning are the local chat models that did not start in this
+// process. The lines under "Server ready!" name them.
+//
+//nolint:gochecknoglobals // set once at the start of kdeps run
+var modelsNotRunning []string
+
+// configNotSet are the API keys and connections that the workflow uses and
+// that kdeps run found not set (and could not ask for: no terminal). The
+// line under "Server ready!" names them.
+//
+//nolint:gochecknoglobals // one kdeps run in a process
+var configNotSet []string
+
 // warmupLlamafiles downloads and starts each local chat model before the
 // server is ready, so the first chat request gets a fast reply. A model that
 // does not start is reported; the first chat request tries again.
 func warmupLlamafiles(workflow *domain.Workflow) {
+	modelsNotRunning = nil
+	defer reportModelsNotRunning()
 	for _, model := range fileBackendModels(workflow) {
-		if localModelAlreadyCached(agentBackendFile, model) {
+		if localModelAlreadyCached(model) {
 			fmt.Fprintf(os.Stdout, "  - Starting %s...\n", model)
 		} else {
 			fmt.Fprintf(os.Stdout, "  - Starting %s (the first start downloads it)...\n", model)
 		}
 		if err := warmLocalModelFunc(processRoot(), model); err != nil {
-			fmt.Fprintf(os.Stdout, "  - %s did not start: %v. The first chat request tries again.\n", model, err)
-			fmt.Fprintln(os.Stdout, "    "+notices.Text("run.doctor_hint"))
+			printModelNotStarted(os.Stdout, model, err)
+			modelsNotRunning = append(modelsNotRunning, model)
 			continue
 		}
 		fmt.Fprintf(os.Stdout, "  %s is running\n", model)
 		if model == pybotModel {
 			fmt.Fprintln(os.Stdout, "    "+notices.Text("run.pybot_hint"))
 		}
+	}
+}
+
+// printModelNotStarted prints why a local model did not start, what to do
+// about it, and that the server starts all the same. A failed
+// download and an unknown model name have their own next step; any other
+// cause points to kdeps doctor.
+func printModelNotStarted(w io.Writer, model string, err error) {
+	why := strings.TrimPrefix(err.Error(), "model "+model+": ")
+	fmt.Fprintf(w, "  - %s did not start: %s\n", model, strings.TrimRight(why, ". "))
+	next := llm.SetupNextStep(err)
+	if next == "" {
+		next = notices.Text("run.doctor_hint")
+	}
+	fmt.Fprintln(w, "    "+next)
+	fmt.Fprintln(w, "    "+notices.Text("run.model_retry"))
+}
+
+// reportModelsNotRunning tells the scale-to-zero front, when it started this
+// process, which local models did not start: the front prints "Server
+// ready!", not this process. The file is empty when all started.
+func reportModelsNotRunning() {
+	file := os.Getenv(scaleNotRunningEnv)
+	if file == "" {
+		return
+	}
+	text := ""
+	if len(modelsNotRunning) > 0 {
+		text = strings.Join(modelsNotRunning, "\n") + "\n"
+	}
+	if err := os.WriteFile(file, []byte(text), scaleNotRunningPerm); err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+	}
+}
+
+const scaleNotRunningPerm = 0o600
+
+// readModelsNotRunning reads what reportModelsNotRunning wrote.
+func readModelsNotRunning(file string) []string {
+	if file == "" {
+		return nil
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil
+	}
+	return strings.Fields(string(data))
+}
+
+// printServerReady prints "Server ready!", and under it the local models
+// that did not start and the keys and connections that are not set: without
+// those lines the output ends as if all is well.
+func printServerReady(w io.Writer) {
+	fmt.Fprintln(w, "\nServer ready!")
+	switch len(modelsNotRunning) {
+	case 0:
+	case 1:
+		fmt.Fprintln(w, "  "+notices.Text("run.model_not_running", "models", modelsNotRunning[0]))
+	default:
+		fmt.Fprintln(w, "  "+notices.Text("run.models_not_running", "models", strings.Join(modelsNotRunning, ", ")))
+	}
+	switch len(configNotSet) {
+	case 0:
+	case 1:
+		fmt.Fprintln(w, "  "+notices.Text("run.config_not_set", "names", configNotSet[0]))
+	default:
+		fmt.Fprintln(w, "  "+notices.Text("run.configs_not_set", "names", strings.Join(configNotSet, ", ")))
 	}
 }
 
@@ -408,6 +532,7 @@ func runChosenInput(
 // ExecuteWorkflowStepsWithFlags executes the main workflow steps after path resolution with flags.
 func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: ExecuteWorkflowStepsWithFlags")
+	markBoughtRun(workflowPath)
 	if isAgencyFile(workflowPath) {
 		return ExecuteAgencyStepsWithFlags(cmd, workflowPath, flags)
 	}
@@ -440,6 +565,9 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 
 	if validateErr := validateWorkflowAndSecrets(workflow, workflowPath); validateErr != nil {
 		return validateErr
+	}
+	if flags.DevMode {
+		printDevWarnings(progressOut(), workflow, workflowPath)
 	}
 	unlimit, hostErr := limitHosts(withOtherAgents(workflow)...)
 	if hostErr != nil {
@@ -478,7 +606,7 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 
 	agent.NewSessionStore("").DropOldTalks(processParent(cmd.Context()), withOtherAgents(workflow)...)
 
-	fmt.Fprintln(os.Stdout, "\n[5/5] Starting execution...")
+	fmt.Fprintln(startDetail(os.Stdout), "\n[5/5] Starting execution...")
 	if flags.Interactive || wantsStdinREPL(workflow) {
 		eng := setupEngineAt(replLogLevel(flags), debugMode)
 		return startInteractiveMode(eng, workflow, workflowPath, flags, debugMode)

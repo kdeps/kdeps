@@ -12,7 +12,7 @@
 #   models           a new GGUF registry entry is listed
 #   templates        kdeps new renders the changed template
 #   docker           the Dockerfile carries the changed template
-#   k8s              kdeps export k8s carries the changed template
+#   k8s              kdeps build --to k8s carries the changed template
 #   schemas          the published schema's stricter rule rejects a workflow
 #   components       a workflow runs a new published component
 #   providers        a provider that exists only as an asset serves workflow
@@ -302,7 +302,8 @@ fi
 
 # --- workflow mode: providers, defaults, components ---------------------------
 : > "$SA_LOG"
-OUT=$(sa "$KDEPS_BIN" run "$SA_WF/workflow.yaml" --file "$(native "$SA_DIR/input.txt")")
+# --verbose: the log line of the chat step names its timeout.
+OUT=$(sa "$KDEPS_BIN" run "$SA_WF/workflow.yaml" --verbose --file "$(native "$SA_DIR/input.txt")")
 if [ -n "$(requests_with "E2E-WORKFLOW-PROMPT hello")" ] && grep -q "/e2e/v1/chat/completions" "$SA_DIR/mock.err" 2>/dev/null ||
     [ -n "$(requests_with "E2E-WORKFLOW-PROMPT hello")" ]; then
     test_passed "asset sets - providers: a workflow chat call goes to the asset-only provider"
@@ -321,14 +322,14 @@ else
 fi
 
 # --- recipes, models, templates, docker, k8s ----------------------------------
-OUT=$(sa "$KDEPS_BIN" llm list)
-OUT2=$(sa "$KDEPS_BIN" llm show e2e-recipe)
+OUT=$(sa "$KDEPS_BIN" model-server engines)
+OUT2=$(sa "$KDEPS_BIN" model-server show e2e-recipe)
 if output_grep "e2e-recipe" "$OUT" && output_grep_fixed "E2E-RECIPE-MARKER" "$OUT2"; then
     test_passed "asset sets - recipes: a published LLM server recipe is listed and shown"
 else
     test_failed "asset sets - recipes" "$OUT $OUT2"
 fi
-OUT=$(sa "$KDEPS_BIN" llamafile list)
+OUT=$(sa "$KDEPS_BIN" model --list)
 if output_grep "GGUF +e2e-registry-model" "$OUT"; then
     test_passed "asset sets - models: a published model registry entry is listed"
 else
@@ -340,15 +341,15 @@ if grep -rqF "E2E-TEMPLATE-MARKER" "$SA_WORK/e2e-agent" 2>/dev/null; then
 else
     test_failed "asset sets - templates" "$OUT $(ls -R "$SA_WORK/e2e-agent" 2>&1 | head -20)"
 fi
-OUT=$(sa "$KDEPS_BIN" bundle build "$SA_WF" --show-dockerfile)
+OUT=$(sa "$KDEPS_BIN" build "$SA_WF" --show-dockerfile)
 if output_grep_fixed "E2E-DOCKER-MARKER" "$OUT"; then
     test_passed "asset sets - docker: the Dockerfile is rendered from the published template"
 else
     test_failed "asset sets - docker" "$(printf '%s' "$OUT" | head -30)"
 fi
-OUT=$(sa "$KDEPS_BIN" export k8s "$SA_WF")
+OUT=$(sa "$KDEPS_BIN" build --to k8s "$SA_WF")
 if output_grep_fixed "E2E-K8S-MARKER" "$OUT" && output_grep "kind: Deployment" "$OUT"; then
-    test_passed "asset sets - k8s: kdeps export k8s renders the published template"
+    test_passed "asset sets - k8s: kdeps build --to k8s renders the published template"
 else
     test_failed "asset sets - k8s" "$(printf '%s' "$OUT" | head -30)"
 fi

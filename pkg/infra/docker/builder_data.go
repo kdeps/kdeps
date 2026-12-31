@@ -245,8 +245,10 @@ func projectDirs(usePrepackagedBinary bool) []string {
 		return nil
 	}
 	var dirs []string
-	// parts/ is where the docs keep the files that a template includes.
-	for _, set := range append(slices.Clone(assets.ProjectSets), "parts") {
+	// parts/ is where the docs keep the files that a template includes. public/
+	// has the pages of the web server, and components/ the project's own
+	// components and connectors.
+	for _, set := range append(slices.Clone(assets.ProjectSets), "parts", "public", "components") {
 		if info, err := os.Stat(set); err == nil && info.IsDir() {
 			dirs = append(dirs, set)
 		}

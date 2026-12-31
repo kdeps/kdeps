@@ -137,11 +137,16 @@ type Server struct {
 	// OnReload adds the routes that are not from this server, such as the web
 	// pages, to the router of a reloaded workflow.
 	OnReload func(workflow *domain.Workflow, router *Router)
+	// Warnings lists what kdeps validate warns about in a workflow that a
+	// save loaded. kdeps run --dev prints the list after the save.
+	Warnings func(workflow *domain.Workflow) []string
 	// errorDetails puts an error's cause in the response, as --dev does,
 	// without the rest of dev mode (kdeps test).
 	errorDetails bool
 	// signIn holds the sign-in code of the page, or nil (OfferSignIn).
 	signIn *pageSignIn
+	// background holds the runs of the routes with background: true.
+	background backgroundRuns
 }
 
 // FileWatcher watches for file changes.
@@ -252,6 +257,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	srv := s.httpServer
 	s.srvMu.Unlock()
 	err := shutdownHTTPServerIfRunning(ctx, srv, s.logger, "HTTP")
+	s.background.finish(ctx)
 	if err != nil {
 		return err // requests are still in progress, and they use the store
 	}

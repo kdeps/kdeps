@@ -29,6 +29,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
@@ -62,6 +63,44 @@ func (v *validation) runtimeConfig(workflows ...*domain.Workflow) error {
 	}
 	v.missingConfig = true
 	return err
+}
+
+// localModels fails when a chat step names a local model that is no model
+// name of kdeps and no file in the models folder: kdeps run starts with it,
+// and then every chat request fails. With skipEnv it only warns, because the
+// models folder is that of this computer.
+func (v *validation) localModels(dir string, workflow *domain.Workflow) error {
+	var issues []validator.AnalysisIssue
+	for _, r := range workflow.Resources {
+		if r == nil || r.Chat == nil {
+			continue
+		}
+		for _, model := range domain.ChatModels(&domain.Workflow{Resources: []*domain.Resource{r}}) {
+			var unknown *llm.ModelNotFoundError
+			check := &domain.ChatConfig{Model: model, Backend: r.Chat.Backend, BaseURL: r.Chat.BaseURL}
+			if !errors.As(llm.UnknownLocalModel(check), &unknown) {
+				continue
+			}
+			issues = append(issues, validator.AnalysisIssue{
+				ActionID: r.ActionID, File: r.SourceFile, Severity: "error", Message: unknown.Problem(),
+			})
+		}
+	}
+	if len(issues) == 0 {
+		return nil
+	}
+	if v.skipEnv {
+		for i := range issues {
+			issues[i].Severity = "warning"
+		}
+		v.warn("", dir, issues)
+		return nil
+	}
+	problems := validator.NewLocator(dir).FromIssues(issues)
+	for i := range problems {
+		problems[i].File = validator.ShownPath(problems[i].File)
+	}
+	return &validator.ProblemsError{Problems: problems}
 }
 
 // secrets is checkWorkflowSecrets. With skipEnv a missing secret is a warning.

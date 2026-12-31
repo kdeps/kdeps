@@ -48,7 +48,7 @@ sql_connections:
   main:
     connection: "postgres://user:pass@localhost:5432/myapp"
   local:
-    connection: "sqlite:///var/data/app.db"
+    connection: "sqlite:///var/data/app.db"   # three slashes: the file /var/data/app.db
 ```
 
 | Database | Connection string |
@@ -61,7 +61,7 @@ sql_connections:
 
 A PostgreSQL server on another host must accept TLS. If it does not, the step fails with `SSL is not enabled on the server`: add `?sslmode=disable` to the connection string. On `localhost`, kdeps connects with or without TLS.
 
-A relative SQLite path starts at the directory you run kdeps from. SQLite makes a new empty database when the file is not there, so a wrong path fails with `no such table`, and the error names the file.
+`sqlite:///var/data/app.db` is the absolute path `/var/data/app.db`. When its folder is not there, the step fails with `the folder /var/data does not exist`. A relative SQLite path starts at the directory you run kdeps from. SQLite makes a new empty database when the file is not there, so a wrong path fails with `no such table`, and the error names the file.
 
 If a connection is not in `config.yaml`, `kdeps run` asks for it (only in interactive terminals). You can also give it with `KDEPS_SQL_CONNECTIONS_<NAME>_CONNECTION`. See Interactive setup on first run.
 
@@ -140,12 +140,12 @@ flow:
   requires: [findOrder]
 validations:
   check:
-    - get('findOrder') != nil
+    - output('findOrder') != nil   # output() reads only step outputs; get() also reads a request field named findOrder
   error:
     code: 404
     message: No such order
 apiResponse:
-  response: "{{ get('findOrder') }}"
+  response: "{{ output('findOrder') }}"
 ```
 
 </div>
@@ -223,6 +223,8 @@ queries:
 ```
 
 </div>
+
+The copy has only the rows that the first step returned: at most `maxRows`, 1000 when you do not set it. When the table has more, the first step's output has `truncated: true` and the log has a warning, but the copy does not fail. For a larger table, set `maxRows` on the step that reads, or copy in the database with one `INSERT ... SELECT` statement.
 
 ## Inputs
 

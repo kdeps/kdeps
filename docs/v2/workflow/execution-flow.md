@@ -52,6 +52,7 @@ skip -> check -> before: -> the action -> after: -> onError if it failed
 | `depends on unknown resource` | A `requires` names an `actionId` that no step has. |
 | `get('x') reads the output of step x, but ... does not require it` | A step reads the output of `x`, but `x` does not run first. Add `x` to `requires` of the step that reads it. |
 | `get("x") is empty` in a run | The same cause, found in the run. |
+| `get('x') reads the output of step x, which has skip: ...` or `which runs only for some routes or methods` | The step `x` does not run on every request, and `get('x')` then reads a request field named `x`. Write `output('x')`. See [Troubleshooting](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped). |
 | A step does not run | The target does not require it, or its `methods`, `routes` or `skip` left it out. |
 
 `kdeps validate` finds the first two before a run as errors, and the third one as a warning:

@@ -1,0 +1,25 @@
+version: 1.0.0
+kdeps: ">=3.47.0"
+category: file
+description: 'Fetch files from the file server of the user (SFTP, FTP, WebDAV or an S3 bucket) into a folder on this computer. Then read them with read_file, sheet_read, load_document or table_query.'
+constraints: 'A path begins at the folder in the address of the server. A file that is in the folder already with the same size and time is not fetched again; "new" has only the files of this call. The files stay on the server.'
+outputFormat: '{"files": [{"path", "name", "size", "modified", "file_path": the place on this computer, "new": true or false}], "paths": [all places on this computer], "new": [places of the files that this call fetched], "count"}'
+seeAlso: file_server_list, file_server_move, table_query, load_document
+parameters:
+  path:
+    type: string
+    description: 'A file (out/orders.csv), a pattern (out/*.csv) or a folder (out)'
+    required: true
+  save_to:
+    type: string
+    description: 'The folder on this computer for the files, such as inbox. kdeps makes it when it is not there'
+    required: true
+  recursive:
+    type: boolean
+    description: 'true: also the folders below'
+  min_age:
+    type: string
+    description: 'Leave out files that changed less than this time ago, such as 60s, 5m or 30d: somebody can still be sending them'
+  server:
+    type: string
+    description: 'Leave it out, unless the user gave the server a name in the settings (FILE_SERVER_<NAME>_URL)'

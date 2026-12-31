@@ -15,73 +15,230 @@
 package cmd
 
 import (
+	"cmp"
 	"fmt"
 	"io"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
-// shortHelp is what kdeps, kdeps help and kdeps --help print.
-const shortHelp = `Example usage:
+// shortHelp is what kdeps, kdeps help and kdeps --help print: the few commands
+// that take a new user from nothing to an agent that runs. A person keeps about
+// five things in mind, so a new command goes into commandSections, not here.
+const shortHelp = `kdeps makes AI agents from YAML files and runs them on your computer.
 
-Start a project:
-  kdeps new DIR [--template NAME]
-  kdeps run --dev
-  kdeps add COMPONENT|chat|agent [ID]
-  kdeps eval EXPRESSION
-  kdeps functions [NAME|WORD]
-  kdeps explain [KEY|WORD]
-  kdeps test
-  kdeps approve|reject [ID]
-  kdeps model [NAME]
+Start here:
+  kdeps new my-agent   Make a project (then: cd my-agent)
+  kdeps run --dev      Run it, and load it again each time you save a file
+  kdeps add            Add a step: a model, an API call, a script
+  kdeps test           Run its tests
+  kdeps build          Make a Docker image, one file or a program of it
 
-Build and deploy:
-  kdeps validate | env
-  kdeps run [workflow.yaml]
-  kdeps bundle build|package|prepackage
-  kdeps export iso|k8s|ci
-  kdeps secret set|list|rm|edit
-
-Packages:
-  kdeps search TEXT|/REGEX/
-  kdeps info [NAME...]
-  kdeps install NAME...
-  kdeps update
-  kdeps upgrade [NAME...]
-  kdeps uninstall NAME...
-  kdeps list [NAME...]
-
-Troubleshooting:
-  kdeps --version | --upgrade
-  kdeps config
-  kdeps doctor
-  kdeps install --verbose --debug NAME
-  kdeps run workflow.yaml --instrument=NAME
-
-Contributing:
-  kdeps create OWNER/REPO@TAG
-  kdeps edit NAME...
-  kdeps verify [DIR]
-
-Further help:
-  kdeps commands
-  kdeps help [COMMAND]
+More:
+  kdeps commands       Every command, by task
+  kdeps help COMMAND   How to use one command
+  kdeps doctor         Find out why something does not work
   https://kdeps.com
 `
 
-// setShortHelp makes the root help the short list; subcommands keep the
-// full cobra help.
-func setShortHelp(root *cobra.Command) {
-	cobraHelp := root.HelpFunc()
-	root.SetHelpFunc(func(c *cobra.Command, args []string) {
-		if c != root {
-			cobraHelp(c, args)
+// commandSection is one task of kdeps commands and the commands for it.
+type commandSection struct {
+	title string
+	names []string
+}
+
+// commandSections are the sections of kdeps commands, in the order a project
+// needs them. A test fails on a command that is in no section or in two.
+func commandSections() []commandSection {
+	return []commandSection{
+		{"Build a project", []string{"new", runName, "add", "model", "test", "validate", "env"}},
+		{"Look something up", []string{"commands", "explain", "functions", "eval", "schema"}},
+		{"Ship it", []string{"build", "export"}},
+		{"Look after a running agent", []string{"approve", "reject", "later", "usage", "instrument", "worker"}},
+		{"Use packages of other people", []string{
+			"search", "info", "install", "list", "upgrade", "uninstall", "store", "trust",
+		}},
+		{"Publish a package", []string{"verify", "publish", "edit"}},
+		{"Look after this computer", []string{
+			"doctor", "config", "secret", "token", "profile", "mirror", "clean", "forget", "backup", "restore",
+		}},
+		{"Model servers and notes", []string{serverGroup, "knowledge"}},
+	}
+}
+
+// boolValueHint is what pflag prints after the name of each true/false flag,
+// with the spaces that follow it.
+var boolValueHint = regexp.MustCompile(`\[=true\|false\]( |$)`)
+
+// plainBoolFlags removes boolValueHint from the flags of a help screen and
+// keeps the descriptions in their column.
+func plainBoolFlags(usages string) string {
+	return boolValueHint.ReplaceAllString(usages, strings.Repeat(" ", len("[=true|false]"))+"$1")
+}
+
+// flagGroupKey is the annotation that names the heading of a flag in the help.
+const flagGroupKey = "kdeps_flag_group"
+
+// groupFlags puts the flags names of cmd below the heading title in its help.
+func groupFlags(cmd *cobra.Command, title string, names ...string) {
+	for _, name := range names {
+		if err := cmd.Flags().SetAnnotation(name, flagGroupKey, []string{title}); err != nil {
+			panic(err) // a flag that cmd does not have: a mistake in kdeps
+		}
+	}
+}
+
+// groupedFlags is the flag part of a help screen: the flags with no heading of
+// their own under "Flags:", then each heading with its flags, from A to Z.
+func groupedFlags(flags *pflag.FlagSet) string {
+	const plain = "Flags"
+	sets := map[string]*pflag.FlagSet{plain: pflag.NewFlagSet(plain, pflag.ContinueOnError)}
+	var titles []string
+	flags.VisitAll(func(f *pflag.Flag) {
+		title := plain
+		if group := f.Annotations[flagGroupKey]; len(group) == 1 {
+			title = group[0]
+		}
+		if sets[title] == nil {
+			sets[title] = pflag.NewFlagSet(title, pflag.ContinueOnError)
+			titles = append(titles, title)
+		}
+		sets[title].AddFlag(f)
+	})
+	slices.Sort(titles)
+	var parts []string
+	for _, title := range append([]string{plain}, titles...) {
+		if sets[title].HasAvailableFlags() {
+			parts = append(parts, title+":\n"+strings.TrimRight(plainBoolFlags(sets[title].FlagUsages()), " \n"))
+		}
+	}
+	return strings.Join(parts, "\n\n")
+}
+
+const (
+	// maxHelpExamples is how many example calls the short help of a command has.
+	maxHelpExamples = 3
+	// maxHelpFlags is how many flags it has. A command with more puts those that
+	// a person needs less often below a heading (groupFlags).
+	maxHelpFlags = 5
+	// maxHelpList is how many lines a list in it has.
+	maxHelpList = 6
+)
+
+// commandHelp is the short help of c, for kdeps help NAME and -h: what c does,
+// its subcommands, a few examples and the flags with no heading. --help has everything.
+func commandHelp(c *cobra.Command) string {
+	parts := []string{helpSummary(c)}
+	if list := helpSubcommands(c); list != "" {
+		parts = append(parts, "Commands:\n"+list)
+	} else {
+		parts = append(parts, "Usage:\n  "+c.UseLine())
+	}
+	if calls := helpExamples(c); calls != "" {
+		parts = append(parts, "Examples:\n"+calls)
+	}
+	if flags := helpFlags(c); flags != "" {
+		parts = append(parts, "Flags:\n"+flags)
+	}
+	return strings.Join(append(parts, notices.Text("help.full", "command", c.CommandPath())), "\n\n") + "\n"
+}
+
+// helpSummary is the first paragraph of the help of c, and the list after it
+// when the paragraph ends in a colon and the list is short.
+func helpSummary(c *cobra.Command) string {
+	paragraphs := strings.Split(strings.TrimSpace(cmp.Or(c.Long, c.Short)), "\n\n")
+	intro, colon := strings.CutSuffix(paragraphs[0], ":")
+	switch {
+	case !colon || len(paragraphs) == 1:
+		return paragraphs[0]
+	case strings.Count(paragraphs[1], "\n") < maxHelpList:
+		return paragraphs[0] + "\n\n" + paragraphs[1]
+	}
+	return intro + "."
+}
+
+// helpSubcommands are the commands of a group with their summaries.
+func helpSubcommands(c *cobra.Command) string {
+	var lines []string
+	for _, sub := range c.Commands() {
+		if sub.IsAvailableCommand() {
+			lines = append(lines, fmt.Sprintf("  %-*s  %s", sub.NamePadding(), sub.Name(), sub.Short))
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// helpExamples are the first example calls of c with their comments.
+func helpExamples(c *cobra.Command) string {
+	text := c.Example
+	if text == "" {
+		_, text, _ = strings.Cut(c.Long, "\nExamples:\n")
+	}
+	var out, comment []string
+	calls := 0
+	for _, line := range strings.Split(text, "\n") {
+		if line != "" && !strings.HasPrefix(line, " ") {
+			break // the text after the examples
+		}
+		call := strings.TrimSpace(line)
+		if call == "" || strings.HasPrefix(call, "#") {
+			comment = append(comment, line)
+			continue
+		}
+		if len(out) == 0 || !strings.HasSuffix(out[len(out)-1], "\\") {
+			calls++ // not the rest of the call on the line before
+		}
+		if calls > maxHelpExamples {
+			break
+		}
+		out = append(append(out, comment...), line)
+		comment = nil
+	}
+	return strings.Trim(strings.Join(out, "\n"), "\n")
+}
+
+// helpFlags are the flags of c with no heading, each with its first sentence.
+func helpFlags(c *cobra.Command) string {
+	set := pflag.NewFlagSet(c.Name(), pflag.ContinueOnError)
+	count := 0
+	c.NonInheritedFlags().VisitAll(func(f *pflag.Flag) {
+		if f.Hidden || f.Name == "help" || len(f.Annotations[flagGroupKey]) > 0 || count == maxHelpFlags {
 			return
 		}
-		fmt.Fprint(c.OutOrStdout(), shortHelp)
+		count++
+		short := *f
+		short.Usage, _, _ = strings.Cut(strings.TrimSuffix(f.Usage, "."), ". ")
+		set.AddFlag(&short)
+	})
+	return strings.TrimRight(plainBoolFlags(set.FlagUsages()), " \n")
+}
+
+// setShortHelp makes the root help the short list. For a subcommand, kdeps help
+// NAME and -h are short, and --help is the full cobra help. A command group
+// lists its subcommands in both, and an old name shows all that it can do.
+func setShortHelp(root *cobra.Command) {
+	cobra.AddTemplateFunc("plainBoolFlags", plainBoolFlags)
+	cobra.AddTemplateFunc("groupedFlags", groupedFlags)
+	usage := strings.ReplaceAll(root.UsageTemplate(),
+		"Flags:\n{{.LocalFlags.FlagUsages | trimTrailingWhitespaces}}", "{{groupedFlags .LocalFlags}}")
+	root.SetUsageTemplate(strings.ReplaceAll(usage, ".FlagUsages |", ".FlagUsages | plainBoolFlags |"))
+	cobraHelp := root.HelpFunc()
+	root.SetHelpFunc(func(c *cobra.Command, args []string) {
+		switch {
+		case c == root:
+			fmt.Fprint(c.OutOrStdout(), shortHelp)
+		case c.Hidden, slices.Contains(args, "--help"):
+			cobraHelp(c, args)
+		default:
+			fmt.Fprint(c.OutOrStdout(), commandHelp(c))
+		}
 	})
 }
 
@@ -90,7 +247,7 @@ func newCommandsCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newCommandsCmd")
 	return &cobra.Command{
 		Use:   "commands",
-		Short: "List every kdeps command with its summary",
+		Short: "List every kdeps command with its summary, by task",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			printCommands(cmd.OutOrStdout(), cmd.Root())
@@ -100,10 +257,17 @@ func newCommandsCmd() *cobra.Command {
 }
 
 func printCommands(w io.Writer, root *cobra.Command) {
+	short := map[string]string{}
 	for _, c := range root.Commands() {
-		if c.Hidden || c.Name() == "help" || c.Name() == "completion" {
-			continue
+		short[c.Name()] = strings.TrimSuffix(c.Short, ".")
+	}
+	for i, section := range commandSections() {
+		if i > 0 {
+			fmt.Fprintln(w)
 		}
-		fmt.Fprintf(w, "%-12s %s\n", c.Name(), strings.TrimSuffix(c.Short, "."))
+		fmt.Fprintf(w, "%s:\n", section.title)
+		for _, name := range section.names {
+			fmt.Fprintf(w, "%-12s %s\n", name, short[name])
+		}
 	}
 }

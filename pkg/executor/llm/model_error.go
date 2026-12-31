@@ -87,6 +87,7 @@ type modelErrorSpec struct {
 	Unreachable     modelErrorRule   `yaml:"unreachable"`
 	Timeout         modelErrorRule   `yaml:"timeout"`
 	NotStarted      modelErrorRule   `yaml:"not_started"`
+	NotDownloaded   modelErrorRule   `yaml:"not_downloaded"`
 	Default         modelErrorRule   `yaml:"default"`
 	MaxMessageChars int              `yaml:"max_message_chars"`
 }
@@ -96,7 +97,9 @@ func parseModelErrorSpec(data []byte) (modelErrorSpec, error) {
 	if err := yaml.Unmarshal(data, &s); err != nil {
 		return s, fmt.Errorf("model errors: %w", err)
 	}
-	all := append([]modelErrorRule{s.TooLong, s.Unreachable, s.Timeout, s.NotStarted, s.Default}, s.Rules...)
+	all := append(
+		[]modelErrorRule{s.TooLong, s.Unreachable, s.Timeout, s.NotStarted, s.NotDownloaded, s.Default},
+		s.Rules...)
 	for _, r := range all {
 		if r.Status < 400 || r.Status > 599 || r.Code == "" || r.NextStep == "" {
 			return s, fmt.Errorf("model errors: rule %q needs a 4xx or 5xx status, a code and a next step", r.Code)
@@ -120,6 +123,8 @@ func modelErrors() modelErrorSpec {
 
 func (s *modelErrorSpec) rule(e *ModelError) modelErrorRule {
 	switch {
+	case e.NotStarted && SetupNextStep(e) != "":
+		return s.NotDownloaded
 	case e.NotStarted:
 		return s.NotStarted
 	case e.Timeout:

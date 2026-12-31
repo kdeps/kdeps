@@ -30,6 +30,10 @@ autorestart=true
 ; One retry: a configuration error (no token, no key) fails each start the
 ; same way, and each start adds seconds before the container stops.
 startretries=1
+; A stop in the first 30 seconds is a failed start. With the default of 1
+; second, a slow computer counts a kdeps that stops on a configuration error as
+; started, and supervisord starts it again without end.
+startsecs=30
 ; docker logs shows the kdeps output: Ready, the Try it command and errors.
 stdout_logfile=/dev/stdout
 stdout_logfile_maxbytes=0

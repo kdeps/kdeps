@@ -34,14 +34,14 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
-// licenseListPad is the gap between two columns of kdeps license.
+// licenseListPad is the gap between two columns of kdeps store license.
 const licenseListPad = 2
 
 // licenseCommands are the commands of paid packages: login, logout, license
 // and buy. A paid package is a formula with a price; kdeps.io serves its
 // archive only to a license key that paid for it.
 func licenseCommands() []*cobra.Command {
-	return []*cobra.Command{newLoginCmd(), newLogoutCmd(), newLicenseCmd(), newBuyCmd()}
+	return []*cobra.Command{newLoginCmd(), newLogoutCmd(), newLicenseCmd(), newBuyCmd(), newTrustCmd()}
 }
 
 func newLoginCmd() *cobra.Command {
@@ -58,9 +58,9 @@ kdeps asks for the key, checks it with kdeps.io, and writes it to
 instead: it takes precedence over the file.
 
 The key is sent to kdeps.io and to no other host. Free packages need no key.`,
-		Example: `  kdeps login
-  kdeps login --key kdeps_...
-  echo "$KEY" | kdeps login`,
+		Example: `  kdeps store activate
+  kdeps store activate --key kdeps_...
+  echo "$KEY" | kdeps store activate`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			kdeps_debug.Log("enter: loginCmd.RunE")
@@ -97,7 +97,7 @@ func newLogoutCmd() *cobra.Command {
 		Use:   "logout",
 		Short: "Remove the saved license key",
 		Long: `Remove ~/.kdeps/license.key. The packages you installed keep running. Your
-purchases stay with the key: kdeps login brings them back.`,
+purchases stay with the key: kdeps store activate brings them back.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			removed, err := license.Remove()
@@ -184,6 +184,16 @@ func licenseError(err error) error {
 
 // paidRefusalError is the error of a paid download that the marketplace
 // refused: it names the price and how to buy.
+// printMark says, after the install of a bought package, whose copy it is
+// and that it is not for sharing.
+func printMark(cmd *cobra.Command, mark license.Mark, marked bool) {
+	if !marked {
+		return
+	}
+	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("license.marked",
+		"email", cmp.Or(mark.Email, "you"), "order", cmp.Or(mark.Order, "unknown"), "file", license.MarkFile))
+}
+
 func paidRefusalError(r license.Refusal) error {
 	name := cmp.Or(r.Listing, "this package")
 	price := cmp.Or(r.Price, "a price")
@@ -209,8 +219,8 @@ address in a browser: you pay there, on Stripe's page.
 
 With a saved license key, the address carries a one-time code: the purchase
 joins your key, whatever email you type at the checkout. With no key, kdeps.io
-sends a key to the email you pay with: give it to kdeps login.`,
-		Example: `  kdeps buy invoice-agency`,
+sends a key to the email you pay with: give it to kdeps store activate.`,
+		Example: `  kdeps store buy invoice-agency`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: buyCmd.RunE")
@@ -230,7 +240,9 @@ sends a key to the email you pay with: give it to kdeps login.`,
 			}
 			address := license.BuyURL(f.Name, claim)
 			w := cmd.OutOrStdout()
-			fmt.Fprintf(w, "%s costs %s.\nOpen this address to pay:\n  %s\n\n", f.Name, f.Price(), address)
+			fmt.Fprintf(w, "%s costs %s.\n", f.Name, f.Price())
+			printListingCapabilities(ctx, w, f)
+			fmt.Fprintf(w, "Open this address to pay:\n  %s\n\n", address)
 			if claim == "" {
 				fmt.Fprintln(w, notices.Text("license.after_buy", "name", f.Name))
 			} else {

@@ -369,6 +369,25 @@ fi
 pkill -P "$SPID" 2>/dev/null || true
 kill "$SPID" 2>/dev/null || true
 wait "$SPID" 2>/dev/null || true
+# schedule.at is a time of the day on some days, with no cron expression.
+ADIR="$SDIR/at"
+mkdir -p "$ADIR"
+sed -e 's/every: 2s/at: "9:00"/' -e 's/event: {task: scan}/days: weekdays/' "$SDIR/proj/workflow.yaml" > "$ADIR/workflow.yaml"
+cp -R "$SDIR/proj/resources" "$ADIR/"
+OUT=$(cd "$ADIR" && "$KDEPS_BIN" run workflow.yaml --plan 2>&1)
+if output_grep_fixed '09:00:00' "$OUT" && output_grep_fixed 'next tick' "$OUT"; then
+    test_passed "listen - schedule.at with days shows its next tick"
+else
+    test_failed "listen - schedule.at with days shows its next tick" "$OUT"
+fi
+sed -i.bak 's/at: "9:00"/at: "tomorrow"/' "$ADIR/workflow.yaml"
+OUT=$(cd "$ADIR" && "$KDEPS_BIN" validate workflow.yaml 2>&1)
+if [ $? -ne 0 ] && output_grep_fixed 'write a time of the day such as "9:00"' "$OUT"; then
+    test_passed "listen - validate explains a wrong schedule.at"
+else
+    test_failed "listen - validate explains a wrong schedule.at" "$OUT"
+fi
+
 # --tick runs one tick now, prints only the result on stdout and stops.
 sed -i.bak 's/every: 2s/cron: "0 9 1 1 *"/' "$SDIR/proj/workflow.yaml"
 OUT=$(srun run workflow.yaml --tick tick 2> "$SDIR/tick.err")
@@ -378,7 +397,7 @@ else
     test_failed "listen - kdeps run --tick runs a schedule now and prints its result" "$OUT $(tail -5 "$SDIR/tick.err")"
 fi
 OUT=$(srun run workflow.yaml --tick nosuch 2>&1)
-if [ $? -ne 0 ] && output_grep_fixed 'no schedule, poll or folder listener "nosuch"; the workflow has: tick' "$OUT"; then
+if [ $? -ne 0 ] && output_grep_fixed 'no schedule, poll, folder or later listener "nosuch"; the workflow has: tick' "$OUT"; then
     test_passed "listen - kdeps run --tick names the schedules for a wrong name"
 else
     test_failed "listen - kdeps run --tick names the schedules for a wrong name" "$OUT"

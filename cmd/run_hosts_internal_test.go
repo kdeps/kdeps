@@ -57,6 +57,9 @@ func hostsWorkflow(allowed []string) *domain.Workflow {
 			{ActionID: "scrape", Component: &domain.ComponentCallConfig{
 				Name: "web_scraper", With: map[string]any{"url": "https://page.example/"},
 			}},
+			{ActionID: "page", Component: &domain.ComponentCallConfig{
+				Name: "load_document", With: map[string]any{"source": "https://help.example/returns"},
+			}},
 			{ActionID: "embed", Embedding: &domain.EmbeddingConfig{Model: "text-embedding-3-small"}},
 			{ActionID: "store", VectorStore: &domain.VectorStoreConfig{URL: "http://localhost:6333"}},
 			{ActionID: "kb", VectorStore: &domain.VectorStoreConfig{Provider: "bedrock"}},
@@ -91,6 +94,7 @@ func TestHostsOf(t *testing.T) {
 		"docs.example":   {"fetch"},
 		"api.example":    {"fetch"},
 		"page.example":   {"scrape"},
+		"help.example":   {"page"},
 		"localhost":      {"store"},
 		"bedrock-runtime.us-east-1.amazonaws.com": {"kb"},
 		"inner.example": {"call"},

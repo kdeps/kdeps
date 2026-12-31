@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 699 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 717 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -69,6 +69,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.context.fewShot.examples[].name`</span> | text | Name of the speaker. |
 | <span v-pre>`chat.context.fewShot.examples[].prompt`</span> | text | Required. The text of the message. |
 | <span v-pre>`chat.context.fewShot.examples[].role`</span> | text | Required. user for the question, assistant for the answer. Values: <span v-pre>`user`</span>, <span v-pre>`assistant`</span>. |
+| <span v-pre>`chat.context.fewShot.from`</span> | text | An expression that gives more examples: records with the fields prompt and answer, such as the rows of a CSV file. |
 | <span v-pre>`chat.context.fewShot.maxTokens`</span> | number | The most tokens for examples. |
 | <span v-pre>`chat.context.fewShot.selectK`</span> | number | Sends only this many examples: those that are most like the prompt. |
 | <span v-pre>`chat.context.files`</span> | list of text | <span v-pre>Pictures and other files for the model, as paths or {{ get('file', 'filepath') }}.</span> |
@@ -99,10 +100,22 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness`</span> | group of keys | System sections, prompt mode, and output format. |
 | <span v-pre>`chat.harness.chainOfThought`</span> | true or false | true: asks the model to think step by step. |
 | <span v-pre>`chat.harness.output`</span> | group of keys | The form of the answer: JSON, or one that a parser cleans up. |
+| <span v-pre>`chat.harness.output.choices`</span> | names of your own or list of text or text | The labels that the answer must be one of, such as the categories of a message: label: what it means. Also a list of labels, or an expression that gives them. The output is {choice: LABEL}. |
 | <span v-pre>`chat.harness.output.json`</span> | true or false | true: the answer is JSON. |
 | <span v-pre>`chat.harness.output.keys`</span> | list of text | Keys that the JSON must have. |
+| <span v-pre>`chat.harness.output.many`</span> | true or false | With choices: the answer can have more than one label, or none. The output is {choices: [LABEL, ...]}. |
 | <span v-pre>`chat.harness.output.parser`</span> | text | Cleans up the answer, such as simple (no spaces around it) or boolean. |
 | <span v-pre>`chat.harness.output.schema`</span> | names of your own | JSON Schema of the answer. |
+| <span v-pre>`chat.harness.output.translate`</span> | text or group of keys | Translates the prompt, a text or a file: Markdown, HTML, JSON, YAML, .po, .properties, .strings, strings.xml of Android, subtitles. Only the texts go to the model. Write the language, or a mapping with more settings. The output is {translation, language, translated, reused, check}. |
+| <span v-pre>`chat.harness.output.translate.format`</span> | text | The format of the prompt, when kdeps does not see it: text, markdown, html, json, yaml, po, properties, strings, android, srt or vtt. |
+| <span v-pre>`chat.harness.output.translate.from`</span> | text | The language of the prompt. The model sees it by itself. |
+| <span v-pre>`chat.harness.output.translate.glossary`</span> | names of your own or list or text | Words with the translation that they must get, or rows with the fields term and translation. |
+| <span v-pre>`chat.harness.output.translate.have`</span> | text | The translated file that is there already. Only the texts that it lacks go to the model. |
+| <span v-pre>`chat.harness.output.translate.haveFrom`</span> | text | The source at the time of have. A text that changed since then gets a new translation. |
+| <span v-pre>`chat.harness.output.translate.keep`</span> | list of text or text | Names that stay as they are. |
+| <span v-pre>`chat.harness.output.translate.note`</span> | text | What the translator must know, such as what the app is and how formal the texts are. |
+| <span v-pre>`chat.harness.output.translate.to`</span> | text | Required. The language of the translation: a code such as nl or pt-BR, or a name. |
+| <span v-pre>`chat.harness.output.votes`</span> | number | With choices: ask the model this many times. The label with the most votes wins, and the output has confidence, its share of the votes. |
 | <span v-pre>`chat.harness.promptMode`</span> | text | How the harness sections go on requests after the first: full (default), summary, or auto. Values: <span v-pre>`auto`</span>, <span v-pre>`full`</span>, <span v-pre>`summary`</span>. |
 | <span v-pre>`chat.harness.sections`</span> | list of text | Instructions that come with kdeps to add to the system prompt, such as accuracy or honesty. |
 | <span v-pre>`chat.loop`</span> | group of keys or true or false | Run this chat as the kdeps agent loop: built-in tools over many rounds, compaction, and a conversation stored per session id. true runs it with the defaults, a mapping sets its rules, false (or omitted) makes one model call. |
@@ -263,7 +276,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`flow.onError.fallback`</span> | any value | Fallback value to use when error occurs and action is 'continue' |
 | <span v-pre>`flow.onError.jitter`</span> | true or false | Wait a random time between half the delay and the delay |
 | <span v-pre>`flow.onError.maxDelay`</span> | text | Cap for the delay that backoff grows |
-| <span v-pre>`flow.onError.maxRetries`</span> | number | Maximum number of retry attempts (only for action: retry) |
+| <span v-pre>`flow.onError.maxRetries`</span> | number | Total number of attempts, the first one included, so 3 is 2 retries (only for action: retry) |
 | <span v-pre>`flow.onError.retryDelay`</span> | text | Delay between retry attempts (e.g., '1s', '500ms') |
 | <span v-pre>`flow.onError.when`</span> | list | Conditions for when to apply this error handler (has access to 'error' object) |
 | <span v-pre>`flow.parallel`</span> | true or false or number | The step can run at the same time as other steps, and its items at the same time as each other. true: as many items at once as the parallel event allows (4). A number: that many items at once. |
@@ -479,9 +492,10 @@ workflow.yaml.
 | <span v-pre>`deploy.apiServer.mcp.path`</span> | text | Path where MCP clients send their requests. Default /mcp. |
 | <span v-pre>`deploy.apiServer.portNum`</span> | number | Port of the server. Default 16395. |
 | <span v-pre>`deploy.apiServer.rateLimit`</span> | group of keys | How many requests each caller can send. Default 600 a minute. |
-| <span v-pre>`deploy.apiServer.rateLimit.burst`</span> | number | Requests that a caller can send at once above that. |
-| <span v-pre>`deploy.apiServer.rateLimit.requestsPerMinute`</span> | number | Requests a minute for each IP address. 0 is no limit. |
+| <span v-pre>`deploy.apiServer.rateLimit.burst`</span> | number | The most requests that a caller can send at once. Default: the value of requestsPerMinute. |
+| <span v-pre>`deploy.apiServer.rateLimit.requestsPerMinute`</span> | number | Requests a minute for each caller: a client name of api_clients, else an IP address. 0 is no limit. |
 | <span v-pre>`deploy.apiServer.routes`</span> | list of groups of keys | The paths that the API answers. A step can limit itself to some of them with validations.routes. |
+| <span v-pre>`deploy.apiServer.routes[].background`</span> | true or false | true: the route answers 202 at once with the address of the run, and the workflow goes on. For work that takes minutes: GET that address for the state and the result. |
 | <span v-pre>`deploy.apiServer.routes[].description`</span> | text | What the route does. An MCP client shows it for the tool of the route. Default: the description of the workflow. |
 | <span v-pre>`deploy.apiServer.routes[].methods`</span> | list of text | HTTP methods of the route: GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD. |
 | <span v-pre>`deploy.apiServer.routes[].path`</span> | text | Required. Path of the route, such as /api/v1/chat. {name} is a path parameter: /users/{id}. |
@@ -511,6 +525,8 @@ workflow.yaml.
 | <span v-pre>`deploy.input.listen[].idempotency.key`</span> | text | <span v-pre>Template over .event that names an event, such as {{.event.event_id}}.</span> |
 | <span v-pre>`deploy.input.listen[].idempotency.ttl`</span> | text | How long kdeps remembers a key, such as 24h. |
 | <span v-pre>`deploy.input.listen[].key`</span> | text | <span v-pre>Template over .event, such as {{.event.chat.id}}. Events with the same key run in order, others beside each other.</span> |
+| <span v-pre>`deploy.input.listen[].later`</span> | group of keys | Required. Runs the jobs that a step or a chat made with later_add, each at its time. Write later: {}. |
+| <span v-pre>`deploy.input.listen[].later.tries`</span> | number | How often a job runs that fails. Default 3. |
 | <span v-pre>`deploy.input.listen[].listener`</span> | text | Required. A listener that comes with kdeps, such as telegram_updates, slack_events, discord_gateway or whatsapp_webhook. |
 | <span v-pre>`deploy.input.listen[].poll`</span> | group of keys | Required. Asks another system for news again and again. Each item of the reply is an event. |
 | <span v-pre>`deploy.input.listen[].poll.cursor`</span> | text | <span v-pre>Template over .item that remembers how far kdeps is, such as {{.item.id}}. The next request reads it as .cursor.</span> |
@@ -525,11 +541,13 @@ workflow.yaml.
 | <span v-pre>`deploy.input.listen[].poll.watch.selector`</span> | text | CSS selector, such as .price. Compares the text of these elements of a web page. |
 | <span v-pre>`deploy.input.listen[].poll.watch.value`</span> | text | Path to what is compared, such as data.price. Left out: the whole reply; for a list, only new items count. |
 | <span v-pre>`deploy.input.listen[].poll.with`</span> | names of your own | Arguments of the tool. Text can use .cursor. |
-| <span v-pre>`deploy.input.listen[].schedule`</span> | group of keys | Required. Starts a run at set times. Set cron or every. |
+| <span v-pre>`deploy.input.listen[].schedule`</span> | group of keys | Required. Starts a run at set times. Set at, cron or every. |
+| <span v-pre>`deploy.input.listen[].schedule.at`</span> | text or list of text | Required. Time of the day, such as 9:00 or 5pm, or one date with its time, such as 2027-01-05 09:00. Or a list of them. |
 | <span v-pre>`deploy.input.listen[].schedule.cron`</span> | text | Required. Minute, hour, day of month, month, day of week: 0 9 * * 1 is Monday at 9. Or @daily, @hourly. |
+| <span v-pre>`deploy.input.listen[].schedule.days`</span> | text or list of text | Days for a time in at: monday, mon-fri, weekdays, weekend, a day of the month such as 1, or last. Left out: each day. |
 | <span v-pre>`deploy.input.listen[].schedule.event`</span> | names of your own | Values that input('key') reads in each run. |
 | <span v-pre>`deploy.input.listen[].schedule.every`</span> | text | Required. Time between two runs, such as 15m. At least 1s. |
-| <span v-pre>`deploy.input.listen[].schedule.timezone`</span> | text | Time zone of cron, such as Europe/Amsterdam. Default: deploy.runtime.timezone, or that of the machine. |
+| <span v-pre>`deploy.input.listen[].schedule.timezone`</span> | text | Time zone of at and cron, such as Europe/Amsterdam. Default: deploy.runtime.timezone, or that of the machine. |
 | <span v-pre>`deploy.input.listen[].ttl`</span> | text | Longest wait in the queue; an event that waits longer does not run (its run is expired) |
 | <span v-pre>`deploy.input.listen[].webhook`</span> | group of keys | Required. Receives HTTP POST requests of another system. The body is the event. |
 | <span v-pre>`deploy.input.listen[].webhook.addr`</span> | text | Address to listen on. Default :16396. |
@@ -593,7 +611,7 @@ workflow.yaml.
 | <span v-pre>`deploy.runtime.env`</span> | names of your own | Environment variables of the built image. Keep secrets out of this file: use .env or the secrets of the server. |
 | <span v-pre>`deploy.runtime.installOllama`</span> | true or false | true: the built image has Ollama. Default: only when a step uses it. |
 | <span v-pre>`deploy.runtime.lockFile`</span> | text | Has no effect. Use requirementsFile. |
-| <span v-pre>`deploy.runtime.networkPolicy`</span> | true or false | true: kdeps export k8s also writes a NetworkPolicy that allows only the ports of the servers. |
+| <span v-pre>`deploy.runtime.networkPolicy`</span> | true or false | true: kdeps build --to k8s also writes a NetworkPolicy that allows only the ports of the servers. |
 | <span v-pre>`deploy.runtime.osPackages`</span> | list | System packages in the built image, such as ffmpeg (apt or apk). |
 | <span v-pre>`deploy.runtime.packages`</span> | list | Has no effect. Use osPackages. |
 | <span v-pre>`deploy.runtime.pyprojectFile`</span> | text | Has no effect. Use pythonPackages or requirementsFile. |
@@ -611,7 +629,7 @@ workflow.yaml.
 | <span v-pre>`deploy.runtime.versions.kdeps`</span> | text | Version of kdeps, such as 3.41.0. |
 | <span v-pre>`deploy.runtime.versions.ollama`</span> | text | Version of Ollama, such as 0.5.4. |
 | <span v-pre>`deploy.runtime.versions.uv`</span> | text | Version of uv, such as 0.6.3. |
-| <span v-pre>`deploy.scale`</span> | group of keys | Copies of the workflow in a cluster (kdeps export k8s). Default: scale to zero with Knative. |
+| <span v-pre>`deploy.scale`</span> | group of keys | Copies of the workflow in a cluster (kdeps build --to k8s). Default: scale to zero with Knative. |
 | <span v-pre>`deploy.scale.engine`</span> | text | Autoscaler for scale to zero: knative (default) or keda (HTTP add-on). Values: <span v-pre>`knative`</span>, <span v-pre>`keda`</span>. |
 | <span v-pre>`deploy.scale.idle`</span> | text | Keep the last copy this long after the last request (Go duration). |
 | <span v-pre>`deploy.scale.max`</span> | number | Highest copy count. 0: no limit. min equal to max: a fixed count, no autoscaler. |
@@ -622,8 +640,8 @@ workflow.yaml.
 | <span v-pre>`deploy.webServer.maxConcurrent`</span> | number | The most requests at the same time. The next one gets status 503. Default: no limit. |
 | <span v-pre>`deploy.webServer.portNum`</span> | number | Port of the web server. |
 | <span v-pre>`deploy.webServer.rateLimit`</span> | group of keys | How many requests each caller can send. Default 600 a minute. |
-| <span v-pre>`deploy.webServer.rateLimit.burst`</span> | number | Requests that a caller can send at once above that. |
-| <span v-pre>`deploy.webServer.rateLimit.requestsPerMinute`</span> | number | Requests a minute for each IP address. 0 is no limit. |
+| <span v-pre>`deploy.webServer.rateLimit.burst`</span> | number | The most requests that a caller can send at once. Default: the value of requestsPerMinute. |
+| <span v-pre>`deploy.webServer.rateLimit.requestsPerMinute`</span> | number | Requests a minute for each caller: a client name of api_clients, else an IP address. 0 is no limit. |
 | <span v-pre>`deploy.webServer.routes`</span> | list of groups of keys | The paths that the web server answers. |
 | <span v-pre>`deploy.webServer.routes[].appPort`</span> | number | Port that the program listens on, for serverType app. |
 | <span v-pre>`deploy.webServer.routes[].command`</span> | text | Command that starts the program, for serverType app. |

@@ -24,7 +24,7 @@ function dismiss() {
   <div v-if="show" class="cookie-notice" role="region" aria-label="Cookie notice">
     <p>
       <strong>No cookies, no tracking.</strong>
-      This site remembers only your light or dark theme choice and that you saw this notice, in your own browser.
+      <span class="more">This site remembers only your light or dark theme choice and that you saw this notice, in your own browser.</span>
       <a href="/privacy">Privacy policy</a>
     </p>
     <button type="button" @click="dismiss">Got it</button>
@@ -58,6 +58,10 @@ function dismiss() {
   color: var(--vp-c-text-2);
 }
 
+/* The template drops the space between these parts. */
+.cookie-notice .more,
+.cookie-notice a { margin-left: 0.35em; }
+
 .cookie-notice strong {
   color: var(--vp-c-text-1);
 }
@@ -87,7 +91,11 @@ html.kd-motion .cookie-notice button:active { transform: scale(0.96); }
   background: var(--kd-cyan-hover);
 }
 
+/* Phones: a short bar. The notice must not hide the first screen of a page. */
 @media (max-width: 520px) {
-  .cookie-notice { flex-direction: column; align-items: stretch; }
+  .cookie-notice { left: 8px; right: 8px; bottom: 8px; gap: 10px; padding: 8px 10px; }
+  .cookie-notice p { font-size: 12.5px; line-height: 1.4; }
+  .cookie-notice .more { display: none; }
+  .cookie-notice button { padding: 6px 12px; font-size: 13px; }
 }
 </style>

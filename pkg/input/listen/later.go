@@ -183,7 +183,7 @@ func (l *later) replaced(old, by string) {
 	opts := l.d.opts
 	if old != "" && opts.runs != nil {
 		_ = opts.runs.Replace(old, by)
-		opts.feeds.finish(old)
+		opts.feeds.Finish(old)
 	}
 	_, _ = fmt.Fprintf(opts.Out, "[listen %s] a newer event replaced a held event (debounce)\n", l.d.id)
 }

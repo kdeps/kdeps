@@ -88,7 +88,7 @@ Open it signed in (the link works once, on this computer, for 10 minutes):
 
 With `--dev`, kdeps loads the project again each time you save a file. Stop the server with `Ctrl+C`.
 
-<TermCast name="quickstart" title="kdeps new my-agent, kdeps run --dev, curl" label="Terminal recording of steps 2 to 4: kdeps new my-agent makes the project, kdeps run --dev starts the server and prints the curl command and the browser link, and the curl command gets a JSON answer from PyBot." :width="1082" :height="830" lazy>Steps 2 to 4, recorded with kdeps 3.46.0. The answer is from PyBot, a rule-based chatbot, not a language model.</TermCast>
+<TermCast name="quickstart" title="kdeps new my-agent, kdeps run --dev, curl" label="Terminal recording of steps 2 to 4: kdeps new my-agent makes the project, kdeps run --dev starts the server and prints the curl command and the browser link, and the curl command gets a JSON answer from PyBot." :width="1082" :height="830" lazy>Steps 2 to 4, recorded with the kdeps nightly release of 2026-12-31. The answer is from PyBot, a rule-based chatbot, not a language model.</TermCast>
 
 ## 4. Ask a question
 
@@ -96,7 +96,7 @@ Open the last link that kdeps printed. The page opens signed in, and your browse
 
 <figure class="doc-shot">
   <img src="/demo/quickstart-page.webp" alt="The web page of the project. It has the title my-agent, a field with the question Hello! and an Ask button. Below is the answer: Hi there, what do you need? A note says that the answer is from PyBot, a rule-based chatbot, not an AI model." width="820" height="470" loading="lazy">
-  <figcaption>The page of a new project, with an answer from PyBot. The note below the answer goes away when you select a language model in step 7.</figcaption>
+  <figcaption>The page of a new project, with an answer from PyBot. The note below the answer goes away when you select a language model in step 9.</figcaption>
 </figure>
 
 If there is no such link, or if it is too old, open `http://localhost:16395`. The page asks for the API token. Print it in a second terminal, then paste it in the page:
@@ -219,21 +219,9 @@ The reply has the new field. You did not start the server again:
 
 <TermCast name="quickstart-change" title="save a file, ask again" label="Terminal recording of step 6. The top part shows kdeps run --dev. A command in the bottom part adds the line question: get('q') to resources/response.yaml. kdeps prints: resources changed, reloading, then workflow reloaded successfully. The curl command then gets a reply that has the new field question." :width="1082" :height="830" lazy>The server on top loads the project again when the file changes. Here a command adds the line; an editor does the same when you save.</TermCast>
 
-## 7. Use a language model
+## 7. Test it
 
-PyBot answers from rules. For a language model, stop the server, then run one command in the project folder:
-
-```bash
-kdeps model llama3.2            # 1B llamafile, 1.1 GB, offline
-kdeps model ministral3          # 3B llamafile, 3.2 GB: better answers and tool calls
-kdeps model claude-sonnet-5-5   # a cloud model: kdeps validate names the missing key
-```
-
-`kdeps model` changes the `name:` line of each chat step in `resources/` and keeps the comments. It also tells you if the disk and the memory are sufficient. The next `kdeps run --dev` downloads a local model one time. After that, the model runs with no network.
-
-## 8. Test it
-
-The project has three tests in `workflow.yaml`. kdeps calls a test an eval. They need no model and no API token: the third gives the chat step a fixed reply with `mock:`.
+The project has three tests in `workflow.yaml`. kdeps calls a test an eval. They need no model and no API token, and the server can stay open. The third eval gives the chat step a fixed reply with `mock:`.
 
 ```bash
 kdeps test
@@ -249,40 +237,51 @@ kdeps test
 
 Add a case for each behavior that you want to keep. See [Evals: test a workflow](/workflow/testing).
 
-## 9. Add a step
+## 8. Add a step
 
-`kdeps add` writes a new step to `resources/` and makes the response step require it. Most steps use a component: a ready-made step that you call by name, such as `http_request`, and give values under `with:`.
+A component is a ready-made step that you call by name. Add the `http_request` component as a step with the name `fetch`:
 
 ```bash
-kdeps add http_request fetch    # then set url: in resources/fetch.yaml
+kdeps add http_request fetch --with url=https://kdeps.com
 ```
 
-Read the output of the step in `resources/response.yaml` with `get('fetch')`. Then run `kdeps validate`: it names each input that is empty.
+The command writes `resources/fetch.yaml` with the address that the step gets, and makes the response step require it. Without `--with`, `kdeps add` asks for the address in a terminal.
 
-When one new step reads a different new step, tell kdeps the order. For example, a step `total` that reads `get('fetch')` needs the two lines under `flow:`:
-
-<div v-pre>
+In `resources/response.yaml`, add one line below `answer:`. It reads the output of the new step:
 
 ```yaml
-# resources/total.yaml
-actionId: total
-flow:
-  requires: [fetch]             # run after the step fetch
-component:
-  name: python
-  with:
-    script: |
-      import json, os
-      print(len(json.loads(os.environ["ROWS"])))
-    env:
-      ROWS: "{{ get('fetch').data }}"
+    status: get('fetch').statusCode
 ```
 
-</div>
+Save the file and send the `curl` command of step 6 again. The reply has the new field:
 
-Without them, `get('fetch')` can be empty when `total` runs, and the run stops with `get("fetch") is empty`.
+```json
+"status": 200
+```
 
-`kdeps info components` lists the components that you can add, each with one line that says what it does. `kdeps add chat NAME` adds another model step. See [`kdeps add`](/reference/cli-dev#kdeps-add).
+- **The output of `http_request`** has `statusCode`, `headers`, `body` (the text) and `data` (the parsed JSON, when the answer is JSON).
+- **To change the address or set a different input,** edit `resources/fetch.yaml`: each input of the component is there, as a comment with its description. If a required field is empty, `kdeps validate` names the file, the line and the correction.
+- **The other components:** `kdeps info components` lists them, each with one line that says what it does. `kdeps add chat NAME` adds another model step. See [Find a component](/workflow/components) and [`kdeps add`](/reference/cli-dev#kdeps-add).
+- **In `kdeps test`,** the new step makes a real request. To test with no network, give the step a fixed output with `mock:`. See [Evals: test a workflow](/workflow/testing).
+- **A step that reads a different step** must name it in `flow: requires:`, as `response.yaml` does. `kdeps add` writes that line only for the response step. See [Execution flow](/workflow/execution-flow).
+
+## 9. Use a language model
+
+PyBot answers from rules. For a language model, stop the server with `Ctrl+C`, then run this in the project folder:
+
+```bash
+kdeps model llama3.2
+kdeps run --dev
+```
+
+`llama3.2` is the smallest local model (1.1 GB), and the [tutorials](/tutorials/) use it. `kdeps model` changes the `name:` line of each chat step and tells you if the disk and the memory are sufficient. The first run downloads the model one time. After that, the model runs with no network.
+
+| You want | Run |
+| :--- | :--- |
+| Better answers and tool calls (3.2 GB) | `kdeps model ministral3` |
+| A cloud model, such as Claude | `kdeps model claude-sonnet-5-5`, then `kdeps validate` names the API key that is missing |
+
+[Local models](/start/local-models) has the full list.
 
 ## If something does not work
 
@@ -297,12 +296,9 @@ Without them, `get('fetch')` can be empty when `total` runs, and the run stops w
 
 ## Read next
 
-- [Tutorials](/tutorials/) - build a useful agent from an empty folder, one step at a time
+- [Tutorials](/tutorials/) - the best next step: build a useful agent from an empty folder, one file at a time
+- [Concepts overview](/start/concepts) - the parts of a project
 - [Chat bots](/workflow/chat-bots) - a bot for Telegram, Slack, Discord or WhatsApp
 - [Watch for changes](/workflow/watch) - run on a schedule, or when a page, a feed or a folder changes
-- [Agent loop](/workflow/agent-loop/) - let the model call tools
 - [Call your agent from a program](/workflow/call-your-agent) - Python, JavaScript and web pages
-- [Concepts overview](/start/concepts) - the parts of a project
-- [Deploy](/deploy/) - ship the agent as an image or one binary
 - [Examples](/examples/) - complete projects that you can copy
-- [Tutorials](/tutorials/) - write each file of an agent by hand, one step at a time

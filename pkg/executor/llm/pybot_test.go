@@ -121,6 +121,9 @@ func TestEnsurePybot_FolderWithNoMarkerIsNotInstalled(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Join(models, spec.Dir, "bot"), 0o750))
 	_, err = ensurePybot(t.Context(), models, true)
 	require.ErrorContains(t, err, "offline mode is on")
+	assert.False(t, PybotInstalled(models))
+	require.NoError(t, os.WriteFile(filepath.Join(models, spec.Dir, PybotComplete), nil, 0o600))
+	assert.True(t, PybotInstalled(models))
 }
 
 func pybotServer(t *testing.T, body []byte) string {

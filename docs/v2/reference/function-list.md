@@ -1,6 +1,6 @@
 # Function list
 
-Every function that an expression can call: 262 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
+Every function that an expression can call: 289 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
 In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.
 
@@ -16,7 +16,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`safe(record, path)`</span> | A field deep in a record by its path, or nothing when a part of the path is not there | <span v-pre>`safe({user: {city: 'Oslo'}}, 'user.city')`</span> gives <span v-pre>`Oslo`</span> |
 | <span v-pre>`env(name, default?)`</span> | An environment variable, or the default when it is not set | <span v-pre>`env('APP_ENV', 'development')`</span> |
 | <span v-pre>`secret(name)`</span> | A secret from the vault of kdeps secret | <span v-pre>`secret('API_KEY')`</span> |
-| <span v-pre>`file(pattern, selector?)`</span> | The content of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' | <span v-pre>`file('*.pdf', 'count')`</span> |
+| <span v-pre>`file(pattern, selector?)`</span> | The text of a file of the project by its path, or of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' | <span v-pre>`file('*.pdf', 'count')`</span> |
 | <span v-pre>`fileExists(path)`</span> | True when there is a file at the path | <span v-pre>`fileExists('/no/such/file')`</span> gives <span v-pre>`false`</span> |
 | <span v-pre>`componentDir()`</span> | The folder of the component that the step is in | <span v-pre>`componentDir()`</span> |
 | <span v-pre>`info(field)`</span> | A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client' | <span v-pre>`info('method')`</span> |
@@ -55,6 +55,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`split(text, separator, limit?)`</span> | The parts of a text between a separator, as a list | <span v-pre>`split('a,b,c', ',')`</span> gives <span v-pre>`["a","b","c"]`</span> |
 | <span v-pre>`splitAfter(text, separator, limit?)`</span> | The parts of a text, each with the separator at its end | <span v-pre>`splitAfter('a,b,c', ',')`</span> gives <span v-pre>`["a,","b,","c"]`</span> |
 | <span v-pre>`join(list, separator?)`</span> | The items of a list as one text | <span v-pre>`join(['a', 'b', 'c'], ', ')`</span> gives <span v-pre>`a, b, c`</span> |
+| <span v-pre>`fill(text, values)`</span> | The text with the values of a record in its {{name}} places. A place without a value is an error | <span v-pre>`fill('Dear {{Name}}, you owe {{Amount}}.', {Name: 'Ann', Amount: 80})`</span> gives <span v-pre>`Dear Ann, you owe 80.`</span> |
 | <span v-pre>`replace(text, old, new)`</span> | The text with every old part replaced. For a pattern, use regexReplace() | <span v-pre>`replace('a-b-c', '-', '+')`</span> gives <span v-pre>`a+b+c`</span> |
 | <span v-pre>`repeat(text, count)`</span> | The text a number of times | <span v-pre>`repeat('ab', 3)`</span> gives <span v-pre>`ababab`</span> |
 | <span v-pre>`indexOf(text, part)`</span> | The place of a part in a text or of a value in a list, from 0, or -1 | <span v-pre>`indexOf('hello', 'l')`</span> gives <span v-pre>`2`</span> |
@@ -157,12 +158,33 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | Function | What it gives | Example |
 | :--- | :--- | :--- |
 | <span v-pre>`now()`</span> | The time now | <span v-pre>`now()`</span> |
-| <span v-pre>`date(value, format?, zone?, language?)`</span> | A date from a text or a number, to compare and to calculate with | <span v-pre>`date('2026-12-25') < date('2027-01-01')`</span> gives <span v-pre>`true`</span> |
+| <span v-pre>`date(value, format?, zone?, language?)`</span> | A date from a text or a number, to compare and to calculate with. Also from words: tomorrow, next friday, in 3 days, 2 weeks ago, tomorrow 9:00, friday at 5pm | <span v-pre>`date('2026-12-25') < date('2027-01-01')`</span> gives <span v-pre>`true`</span> |
 | <span v-pre>`duration(text)`</span> | A length of time from a text such as 90m, 36h or 7d | <span v-pre>`formatDuration(duration('90m'))`</span> gives <span v-pre>`1 hour, 30 minutes`</span> |
 | <span v-pre>`formatDate(date, format?, zone?, language?)`</span> | A date as text, with a format such as 'DD/MM/YYYY HH:mm' or 'long' | <span v-pre>`formatDate('2026-12-25T10:30:00Z', 'dddd D MMMM YYYY')`</span> gives <span v-pre>`Friday 25 December 2026`</span> |
 | <span v-pre>`dateDiff(from, to, unit?)`</span> | The whole days, or another unit, from one date to another | <span v-pre>`dateDiff('2026-12-25', '2026-12-31')`</span> gives <span v-pre>`6`</span> |
 | <span v-pre>`timeAgo(date, language?)`</span> | How long ago or how far ahead a date is, in words | <span v-pre>`timeAgo(now() - duration('3h'))`</span> gives <span v-pre>`3 hours ago`</span> |
 | <span v-pre>`timezone(name)`</span> | A time zone by its name, for the functions of a date | <span v-pre>`date('2026-12-25T10:00:00Z').In(timezone('Asia/Tokyo')).Hour()`</span> gives <span v-pre>`19`</span> |
+| <span v-pre>`dateAdd(date, amount, unit?)`</span> | A date that is days later, or another unit: hours, weeks, months, quarters, years. The amount can have its unit in it: '2 hours', '1 day and 3 hours'. A month keeps the day, or takes the last day of a short month | <span v-pre>`dateAdd('2026-01-31', 1, 'month')`</span> gives <span v-pre>`2026-02-28T00:00:00Z`</span> |
+| <span v-pre>`startOf(date, unit)`</span> | The first moment of the hour, day, week, month, quarter or year of a date. A week starts on Monday | <span v-pre>`startOf('2026-12-30', 'month')`</span> gives <span v-pre>`2026-12-01T00:00:00Z`</span> |
+| <span v-pre>`endOf(date, unit)`</span> | The last second of the hour, day, week, month, quarter or year of a date | <span v-pre>`endOf('2026-12-30', 'quarter')`</span> gives <span v-pre>`2026-12-31T23:59:59Z`</span> |
+| <span v-pre>`weekday(date)`</span> | The day of the week as a number: 1 is Monday, 7 is Sunday | <span v-pre>`weekday('2026-12-30')`</span> gives <span v-pre>`3`</span> |
+| <span v-pre>`weekNumber(date)`</span> | The week of the year, as ISO 8601 counts it | <span v-pre>`weekNumber('2026-12-30')`</span> gives <span v-pre>`53`</span> |
+| <span v-pre>`quarter(date)`</span> | The quarter of the year, 1 to 4 | <span v-pre>`quarter('2026-12-30')`</span> gives <span v-pre>`4`</span> |
+
+## Deadlines and opening hours
+
+| Function | What it gives | Example |
+| :--- | :--- | :--- |
+| <span v-pre>`addWorkingDays(date, days, holidays?, weekend?)`</span> | The date that many working days later, at the same time of day. The weekend and the holidays are not working days. The holidays are a country such as 'NL', or a list of dates | <span v-pre>`addWorkingDays('2026-12-30', 3, 'NL')`</span> gives <span v-pre>`2027-01-05T00:00:00Z`</span> |
+| <span v-pre>`workingDays(from, to, holidays?, weekend?)`</span> | The working days from one date to another. The holidays are a country such as 'NL', or a list of dates | <span v-pre>`workingDays('2026-12-30', '2027-01-08')`</span> gives <span v-pre>`7`</span> |
+| <span v-pre>`isWorkingDay(date, holidays?, weekend?)`</span> | True when the date is not in the weekend and not a holiday | <span v-pre>`isWorkingDay('2027-01-02')`</span> gives <span v-pre>`false`</span> |
+| <span v-pre>`isOpen(hours, date?, zone?, holidays?)`</span> | True when a place with these opening hours is open at the date, or now | <span v-pre>`isOpen('Mon-Fri 09:00-17:00, Sat 10-14', '2026-12-30 16:59')`</span> gives <span v-pre>`true`</span> |
+| <span v-pre>`nextOpen(hours, date?, zone?, holidays?)`</span> | The date when the place is open at it, else the next moment that the place opens | <span v-pre>`nextOpen('Mon-Fri 09:00-17:00', '2026-12-31 18:00', '', 'NL')`</span> gives <span v-pre>`2027-01-04T09:00:00Z`</span> |
+| <span v-pre>`closesAt(hours, date?, zone?, holidays?)`</span> | The moment that the place closes, or nothing when it is closed at the date | <span v-pre>`closesAt('Mon-Fri 09:00-12:00 13:00-17:00', '2026-12-30 10:00')`</span> gives <span v-pre>`2026-12-30T12:00:00Z`</span> |
+| <span v-pre>`workingHours(from, to, hours, zone?, holidays?)`</span> | How many hours a place with these opening hours is open between two moments | <span v-pre>`workingHours('2026-12-30 16:00', '2026-12-31 10:30', 'Mon-Fri 09:00-17:00')`</span> gives <span v-pre>`2.5`</span> |
+| <span v-pre>`addWorkingHours(date, amount, hours, zone?, holidays?)`</span> | The moment at which a place with these opening hours has been open for that many hours | <span v-pre>`addWorkingHours('2026-12-31 16:00', 4, 'Mon-Fri 09:00-17:00', '', 'NL')`</span> gives <span v-pre>`2027-01-04T12:00:00Z`</span> |
+| <span v-pre>`publicHolidays(country, year?)`</span> | The public holidays of a country or region in a year, each with its date and name | <span v-pre>`publicHolidays('NL', 2027)[0]`</span> gives <span v-pre>`{"date":"2027-01-01","name":"New Year's Day"}`</span> |
+| <span v-pre>`holidayName(date, country)`</span> | The name of the public holiday on a date, or nothing | <span v-pre>`holidayName('2027-04-27', 'NL')`</span> gives <span v-pre>`King's Day`</span> |
 
 ## Lists
 
@@ -195,7 +217,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`sample(list, count?)`</span> | One random item, or some random items as a list | <span v-pre>`sample(['ann', 'bob', 'cy'])`</span> |
 | <span v-pre>`uniq(list)`</span> | Each value of a list one time | <span v-pre>`uniq([1, 2, 2, 3])`</span> gives <span v-pre>`[1,2,3]`</span> |
 | <span v-pre>`unique(list)`</span> | Each value of a list one time; 1 and 1.0 are the same value | <span v-pre>`unique([1, 1.0, 'a', 'a'])`</span> gives <span v-pre>`[1,"a"]`</span> |
-| <span v-pre>`uniqBy(list, field)`</span> | The first record for each value of a field | <span v-pre>`uniqBy([{c: 'a', n: 1}, {c: 'a', n: 2}], 'c')`</span> gives <span v-pre>`[{"c":"a","n":1}]`</span> |
+| <span v-pre>`uniqBy(list, field, settings?)`</span> | The first record for each value of a field, or of a list of fields. The settings are ignore_case and similar | <span v-pre>`uniqBy([{c: 'a', n: 1}, {c: 'a', n: 2}], 'c')`</span> gives <span v-pre>`[{"c":"a","n":1}]`</span> |
 | <span v-pre>`compact(list)`</span> | The list without nothing, empty texts, empty lists and empty records | <span v-pre>`compact([1, nil, '', 0])`</span> gives <span v-pre>`[1,0]`</span> |
 | <span v-pre>`without(list, value...)`</span> | The list without these values | <span v-pre>`without([1, 2, 3, 2], 2)`</span> gives <span v-pre>`[1,3]`</span> |
 | <span v-pre>`concat(list, other...)`</span> | Two or more lists as one | <span v-pre>`concat([1, 2], [3])`</span> gives <span v-pre>`[1,2,3]`</span> |
@@ -233,6 +255,17 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`stddev(list, 'population'?)`</span> | How far the numbers are from their mean | <span v-pre>`stddev([2, 4, 4, 6], 'population')`</span> gives <span v-pre>`1.4142135623731`</span> |
 | <span v-pre>`percentile(list, percent)`</span> | The value below which a percentage of the numbers are | <span v-pre>`percentile([1, 2, 3, 4, 5], 90)`</span> gives <span v-pre>`4.6`</span> |
 | <span v-pre>`stats(list)`</span> | The count, sum, min, max, mean, median and stddev of the numbers as one record | <span v-pre>`stats([1, 2, 3]).mean`</span> gives <span v-pre>`2`</span> |
+
+## Tables
+
+| Function | What it gives | Example |
+| :--- | :--- | :--- |
+| <span v-pre>`joinTables(rows, other, on, settings?)`</span> | The rows of a table with the fields of the rows of another table that have the same value, such as the customer of each order. on is a field that both have, or {field: 'field in other'}. The settings are keep, fields, prefix, first and ignore_case | <span v-pre>`joinTables([{order: 'A1', customer: 7}], [{id: 7, name: 'Ann'}], {customer: 'id'})`</span> gives <span v-pre>`[{"customer":7,"name":"Ann","order":"A1"}]`</span> |
+| <span v-pre>`duplicates(list, field?, settings?)`</span> | The values that are in a list more than one time, or the groups of records with the same value in a field. The settings are ignore_case and similar | <span v-pre>`duplicates(['a', 'b', 'a'])`</span> gives <span v-pre>`["a"]`</span> |
+| <span v-pre>`totals(rows, by, sums?)`</span> | A row for each value of a field, with the count of its rows and the sum of other fields. sums is a field, a list of fields, or {name: 'sum field'} with sum, mean, median, min, max, count, first, last or list | <span v-pre>`totals([{c: 'a', n: 1}, {c: 'b', n: 5}, {c: 'a', n: 2}], 'c', 'n')`</span> gives <span v-pre>`[{"c":"a","count":2,"n":3},{"c":"b","count":1,"n":5}]`</span> |
+| <span v-pre>`pivot(rows, rowField, columnField, valueField?, how?)`</span> | A row for each value of one field and a column for each value of another one, with the sum of a third field in the cells, or the count | <span v-pre>`pivot([{p: 'tea', m: 'Jan', n: 2}, {p: 'tea', m: 'Feb', n: 3}], 'p', 'm', 'n')`</span> gives <span v-pre>`[{"Feb":3,"Jan":2,"p":"tea"}]`</span> |
+| <span v-pre>`accuracy(rows, expected, given)`</span> | How many rows got the right label: expected is the field with the label that a row must have, given the field with the one that it got. The result has right, total, share, labels, mistakes and wrong, the rows that are wrong | <span v-pre>`accuracy([{label: 'bug', choice: 'bug'}, {label: 'bug', choice: 'question'}], 'label', 'choice').share`</span> gives <span v-pre>`0.5`</span> |
+| <span v-pre>`rename(record, names)`</span> | A record with other names for some fields. Also for a list of records | <span v-pre>`rename({nm: 'Ann'}, {nm: 'name'})`</span> gives <span v-pre>`{"name":"Ann"}`</span> |
 
 ## Records
 
@@ -284,6 +317,14 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`qr(text, settings?)`</span> | A QR code as an SVG picture, or as a PNG data address | <span v-pre>`qr('https://kdeps.com')`</span> |
 | <span v-pre>`barcode(text, settings?)`</span> | A barcode as an SVG picture: Code 128, EAN-13 and more | <span v-pre>`barcode('12345670', {type: 'ean8'})`</span> |
 
+## Transcripts and subtitles
+
+| Function | What it gives | Example |
+| :--- | :--- | :--- |
+| <span v-pre>`transcript(text)`</span> | What is said in a subtitle file (.srt, .vtt) or in the JSON of a speech service, as a list of start, end, text and speaker, with the times in seconds | <span v-pre>`transcript('1\n00:00:01,000 --> 00:00:02,500\nHello.')`</span> gives <span v-pre>`[{"end":2.5,"start":1,"text":"Hello."}]`</span> |
+| <span v-pre>`transcriptText(segments, settings?)`</span> | A transcript to read or to give to a model: a line for each speaker or part, with its time. {times: false} leaves the times out | <span v-pre>`transcriptText([{start: 65, end: 70, speaker: 'Ann', text: 'Hello.'}])`</span> gives <span v-pre>`[1:05] Ann: Hello.`</span> |
+| <span v-pre>`subtitles(segments, format?, settings?)`</span> | A subtitle file: 'srt' (default) or 'vtt'. Long parts become more than one subtitle. The settings are width, lines and shift (seconds) | <span v-pre>`subtitles([{start: 0, end: 2, text: 'Hello.'}], 'vtt')`</span> gives <span v-pre>`WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello.`</span> |
+
 ## Compare
 
 | Function | What it gives | Example |
@@ -292,6 +333,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`changes(old, new, settings?)`</span> | What changed between two records, lists or tables, as a list of changes | <span v-pre>`changes({a: 1}, {a: 2}).changes`</span> gives <span v-pre>`[{"change":"changed","new":2,"old":1,"path":"a"}]`</span> |
 | <span v-pre>`similarity(a, b, settings?)`</span> | How alike two texts are, from 0 to 1 | <span v-pre>`similarity('kitten', 'sitting')`</span> gives <span v-pre>`0.6154`</span> |
 | <span v-pre>`secureEqual(a, b)`</span> | True when two texts are the same, in a time that does not show where they differ | <span v-pre>`secureEqual('abc', 'abc')`</span> gives <span v-pre>`true`</span> |
+| <span v-pre>`checkTranslation(source, translation?, settings?)`</span> | What a translated language file lacks: texts that are missing, and texts that lost a {name}. A .po file has both languages in it. The settings are format and keep | <span v-pre>`checkTranslation('{"a": "Hi {name}", "b": "Bye"}', '{"a": "Dag {naam}"}').broken[0].reason`</span> gives <span v-pre>`it has no {name}`</span> |
 
 ## Ids, hashes and tokens
 

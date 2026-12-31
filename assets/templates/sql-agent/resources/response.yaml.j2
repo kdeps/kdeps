@@ -8,7 +8,7 @@ flow:
 # Only the step of the route that was called ran; the other one is null.
 validations:
   check:
-    - get('addUser')?.conflict != true
+    - output('addUser')?.conflict != true
   error:
     code: 409
     message: a user with this email is there already
@@ -16,4 +16,4 @@ validations:
 apiResponse:
   success: true
   response: >-
-    {% raw %}{{ get('addUser') ?? {'results': get('executeQuery').data, 'count': len(get('executeQuery').data)} }}{% endraw %}
+    {% raw %}{{ output('addUser') ?? {'results': output('executeQuery').data, 'count': len(output('executeQuery').data)} }}{% endraw %}

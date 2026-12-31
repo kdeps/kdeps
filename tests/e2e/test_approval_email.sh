@@ -301,7 +301,7 @@ wait "$AE_PID" 2>/dev/null || true
 DOC_OK=$(HOME="$AE_DIR/home" USERPROFILE="$(to_native_path "$AE_DIR/home")" \
     KDEPS_CONFIG_PATH="$(to_native_path "$AE_DIR/none.yaml")" \
     KDEPS_SMTP_HOST=127.0.0.1 KDEPS_SMTP_PORT="$SP" KDEPS_APPROVAL_EMAIL_TO=ops@example.com \
-    KDEPS_APPROVAL_EMAIL_FROM=kdeps@example.com "$KDEPS_BIN" doctor 2>&1)
+    KDEPS_APPROVAL_EMAIL_FROM=kdeps@example.com "$KDEPS_BIN" doctor --verbose 2>&1)
 DOC_WARN=$(HOME="$AE_DIR/home" USERPROFILE="$(to_native_path "$AE_DIR/home")" \
     KDEPS_CONFIG_PATH="$(to_native_path "$AE_DIR/none.yaml")" \
     KDEPS_SMTP_HOST=127.0.0.1 KDEPS_SMTP_PORT="$SP" KDEPS_APPROVAL_EMAIL_TO=ops@example.com \

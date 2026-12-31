@@ -219,7 +219,11 @@ func applyManifestPorts(data *ManifestData, workflow *domain.Workflow) {
 		data.APIPort = portOrDefault(api.PortNum)
 	}
 	if web := workflow.Settings.WebServer; web != nil {
-		data.WebServerPort = portOrDefault(web.PortNum)
+		// Both servers on one port (the default of kdeps new) is one port in the
+		// manifest: a Service with the same port twice is invalid.
+		if port := portOrDefault(web.PortNum); port != data.APIPort {
+			data.WebServerPort = port
+		}
 	}
 }
 
@@ -232,7 +236,7 @@ func portOrDefault(port int) int {
 
 // renderManifest renders the manifest template name from the k8s asset set.
 //
-//kdeps:flow k8s: kdeps export k8s > [the manifests are rendered from the templates] > you apply them with kubectl > the workflow runs in the cluster
+//kdeps:flow k8s: kdeps build --to k8s > [the manifests are rendered from the templates] > you apply them with kubectl > the workflow runs in the cluster
 func (g *Generator) renderManifest(name string, data *ManifestData) (string, error) {
 	tmplStr, err := assets.ReadBundleFile(k8sSet, k8sItem, name+templateExt)
 	if err != nil {

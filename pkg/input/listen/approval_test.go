@@ -17,6 +17,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
+	"github.com/kdeps/kdeps/v3/pkg/runs/live"
 )
 
 func TestDecide_ApproveAndReject(t *testing.T) {
@@ -34,7 +35,7 @@ func TestDecide_ApproveAndReject(t *testing.T) {
 	}
 	t.Cleanup(func() { callTool = old })
 	t.Setenv(apiAuthTokenEnv, "tok")
-	h := runStatus(&webhookHub{runs: store, feeds: newFeeds()})
+	h := runStatus(&webhookHub{runs: store, feeds: live.NewFeeds()})
 	post := func(path, auth string) int {
 		req := httptest.NewRequest(http.MethodPost, path, nil)
 		if auth != "" {
@@ -46,7 +47,7 @@ func TestDecide_ApproveAndReject(t *testing.T) {
 	}
 
 	require.NoError(t, store.Queue("r1", "hook", nil, ""))
-	rec := runRecorder{id: "r1", store: store}
+	rec := live.Recorder{ID: "r1", Store: store}
 	rec.Emit(events.ApprovalWaiting("wf", "deploy", "apt-1", "deploy-prod", "Deploy?"))
 	got, _ := store.Get("r1")
 	assert.Equal(t, runs.Waiting, got.State)
@@ -64,7 +65,7 @@ func TestDecide_ApproveAndReject(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, post(RunsPath+"r1/reject", "Bearer tok"), "it waits for nothing now")
 
 	require.NoError(t, store.Queue("r2", "hook", nil, ""))
-	runRecorder{id: "r2", store: store}.Emit(events.ApprovalWaiting("wf", "deploy", "apt-gone", "x", ""))
+	live.Recorder{ID: "r2", Store: store}.Emit(events.ApprovalWaiting("wf", "deploy", "apt-gone", "x", ""))
 	assert.Equal(t, http.StatusConflict, post(RunsPath+"r2/reject", "Bearer tok"), "the tool error is a conflict")
 	assert.Equal(t, "approval_revoke apt-gone", calls[len(calls)-1])
 
@@ -86,7 +87,7 @@ func TestRunRecorder_SuspendLeavesStateToSuspend(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 	require.NoError(t, store.Queue("s", "hook", nil, ""))
 	require.NoError(t, store.Start("s"))
-	runRecorder{id: "s", store: store}.Emit(events.ApprovalWaiting("wf", "deploy", "", "deploy-prod", "Deploy?"))
+	live.Recorder{ID: "s", Store: store}.Emit(events.ApprovalWaiting("wf", "deploy", "", "deploy-prod", "Deploy?"))
 	got, _ := store.Get("s")
 	assert.Equal(t, runs.Running, got.State, "no waiting state before the checkpoint")
 }

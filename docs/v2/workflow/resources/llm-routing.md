@@ -110,7 +110,7 @@ Picks the best hardware-fit model among `models` using [`llmfit`](https://github
 llm:
   strategy: auto
   models:
-    - model: llama3.2:1b
+    - model: llama3.2
       backend: file
     - model: qwen2.5:7b
       backend: gguf
@@ -125,7 +125,7 @@ kdeps gives a score only to entries on a local backend (`file`, `gguf`, `ollama`
 
 `kdeps validate` and `kdeps run` read the settings before the first request:
 
-- `model: router` without a `strategy` or without `models` stops with an error.
+- `name: router` under `model:` without a `strategy` or without `models` stops with an error.
 - A wrong key, strategy or backend gives a warning, with the nearest correct name.
 - A `cost_optimized` list without costs gives a warning.
 

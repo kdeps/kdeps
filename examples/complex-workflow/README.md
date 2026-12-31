@@ -34,7 +34,7 @@ Perfect for demonstrating:
 
 None for the AI analysis step - `llama3.2` runs as a local llamafile (default
 `file` backend), auto-downloaded to `~/.kdeps/models/` on first run (~1.1 GB).
-To use ollama instead, set `KDEPS_DEFAULT_BACKEND=ollama` and run `ollama pull llama3.2`.
+To use ollama instead, set `KDEPS_DEFAULT_BACKEND=ollama` and run `ollama pull llama3.2`. With Ollama, `llama3.2` is the 3B model (about 2 GB), not the 1B model that kdeps runs by itself.
 
 ## Running the Example
 

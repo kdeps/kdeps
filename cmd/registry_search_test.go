@@ -26,6 +26,8 @@ import (
 	"errors"
 	stdhttp "net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -98,7 +100,7 @@ func TestTruncatePackageDescription(t *testing.T) {
 	assert.Len(t, truncatePackageDescription(long), registrySearchDescMaxLen)
 }
 
-// kdeps update downloads every registry again before anything else.
+// kdeps upgrade --check downloads every registry again before anything else.
 func TestRefreshRegistries_RealSource(t *testing.T) {
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
@@ -132,6 +134,26 @@ func TestRefreshRegistries_RealSource(t *testing.T) {
 
 	srv.Close()
 	require.ErrorContains(t, refreshRegistries(cmd), "update registries:")
+}
+
+// A package from owner/repo/name has its registry in the receipt: an upgrade
+// downloads that registry again, also with no registries: entry.
+func TestInstalledRegistries(t *testing.T) {
+	agents := t.TempDir()
+	t.Setenv("KDEPS_AGENTS_DIR", agents)
+	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
+	t.Chdir(t.TempDir())
+	for name, source := range map[string]string{
+		"mine": "acme/tools/mine", "other": "acme/tools/other", "short": "short",
+		"file": "file:a/b/c.kdeps", "hub": "github:acme/hub", "known": "kdeps/registry/known",
+	} {
+		dir := filepath.Join(agents, name)
+		require.NoError(t, os.MkdirAll(dir, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("kind: Workflow\n"), 0o644))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, receiptFile),
+			[]byte("name: "+name+"\nsource: "+source+"\n"), 0o644))
+	}
+	assert.Equal(t, []string{"acme/tools"}, installedRegistries([]string{formulas.DefaultRegistry}))
 }
 
 type failingUpdate struct{ fakeFormulas }

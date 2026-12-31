@@ -138,8 +138,8 @@ flow:
 apiResponse:
   success: true
   response:
-    report: "{{ get('report') }}"
-    update: "{{ get('update') }}"
+    report: "{{ output('report') }}"
+    update: "{{ output('update') }}"
     at: "{{ info('current_time') }}"
 ```
 

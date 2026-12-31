@@ -56,15 +56,15 @@ func newLLMExportISOCmd() *cobra.Command {
 	f := &llmExportISOFlags{}
 	cmd := &cobra.Command{
 		Use:   "iso",
-		Short: "Export LLM appliance as bootable ISO/qcow2 via LinuxKit",
+		Short: "Make an ISO or a qcow2 disk that starts a model server",
 		Long: `Build an LLM Docker image (optional) and assemble a bootable appliance with LinuxKit.
 
 No workflow path is required: engine and model only. The model is in the image.
 
 Examples:
-  kdeps llm export iso --engine ollama --model llama3.2 --show-config
-  kdeps llm export iso --engine ollama --model llama3.2 -o llm.iso
-  kdeps llm export iso --engine ollama --model llama3.2 --format qcow2 --skip-build --tag myorg/llm:1
+  kdeps model-server export iso --engine ollama --model llama3.2 --show-config
+  kdeps model-server export iso --engine ollama --model llama3.2 -o llm.iso
+  kdeps model-server export iso --engine ollama --model llama3.2 --format qcow2 --skip-build --tag myorg/llm:1
 
 Requires Docker and the linuxkit binary (auto-downloaded like agent export iso).`,
 		Args: cobra.NoArgs,
@@ -72,7 +72,7 @@ Requires Docker and the linuxkit binary (auto-downloaded like agent export iso).
 			return runLLMExportISO(cmd, f)
 		},
 	}
-	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id")
+	cmd.Flags().StringVar(&f.Engine, "engine", "", llmEngineUsage)
 	cmd.Flags().StringVar(&f.Model, "model", "", "Model name")
 	cmd.Flags().StringVar(&f.Tag, "tag", "", "Docker image tag (default kdeps-llm-<engine>:latest)")
 	cmd.Flags().
@@ -87,6 +87,8 @@ Requires Docker and the linuxkit binary (auto-downloaded like agent export iso).
 	cmd.Flags().StringVar(&f.GPU, "gpu", "", "GPU profile for image build: cuda|rocm|intel|vulkan")
 	cmd.Flags().BoolVar(&f.RequireAuth, "require-auth", false,
 		"Write the value of LLM_API_KEY into the image, and ask each client for it")
+	groupFlags(cmd, "The machine", "arch", "hostname", "require-auth", "size")
+	groupFlags(cmd, "One step at a time", "config-only", "show-config", "skip-build", "tag")
 	_ = cmd.MarkFlagRequired("engine")
 	return cmd
 }

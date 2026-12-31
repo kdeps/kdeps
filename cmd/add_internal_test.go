@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,6 +29,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func TestInsertRequires(t *testing.T) {
@@ -334,4 +337,127 @@ func TestAddStep_JEVDecideHints(t *testing.T) {
 	assert.Contains(t, out.String(), "before kdeps run: jev_decide:")
 	assert.Contains(t, out.String(), "TYPESAFE_API_KEY")
 	assert.Contains(t, out.String(), "when: \"{{ output('decide').choice != 'approve'")
+}
+
+// --with sets inputs: the step is written with the values, and the next
+// steps do not ask for an edit.
+func TestAddStepWith_SetsInputs(t *testing.T) {
+	dir := addProject(t)
+	var out bytes.Buffer
+	in := addInputs{pairs: []string{"who=true", "loud=true"}}
+	require.NoError(t, addStepWith(&out, dir, "greet", "hi", in))
+
+	got, err := os.ReadFile(filepath.Join(dir, "resources", "hi.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(got), "    who: \"true\"  # Who to greet\n    loud: true\n")
+	var step struct {
+		Component struct {
+			With map[string]any `yaml:"with"`
+		} `yaml:"component"`
+	}
+	require.NoError(t, yaml.Unmarshal(got, &step))
+	assert.Equal(t, map[string]any{"who": "true", "loud": true}, step.Component.With)
+
+	assert.NotContains(t, out.String(), "fill in the required inputs")
+	assert.NotContains(t, out.String(), "edit resources/hi.yaml")
+	assert.Contains(t, out.String(), "read its output in response: get('hi')")
+}
+
+func TestAddStepWith_Refusals(t *testing.T) {
+	for pair, want := range map[string]string{
+		"who":       "write it as NAME=VALUE",
+		"=x":        "write it as NAME=VALUE",
+		"woh=x":     `the greet component has no input "woh" (did you mean "who"?). Its inputs: who, loud`,
+		"loud=[a":   `--with loud: "[a" is not a YAML value for this input (type boolean)`,
+		"who=a\nb:": "", // a string is quoted, so any text is a value
+	} {
+		dir := addProject(t)
+		err := addStepWith(&bytes.Buffer{}, dir, "greet", "hi", addInputs{pairs: []string{pair}})
+		if want == "" {
+			require.NoError(t, err, pair)
+			continue
+		}
+		require.ErrorContains(t, err, want, pair)
+		assert.NoFileExists(t, filepath.Join(dir, "resources", "hi.yaml"), pair)
+	}
+
+	dir := addProject(t)
+	err := addStepWith(&bytes.Buffer{}, dir, "chat", "", addInputs{pairs: []string{"who=x"}})
+	require.ErrorContains(t, err, "a chat step has none")
+	err = addStepWith(&bytes.Buffer{}, dir, "hello-only", "", addInputs{pairs: []string{"who=x"}})
+	require.ErrorContains(t, err, "no component named")
+}
+
+// In a terminal, kdeps add asks for each required input that no --with
+// sets. Enter leaves the input to fill in.
+func TestAddStepWith_Asks(t *testing.T) {
+	dir := addProject(t)
+	var asked []string
+	answer := "Ana"
+	in := addInputs{ask: func(input domain.ComponentInput) (string, error) {
+		asked = append(asked, input.Name)
+		return answer, nil
+	}}
+	var out bytes.Buffer
+	require.NoError(t, addStepWith(&out, dir, "greet", "a", in))
+	assert.Equal(t, []string{"who"}, asked) // loud is optional
+	got, _ := os.ReadFile(filepath.Join(dir, "resources", "a.yaml"))
+	assert.Contains(t, string(got), "    who: Ana  #")
+	assert.NotContains(t, out.String(), "fill in the required inputs")
+
+	answer = ""
+	out.Reset()
+	require.NoError(t, addStepWith(&out, dir, "greet", "b", in))
+	got, _ = os.ReadFile(filepath.Join(dir, "resources", "b.yaml"))
+	assert.Contains(t, string(got), "    who: \"\"  # required: Who to greet")
+	assert.Contains(t, out.String(), "fill in the required inputs in resources/b.yaml: who")
+
+	asked = nil
+	in.pairs = []string{"who=Bo"}
+	require.NoError(t, addStepWith(&out, dir, "greet", "c", in))
+	assert.Empty(t, asked)
+
+	in = addInputs{ask: func(domain.ComponentInput) (string, error) { return "", errors.New("closed") }}
+	require.ErrorContains(t, addStepWith(&out, dir, "greet", "d", in), "closed")
+}
+
+func TestAddCmd_WithFlagAndQuestion(t *testing.T) {
+	dir := addProject(t)
+	run := func(stdin string, args ...string) (string, error) {
+		c := newAddCmd()
+		var out, errOut bytes.Buffer
+		c.SetOut(&out)
+		c.SetErr(&errOut)
+		c.SetIn(strings.NewReader(stdin))
+		c.SetArgs(append(args, "--dir", dir))
+		err := c.Execute()
+		return errOut.String(), err
+	}
+	prev := secretStdinIsTerminal
+	t.Cleanup(func() { secretStdinIsTerminal = prev })
+
+	// Not a terminal: no question, the flag sets the value.
+	secretStdinIsTerminal = func() bool { return false }
+	errOut, err := run("", "greet", "one", "--with", "who=Ana")
+	require.NoError(t, err)
+	assert.Empty(t, errOut)
+	got, _ := os.ReadFile(filepath.Join(dir, "resources", "one.yaml"))
+	assert.Contains(t, string(got), "    who: Ana  #")
+
+	// A terminal: the question names the input, and the answer is written.
+	secretStdinIsTerminal = func() bool { return true }
+	errOut, err = run("Bo\n", "greet", "two")
+	require.NoError(t, err)
+	assert.Equal(t, "who (Who to greet; Enter to set it later): ", errOut)
+	got, _ = os.ReadFile(filepath.Join(dir, "resources", "two.yaml"))
+	assert.Contains(t, string(got), "    who: Bo  #")
+
+	// The end of the input is an empty answer.
+	_, err = run("", "greet", "three")
+	require.NoError(t, err)
+	got, _ = os.ReadFile(filepath.Join(dir, "resources", "three.yaml"))
+	assert.Contains(t, string(got), "    who: \"\"  # required")
+
+	_, err = run("", "connector", "crm", "--with", "a=b")
+	require.ErrorContains(t, err, "kdeps add connector takes none")
 }

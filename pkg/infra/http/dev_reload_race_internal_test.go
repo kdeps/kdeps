@@ -174,8 +174,9 @@ func TestDevReload_FailedSaveNoticeAndHeader(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "workflow.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(devWorkflowYAML("/a")), 0o644))
 	s, h := devServer(t, path)
-	var out strings.Builder
+	var out, logs strings.Builder
 	s.noticeOut = &out
+	s.logger = slog.New(slog.NewTextHandler(&logs, nil))
 
 	resource := filepath.Join(filepath.Dir(path), "resources", "main.yaml")
 	good, err := os.ReadFile(resource)
@@ -187,6 +188,7 @@ func TestDevReload_FailedSaveNoticeAndHeader(t *testing.T) {
 	assert.Contains(t, out.String(), filepath.Join("resources", "main.yaml")+":4:3: flow: ")
 	assert.Contains(t, out.String(), `did you mean "requires"?`)
 	assert.Contains(t, out.String(), "Still serving the last version that loaded")
+	assert.NotContains(t, logs.String(), "ERROR", "the notice says it: no second report in the log")
 
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(stdhttp.MethodPost, "/a", strings.NewReader(`{}`))
@@ -233,4 +235,30 @@ func TestDevReload_WatchesComponents(t *testing.T) {
 	}, watcher.watchedPaths[before:])
 	watcher.callbacks[before]()
 	assert.Len(t, watcher.watchedPaths, before+3, "each folder is watched once")
+}
+
+// Under --dev, a save that loads prints what kdeps validate warns about in
+// it, and a save with no warning prints nothing.
+func TestDevReload_SaveWithWarnings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workflow.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(devWorkflowYAML("/a")), 0o644))
+	s, _ := devServer(t, path)
+	var out strings.Builder
+	s.noticeOut = &out
+
+	s.runHotReload("resources changed")
+	assert.Empty(t, out.String(), "no list of warnings is set")
+
+	var warnings []string
+	s.Warnings = func(wf *domain.Workflow) []string {
+		assert.Same(t, s.Workflow, wf, "the workflow that the save loaded")
+		return warnings
+	}
+	s.runHotReload("resources changed")
+	assert.Empty(t, out.String(), "the save has no warning")
+
+	warnings = []string{"resources/main.yaml:5:3: get('mian') names no resource", "second"}
+	s.runHotReload("resources changed")
+	assert.Equal(t, "\n  Reloaded, with warnings:\n"+
+		"    resources/main.yaml:5:3: get('mian') names no resource\n    second\n", out.String())
 }

@@ -64,14 +64,29 @@ func fromCSV(value any, options ...map[string]any) ([]any, error) {
 			}
 		}
 	}
+	_, rows, err := csvTable(text, delimiter, numbers)
+	if err != nil {
+		return nil, fmt.Errorf("fromCSV: %w", err)
+	}
+	return rows, nil
+}
+
+// CSVTable reads a CSV text as fromCSV does: the names of the columns, and an
+// object for each row.
+func CSVTable(text string) ([]string, []any, error) {
+	text = strings.TrimPrefix(text, byteOrderMark)
+	return csvTable(text, valuetext.CSVDelimiter(text), true)
+}
+
+func csvTable(text string, delimiter rune, numbers bool) ([]string, []any, error) {
 	reader := csv.NewReader(strings.NewReader(text))
 	reader.Comma, reader.FieldsPerRecord, reader.LazyQuotes = delimiter, -1, true
 	names, err := reader.Read()
 	if errors.Is(err, io.EOF) {
-		return []any{}, nil
+		return []string{}, []any{}, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("fromCSV: %w", err)
+		return nil, nil, err
 	}
 	for i, name := range names {
 		if names[i] = strings.TrimSpace(name); names[i] == "" {
@@ -80,7 +95,7 @@ func fromCSV(value any, options ...map[string]any) ([]any, error) {
 	}
 	records, err := reader.ReadAll()
 	if err != nil {
-		return nil, fmt.Errorf("fromCSV: %w", err)
+		return nil, nil, err
 	}
 	rows := make([]any, len(records))
 	for i := range records {
@@ -93,7 +108,7 @@ func fromCSV(value any, options ...map[string]any) ([]any, error) {
 			row[name] = csvCell(record, column, asNumbers)
 		}
 	}
-	return rows, nil
+	return names, rows, nil
 }
 
 // numberColumn reports whether each cell of a column that is not empty is a

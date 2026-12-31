@@ -18,7 +18,7 @@ export KDEPS_SQL_CONNECTIONS_RESULTS_CONNECTION="sqlite://./results.db"
 kdeps run --dev
 ```
 
-The model `llama3.2:1b` is downloaded on the first run (about 1.1 GB). kdeps
+The model `llama3.2` is downloaded on the first run (about 1.1 GB). kdeps
 makes the database file.
 
 ```bash

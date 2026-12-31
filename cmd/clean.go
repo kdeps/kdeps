@@ -216,12 +216,12 @@ func removeKept(out io.Writer, chosen []keptChoice) error {
 // keptRow is a line of the list: name, size, number of items, what it is.
 const keptRow = "  %-10s %9s  %-9s  %s\n"
 
-// showKept prints the kinds with their sizes, and what kdeps clean never
+// showKept prints the kinds that hold something with their sizes, and what kdeps clean never
 // removes.
 func showKept(out io.Writer) error {
 	fmt.Fprintf(out, "What kdeps keeps on this computer, in %s and the temporary folder:\n\n", kdepsHome())
+	empty := 0
 	group := func(title string, back bool) {
-		fmt.Fprintln(out, title)
 		for _, k := range keptKinds() {
 			if k.back != back {
 				continue
@@ -232,8 +232,12 @@ func showKept(out io.Writer) error {
 				size += i.size
 			}
 			if len(items) == 0 {
-				fmt.Fprintf(out, keptRow, k.name, "-", "", k.what)
+				empty++
 				continue
+			}
+			if title != "" {
+				fmt.Fprintln(out, title)
+				title = ""
 			}
 			fmt.Fprintf(out, keptRow, k.name, sizeText(size), countText(len(items)), k.what)
 		}
@@ -242,7 +246,14 @@ func showKept(out io.Writer) error {
 	group("Does not come back:", false)
 	fmt.Fprintln(out, "Yours, kdeps clean never removes it:")
 	for _, own := range ownParts() {
+		if own.size == 0 {
+			continue
+		}
 		fmt.Fprintf(out, keptRow, own.name, sizeText(own.size), "", own.what)
+	}
+	if empty == len(keptKinds()) {
+		_, err := fmt.Fprintln(out, "\nNothing to remove.")
+		return err
 	}
 	fmt.Fprintln(out)
 	_, err := fmt.Fprintln(out, notices.Text("clean.next"))
@@ -283,6 +294,7 @@ func ownSettings() []string {
 	others := []string{
 		"agents", "components", "notes", "knowledge", "assets", "models", "bin", "cache", "registries",
 		"projects", "sessions", "http-sessions", "browser-sessions", "instrument", "usage", "run", "saved",
+		"later",
 	}
 	var out []string
 	for _, e := range entries {

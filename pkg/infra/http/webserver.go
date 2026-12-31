@@ -83,7 +83,7 @@ func (s *WebServer) Start(ctx context.Context) error {
 
 	addr := webServerListenAddr(s.Workflow.Settings)
 
-	s.logBackgroundInfo(ctx, "starting web server", "addr", addr)
+	s.logger.DebugContext(ctx, "starting web server", "addr", addr)
 
 	srv := newDefaultHTTPServer(addr, stdhttp.HandlerFunc(s.serveRouter))
 	s.mu.Lock()

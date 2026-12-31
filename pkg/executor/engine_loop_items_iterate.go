@@ -25,7 +25,6 @@ import (
 	"fmt"
 	"maps"
 	"regexp"
-	"slices"
 	"sync"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -86,7 +85,7 @@ func failedItemOf(resource *domain.Resource, err error) bool {
 // executeItemsIteration runs the resource once per evaluated item: one after
 // the other, or with flow.parallel at the same time. onError applies to each
 // item, so one failed item does not replace the results of the others. The
-// results are in the order of the items, without the skipped ones.
+// results are in the order of the items, nil for a skipped one.
 func (e *Engine) executeItemsIteration(
 	resource *domain.Resource,
 	ctx *ExecutionContext,
@@ -102,9 +101,7 @@ func (e *Engine) executeItemsIteration(
 		if err != nil {
 			return nil, err
 		}
-		if result != nil {
-			results = append(results, result)
-		}
+		results = append(results, result)
 	}
 	return results, nil
 }
@@ -146,7 +143,7 @@ func (e *Engine) executeItemsAtOnce(
 			ctx.LLMMetadata = child.LLMMetadata
 		}
 	}
-	return slices.DeleteFunc(results, func(r interface{}) bool { return r == nil }), nil
+	return results, nil
 }
 
 // executeItem runs the resource for item i. The result is nil for an item that

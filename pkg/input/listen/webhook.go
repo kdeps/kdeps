@@ -44,6 +44,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/digest"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
+	"github.com/kdeps/kdeps/v3/pkg/runs/live"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
@@ -81,7 +82,7 @@ func WakeAddrs(specs []domain.ListenSpec) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if full.Schedule != nil {
+		if full.Schedule != nil || full.Later != nil {
 			continue // the front keeps the timer: see WakeSchedules
 		}
 		if full.Webhook == nil {
@@ -111,9 +112,9 @@ type webhookHub struct {
 	addrs     map[string]net.Addr       // bound address, for tests
 	drain     time.Duration             // how long a stop waits for open requests
 	runs      *runs.Store               // the run store; nil: no run status
-	feeds     *feeds                    // the live step events of queued and running runs
+	feeds     *live.Feeds               // the live step events of queued and running runs
 	approvals *approvals                // the saved runs that wait for a person
-	running   *running                  // the runs in progress, for a cancel
+	running   *live.Running             // the runs in progress, for a cancel
 	sources   map[string]*webhookSource // by listener id, for a replay
 }
 
@@ -405,7 +406,7 @@ func (s *webhookSource) enqueue(ev Event, replayOf string) (queuedEvent, error) 
 			s.opts.Logger.Warn("listen: run not recorded", "listener", s.id, "err", err)
 			q.run = ""
 		} else {
-			s.hub.feeds.open(q.run)
+			s.hub.feeds.Open(q.run)
 		}
 	}
 	q.at = time.Now()
@@ -415,7 +416,7 @@ func (s *webhookSource) enqueue(ev Event, replayOf string) (queuedEvent, error) 
 	default:
 		if q.run != "" {
 			_ = store.Finish(q.run, nil, errQueueFull)
-			s.hub.feeds.finish(q.run)
+			s.hub.feeds.Finish(q.run)
 		}
 		return q, errQueueFull
 	}

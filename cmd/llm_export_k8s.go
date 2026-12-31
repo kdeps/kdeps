@@ -60,7 +60,7 @@ func newLLMExportCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newLLMExportCmd")
 	cmd := &cobra.Command{
 		Use:   "export",
-		Short: "Export LLM appliance to ISO or Kubernetes",
+		Short: "Make an ISO or the files for Kubernetes of a model server",
 		Long: `Export a standalone LLM server appliance.
 
 No workflow path is required.`,
@@ -76,13 +76,13 @@ func newLLMExportK8sCmd() *cobra.Command {
 	f := &llmExportK8sFlags{}
 	cmd := &cobra.Command{
 		Use:   "k8s",
-		Short: "Generate Kubernetes manifests for an LLM appliance",
+		Short: "Write the files that run a model server on Kubernetes",
 		Long: `Generate Deployment + Service YAML for a pre-built LLM appliance image.
 
 Build and push the image first:
-  kdeps llm build --engine ollama --model llama3.2 --tag REG/llm:1
+  kdeps model-server build --engine ollama --model llama3.2 --tag REG/llm:1
   docker push REG/llm:1
-  kdeps llm export k8s --image REG/llm:1 --engine ollama --model llama3.2 --storage 50Gi -o llm.yaml
+  kdeps model-server export k8s --image REG/llm:1 --engine ollama --model llama3.2 --storage 50Gi -o llm.yaml
 
 A pod that downloads its model does it again after each restart. --storage adds
 a volume that keeps it. --gpu asks the cluster for one GPU per pod.
@@ -97,7 +97,7 @@ Distributed inference, for the engines vllm and sglang:
 
 With --router, kdeps also writes the Helm values of the router next to the
 manifests, and shows the commands that install both:
-  kdeps llm export k8s --image REG/vllm:1 --engine vllm --model Qwen/Qwen3-32B \
+  kdeps model-server export k8s --image REG/vllm:1 --engine vllm --model Qwen/Qwen3-32B \
     --gpu cuda --gpus 2 --replicas 4 --router llm-d -o llm.yaml
 
 No workflow path is required.`,
@@ -106,8 +106,9 @@ No workflow path is required.`,
 			return runLLMExportK8s(cmd, f)
 		},
 	}
-	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id")
-	cmd.Flags().StringVar(&f.Image, "image", "", "Container image reference (required)")
+	cmd.Flags().StringVar(&f.Engine, "engine", "", llmEngineUsage)
+	cmd.Flags().StringVar(&f.Image, "image", "",
+		"The image to run, such as registry.example.com/llm:1 (kdeps model-server build makes one)")
 	cmd.Flags().StringVar(&f.Model, "model", "", "Model name (env on pod)")
 	cmd.Flags().StringVar(&f.Name, "name", "", "Kubernetes resource name (default kdeps-llm-<engine>)")
 	cmd.Flags().IntVar(&f.Replicas, "replicas", 1, "Number of pods, or of groups of machines with --nodes")
@@ -127,6 +128,8 @@ No workflow path is required.`,
 		"Name of the fast network resource of the cluster, for example rdma/ib: each pod asks for one (needs --prefill or --nodes)")
 	cmd.Flags().StringVar(&f.Storage, "storage", "", "Size of a volume that keeps downloaded models, for example 50Gi")
 	cmd.Flags().BoolVar(&f.NoClientHint, "no-client-hint", false, "Do not print client-config snippet")
+	groupFlags(cmd, "Pods", "api-key-secret", "hf-token-secret", "name", "no-client-hint", "replicas", "storage")
+	groupFlags(cmd, "One model over several GPUs or machines", "gpus", "nodes", "prefill", "rdma-resource", "router")
 	_ = cmd.MarkFlagRequired("engine")
 	_ = cmd.MarkFlagRequired("image")
 	return cmd

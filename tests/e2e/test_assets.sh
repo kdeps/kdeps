@@ -85,7 +85,7 @@ fi
 
 # Registry commands need the network: offline they name the registry and the
 # fix, and kdeps info does not claim that the formula does not exist.
-for args in "info llama3.2" "update" "search llama"; do
+for args in "info llama3.2" "upgrade --check" "search llama"; do
     # shellcheck disable=SC2086 # OFFLINE and args are word lists
     if OUT=$(as_run "$AF_HOME" env $OFFLINE "$KDEPS_BIN" $args); then
         test_failed "assets - kdeps $args offline fails" "$OUT"
@@ -114,7 +114,7 @@ printf '  - alias: "e2e-src-model"\n    url: "https://example.com/e2e-src.gguf"\
 DEV_HOME="$AS_DIR/dev"
 mkdir -p "$DEV_HOME"
 OUT=$(HOME="$DEV_HOME" KDEPS_ASSETS_SRC="$AS_SRC" KDEPS_ASSETS_DIR="$DEV_HOME/store" KDEPS_ASSETS_URL=off \
-    "$KDEPS_BIN" llamafile list 2>&1 </dev/null)
+    "$KDEPS_BIN" model --list 2>&1 </dev/null)
 if output_grep "GGUF +e2e-src-model" "$OUT" && ! output_grep "Downloading" "$OUT"; then
     test_passed "assets - KDEPS_ASSETS_SRC edits load without a download"
 else
@@ -183,7 +183,7 @@ h.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), functools.partial(H, dire
 serve flaky
 FL_HOME="$AS_DIR/flaky"
 mkdir -p "$FL_HOME"
-OUT=$(as_run "$FL_HOME" env KDEPS_ASSETS_URL="http://127.0.0.1:$AS_PORT" KDEPS_PROFILE=full "$KDEPS_BIN" llamafile list)
+OUT=$(as_run "$FL_HOME" env KDEPS_ASSETS_URL="http://127.0.0.1:$AS_PORT" KDEPS_PROFILE=full "$KDEPS_BIN" model --list)
 if output_grep "Installing the full profile" "$OUT" && output_grep "GGUF +e2e-src-model" "$OUT" && [ -f "$FL_HOME/store/lock.json" ]; then
     test_passed "assets - first run retries 503s and installs every asset"
 else
@@ -198,7 +198,7 @@ for f in schemas/v1.yaml defaults/executors.yaml docker/image.yaml k8s/manifests
 done
 OUT=$(as_run "$FL_HOME" env KDEPS_ASSETS_URL=off "$KDEPS_BIN" validate "$PROJECT_ROOT/examples/chatbot")
 output_grep "Schema validation passed" "$OUT" || fl_ok=0
-DF=$(as_run "$FL_HOME" env KDEPS_ASSETS_URL=off "$KDEPS_BIN" bundle build "$AS_PINNED" --show-dockerfile)
+DF=$(as_run "$FL_HOME" env KDEPS_ASSETS_URL=off "$KDEPS_BIN" build "$AS_PINNED" --show-dockerfile)
 output_grep_fixed "COPY kdeps-assets/ /app/.kdeps/assets/" "$DF" || fl_ok=0
 if [ "$fl_ok" = 1 ]; then
     test_passed "assets - downloaded schemas and Docker templates work offline"
@@ -210,7 +210,7 @@ fi
 preset=$(find "$FL_HOME/store/presets" -name '*.yaml' | head -1)
 if [ -n "$preset" ]; then
     printf 'version: 1.0.0\nname: x\n  bad: [\n' > "$preset"
-    if OUT=$(as_run "$FL_HOME" env KDEPS_ASSETS_URL=off "$KDEPS_BIN" llamafile list) && output_grep "GGUF +e2e-src-model" "$OUT"; then
+    if OUT=$(as_run "$FL_HOME" env KDEPS_ASSETS_URL=off "$KDEPS_BIN" model --list) && output_grep "GGUF +e2e-src-model" "$OUT"; then
         test_passed "assets - a file that fails its lock checksum is ignored"
     else
         test_failed "assets - tampered installed asset" "$OUT"
@@ -223,7 +223,7 @@ fi
 serve "missing=presets/"
 MS_HOME="$AS_DIR/missing"
 mkdir -p "$MS_HOME"
-OUT=$(as_run "$MS_HOME" env KDEPS_ASSETS_URL="http://127.0.0.1:$AS_PORT" KDEPS_PROFILE=full "$KDEPS_BIN" llamafile list)
+OUT=$(as_run "$MS_HOME" env KDEPS_ASSETS_URL="http://127.0.0.1:$AS_PORT" KDEPS_PROFILE=full "$KDEPS_BIN" model --list)
 if output_grep "Skipped [0-9]+ items? that (is|are) no longer published" "$OUT" &&
     output_grep "Profile: full" "$OUT" && output_grep "GGUF +e2e-src-model" "$OUT" &&
     [ -z "$(find "$MS_HOME/store/presets" -name '*.yaml' -print -quit 2>/dev/null)" ]; then
@@ -266,7 +266,7 @@ AS_SRV=""
 # --- an asset that does not load is skipped with a warning -------------------
 printf 'version: 1.0.0\nname: x\n  bad: [\n' > "$AS_SRC/presets/e2e-broken.yaml"
 if OUT=$(HOME="$DEV_HOME" KDEPS_ASSETS_SRC="$AS_SRC" KDEPS_ASSETS_DIR="$DEV_HOME/store" KDEPS_ASSETS_URL=off \
-    "$KDEPS_BIN" llamafile list 2>&1 </dev/null) &&
+    "$KDEPS_BIN" model --list 2>&1 </dev/null) &&
     output_grep "kdeps: skipping asset: presets e2e-broken\.yaml" "$OUT" && output_grep "GGUF +e2e-src-model" "$OUT"; then
     test_passed "assets - an asset that does not load is skipped with a warning"
 else
@@ -297,10 +297,10 @@ YAML
 goos=$(go env GOOS 2>/dev/null || uname -s | tr '[:upper:]' '[:lower:]')
 goarch=$(go env GOARCH 2>/dev/null || uname -m | sed 's/x86_64/amd64/')
 pkg=""
-if "$KDEPS_BIN" bundle package "$PK_WF" --output "$AS_DIR/pkg" >/dev/null 2>&1; then
+if "$KDEPS_BIN" build --to package "$PK_WF" --output "$AS_DIR/pkg" >/dev/null 2>&1; then
     pkg=$(find "$AS_DIR/pkg" -name '*.kdeps' -type f | head -1)
 fi
-if [ -n "$pkg" ] && "$KDEPS_BIN" bundle prepackage "$pkg" --arch "$goos-$goarch" --output "$AS_DIR/pkg/bin" >/dev/null 2>&1; then
+if [ -n "$pkg" ] && "$KDEPS_BIN" build --to binary "$pkg" --arch "$goos-$goarch" --output "$AS_DIR/pkg/bin" >/dev/null 2>&1; then
     bin=$(find "$AS_DIR/pkg/bin" -type f | head -1)
     PK_HOME="$AS_DIR/pkg-home"
     mkdir -p "$PK_HOME"
@@ -324,7 +324,7 @@ else
 fi
 
 # --- Docker images get the build host's assets -------------------------------
-OUT=$("$KDEPS_BIN" bundle build "$AS_PINNED" --show-dockerfile 2>&1 </dev/null)
+OUT=$("$KDEPS_BIN" build "$AS_PINNED" --show-dockerfile 2>&1 </dev/null)
 if output_grep_fixed "COPY kdeps-assets/ /app/.kdeps/assets/" "$OUT" && output_grep "KDEPS_ASSETS_DIR=/app/\.kdeps/assets" "$OUT"; then
     test_passed "assets - Dockerfile copies kdeps-assets into the image store"
 else

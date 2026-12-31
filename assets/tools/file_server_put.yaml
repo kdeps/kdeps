@@ -1,0 +1,21 @@
+version: 1.0.0
+kdeps: ">=3.47.0"
+category: file
+description: 'Send files of this computer to the file server of the user (SFTP, FTP, WebDAV or an S3 bucket).'
+constraints: 'A file that is on the server already stays as it is, and the call is an error, unless overwrite is true. Nobody sees a file on the server before it is complete.'
+outputFormat: '{"files": [{"file_path", "path": the place on the server, "size"}], "paths": [places on the server], "count"}'
+seeAlso: file_server_list, file_server_get, write_file, sheet_write
+parameters:
+  files:
+    type: array
+    description: 'The files to send: paths, patterns such as out/*.csv, or folders, which go with their name and all their files'
+    required: true
+  to:
+    type: string
+    description: 'The folder on the server, such as in/. For one file it can be its new name: in/orders-today.csv. Leave it out for the folder in the address of the server'
+  overwrite:
+    type: boolean
+    description: 'true: replace a file that is on the server already. Without it, that is an error and nothing changes'
+  server:
+    type: string
+    description: 'Leave it out, unless the user gave the server a name in the settings (FILE_SERVER_<NAME>_URL)'

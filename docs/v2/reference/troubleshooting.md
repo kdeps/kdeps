@@ -1,5 +1,5 @@
 ---
-searchWords: error errors problem fix not working fails failed debug help
+searchWords: error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned
 ---
 
 # Troubleshooting
@@ -45,9 +45,10 @@ Fix: open a new terminal. If that does not help, add the install folder to `PATH
 ```
 Error: workflow.yaml not found in directory: /home/you
 Error: no agency.yaml, component.yaml, or workflow.yaml found in .
+Error: invalid workflow directory: no workflow file found in .
 ```
 
-The command ran in a folder that is not a kdeps project.
+The command ran in a folder that is not a kdeps project. `kdeps run`, `kdeps test`, `kdeps validate` and `kdeps build` add the same line below the error: it gives the fix.
 
 Fix: go into the project folder (`cd my-agent`), or give its path: `kdeps run my-agent --dev`. To make a project, run `kdeps new my-agent`.
 
@@ -61,6 +62,12 @@ Error: resources/llm.yaml: failed to parse YAML: found character that cannot sta
 The file is not correct YAML. The usual causes are a line with wrong indentation, a tab in the place of spaces, a key with no `:` after it, and a value that starts with a special character such as `@`, `*` or `{` with no quotes.
 
 Fix: open the file that the message names. Indent with spaces only, and put quotes around a value that starts with a special character. An [editor](/reference/editors) marks the line while you type.
+
+```
+Error: notes.txt:1: failed to parse YAML: this is not a kdeps file: a kdeps file has keys, such as apiVersion: and kind:, and this file is a text or a list
+```
+
+The file that the command got is not a workflow, a resource or another kdeps file. Give the `workflow.yaml` or its folder.
 
 ### Port in use
 
@@ -125,13 +132,20 @@ Error: 2 problems:
 
 Each mistake starts with the file, the line and the column. Most terminals and editors open that place on a click. `kdeps validate`, `kdeps run` and `kdeps test` show the mistakes of all files at once.
 
+A warning is a probable mistake that does not stop the project. `kdeps validate` then ends with `Validation successful, with 1 warning: read it above.` Read each warning: a step that reads `get('lm')` where the step is `llm` loads, and fails at the first request. `kdeps run --dev` prints the same warnings when it starts and after each save:
+
+```text
+  Reloaded, with warnings:
+    resources/response.yaml:18:12: get('lm') names no resource; did you mean get('llm')?
+```
+
 Mistakes in the YAML of a file come first. kdeps checks the rules between steps, such as `flow.requires`, only when it can read every file, so a second run can show more.
 
 ### Unknown or moved resource key
 
 ```
   warning: resources/test.yaml:4: resource.restrictToRoutes moved to resource.validations.routes; kdeps ignores it, and a later release will reject it (see /reference/stability)
-  warning: resources/test.yaml:6: unknown key resource.respone (known keys: actionId, after, agent, apiResponse, ...); kdeps ignores it, ...
+  warning: resources/test.yaml:6: unknown key resource.apiRespons (did you mean resource.apiResponse?); kdeps ignores it, ...
 ```
 
 `kdeps validate` and `kdeps run` warn about a resource key that kdeps does not know, and ignore the key. The run goes on without that setting, so a misspelled `apiResponse` or an old `restrictToRoutes` does nothing. A later release will reject these keys; see [Current deprecations](/reference/stability#current-deprecations). A key from an older layout names where its setting lives now:
@@ -153,10 +167,10 @@ A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning:
 The keys of `deploy.apiServer`, `deploy.webServer`, `deploy.runtime` and `session` in `workflow.yaml` get the same warning. For example, a rate limit holds for the whole server, so a `rateLimit:` on one route does nothing:
 
 ```
-  warning: workflow.yaml:9: unknown key deploy.apiServer.routes.rateLimit (known keys: description, methods, path, public); kdeps ignores it, ...
+  warning: workflow.yaml:9: unknown key deploy.apiServer.routes.rateLimit (known keys: background, description, methods, path, public); kdeps ignores it, ...
 ```
 
-Fix: move the setting to the key the message names. For an unknown key, check the spelling against the known keys the message lists.
+Fix: move the setting to the key the message names. For an unknown key, use the key that the message suggests, or pick one from the known keys that it lists.
 
 When the misspelled key is the one that says what the step does (`chat`, `component`, `apiResponse`), an error comes after the warning: `invalid resource 'llm': resource must specify at least one execution type (chat, agent, component, apiResponse, before, after)`. Correct the key from the warning, and the error goes away.
 
@@ -210,6 +224,16 @@ Error: resources/llm.yaml:12:7: an expression calls Get(), which is not a functi
 
 kdeps cannot evaluate an expression of the step that the message names. The text after it gives the expression and the cause.
 
+The terminal of `kdeps run --dev` shows the same error on lines of its own, with a mark below the place of the mistake:
+
+```
+[ERROR] workflow execution failed
+  error:
+    resource execution failed for response: ... cannot fetch content from <nil> (1:19)
+     | get('llm').mesage.content
+     | ..................^ (get("llm") has the keys done, message, model, usage)
+```
+
 Common causes:
 - **Nil access**: the most frequent cause; see [cannot fetch X from &lt;nil&gt;](#cannot-fetch-x-from-lt-nil-gt). `lower(get('name'))` fails when name is nil: use `lower(get('name') ?? '')`
 - **Type mismatch**: `get('age') > 'old'` (comparing number to string)
@@ -246,6 +270,87 @@ A resource file holds one step. A line with only `---` starts a second YAML docu
 warning: resources/call.yaml:8:12: get('API_KEY', 'env') does not read the environment: 'env' is the value that get gives when nothing has the name API_KEY. To read the variable, write env('API_KEY')
 ```
 
+### file() reads a file that is not in the project
+
+`kdeps validate` gives this warning:
+
+```text
+warning: resources/llm.yaml:7:9: file('faq.txt') reads a file that is not in the project: the step fails when it runs. Add faq.txt (the path starts at the folder of workflow.yaml), or correct the path
+```
+
+The step reads a file by a fixed path, and no file is at that path. The run then stops in that step with `file not found`. A case of `kdeps test` that mocks the step still passes, so the tests do not show it.
+
+Add the file, or correct the path. A path starts at the folder of `workflow.yaml`; in an agency, at the folder of that agent. kdeps does not warn about a pattern such as `file('*.pdf')`, about a path that an expression gives, or about a path that another step of the project names, because that step can write the file before it is read.
+
+### get() reads a step that can be skipped
+
+`kdeps validate` gives this warning:
+
+```text
+warning: resources/response.yaml:8:13: get('order') reads the output of step order, which has skip: and does not run on every request. When order does not run, get('order') reads a query value, body field or header named order from the request, so a caller can set the result of the step. Write output('order'), which reads only the output of a step
+```
+
+The step `order` does not run on every request: it has `skip:`, or its `methods:` or `routes:` leave out some requests. A step that did not run has no output. `get('order')` then looks in the request, and gives a query value, a body field or a header named `order`. Thus a caller who sends `{"order": ...}` sets the result of the step.
+
+Write `output('order')`. It reads only the output of a step, and gives `nil` when the step did not run:
+
+<div v-pre>
+
+```yaml
+apiResponse:
+  response:
+    order: "{{ output('order') }}"                  # as a value, output() needs the braces
+    total: "{{ output('order')?.total ?? 0 }}"      # 0 when the step did not run
+```
+
+</div>
+
+The same warning comes for three other ways to write the read. Each one reads the request when the step has no output:
+
+| You write | Write this |
+|---|---|
+| `get('order', {})` | `output('order') ?? {}` |
+| `order` or `order?.total` | `output('order')` or `output('order')?.total` |
+| `get('find')` in `after:` of the step `find` | `output('find')` |
+
+- **A default.** A second argument that is not a source, such as `get('order', {})`, is a default. `get()` gives it only after it looked in the request.
+- **A name alone.** The name `order` in an expression reads what `get('order')` reads.
+- **The result of the step itself.** In its `after:` lines and in its own `apiResponse:`, a step has an output only when its action gave a result. A query with `format: row` that finds no row gives none.
+
+**A value that `set()` stores.** The warning has a second form:
+
+```text
+warning: resources/response.yaml:9:18: get('code') reads a value that set() stores, but each step that stores it can be skipped or runs only for some routes or methods. When no step stored it, get('code') reads a query value, body field or header named code from the request, so a caller can set the value. Write get('code', 'memory'), which reads only a stored value
+```
+
+A step with `skip:`, or a step of another route, has the line `set('code', 404)`. On a request for which that step does not run, nothing is stored, and `get('code')` reads `?code=...` from the request. Write `get('code', 'memory')`. It reads only what `set()` stored in this run, and gives `nil` when there is nothing:
+
+<div v-pre>
+
+```yaml
+apiResponse:
+  statusCode: "{{ default(get('code', 'memory'), 200) }}"
+```
+
+</div>
+
+The warning does not come when:
+
+- The name is a request field in `validations` (`required`, `rules`, `params`, `headers`). `get()` is then the correct way to read it.
+- A step that runs on every request for the reading step stores the value with `set()`, or the reading step stores it itself.
+- The read names its source: `get('order', 'output')`, `get('code', 'memory')`, `get('q', 'body')`.
+- The step that reads has `validations.params`. `get()` then refuses a name that is not in the list.
+- The step that reads runs only when the other step runs: it has the same `skip:` lines, and the same or fewer routes and methods.
+- The `skip:` line reads `item` in a step with `items:`. It leaves out one item, and the step still has an output.
+
+`kdeps validate` cannot see these reads. Examine them yourself:
+
+- **A name that an expression makes**, such as `get('call' + string(n))`. Write `output('call' + string(n))`.
+- **A value that `set()` keeps for a later request**: `set('user', id, 'session')` or `set('last', n, 'saved')`. When nothing is kept, `get('user')` reads the request. Write `get('user', 'session')` or `get('last', 'saved')`.
+- **A step of a component** that you installed. `kdeps validate` examines the steps of your project only.
+
+The warning is not an error: `kdeps validate` still ends with code `0`.
+
 ### Missing value in string interpolation
 
 <div v-pre>
@@ -259,16 +364,35 @@ If `{{ get('missingKey') }}` renders as empty string, the key does not exist in 
 ### Model not found or not started
 
 ```
-Error: unknown model "llama9": use a local model (kdeps llm models), a cloud model id, or set the backend (kdeps model llama9 --backend NAME)
-- llama3.2 did not start: model llama3.2: failed to download model from https://huggingface.co/...: ... The first chat request tries again.
-- pybot did not start: pybot: pybot needs python3 on PATH. The first chat request tries again.
+Error: unknown model "llama9": use a local model (kdeps model --list), a cloud model id, or set the backend (kdeps model llama9 --backend NAME)
+- llama3.2 did not start: failed to download model from huggingface.co: dial tcp: lookup huggingface.co: no such host
+- lama3 did not start: llamafile "lama3" not found in cache (~/.kdeps/models); did you mean "llama3"?
+- pybot did not start: pybot: pybot needs python3 on PATH
 ```
 
 kdeps does not know the model name, or it cannot download or start the model.
 
+`kdeps run` prints two more lines below a model that did not start: what to do about it, and that the server starts all the same. The first chat request tries again. Below `Server ready!`, one line names each model that is not running:
+
+```
+  - llama3.2 did not start: failed to download model from huggingface.co: dial tcp: lookup huggingface.co: no such host
+    Check the internet connection to huggingface.co. Behind a proxy: kdeps config --set network.proxy=http://HOST:PORT
+    The server starts without it. The first chat request tries again.
+
+Server ready!
+  llama3.2 is not running, so chat requests fail until it starts (see above).
+```
+
+Until the model starts, a chat request gets the answer `503` with the code `MODEL_NOT_STARTED`.
+
+`kdeps validate` finds a mistyped local model name before the run, with its file and line. `kdeps doctor` checks that the computer can reach `huggingface.co`, the host that local language models download from (the `Model downloads` check).
+
 Fix:
-- **unknown model**: `kdeps llm models` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
-- **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). `kdeps run` starts all the same, and the first chat request tries the download again
+- **unknown model**: `kdeps model --list` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
+- **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). When a proxy or a certificate of a company is the cause, the line below the failure says so
+- **download failed (HTTP 404)**: no file is at the address of the model. The message has the full address. Set a model name from `kdeps model --list`
+- **the download stopped**: the connection ended before the whole file came. Run again, or send a chat request: kdeps downloads the model again
+- **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
 - **needs python3 on PATH**: the stand-in model PyBot is a Python program. Install Python 3, or select a different model with `kdeps model`
 
 ### llamafile will not start (exec format / run-detectors errors)
@@ -289,6 +413,13 @@ Error: missing runtime configuration: anthropic API key
 
 A chat step uses a cloud model, and its provider's API key is not set.
 `kdeps validate` and `kdeps run` print the variable to set.
+
+`kdeps validate` stops with this error. `kdeps run` prints the variable and starts the server all the same, because other steps can work without the key. The line below `Server ready!` says that the key is not set:
+
+```
+Server ready!
+  The anthropic API key is not set, so the steps that use it fail until it is set (see above).
+```
 
 Fix: set it in one of these places (the first one set wins):
 - the shell: `export ANTHROPIC_API_KEY=...`
@@ -336,9 +467,9 @@ sets the `Allow` header. Fix the path or the method, or add the route under
 `apiServer.routes` in `workflow.yaml`.
 
 When the project also serves a web page at `/`, as the project of `kdeps new`
-does, a wrong path or method gets the plain text `404 page not found` from the
-web server. The response does not name the routes. The terminal of `kdeps run`
-does:
+does, a wrong method for the path of a route gets the same 405. A wrong path
+gets the plain text `404 page not found` from the web server. That response
+does not name the routes. The terminal of `kdeps run` does:
 
 ```
 [ WARN] 404 for POST /api/v1/chta: no route and no file in the public folder has this path. The routes: POST /api/v1/chat, GET /health, HEAD /health
@@ -435,7 +566,7 @@ Shows detailed execution logs including expression evaluation, dependency resolu
 
 ### Follow one request in the log
 
-Every response has `meta.requestID` (and the `X-Request-ID` header). The log lines of that request's steps carry the same `request_id`, and a finished step says how long it took:
+Every response has `meta.requestID` (and the `X-Request-ID` header). The log entries of that request carry the same `request_id`. Without a flag, the log has one entry for a request, at its end (see [Find out why an answer is slow](#find-out-why-an-answer-is-slow)). `kdeps run --verbose` adds the entries of each step, and a finished step says how long it took:
 
 ```text
 07:05:32.358 [ INFO] Executing resource
@@ -452,14 +583,21 @@ At the end of each run, the log has the time of the run and its slowest steps:
 
 ```text
 07:05:35.420 [ INFO] Run completed
-  duration_ms: 3062  slowest: "fetch 2011ms, summarize 1043ms"  request_id: "c1b399e3-..."
+  route: "POST /api/v1/prices"  duration_ms: 3062  slowest: "fetch 2011ms, summarize 1043ms"  request_id: "c1b399e3-..."
+```
+
+A request that a check of a step refuses (`validations:`) has one entry too. It is not an error of the server:
+
+```text
+07:05:36.102 [ INFO] Request refused
+  route: "POST /api/v1/prices"  status: 400  error: "'q' is required"  request_id: "5d0e7a11-..."
 ```
 
 - Do the times of the steps add up to the time of the run? Then the steps wait for each other. See [Independent resources](/reference/workflow/execution-flow#independent-resources) for what runs at the same time, and how to change it.
 - Is the slow step a list? Run its [items at the same time](/workflow/items#items-at-the-same-time).
 - Does the model get the same question again and again? Keep its answer with [`model.cache`](/reference/resources/llm#keep-answers).
 
-### Record a session for a model to debug
+### See what each step received and returned {#record-a-session-for-a-model-to-debug}
 
 `--instrument=<name>` records any kdeps run into a folder a model can read and fix from. Bare `--instrument` names it by its start time. Put the name after `=`. With a space, kdeps uses the next word as the name, also when that word is the workflow path.
 

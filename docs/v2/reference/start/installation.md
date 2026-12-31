@@ -50,7 +50,7 @@ The script installs the latest release into `~/.local/bin`. It checks the downlo
 To install one version, or to use another folder, put the options after `sh -s --`:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.40.0
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.47.0
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sudo sh -s -- -b /usr/local/bin   # all users
 ```
 
@@ -65,7 +65,7 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 Installs `kdeps.exe` into `%USERPROFILE%\.local\bin` and adds it to your user `PATH`. To pin a version or choose a different directory:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.0.0 -BinDir C:\tools\bin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.47.0 -BinDir C:\tools\bin
 ```
 
 ## Windows (wget in WSL or Git Bash)
@@ -122,18 +122,18 @@ kdeps --version
 
 The output is similar to this:
 ```
-kdeps version 3.40.0 (commit: 175394b86128747310184b9e55bce9ed49c7fae5)
+kdeps version 3.47.0 (commit: 73080a67b4b74f435fc5bfe4de4a5719d2c94d5d)
 ```
 
 ## Tab completion
 
-With the Tab key, the shell completes the commands and flags of kdeps, and the names that they take: components for `kdeps add`, models for `kdeps model`, templates for `kdeps new --template`, waiting approvals for `kdeps approve`, the keys of a workflow file for `kdeps explain`, functions for `kdeps functions`. Load it when a shell starts:
+With the Tab key, the shell completes the commands and flags of kdeps, and the names that they take: components for `kdeps add`, installed agents for `kdeps run`, models for `kdeps model`, templates for `kdeps new --template`, waiting approvals for `kdeps approve`, the keys of a workflow file for `kdeps explain`, functions for `kdeps functions`. Load it when a shell starts:
 
 ::: code-group
 
 ```bash [bash]
-# needs the bash-completion package
-echo 'source <(kdeps completion bash)' >> ~/.bashrc
+# on macOS: ~/.bash_profile
+echo 'eval "$(kdeps completion bash)"' >> ~/.bashrc
 ```
 
 ```bash [zsh]
@@ -152,19 +152,35 @@ Add-Content $PROFILE 'kdeps completion powershell | Out-String | Invoke-Expressi
 
 :::
 
-Open a new terminal, type `kdeps add ` and press Tab. See [`kdeps completion`](/reference/cli-machine#kdeps-completion).
+Open a new terminal, type `kdeps add ` and press Tab. `kdeps completion bash --help` prints these lines for bash, and so for each shell.
+
+- **bash** needs no other package.
+- **fish**: write the file again after an update of kdeps.
+- Tab also works after an open quote: `kdeps eval 'upp` gives `kdeps eval 'upper(`, and `kdeps eval '1 + upp` gives `kdeps eval '1 + upper(`.
+- After an update from kdeps 3.46 or older, open a new terminal: the shell then loads the new script.
+
+See [`kdeps completion`](/reference/cli-machine#kdeps-completion) for what Tab offers for each command.
 
 ## Update kdeps
 
 ```bash
-kdeps --upgrade
+kdeps upgrade --self
 ```
 
-This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps --upgrade`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
+This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps upgrade --self`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
 
 ## Uninstall kdeps {#remove-kdeps}
 
-1. Remove the binary the way you installed it:
+1. Look at what is in `~/.kdeps`, and keep what you need, while kdeps is still there. The folder holds your settings and API keys (`config.yaml`), the secrets vault, installed agents, saved memory, and downloaded models. kdeps cannot bring them back.
+
+   ```bash
+   kdeps clean            # lists what is in there, and its size; it removes nothing until you name something
+   kdeps backup           # writes kdeps-backup-DATE.tar.gz in this folder: settings, keys, vault, agents, notes
+   ```
+
+   Without `--encrypt`, the backup file holds your API keys as plain text.
+
+2. Remove the binary the way you installed it:
 
    | Installed with | Command |
    |---|---|
@@ -179,14 +195,8 @@ This installs the newest stable release, or prints the command of your package m
    | Arch package | `sudo pacman -R kdeps` |
    | `go install` | `rm "$(go env GOPATH)/bin/kdeps"` |
 
-2. If you used `install.sh`, remove the line that it added to your shell file. The line has `.local/bin` in it. Keep it if other programs are in that folder.
-3. Look at what is in `~/.kdeps` before you delete it. It holds your settings and API keys (`config.yaml`), the secrets vault, installed agents, saved memory, and downloaded models. kdeps cannot bring them back.
-
-   ```bash
-   kdeps clean            # what is in there, and its size; do this before step 1
-   kdeps backup           # keep your settings, agents and notes in one file
-   rm -r ~/.kdeps
-   ```
+3. If you used `install.sh`, remove the line that it added to your shell file. The line has `.local/bin` in it. Keep it if other programs are in that folder.
+4. Delete the folder: `rm -r ~/.kdeps`.
 
 Your projects are not in `~/.kdeps`. They stay where you made them.
 
@@ -195,7 +205,7 @@ Your projects are not in `~/.kdeps`. They stay where you made them.
 The binary ships no prompts, schemas, templates or tool definitions. The first command downloads only the parts it needs from kdeps.io, with no question, and prints one line:
 
 ```text
-Installed what this command needs; the rest installs the first time it is used. To install a profile now: kdeps profile
+Downloading the parts of kdeps that this command needs (first time only)...
 ```
 
 To install more at once, run `kdeps profile` (a picker in the terminal) or `kdeps profile <name>`. The profiles are `minimum`, `workflows`, `agent`, `deploy` and `full`. `KDEPS_PROFILE=<name>` installs one on the first run.
@@ -237,7 +247,7 @@ no GPU, no API key. The alias `llama3.2:1b` (~1.1 GB) downloads on its first run
 [Local models](/start/local-models).
 
 ```bash
-kdeps llamafile list      # see all known model aliases
+kdeps model --list      # see all known model aliases
 kdeps upgrade models       # newest registry (harvested nightly from HuggingFace)
 ```
 
@@ -271,8 +281,8 @@ Each choice fills in the matching `llm:` fields:
 - **router** - collects the models to route across and a strategy (`fallback`, `round_robin`, `token_threshold`, `cost_optimized`), written as `models:` and `strategy:` under `llm:`.
 
 In non-interactive environments (CI, pipes) kdeps skips the wizard and writes a
-fully commented template instead. To run the wizard again, remove
-`~/.kdeps/config.yaml`, or edit it directly with `kdeps config --edit`.
+fully commented template instead. To run the wizard again, move
+`~/.kdeps/config.yaml` to another name first: the file holds your API keys and the API token. Or edit it directly with `kdeps config --edit`.
 
 ## Ollama (optional)
 

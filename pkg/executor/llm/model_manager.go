@@ -78,16 +78,23 @@ func (m *ModelManager) EnsureModel(ctx context.Context, config *domain.ChatConfi
 		if IsPybotModel(config.Model) {
 			return m.servePybotIfNeeded(ctx, config, port)
 		}
-		m.downloadModelIfOnline(ctx, backend, config.Model)
+		if err := m.downloadModelIfOnline(ctx, backend, config.Model); err != nil {
+			return err
+		}
 		return m.serveFileModelIfNeeded(ctx, config, port)
 	}
 
 	if backend == BackendGGUF {
-		m.downloadModelIfOnline(ctx, backend, config.Model)
+		if err := m.downloadModelIfOnline(ctx, backend, config.Model); err != nil {
+			return err
+		}
 		return m.serveGGUFModelIfNeeded(ctx, config, port)
 	}
 
-	m.downloadModelIfOnline(ctx, backend, config.Model)
+	// An Ollama server may have the model already, so its start decides.
+	if err := m.downloadModelIfOnline(ctx, backend, config.Model); err != nil {
+		m.logger.WarnContext(ctx, "model download failed", "backend", backend, "model", config.Model, "error", err)
+	}
 	m.serveBackendModel(ctx, backend, config.Model, host, port)
 	return nil
 }

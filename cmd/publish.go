@@ -51,18 +51,28 @@ const (
 type publishOptions struct {
 	monthly, oneTime          float64
 	name, version, typ, group string
+	noFetch                   bool
 }
 
 func newPublishCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newPublishCmd")
 	var o publishOptions
 	c := &cobra.Command{
-		Use:   "publish FILE",
-		Short: "Sell a package: upload its archive to kdeps.io with a price",
-		Long: `Upload the archive of a package to kdeps.io, with a price, and print the
-formula that puts it in the registry.
+		Use:   "publish OWNER/REPO@TAG | URL | FILE",
+		Short: "Share a package: free from a GitHub release, or paid with a price",
+		Long: `Share a package with other people, free or with a price. Run kdeps verify
+first.
 
-FILE is an archive from kdeps bundle package (.kdeps, .kagency, .komponent),
+Free: name the release on GitHub, or the address of the archive. kdeps
+downloads it, computes its checksum, reads the name, version and description in
+the project file, and prints the formula that puts it in the registry. You need
+no upload and no sign-in. --no-fetch skips the download: the checksum and the
+type stay empty for you to fill in.
+
+With a price: kdeps uploads FILE to kdeps.io, and prints the formula. Sign in
+one time: kdeps store seller login.
+
+FILE is an archive from kdeps build --to package (.kdeps, .kagency, .komponent),
 or the .tar.gz of an asset pack. Give one price: --monthly for a
 subscription, or --one-time. kdeps.io checks the archive (it must hold no
 .env file and no private key), stores it, and gives it only to a buyer.
@@ -76,15 +86,16 @@ sell a part of a pack on its own, upload the archive of that part with
 --group. kdeps prints the lines to add under groups: in the formula.
 
 A version does not change after you publish it: a new archive needs a new
-version. A free package needs no upload and no sign-in: see kdeps create.`,
-		Example: `  kdeps publish invoice-agency-1.2.0.kagency --monthly 15
+version.`,
+		Example: `  kdeps publish acme/invoice-bot@v1.2.0
+  kdeps publish invoice-agency-1.2.0.kagency --monthly 15
   kdeps publish research-kit-2.0.0.kdeps --one-time 49
   kdeps publish finance-pack.tar.gz --name finance-pack --version 1.0.0 --type asset-group --monthly 15
   kdeps publish ledger.tar.gz --name finance-pack --version 1.0.0 --group ledger --monthly 5`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: publishCmd.RunE")
-			return runPublish(cmd, args[0], o)
+			return publishRef(cmd, args[0], o)
 		},
 	}
 	c.Flags().Float64Var(&o.monthly, "monthly", 0, "the price for each month, in US dollars (`PRICE`)")
@@ -93,7 +104,35 @@ version. A free package needs no upload and no sign-in: see kdeps create.`,
 	c.Flags().StringVar(&o.version, "version", "", "the `VERSION`, in place of the version in the archive")
 	c.Flags().StringVar(&o.typ, "type", "", "the `TYPE` of an archive with no project file: asset-group or profile")
 	c.Flags().StringVar(&o.group, "group", "", "upload FILE as the group `GROUP` of an asset pack")
+	c.Flags().BoolVar(&o.noFetch, "no-fetch", false,
+		"for a free package: do not download the archive; leave sha256 and type empty")
+	groupFlags(c, "Asset pack", "group", "type")
 	return c
+}
+
+// publishRef publishes a release or an address for free, and a file with a
+// price.
+func publishRef(cmd *cobra.Command, ref string, o publishOptions) error {
+	priced := o.monthly != 0 || o.oneTime != 0
+	switch remote := isPublishRef(ref); {
+	case remote && priced:
+		return errors.New(notices.Text("publish.paid_file"))
+	case remote:
+		return runCreate(cmd, ref, o.noFetch)
+	case o.noFetch:
+		return errors.New(notices.Text("publish.fetch_file"))
+	case !priced:
+		return errors.New(notices.Text("publish.free_ref", "ref", ref))
+	}
+	return runPublish(cmd, ref, o)
+}
+
+// isPublishRef reports whether ref names a release or an address, not a file.
+func isPublishRef(ref string) bool {
+	if _, err := os.Stat(ref); err == nil {
+		return false
+	}
+	return isURL(ref) || githubTag.MatchString(ref)
 }
 
 func runPublish(cmd *cobra.Command, file string, o publishOptions) error {

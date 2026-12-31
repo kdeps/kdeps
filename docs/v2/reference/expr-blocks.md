@@ -48,7 +48,7 @@ chat:
   context:
     prompt: "{{ get('q') }}"
 after:
-  - set('last_answer', get('answer').message.content, 'session')
+  - set('last_answer', output('answer').message.content, 'session')
 ```
 
 </div>
