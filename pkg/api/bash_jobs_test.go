@@ -190,21 +190,11 @@ func TestStopBashJobs(t *testing.T) {
 	mark := filepath.ToSlash(filepath.Join(t.TempDir(), "alive"))
 	id, _ := startJob(t, "trap '' TERM; while true; do date +%N > '"+mark+"'; sleep 0.2; done")
 	job := bashJobs.get(id)
-	t.Log("before stop: " + tmpGroupState(job.run.cmd))
-	stopStart := time.Now()
 	StopBashJobs()
-	if job.running() { // TMP diagnostics
-		ps, _ := exec.Command("powershell", "-NoProfile", "-Command",
-			"Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CreationDate | Format-Table -AutoSize | Out-String -Width 200").CombinedOutput()
-		t.Log(string(ps))
-		t.Log(tmpGroupState(job.run.cmd))
-		t.Logf("stop took %s; shell pid %d", time.Since(stopStart), job.run.cmd.Process.Pid)
-		select {
-		case <-job.run.drained:
-			t.Log("output drained")
-		default:
-			t.Log("output NOT drained")
-		}
+	if job.running() {
+		// On Windows this failed two times in 300 merge queue runs and not in
+		// 1,080 runs made to find it, so the failure says what is left.
+		t.Log(stillRunningReport(job))
 	}
 	assert.False(t, job.running())
 	assert.Equal(t, "failed", job.status())
