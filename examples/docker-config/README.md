@@ -8,7 +8,7 @@ A small chat API whose `workflow.yaml` shows the settings that shape its Docker 
 kdeps run examples/docker-config --dev
 ```
 
-The model (`llama3.2:1b`, about 1.1 GB) downloads on the first question. In another terminal:
+The model (`llama3.2`, about 1.1 GB) downloads on the first question. In another terminal:
 
 ```bash
 curl -X POST 'http://localhost:16395/api/v1/chat?q=Hello' \

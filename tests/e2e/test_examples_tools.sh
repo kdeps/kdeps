@@ -42,7 +42,7 @@ done
 # The mock LLM stands in for the model, so the tool call is the same each time.
 TOOLS_DIR=$(mktemp -d)
 cp -r "$PROJECT_ROOT/examples/tools/." "$TOOLS_DIR/"
-sed -i.bak 's/name: llama3.2:1b/name: fake/' "$TOOLS_DIR/resources/llm-with-tools.yaml"
+sed -i.bak 's/name: llama3.2$/name: fake/' "$TOOLS_DIR/resources/llm-with-tools.yaml"
 rm -f "$TOOLS_DIR/resources/"*.bak
 SERVER_LOG=$(mktemp)
 timeout 120 "$KDEPS_BIN" run "$TOOLS_DIR" > "$SERVER_LOG" 2>&1 &

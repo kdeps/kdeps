@@ -4,7 +4,7 @@ flow:
   requires: [fetch]
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
     timeout: 5m             # a long page takes a while without a GPU
     maxTokens: 400
     openAILegacyMaxTokens: true  # llamafiles read this name of the limit

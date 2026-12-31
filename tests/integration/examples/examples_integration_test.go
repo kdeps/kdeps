@@ -974,7 +974,7 @@ func TestLlamafileChatExample_ResourceParsing(t *testing.T) {
 	require.NotNil(t, resource.Chat)
 	// Backend has yaml:"-" so it is not parsed from YAML; expect empty string.
 	assert.Equal(t, "", resource.Chat.Backend)
-	assert.Equal(t, "llama3.2:1b", resource.Chat.Model)
+	assert.Equal(t, "llama3.2", resource.Chat.Model)
 	assert.Equal(t, "user", resource.Chat.Role)
 
 	// The example's model string must be resolvable by the llamafile registry

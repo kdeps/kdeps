@@ -99,7 +99,7 @@ func TestGenerateComponent_Parses(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(data), `prompt: "{{ get('tool.question') }}"`)
 	assert.Contains(t, string(data), "name: pybot")
-	assert.NotContains(t, string(data), "\n        name: llama3.2:1b")
+	assert.NotContains(t, string(data), "\n        name: llama3.2")
 	assert.NotContains(t, string(data), "{%")
 
 	p := yaml.NewParser(nil, nil)

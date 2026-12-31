@@ -43,7 +43,7 @@ resources:
     name: LLM Chat
     chat:
       model:
-        name: llama3.2:1b
+        name: llama3.2
       context:
         # kdeps runs this model itself. kdeps build puts the model file into
         # the image, so the container needs no download.

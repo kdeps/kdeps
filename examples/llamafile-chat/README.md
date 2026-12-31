@@ -15,7 +15,7 @@ It runs on Linux (x86_64/ARM64), macOS (ARM64/x86_64), and Windows without any p
 kdeps run examples/llamafile-chat/workflow.yaml
 ```
 
-That's it. The `model: llama3.2:1b` alias resolves to Mozilla's
+That's it. The `model: llama3.2` alias resolves to Mozilla's
 Llama 3.2 1B Instruct llamafile (Q4_K_M, ~1.1 GB), which is downloaded to
 `~/.kdeps/models/` on first run and reused afterwards.
 
@@ -73,7 +73,7 @@ kdeps upgrade models
 
 | Format | Example | Behaviour |
 |--------|---------|-----------|
-| Registry alias | `llama3.2:1b` | Resolved to a known URL, downloaded and cached |
+| Registry alias | `llama3.2` | Resolved to a known URL, downloaded and cached |
 | Remote URL | `https://hf.co/.../model.llamafile` | Downloaded and cached in `~/.kdeps/models/` |
 | Absolute path | `/home/user/models/model.llamafile` | Used directly |
 | Relative path | `./models/model.llamafile` | Resolved from cwd |
