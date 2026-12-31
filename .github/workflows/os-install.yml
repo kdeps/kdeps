@@ -1,0 +1,26 @@
+name: Tutorials on Windows (experiment)
+
+on:
+  push:
+    branches: [claude/project-thread-6ka035]
+    paths: ['tests/e2e/os-install/**', '.github/workflows/os-install.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: ./tests/e2e/os-install/tutorials.ps1
+      - if: matrix.shell == 'powershell'
+        shell: powershell
+        run: ./tests/e2e/os-install/tutorials.ps1
