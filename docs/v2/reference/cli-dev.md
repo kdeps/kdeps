@@ -178,11 +178,8 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 `kdeps validate` exits non-zero when one of these values is not set. Use `env('NAME', 'default')` for a value that may stay unset. It prints the variables to export, the same block that `kdeps run` prints:
 
 ```text
---- Missing runtime configuration ---
-Set these environment variables or run 'kdeps env' to generate them:
-
-# sql connection "main"
-export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"
+Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:
+  export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"   # sql connection "main"
 
 Error: missing runtime configuration: sql connection "main"
 ```

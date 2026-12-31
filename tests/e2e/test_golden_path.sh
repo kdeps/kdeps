@@ -587,6 +587,22 @@ gp_deploy_docker() {
         test_failed "golden path deploy - kdeps build" "$(tail -8 <<<"$out")"
         return 0
     fi
+    # The image must hold the binary under test, not a release: a new release
+    # that changes behavior would then fail this scenario for every change.
+    # kdeps build falls back to the latest release when its own binary is
+    # dynamically linked (a plain `make build`); CI builds with STATIC=1.
+    local release_binary=1 own img_ver
+    own=$("$KDEPS_BIN" --version 2>/dev/null | sed 's/^kdeps version //') # "<version> (commit: <sha>)"
+    img_ver=$(docker run --rm --entrypoint /usr/local/bin/kdeps my-agent:1.0.0 --version 2>&1)
+    [ -n "$own" ] && grep -qF "kdeps $own" <<<"$img_ver" && release_binary=0
+    if [ "$release_binary" = 0 ]; then
+        test_passed "golden path deploy - the image holds the kdeps binary under test"
+    elif [ -n "${CI:-}" ]; then
+        test_failed "golden path deploy - the image holds the kdeps binary under test" \
+            "the image has: $(tail -1 <<<"$img_ver"); under test: ${own:-unknown}. Build with make build STATIC=1"
+    else
+        test_skipped "golden path deploy - the image holds the kdeps binary under test (not a static build: make build STATIC=1)"
+    fi
     cmd=$(grep -E '^  docker run ' <<<"$out" | head -1 | sed 's/^  //')
     if [ "$cmd" = "docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN my-agent:1.0.0" ] &&
         grep -qF "$cmd" README.md; then
@@ -597,9 +613,11 @@ gp_deploy_docker() {
     fi
 
     # No token: kdeps does not start. The container stops with exit 1, and
-    # docker logs names the variable to set. The image holds the latest
-    # release of kdeps: an old one prints an export line, a new one prints
-    # "set KDEPS_API_AUTH_TOKEN". The name of the variable is in the two.
+    # docker logs says to set the variable. An image with a release binary
+    # (a local dynamic build) is only checked for the name of the variable,
+    # since the text of another version can differ.
+    local want="set KDEPS_API_AUTH_TOKEN"
+    [ "$release_binary" = 1 ] && want="KDEPS_API_AUTH_TOKEN"
     docker rm -f "$GP_CTR" >/dev/null 2>&1
     (unset KDEPS_API_AUTH_TOKEN; docker run -d --name "$GP_CTR" -p 16395:16395 my-agent:1.0.0 >/dev/null)
     status=""
@@ -609,7 +627,7 @@ gp_deploy_docker() {
         sleep 1
     done
     out=$(docker logs "$GP_CTR" 2>&1)
-    if [ "$status" = "exited 1" ] && grep -q "KDEPS_API_AUTH_TOKEN" <<<"$out"; then
+    if [ "$status" = "exited 1" ] && grep -qF "$want" <<<"$out"; then
         test_passed "golden path deploy - no token: the container exits 1 and docker logs names the token"
     else
         test_failed "golden path deploy - no token: the container exits 1 and docker logs names the token" \

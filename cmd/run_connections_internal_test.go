@@ -21,6 +21,7 @@ package cmd
 import (
 	"io"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -29,6 +30,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 func TestReferencedConnectionsAndBackends_CloudModel(t *testing.T) {
@@ -187,6 +189,21 @@ func TestPrintMissingConnectionEnvVars_ScaleWorkerQuiet(t *testing.T) {
 
 	os.Unsetenv(scaleStopAddrEnv)
 	assert.Contains(t, capture(), `export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"`)
+}
+
+// One value that is not set is one line under the first line of the block:
+// what to type, and what it is for.
+func TestPrintMissingConnectionEnvVars_OneLineEach(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the lines are for PowerShell there")
+	}
+	t.Setenv("KDEPS_CONFIG_PATH", t.TempDir()+"/config.yaml")
+	out := stderrOf(t, func() {
+		printMissingConnectionEnvVars(nil, []string{"anthropic"}, false, true, []string{"anthropic"})
+	})
+	assert.Equal(t, "\n"+notices.Text("run.missing_config")+"\n"+
+		`  export ANTHROPIC_API_KEY="<api-key>"   # anthropic API key`+"\n"+
+		`  export KDEPS_API_AUTH_TOKEN="<token>"   # API server auth token`+"\n\n", out)
 }
 
 // kdeps validate fails on a missing connection or API key, and names it.

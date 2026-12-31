@@ -577,9 +577,12 @@ jobs:
         path: ~/.kdeps/models
         key: local-models-whisper-ggml-base.en-v1
 
+    # STATIC=1: a static binary, as a release is. `kdeps build` copies it into
+    # the Docker image of the golden path scenario; with a dynamic one the image
+    # would install the latest release, and a new release could fail every run.
     - name: Build
       if: matrix.suite == 'e2e'
-      run: make build
+      run: make build STATIC=1
 
     - name: Test Unit
       if: matrix.suite == 'go'
@@ -658,7 +661,7 @@ jobs:
       env:
         E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 3rd scenario
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
-      run: make test-e2e
+      run: make test-e2e STATIC=1  # test-e2e builds again: keep the binary static
       timeout-minutes: 25
 
   test-windows-suites:

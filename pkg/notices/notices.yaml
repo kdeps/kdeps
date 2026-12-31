@@ -132,13 +132,12 @@ env.example.optional: "# These have a default: set one to replace it."
 env.example.secrets: "# Secrets. Keep them in a vault (kdeps secret set NAME), or set them here."
 test.unset_env: "Not set here: {names}. Set each in .env, or for one case under env: (kdeps env lists them)."
 
-# Under a missing cloud API key in the missing-configuration block, after the
-# shell line. {env} is the variable, {key} its llm: field in config.yaml.
-run.missing_key.where: |-
-  #   or put {env}=<api-key> in .env next to workflow.yaml,
-  #   or set {key} under llm: in ~/.kdeps/config.yaml (kdeps config --edit)
-# When config.yaml has that field at the top level, where kdeps does not read it.
-run.missing_key.misplaced: "#   ~/.kdeps/config.yaml has {key} at the top level: indent it under llm:"
+# The first line of the block that kdeps run and kdeps validate print when a
+# connection, an API key or a variable is not set. One line for each follows.
+run.missing_config: "Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:"
+# Under a cloud API key of that block, when config.yaml has its field ({key})
+# at the top level, where kdeps does not read it.
+run.missing_key.misplaced: "  ~/.kdeps/config.yaml has {key} at the top level: indent it under llm:"
 # kdeps model: a cloud model whose API key is not set ({env} is the variable).
 model.key_next: "Set {env} in the shell or in .env next to workflow.yaml before kdeps run (kdeps validate reports it)."
 # kdeps model NAME when llm.backend is Ollama or a server of the user's own.
