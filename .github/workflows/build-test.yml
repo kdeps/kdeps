@@ -867,7 +867,8 @@ jobs:
 
   lint-cache:
     # Saves the Go build cache, the module cache and the results of
-    # golangci-lint that the lint job restores. Runs on main pushes that change
+    # golangci-lint that the lint job restores. The Linux E2E shards restore
+    # the same cache for their static build. Runs on main pushes that change
     # code, and only builds when today has no cache yet, so it costs one lint
     # run a day. A pull request cannot read a cache that a merge queue run
     # saved, and with a merge queue the lint job does not run on a push to
