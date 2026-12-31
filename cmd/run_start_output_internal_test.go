@@ -87,13 +87,13 @@ func TestStart_KeepsWhatChangesTheRun(t *testing.T) {
 func TestLocalModelAlreadyCached_PyBot(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("KDEPS_MODELS_DIR", dir)
-	assert.False(t, localModelAlreadyCached(agentBackendFile, llm.PybotModel))
+	assert.False(t, localModelAlreadyCached(llm.PybotModel))
 
 	_, _, folder, ok := llm.PybotArchive()
 	require.True(t, ok)
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, folder), 0o750))
-	assert.False(t, localModelAlreadyCached(agentBackendFile, llm.PybotModel), "a stopped download")
+	assert.False(t, localModelAlreadyCached(llm.PybotModel), "a stopped download")
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, folder, llm.PybotComplete), nil, 0o600))
-	assert.True(t, localModelAlreadyCached(agentBackendFile, llm.PybotModel))
+	assert.True(t, localModelAlreadyCached(llm.PybotModel))
 }

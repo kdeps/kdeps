@@ -336,7 +336,7 @@ var warmLocalModelFunc = llm.WarmModel
 // does not start is reported; the first chat request tries again.
 func warmupLlamafiles(workflow *domain.Workflow) {
 	for _, model := range fileBackendModels(workflow) {
-		if localModelAlreadyCached(agentBackendFile, model) {
+		if localModelAlreadyCached(model) {
 			fmt.Fprintf(os.Stdout, "  - Starting %s...\n", model)
 		} else {
 			fmt.Fprintf(os.Stdout, "  - Starting %s (the first start downloads it)...\n", model)
