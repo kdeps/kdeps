@@ -51,7 +51,7 @@ apiResponse:
 
 ## A date that is later
 
-`dateAdd(date, amount, unit?)` gives the date that is `amount` units later. An amount below zero gives an earlier date. Without a unit, the amount is in days.
+`dateAdd(date, amount, unit?)` gives the date that is `amount` units later. An amount below zero gives an earlier date. Without a unit, the amount is in days. The amount can also be a text with its unit: `dateAdd(now(), '2 hours')`, `dateAdd(get('start'), '1 day and 3 hours')`.
 
 ```yaml
 dateAdd(now(), 3)                        # three days from now, at the same time of day
@@ -200,7 +200,9 @@ apiResponse:
 | `friday`, `next friday`, `on friday` | The first Friday after today |
 | `this friday` | Today when today is a Friday, else the first Friday after today |
 | `last friday` | The last Friday before today |
-| `in 3 days`, `in 2 weeks`, `in a month`, `in 90 minutes` | That much later |
+| `in 3 days`, `in 2 weeks`, `in a month`, `in 90 minutes`, `in 1 hour and 30 minutes` | That much later |
+| `9:00`, `at 5pm`, `noon` | That time today |
+| `tomorrow 9:00`, `friday at 5pm`, `2027-01-05 at 9` | That day at that time |
 | `3 days ago`, `a year ago` | That much earlier |
 
 ```yaml

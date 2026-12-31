@@ -184,6 +184,16 @@ func licenseError(err error) error {
 
 // paidRefusalError is the error of a paid download that the marketplace
 // refused: it names the price and how to buy.
+// printMark says, after the install of a bought package, whose copy it is
+// and that it is not for sharing.
+func printMark(cmd *cobra.Command, mark license.Mark, marked bool) {
+	if !marked {
+		return
+	}
+	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("license.marked",
+		"email", cmp.Or(mark.Email, "you"), "order", cmp.Or(mark.Order, "unknown"), "file", license.MarkFile))
+}
+
 func paidRefusalError(r license.Refusal) error {
 	name := cmp.Or(r.Listing, "this package")
 	price := cmp.Or(r.Price, "a price")

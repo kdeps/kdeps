@@ -115,6 +115,7 @@ func renamedCommands() map[string]string {
 		"seller login":          "store seller login",
 		"seller logout":         "store seller logout",
 		"seller payouts":        "store seller payouts",
+		"seller trace":          "store seller trace",
 	}
 }
 

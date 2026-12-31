@@ -173,7 +173,7 @@ component:
     path: sendMessage
     body:
       chat_id: "{{ input('message').chat.id }}"
-      text: "{{ input('message').text == '/start' ? 'Hello! Ask me about the shop.' : get('answer').message.content }}"
+      text: "{{ input('message').text == '/start' ? 'Hello! Ask me about the shop.' : output('answer').message.content }}"
 ```
 
 </div>

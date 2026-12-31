@@ -1,6 +1,6 @@
 # Route and method restrictions
 
-`methods:` and `routes:` under `validations:` set which requests run a step. For a request that does not match, kdeps skips the step: it does not run, it gives no error, and `get()` of its output gives nothing.
+`methods:` and `routes:` under `validations:` set which requests run a step. For a request that does not match, kdeps skips the step: it does not run, it gives no error, and `output()` of the step gives nothing. Read such a step with `output('id')`: `get('id')` reads a request field named `id` when the step did not run, and `kdeps validate` [warns about it](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped).
 
 The two lists have different jobs. `deploy.apiServer.routes` in `workflow.yaml` sets the addresses and methods that the server accepts. `validations:` sets which steps run for an accepted request.
 

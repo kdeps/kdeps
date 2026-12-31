@@ -201,7 +201,7 @@ text: >-
 
 ## Run on a schedule
 
-A `schedule:` listener starts a run at a time, with nothing to compare. This one runs each morning at 08:00:
+A `schedule:` listener starts a run at a time, with nothing to compare. This one runs at 08:00 on each weekday:
 
 ```yaml
 # workflow.yaml
@@ -210,11 +210,21 @@ deploy:
     listen:
       - id: morning
         schedule:
-          cron: "0 8 * * *"            # minute hour day month weekday
+          at: "8:00"                   # or 5pm, or a list: ["8:00", "17:00"]
+          days: weekdays               # optional: without it, each day
           timezone: Europe/Amsterdam
 ```
 
-`kdeps run` must stay on for the schedule to work. To try the run now, use `kdeps run --tick morning`. For a fixed interval, write `every: 15m` in the place of `cron:`. [Listeners](/reference/workflow/listeners) has every key, and the [news digest tutorial](/tutorials/news-digest) builds a full project.
+| You want a run | Write |
+|---|---|
+| Each day at 8:00 | `at: "8:00"` |
+| On some days of the week | `at: "8:00"` and `days: monday`, `days: mon-fri` or `days: [tuesday, friday]` |
+| On the first or the last day of the month | `at: "8:00"` and `days: 1` or `days: last` |
+| One time | `at: "2027-01-05 09:00"` |
+| Each 15 minutes | `every: 15m` |
+| On a pattern that these cannot say | `cron: "0 9 * 1-6 1"` (Mondays from January to June), with five fields: minute, hour, day of the month, month, day of the week |
+
+The time is that of `timezone:`, or else of [the workflow](/reference/workflow/configuration#runtime). `kdeps run` must stay on for the schedule to work. To try the run now, use `kdeps run --tick morning`. [Listeners](/reference/workflow/listeners) has every key, and the [news digest tutorial](/tutorials/news-digest) builds a full project.
 
 ## What the run gets
 

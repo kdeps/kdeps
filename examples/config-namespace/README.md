@@ -36,7 +36,7 @@ component:
 ## Run
 
 ```bash
-kdeps run examples/config-namespace
+kdeps run examples/config-namespace --dev
 curl http://localhost:16395/api/v1/config \
   -H "Authorization: Bearer $(kdeps config --token)"
 ```

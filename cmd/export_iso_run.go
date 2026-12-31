@@ -65,6 +65,7 @@ func exportISOInternal(cmd *cobra.Command, args []string, flags *ExportFlags) er
 		return err
 	}
 	defer builder.Client.Close()
+	printBaseOS(workflow, buildFlags.GPU)
 
 	return performISOBuild(processParent(cmd.Context()), builder, workflow, packagePath, originalDir, flags)
 }

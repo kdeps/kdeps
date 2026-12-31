@@ -15,7 +15,7 @@ KDeps can serve static websites (HTML, CSS, JavaScript) directly without needing
 
 1. **Static File Serving** - Serves files from the `./public` directory
 2. **WebServer Mode** - Runs without API server or workflows
-3. **Simple Configuration** - Just 3 settings in workflow.yaml
+3. **Simple Configuration** - One route in workflow.yaml
 
 ## Running the Example
 
@@ -50,7 +50,7 @@ A web server route needs no token.
 ```yaml
 deploy:
   webServer:
-    hostIp: "0.0.0.0"  # Bind to localhost
+    hostIp: "127.0.0.1"    # This computer only. Leave it out for every network interface (0.0.0.0)
     portNum: 16395         # Port to listen on
     routes:
       - path: "/"          # URL path

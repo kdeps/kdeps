@@ -191,11 +191,24 @@ func Claim(ctx context.Context, key string) (string, error) {
 	return out.Claim, nil
 }
 
+// ListingReport is what the marketplace says about a paid package before a
+// purchase: what its files can do, and who sells it.
+type ListingReport struct {
+	capabilities.Report
+
+	// Seller is the name of the seller on kdeps.io.
+	Seller string `json:"seller"`
+	// SellerVerified is true when Stripe checked the identity of the
+	// seller. It says who sells, not that the package is safe. A
+	// marketplace in test mode never sets it.
+	SellerVerified bool `json:"seller_verified"`
+}
+
 // Capabilities asks the marketplace what a paid package can do, as it read
-// the archive that the seller uploaded. It needs no key: anyone may look
-// before they buy. group is "" for the whole listing.
-func Capabilities(ctx context.Context, listing, version, group string) (capabilities.Report, error) {
-	var report capabilities.Report
+// the archive that the seller uploaded, and who sells it. It needs no key:
+// anyone may look before they buy. group is "" for the whole listing.
+func Capabilities(ctx context.Context, listing, version, group string) (ListingReport, error) {
+	var report ListingReport
 	path := "/api/v1/market/capabilities/" + url.PathEscape(listing) + "/" + url.PathEscape(version)
 	if group != "" {
 		path += "?group=" + url.QueryEscape(group)

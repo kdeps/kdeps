@@ -22,11 +22,16 @@ This example demonstrates advanced SQL features in kdeps:
 ## API Endpoints
 
 ### GET /api/v1/sql-demo
-Returns user analytics in CSV format:
-```csv
-date,total_users,unique_emails,avg_age
-2024-06-02,1,1,35
-2024-06-01,2,2,27.5
+Returns the report as CSV text in `analytics`. The batch step does not run for a GET, so `batch_results` is `null`:
+```json
+{
+  "success": true,
+  "data": {
+    "analytics": "date,total_users,unique_emails,avg_age\n2024-06-02,1,1,35\n2024-06-01,2,2,27.5\n",
+    "batch_results": null,
+    "timestamp": "2026-01-15T10:30:00Z"
+  }
+}
 ```
 
 ### POST /api/v1/sql-demo
@@ -42,16 +47,16 @@ Request body:
 }
 ```
 
-Response:
+Response (one result for each pair in `user_updates`; the report does not run for a POST, so `analytics` is `null`):
 ```json
 {
   "success": true,
   "data": {
-    "analytics": "date,total_users,unique_emails,avg_age\n...",
+    "analytics": null,
     "batch_results": [
       [{"rowsAffected": 1, "lastInsertID": 0}, {"rowsAffected": 1, "lastInsertID": 0}]
     ],
-    "timestamp": "2024-01-15T10:30:00Z"
+    "timestamp": "2026-01-15T10:30:00Z"
   }
 }
 ```

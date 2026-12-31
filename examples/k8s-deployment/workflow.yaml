@@ -42,4 +42,4 @@ resources:
     apiResponse:
       success: true
       response:
-        answer: "{{ get('main') }}"
+        answer: "{{ get('main').message.content }}"

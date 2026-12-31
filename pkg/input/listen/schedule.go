@@ -39,8 +39,8 @@ var (
 	scheduleAfter = time.After
 )
 
-// scheduleSource emits one event at each tick of a cron expression or a
-// fixed interval. A tick that comes while a run is busy waits in the
+// scheduleSource emits one event at each tick of a cron expression, a time
+// of the day or a fixed interval. A tick that comes while a run is busy waits in the
 // listener's queue. kdeps does not run ticks it missed while it was down.
 type scheduleSource struct {
 	id     string
@@ -124,6 +124,11 @@ func (s *scheduleSource) run(ctx context.Context, emit emitFunc) error {
 	for {
 		now := scheduleNow()
 		next := s.sched.Next(now)
+		if next.IsZero() { // each date of schedule.at has passed
+			s.logger.InfoContext(ctx, "listen: no more ticks", "listener", s.id)
+			<-ctx.Done()
+			return nil
+		}
 		s.logger.InfoContext(ctx, "listen: next tick", "listener", s.id, "time", next.Format(time.RFC3339))
 		select {
 		case <-ctx.Done():

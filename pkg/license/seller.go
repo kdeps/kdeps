@@ -244,16 +244,31 @@ type SellerPayout struct {
 	CreatedAt   int64 `json:"created_at"`
 }
 
+// What SellerAccount.IdentityCheck can be.
+const (
+	// IdentityVerified: Stripe checked who the seller is, and buyers see
+	// the badge.
+	IdentityVerified = "verified"
+	// IdentityTest: the marketplace is in test mode, where no seller has
+	// the badge.
+	IdentityTest = "test"
+	// IdentityNotYet: Stripe has not finished its check, or wants more.
+	IdentityNotYet = "not yet"
+)
+
 // SellerAccount is what the marketplace says about a seller.
 type SellerAccount struct {
-	Login             string         `json:"login"`
-	CommissionPercent int            `json:"commission_percent"`
-	PayoutsSetUp      bool           `json:"payouts_set_up"`
-	MinPayoutCents    int64          `json:"min_payout_cents"`
-	Balance           SellerBalance  `json:"balance"`
-	Listings          []string       `json:"listings"`
-	Sales             []SellerSale   `json:"sales"`
-	Payouts           []SellerPayout `json:"payouts"`
+	Login             string `json:"login"`
+	CommissionPercent int    `json:"commission_percent"`
+	PayoutsSetUp      bool   `json:"payouts_set_up"`
+	// IdentityCheck says where the "Verified seller" badge of the seller
+	// stands: one of the Identity values, or "" from an older marketplace.
+	IdentityCheck  string         `json:"identity_check"`
+	MinPayoutCents int64          `json:"min_payout_cents"`
+	Balance        SellerBalance  `json:"balance"`
+	Listings       []string       `json:"listings"`
+	Sales          []SellerSale   `json:"sales"`
+	Payouts        []SellerPayout `json:"payouts"`
 }
 
 // LookupSeller asks the marketplace for the account of the seller.

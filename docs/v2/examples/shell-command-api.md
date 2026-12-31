@@ -82,7 +82,7 @@ flow:
 apiResponse:
   success: true
   response:
-    system_info: "{{ get('systemInfo') }}"       # the exec result map
+    system_info: "{{ output('systemInfo') }}"    # the exec result map
     timestamp: "{{ info('current_time') }}"
     workflow: "{{ info('name') }}"
 ```

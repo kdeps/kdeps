@@ -64,7 +64,7 @@ package or to buy one.`,
 			return printSeller(cmd, account)
 		},
 	}
-	c.AddCommand(newSellerLoginCmd(), newSellerLogoutCmd(), newSellerPayoutsCmd())
+	c.AddCommand(newSellerLoginCmd(), newSellerLogoutCmd(), newSellerPayoutsCmd(), newSellerTraceCmd())
 	return c
 }
 
@@ -86,6 +86,14 @@ func printSeller(cmd *cobra.Command, a license.SellerAccount) error {
 		fmt.Fprintln(w, "Payouts: set up")
 	} else {
 		fmt.Fprintln(w, "Payouts: "+notices.Text("seller.no_payouts"))
+	}
+	switch a.IdentityCheck {
+	case license.IdentityVerified:
+		fmt.Fprintln(w, "Verified seller: "+notices.Text("seller.verified"))
+	case license.IdentityTest:
+		fmt.Fprintln(w, "Verified seller: "+notices.Text("seller.verified.test"))
+	case license.IdentityNotYet:
+		fmt.Fprintln(w, "Verified seller: "+notices.Text("seller.verified.not_yet"))
 	}
 	fmt.Fprintf(w, "Balance: %s available, %s in the 30-day hold, %s paid out\n",
 		dollars(a.Balance.Available), dollars(a.Balance.Held), dollars(a.Balance.Paid))

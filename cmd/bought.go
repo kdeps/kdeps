@@ -128,7 +128,11 @@ func printListingCapabilities(ctx context.Context, w io.Writer, f formulas.Formu
 		fmt.Fprintln(w)
 		return
 	}
-	printCapabilities(w, "kdeps.io read this from the files that the seller uploaded", report)
+	printCapabilities(w, "kdeps.io read this from the files that the seller uploaded", report.Report)
+	if report.SellerVerified && report.Seller != "" {
+		fmt.Fprintln(w)
+		fmt.Fprintln(w, notices.Text("bought.seller_verified", "seller", report.Seller))
+	}
 	fmt.Fprintln(w)
 }
 
