@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: site_pages
   description: 'List the addresses of the pages of a website, from its sitemap, or from its links when it has none'
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: url
@@ -24,6 +24,7 @@ interface:
       description: 'The most pages in the list. Default: 1000 from a sitemap, 100 from links or with titles'
   # The answer of the tool, parsed from JSON
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [pages, count, more, from]
 resources:
   - actionId: call
     name: Call site_pages

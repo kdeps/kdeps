@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: image_read
   description: Read the format, the size, and the date, camera and place of a picture file
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -11,6 +11,7 @@ interface:
       required: true
       description: "Path of the picture (.jpg, .jpeg, .png, .gif, .webp, .bmp, .tif, .tiff)"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [file_path, format, width, height, megapixels, bytes, frames, taken, camera, place, notes]
 resources:
   - actionId: call
     name: Call image_read

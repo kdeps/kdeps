@@ -46,13 +46,13 @@ func TestResultOf(t *testing.T) {
 	assert.True(t, result.Parsed)
 	assert.Contains(t, result.Notes, "An old .xls file is refused.")
 	assert.Equal(t, "sheet_write, load_document", result.SeeAlso)
-	assert.Contains(t, result.read(), "output('ID').NAME")
+	assert.Contains(t, result.read(), "get('ID').rows")
 
 	// A tool that gives text.
 	result = resultOf(assetComponent(t, "sql_query"))
 	assert.Equal(t, "tab-separated rows, the column names first; NULL is empty", result.Gives)
 	assert.False(t, result.Parsed)
-	assert.Contains(t, result.read(), "with output('ID'),")
+	assert.Contains(t, result.read(), "It is text, with no fields. A later step reads it with get('ID'),")
 
 	result = resultOf(assetComponent(t, "http_request"))
 	assert.True(t, strings.HasPrefix(result.Gives, `{"statusCode": 200, "status": "200 OK", `), result.Gives)
@@ -124,7 +124,8 @@ func TestWriteComponentResult(t *testing.T) {
 	writeComponentResult(&b, assetComponent(t, "sheet_read"))
 	text := b.String()
 	assert.True(t, strings.HasPrefix(text, "\n## Result\n\n```text\n{\"sheet\", "), text)
-	assert.Contains(t, text, "```\n\nA later step reads a field of it with output('ID').NAME, where ID is the actionId")
+	assert.Contains(t, text, "```\n\nFields: rows, columns, sheet, sheets, count, total, note\n\n"+
+		"A later step reads a field of it, such as get('ID').rows, where ID is the actionId")
 	assert.Contains(t, text, "\nSee also: sheet_write, load_document\n")
 
 	b.Reset()
@@ -146,7 +147,8 @@ func TestExplainCmd_WhatAComponentGives(t *testing.T) {
 	out, err := runExplainCmd(t, "sheet_read")
 	require.NoError(t, err)
 	assert.Contains(t, out, "      with:\n\n  What it gives:\n    {\"sheet\", \"sheets\": [names], ")
-	assert.Contains(t, out, "\n\n    A later step reads a field of it with output('ID').NAME, where ID is the actionId")
+	assert.Contains(t, out, "\n\n    Fields: rows, columns, sheet, sheets, count, total, note\n"+
+		"    A later step reads a field of it, such as get('ID').rows, where ID is the actionId")
 	assert.Contains(t, out, "\n\n  Notes:\n    The first row with a value has the names of the columns")
 	assert.Contains(t, out, "\n\n  See also:  sheet_write, load_document\n\nKeys below it (")
 	for _, line := range strings.Split(out, "\n") {
@@ -182,7 +184,7 @@ func TestExplainCmd_JSONHasWhatAComponentGives(t *testing.T) {
 	require.NotEmpty(t, keys)
 	assert.Equal(t, "sheet_read", keys[0].Path)
 	assert.True(t, strings.HasPrefix(keys[0].Gives, `{"sheet", "sheets": [names], `), keys[0].Gives)
-	assert.Contains(t, keys[0].Read, "output('ID').NAME")
+	assert.Contains(t, keys[0].Read, "get('ID').rows")
 	assert.Contains(t, keys[0].Notes, "An old .xls file is refused.")
 	// Its inputs have none.
 	assert.Equal(t, key{File: "components/sheet_read", Path: "sheet_read.file_path"}, keys[1])
@@ -223,4 +225,69 @@ func TestExplainCmd_AComponentWithTheNameOfAKey(t *testing.T) {
 	assert.NotContains(t, out, "Also a component")
 	_, err = runExplainCmd(t, "component.nothing")
 	require.Error(t, err)
+}
+
+// A person who writes a read needs the name of a field, not NAME: the
+// result says which fields it has, or that it is text or a list.
+func TestComponentResult_Read(t *testing.T) {
+	for name, want := range map[string]string{
+		"http_request": "A later step reads a field of it, such as get('ID').body, where",
+		"read_file":    "It is text, with no fields. A later step reads it with get('ID'), where",
+		"email_read":   "It is a list. A later step reads an item of it with get('ID')[0], and a field",
+		"sql_read":     "A later step reads a field of it with get('ID').NAME, where",
+		"web_search":   "A later step reads it with get('ID'), where",
+	} {
+		assert.Contains(t, resultOf(assetComponent(t, name)).read(), want, name)
+	}
+	assert.Equal(t, "get('fetch').body", resultOf(assetComponent(t, "http_request")).readExample("fetch"))
+	assert.Equal(t, "get('doc')", resultOf(assetComponent(t, "read_file")).readExample("doc"))
+	assert.Empty(t, resultOf(assetComponent(t, "read_file")).fieldList())
+}
+
+// A component of a project has no tool of kdeps that says what it gives: its
+// own outputFields are shown then.
+func TestComponentResult_OfAComponentWithNoTool(t *testing.T) {
+	comp := &domain.Component{
+		Metadata:  domain.ComponentMetadata{Name: "greet"},
+		Interface: &domain.ComponentInterface{OutputFields: []string{"text", "lang"}},
+	}
+	result := resultOf(comp)
+	require.True(t, result.known())
+	assert.Empty(t, result.Gives)
+
+	var b strings.Builder
+	writeComponentResult(&b, comp)
+	assert.Equal(t, "\n## Result\n\nFields: text, lang\n\n"+
+		"A later step reads a field of it, such as get('ID').text, where ID is the actionId of the step.\n", b.String())
+
+	var out strings.Builder
+	printExplainResult(&out, result)
+	assert.Equal(t, "\n  What it gives:\n    Fields: text, lang\n"+
+		"    A later step reads a field of it, such as get('ID').text, where ID is the actionId of the step.\n",
+		out.String())
+
+	assert.False(t, resultOf(&domain.Component{Metadata: domain.ComponentMetadata{Name: "greet"}}).known())
+}
+
+func TestExplainCmd_JSONHasTheFieldsOfAComponent(t *testing.T) {
+	out, err := runExplainCmd(t, "sheet_read", "--json")
+	require.NoError(t, err)
+	var keys []explainJSONKey
+	require.NoError(t, json.Unmarshal([]byte(out), &keys))
+	require.NotEmpty(t, keys)
+	assert.Equal(t, []string{"rows", "columns", "sheet", "sheets", "count", "total", "note"}, keys[0].Fields)
+	assert.Contains(t, keys[0].Read, "get('ID').rows")
+	assert.Empty(t, keys[1].Fields, "an input of the component has no result")
+}
+
+// The first field of outputFields is the one that kdeps shows in a read, so
+// it is a field that each answer has, or the value that the call was for.
+func TestComponentResult_MainFieldOfEachComponent(t *testing.T) {
+	for name, want := range map[string]string{
+		"exec": "stdout", "feed_read": "items", "calendar_read": "events", "calendar_free": "slots",
+		"table_query": "rows", "qr_read": "codes", "data_read": "value", "site_read": "pages",
+		"pdf_write": "file_path", "search_local": "results",
+	} {
+		assert.Equal(t, want, resultOf(assetComponent(t, name)).Fields[0], name)
+	}
 }

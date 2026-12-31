@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: site_check
   description: 'Find the broken links and pictures of a website, with the pages that they are on'
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: url
@@ -24,6 +24,7 @@ interface:
       description: 'false: check only the links in the site. Default: true, also the links to other sites and the pictures'
   # The answer of the tool, parsed from JSON
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [broken, count, notChecked, pages, links, more]
 resources:
   - actionId: call
     name: Call site_check
