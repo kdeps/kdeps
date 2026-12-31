@@ -213,3 +213,19 @@ func TestAnalyzeWorkflow_AcceptsASkipThatLeavesOutAnItem(t *testing.T) {
 	assert.Equal(t, []string{skippedMessage("mail", whySkip)},
 		skippedReads(workflowOf(mail, reader)))
 }
+
+func TestAnalyzeWorkflow_ReadsABlockThatHoldsAMap(t *testing.T) {
+	ask := &domain.Resource{
+		ActionID:    "ask",
+		Chat:        &domain.ChatConfig{Prompt: "{{ get('q') }}"},
+		Validations: &domain.ValidationsConfig{Routes: []string{"/ask"}},
+	}
+	reader := &domain.Resource{
+		ActionID: "response",
+		Requires: []string{"ask"},
+		APIResponse: &domain.APIResponseConfig{
+			Response: "{{ get('ask') != nil ? {answer: get('ask').message.content} : {count: 0} }}",
+		},
+	}
+	assert.Equal(t, []string{skippedMessage("ask", whyRoutes)}, skippedReads(workflowOf(ask, reader)))
+}
