@@ -100,6 +100,8 @@ deploy:
           every: 60s
 ```
 
+kdeps marks an email as read when the listener reads it, before the run starts. If the run then fails, for example because the mail server refuses the answer, the email stays read and no later run gets it. The terminal shows the failed run. kdeps does not send it to a run again, so answer that email by hand, or mark it as unread in the mailbox.
+
 ```yaml
 # resources/answer.yaml
 actionId: answer

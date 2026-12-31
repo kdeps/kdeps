@@ -85,7 +85,7 @@ component:
 | `since` | string | | A date (`2026-12-01`) or a number of days (`7d`) |
 | `folder` | string | `INBOX` | The folder. A wrong name is an error that lists the folders |
 | `limit` | integer | `10` | How many emails at most, the newest first |
-| `mark_read` | boolean | `false` | Mark the returned emails as read. Without it, the mailbox does not change |
+| `mark_read` | boolean | `false` | Mark the returned emails as read, at the time of the read. A step that fails later does not make them unread again. Without it, the mailbox does not change |
 | `save_to` | string | | A folder for the attachments. Without it, you get their names only |
 | `max_chars` | integer | `10000` | Cut each text after this many characters |
 

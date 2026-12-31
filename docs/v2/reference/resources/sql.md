@@ -224,6 +224,8 @@ queries:
 
 </div>
 
+The copy has only the rows that the first step returned: at most `maxRows`, 1000 when you do not set it. When the table has more, the first step's output has `truncated: true` and the log has a warning, but the copy does not fail. For a larger table, set `maxRows` on the step that reads, or copy in the database with one `INSERT ... SELECT` statement.
+
 ## Inputs
 
 | Input | Default | Description |
