@@ -25,6 +25,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	stdhttp "net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -187,6 +188,9 @@ func TryIt(workflow *domain.Workflow, addr string) string {
 	}
 	if method != "GET" && method != "HEAD" && method != "DELETE" {
 		data.Body = tryItBody(workflow.Resources, route.Path)
+		if data.Body == emptyBody {
+			data.Body = evalBody(workflow.Tests, method, route.Path)
+		}
 	}
 	command := shellRequest(data)
 	if command == "" {
@@ -237,9 +241,28 @@ func tryItBody(resources []*domain.Resource, path string) string {
 	}
 	out, err := json.Marshal(body)
 	if err != nil {
-		return "{}"
+		return emptyBody
 	}
 	return string(out)
+}
+
+// emptyBody is the JSON body of a request with no fields.
+const emptyBody = "{}"
+
+// evalBody is the JSON body of the first eval that calls the route and expects
+// success, or emptyBody. A route with no required field still gets a request
+// that shows what it does: the author wrote it for kdeps test.
+func evalBody(evals []domain.TestCase, method, path string) string {
+	for _, tc := range evals {
+		if tc.Request.Path != path || !strings.EqualFold(tc.Request.Method, method) ||
+			tc.Request.Body == nil || tc.Assert.Status >= stdhttp.StatusMultipleChoices {
+			continue
+		}
+		if out, err := json.Marshal(tc.Request.Body); err == nil {
+			return string(out)
+		}
+	}
+	return emptyBody
 }
 
 // tryItFields adds the required fields of v to fields, and the first enum

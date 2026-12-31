@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: design-review
   description: Four reviewers check a design document in parallel; a rejection ends with a question the next request answers.
-  version: "1.0.2"
+  version: "1.0.3"
   targetActionId: reply
 
 deploy:
@@ -21,3 +21,26 @@ deploy:
 session:
   type: sqlite
   ttl: 30m
+
+# kdeps test runs this case with no model. kdeps run prints its request as the
+# "Try it" command.
+evals:
+  - name: asks what to do when a reviewer rejects the document
+    request:
+      method: POST
+      path: /api/v1/review
+      body:
+        doc: "Problem: the API reads the same rows on every request. Design: put a cache in front of the database. Retries: TBD"
+    mock:
+      scope: {pass: true, findings: []}
+      clarity: {pass: true, findings: []}
+      failure-modes: {pass: false, findings: ["It does not say what a retry does."]}
+      readiness: {pass: true, findings: []}
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - path: $.data.passed
+            equals: false
+          - path: $.data.question
+            equals: "Revise the design or ship it as is?"
