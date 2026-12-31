@@ -170,9 +170,20 @@ news_digest() {
     cat "$WORK/tick.log"
 }
 
+# lean: with LEAN=1, the project turns off the built-in instruction sections
+# that a helper for notes does not need.
+lean() {
+    [ -n "${LEAN:-}" ] || return 0
+    mkdir -p harness
+    for n in accuracy autonomy code edit-workflow errors honesty internals narration output safety scope use-kdeps-tools; do
+        printf 'name: %s\nkind: preamble-section\ndisabled: true\n' "$n" > "harness/$n.yaml"
+    done
+}
+
 notes_helper() {
     title "Tutorial: notes helper"
     project notes-helper 2
+    lean
     kdeps validate
     note "step 2, as the page says"
     start_server .
@@ -184,6 +195,7 @@ notes_helper() {
 
     note "step 3: write_file in read-only mode"
     project notes-helper 3
+    lean
     printf '# .env\nKDEPS_PERMISSION_MODE=read-only\n' > .env
     start_server .
     ask POST /ask '{"question":"Add a note that visitors park in row C."}'
@@ -192,6 +204,7 @@ notes_helper() {
     stop_server
     note "step 3: workspace-write"
     project notes-helper 3
+    lean
     start_server .
     ask POST /ask '{"question":"Add a note that visitors park in row C."}'
     server_log_since
@@ -201,6 +214,7 @@ notes_helper() {
 
     note "step 4: one conversation for each user"
     project notes-helper 4
+    lean
     start_server .
     ask POST /ask '{"user":"ann","question":"What is the wifi password of the office?"}'
     ask POST /ask '{"user":"ann","question":"And the network?"}'
