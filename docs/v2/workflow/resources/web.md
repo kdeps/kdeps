@@ -7,6 +7,7 @@ These components reach the web: `http_request` for APIs, `web_scraper` and `load
 | `component: http_request` | Call a JSON API, webhook, or REST endpoint | [HTTP client](/workflow/resources/http-client) |
 | `component: web_scraper` | Read the readable text of one page (title, headers, body, links) | [Web scraper](/workflow/resources/web-scraper) |
 | `component: load_document` | Read one page as Markdown, with its headings and tables, without the menu and the footer. Also a PDF or another file on the web | [Loader](/workflow/resources/loader#read-a-web-page) |
+| `component: site_read` | Read all the pages of a website. `site_pages` lists them, `site_check` finds the broken links | [Read a whole website](/workflow/websites) |
 | `component: browser` | Drive a page that needs JavaScript, a login or a form (Playwright) | [Browser](/workflow/resources/browser) |
 | `component: web_search` | Find pages for a query (DuckDuckGo) | [Search resources](/workflow/resources/search) |
 

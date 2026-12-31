@@ -85,6 +85,7 @@ func TestReadPage_OtherForms(t *testing.T) {
 func TestAddress(t *testing.T) {
 	for _, one := range [][2]string{
 		{" Example.com ", "https://example.com/"},
+		{"localhost:8080/docs/", "http://localhost:8080/docs/"},
 		{"http://example.com/a?utm_source=x", "http://example.com/a"},
 	} {
 		got, err := website.Address(one[0])

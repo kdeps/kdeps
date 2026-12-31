@@ -39,6 +39,8 @@ type Content struct {
 	Text string
 	// Links are the addresses that the whole page links to, each one time.
 	Links []Link
+	// Pictures are the addresses of the pictures, with the text for each.
+	Pictures []Link
 	// Next is the address that the page sends its reader to, or "".
 	Next string
 }
@@ -68,7 +70,7 @@ func ReadPage(reply *Reply, selector string) (*Content, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", reply.URL, err)
 	}
-	content := &Content{Links: linksOf(doc), Next: nextOf(doc, reply.URL)}
+	content := &Content{Links: linksOf(doc), Pictures: picturesOf(doc), Next: nextOf(doc, reply.URL)}
 	content.Description = strings.TrimSpace(doc.Find(`meta[name="description" i]`).AttrOr("content", ""))
 	if selector == "" {
 		source = mainPart(doc)
@@ -95,6 +97,16 @@ func linksOf(doc *goquery.Document) []Link {
 		}
 		seen[address] = true
 		out = append(out, Link{URL: address, Text: strings.Join(strings.Fields(a.Text()), " ")})
+	})
+	return out
+}
+
+func picturesOf(doc *goquery.Document) []Link {
+	var out []Link
+	doc.Find("img[src]").Each(func(_ int, img *goquery.Selection) {
+		if address := strings.TrimSpace(img.AttrOr("src", "")); IsAddress(address) {
+			out = append(out, Link{URL: address, Text: strings.TrimSpace(img.AttrOr("alt", ""))})
+		}
 	})
 	return out
 }

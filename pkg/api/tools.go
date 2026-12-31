@@ -377,6 +377,9 @@ func WorkflowToolNames() []string {
 // registerTimeTools registers the tools for calendars and for runs at a later
 // time.
 func registerTimeTools() {
+	RegisterTool(loadToolSpec(toolSiteRead, "Read the pages of a website.", SiteRead))
+	RegisterTool(loadToolSpec(toolSiteCheck, "Find the broken links of a website.", SiteCheck))
+	RegisterTool(loadToolSpec(toolSitePages, "List the pages of a website.", SitePages))
 	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
 	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
 	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))
