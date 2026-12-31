@@ -1,0 +1,39 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: file_server_move
+  description: 'Move or rename files on a server: SFTP, FTP, WebDAV (Nextcloud) or an S3 bucket'
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: path
+      type: string
+      required: true
+      description: 'A file (out/orders.csv) or a pattern (out/*.csv)'
+    - name: to
+      type: string
+      required: true
+      description: 'The folder on the server, such as done/. For one file it can be its new name: done/orders-1.csv'
+    - name: overwrite
+      type: boolean
+      description: 'true: replace a file that is on the server already. Without it, that is an error and nothing changes'
+    - name: server
+      type: string
+      description: 'The name of the server, when more than one is set: supplier is the one in FILE_SERVER_SUPPLIER_URL. Leave it out for the one in FILE_SERVER_URL'
+  # The answer of the tool, parsed from JSON
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call file_server_move
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/file_server_move/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 600s
+      data:
+        path: "{{ get('file_server_move.path') }}"
+        to: "{{ get('file_server_move.to') }}"
+        overwrite: "{{ get('file_server_move.overwrite') }}"
+        server: "{{ get('file_server_move.server') }}"

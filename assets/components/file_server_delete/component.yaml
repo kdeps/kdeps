@@ -1,0 +1,34 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: file_server_delete
+  description: 'Delete files on a server: SFTP, FTP, WebDAV (Nextcloud) or an S3 bucket'
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: path
+      type: string
+      required: true
+      description: 'A file (out/orders.csv) or a pattern (out/*.tmp)'
+    - name: min_age
+      type: string
+      description: 'Only files that did not change for this time, such as 30d for the old ones'
+    - name: server
+      type: string
+      description: 'The name of the server, when more than one is set: supplier is the one in FILE_SERVER_SUPPLIER_URL. Leave it out for the one in FILE_SERVER_URL'
+  # The answer of the tool, parsed from JSON
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call file_server_delete
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/file_server_delete/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 600s
+      data:
+        path: "{{ get('file_server_delete.path') }}"
+        min_age: "{{ get('file_server_delete.min_age') }}"
+        server: "{{ get('file_server_delete.server') }}"
