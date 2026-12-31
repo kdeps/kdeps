@@ -108,10 +108,10 @@ func tableQuery(ctx context.Context, args map[string]any) (map[string]any, error
 	if query == "" {
 		out["tables"] = describeTables(tables, true)
 	} else {
-		ctx, cancel := context.WithTimeout(ctx, tableQueryTime)
+		limited, cancel := context.WithTimeout(ctx, tableQueryTime)
 		defer cancel()
 		if err = runTableQuery(
-			ctx,
+			limited,
 			tables,
 			query,
 			cmp.Or(max(0, intArg(args, argLimit)), tableQueryRows),
@@ -476,7 +476,8 @@ func fillTable(ctx context.Context, conn *sql.Conn, table *queryTable) error {
 	}
 	defer func() { _ = tx.Rollback() }()
 	places := strings.TrimSuffix(strings.Repeat("?, ", len(names)), ", ")
-	insert, err := tx.PrepareContext(ctx, "INSERT INTO "+quoteName(table.name)+" VALUES ("+places+")")
+	statement := strings.Join([]string{"INSERT INTO", quoteName(table.name), "VALUES (", places, ")"}, " ")
+	insert, err := tx.PrepareContext(ctx, statement)
 	if err != nil {
 		return err
 	}
