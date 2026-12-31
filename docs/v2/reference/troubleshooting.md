@@ -153,7 +153,7 @@ A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning:
 The keys of `deploy.apiServer`, `deploy.webServer`, `deploy.runtime` and `session` in `workflow.yaml` get the same warning. For example, a rate limit holds for the whole server, so a `rateLimit:` on one route does nothing:
 
 ```
-  warning: workflow.yaml:9: unknown key deploy.apiServer.routes.rateLimit (known keys: description, methods, path, public); kdeps ignores it, ...
+  warning: workflow.yaml:9: unknown key deploy.apiServer.routes.rateLimit (known keys: background, description, methods, path, public); kdeps ignores it, ...
 ```
 
 Fix: move the setting to the key the message names. For an unknown key, check the spelling against the known keys the message lists.
