@@ -187,6 +187,7 @@ Tab completes the names that a command takes:
 | `kdeps trust` | The installed packages that you bought |
 | `kdeps run`, `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
 | `kdeps approve`, `kdeps reject` | The runs that wait for a person |
+| `kdeps later cancel`, `kdeps later run` | The jobs that wait for their time |
 | `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
 | `kdeps instrument show`, `kdeps instrument rm` | Recorded sessions |
 | `--template`, `--format`, `--gpu`, `--engine`, `--backend`, `--for`, `--type` | The values of the flag |

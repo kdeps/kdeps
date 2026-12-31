@@ -36,6 +36,7 @@ func registerResourceTools(ctx context.Context, reg *kdepstools.Registry) {
 	registerLoaderTool(ctx, reg)
 	registerCalendarTools(ctx, reg)
 	registerFileServerTools(ctx, reg)
+	registerLaterTools(ctx, reg)
 	registerEmbeddingTools(ctx, reg)
 }
 
@@ -117,6 +118,20 @@ func registerFileServerTools(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "file_server_put", api.FileServerPut)
 	registerAPITool(ctx, reg, "file_server_move", api.FileServerMove)
 	registerAPITool(ctx, reg, "file_server_delete", api.FileServerDelete)
+}
+
+// registerLaterTools registers the tools for reminders, for a workflow with a
+// listener that runs them.
+func registerLaterTools(ctx context.Context, reg *kdepstools.Registry) {
+	if api.HasLater(ctx) {
+		addLaterTools(ctx, reg)
+	}
+}
+
+func addLaterTools(ctx context.Context, reg *kdepstools.Registry) {
+	registerAPITool(ctx, reg, "later_add", api.LaterAdd)
+	registerAPITool(ctx, reg, "later_list", api.LaterList)
+	registerAPITool(ctx, reg, "later_cancel", api.LaterCancel)
 }
 
 // registerCalendarTools registers the tools for calendars. The handler is the

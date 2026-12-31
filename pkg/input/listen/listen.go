@@ -41,6 +41,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	jobs "github.com/kdeps/kdeps/v3/pkg/later"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
 	"github.com/kdeps/kdeps/v3/pkg/runs/live"
 )
@@ -65,8 +66,10 @@ type Options struct {
 	// ProjectDir is the workflow folder. Saved positions live under its
 	// kdeps data folder (~/.kdeps/projects/...), never in the project.
 	ProjectDir string
-	Exec       ExecFunc
-	Logger     *slog.Logger
+	// Workflow is the name of the workflow: its jobs for later are kept with it.
+	Workflow string
+	Exec     ExecFunc
+	Logger   *slog.Logger
 	// Out receives one line per finished run: [listen ID] RESULT.
 	Out io.Writer
 	// Drain is how long queued and running events have to finish after ctx
@@ -256,6 +259,10 @@ func setupListener(
 		}
 		opts.Exec = exec
 	}
+	if full.Later != nil {
+		opts.Exec = laterExec(opts.Exec, jobs.Open(opts.Workflow), full.Later.Tries, opts)
+		spec.TTL = "" // counts from the time of the job, see laterSource
+	}
 	if full.File != nil {
 		opts.Exec = keepFailedLines(opts.Exec, full.File.Framing, statePath(opts.ProjectDir, id, "failed"), opts)
 	}
@@ -334,6 +341,8 @@ func newSource(spec domain.ListenSpec, id string, hub *webhookHub, opts Options)
 		return newFolderSource(spec.Folder, id, opts.Logger)
 	case spec.Poll != nil:
 		return newPollSource(spec.Poll, id, statePath(opts.ProjectDir, id, "cursor"), opts.Logger)
+	case spec.Later != nil && spec.Webhook == nil:
+		return newLaterSource(spec, id, opts.Workflow, opts.Logger, opts.Out)
 	case spec.Schedule != nil:
 		return newScheduleSource(spec.Schedule, id, opts.Logger)
 	case spec.Webhook != nil:
@@ -341,7 +350,7 @@ func newSource(spec domain.ListenSpec, id string, hub *webhookHub, opts Options)
 	case spec.Websocket != nil:
 		return newWebsocketSource(spec.Websocket, id, opts.Logger)
 	}
-	return nil, fmt.Errorf("listen %s: set fifo, file, folder, poll, webhook or websocket", id)
+	return nil, fmt.Errorf("listen %s: set fifo, file, folder, poll, schedule, later, webhook or websocket", id)
 }
 
 // statePath is where a listener keeps its read position.

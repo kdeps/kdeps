@@ -34,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/python"
 	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
+	"github.com/kdeps/kdeps/v3/pkg/later"
 	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
@@ -97,6 +98,9 @@ func keptKinds() []keptKind {
 		}},
 		{"values", "values that workflows keep for every next run ('saved')", false, func(before time.Time) []keptItem {
 			return itemsIn(storage.SavedDir(), savedFile, before)
+		}},
+		{"later", "reminders and other jobs for later (kdeps later)", false, func(before time.Time) []keptItem {
+			return itemsIn(later.Dir(), savedFile, before)
 		}},
 		{"listeners", "what listeners have seen, their failed runs, and repeated requests", false,
 			func(before time.Time) []keptItem { return projectItems(before, listenerParts()...) }},

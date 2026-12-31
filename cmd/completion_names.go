@@ -188,11 +188,11 @@ func listenerNames(cmd *cobra.Command, _ string) []string {
 }
 
 // tickNames are the listeners that kdeps run --tick can run once: a
-// schedule, a poll or a folder.
+// schedule, a poll, a folder or the jobs for later.
 func tickNames(cmd *cobra.Command, _ string) []string {
 	var out []string
 	for _, l := range projectListeners(cmd) {
-		if !l.Next.IsZero() || l.Tool != "" || l.Folder != "" {
+		if !l.Next.IsZero() || l.Tool != "" || l.Folder != "" || l.Kind == "later" {
 			out = append(out, described(l.ID, l.Kind))
 		}
 	}

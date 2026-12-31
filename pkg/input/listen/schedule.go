@@ -65,15 +65,18 @@ const TickPath = "/_kdeps/tick"
 // worker: the front keeps the timers and posts each tick to the address.
 const ScheduleAddrsEnv = "KDEPS_SCHEDULE_ADDRS"
 
-// Tick is a schedule that the scale-to-zero front keeps for a worker.
+// Tick is a schedule or a later listener that the scale-to-zero front keeps for a worker.
 type Tick struct {
 	ID   string
 	Spec *domain.ListenScheduleSpec
+	// Later is the listener for the jobs of Workflow, in place of Spec.
+	Later    *domain.ListenSpec
+	Workflow string
 }
 
-// WakeSchedules returns the schedule listeners, which wake the workflow
-// from zero at each tick.
-func WakeSchedules(specs []domain.ListenSpec) ([]Tick, error) {
+// WakeSchedules returns the schedule and later listeners of the workflow with this
+// name, which wake the workflow from zero at each tick or job.
+func WakeSchedules(specs []domain.ListenSpec, workflow string) ([]Tick, error) {
 	var ticks []Tick
 	for i, spec := range specs {
 		full, err := resolve(spec)
@@ -83,6 +86,9 @@ func WakeSchedules(specs []domain.ListenSpec) ([]Tick, error) {
 		if full.Schedule != nil {
 			ticks = append(ticks, Tick{ID: ID(spec, i), Spec: full.Schedule})
 		}
+		if full.Later != nil {
+			ticks = append(ticks, Tick{ID: ID(spec, i), Later: &full, Workflow: workflow})
+		}
 	}
 	return ticks, nil
 }
@@ -90,6 +96,13 @@ func WakeSchedules(specs []domain.ListenSpec) ([]Tick, error) {
 // RunSchedule calls fire with the event of each tick until ctx ends. The
 // scale-to-zero front uses it to wake the worker.
 func RunSchedule(ctx context.Context, t Tick, logger *slog.Logger, fire func(context.Context, Event) error) error {
+	if t.Later != nil {
+		src, err := newLaterSource(*t.Later, t.ID, t.Workflow, logger, os.Stdout)
+		if err != nil {
+			return err
+		}
+		return src.run(ctx, fire)
+	}
 	src, err := newScheduleSource(t.Spec, t.ID, logger)
 	if err != nil {
 		return err
@@ -112,7 +125,7 @@ func frontTickAddr(id string) string {
 // the front, when the front keeps the timer.
 func tickWebhook(full domain.ListenSpec, id string) domain.ListenSpec {
 	addr := frontTickAddr(id)
-	if full.Schedule == nil || addr == "" {
+	if full.Schedule == nil && full.Later == nil || addr == "" {
 		return full
 	}
 	full.Schedule = nil

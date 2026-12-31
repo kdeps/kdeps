@@ -294,6 +294,7 @@ func ownSettings() []string {
 	others := []string{
 		"agents", "components", "notes", "knowledge", "assets", "models", "bin", "cache", "registries",
 		"projects", "sessions", "http-sessions", "browser-sessions", "instrument", "usage", "run", "saved",
+		"later",
 	}
 	var out []string
 	for _, e := range entries {

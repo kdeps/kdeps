@@ -109,6 +109,8 @@ workflow:
   deploy.input.listen[].schedule.every: "Time between two runs, such as 15m. At least 1s."
   deploy.input.listen[].schedule.timezone: "Time zone of at and cron, such as Europe/Amsterdam. Default: deploy.runtime.timezone, or that of the machine."
   deploy.input.listen[].schedule.event: "Values that input('key') reads in each run."
+  deploy.input.listen[].later: "Runs the jobs that a step or a chat made with later_add, each at its time. Write later: {}."
+  deploy.input.listen[].later.tries: "How often a job runs that fails. Default 3."
   deploy.input.listen[].webhook: "Receives HTTP POST requests of another system. The body is the event."
   deploy.input.listen[].webhook.addr: "Address to listen on. Default :16396."
   deploy.input.listen[].webhook.path: "Path of the URL, such as /hooks/github."

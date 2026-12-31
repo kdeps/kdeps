@@ -243,7 +243,7 @@ To see where the data of a workflow goes, with or without a list, use [`kdeps ru
 
 ## Scale
 
-`scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps build --to k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up. A workflow with a webhook or schedule listener scales to zero on one machine only when you set `min: 0`.
+`scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps build --to k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up. A workflow with a webhook, schedule or later listener scales to zero on one machine only when you set `min: 0`.
 
 ```yaml
 # workflow.yaml

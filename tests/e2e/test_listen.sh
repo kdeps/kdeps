@@ -397,7 +397,7 @@ else
     test_failed "listen - kdeps run --tick runs a schedule now and prints its result" "$OUT $(tail -5 "$SDIR/tick.err")"
 fi
 OUT=$(srun run workflow.yaml --tick nosuch 2>&1)
-if [ $? -ne 0 ] && output_grep_fixed 'no schedule, poll or folder listener "nosuch"; the workflow has: tick' "$OUT"; then
+if [ $? -ne 0 ] && output_grep_fixed 'no schedule, poll, folder or later listener "nosuch"; the workflow has: tick' "$OUT"; then
     test_passed "listen - kdeps run --tick names the schedules for a wrong name"
 else
     test_failed "listen - kdeps run --tick names the schedules for a wrong name" "$OUT"

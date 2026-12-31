@@ -82,7 +82,7 @@ func WakeAddrs(specs []domain.ListenSpec) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if full.Schedule != nil {
+		if full.Schedule != nil || full.Later != nil {
 			continue // the front keeps the timer: see WakeSchedules
 		}
 		if full.Webhook == nil {

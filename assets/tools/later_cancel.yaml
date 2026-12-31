@@ -1,0 +1,12 @@
+version: 1.0.0
+kdeps: ">=3.47.0"
+category: data
+description: "Cancel a reminder or another job that waits for its time."
+constraints: 'It needs the id of the job: call later_list to find it. An id that is not there is no error: cancelled is false. To move a job to another time, call later_add with the same id.'
+outputFormat: '{"cancelled": true or false, "id", "job": the job that was cancelled, "note"}'
+seeAlso: later_list, later_add
+parameters:
+  id:
+    type: string
+    description: "The id of the job"
+    required: true

@@ -332,6 +332,7 @@ scenario test_deadlines.sh
 scenario test_letters.sh
 scenario test_tables.sh
 scenario test_file_servers.sh
+scenario test_later.sh
 scenario test_long_requests.sh
 
 # On Windows, list the kdeps and python processes still running once every

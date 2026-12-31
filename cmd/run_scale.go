@@ -171,7 +171,7 @@ func scaleFrontPorts(workflow *domain.Workflow, flags *RunFlags) ([]frontPort, e
 	}
 	// Schedules come last: they hold no front address, so the indexes of
 	// the served ports stay the same.
-	ticks, err := listen.WakeSchedules(listenSpecs(workflow))
+	ticks, err := listen.WakeSchedules(listenSpecs(workflow), workflow.Metadata.Name)
 	if err != nil {
 		return nil, err
 	}

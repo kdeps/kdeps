@@ -1,0 +1,30 @@
+version: 1.0.0
+kdeps: ">=3.47.0"
+category: data
+description: "Start this workflow again at a later time, one time or again and again - a reminder, a follow-up, a check tomorrow. Use it when the user says \"remind me\", \"in two hours\", \"next Monday\" or \"every day\". The later run gets the text and does the work or tells the user."
+constraints: 'It only makes the plan: nothing happens before the time. Write the time as the user says it, in English words (tomorrow 9:00, friday at 17:30, in 2 hours); then you need not know the date of today. A day needs a time of the day: ask the user when they gave none. A call with the id of a job that waits replaces that job. Tell the user the time in "when" of the answer.'
+outputFormat: '{"id", "at": time, "when": the time in words, "in": how long from now, "text", "repeat", "event", "listener", "state", "replaced": true when it took the place of a job with the same id}'
+seeAlso: later_list, later_cancel, calendar_write
+parameters:
+  at:
+    type: string
+    description: "When: tomorrow 9:00, friday at 17:30, in 2 hours, 17:30, or 2027-01-05T09:00"
+    required: true
+  text:
+    type: string
+    description: "What the run is about, such as the text of the reminder. The run reads it with input('text')"
+  event:
+    type: object
+    description: "More values for the run, such as {order: 12}. The run reads them with input('order')"
+  repeat:
+    type: string
+    description: "To run again and again, from that time on: hourly, daily, weekdays, weekly, monthly, yearly, or a length such as 2 hours or 3 days"
+  until:
+    type: string
+    description: "The last day or time of a job that repeats"
+  id:
+    type: string
+    description: "A name of your own, such as order-12, to change or cancel the job later. A second call with the same id replaces the job. Without it, kdeps makes one"
+  timezone:
+    type: string
+    description: "The time zone, such as Europe/Amsterdam. Without it, the time zone of the workflow"

@@ -72,6 +72,8 @@ func argumentNames() map[string]names {
 		"knowledge explain": noNames,
 		"knowledge recall":  noNames,
 		"llm models":        noNames,
+		"later cancel":      laterNames,
+		"later run":         laterNames,
 		"list":              func(*cobra.Command, string) []string { return assets.Shelves },
 		"llm show":          recipeNames,
 		"model":             modelNames,
