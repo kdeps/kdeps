@@ -140,9 +140,9 @@ type ChatConfig struct {
 	// categories of a message. ManyChoices lets the answer have more than one.
 	// Votes asks the model that many times: the label with the most votes wins,
 	// and its share of the votes is the confidence.
-	Choices     Choices `yaml:"choices,omitempty"`
-	ManyChoices bool    `yaml:"manyChoices,omitempty"`
-	Votes       int     `yaml:"votes,omitempty"`
+	Choices     *Choices `yaml:"choices,omitempty"`
+	ManyChoices bool     `yaml:"manyChoices,omitempty"`
+	Votes       int      `yaml:"votes,omitempty"`
 	// Vote is which of the votes this call is, so that model.cache keeps an
 	// answer for each. Runtime-only.
 	Vote int `yaml:"-" json:"-"`

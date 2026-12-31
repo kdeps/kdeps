@@ -19,11 +19,11 @@ import (
 )
 
 func TestChoiceProblems(t *testing.T) {
-	labels := domain.Choices{List: []domain.Choice{{Label: "a"}, {Label: "b"}}}
+	labels := &domain.Choices{List: []domain.Choice{{Label: "a"}, {Label: "b"}}}
 	for want, chat := range map[string]domain.ChatConfig{
 		"chat.harness.output.many needs chat.harness.output.choices":                {ManyChoices: true},
 		"chat.harness.output.votes needs chat.harness.output.choices":               {Votes: 3},
-		"chat.harness.output.choices: it needs two or more labels":                  {Choices: domain.Choices{List: labels.List[:1]}},
+		"chat.harness.output.choices: it needs two or more labels":                  {Choices: &domain.Choices{List: labels.List[:1]}},
 		"chat.harness.output.schema does not go with chat.harness.output.choices":   {Choices: labels, JSONSchema: map[string]any{"type": "object"}},
 		"chat.harness.output.keys does not go with chat.harness.output.choices":     {Choices: labels, JSONResponseKeys: []string{"a"}},
 		"chat.harness.output.parser does not go with chat.harness.output.choices":   {Choices: labels, OutputParser: "simple"},

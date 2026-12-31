@@ -260,7 +260,7 @@ func (e *Executor) loopChat(
 	// Applied above.
 	chat.PromptVars, chat.GoTemplate, chat.OutputParser = nil, false, ""
 	chat.JSONResponse, chat.JSONResponseKeys, chat.JSONSchema = false, nil, nil
-	chat.Choices = domain.Choices{}
+	chat.Choices = nil
 
 	chat.Messages = ""
 	if msgs := slices.Concat(turns, history); len(msgs) > 0 {
@@ -280,7 +280,7 @@ func loopAnswerFormat(config *domain.ChatConfig) (string, error) {
 	if !config.JSONResponse && len(config.JSONSchema) == 0 {
 		return "", nil
 	}
-	if len(config.Choices.List) > 0 {
+	if !config.Choices.IsZero() {
 		return choiceInstruction(config), nil
 	}
 	text := "Give your final answer as one JSON object, with no other text."

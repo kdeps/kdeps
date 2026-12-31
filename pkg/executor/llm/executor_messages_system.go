@@ -48,7 +48,7 @@ func appendJSONResponseInstructions(sb *strings.Builder, config *domain.ChatConf
 	if !config.JSONResponse {
 		return
 	}
-	if len(config.Choices.List) > 0 {
+	if !config.Choices.IsZero() {
 		sb.WriteString(choiceInstruction(config))
 		return
 	}

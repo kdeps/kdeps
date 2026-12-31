@@ -66,7 +66,7 @@ func (e *Executor) parseJSONResponse(
 		return nil, errors.New("invalid response format: missing content")
 	}
 
-	if len(config.Choices.List) > 0 {
+	if !config.Choices.IsZero() {
 		return chosen(config, content)
 	}
 	answer, err := jsonAnswer(content)

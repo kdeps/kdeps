@@ -34,18 +34,19 @@ type Choice struct {
 
 // Choices are harness.output.choices: the labels in the order of the file, or
 // an expression that gives them.
-//
-//nolint:recvcheck // UnmarshalYAML must change it, and yaml needs the others on a value
 type Choices struct {
 	List []Choice
 	From string
 }
 
 // IsZero reports whether the chat sets no choices.
-func (c Choices) IsZero() bool { return len(c.List) == 0 && c.From == "" }
+func (c *Choices) IsZero() bool { return c == nil || len(c.List) == 0 && c.From == "" }
 
 // Labels are the labels in order.
-func (c Choices) Labels() []string {
+func (c *Choices) Labels() []string {
+	if c == nil {
+		return nil
+	}
 	labels := make([]string, len(c.List))
 	for i, choice := range c.List {
 		labels[i] = choice.Label
@@ -92,7 +93,7 @@ func (c *Choices) UnmarshalYAML(node *yaml.Node) error {
 }
 
 // MarshalYAML writes the form that UnmarshalYAML reads.
-func (c Choices) MarshalYAML() (any, error) {
+func (c *Choices) MarshalYAML() (any, error) {
 	if c.From != "" {
 		return c.From, nil
 	}
@@ -107,7 +108,7 @@ func (c Choices) MarshalYAML() (any, error) {
 }
 
 // Problem says why the labels cannot be used, or is empty.
-func (c Choices) Problem() string {
+func (c *Choices) Problem() string {
 	if c.From != "" {
 		return ""
 	}

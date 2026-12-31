@@ -97,7 +97,7 @@ func voteConfig(config *domain.ChatConfig, i int) *domain.ChatConfig {
 	vote.Vote = i + 1
 	list := config.Choices.List
 	first := i % len(list)
-	vote.Choices.List = slices.Concat(list[first:], list[:first])
+	vote.Choices = &domain.Choices{List: slices.Concat(list[first:], list[:first])}
 	if i >= len(list) && config.Temperature == nil {
 		chance := 1.0
 		vote.Temperature = &chance
@@ -128,7 +128,7 @@ func (e *Executor) choiceConfig(ctx *executor.ExecutionContext, config *domain.C
 		if err != nil {
 			return nil, fmt.Errorf("harness.output.choices: %w", err)
 		}
-		one.Choices = domain.Choices{List: choicesOf(value)}
+		one.Choices = &domain.Choices{List: choicesOf(value)}
 	}
 	if problem := one.Choices.Problem(); problem != "" {
 		return nil, fmt.Errorf("harness.output.choices: %s", problem)

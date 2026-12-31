@@ -26,8 +26,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-func ticketLabels() domain.Choices {
-	return domain.Choices{List: []domain.Choice{
+func ticketLabels() *domain.Choices {
+	return &domain.Choices{List: []domain.Choice{
 		{Label: "billing", Meaning: "a payment"}, {Label: "bug", Meaning: "something is broken"}, {Label: "bug report"},
 	}}
 }
@@ -170,7 +170,7 @@ func TestChoices_FromAnExpression(t *testing.T) {
 		"texts":   []string{"billing", "bug"},
 	} {
 		s := newChatServer(t, "bug")
-		out, err := s.run(t, &domain.ChatConfig{Prompt: "x", Choices: domain.Choices{From: "{{ get('labels') }}"}},
+		out, err := s.run(t, &domain.ChatConfig{Prompt: "x", Choices: &domain.Choices{From: "{{ get('labels') }}"}},
 			map[string]any{"labels": value})
 		require.NoError(t, err, name)
 		assert.Equal(t, map[string]any{"choice": "bug"}, out, name)
@@ -180,7 +180,7 @@ func TestChoices_FromAnExpression(t *testing.T) {
 		"{{ get('labels') }}": "harness.output.choices: it needs two or more labels",
 		"{{ nope( }}":         "harness.output.choices: ",
 	} {
-		_, err := newChatServer(t).run(t, &domain.ChatConfig{Prompt: "x", Choices: domain.Choices{From: from}},
+		_, err := newChatServer(t).run(t, &domain.ChatConfig{Prompt: "x", Choices: &domain.Choices{From: from}},
 			map[string]any{"labels": "bug"})
 		require.ErrorContains(t, err, want)
 	}
@@ -257,7 +257,7 @@ func TestChoices_YAML(t *testing.T) {
 		var got, again domain.Choices
 		require.NoError(t, yaml.Unmarshal([]byte(text), &got))
 		assert.Equal(t, want, got)
-		raw, err := yaml.Marshal(got)
+		raw, err := yaml.Marshal(&got)
 		require.NoError(t, err)
 		require.NoError(t, yaml.Unmarshal(raw, &again))
 		assert.Equal(t, want, again)
@@ -270,7 +270,7 @@ func TestChoices_YAML(t *testing.T) {
 		"it needs two or more labels": {{Label: "a"}}, "a label is empty": {{Label: "a"}, {}},
 		`the label "A" is there two times`: {{Label: "a"}, {Label: "A"}},
 	} {
-		assert.Equal(t, want, domain.Choices{List: labels}.Problem())
+		assert.Equal(t, want, (&domain.Choices{List: labels}).Problem())
 	}
 }
 
@@ -327,6 +327,6 @@ func TestAnswerGrammar(t *testing.T) {
 			assert.Equal(t, true, body["cache_prompt"])
 		})
 	}
-	assert.True(t, readsSchema(t.Context(), "http://127.0.0.1:1", "m"))
-	assert.True(t, readsSchema(t.Context(), "http://a b", "m"))
+	assert.True(t, readsSchema(t.Context(), "http://127.0.0.1:1"))
+	assert.True(t, readsSchema(t.Context(), "http://a b"))
 }

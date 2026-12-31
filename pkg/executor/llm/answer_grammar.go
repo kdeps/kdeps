@@ -24,7 +24,6 @@ import (
 	"io"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -32,14 +31,9 @@ import (
 )
 
 const (
-	propsTimeout  = 3 * time.Second
+	propsTimeout  = 10 * time.Second
 	maxPropsBytes = 4 << 20
 )
-
-// schemaServers are the answers of readsSchema, by address and model.
-//
-//nolint:gochecknoglobals // one answer for each local server of this process
-var schemaServers sync.Map
 
 // answerGrammar is the grammar for the JSON answer that cfg asks for, or empty
 // when it asks for none or offers tools, whose calls are no such answer.
@@ -74,7 +68,7 @@ func withAnswerGrammar(base http.RoundTripper, cfg *domain.ChatConfig, baseURL s
 		return base
 	}
 	return &grammarTransport{
-		base: base, baseURL: baseURL, model: cfg.Model,
+		base: base, baseURL: baseURL,
 		withGrammar: withBodyEdit(base, func(payload map[string]json.RawMessage) {
 			if len(payload["tools"]) == 0 {
 				delete(payload, "response_format")
@@ -86,11 +80,11 @@ func withAnswerGrammar(base http.RoundTripper, cfg *domain.ChatConfig, baseURL s
 
 type grammarTransport struct {
 	base, withGrammar http.RoundTripper
-	baseURL, model    string
+	baseURL           string
 }
 
 func (t *grammarTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	if readsSchema(req.Context(), t.baseURL, t.model) {
+	if readsSchema(req.Context(), t.baseURL) {
 		return t.base.RoundTrip(req)
 	}
 	return t.withGrammar.RoundTrip(req)
@@ -99,12 +93,8 @@ func (t *grammarTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 // readsSchema reports whether the llama.cpp server at baseURL knows
 // response_format. The server says its build in /props since about that time.
 // A server that does not answer is taken for a new one.
-func readsSchema(ctx context.Context, baseURL, model string) bool {
+func readsSchema(ctx context.Context, baseURL string) bool {
 	root := strings.TrimSuffix(strings.TrimSuffix(baseURL, "/"), "/v1")
-	key := root + " " + model
-	if known, ok := schemaServers.Load(key); ok {
-		return known == true
-	}
 	ctx, cancel := context.WithTimeout(ctx, propsTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, root+"/props", nil)
@@ -123,7 +113,5 @@ func readsSchema(ctx context.Context, baseURL, model string) bool {
 	}
 	_, isLlama := props["default_generation_settings"]
 	_, hasBuild := props["build_info"]
-	known := hasBuild || !isLlama
-	schemaServers.Store(key, known)
-	return known
+	return hasBuild || !isLlama
 }
