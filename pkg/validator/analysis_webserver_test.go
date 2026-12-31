@@ -29,6 +29,25 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
+func TestDetectWebRoutes_Permissions(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "public"), 0o750))
+	wf := &domain.Workflow{Dir: dir}
+	wf.Settings.WebServer = &domain.WebServerConfig{
+		PortNum:     9000,
+		Permissions: []string{"microphone", "camera", "geolocation"},
+		Routes:      []domain.WebRoute{{Path: "/", ServerType: "static", PublicPath: "./public"}},
+	}
+	assert.Empty(t, detectWebRoutes(wf))
+
+	wf.Settings.WebServer.Permissions = []string{"microphone", "mic"}
+	issues := detectWebRoutes(wf)
+	require.Len(t, issues, 1)
+	assert.Equal(t, severityError, issues[0].Severity)
+	assert.Contains(t, issues[0].Message,
+		`deploy.webServer.permissions: unknown name "mic": write camera, microphone, geolocation`)
+}
+
 func TestDetectWebRoutes(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "public"), 0o750))

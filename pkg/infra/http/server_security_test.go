@@ -372,6 +372,52 @@ func TestMergedWebRoutes_NoStrictCSP(t *testing.T) {
 	t.Logf("headers: %v", rec.Header())
 }
 
+// TestMergedWebRoutes_Permissions: deploy.webServer.permissions turns a
+// browser feature on in Permissions-Policy, for the pages and the API of the
+// one port. Without it, every feature stays off.
+func TestMergedWebRoutes_Permissions(t *testing.T) {
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "secret")
+
+	publicDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(publicDir, "index.html"), []byte("<html></html>"), 0o644))
+
+	for name, tt := range map[string]struct {
+		permissions []string
+		want        string
+	}{
+		"default":    {nil, "camera=(), microphone=(), geolocation=()"},
+		"microphone": {[]string{"microphone"}, "camera=(), microphone=(self), geolocation=()"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			workflow := &domain.Workflow{
+				Metadata: domain.WorkflowMetadata{Name: "test"},
+				Settings: domain.WorkflowSettings{
+					APIServer: &domain.APIServerConfig{
+						Routes: []domain.Route{{Path: "/api/v1/chat", Methods: []string{"POST"}}},
+					},
+					WebServer: &domain.WebServerConfig{
+						Permissions: tt.permissions,
+						Routes:      []domain.WebRoute{{Path: "/", ServerType: "static", PublicPath: publicDir}},
+					},
+				},
+			}
+			assert.Equal(t, tt.permissions, webPermissionsFromSettings(workflow.Settings))
+			server, err := NewServer(workflow, nil, nil)
+			require.NoError(t, err)
+			webServer, err := NewWebServer(workflow, slog.Default())
+			require.NoError(t, err)
+			webServer.RegisterRoutesOn(t.Context(), server.Router)
+			require.NoError(t, server.configureRouter(false))
+
+			rec := httptest.NewRecorder()
+			server.Router.ServeHTTP(rec, httptest.NewRequest(stdhttp.MethodGet, "/", nil))
+			assert.Equal(t, stdhttp.StatusOK, rec.Code)
+			assert.Equal(t, tt.want, rec.Header().Get("Permissions-Policy"))
+		})
+	}
+	assert.Nil(t, webPermissionsFromSettings(domain.WorkflowSettings{}))
+}
+
 func TestPublicPathMatcher_PublicAPIRoutes(t *testing.T) {
 	workflow := &domain.Workflow{
 		Settings: domain.WorkflowSettings{

@@ -608,8 +608,18 @@ type WebServerConfig struct {
 	RateLimit      *RateLimitConfig `yaml:"rateLimit,omitempty"`
 	MaxBodyBytes   int64            `yaml:"maxBodyBytes,omitempty"`
 	MaxConcurrent  int              `yaml:"maxConcurrent,omitempty"`
-	Routes         []WebRoute       `yaml:"routes"`
+	// Permissions are the browser features that the pages of this server can
+	// use: names from WebPermissions. kdeps sends Permissions-Policy with every
+	// feature off, and a name here turns that feature on for the pages.
+	Permissions []string   `yaml:"permissions,omitempty"`
+	Routes      []WebRoute `yaml:"routes"`
 }
+
+// WebPermissions are the browser features of the Permissions-Policy header, in
+// the order of the header. deploy.webServer.permissions takes these names.
+//
+//nolint:gochecknoglobals // a fixed list
+var WebPermissions = []string{"camera", "microphone", "geolocation"}
 
 // WebRoute represents a web server route.
 type WebRoute struct {

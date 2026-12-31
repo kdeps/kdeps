@@ -49,6 +49,7 @@ workflow:
   deploy.webServer.rateLimit.requestsPerMinute: "Requests a minute for each caller: a client name of api_clients, else an IP address. 0 is no limit."
   deploy.webServer.rateLimit.burst: "The most requests that a caller can send at once. Default: the value of requestsPerMinute."
   deploy.webServer.trustedProxies: "IP addresses or ranges (10.0.0.0/8) of proxies whose X-Forwarded-For header kdeps believes."
+  deploy.webServer.permissions: "Browser features that the pages can use: camera, microphone, geolocation. Default: none, and the browser refuses all three."
   deploy.webServer.routes: "The paths that the web server answers."
   deploy.webServer.routes[].path: "Path of the page or app, such as /."
   deploy.webServer.routes[].serverType: "static: the files of publicPath. app: a program that kdeps starts and passes requests to."

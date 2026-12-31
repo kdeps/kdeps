@@ -190,6 +190,7 @@ scenario test_features_input_validation.sh
 scenario test_features_session.sh
 scenario test_features_error_handling.sh
 scenario test_features_cors.sh
+scenario test_features_web_permissions.sh
 scenario test_features_health_check.sh
 scenario test_features_api_auth.sh
 scenario test_features_management_api.sh

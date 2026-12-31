@@ -305,6 +305,7 @@ deploy:
       burst: 20
     maxBodyBytes: 1048576      # 1 MB -- excludes multipart file uploads
     maxConcurrent: 50          # max in-flight requests; 0 = unlimited
+    permissions: [microphone]  # camera, microphone, geolocation; default: all off in the browser
     routes:
       - path: "/"
         serverType: "static"   # serve files from publicPath
