@@ -91,8 +91,11 @@ grep -q 'docker run' "$WORK/build.log" && pass "the build prints a docker run li
 
 note "Docker page: a container with no token stops with exit code 1"
 docker run -d --name deploy-pages-notoken "$IMAGE" >/dev/null
-sleep 15
-code="$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' deploy-pages-notoken)"
+for _ in $(seq 60); do   # supervisord tries a few times before it gives up
+    code="$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' deploy-pages-notoken)"
+    [[ "$code" == exited* ]] && break
+    sleep 1
+done
 echo "state: $code"
 docker logs deploy-pages-notoken >"$WORK/notoken.log" 2>&1
 tail -8 "$WORK/notoken.log"
