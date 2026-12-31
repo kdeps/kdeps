@@ -56,6 +56,7 @@ func (e *Executor) resolveChatRequestConfig(
 		JSONResponse: config.JSONResponse,
 		Streaming:    streaming,
 		Tools:        e.buildTools(allTools),
+		Vote:         config.Vote,
 	}
 }
 

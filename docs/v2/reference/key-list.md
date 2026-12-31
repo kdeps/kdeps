@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 704 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 708 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -69,6 +69,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.context.fewShot.examples[].name`</span> | text | Name of the speaker. |
 | <span v-pre>`chat.context.fewShot.examples[].prompt`</span> | text | Required. The text of the message. |
 | <span v-pre>`chat.context.fewShot.examples[].role`</span> | text | Required. user for the question, assistant for the answer. Values: <span v-pre>`user`</span>, <span v-pre>`assistant`</span>. |
+| <span v-pre>`chat.context.fewShot.from`</span> | text | An expression that gives more examples: records with the fields prompt and answer, such as the rows of a CSV file. |
 | <span v-pre>`chat.context.fewShot.maxTokens`</span> | number | The most tokens for examples. |
 | <span v-pre>`chat.context.fewShot.selectK`</span> | number | Sends only this many examples: those that are most like the prompt. |
 | <span v-pre>`chat.context.files`</span> | list of text | <span v-pre>Pictures and other files for the model, as paths or {{ get('file', 'filepath') }}.</span> |
@@ -99,10 +100,13 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness`</span> | group of keys | System sections, prompt mode, and output format. |
 | <span v-pre>`chat.harness.chainOfThought`</span> | true or false | true: asks the model to think step by step. |
 | <span v-pre>`chat.harness.output`</span> | group of keys | The form of the answer: JSON, or one that a parser cleans up. |
+| <span v-pre>`chat.harness.output.choices`</span> | names of your own or list of text or text | The labels that the answer must be one of, such as the categories of a message: label: what it means. Also a list of labels, or an expression that gives them. The output is {choice: LABEL}. |
 | <span v-pre>`chat.harness.output.json`</span> | true or false | true: the answer is JSON. |
 | <span v-pre>`chat.harness.output.keys`</span> | list of text | Keys that the JSON must have. |
+| <span v-pre>`chat.harness.output.many`</span> | true or false | With choices: the answer can have more than one label, or none. The output is {choices: [LABEL, ...]}. |
 | <span v-pre>`chat.harness.output.parser`</span> | text | Cleans up the answer, such as simple (no spaces around it) or boolean. |
 | <span v-pre>`chat.harness.output.schema`</span> | names of your own | JSON Schema of the answer. |
+| <span v-pre>`chat.harness.output.votes`</span> | number | With choices: ask the model this many times. The label with the most votes wins, and the output has confidence, its share of the votes. |
 | <span v-pre>`chat.harness.promptMode`</span> | text | How the harness sections go on requests after the first: full (default), summary, or auto. Values: <span v-pre>`auto`</span>, <span v-pre>`full`</span>, <span v-pre>`summary`</span>. |
 | <span v-pre>`chat.harness.sections`</span> | list of text | Instructions that come with kdeps to add to the system prompt, such as accuracy or honesty. |
 | <span v-pre>`chat.loop`</span> | group of keys or true or false | Run this chat as the kdeps agent loop: built-in tools over many rounds, compaction, and a conversation stored per session id. true runs it with the defaults, a mapping sets its rules, false (or omitted) makes one model call. |

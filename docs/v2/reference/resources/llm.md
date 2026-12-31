@@ -188,7 +188,33 @@ With `json: true` or a `schema`, the output of the step is the JSON object or li
 
 A key from `keys` that the answer does not have is a warning in the log. If the answer has none of the keys, the output is the whole answer.
 
-`schema` works with every provider. OpenAI also limits the model to the schema itself. For that, list all `properties` under `required`.
+`schema` works with every provider. OpenAI and the local models also limit the model to the schema itself. For OpenAI, list all `properties` under `required`.
+
+### One of your labels
+
+`choices` makes the model choose from labels, for example to sort a message. The output of the step is `{"choice": "bug"}`:
+
+```yaml
+# resources/sort.yaml
+chat:
+  context:
+    prompt: "{{ get('message') }}"
+  harness:
+    output:
+      choices:                  # label: what it means
+        billing: a payment, an invoice or a refund
+        bug: something does not work
+        question: the customer asks how something works
+      votes: 3                  # ask 3 times; adds confidence and votes to the output
+```
+
+| Key | Meaning |
+|---|---|
+| `choices` | A map of label to meaning, a list of labels, or an expression that gives one of them or a list of records with `label` and `meaning`. It needs two or more labels. |
+| `many` | `true`: every label that fits. The output is `{"choices": ["billing", "bug"]}`, and the list can be empty. |
+| `votes` | From 1 to 25 calls, each with the labels in another order. The label with the most votes wins. The output also has `confidence`, its share of the votes from 0 to 1, and `votes`, the number for each label. With a tie, the label that comes first in the file wins. Not with `many`. |
+
+An answer that names one of the labels in other words around it counts. If the answer names none, or more than one, kdeps asks one more time, then the step fails. `choices` does not go with `schema`, `keys`, `parser` or `rag.chunk`. See [Sort messages into categories](/workflow/categories) for a guide.
 
 ## Reasoning, few-shot, and extra sampling
 
@@ -797,6 +823,23 @@ chat:
 
 </div>
 
+### Examples from a file
+
+`fewShot.from` takes an expression that gives records with the fields `prompt` and `answer`, such as the rows of a CSV file. They come after the ones under `examples`:
+
+<div v-pre>
+
+```yaml
+# resources/classifier.yaml
+chat:
+  context:
+    prompt: "{{ get('q') }}"
+    fewShot:
+      from: "{{ fromCSV(file('examples.csv')) }}"
+```
+
+</div>
+
 ### Dynamic example selection
 
 When you have many examples, `fewShot.selectK` picks the K most relevant to the current prompt using word-overlap similarity:
@@ -974,7 +1017,7 @@ With `goTemplate: true`, the prompt is a [Go template](https://pkg.go.dev/text/t
 | `simple` | The text without spaces around it |
 | `boolean` | `true` or `false` |
 | `csv` | A JSON list of the values |
-| `enum:red,blue` | One of the listed values |
+| `enum:red,blue` | One of the listed values. For labels with a meaning, use [`choices`](#one-of-your-labels) |
 | `regex:(?P<year>\d{4})` | A JSON object with the named groups |
 | `regex_dict:city=City,year=Year` | A JSON object with one field for each label in the text |
 | `structured` | The JSON object of a fenced `json` block. Each value must be text: an object with a number stays as the model wrote it |

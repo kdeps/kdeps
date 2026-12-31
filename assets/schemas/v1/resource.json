@@ -655,6 +655,10 @@
                 },
                 "embeddingBackend": {
                   "type": "string"
+                },
+                "from": {
+                  "type": "string",
+                  "description": "An expression that gives more examples: records with the fields prompt and answer, such as the rows of a CSV file."
                 }
               },
               "additionalProperties": false
@@ -695,6 +699,45 @@
                 },
                 "parser": {
                   "type": "string"
+                },
+                "choices": {
+                  "description": "The labels that the answer must be one of, such as the categories of a message: label: what it means. Also a list of labels, or an expression that gives them. The output is {choice: LABEL}.",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "minProperties": 2,
+                      "additionalProperties": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 2,
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "many": {
+                  "type": "boolean",
+                  "description": "With choices: the answer can have more than one label, or none. The output is {choices: [LABEL, ...]}."
+                },
+                "votes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 25,
+                  "description": "With choices: ask the model this many times. The label with the most votes wins, and the output has confidence, its share of the votes."
                 }
               },
               "additionalProperties": false

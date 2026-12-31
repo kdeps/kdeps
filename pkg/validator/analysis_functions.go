@@ -722,6 +722,9 @@ func tableNames(name string) string {
 		return "joinTables(orders, customers, {customer_id: 'id'})"
 	case "pivottable", "pivot_table", "crosstab", "pivotby", "pivot_wider", "unstack":
 		return "pivot(rows, 'product', 'month', 'amount')"
+	case "confusionmatrix", "confusion_matrix", "accuracy_score", "accuracyscore", "classificationreport",
+		"classification_report", "comparelabels", "checklabels", "f1score", "precision", "recall":
+		return "accuracy(rows, 'label', 'choice')"
 	case "groupsum", "groupbysum", "subtotal", "subtotals", "sumgroups", "group_sum", "summarizeby", "sumif", "sumifs",
 		"rollup", "totalby", "totalsby":
 		return "totals(rows, 'city', 'amount')"

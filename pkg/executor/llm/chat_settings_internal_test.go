@@ -232,7 +232,8 @@ func TestChat_ChunksAskAboutEachPart(t *testing.T) {
 func TestExtraBodyFields_OnlyWhatTheProviderTakes(t *testing.T) {
 	cfg := &domain.ChatConfig{Model: "gpt-4o", TopP: ptr(0.9), TopK: ptr(4), RepetitionPenalty: ptr(1.1)}
 	assert.Equal(t, map[string]any{"top_p": 0.9}, extraBodyFields(cfg, backendOpenAI))
-	assert.Equal(t, map[string]any{"top_p": 0.9, "top_k": 4, "repeat_penalty": 1.1}, extraBodyFields(cfg, BackendFile))
+	assert.Equal(t, map[string]any{"top_p": 0.9, "top_k": 4, "repeat_penalty": 1.1, "cache_prompt": true},
+		extraBodyFields(cfg, BackendFile))
 	cfg.Model = "o3-mini"
 	assert.Empty(t, extraBodyFields(cfg, backendOpenAI), "OpenAI's reasoning models reject top_p")
 }
