@@ -236,26 +236,50 @@ func CanAsk() bool {
 	return !Current().Asked
 }
 
-//nolint:gochecknoglobals // the process runs one command and sends one report
-var (
+// Recorder makes the one report of a process: the process runs one command.
+// A nil Recorder records and sends nothing.
+type Recorder struct {
 	mu      sync.Mutex
-	current *Report
+	report  *Report
 	started time.Time
-)
-
-// Begin starts the report of this process.
-func Begin() {
-	mu.Lock()
-	defer mu.Unlock()
-	started = time.Now()
-	current = &Report{Schema: Schema, Version: version.Version, OS: runtime.GOOS, Arch: runtime.GOARCH}
 }
 
-// NoteRun counts one workflow run of this process: steps is the number of
-// its steps by type, and err is how the run ended.
-func NoteRun(steps map[string]int, err error) {
-	mu.Lock()
-	defer mu.Unlock()
+type recorderKey struct{}
+
+// NewContext returns parent with a new Recorder in it.
+func NewContext(parent context.Context) context.Context {
+	return context.WithValue(parent, recorderKey{}, &Recorder{})
+}
+
+// From is the Recorder of ctx, or nil when it has none.
+func From(ctx context.Context) *Recorder {
+	if ctx == nil {
+		return nil
+	}
+	r, _ := ctx.Value(recorderKey{}).(*Recorder)
+	return r
+}
+
+// Begin starts the report.
+func (rec *Recorder) Begin() {
+	if rec == nil {
+		return
+	}
+	rec.mu.Lock()
+	defer rec.mu.Unlock()
+	rec.started = time.Now()
+	rec.report = &Report{Schema: Schema, Version: version.Version, OS: runtime.GOOS, Arch: runtime.GOARCH}
+}
+
+// NoteRun counts one workflow run: steps is the number of its steps by type,
+// and err is how the run ended.
+func (rec *Recorder) NoteRun(steps map[string]int, err error) {
+	if rec == nil {
+		return
+	}
+	rec.mu.Lock()
+	defer rec.mu.Unlock()
+	current := rec.report
 	if current == nil {
 		return
 	}
@@ -281,17 +305,20 @@ func Example() Report {
 	}
 }
 
-// Send sends the report of this process, when the reports are on. command is
-// the name of the command in the command tree ("run", "registry install"),
-// never what the person typed after it. It waits for the answer for a short
-// time only, and a failure is silent: a report is never worth an error.
-func Send(ctx context.Context, command string, err error) {
+// Send sends the report, when the reports are on. command is the name of
+// the command in the command tree ("run", "store license"), never what the
+// person typed after it. It waits for the answer for a short time only, and a
+// failure is silent: a report is never worth an error.
+func (rec *Recorder) Send(ctx context.Context, command string, err error) {
+	if rec == nil {
+		return
+	}
 	st := Current()
-	mu.Lock()
-	r := current
-	current = nil
-	begin := started
-	mu.Unlock()
+	rec.mu.Lock()
+	r := rec.report
+	rec.report = nil
+	begin := rec.started
+	rec.mu.Unlock()
 	if r == nil || !st.On || command == "" {
 		return
 	}

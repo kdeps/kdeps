@@ -71,8 +71,9 @@ func TestTelemetryIntegration_OnOffThroughTheCLI(t *testing.T) {
 		return out.String()
 	}
 	send := func() {
-		phonehome.Begin()
-		phonehome.Send(t.Context(), "validate", nil)
+		rec := phonehome.From(phonehome.NewContext(t.Context()))
+		rec.Begin()
+		rec.Send(t.Context(), "validate", nil)
 	}
 
 	assert.Contains(t, run("telemetry"), "Usage reports: off (nobody turned it on)")

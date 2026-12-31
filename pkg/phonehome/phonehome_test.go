@@ -183,16 +183,17 @@ func TestSave_FailsWhenTheFolderIsAFile(t *testing.T) {
 }
 
 func TestSend_TheReportHoldsOnlyTheNamedFields(t *testing.T) {
+	rec := phonehome.From(phonehome.NewContext(context.Background()))
 	home(t)
 	srv, got := server(t, http.StatusNoContent)
 	t.Setenv(phonehome.URLEnv, srv.URL)
 	require.NoError(t, phonehome.Save(true))
 
-	phonehome.Begin()
-	phonehome.NoteRun(map[string]int{"chat": 2, "httpClient": 1}, nil)
-	phonehome.NoteRun(map[string]int{"chat": 2, "httpClient": 1}, errors.New("boom"))
-	phonehome.NoteRun(nil, context.Canceled)
-	phonehome.Send(context.Background(), "run", nil)
+	rec.Begin()
+	rec.NoteRun(map[string]int{"chat": 2, "httpClient": 1}, nil)
+	rec.NoteRun(map[string]int{"chat": 2, "httpClient": 1}, errors.New("boom"))
+	rec.NoteRun(nil, context.Canceled)
+	rec.Send(context.Background(), "run", nil)
 
 	reports := got()
 	require.Len(t, reports, 1)
@@ -212,20 +213,21 @@ func TestSend_TheReportHoldsOnlyTheNamedFields(t *testing.T) {
 		assert.Truef(t, allowed[key], "the report has a field %q that the docs do not name", key)
 	}
 
-	phonehome.Send(context.Background(), "run", nil)
+	rec.Send(context.Background(), "run", nil)
 	assert.Len(t, got(), 1, "one report for each Begin")
 }
 
 func TestSend_AnErrorSendsItsClassAndNotItsText(t *testing.T) {
+	rec := phonehome.From(phonehome.NewContext(context.Background()))
 	home(t)
 	srv, got := server(t, http.StatusNoContent)
 	t.Setenv(phonehome.URLEnv, srv.URL)
 	require.NoError(t, phonehome.Save(true))
 
-	phonehome.Begin()
-	phonehome.Send(context.Background(), "run", errors.New("open /home/joel/secret/workflow.yaml: validation failed"))
-	phonehome.Begin()
-	phonehome.Send(context.Background(), "test", context.Canceled)
+	rec.Begin()
+	rec.Send(context.Background(), "run", errors.New("open /home/joel/secret/workflow.yaml: validation failed"))
+	rec.Begin()
+	rec.Send(context.Background(), "test", context.Canceled)
 
 	reports := got()
 	require.Len(t, reports, 2)
@@ -239,48 +241,51 @@ func TestSend_AnErrorSendsItsClassAndNotItsText(t *testing.T) {
 }
 
 func TestSend_NothingWhenOffOrNotBegun(t *testing.T) {
+	rec := phonehome.From(phonehome.NewContext(context.Background()))
 	home(t)
 	srv, got := server(t, http.StatusNoContent)
 	t.Setenv(phonehome.URLEnv, srv.URL)
 
-	phonehome.Begin()
-	phonehome.Send(context.Background(), "run", nil) // nobody said yes
+	rec.Begin()
+	rec.Send(context.Background(), "run", nil) // nobody said yes
 	require.NoError(t, phonehome.Save(true))
-	phonehome.NoteRun(map[string]int{"chat": 1}, nil) // not begun: no panic
-	phonehome.Send(context.Background(), "run", nil)  // not begun
-	phonehome.Begin()
-	phonehome.Send(context.Background(), "", nil) // a command that sends none
+	rec.NoteRun(map[string]int{"chat": 1}, nil) // not begun: no panic
+	rec.Send(context.Background(), "run", nil)  // not begun
+	rec.Begin()
+	rec.Send(context.Background(), "", nil) // a command that sends none
 	t.Setenv(phonehome.Env, "off")
-	phonehome.Begin()
-	phonehome.Send(context.Background(), "run", nil)
+	rec.Begin()
+	rec.Send(context.Background(), "run", nil)
 	assert.Empty(t, got())
 }
 
 func TestSend_AFailureIsSilent(t *testing.T) {
+	rec := phonehome.From(phonehome.NewContext(context.Background()))
 	home(t)
 	srv, got := server(t, http.StatusInternalServerError)
 	t.Setenv(phonehome.URLEnv, srv.URL)
 	require.NoError(t, phonehome.Save(true))
-	phonehome.Begin()
-	phonehome.Send(context.Background(), "run", nil)
+	rec.Begin()
+	rec.Send(context.Background(), "run", nil)
 	assert.Len(t, got(), 1)
 
 	for _, url := range []string{"http://127.0.0.1:1/closed", "://not a url"} {
 		t.Setenv(phonehome.URLEnv, url)
-		phonehome.Begin()
-		phonehome.Send(context.Background(), "run", nil)
+		rec.Begin()
+		rec.Send(context.Background(), "run", nil)
 	}
 }
 
 func TestSend_ACancelledProcessStillSends(t *testing.T) {
+	rec := phonehome.From(phonehome.NewContext(context.Background()))
 	home(t)
 	srv, got := server(t, http.StatusNoContent)
 	t.Setenv(phonehome.URLEnv, srv.URL)
 	require.NoError(t, phonehome.Save(true))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel() // Ctrl+C ended the command
-	phonehome.Begin()
-	phonehome.Send(ctx, "run", context.Canceled)
+	rec.Begin()
+	rec.Send(ctx, "run", context.Canceled)
 	assert.Len(t, got(), 1)
 }
 
@@ -289,4 +294,12 @@ func TestExample_IsAReportOfThisKdeps(t *testing.T) {
 	assert.Equal(t, phonehome.Schema, ex.Schema)
 	assert.Len(t, ex.Install, 32)
 	assert.Equal(t, "run", ex.Command)
+}
+
+func TestRecorder_NilRecordsNothing(t *testing.T) {
+	var rec *phonehome.Recorder
+	rec.Begin()
+	rec.NoteRun(map[string]int{"chat": 1}, nil)
+	rec.Send(context.Background(), "run", nil)
+	assert.Nil(t, phonehome.From(context.Background()))
 }

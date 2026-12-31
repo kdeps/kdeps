@@ -91,21 +91,33 @@ func printTelemetryState(out io.Writer) error {
 	return nil
 }
 
-// telemetryAskCommands are the commands that put the question, once: the
-// ones a person starts with.
-//
-//nolint:gochecknoglobals // a fixed list
-var telemetryAskCommands = map[string]bool{"new": true, "run": true}
-
-//nolint:gochecknoglobals // replaced in tests
-var telemetryIsTerminal = func() bool {
-	return term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stderr.Fd()))
+// telemetryAsks reports whether command puts the question, once: the
+// commands a person starts with do.
+func telemetryAsks(command string) bool {
+	return command == "new" || command == "run"
 }
 
-// askTelemetry puts the question to a person at a terminal who has not
-// answered it, before command runs. An empty answer is no.
-func askTelemetry(command string, in io.Reader, out io.Writer) {
-	if !telemetryAskCommands[command] || !phonehome.CanAsk() || !telemetryIsTerminal() {
+// telemetryHost is what the reports need to know about this process.
+type telemetryHost struct {
+	// terminal reports whether a person can read the question and answer it.
+	terminal func() bool
+	// executable is the path of this program.
+	executable func() (string, error)
+}
+
+func processTelemetryHost() telemetryHost {
+	return telemetryHost{
+		terminal: func() bool {
+			return term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stderr.Fd()))
+		},
+		executable: os.Executable,
+	}
+}
+
+// ask puts the question to a person at a terminal who has not answered it,
+// before command runs. An empty answer is no.
+func (h telemetryHost) ask(command string, in io.Reader, out io.Writer) {
+	if !telemetryAsks(command) || !phonehome.CanAsk() || !h.terminal() {
 		return
 	}
 	fmt.Fprint(out, notices.Text("telemetry.ask")+" ")
@@ -122,9 +134,6 @@ func askTelemetry(command string, in io.Reader, out io.Writer) {
 	}
 	fmt.Fprintln(out)
 }
-
-//nolint:gochecknoglobals // replaced in tests
-var telemetryExecutable = os.Executable
 
 // telemetryCommand is the name of c in the command tree, without "kdeps":
 // "run", "registry install". It is "" for a command that sends no report:
@@ -144,18 +153,21 @@ func telemetryCommand(c *cobra.Command) string {
 	return strings.TrimPrefix(c.CommandPath(), c.Root().Name()+" ")
 }
 
-// startTelemetry asks the question when it is time to, and starts the report
-// of this process. The returned func sends it.
-func startTelemetry(root *cobra.Command, args []string) func(context.Context, *cobra.Command, error) {
-	if exe, err := telemetryExecutable(); err == nil && HasEmbeddedPackage(exe) {
+// start asks the question when it is time to, and starts the report of this
+// process in the Recorder of ctx. The returned func sends it.
+func (h telemetryHost) start(
+	ctx context.Context, root *cobra.Command, args []string,
+) func(*cobra.Command, error) {
+	if exe, err := h.executable(); err == nil && HasEmbeddedPackage(exe) {
 		// A program made by kdeps build --to binary: its users are not ours.
-		return func(context.Context, *cobra.Command, error) {}
+		return func(*cobra.Command, error) {}
 	}
 	if target, _, err := root.Find(args); err == nil {
-		askTelemetry(telemetryCommand(target), os.Stdin, os.Stderr)
+		h.ask(telemetryCommand(target), os.Stdin, os.Stderr)
 	}
-	phonehome.Begin()
-	return func(ctx context.Context, ran *cobra.Command, err error) {
-		phonehome.Send(ctx, telemetryCommand(ran), err)
+	rec := phonehome.From(ctx)
+	rec.Begin()
+	return func(ran *cobra.Command, err error) {
+		rec.Send(ctx, telemetryCommand(ran), err)
 	}
 }

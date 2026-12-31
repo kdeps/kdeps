@@ -126,13 +126,13 @@ func (e *Engine) executeRun(
 	}
 	if !telemetry.Enabled() {
 		out, runErr := e.runWorkflow(ctx, workflow, reqCtx)
-		phonehome.NoteRun(stepTypes(workflow), runErr)
+		phonehome.From(ctx.Ctx).NoteRun(stepTypes(workflow), runErr)
 		return out, runErr
 	}
 	end := traceRun(ctx, workflow)
 	out, err := e.runWorkflow(ctx, workflow, reqCtx)
 	end(err)
-	phonehome.NoteRun(stepTypes(workflow), err)
+	phonehome.From(ctx.Ctx).NoteRun(stepTypes(workflow), err)
 	return out, err
 }
 

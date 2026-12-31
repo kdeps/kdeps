@@ -110,7 +110,7 @@ func Execute(v, c string) error {
 	if usageErr := usage.KeepHistory(); usageErr != nil {
 		fmt.Fprintf(os.Stderr, "kdeps: the token usage is not saved: %v\n", usageErr)
 	}
-	sendReport := startTelemetry(rootCmd, os.Args[1:])
+	sendReport := processTelemetryHost().start(processRoot(), rootCmd, os.Args[1:])
 	ran, err := rootCmd.ExecuteC()
 	err = requiredFlagError(ran, err)
 	api.StopBashJobs() // the servers and jobs that an agent started
@@ -120,7 +120,7 @@ func Execute(v, c string) error {
 		fmt.Fprintf(os.Stderr, "kdeps: traces not sent to %s: %v\n", telemetry.Endpoint(), flushErr)
 	}
 	cancel()
-	sendReport(processRoot(), ran, err)
+	sendReport(ran, err)
 	kdeps_debug.Flush()
 	endInstrumentation(os.Stderr, err)
 	return err

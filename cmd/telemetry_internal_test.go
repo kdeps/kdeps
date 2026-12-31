@@ -32,9 +32,9 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/phonehome"
 )
 
-// telemetryHome gives the test a home folder with no answer, a terminal or
-// not, and an address for the reports.
-func telemetryHome(t *testing.T, terminal bool, url string) {
+// telemetryHome gives the test a home folder with no answer and an address
+// for the reports, and returns a host with a terminal or not.
+func telemetryHome(t *testing.T, terminal bool, url string) telemetryHost {
 	t.Helper()
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
@@ -43,9 +43,10 @@ func telemetryHome(t *testing.T, terminal bool, url string) {
 		t.Setenv(name, "")
 	}
 	t.Setenv(phonehome.URLEnv, url)
-	old := telemetryIsTerminal
-	telemetryIsTerminal = func() bool { return terminal }
-	t.Cleanup(func() { telemetryIsTerminal = old })
+	return telemetryHost{
+		terminal:   func() bool { return terminal },
+		executable: func() (string, error) { return filepath.Join(dir, "kdeps"), nil },
+	}
 }
 
 func runTelemetry(t *testing.T, args ...string) (string, error) {
@@ -112,9 +113,9 @@ func TestAskTelemetry(t *testing.T) {
 		"eof":   {"", false, "The reports stay off"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			telemetryHome(t, true, "http://127.0.0.1:1/t")
+			host := telemetryHome(t, true, "http://127.0.0.1:1/t")
 			var out bytes.Buffer
-			askTelemetry("run", strings.NewReader(tc.answer), &out)
+			host.ask("run", strings.NewReader(tc.answer), &out)
 			assert.Contains(t, out.String(), "Send the reports? [y/N]")
 			assert.Contains(t, out.String(), tc.says)
 			st := phonehome.Current()
@@ -122,7 +123,7 @@ func TestAskTelemetry(t *testing.T) {
 			assert.True(t, st.Asked)
 
 			out.Reset()
-			askTelemetry("run", strings.NewReader("y\n"), &out)
+			host.ask("run", strings.NewReader("y\n"), &out)
 			assert.Empty(t, out.String(), "kdeps asks once")
 			assert.Equal(t, tc.on, phonehome.Current().On)
 		})
@@ -131,36 +132,36 @@ func TestAskTelemetry(t *testing.T) {
 
 func TestAskTelemetry_NotAsked(t *testing.T) {
 	t.Run("no terminal", func(t *testing.T) {
-		telemetryHome(t, false, "http://127.0.0.1:1/t")
+		host := telemetryHome(t, false, "http://127.0.0.1:1/t")
 		var out bytes.Buffer
-		askTelemetry("run", strings.NewReader("y\n"), &out)
+		host.ask("run", strings.NewReader("y\n"), &out)
 		assert.Empty(t, out.String())
 		assert.False(t, phonehome.Current().Asked)
 	})
 	t.Run("another command", func(t *testing.T) {
-		telemetryHome(t, true, "http://127.0.0.1:1/t")
+		host := telemetryHome(t, true, "http://127.0.0.1:1/t")
 		var out bytes.Buffer
-		askTelemetry("validate", strings.NewReader("y\n"), &out)
+		host.ask("validate", strings.NewReader("y\n"), &out)
 		assert.Empty(t, out.String())
 	})
 	t.Run("a CI server", func(t *testing.T) {
-		telemetryHome(t, true, "http://127.0.0.1:1/t")
+		host := telemetryHome(t, true, "http://127.0.0.1:1/t")
 		t.Setenv("CI", "true")
 		var out bytes.Buffer
-		askTelemetry("run", strings.NewReader("y\n"), &out)
+		host.ask("run", strings.NewReader("y\n"), &out)
 		assert.Empty(t, out.String())
 	})
 	t.Run("a development build", func(t *testing.T) {
-		telemetryHome(t, true, "")
+		host := telemetryHome(t, true, "")
 		var out bytes.Buffer
-		askTelemetry("run", strings.NewReader("y\n"), &out)
+		host.ask("run", strings.NewReader("y\n"), &out)
 		assert.Empty(t, out.String())
 	})
 	t.Run("the answer cannot be saved", func(t *testing.T) {
-		telemetryHome(t, true, "http://127.0.0.1:1/t")
+		host := telemetryHome(t, true, "http://127.0.0.1:1/t")
 		require.NoError(t, os.WriteFile(filepath.Join(os.Getenv("HOME"), ".kdeps"), []byte("x"), 0o600))
 		var out bytes.Buffer
-		askTelemetry("run", strings.NewReader("y\n"), &out)
+		host.ask("run", strings.NewReader("y\n"), &out)
 		assert.NotContains(t, out.String(), "The reports are on")
 		assert.False(t, phonehome.Current().Asked)
 	})
@@ -191,14 +192,15 @@ func TestStartTelemetry_SendsOneReportOfTheCommand(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer srv.Close()
-	telemetryHome(t, false, srv.URL)
+	host := telemetryHome(t, false, srv.URL)
 	require.NoError(t, phonehome.Save(true))
 
 	root := NewRootCmd()
-	send := startTelemetry(root, []string{"validate", "/home/me/secret/workflow.yaml"})
+	ctx := phonehome.NewContext(context.Background())
+	send := host.start(ctx, root, []string{"validate", "/home/me/secret/workflow.yaml"})
 	ran, _, err := root.Find([]string{"validate", "/home/me/secret/workflow.yaml"})
 	require.NoError(t, err)
-	send(context.Background(), ran, nil)
+	send(ran, nil)
 
 	require.Len(t, bodies, 1)
 	var report map[string]any
@@ -209,8 +211,9 @@ func TestStartTelemetry_SendsOneReportOfTheCommand(t *testing.T) {
 	// kdeps telemetry itself, and an unknown command, send none.
 	tel, _, err := root.Find([]string{"telemetry"})
 	require.NoError(t, err)
-	startTelemetry(root, []string{"telemetry"})(context.Background(), tel, nil)
-	startTelemetry(root, []string{"--no-such-flag"})(context.Background(), nil, nil)
+	host.start(ctx, root, []string{"telemetry"})(tel, nil)
+	host.start(ctx, root, []string{"--no-such-flag"})(nil, nil)
+	host.start(context.Background(), root, []string{"validate"})(ran, nil) // no Recorder
 	assert.Len(t, bodies, 1)
 }
 
@@ -218,15 +221,22 @@ func TestStartTelemetry_AProgramMadeByKdepsBuildSendsNone(t *testing.T) {
 	calls := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { calls++ }))
 	defer srv.Close()
-	telemetryHome(t, true, srv.URL)
+	host := telemetryHome(t, true, srv.URL)
 	require.NoError(t, phonehome.Save(true))
-	old := telemetryExecutable
-	telemetryExecutable = func() (string, error) { return writeEmbeddedTestBinary(t, t.TempDir()), nil }
-	t.Cleanup(func() { telemetryExecutable = old })
+	host.executable = func() (string, error) { return writeEmbeddedTestBinary(t, t.TempDir()), nil }
 
 	root := NewRootCmd()
 	ran, _, err := root.Find([]string{"run"})
 	require.NoError(t, err)
-	startTelemetry(root, []string{"run"})(context.Background(), ran, nil)
+	host.start(phonehome.NewContext(context.Background()), root, []string{"run"})(ran, nil)
 	assert.Zero(t, calls)
+}
+
+func TestProcessTelemetryHost(t *testing.T) {
+	host := processTelemetryHost()
+	assert.False(t, host.terminal(), "a test has no terminal")
+	exe, err := host.executable()
+	require.NoError(t, err)
+	assert.NotEmpty(t, exe)
+	assert.NotNil(t, phonehome.From(processRoot()), "the process has a Recorder")
 }
