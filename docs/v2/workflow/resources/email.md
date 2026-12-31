@@ -57,7 +57,13 @@ component:
 
 </div>
 
-An email that is sent cannot be taken back. While you try the project, send to your own address.
+An email that is sent cannot be taken back. While you try the project, send to your own address, or let kdeps write the emails to a folder and send nothing:
+
+```bash
+EMAIL_SAVE_TO=out/emails kdeps run
+```
+
+Each email is an `.eml` file that a mail program opens. To send an email to each person in a list, see [Letters and emails to a list](/workflow/letters).
 
 ## Read the result
 

@@ -105,6 +105,7 @@ func (e *Evaluator) addSerializationHelpers(evalEnv map[string]interface{}) {
 	addShapeHelpers(evalEnv)
 	addListHelpers(evalEnv)
 	addWorkdayHelpers(evalEnv)
+	addFillHelpers(evalEnv)
 	addPlaceHelpers(evalEnv)
 	evalEnv["debug"] = func(obj interface{}) interface{} {
 		jsonBytes, err := json.MarshalIndent(obj, "", "  ")

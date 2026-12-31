@@ -1,8 +1,8 @@
-version: 1.0.0
-kdeps: ">=3.43.2"
+version: 1.1.0
+kdeps: ">=3.47.0"
 category: file
-description: Read the rows of a sheet of an Excel (.xlsx) or OpenDocument (.ods) file. Returns the names of the columns and each row as an object. Use this for a question about the data in a spreadsheet, and set maxRows for a first look at a large one.
-constraints: The first row with a value has the names of the columns, unless headerRow says another one. A date is text (2026-12-26). A formula gives its last result. An old .xls file is refused.
+description: Read the rows of a sheet of an Excel (.xlsx) or OpenDocument (.ods) file, or of a CSV file (.csv, .tsv). Returns the names of the columns and each row as an object. Use this for a question about the data in a spreadsheet, and set maxRows for a first look at a large one.
+constraints: The first row with a value has the names of the columns, unless headerRow says another one. A date is text (2026-12-26). A formula gives its last result. An old .xls file is refused. A CSV file has one sheet, and a column becomes numbers when all of its cells are numbers.
 outputFormat: '{"sheet", "sheets": [names], "columns": [names], "rows": [{column: value}], "count": rows returned, "total": rows in the sheet}'
 seeAlso: sheet_write, load_document
 parameters:

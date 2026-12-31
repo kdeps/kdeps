@@ -1,6 +1,6 @@
 # Function list
 
-Every function that an expression can call: 278 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
+Every function that an expression can call: 279 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
 In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.
 
@@ -16,7 +16,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`safe(record, path)`</span> | A field deep in a record by its path, or nothing when a part of the path is not there | <span v-pre>`safe({user: {city: 'Oslo'}}, 'user.city')`</span> gives <span v-pre>`Oslo`</span> |
 | <span v-pre>`env(name, default?)`</span> | An environment variable, or the default when it is not set | <span v-pre>`env('APP_ENV', 'development')`</span> |
 | <span v-pre>`secret(name)`</span> | A secret from the vault of kdeps secret | <span v-pre>`secret('API_KEY')`</span> |
-| <span v-pre>`file(pattern, selector?)`</span> | The content of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' | <span v-pre>`file('*.pdf', 'count')`</span> |
+| <span v-pre>`file(pattern, selector?)`</span> | The text of a file of the project by its path, or of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' | <span v-pre>`file('*.pdf', 'count')`</span> |
 | <span v-pre>`fileExists(path)`</span> | True when there is a file at the path | <span v-pre>`fileExists('/no/such/file')`</span> gives <span v-pre>`false`</span> |
 | <span v-pre>`componentDir()`</span> | The folder of the component that the step is in | <span v-pre>`componentDir()`</span> |
 | <span v-pre>`info(field)`</span> | A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client' | <span v-pre>`info('method')`</span> |
@@ -55,6 +55,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`split(text, separator, limit?)`</span> | The parts of a text between a separator, as a list | <span v-pre>`split('a,b,c', ',')`</span> gives <span v-pre>`["a","b","c"]`</span> |
 | <span v-pre>`splitAfter(text, separator, limit?)`</span> | The parts of a text, each with the separator at its end | <span v-pre>`splitAfter('a,b,c', ',')`</span> gives <span v-pre>`["a,","b,","c"]`</span> |
 | <span v-pre>`join(list, separator?)`</span> | The items of a list as one text | <span v-pre>`join(['a', 'b', 'c'], ', ')`</span> gives <span v-pre>`a, b, c`</span> |
+| <span v-pre>`fill(text, values)`</span> | The text with the values of a record in its {{name}} places. A place without a value is an error | <span v-pre>`fill('Dear {{Name}}, you owe {{Amount}}.', {Name: 'Ann', Amount: 80})`</span> gives <span v-pre>`Dear Ann, you owe 80.`</span> |
 | <span v-pre>`replace(text, old, new)`</span> | The text with every old part replaced. For a pattern, use regexReplace() | <span v-pre>`replace('a-b-c', '-', '+')`</span> gives <span v-pre>`a+b+c`</span> |
 | <span v-pre>`repeat(text, count)`</span> | The text a number of times | <span v-pre>`repeat('ab', 3)`</span> gives <span v-pre>`ababab`</span> |
 | <span v-pre>`indexOf(text, part)`</span> | The place of a part in a text or of a value in a list, from 0, or -1 | <span v-pre>`indexOf('hello', 'l')`</span> gives <span v-pre>`2`</span> |

@@ -19,6 +19,10 @@
 package executor
 
 import (
+	"slices"
+	"strconv"
+	"strings"
+
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -39,5 +43,49 @@ func (e *Engine) ExecuteWithItems(
 	if err != nil {
 		return nil, err
 	}
-	return results, nil
+	e.reportItems(resource, results)
+	return slices.DeleteFunc(results, func(r interface{}) bool { return r == nil }), nil
+}
+
+// reportItems says in the log which items validations.skip left out, and
+// which items wrote to the same file: the last one replaced the others. The
+// results have an entry for each item, nil for one that was left out.
+func (e *Engine) reportItems(resource *domain.Resource, results []interface{}) {
+	var skipped []string
+	writers := map[string]int{}
+	for i, result := range results {
+		number := strconv.Itoa(i + 1)
+		if result == nil {
+			skipped = append(skipped, number)
+			continue
+		}
+		path := writtenFile(resource, result)
+		if first, again := writers[path]; again && path != "" {
+			e.logger.Warn("Two items wrote to the same file, and the last one is in it. "+
+				"Put something in file_path that differs for each item, such as get('index')",
+				"actionID", resource.ActionID, "file", path, "items", strconv.Itoa(first)+" and "+number)
+		}
+		writers[path] = i + 1
+	}
+	if len(skipped) > 0 {
+		const most = 20
+		text := strings.Join(skipped[:min(most, len(skipped))], ", ")
+		if len(skipped) > most {
+			text += ", ..."
+		}
+		e.logger.Info("Items left out by validations.skip",
+			"actionID", resource.ActionID, "count", len(skipped), "of", len(results), "items", text)
+	}
+}
+
+// writtenFile is the file that a component such as pdf_write made for an item,
+// or "". sheet_write and data_write can add to a file, so they do not count.
+func writtenFile(resource *domain.Resource, result interface{}) string {
+	if resource.Component == nil || !strings.HasSuffix(resource.Component.Name, "_write") ||
+		slices.Contains([]string{"sheet_write", "data_write"}, resource.Component.Name) {
+		return ""
+	}
+	fields, _ := result.(map[string]interface{})
+	path, _ := fields["file_path"].(string)
+	return path
 }

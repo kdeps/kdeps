@@ -164,7 +164,23 @@ func otherLanguages(name string) string {
 	case "today":
 		return "formatDate(now())"
 	default:
+		if use := fillNames(name); use != "" {
+			return use
+		}
 		return compareNames(name)
+	}
+}
+
+// fillNames is otherLanguages for reading a text and filling its places.
+func fillNames(name string) string {
+	switch strings.ToLower(name) {
+	case "filltemplate", "fill_template", "filltext", "render", "rendertemplate", "render_template", "template",
+		"mustache", "handlebars", "interpolate", "mailmerge", "substitutevars":
+		return "fill(text, record), which fills the {{name}} places of a text"
+	case "readfile", "read_file", "loadfile", "file_get_contents", "opentext", "readtext":
+		return "file('templates/letter.md')"
+	default:
+		return ""
 	}
 }
 
