@@ -235,7 +235,9 @@ func resolveKdepsFileInDirectory(packagePath string) (string, string, func(), er
 	}
 
 	if kdepsFile == "" {
-		return "", "", nil, fmt.Errorf("workflow.yaml not found in directory: %s", packagePath)
+		return "", "", nil, fmt.Errorf(
+			"workflow.yaml not found in directory: %s%s", packagePath, noProjectNote(packagePath),
+		)
 	}
 
 	return resolveBuildKdepsPackage(kdepsFile)

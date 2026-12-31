@@ -77,7 +77,7 @@ func PackageWorkflowWithFlags(_ *cobra.Command, args []string, flags *PackageFla
 	fmt.Fprintf(os.Stdout, "Packaging: %s\n\n", workflowDir)
 
 	if err := ValidateWorkflowDir(workflowDir); err != nil {
-		return fmt.Errorf("invalid workflow directory: %w", err)
+		return fmt.Errorf("invalid workflow directory: %w%s", err, noProjectNote(workflowDir))
 	}
 
 	workflowPath := findWorkflowFilePackageFunc(workflowDir)

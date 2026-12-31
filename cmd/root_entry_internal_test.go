@@ -136,3 +136,26 @@ func TestResolveDirectoryPath_NoProjectSaysWhatToDo(t *testing.T) {
 	_, _, err := ResolveDirectoryPath(t.TempDir())
 	require.ErrorContains(t, err, "To make a project: kdeps new my-agent")
 }
+
+// Each command that works on a project gives the same next step in a folder
+// that has no project.
+func TestNoProject_EveryCommandSaysWhatToDo(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HOME", t.TempDir())
+	for _, args := range [][]string{
+		{"run", dir},
+		{"test", dir},
+		{"validate", dir},
+		{"build", dir},
+		{"build", "--to", "iso", dir},
+		{"build", "--to", "k8s", dir},
+		{"build", "--to", "package", dir},
+		{"build", "--to", "binary", dir},
+	} {
+		_, _, err := runNames(t, args...)
+		require.Error(t, err, args)
+		assert.Contains(t, err.Error(),
+			"\nTo make a project: kdeps new my-agent. If you have a project, go to its folder first, "+
+				"or give the folder to the command", args)
+	}
+}
