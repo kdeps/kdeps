@@ -63,11 +63,11 @@ func (e *Engine) reportItems(resource *domain.Resource, results []interface{}) {
 		if first, again := writers[path]; again && path != "" {
 			e.logger.Warn("Two items wrote to the same file, and the last one is in it. "+
 				"Put something in file_path that differs for each item, such as get('index')",
-				"actionID", resource.ActionID, "file", path, "items", strconv.Itoa(first)+" and "+number)
+				"actionID", resource.ActionID, "items", strconv.Itoa(first)+" and "+number)
 		}
 		writers[path] = i + 1
 	}
-	if len(skipped) > 0 {
+	if len(skipped) > 0 && resource.Validations != nil && len(resource.Validations.Skip) > 0 {
 		const most = 20
 		text := strings.Join(skipped[:min(most, len(skipped))], ", ")
 		if len(skipped) > most {

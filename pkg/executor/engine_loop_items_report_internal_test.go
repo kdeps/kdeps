@@ -36,12 +36,14 @@ func TestReportItems(t *testing.T) {
 		e.logger = slog.New(slog.NewTextHandler(&logs, nil))
 		e.reportItems(&domain.Resource{
 			ActionID: "letter", Component: &domain.ComponentCallConfig{Name: component},
+			Validations: &domain.ValidationsConfig{Skip: []domain.Expression{{Raw: "true"}}},
 		}, results)
 		return logs.String()
 	}
 	same := report("pdf_write", file("out/ann.pdf"), file("out/bob.pdf"), nil, file("out/ann.pdf"))
 	assert.Contains(t, same, "level=WARN")
-	assert.Contains(t, same, `file=out/ann.pdf items="1 and 4"`)
+	assert.Contains(t, same, `items="1 and 4"`)
+	assert.NotContains(t, same, "ann", "a file name can have the name of a person")
 	assert.Contains(t, same, `msg="Items left out by validations.skip" actionID=letter count=1 of=4 items=3`)
 
 	assert.Empty(t, report("pdf_write", file("a.pdf"), file("b.pdf")))
