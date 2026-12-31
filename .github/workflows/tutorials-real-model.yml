@@ -25,6 +25,22 @@ jobs:
   tutorials-real-model:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: x-page-summary}
+          - {part: x-ticket-desk}
+          - {part: x-ticket-desk, model: ministral3}
+          - {part: x-news-digest}
+          - {part: x-news-digest, model: ministral3}
+          - {part: x-notes-helper, model: ministral3, prompt: better}
+          - {part: x-notes-helper, model: "qwen3.5:4b", prompt: page}
+          - {part: x-notes-helper, model: "qwen3.5:4b", prompt: better}
+          - {part: x-notes-helper, model: "qwen3.5:2b", prompt: better}
+          - {part: x-notes-helper, model: "llama3.2:3b", prompt: better}
+          - {part: x-notes-helper, model: "llama3.1:8b", prompt: better}
+    name: ${{ matrix.part }} ${{ matrix.model }} ${{ matrix.prompt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps, as the Quickstart says
@@ -32,4 +48,7 @@ jobs:
           curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Follow the Quickstart and the tutorials
-        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE"
+        env:
+          MODEL: ${{ matrix.model }}
+          PROMPT: ${{ matrix.prompt }}
+        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE" ${{ matrix.part }}
