@@ -24,6 +24,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -205,7 +206,10 @@ func TestTrustListIsKeptInTheHomeFolder(t *testing.T) {
 	assert.Equal(t, map[string]string{"invoice-agency": "1.2.0", "other": "2.0.0"}, trusted)
 	info, err := os.Stat(filepath.Join(home, ".kdeps", trustedPackagesFile))
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(trustedFilePerm), info.Mode().Perm())
+	if runtime.GOOS != "windows" {
+		// Windows has no owner-only mode bits: a file there always reads 0666.
+		assert.Equal(t, os.FileMode(trustedFilePerm), info.Mode().Perm())
+	}
 
 	was, err := UntrustPackage("other")
 	require.NoError(t, err)
