@@ -133,6 +133,13 @@ func assetInfoByName(name string) (string, bool) {
 			return assetInfo(assets.ID(set, name))
 		}
 	}
+	// Not on this computer yet: kdeps add downloads it, so info knows it too.
+	catalog := assetCatalog()
+	for _, set := range []string{componentsAssetSet, toolsAssetSet} {
+		if _, published := catalog[assets.ID(set, name)]; published {
+			return assetInfo(assets.ID(set, name))
+		}
+	}
 	return "", false
 }
 

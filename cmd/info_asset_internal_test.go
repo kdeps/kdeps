@@ -106,6 +106,13 @@ func TestAssetInfoListsTheCatalog(t *testing.T) {
 	assert.Contains(t, text, "Send a test thing", "the purpose of an item that is not installed is from the catalog")
 	assert.Contains(t, text, "- Installed: no - `kdeps install components/zz_not_here`")
 
+	text, ok = assetInfoByName("zz_not_here")
+	assert.True(t, ok, "the bare name too, as in kdeps add")
+	assert.Contains(t, text, "# components/zz_not_here")
+	text, ok = assetInfoByName("zz_other_set")
+	assert.True(t, ok)
+	assert.Contains(t, text, "# tools/zz_other_set")
+
 	text, ok = assetInfo("tools")
 	assert.True(t, ok)
 	assert.Contains(t, text, "- `tools/zz_other_set` not installed - A tool, not a component")

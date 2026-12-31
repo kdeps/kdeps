@@ -58,6 +58,10 @@ func TestSetsFor(t *testing.T) {
 
 	_, ok = setsFor(install)
 	assert.False(t, ok, "install installs the assets itself")
+	for _, name := range []string{"clean", "forget", "backup", "restore"} {
+		_, ok = setsFor(sub(name))
+		assert.False(t, ok, "kdeps %s downloads nothing", name)
+	}
 	require.NoError(t, doctor.Flags().Parse([]string{"flow"}))
 	sets, ok = setsFor(doctor)
 	assert.True(t, ok, "doctor PATH parses the workflow")

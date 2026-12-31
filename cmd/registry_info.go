@@ -91,7 +91,7 @@ func doRegistryInfo(cmd *cobra.Command, ref string) error {
 				fmt.Fprint(cmd.OutOrStdout(), renderMarkdown(text))
 				return nil
 			}
-			return fmt.Errorf("info: %w", err)
+			return fmt.Errorf("info: %w\n%s", err, notices.Text("info.find", "name", ref))
 		}
 		printFormula(cmd.OutOrStdout(), f)
 		printListingCapabilities(processParent(cmd.Context()), cmd.OutOrStdout(), f)

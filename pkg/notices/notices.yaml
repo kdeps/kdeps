@@ -89,6 +89,9 @@ args.examples: "For example:"
 args.names: "On this computer: {names}"
 args.help: "Run {command} --help for more"
 
+# kdeps info with a name that nothing has.
+info.find: "Find a package, a component or a tool: kdeps search {name}"
+
 # The last line of the short help of a command: kdeps help NAME and -h.
 help.full: "All flags and examples: {command} --help"
 args.extra: "{command} does not use {arg}\nUsage: {usage}\nRun {command} --help for more"

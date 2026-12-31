@@ -131,7 +131,7 @@ Mistakes in the YAML of a file come first. kdeps checks the rules between steps,
 
 ```
   warning: resources/test.yaml:4: resource.restrictToRoutes moved to resource.validations.routes; kdeps ignores it, and a later release will reject it (see /reference/stability)
-  warning: resources/test.yaml:6: unknown key resource.respone (known keys: actionId, after, agent, apiResponse, ...); kdeps ignores it, ...
+  warning: resources/test.yaml:6: unknown key resource.apiRespons (did you mean resource.apiResponse?); kdeps ignores it, ...
 ```
 
 `kdeps validate` and `kdeps run` warn about a resource key that kdeps does not know, and ignore the key. The run goes on without that setting, so a misspelled `apiResponse` or an old `restrictToRoutes` does nothing. A later release will reject these keys; see [Current deprecations](/reference/stability#current-deprecations). A key from an older layout names where its setting lives now:
@@ -156,7 +156,7 @@ The keys of `deploy.apiServer`, `deploy.webServer`, `deploy.runtime` and `sessio
   warning: workflow.yaml:9: unknown key deploy.apiServer.routes.rateLimit (known keys: description, methods, path, public); kdeps ignores it, ...
 ```
 
-Fix: move the setting to the key the message names. For an unknown key, check the spelling against the known keys the message lists.
+Fix: move the setting to the key the message names. For an unknown key, use the key that the message suggests, or pick one from the known keys that it lists.
 
 When the misspelled key is the one that says what the step does (`chat`, `component`, `apiResponse`), an error comes after the warning: `invalid resource 'llm': resource must specify at least one execution type (chat, agent, component, apiResponse, before, after)`. Correct the key from the warning, and the error goes away.
 

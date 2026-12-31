@@ -272,4 +272,14 @@ func TestFirstRun_NoProfileQuestionNamesKdepsProfile(t *testing.T) {
 	out.Reset()
 	require.NoError(t, assetsetup.EnsureSets(t.Context(), &out, nil, []string{"schemas"}))
 	assert.Empty(t, out.String(), "nothing to download the second time")
+
+	// One set has only some of its items, and another has none: still one line.
+	assets.SetOnDemand(assetsetup.InstallComponentOnDemand(t.Context(), io.Discard))
+	t.Cleanup(func() { assets.SetOnDemand(nil) })
+	require.True(t, assets.InstallOnDemand("tools/read_file"))
+	assets.SetOnDemand(nil)
+	out.Reset()
+	require.NoError(t, assetsetup.EnsureSets(t.Context(), &out, nil, []string{"docker", "tools"}))
+	assert.Equal(t, 1, strings.Count(out.String(), "first time only"), out.String())
+	assert.Empty(t, assets.MissingRequired([]string{"tools"}))
 }
