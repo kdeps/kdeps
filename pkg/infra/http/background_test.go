@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	stdhttp "net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -191,7 +192,10 @@ func TestBackground_LimitAndStop(t *testing.T) {
 
 func TestBackground_TheStoreCannotOpen(t *testing.T) {
 	server, h := backgroundServer(t, t.TempDir(), 0, nil)
-	t.Setenv("KDEPS_DATA_DIR", "/dev/null/data")
+	// A folder below a file: no system can make it.
+	file := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(file, nil, 0o600))
+	t.Setenv("KDEPS_DATA_DIR", filepath.Join(file, "data"))
 	assert.Equal(t, stdhttp.StatusServiceUnavailable, call(t, h, stdhttp.MethodPost, "/report", "main-token").Code)
 	w := call(t, h, stdhttp.MethodGet, "/_kdeps/runs/x", "main-token")
 	assert.Equal(t, stdhttp.StatusServiceUnavailable, w.Code)
