@@ -24,6 +24,7 @@ kdeps run --dev --debug   # runs with the full log
 | `400`, `404` or `405` from your API | [Validation errors](#validation-errors) and [API answers 404 or 405](#api-answers-404-not-found-or-405-method-not-allowed) |
 | `Step NAME failed` | The part after it names the cause: [HTTP client](#http-client-errors), [Python](#python-errors), [Exec](#exec-errors) or [Expression](#expression-errors) errors |
 | A model that does not start or is not found | [LLM / chat errors](#llm-chat-errors) |
+| `504` with `MODEL_TIMEOUT` | [The model did not answer in time](#the-model-did-not-answer-in-time) |
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
 
@@ -400,6 +401,35 @@ Fix:
 - **the download stopped**: the connection ended before the whole file came. Run again, or send a chat request: kdeps downloads the model again
 - **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
 - **needs python3 on PATH**: the stand-in model PyBot is a Python program. Install Python 3, or select a different model with `kdeps model`
+
+### The model did not answer in time
+
+```json
+{"success":false,"error":{"code":"MODEL_TIMEOUT","message":"Model llama3.2 failed (timed out): request timeout: API call exceeded deadline. Retry, raise the chat timeout of the resource, or pick a faster model with: kdeps model OTHER_MODEL_ID"}}
+```
+
+The model call took longer than its time limit, which is 60 seconds when the step sets none. kdeps tries 4 times, so the error comes after about 4 minutes, with status `504`.
+
+With a local model on a computer with no graphics card, the cause is almost always a long prompt. The model reads the whole prompt before it writes a word. On 4 processor cores, `llama3.2` reads about 80 tokens in a second and `qwen3.5:4b` about 19. A web page of 5,000 words is 7,000 tokens or more.
+
+**The next request can be slow too.** When kdeps gives up, the local model server still reads the prompt to its end, and a new request waits for that. In a test with a prompt of 7,500 tokens, a small request that takes 0.2 seconds was answered 70 to 96 seconds after the caller of the long one gave up. So the same request, sent again at once, waits behind the first one and reaches the time limit again.
+
+Fix:
+
+- Give the step the time that the prompt needs:
+
+  ```yaml
+  chat:
+    model:
+      name: llama3.2
+      timeout: 5m
+  ```
+
+- Send less text. In the prompt, `truncateWords(get('fetch').body, 800)` keeps the first 800 words of a fetched page.
+- Use a smaller local model or a cloud model: `kdeps model --list`.
+- After the error, wait a minute or two before the next request to a local model.
+
+The log of `kdeps run --dev` has `input_tokens` for each model call that finished. This is the size of its prompt.
 
 ### llamafile will not start (exec format / run-detectors errors)
 
