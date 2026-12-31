@@ -115,7 +115,7 @@ chat:
   context:
     prompt: "{{ input('message')?.caption ?? input('message')?.text ?? 'What is in this picture?' }}"
     files:
-      - "{{ get('photo') ?? '' }}"                   # empty for a message without a photo
+      - "{{ output('photo') ?? '' }}"                   # empty for a message without a photo
 ```
 
 </div>

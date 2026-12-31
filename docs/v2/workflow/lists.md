@@ -55,7 +55,7 @@ apiResponse:
 </div>
 
 ```bash
-curl -s localhost:16395/api/v1/summary -H 'Content-Type: application/json' \
+curl -s localhost:16395/api/v1/summary -H "Authorization: Bearer $(kdeps config --token)" -H 'Content-Type: application/json' \
   -d '{"csv": "id,city,total\n1,Oslo,30\n2,Bergen,12.5\n3,Oslo,7.5"}'
 ```
 

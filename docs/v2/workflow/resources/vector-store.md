@@ -144,6 +144,6 @@ See the [Loader component](/reference/resources/loader#rag-pipeline-example) for
 
 ## See also
 
-- [Loader component](/workflow/resources/loader) - load files/URLs into documents before you index them
+- [Loader component](/workflow/resources/loader) - load files into documents before you index them
 - [Embedding component](/workflow/resources/embedding) - local SQLite-backed alternative, no external service required
 - [Resources overview](/workflow/resources) - all resource types

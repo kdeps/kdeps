@@ -23,7 +23,7 @@ llm:
 ```
 
 - `base_url` belongs to `backend`. A `chat:` with a different `backend:` calls the usual address of that provider, so its key does not go to your server. Without `backend:`, `base_url` applies to every call.
-- Your own server needs no key. If one is set, kdeps sends it.
+- Your own server needs no key. If the key of the backend is set, kdeps sends it to the address in `base_url`, so use an address that you control.
 - `backend: anthropic` uses `base_url` too, for a gateway with the Anthropic protocol.
 - With `backend: ollama` and a `base_url` on a different machine, kdeps does not install, start or fill Ollama. Pull the model there.
 
@@ -134,7 +134,7 @@ chat:
     prompt: "{{ get('q') }}"
 ```
 
-Set `model: router` to delegate model selection to the router in `~/.kdeps/config.yaml` (see [Routing](#routing) below). Set `model: system` and/or `backend: system` to follow the machine config (`~/.kdeps/config.yaml`) - it resolves like an omitted field but is explicit.
+Set `name: router` under `model:` to delegate model selection to the router in `~/.kdeps/config.yaml` (see [Routing](#routing) below). Set `name: system` and/or `backend: system` under `model:` to follow the machine config (`~/.kdeps/config.yaml`) - it resolves like an omitted field but is explicit.
 
 Backend, base URL, and API keys go in `~/.kdeps/config.yaml`:
 

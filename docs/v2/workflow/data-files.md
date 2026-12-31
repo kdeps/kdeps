@@ -177,7 +177,7 @@ resources:
 </div>
 
 ```bash
-curl -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" -H "Content-Type: application/xml" \
+curl -H "Authorization: Bearer $(kdeps config --token)" -H "Content-Type: application/xml" \
   --data '<order><id>12</id><item>Helmet</item><item>Lamp</item></order>' http://localhost:16395/order
 ```
 

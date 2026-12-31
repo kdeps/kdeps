@@ -41,7 +41,7 @@ curl http://localhost:16395/health
 
 ## Docker
 
-`kdeps bundle package` writes a `docker-compose.yml` with a restart policy, a health check and a stop time. See [Docker](/deploy/docker).
+`kdeps bundle package` writes a `docker-compose.yml` with a restart policy, a health check and a stop time. The file is next to the package: with `--output dist/`, it is `dist/docker-compose.yml`, so run the command there. It has a volume only for a database of the project. Conversations of an agent loop, memory and sessions are in the container, and go when you replace the container. See [Docker](/deploy/docker).
 
 ```bash
 docker compose up -d

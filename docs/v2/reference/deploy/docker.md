@@ -246,7 +246,7 @@ Override any field with an explicit semver (`v1.2.3` or `1.2.3`). Use `latest` o
 deploy:
   runtime:
     versions:
-      kdeps: v3.0.0    # optional - default: newest GitHub release when bundle build runs
+      kdeps: v3.0.0    # optional - default: the version of the kdeps that builds the image (for a source build: the newest release)
       ollama: 0.5.4    # optional - default: newest ollama/ollama release
       uv: 0.6.3        # optional - default: newest astral-sh/uv release
 ```
@@ -326,7 +326,7 @@ kdeps renders the Dockerfile, entrypoint, and supervisord configuration from the
 
 ```dockerfile
 # Example of generated Dockerfile logic
-FROM alpine:3.18
+FROM alpine:latest
 
 # Upgrade base packages (security patches), then install dependencies
 RUN apk upgrade --no-cache && \
@@ -358,16 +358,7 @@ The build process also automatically handles:
 
 ## Health checks
 
-Add a health endpoint:
-
-```yaml
-# workflow.yaml
-deploy:
-  apiServer:
-    routes:
-      - path: /health
-        methods: [GET]
-```
+An agent with an `apiServer` answers `/health` by itself, with no token. Do not add a route for it.
 
 In Docker Compose:
 ```yaml

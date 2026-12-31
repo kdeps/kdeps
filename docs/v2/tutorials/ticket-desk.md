@@ -184,7 +184,7 @@ component:
 
 </div>
 
-Change the last step. For a `POST`, the steps `sort` and `save` run and `list` does not. For a `GET`, only `list` runs. `??` takes the first value that is there:
+Change the last step. For a `POST`, the steps `sort` and `save` run and `list` does not. For a `GET`, only `list` runs. `??` takes the first value that is there. `output('save')` reads only the output of the step `save`. `get('save')` reads a field `save` of the request too when the step did not run, so a caller can set it:
 
 <div v-pre>
 
@@ -194,7 +194,7 @@ actionId: answer
 flow:
   requires: [save, list]
 apiResponse:
-  response: "{{ get('save') ?? get('list').data }}"
+  response: "{{ output('save') ?? output('list').data }}"
 ```
 
 </div>

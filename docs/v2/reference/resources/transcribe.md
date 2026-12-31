@@ -49,7 +49,7 @@ apiResponse:
     text: "{{ get('transcribe') }}"   # the transcript
 ```
 
-The API key comes from `OPENAI_API_KEY` (openai) or `GROQ_API_KEY` (groq). `local` sends `OPENAI_API_KEY` if you set it, because some self-hosted servers check it. Otherwise, it sends no key. A non-2xx answer fails the resource with the status and body. If a key is missing, the step fails before kdeps sends the audio.
+The API key comes from `OPENAI_API_KEY` (openai) or `GROQ_API_KEY` (groq). `local` sends `OPENAI_API_KEY` if you set it, because some self-hosted servers check it. The server at `baseURL` then gets your OpenAI key: with a `baseURL` on a machine that is not yours, run the step without that variable. Otherwise, it sends no key. A non-2xx answer fails the resource with the status and body. If a key is missing, the step fails before kdeps sends the audio.
 
 | Input | Default | Description |
 |---|---|---|

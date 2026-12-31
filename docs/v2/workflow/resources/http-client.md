@@ -49,7 +49,7 @@ A status of 400 or higher does not fail the step: check `statusCode`, or set `fa
 
 ## A list in pages
 
-An API gives a long list in pages. `pages: true` gets every page, and `data` is one list:
+An API gives a long list in pages. `pages: true` gets the pages, up to 100 of them, and `data` is one list. When the list is longer, the output has `complete: false`:
 
 ```yaml
 # resources/issues.yaml

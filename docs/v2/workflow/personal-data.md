@@ -126,7 +126,7 @@ validations:
   methods: [POST]
   routes: [/forget-me]
 before:
-  - set('deleted', forgetChat(info('sessionId')))   # the same id as loop.session
+  - set('deleted', forgetChat(info('sessionId')))   # must be the id of loop.session: here a chat with session: "{{ info('sessionId') }}"
   - clearSession()
 apiResponse:
   success: true
@@ -135,6 +135,8 @@ apiResponse:
 ```
 
 </div>
+
+The chat above keeps its conversation under `get('customer')`. For that chat, this route deletes nothing: give `forgetChat` the same value as `loop.session`. Take the id from the session of the caller or from a login, not from a request field, or a caller can delete the conversation of another person.
 
 The `targetActionId` step gives the answer of every route, so it must take this one too. Otherwise the caller gets a `404`. Add the step to its `requires`, and the route to its `validations.routes` when it has that list:
 

@@ -59,7 +59,7 @@ component:
 | `encoding` | read, write, append | `text` (default, UTF-8), `base64` (read), or the name of an encoding: `shift_jis`, `windows-1251`, or `utf-8-sig` for a CSV file that Excel opens. See [Work in any language](/workflow/languages) |
 | `pattern` | list | Glob on entry names, e.g. `*.go` (case-sensitive) |
 | `recursive` | list | Walk subdirectories |
-| `backup` | write, patch | Copy the existing file to `<path>.bak` first |
+| `backup` | write, patch | Copy the existing file to `<path>.bak` first. Default `false`: `write` replaces a file that is there with no copy. There is one `.bak` file: the next backup replaces it |
 | `dryRun` | write, patch, delete, mkdir, copy, move, append | Report what would happen, change nothing |
 | `mode` | write, mkdir | Octal permissions; default `0644` (write), `0755` (mkdir) |
 | `appendNewline` | write, append | End the content with a newline |
@@ -74,7 +74,7 @@ Every result has `success` plus the operation's fields. A failing operation (mis
 | `write` | `path`, `size`, `written`, `mode`, `exists` (before the write), `backup`, `backupPath` |
 | `patch` | `path`, `patched`, `patchLines` |
 | `list` | `path`, `entries` (`name`, `path`, `isDir`, `size`, `mode`, `modTime`), `count` |
-| `delete` | `path`, `deleted` |
+| `delete` | `path`, `deleted`. A `path` that is a folder is deleted with all that is in it |
 | `exists` | `exists`, `path`, and when it exists `isDir`, `size`, `mode`, `modTime` |
 | `mkdir` | `path`, `created`, `mode` |
 | `copy` | `source`, `dest`, `copied` |
