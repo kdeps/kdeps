@@ -40,6 +40,7 @@ const testSellerToken = "kdeps_seller_test"
 // sellerState is what fakeSellerMarket answers with, and what it received.
 type sellerState struct {
 	payoutsReady bool
+	identity     string
 	listings     string // JSON array
 	uploads      []string
 	signedOut    int
@@ -68,7 +69,7 @@ func fakeSellerMarket(t *testing.T) *sellerState {
 		switch {
 		case route == "GET /api/v1/seller":
 			_, _ = w.Write([]byte(`{"login":"acme","commission_percent":15,"payouts_set_up":` +
-				map[bool]string{true: "true", false: "false"}[st.payoutsReady] + `,"min_payout_cents":5000,` +
+				map[bool]string{true: "true", false: "false"}[st.payoutsReady] + `,"min_payout_cents":5000,"identity_check":"` + st.identity + `",` +
 				`"balance":{"currency":"USD","held_cents":850,"available_cents":8500,"paid_cents":105},` +
 				`"listings":` + st.listings + `,"sales":[{"listing":"pack",` +
 				`"sales":2,"seller_cents":9350}],"payouts":[]}`))
@@ -194,6 +195,24 @@ func TestSeller_Status(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "Payouts: set up")
 	assert.Contains(t, out, "You sell no package yet")
+	assert.NotContains(t, out, "Verified seller", "an older marketplace says nothing about the badge")
+
+	for identity, line := range map[string]string{
+		"verified": "Verified seller: yes. Stripe checked your identity, and buyers see the badge on your packages\n",
+		"test":     "Verified seller: not shown. kdeps.io is in test mode, where Stripe checks no real identity.",
+		"not yet": "Verified seller: not yet. Stripe has not finished the check of your identity, or it wants more " +
+			"details. See what it asks for:\n  kdeps store seller payouts\n",
+		"none": "",
+	} {
+		st.identity = identity
+		out, err = runLicenseCmd(t, newSellerCmd(), "")
+		require.NoError(t, err)
+		if line == "" {
+			assert.NotContains(t, out, "Verified seller")
+			continue
+		}
+		assert.Contains(t, out, line)
+	}
 
 	t.Setenv(license.SellerTokenEnv, "kdeps_seller_wrong")
 	_, err = runLicenseCmd(t, newSellerCmd(), "")

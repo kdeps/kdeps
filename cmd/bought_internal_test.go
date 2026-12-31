@@ -24,6 +24,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -249,6 +250,16 @@ func TestInfoAndBuyShowWhatAPaidPackageCanDo(t *testing.T) {
 	var info bytes.Buffer
 	printListingCapabilities(t.Context(), &info, paidFormula("pack", ""))
 	assert.Contains(t, info.String(), "What it can do (kdeps.io read this")
+	assert.NotContains(t, out+info.String(), "Verified seller", "no badge unless the marketplace says so")
+
+	// A seller that Stripe checked is named after the list.
+	answer = strings.TrimSuffix(answer, "}") + `,"seller":"acme","seller_verified":true}`
+	info.Reset()
+	printListingCapabilities(t.Context(), &info, paidFormula("pack", ""))
+	assert.Contains(t, info.String(), "not a safety check: a package can do things that the list does not show, "+
+		"and kdeps does not isolate the commands that a package runs.\n\nVerified seller: Stripe checked the "+
+		"identity of acme. It says who sells, not that the package is safe.\n")
+	answer = strings.Replace(answer, `"seller_verified":true`, `"seller_verified":false`, 1)
 
 	// A marketplace that does not answer is one line, not an error.
 	out, err = runLicenseCmd(t, newBuyCmd(), "", "other")

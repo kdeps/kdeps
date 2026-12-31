@@ -522,6 +522,7 @@ bought.mode: "Tool permissions: ask, because {name} is a bought package (kdeps a
 # What a package can do, before a list. {source} says who read it.
 bought.can_do: "What it can do ({source}; the seller did not write it):"
 bought.can_do.limits: "This is a reading of the files, not a safety check: a package can do things that the list does not show, and kdeps does not isolate the commands that a package runs."
+bought.seller_verified: "Verified seller: Stripe checked the identity of {seller}. It says who sells, not that the package is safe."
 bought.can_do.unknown: "kdeps.io did not say what this package can do. Its page has the list:\n  {address}"
 bought.installed: "kdeps asks you before each step of {name} that can change something. With no one to answer, such a step is refused.\nTo stop the questions when you trust the seller:\n  kdeps trust {name}"
 # kdeps trust
@@ -549,6 +550,9 @@ pack.not_in_group: "the archive of group {group} of {name} holds {id}, which the
 seller.sign_in: "you are not signed in as a seller.\nSign in with your GitHub account:\n  kdeps store seller login"
 seller.github_access: "GitHub asks you to approve the app Kdeps. Kdeps gets your public profile only: your GitHub name.\nKdeps cannot see your private repositories, and it cannot change anything in your account."
 seller.no_payouts: "not set up. Give Stripe your bank details one time:\n  kdeps store seller payouts"
+seller.verified: "yes. Stripe checked your identity, and buyers see the badge on your packages"
+seller.verified.test: "not shown. kdeps.io is in test mode, where Stripe checks no real identity. No seller has the badge until real payments start"
+seller.verified.not_yet: "not yet. Stripe has not finished the check of your identity, or it wants more details. See what it asks for:\n  kdeps store seller payouts"
 seller.owed: "You owe {amount}: buyers got refunds after you were paid. The next payouts are smaller by this amount"
 seller.no_listings: "You sell no package yet. See how to sell one:\n  kdeps publish --help"
 seller.after_login: "\nNext steps:\n\nSet up how you get paid:\n  kdeps store seller payouts\n\nPut a package up for sale:\n  kdeps publish --help\n\nSee your sales and your balance:\n  kdeps store seller"
