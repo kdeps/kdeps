@@ -39,6 +39,10 @@ func setupDevMode(httpServer *http.Server, workflowPath string) {
 		httpServer.SetParser(yamlParser)
 	}
 
+	httpServer.Warnings = func(workflow *domain.Workflow) []string {
+		return devWarnings(workflow, workflowPath, false)
+	}
+
 	watcher, watcherErr := http.NewFileWatcher()
 	if watcherErr == nil {
 		httpServer.SetWatcher(watcher)

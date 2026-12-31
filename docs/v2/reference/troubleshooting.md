@@ -125,6 +125,13 @@ Error: 2 problems:
 
 Each mistake starts with the file, the line and the column. Most terminals and editors open that place on a click. `kdeps validate`, `kdeps run` and `kdeps test` show the mistakes of all files at once.
 
+A warning is a probable mistake that does not stop the project. `kdeps validate` then ends with `Validation successful, with 1 warning: read it above.` Read each warning: a step that reads `get('lm')` where the step is `llm` loads, and fails at the first request. `kdeps run --dev` prints the same warnings when it starts and after each save:
+
+```text
+  Reloaded, with warnings:
+    resources/response.yaml:18:12: get('lm') names no resource; did you mean get('llm')?
+```
+
 Mistakes in the YAML of a file come first. kdeps checks the rules between steps, such as `flow.requires`, only when it can read every file, so a second run can show more.
 
 ### Unknown or moved resource key
@@ -336,9 +343,9 @@ sets the `Allow` header. Fix the path or the method, or add the route under
 `apiServer.routes` in `workflow.yaml`.
 
 When the project also serves a web page at `/`, as the project of `kdeps new`
-does, a wrong path or method gets the plain text `404 page not found` from the
-web server. The response does not name the routes. The terminal of `kdeps run`
-does:
+does, a wrong method for the path of a route gets the same 405. A wrong path
+gets the plain text `404 page not found` from the web server. That response
+does not name the routes. The terminal of `kdeps run` does:
 
 ```
 [ WARN] 404 for POST /api/v1/chta: no route and no file in the public folder has this path. The routes: POST /api/v1/chat, GET /health, HEAD /health

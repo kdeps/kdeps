@@ -234,3 +234,29 @@ func TestDevReload_WatchesComponents(t *testing.T) {
 	watcher.callbacks[before]()
 	assert.Len(t, watcher.watchedPaths, before+3, "each folder is watched once")
 }
+
+// Under --dev, a save that loads prints what kdeps validate warns about in
+// it, and a save with no warning prints nothing.
+func TestDevReload_SaveWithWarnings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workflow.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(devWorkflowYAML("/a")), 0o644))
+	s, _ := devServer(t, path)
+	var out strings.Builder
+	s.noticeOut = &out
+
+	s.runHotReload("resources changed")
+	assert.Empty(t, out.String(), "no list of warnings is set")
+
+	var warnings []string
+	s.Warnings = func(wf *domain.Workflow) []string {
+		assert.Same(t, s.Workflow, wf, "the workflow that the save loaded")
+		return warnings
+	}
+	s.runHotReload("resources changed")
+	assert.Empty(t, out.String(), "the save has no warning")
+
+	warnings = []string{"resources/main.yaml:5:3: get('mian') names no resource", "second"}
+	s.runHotReload("resources changed")
+	assert.Equal(t, "\n  Reloaded, with warnings:\n"+
+		"    resources/main.yaml:5:3: get('mian') names no resource\n    second\n", out.String())
+}

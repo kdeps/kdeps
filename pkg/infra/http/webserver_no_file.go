@@ -21,6 +21,7 @@ package http
 import (
 	stdhttp "net/http"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -88,4 +89,48 @@ func looksLikeAPICall(method, urlPath string) bool {
 		return true
 	}
 	return path.Ext(strings.TrimSuffix(urlPath, "/")) == ""
+}
+
+// answerWrongMethod answers 405 with the methods of the path when an API
+// route has the path of the request and not its method, such as GET for a
+// route that takes POST. Without it the static route at / takes the request,
+// and the caller gets the plain "404 page not found" of the file server. A
+// GET or HEAD for a file that is there gets the file.
+func (s *WebServer) answerWrongMethod(
+	w stdhttp.ResponseWriter, r *stdhttp.Request, files staticFiles, route *domain.WebRoute,
+) bool {
+	urlPath := requestPath(r)
+	if r.Method == stdhttp.MethodGet || r.Method == stdhttp.MethodHead {
+		if route.SPA || files.exists(strings.TrimPrefix(urlPath, strings.TrimSuffix(route.Path, "/"))) {
+			return false
+		}
+	}
+	s.liveMu.RLock()
+	workflow := s.Workflow
+	s.liveMu.RUnlock()
+	allowed := apiMethods(workflow, urlPath)
+	if len(allowed) == 0 || slices.Contains(allowed, r.Method) {
+		return false
+	}
+	respondRouterMethodNotAllowed(w, r, allowed)
+	return true
+}
+
+// apiMethods are the methods of the API routes of workflow that have urlPath.
+func apiMethods(workflow *domain.Workflow, urlPath string) []string {
+	if !apiServerConfigured(workflow) {
+		return nil
+	}
+	var methods []string
+	for _, route := range workflow.Settings.APIServer.Routes {
+		if !domain.MatchRoute(route.Path, urlPath) {
+			continue
+		}
+		for _, m := range route.Methods {
+			if !slices.Contains(methods, m) {
+				methods = append(methods, m)
+			}
+		}
+	}
+	return methods
 }
