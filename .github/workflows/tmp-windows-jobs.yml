@@ -42,19 +42,20 @@ jobs:
       - name: Add MSYS2 mingw64 (gcc) to PATH
         shell: bash
         run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
-      - name: Run the package 30 times
+      - name: Stop a job 100 times while the computer is busy
         shell: bash
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
         run: |
           go test -c -o api.test.exe ./pkg/api
+          for n in 1 2 3 4 5 6; do ( while :; do :; done ) & done
+          ( while :; do go build -a -o "$RUNNER_TEMP/x.exe" . >/dev/null 2>&1; done ) &
           cd pkg/api
-          for i in $(seq 1 30); do
-            ../../api.test.exe -test.short -test.parallel 1 -test.count=1 -test.v > ../../out.txt 2>&1 || true
-            if grep -q "^--- FAIL" ../../out.txt; then
-              echo "=== round $i"; grep -n "^--- FAIL" ../../out.txt
-              awk '/^=== RUN   TestStopBashJobs$/,/^--- (FAIL|PASS): TestStopBashJobs/' ../../out.txt
-              grep -B2 -A12 "^--- FAIL" ../../out.txt | grep -v TestStopBashJobs | head -60
-            else echo "round $i ok"; fi
-          done
+          ../../api.test.exe -test.run 'TestStopBashJobs' -test.count=100 -test.v > ../../out.txt 2>&1 || true
+          grep -c "^--- PASS" ../../out.txt || true
+          grep -c "^--- FAIL" ../../out.txt || true
+          grep -o "before stop: job object tracked: [a-z]*" ../../out.txt | sort | uniq -c
+          grep -o "^--- [A-Z]*: TestStopBashJobs ([0-9]" ../../out.txt | sort | uniq -c
+          awk '/^--- FAIL/{f=1} f' ../../out.txt | head -150
+          kill $(jobs -p) 2>/dev/null || true
           exit 0

@@ -190,6 +190,7 @@ func TestStopBashJobs(t *testing.T) {
 	mark := filepath.ToSlash(filepath.Join(t.TempDir(), "alive"))
 	id, _ := startJob(t, "trap '' TERM; while true; do date +%N > '"+mark+"'; sleep 0.2; done")
 	job := bashJobs.get(id)
+	t.Log("before stop: " + tmpGroupState(job.run.cmd))
 	stopStart := time.Now()
 	StopBashJobs()
 	if job.running() { // TMP diagnostics
