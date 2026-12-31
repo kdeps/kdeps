@@ -1,6 +1,8 @@
 # Knowledge vault
 
-The knowledge vault is a folder of markdown notes on your computer. Every `chat` call with no `loop:` gets the notes that are related to its prompt. A chat with `loop:` gets none by itself: its model calls `knowledge_recall` when `loop.tools` lists it. No model call is necessary to find them.
+The knowledge vault is a folder of markdown notes on your computer. Every `chat` call with no `loop:` gets the notes that are related to its prompt. No model call is necessary to find them.
+
+A chat with `loop:` gets no notes by itself: its model calls `knowledge_recall` when `loop.tools` lists it.
 
 ```text
 chat prompt -> recall (no model) -> up to 8 matching notes (name + summary) -> model

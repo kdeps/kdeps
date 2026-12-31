@@ -34,18 +34,25 @@ curl http://localhost:16395/health
 - **`ExecStart`** needs the full path of kdeps. The install script puts kdeps in `~/.local/bin` of the user who runs it. For `/usr/local/bin/kdeps`, install with `-b /usr/local/bin` (see [Installation](/reference/start/installation)), or write the path that `command -v kdeps` prints.
 - **`User`** needs a home folder: kdeps keeps its settings, models and data in `~/.kdeps`.
 - **`WorkingDirectory`** is the project. kdeps reads its `.env`, so put `KDEPS_API_AUTH_TOKEN` and the model keys there (`chmod 600 .env`).
-- **`KDEPS_BIND_PORT`** makes a port in use an error. Without it, `kdeps run` takes the next free port, and your clients do not find the agent. It replaces the port of `workflow.yaml`. For [HTTPS with kdeps](/deploy/tls-https) on port 443, set `KDEPS_BIND_PORT=443` and add `AmbientCapabilities=CAP_NET_BIND_SERVICE` to `[Service]`: a user that is not root cannot open a port below 1024 without it.
+- **`KDEPS_BIND_PORT`** makes a port in use an error. Without it, `kdeps run` takes the next free port, and your clients do not find the agent. It replaces the port of `workflow.yaml`.
+- **Port 443**, for [HTTPS with kdeps](/deploy/tls-https): set `KDEPS_BIND_PORT=443` and add `AmbientCapabilities=CAP_NET_BIND_SERVICE` to `[Service]`. A user that is not root cannot open a port below 1024 without it.
 - **`Restart=on-failure`** starts kdeps again when it exits with an error. kdeps starts a workflow that crashed again by itself. With `deploy.scale.min: 1`, a workflow that does not start makes `kdeps run` exit, and systemd starts it again.
 - **`KillMode=mixed`** sends the stop to kdeps only. The default also stops the commands of the requests in progress.
 - **`TimeoutStopSec`** is `deploy.limits.drain` (60 seconds by default) and 15 seconds more.
 
 ## Docker
 
-`kdeps build --to package` writes a `docker-compose.yml` with a restart policy, a health check and a stop time. The file is next to the package: with `--output dist/`, it is `dist/docker-compose.yml`, so run the command there. It has a volume only for a database of the project. Conversations of an agent loop, memory and sessions are in the container, and go when you replace the container. See [Docker](/deploy/docker).
+`kdeps build --to package` writes a `docker-compose.yml` with a restart policy, a health check and a stop time. The file is next to the package: with `--output dist/`, it is `dist/docker-compose.yml`. Run the command in that folder:
 
 ```bash
 docker compose up -d
 ```
+
+::: warning What a new container loses
+The file has a volume only for a database of the project. Conversations of an agent loop, memory and sessions are in the container, and go when you replace the container.
+:::
+
+See [Docker](/deploy/docker).
 
 ## Kubernetes
 

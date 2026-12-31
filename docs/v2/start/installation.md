@@ -46,7 +46,16 @@ If the shell does not find `kdeps`, open a new terminal.
 
 ## Update or uninstall kdeps {#update-or-remove}
 
-Update kdeps with `kdeps upgrade --self` (with the two dashes; `kdeps upgrade` updates downloaded assets and packages). kdeps does not update itself: a server stays on its version until you run the command. `kdeps upgrade --self --target-version 3.45.0` installs that version, also an older one, so this is the way back after an upgrade that breaks your agent. Read [Before you upgrade](/reference/stability#before-you-upgrade) and the [release notes](https://github.com/kdeps/kdeps/releases) first. To uninstall it, see [Uninstall kdeps](/reference/start/installation#remove-kdeps).
+```bash
+kdeps upgrade --self                           # the newest release
+kdeps upgrade --self --target-version 3.45.0   # one version, also an older one
+```
+
+- kdeps does not update itself. A server stays on its version until you run the command.
+- `kdeps upgrade` without `--self` is a different command: it updates the assets and packages that kdeps downloaded, not kdeps.
+- Before an upgrade, read [Before you upgrade](/reference/stability#before-you-upgrade) and the [release notes](https://github.com/kdeps/kdeps/releases). If the new version breaks your agent, `--target-version` is the way back.
+
+To uninstall kdeps, see [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 
 ## Read next
 

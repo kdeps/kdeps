@@ -27,8 +27,6 @@ docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN my-agent:1.0.0
 
 `kdeps config --token` prints the token that `kdeps run` made. If it says `no api auth token yet`, the agent did not run on this computer: use a token of your own, for example `export KDEPS_API_AUTH_TOKEN="$(openssl rand -hex 32)"`.
 
-The image has `workflow.yaml` and the folders `resources/`, `data/`, `public/` and `components/` of the project, and its own limits and prompts (`events/`, `harness/`, `actions/`, `presets/`). It does not have `.env`: give each value with `-e`. The container runs as a user that is not root.
-
 Then call it as you do with `kdeps run`:
 
 ```bash
@@ -37,6 +35,12 @@ curl -X POST http://localhost:16395/api/v1/chat \
   -H "Content-Type: application/json" \
   -d '{"q": "Hello"}'
 ```
+
+## What is in the image
+
+- **In:** `workflow.yaml` and the folders `resources/`, `data/`, `public/` and `components/` of the project, and its own limits and prompts (`events/`, `harness/`, `actions/`, `presets/`).
+- **Not in:** `.env`. Give each value with `-e`.
+- The container runs as a user that is not root.
 
 ## Options that you use most
 
