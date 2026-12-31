@@ -21,6 +21,8 @@ package domain
 import (
 	"fmt"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 // CallYAML is a resource that calls the component, as kdeps add writes it
@@ -28,6 +30,13 @@ import (
 // in, and each optional input commented out, with its description. When no
 // input is required, the first one is written, so with: is not empty.
 func (c *Component) CallYAML(actionID string) string {
+	return c.CallYAMLWith(actionID, nil)
+}
+
+// CallYAMLWith is CallYAML with the inputs in values set to their value
+// (kdeps add --with NAME=VALUE). An input that is not a string takes the
+// value as YAML: true, 3, [a, b], {a: 1}.
+func (c *Component) CallYAMLWith(actionID string, values map[string]string) string {
 	var b strings.Builder
 	name := c.Metadata.Name
 	title := c.Metadata.Description
@@ -47,9 +56,15 @@ func (c *Component) CallYAML(actionID string) string {
 	for i, in := range c.Interface.Inputs {
 		required := in.Required && in.Default == nil
 		line := in.Name + ": " + inputPlaceholder(in)
+		value, set := values[in.Name]
+		if set {
+			line = in.Name + ": " + InputValueYAML(in, value)
+		}
 		note := in.Description
 		group := c.Interface.oneOfGroupLedBy(in.Name)
 		switch {
+		case set:
+			b.WriteString("    " + line)
 		case required:
 			note = "required: " + note
 			b.WriteString("    " + line)
@@ -120,6 +135,22 @@ func inputPlaceholder(in ComponentInput) string {
 		return "0"
 	}
 	return `""`
+}
+
+// InputValueYAML is value as kdeps add writes it for the input in: a string
+// input gets a YAML string (quoted when YAML would read it as something
+// else), any other input the value as it is.
+func InputValueYAML(in ComponentInput, value string) string {
+	switch in.Type {
+	case "object", "array", "boolean", "integer", "number":
+		return strings.TrimSpace(value)
+	}
+	plain := yamlScalar(value)
+	var back any
+	if err := yaml.Unmarshal([]byte(plain), &back); err != nil || back != value {
+		return fmt.Sprintf("%q", value)
+	}
+	return plain
 }
 
 // yamlScalar quotes s when YAML would read it as something other than the
