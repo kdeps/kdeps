@@ -1,4 +1,4 @@
-version: 1.33.0
+version: 1.34.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -27,6 +27,7 @@ tools:
   compare_files: T0
   sheet_read: T0
   table_query: T0        # reads files into a database in memory; only SELECT runs
+  file_server_list: T0   # lists files on the server in FILE_SERVER_URL
   pdf_form_read: T0
   transcribe_audio: T0
   ocr_image: T0
@@ -93,6 +94,9 @@ tools:
   chart_write: T1
   qr_write: T1
   qr_read: T1
+  file_server_get: T1     # writes the files that it fetches
+  file_server_put: T1     # sends files to a server
+  file_server_move: T1    # moves files on a server
   bash_job_wait: T1
   bash_job_stop: T1
   memory_save: T1
@@ -122,6 +126,7 @@ tools:
   email_read: T1          # reads private mail, can mark it read and save attachments
   email_send: T2          # an email cannot be taken back
   stripe_post: T2         # can charge, refund and move money
+  file_server_delete: T2  # a file on a server does not come back
   github_delete: T2       # deletes comments, branches and files
   airtable_delete: T2
   computer_use: T2        # controls the real mouse and keyboard of the machine

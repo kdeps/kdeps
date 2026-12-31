@@ -65,7 +65,7 @@ curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        # Windows PowerShell
 ```
 
-**2. Make a project and run it.**
+**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB), which needs `python3`.
 
 ```bash
 kdeps new my-agent && cd my-agent
@@ -86,14 +86,14 @@ curl -X POST http://localhost:16395/api/v1/chat \
 {"success": true, "data": {"answer": "Hi there - what do you need?", "model": "pybot"}}
 ```
 
-The first project answers with PyBot, a rule-based chatbot (14 MB, needs `python3`). The reply also has a `meta` part with the id of the request.
+The answer is from PyBot, not from a language model. The reply also has a `meta` part with the id of the request.
 
 **4. Go on from here.**
 
 ```bash
-kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
 kdeps test                    # run the tests of the project: no model, no token
 kdeps add http_request fetch  # add a step; kdeps info components lists the others
+kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
 kdeps doctor                  # check the setup if something does not work
 ```
 
@@ -117,14 +117,6 @@ To run a ready-made agent instead, install one of the [examples](https://kdeps.i
 kdeps install chatgpt-clone      # a chat page with local models
 kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 ```
-
-Some packages on kdeps.io have a price:
-
-- **Buy.** `kdeps store buy <name>` shows what the files of the package can do, and prints the page to pay. `kdeps store activate` saves the license key that kdeps.io sends to your email.
-- **Run.** A package that you bought asks before each step that can change something, until you run `kdeps trust <name>`.
-- **Sell.** `kdeps publish` uploads your package with a price, and you get 85% of each payment.
-
-See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package).
 
 ## Documentation
 
@@ -151,6 +143,7 @@ See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and 
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
 | A limit on the tokens and the cost of your agents | [Usage and cost](https://kdeps.com/workflow/usage) |
 | An agent that reads and writes files: PDF, Excel, Word, PowerPoint, zip, saved emails, JSON, XML, YAML, Markdown | [PDF](https://kdeps.com/workflow/pdf), [Office files](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [data files](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
+| An agent that fetches and sends files on SFTP, FTP, S3 or Nextcloud | [Files on a server](https://kdeps.com/workflow/file-servers) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |
 | A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |
@@ -158,6 +151,16 @@ See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and 
 | An AI appliance on a USB stick | [Prepackaged bundles](https://kdeps.com/reference/deploy/cli#kdeps-bundle-prepackage) |
 
 More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/). To build one of these step by step, start with a [tutorial](https://kdeps.com/tutorials/).
+
+## Paid packages
+
+Some packages on kdeps.io have a price:
+
+- **Buy.** `kdeps store buy <name>` shows what the files of the package can do, and prints the page to pay. `kdeps store activate` saves the license key that kdeps.io sends to your email.
+- **Run.** A package that you bought asks before each step that can change something, until you run `kdeps trust <name>`.
+- **Sell.** `kdeps publish` uploads your package with a price, and you get 85% of each payment.
+
+See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package).
 
 ## How it works
 
