@@ -6,9 +6,9 @@ flow:
 apiResponse:
   success: true
   response:
-    authenticated_call: "{{ get('authenticatedApi') }}"
-    api_key_call: "{{ get('apiKeyAuth') }}"
-    proxy_tls_call: "{{ get('proxyTls') }}"
+    authenticated_call: "{{ output('authenticatedApi') }}"
+    api_key_call: "{{ output('apiKeyAuth') }}"
+    proxy_tls_call: "{{ output('proxyTls') }}"
     summary:
       total_calls: 3
       timestamp: "{{ info('current_time') }}"
