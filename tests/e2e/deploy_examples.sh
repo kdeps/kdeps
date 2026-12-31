@@ -124,7 +124,7 @@ cd "$WORK/examples/k8s-deployment" || exit 1
 has "$WORK/knative.txt" 'serving.knative.dev/v1' "the default file is a Knative Service"
 has "$WORK/knative.txt" 'autoscaling.knative.dev/min-scale: "0"' "min-scale is 0"
 has "$WORK/knative.txt" 'autoscaling.knative.dev/max-scale: "3"' "max-scale is 3"
-has "$WORK/knative.txt" 'memory: "1Gi"' "the memory limit is in the file"
+has "$WORK/knative.txt" 'memory: "2Gi"' "the memory limit is in the file"
 has "$WORK/knative.txt" 'name: APP_MODE' "the env values are in the file"
 has "$WORK/knative.txt" 'kubectl create secret generic k8s-example-auth' "the command prints the secret step"
 
@@ -176,6 +176,8 @@ note "voice-assistant: the README's curl, with the real model and espeak-ng"
 kill "$FORWARD_PID" 2>/dev/null
 kind delete cluster --name "$CLUSTER" >/dev/null 2>&1
 cd "$WORK" || exit 1
+# The README's own line: kdeps installs espeak-ng only where it may (as root).
+command -v espeak-ng >/dev/null || sudo apt-get install -y espeak-ng >/dev/null || fail "apt install espeak-ng"
 "$KDEPS_BIN" run examples/voice-assistant --dev >"$WORK/voice.log" 2>&1 &
 RUN_PID=$!
 wait_for "http://localhost:16405/health" 60 || fail "voice-assistant does not start"

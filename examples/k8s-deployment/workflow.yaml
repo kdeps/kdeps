@@ -18,10 +18,12 @@ deploy:
     idle: 5m        # keep the last pod 5m after the last request
   runtime:
     resources:
-      cpuLimit: "1000m"
-      memoryLimit: "1Gi"
-      cpuRequest: "500m"
-      memoryRequest: "512Mi"
+      # The model (1.1 GB) runs in the pod. With 1 CPU and 1Gi it is too slow
+      # to answer before the time limit of the chat.
+      cpuLimit: "2000m"
+      memoryLimit: "2Gi"
+      cpuRequest: "1000m"
+      memoryRequest: "1Gi"
     
     # Environment variables will be mapped to K8s container env
     env:
@@ -34,6 +36,7 @@ resources:
     chat:
       model:
         name: llama3.2:1b
+        timeout: 5m   # a pod with 2 CPUs needs more than the default minute for a long answer
       context:
         scenario:
           - role: system
