@@ -31,7 +31,7 @@ func TestStepError_KeepsTextAndCause(t *testing.T) {
 	cause := errors.New("connection refused")
 	err := &executor.StepError{ActionID: "fetch", Name: "Fetch prices", Err: cause}
 
-	assert.Equal(t, "resource execution failed for fetch: connection refused", err.Error())
+	assert.Equal(t, "step fetch failed: connection refused", err.Error())
 	assert.ErrorIs(t, err, cause)
 
 	id, name, why := err.StepFailure()

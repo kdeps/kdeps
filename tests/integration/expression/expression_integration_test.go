@@ -435,7 +435,7 @@ func TestExpressionIntegration_ErrorScenarios(t *testing.T) {
 			expression:    "1 + (2 * 3",
 			context:       map[string]interface{}{},
 			expectError:   true,
-			errorContains: "expression compilation failed",
+			errorContains: "unexpected token EOF",
 		},
 		{
 			name:          "Undefined function",

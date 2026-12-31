@@ -66,7 +66,7 @@ func TestBrokenSteps_FoundBeforeAndAtTheRun(t *testing.T) {
 	edit(responseFile, "get('prices').data.tea", "get('fetch').data.tea")
 	out = stdoutOf(t, func() { err = runRoot(t, "test") })
 	require.Error(t, err)
-	assert.Contains(t, out, "resource execution failed for fetch")
+	assert.Contains(t, out, "step fetch failed: ")
 	assert.Contains(t, out, "HTTP 404 Not Found from GET "+server.URL+"/prices.json: "+
 		`an HTML page with the title "No such page"`)
 	assert.NotContains(t, out, "many lines")

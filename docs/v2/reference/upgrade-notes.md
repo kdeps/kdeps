@@ -35,6 +35,8 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 | Command | Message | What to do |
 |---|---|---|
 | `kdeps validate` | Error: `get('fetch').boddy: the output of the step fetch (http_request) has no field boddy` | The read was always empty. Use a field that the message names. kdeps checks the first field after `get('ID')` for `http_request`, `exec` and each component with `interface.outputFields`. |
+| `kdeps validate` | Error: `get('rows').rowz: the output of the step rows (sheet_read) has no field rowz` | The same check as for `http_request`, now also for `sheet_read`, `table_query`, `feed_read` and `calendar_read`. The read was always empty. Use a field that the message names. |
+| `kdeps validate` | `"llm.message": llm alone is a value of kdeps, not the step llm, so this read is empty` | Write `get('llm').message.content`. `llm`, `python`, `exec` and `http` alone are values of kdeps with functions such as `llm.response('ID')`, so <span v-pre>`{{ llm.message.content }}`</span> never read the step. |
 | `kdeps validate` | `get('summarize'): the project has no step summarize (steps: ...)` | Correct the name, or remove the read. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`). |
 | `kdeps run`, `kdeps test` | `A request got an error status and the run went on` (a note below a failed case of `kdeps test`) | An `http_request` step with no `failOnError` got an answer of 400 or higher. Set `failOnError: true` to stop the run at that step, or `failOnError: false` if you read `statusCode` yourself. The step does the same as before. |
 | `kdeps validate` | `file('faq.txt') reads a file that is not in the project` | Add the file or correct the path. See [Troubleshooting](/reference/troubleshooting#file-reads-a-file-that-is-not-in-the-project). |
@@ -42,6 +44,8 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **Good to know:**
 
+- The text of an error of an expression is shorter. `Step response failed: failed to evaluate API response: failed to evaluate response field 'answer': failed to evaluate expression: expression execution failed: cannot fetch ...` is now `Step response failed: response field "answer" has an error: cannot fetch ...`. In the terminal and in `kdeps test`, `resource execution failed for ID:` is now `step ID failed:`. The code (`INTERNAL_ERROR`), the status `500`, `details.step` and `details.failureClass` did not change. A script that looks for the old words in a log must look for the new ones.
+- `kdeps rename OLD NEW` also changes a <span v-pre>`{{ OLD.field }}`</span> block that reads the step as a name alone. Before, it listed such a line and you changed it.
 - `kdeps add http_request` writes `failOnError: true` in the new step, so an answer such as 404 stops the run at that step. The default of the input did not change: a step without `failOnError` gives the answer to the next step, as before.
 - The error of an `http_request` step with `failOnError: true` shows the title of an HTML error page, not the whole page. The body of an API (text or JSON) stays in the error as it is.
 - `kdeps upgrade NAME` finds a new version of a package that you installed as `OWNER/REPO/NAME`, also when that registry is not under `registries:` in `~/.kdeps/config.yaml`.

@@ -53,7 +53,7 @@ func (e *Engine) resolveAPIResponseSuccess(
 	}
 	evaluatedSuccess, successErr := e.evaluateResponseValue(config.Success, env)
 	if successErr != nil {
-		return false, fmt.Errorf("failed to evaluate API response success: %w", successErr)
+		return false, fmt.Errorf("apiResponse.success has an error: %w", successErr)
 	}
 	successBool, validBool := domain.ParseBool(evaluatedSuccess)
 	if !validBool {
@@ -92,7 +92,7 @@ func (e *Engine) resolveAPIResponseStatus(config *domain.APIResponseConfig, env 
 	}
 	value, err := e.evaluateResponseValue(config.StatusCode, env)
 	if err != nil {
-		return 0, fmt.Errorf("failed to evaluate apiResponse.statusCode: %w", err)
+		return 0, fmt.Errorf("apiResponse.statusCode has an error: %w", err)
 	}
 	status, err := strconv.Atoi(strings.TrimSpace(fmt.Sprint(value)))
 	if err != nil || status < http.StatusOK || status > maxResponseStatus {

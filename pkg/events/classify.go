@@ -14,7 +14,10 @@
 
 package events
 
-import "strings"
+import (
+	"errors"
+	"strings"
+)
 
 type failureClassRule struct {
 	class      FailureClass
@@ -31,7 +34,7 @@ func failureClassRules() []failureClassRule {
 			// Before the provider rule: an expression names its steps, and a
 			// step is often named llm or model.
 			class:      FailureClassCompile,
-			substrings: []string{"failed to evaluate expression", "expression execution failed"},
+			substrings: []string{expressionMark},
 		},
 		{
 			class: FailureClassProvider,
@@ -62,6 +65,16 @@ func failureClassRules() []failureClassRule {
 	}
 }
 
+// expressionMark stands in the text for an error that is an expressionFailure.
+const expressionMark = "<expression failure>"
+
+// expressionFailure is implemented by expression.EvalError: an expression that
+// did not compile or run. Declared here so that events imports no parser.
+type expressionFailure interface {
+	error
+	ExpressionFailure()
+}
+
 // ClassifyError maps an error to the closest FailureClass.
 // The matching is intentionally broad — it looks for substrings that
 // commonly appear in kdeps error messages for each failure domain.
@@ -69,7 +82,12 @@ func ClassifyError(err error) FailureClass {
 	if err == nil {
 		return ""
 	}
-	return classifyErrorMessage(strings.ToLower(err.Error()))
+	msg := strings.ToLower(err.Error())
+	failure := expressionFailure(nil)
+	if errors.As(err, &failure) {
+		msg += " " + expressionMark
+	}
+	return classifyErrorMessage(msg)
 }
 
 func classifyErrorMessage(msg string) FailureClass {

@@ -21,7 +21,7 @@ package executor
 import "fmt"
 
 // StepError is a workflow step that failed: which step, and why. Its text
-// is the same as before ("resource execution failed for ID: ..."); the HTTP
+// starts as the HTTP answer does ("step ID failed: ..."); the HTTP
 // layer reads StepFailure to name the step in the response.
 type StepError struct {
 	ActionID string
@@ -30,7 +30,7 @@ type StepError struct {
 }
 
 func (e *StepError) Error() string {
-	return fmt.Sprintf("resource execution failed for %s: %v", e.ActionID, e.Err)
+	return fmt.Sprintf("step %s failed: %v", e.ActionID, e.Err)
 }
 
 // Unwrap returns why the step failed.

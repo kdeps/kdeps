@@ -172,8 +172,9 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 - Business rules
 - Static analysis (unreachable resources, bad expression refs, missing component inputs, chat tools that no resource runs)
 - A wrong field on the reply of a chat step: `get('llm').message.contnt` and `get('llm').content` are mistakes that name the correct read, `get('llm').message.content`. kdeps checks a chat step that gives the reply of the model as it is. A chat with `harness.output` (JSON, choices, extract, cite) has the fields of its own data, and kdeps does not check those
-- A wrong field on the result of a component that names its fields (`http_request`, `exec`, and a component of your own with `interface.outputFields`): `get('fetch').boddy` is an error that names `get('fetch').body`. kdeps checks the first field only, so `get('fetch').data.title` is not checked below `data`
+- A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `calendar_read`, and a component of your own with `interface.outputFields`): `get('fetch').boddy` is an error that names `get('fetch').body`. kdeps checks the first field only, so `get('fetch').data.title` is not checked below `data`
 - A read of a step that the project does not have: `get('summarize').message` gets a warning with the list of the steps, for example after `kdeps remove summarize`. A value of the request can have fields too, so this is a warning. A name under `validations` (`required`, `rules`, `params`, `headers`) gets none
+- A step with the name `llm`, `python`, `exec` or `http` that an expression reads as a name alone: <span v-pre>`{{ llm.message.content }}`</span> gets a warning that names <span v-pre>`{{ get('llm').message.content }}`</span>. `llm` alone is a value of kdeps (`llm.response('ID')`), not the step, so the read is empty. This check needs a kdeps release after 3.47.0
 - Answer quality settings of each `chat`: the names in `judgePreset`, `harness.sections` and `tools.skills`, and the pattern of each judge grader
 - The `events/`, `harness/`, `actions/` and `presets/` files of the project: a file that does not parse is an error. An unknown key, or an event that kdeps does not have, is a warning
 - Runtime configuration: each named connection (`sql`, `http` and others) and each cloud LLM API key that the workflow uses
@@ -458,7 +459,7 @@ Running 2 eval(s) for my-agent
   PASS  health (200, 0s)
   FAIL  chat: expected status 200, got 500
         status: 500
-        error: resource execution failed for calc: python component: python execution failed: exit status 1, stderr: Traceback (most recent call last):
+        error: step calc failed: python component: python execution failed: exit status 1, stderr: Traceback (most recent call last):
                  script: line 3, in <module>
                KeyError: 'items'
 
@@ -614,7 +615,8 @@ Next:
 
 - kdeps changes the `actionId` of the step, the `requires:` lists, `get('llm')` and `output('llm')` in expressions, `metadata.targetActionId`, `script:` of a chat tool, and `mock:`, `fail:`, `assert.steps` and `assert.approvals` of the tests in `workflow.yaml` and `evals/`. Every other line stays as it is.
 - A file `resources/llm.yaml` gets the new name. A file with a different name keeps its name.
-- An expression can read a step as a name alone: `llm.message.content` in place of `get('llm').message.content`. kdeps does not change such a line, because the name can be one of your own. It lists each one as `FILE:LINE` below `Not changed`.
+- A <span v-pre>`{{ }}`</span> block can read a step as a name alone: <span v-pre>`{{ fetch.body }}`</span> in place of <span v-pre>`{{ get('fetch').body }}`</span>. kdeps changes that name too. This needs a kdeps release after 3.47.0; 3.47.0 lists each such line and changes none.
+- kdeps lists a line as `FILE:LINE` below `Not changed` when it cannot tell if the name is the step: a value with no <span v-pre>`{{ }}`</span> around it (`answer: fetch.body`, because `fetch.txt` can be a file), a block that has a `let fetch = ...` of its own, and a step with the name of a value of kdeps (`llm`, `python`, `exec`, `http`, `request`, `item`). Correct each of those lines yourself.
 - An error names the closest step when OLD is no step of the project. A NEW that a different step has is an error too, and kdeps changes nothing.
 
 | Flag | Description | Default |

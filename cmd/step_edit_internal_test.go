@@ -243,3 +243,61 @@ func TestRenameAndRemoveCommands(t *testing.T) {
 	require.NoError(t, c.Execute())
 	assert.Contains(t, out.String(), "Removed the step fetch")
 }
+
+const stepEditNamesAlone = `actionId: response
+apiResponse:
+  response:
+    a: "{{ fetch.body }} and {{ upper(fetch.data.title) + 'fetch' + x.fetch }}"
+    b: fetch.body
+    c: "{{ let fetch = 1; fetch + 1 }}"
+    d: "{{ fetch(1) }} {{ {fetch: 1} }}"
+    e: 'file fetch.txt {{ get("fetch").body }}'
+`
+
+// A {{ }} block that reads the step as a name alone is changed. A value with
+// no {{ }} and a block with a let of that name are listed, not changed.
+func TestRenameStep_ChangesANameAloneInABlock(t *testing.T) {
+	dir := stepEditProject(t)
+	file := filepath.Join(dir, "resources", "response.yaml")
+	require.NoError(t, os.WriteFile(file, []byte(stepEditNamesAlone), 0o600))
+	var out bytes.Buffer
+	require.NoError(t, renameStep(&out, dir, "fetch", "page"))
+
+	res := readStepFile(t, dir, "resources/response.yaml")
+	assert.Contains(t, res, `a: "{{ page.body }} and {{ upper(page.data.title) + 'fetch' + x.fetch }}"`)
+	assert.Contains(t, res, "    b: fetch.body\n", "fetch.txt can be a file: listed")
+	assert.Contains(t, res, `c: "{{ let fetch = 1; fetch + 1 }}"`, "a name of the block itself")
+	assert.Contains(t, res, `d: "{{ fetch(1) }} {{ {fetch: 1} }}"`, "a function and a key")
+	assert.Contains(t, res, `e: 'file fetch.txt {{ get("page").body }}'`)
+	assert.Contains(t, out.String(),
+		"Not changed, because kdeps cannot tell if fetch is the step there. Look at each:\n"+
+			"  resources/response.yaml:5\n  resources/response.yaml:6\n\n")
+}
+
+// llm, http and request alone are values of kdeps: {{ http.body }} would not
+// read a step http, so a rename to or from such a name leaves the block.
+func TestRenameStep_LeavesANameAloneForANameOfKdeps(t *testing.T) {
+	dir := stepEditProject(t)
+	file := filepath.Join(dir, "resources", "response.yaml")
+	require.NoError(t, os.WriteFile(file, []byte(stepEditNamesAlone), 0o600))
+	var out bytes.Buffer
+	require.NoError(t, renameStep(&out, dir, "fetch", "http"))
+
+	res := readStepFile(t, dir, "resources/response.yaml")
+	assert.Contains(t, res, `a: "{{ fetch.body }} and {{ upper(fetch.data.title) + 'fetch' + x.fetch }}"`)
+	assert.Contains(t, res, `{{ get("http").body }}`)
+	assert.Contains(t, out.String(),
+		"  resources/response.yaml:4\n  resources/response.yaml:5\n  resources/response.yaml:6\n")
+}
+
+func TestYAMLValue(t *testing.T) {
+	for line, want := range map[string]string{
+		"    answer: fetch.body":      "fetch.body",
+		`    answer: "fetch.body"`:    "fetch.body",
+		"      - 'fetch.count > 0'":   "fetch.count > 0",
+		"    answer:":                 "",
+		"just a line of a block text": "",
+	} {
+		assert.Equal(t, want, yamlValue(line), line)
+	}
+}
