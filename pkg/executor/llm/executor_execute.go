@@ -26,6 +26,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/bodylimit"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -313,9 +314,13 @@ func (e *Executor) mockLoopCalls(ctx *executor.ExecutionContext, config *domain.
 	if err != nil {
 		return nil, err
 	}
+	session, err := e.loopSession(evaluator, ctx, resolved)
+	if err != nil {
+		return nil, err
+	}
 	var failed error
 	reply, err := run(LoopRequest{
-		Ctx: ctx.Ctx, Workflow: ctx.Workflow, Prompt: prompt, Model: "mock",
+		Ctx: api.WithChat(api.WithWorkflow(ctx), session), Workflow: ctx.Workflow, Prompt: prompt, Model: "mock",
 		Tools: resolved.Loop.Tools, Own: e.ownTools(ctx, resolved),
 		MaxRounds: max(resolved.Loop.MaxRounds, len(config.MockCalls)+1),
 		Memory:    resolved.Loop.Memory,

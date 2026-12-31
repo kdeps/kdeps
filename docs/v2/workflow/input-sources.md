@@ -17,6 +17,7 @@ request, event, file or terminal line -> one run
 | A program sends an HTTP request | `deploy.apiServer` with `routes:` | `get('q')`: a field of the request |
 | A chat message arrives | `listen:` with `listener: telegram_updates` | `input('message')` |
 | A time comes | `listen:` with `schedule:` | `input('time')` |
+| A step or a chat asked for it, such as a [reminder](/workflow/later) | `listen:` with `later:` | `input('text')`, `input('from')` |
 | Something changes: a page, a price, a feed | `listen:` with `poll:` and `watch:` | The item that changed |
 | A new file is in a folder | `listen:` with `folder:` | `input('path')` |
 | A service sends a webhook | `listen:` with `webhook:` | The fields of the body |

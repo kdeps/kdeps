@@ -68,6 +68,9 @@ type ListenSpec struct {
 	Poll   *ListenPollSpec   `yaml:"poll,omitempty"   json:"poll,omitempty"`
 	// Schedule starts a run on a timer: a cron expression or a fixed interval.
 	Schedule *ListenScheduleSpec `yaml:"schedule,omitempty" json:"schedule,omitempty"`
+	// Later starts a run for each job that a step or a chat made with
+	// later_add, at its time.
+	Later *ListenLaterSpec `yaml:"later,omitempty" json:"later,omitempty"`
 	// Webhook takes HTTP POSTs on its own address.
 	Webhook *ListenWebhookSpec `yaml:"webhook,omitempty" json:"webhook,omitempty"`
 	// Websocket keeps a websocket connection open and reconnects it.
@@ -93,6 +96,14 @@ type ListenScheduleSpec struct {
 	Timezone string `yaml:"timezone,omitempty" json:"timezone,omitempty"`
 	// Event is merged into each run input.
 	Event map[string]any `yaml:"event,omitempty" json:"event,omitempty"`
+}
+
+// ListenLaterSpec runs the jobs of later_add. The run input is the text and the
+// event of the job, time (its moment), job (id, made, repeat, try and late) and
+// from (the input of the run that made it).
+type ListenLaterSpec struct {
+	// Tries is how often a job runs that fails (default 3).
+	Tries int `yaml:"tries,omitempty" json:"tries,omitempty"`
 }
 
 // minScheduleEvery is the shortest schedule.every.
@@ -344,4 +355,25 @@ type ListenWebsocketRule struct {
 	Emit string `yaml:"emit,omitempty" json:"emit,omitempty"`
 	// Reconnect closes the connection and opens a new one.
 	Reconnect bool `yaml:"reconnect,omitempty" json:"reconnect,omitempty"`
+}
+
+// ListenerOfEvent is the index of the listener that an event with no listener
+// name is for, or -1 when several can be meant. An event with the field job is
+// for the later listener, and another event is not.
+func ListenerOfEvent(specs []ListenSpec, event map[string]any) int {
+	if len(specs) == 1 {
+		return 0
+	}
+	_, isJob := event["job"]
+	found := -1
+	for i, spec := range specs {
+		if (spec.Later != nil) != isJob {
+			continue
+		}
+		if found >= 0 {
+			return -1
+		}
+		found = i
+	}
+	return found
 }

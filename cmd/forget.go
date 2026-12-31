@@ -38,6 +38,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
+	"github.com/kdeps/kdeps/v3/pkg/later"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -57,9 +58,9 @@ func newForgetCmd() *cobra.Command {
 it: an email address, a name, a phone number or the id of a conversation.
 
 kdeps forget looks in the conversations of chats with loop.session, the values
-of visitors (session:), the values that workflows save ('saved'), what listeners
-keep, what you typed in kdeps run, runs recorded with --instrument, search
-indexes and temporary files. It deletes the whole conversation, session, value
+of visitors (session:), the values that workflows save ('saved'), jobs for
+later, what listeners keep, what you typed in kdeps run, runs recorded with
+--instrument, search indexes and temporary files. It deletes the whole conversation, session, value
 or recording, not only the text. It asks first.
 
 It also names the notes and other files of ~/.kdeps with the text, and does not
@@ -181,7 +182,7 @@ type forgetPlan struct {
 
 // forgetKinds are the kinds of kdeps clean that can have the text of a person.
 func forgetKinds() []string {
-	return []string{"sessions", "values", "listeners", "prompts", "logs", "indexes", "temp", "browser"}
+	return []string{"sessions", "values", "later", "listeners", "prompts", "logs", "indexes", "temp", "browser"}
 }
 
 func planForget(search *textSearch) (*forgetPlan, error) {
@@ -214,6 +215,9 @@ func planForget(search *textSearch) (*forgetPlan, error) {
 				continue
 			case "values":
 				plan.values(item, search)
+				continue
+			case "later":
+				plan.jobs(item, search)
 				continue
 			case "listeners", "prompts":
 				plan.files(item, search)
@@ -267,6 +271,31 @@ func (p *forgetPlan) values(item keptItem, search *textSearch) {
 		p.items = append(p.items, keptItem{
 			name: strings.TrimSuffix(item.name, storage.SavedExt) + "/" + key, used: item.used,
 			drop: func() error { return saved.Set(key, nil) },
+		})
+	}
+}
+
+// jobs adds the jobs for later of one workflow. The others in the file stay.
+func (p *forgetPlan) jobs(item keptItem, search *textSearch) {
+	path := item.paths[0]
+	store := later.OpenFile(path)
+	all, err := store.Jobs()
+	if err != nil {
+		if search.inFile(path) {
+			p.yours = append(p.yours, path)
+		}
+		return
+	}
+	for _, job := range all {
+		if text, _ := json.Marshal(job); !search.in(text) {
+			continue
+		}
+		p.items = append(p.items, keptItem{
+			name: strings.TrimSuffix(item.name, storage.SavedExt) + "/" + job.ID, used: item.used,
+			drop: func() error {
+				_, dropErr := store.Remove(func(j later.Job) bool { return j.ID == job.ID && j.Owner == job.Owner })
+				return dropErr
+			},
 		})
 	}
 }

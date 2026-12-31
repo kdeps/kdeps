@@ -137,9 +137,12 @@ func (c *toolConversation) get() any {
 // --memory) for the memory_* tools, as agent mode attaches its own.
 func withMemory(ctx *executor.ExecutionContext) context.Context {
 	if ctx.AgentMemoryStore == nil {
-		return api.WithWorkflow(ctx)
+		return api.WithChat(api.WithWorkflow(ctx), "")
 	}
-	return api.WithMemory(api.WithWorkflow(ctx), api.MemoryOpts{Store: memoryStore{ctx.AgentMemoryStore}})
+	return api.WithMemory(
+		api.WithChat(api.WithWorkflow(ctx), ""),
+		api.MemoryOpts{Store: memoryStore{ctx.AgentMemoryStore}},
+	)
 }
 
 // memoryStore serves a workflow run's memory store to the memory tools.

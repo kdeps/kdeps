@@ -132,11 +132,9 @@ func init() {
 	RegisterTool(loadToolSpec(toolFileServerPut, "Send files to a file server.", FileServerPut))
 	RegisterTool(loadToolSpec(toolFileServerMove, "Move files on a file server.", FileServerMove))
 	RegisterTool(loadToolSpec(toolFileServerDelete, "Delete files on a file server.", FileServerDelete))
-	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
-	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
-	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))
 	RegisterTool(loadToolSpec(toolSearchLocal, "Search local files.", SearchLocal))
 	RegisterTool(loadToolSpec(toolVectorStore, "Run one vector store operation.", VectorStore))
+	registerTimeTools()
 	registerApprovalTools()
 	registerInstructTool()
 }
@@ -374,4 +372,15 @@ func WorkflowToolNames() []string {
 	toolMu.RLock()
 	defer toolMu.RUnlock()
 	return slices.DeleteFunc(listedTools(), func(name string) bool { return toolReg[name].AgentOnly })
+}
+
+// registerTimeTools registers the tools for calendars and for runs at a later
+// time.
+func registerTimeTools() {
+	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
+	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
+	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))
+	RegisterTool(loadToolSpec(toolLaterAdd, "Start a run of the workflow at a later time.", LaterAdd))
+	RegisterTool(loadToolSpec(toolLaterList, "Show the runs that wait for their time.", LaterList))
+	RegisterTool(loadToolSpec(toolLaterCancel, "Cancel a run that waits for its time.", LaterCancel))
 }

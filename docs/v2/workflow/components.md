@@ -55,6 +55,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | Use a page that needs a real browser | `browser`, `browser_session`, `browser_cdp_open` | [Browser](/workflow/resources/browser) |
 | Find pages on the web | `web_search`, `exa_search` | [Search](/workflow/resources/search) |
 | Look up a subject or a computed answer | `wikipedia`, `wolfram_alpha` | [Built-in tools reference](/reference/agent-loop/tools) |
+| Remind somebody, or run the workflow again at a later time | `later_add`, `later_list`, `later_cancel` | [Reminders and follow-ups](/workflow/later) |
 | Read a news feed | `feed_read` | [Watch for changes](/workflow/watch) |
 | Do a task on the screen of this computer | `computer_use` | [Computer use](/workflow/resources/computer-use) |
 

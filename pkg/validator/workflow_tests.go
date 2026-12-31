@@ -240,7 +240,7 @@ func ValidateEvalEvents(workflow *domain.Workflow) error {
 			switch {
 			case len(ids) == 0:
 				return fail(tc, "event needs a listener, and the workflow has no input.listen")
-			case tc.Listener == "" && len(ids) > 1:
+			case tc.Listener == "" && domain.ListenerOfEvent(workflow.Settings.Input.Listen, *tc.Event) < 0:
 				return fail(tc, "set listener: the workflow has several (%s)", strings.Join(ids, ", "))
 			case tc.Listener != "" && !slices.Contains(ids, tc.Listener):
 				return fail(tc, "no listener %s%s (listeners: %s)",

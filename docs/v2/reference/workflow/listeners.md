@@ -17,6 +17,7 @@ A listener starts one run for each event: a chat message, a new email, a new fil
 | Listen on a websocket | [Websocket](#websocket) |
 | Run only when a polled value changes | [Watch](#watch) |
 | Run for each new file in a folder | [Folder](#folder) |
+| Run what a step or a chat planned, such as a reminder | [Reminders and follow-ups](/workflow/later) |
 | Run a schedule or an event now, to test it | [Try a schedule](#try-a-schedule) and [Try an event](#try-an-event) |
 | Skip an event, or see what each run did | [Skip an event](#skip-an-event) and [Run status](#run-status) |
 | Send one event to more than one workflow | [Fan-out](#fan-out) |
@@ -25,7 +26,7 @@ A listener starts one run for each event: a chat message, a new email, a new fil
 
 `listen:` starts one workflow run for each event. The event is the run's input. `kdeps run` keeps running until you stop it. With `apiServer:` or `webServer:`, the listeners run next to the server.
 
-When kdeps stops, the listeners take no new event. The queued and running events get 60s to finish ([`deploy.limits.drain`](/reference/workflow/configuration#run-limits)). A second Ctrl+C stops kdeps at once. A webhook or a schedule can wake a stopped workflow: see [Scale](/reference/workflow/configuration#scale).
+When kdeps stops, the listeners take no new event. The queued and running events get 60s to finish ([`deploy.limits.drain`](/reference/workflow/configuration#run-limits)). A second Ctrl+C stops kdeps at once. A webhook, a schedule or a job for later can wake a stopped workflow: see [Scale](/reference/workflow/configuration#scale).
 
 ```d2
 direction: right
@@ -33,6 +34,7 @@ file: "file: new line" {shape: oval}
 fifo: "fifo: line in a named pipe" {shape: oval}
 poll: "poll: tool reply item" {shape: oval}
 sched: "schedule: a time or an interval" {shape: oval}
+later: "later: a job that a run made" {shape: oval}
 hook: "webhook: signed POST" {shape: oval}
 ws: "websocket: message a rule emits" {shape: oval}
 q: "queue per key"
@@ -41,6 +43,7 @@ file -> q
 fifo -> q
 poll -> q
 sched -> q
+later -> q
 hook -> q
 ws -> q
 q -> run
@@ -81,6 +84,8 @@ deploy:
           days: monday
           timezone: Europe/Amsterdam   # IANA zone for at and cron; default deploy.runtime.timezone
           event: {task: scan}          # merged into each run input; input('time') is the tick time
+      - id: reminders
+        later: {}                      # runs the jobs of later_add, each at its time; or {tries: 1}
       - id: github
         webhook:
           addr: ":8090"                # default :16396; webhooks on one addr share a server
@@ -112,6 +117,7 @@ deploy:
 | `schedule.cron` | In place of `at`, a five-field cron expression (minute, hour, day of the month, month, day of the week), or `@daily`, `@hourly`, `@weekly`. |
 | `schedule.every` | A fixed interval in place of `at`: a Go duration of 1s or more (`15m`). |
 | `schedule.timezone`, `schedule.event` | The zone for `at` and `cron` (default: the [time zone of the workflow](/reference/workflow/configuration#runtime)), and fields to merge into each run input. The run input always has `time`, the tick time in RFC 3339. |
+| `later`, `later.tries` | Run the jobs that a step or a chat made with `later_add`: [Reminders and follow-ups](/workflow/later). Write `later: {}`. `tries` is how often a job runs that fails, 3 by default. `ttl` of the listener drops a job that is later than that. |
 | `webhook.path`, `webhook.addr` | The URL path and the listen address. A JSON body is the event; a form body is its fields; another body is `{"body": "..."}`. JSON sent as a form (`curl -d` with no `Content-Type` header) is read as JSON. JSON that kdeps cannot read gets `400` and starts no run. |
 | `webhook.items` | A dotted path to a list in the body: one run per item ([Fan-out](#fan-out)). |
 | `webhook.wait` | `false` (default): answer `202` at once and run after; the answer names the run (see [Run status](#run-status)). `true`: run, then answer with the result, or `500` and the error. |
@@ -279,7 +285,7 @@ The event is the item with a field `watch`: `change` (`new`, `changed`, `failed`
 
 ### Try a schedule
 
-To run a schedule, a poll or a folder listener now, give its name to `--tick`. For a folder, kdeps runs the workflow for the oldest file. For a poll, kdeps calls the tool, and runs the workflow for the first item that it finds; it does not use or save the cursor and the last look. For a schedule, kdeps runs the workflow one time, with the same input as a real tick, prints the result, and stops. `input('time')` is the current time.
+To run a schedule, a poll or a folder listener now, give its name to `--tick`. For a folder, kdeps runs the workflow for the oldest file. For a poll, kdeps calls the tool, and runs the workflow for the first item that it finds; it does not use or save the cursor and the last look. For a [`later`](/workflow/later) listener, kdeps runs the workflow for the next job, which stays in the list. For a schedule, kdeps runs the workflow one time, with the same input as a real tick, prints the result, and stops. `input('time')` is the current time.
 
 ```bash
 kdeps run workflow.yaml --plan               # shows each listener and the next tick

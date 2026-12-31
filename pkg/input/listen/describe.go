@@ -77,6 +77,8 @@ func kind(spec domain.ListenSpec) string {
 		return "poll"
 	case spec.Schedule != nil:
 		return "schedule"
+	case spec.Later != nil:
+		return kindLater
 	case spec.Webhook != nil:
 		return "webhook"
 	case spec.Websocket != nil:
@@ -107,16 +109,17 @@ type TickResult struct {
 }
 
 // TickNow returns the event that the schedule listener id gets at a tick that
-// comes now, or the first event that the poll or folder listener id finds now. It keeps
-// no cursor and compares with no earlier look.
-func TickNow(ctx context.Context, specs []domain.ListenSpec, id string) (TickResult, error) {
+// comes now, the first event that the poll or folder listener id finds now, or
+// the next job of a later listener of the workflow with this name. It keeps no cursor,
+// compares with no earlier look and leaves the job in the list.
+func TickNow(ctx context.Context, specs []domain.ListenSpec, id, workflow string) (TickResult, error) {
 	ids := make([]string, 0, len(specs))
 	for i, spec := range specs {
 		full, err := resolve(spec)
 		if err != nil {
 			return TickResult{}, err
 		}
-		if full.Schedule == nil && full.Poll == nil && full.Folder == nil {
+		if full.Schedule == nil && full.Poll == nil && full.Folder == nil && full.Later == nil {
 			continue
 		}
 		if ID(spec, i) != id {
@@ -126,15 +129,18 @@ func TickNow(ctx context.Context, specs []domain.ListenSpec, id string) (TickRes
 		if full.Schedule != nil {
 			return TickResult{Event: tickEvent(full.Schedule.Event, scheduleNow()), Found: 1}, nil
 		}
+		if full.Later != nil {
+			return laterNow(workflow, id)
+		}
 		if full.Folder != nil {
 			return folderNow(full.Folder, id)
 		}
 		return pollNow(ctx, full.Poll, id)
 	}
 	if len(ids) == 0 {
-		return TickResult{}, errors.New("the workflow has no schedule, poll or folder listener")
+		return TickResult{}, errors.New("the workflow has no schedule, poll, folder or later listener")
 	}
-	return TickResult{}, fmt.Errorf("no schedule, poll or folder listener %q; the workflow has: %s",
+	return TickResult{}, fmt.Errorf("no schedule, poll, folder or later listener %q; the workflow has: %s",
 		id, strings.Join(ids, ", "))
 }
 
@@ -187,7 +193,7 @@ func folderNow(spec *domain.ListenFolderSpec, id string) (TickResult, error) {
 }
 
 // EventNow returns the listener that ev is for and the event of its run. id is
-// "" when the workflow has one listener. An event for a schedule has the
+// "" when the workflow has one listener. An event for a schedule or a later listener has the
 // fields of a tick too, where ev does not set them. It waits for nothing.
 func EventNow(specs []domain.ListenSpec, id string, ev Event) (string, Event, error) {
 	ids := make([]string, 0, len(specs))
@@ -198,16 +204,22 @@ func EventNow(specs []domain.ListenSpec, id string, ev Event) (string, Event, er
 	switch {
 	case len(ids) == 0:
 		return "", nil, errors.New("the workflow has no listener (input.listen)")
-	case id == "" && len(ids) == 1:
-		at = 0
 	case id == "":
+		at = domain.ListenerOfEvent(specs, ev)
+	}
+	switch {
+	case at < 0 && id == "":
 		return "", nil, fmt.Errorf("the workflow has several listeners, name one: %s", strings.Join(ids, ", "))
 	case at < 0:
 		return "", nil, fmt.Errorf("no listener %q; the workflow has: %s", id, strings.Join(ids, ", "))
 	}
 	// A listener that is not installed gives no fields: the event is enough.
-	if full, err := resolve(specs[at]); err == nil && full.Schedule != nil {
-		tick := tickEvent(full.Schedule.Event, scheduleNow())
+	if full, err := resolve(specs[at]); err == nil && (full.Schedule != nil || full.Later != nil) {
+		var fields map[string]any
+		if full.Schedule != nil {
+			fields = full.Schedule.Event
+		}
+		tick := tickEvent(fields, scheduleNow())
 		maps.Copy(tick, ev)
 		ev = tick
 	}

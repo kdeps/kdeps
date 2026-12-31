@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 702 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 704 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -512,6 +512,8 @@ workflow.yaml.
 | <span v-pre>`deploy.input.listen[].idempotency.key`</span> | text | <span v-pre>Template over .event that names an event, such as {{.event.event_id}}.</span> |
 | <span v-pre>`deploy.input.listen[].idempotency.ttl`</span> | text | How long kdeps remembers a key, such as 24h. |
 | <span v-pre>`deploy.input.listen[].key`</span> | text | <span v-pre>Template over .event, such as {{.event.chat.id}}. Events with the same key run in order, others beside each other.</span> |
+| <span v-pre>`deploy.input.listen[].later`</span> | group of keys | Required. Runs the jobs that a step or a chat made with later_add, each at its time. Write later: {}. |
+| <span v-pre>`deploy.input.listen[].later.tries`</span> | number | How often a job runs that fails. Default 3. |
 | <span v-pre>`deploy.input.listen[].listener`</span> | text | Required. A listener that comes with kdeps, such as telegram_updates, slack_events, discord_gateway or whatsapp_webhook. |
 | <span v-pre>`deploy.input.listen[].poll`</span> | group of keys | Required. Asks another system for news again and again. Each item of the reply is an event. |
 | <span v-pre>`deploy.input.listen[].poll.cursor`</span> | text | <span v-pre>Template over .item that remembers how far kdeps is, such as {{.item.id}}. The next request reads it as .cursor.</span> |

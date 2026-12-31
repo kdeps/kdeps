@@ -100,6 +100,14 @@ type Caller struct {
 
 	// Databases are the databases of the project (databases: in workflow.yaml).
 	Databases map[string]domain.Database
+
+	// Later are the ids of the listeners that run the jobs of later_add, and
+	// Input is the input of the run, which such a job keeps.
+	Later []string
+	Input map[string]any
+	// Chat is set for the call of a model, and Session is its loop.session.
+	Chat    bool
+	Session string
 }
 
 type callerKey struct{}
@@ -116,6 +124,9 @@ func WithWorkflow(ctx *executor.ExecutionContext) context.Context {
 	}
 	caller := callerOf(ctx.Workflow)
 	caller.ComponentDirs = ctx.ComponentDirs()
+	if ctx.Request != nil {
+		caller.Input = ctx.Request.Body
+	}
 	return WithCaller(ctx.Ctx, caller)
 }
 
@@ -129,6 +140,7 @@ func callerOf(workflow *domain.Workflow) Caller {
 		PythonPackages:   runtime.PythonPackages,
 		RequirementsFile: runtime.RequirementsFile,
 		Databases:        workflow.Databases,
+		Later:            laterListeners(workflow),
 	}
 }
 

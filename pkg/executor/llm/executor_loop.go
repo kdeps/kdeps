@@ -112,6 +112,21 @@ func currentLoopRunner() LoopRunner {
 	return loopRunner.fn
 }
 
+// loopSession is loop.session. An empty one, such as get('session') of a
+// request without one, is a fresh conversation.
+func (e *Executor) loopSession(
+	evaluator *expression.Evaluator, ctx *executor.ExecutionContext, config *domain.ChatConfig,
+) (string, error) {
+	if config.Loop.Session == "" {
+		return "", nil
+	}
+	session, err := e.evaluateStringOrLiteral(evaluator, ctx, config.Loop.Session)
+	if err != nil {
+		return "", fmt.Errorf("chat loop: session: %w", err)
+	}
+	return session, nil
+}
+
 // executeLoop runs a chat resource with a loop: block through the agent loop.
 // The result has the same shape as a plain chat: message.content.
 func (e *Executor) executeLoop(
@@ -135,13 +150,9 @@ func (e *Executor) executeLoop(
 	}
 	backend, baseURL := resolveBackendAndBaseURL(resolved)
 	nextModel := subagentRoutes(e.logger, &asWritten, model, backend, baseURL)
-	session := ""
-	if resolved.Loop.Session != "" {
-		// An empty session, such as get('session') of a request without one,
-		// is a fresh conversation.
-		if session, err = e.evaluateStringOrLiteral(evaluator, ctx, resolved.Loop.Session); err != nil {
-			return nil, chatRun{}, fmt.Errorf("chat loop: session: %w", err)
-		}
+	session, err := e.loopSession(evaluator, ctx, resolved)
+	if err != nil {
+		return nil, chatRun{}, err
 	}
 	if err = resolved.Loop.Subagents.Check(); err != nil {
 		return nil, chatRun{}, err
@@ -163,7 +174,8 @@ func (e *Executor) executeLoop(
 	if err != nil {
 		return nil, chatRun{}, err
 	}
-	loopCtx, used := usage.WithMeter(usage.WithStep(mask.With(api.WithWorkflow(ctx), masker), config.Step))
+	callCtx := mask.With(api.WithChat(api.WithWorkflow(ctx), session), masker)
+	loopCtx, used := usage.WithMeter(usage.WithStep(callCtx, config.Step))
 	reply, err := run(LoopRequest{
 		Ctx:       loopCtx,
 		Workflow:  ctx.Workflow,
