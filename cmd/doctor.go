@@ -47,6 +47,7 @@ func newDoctorCmd() *cobra.Command {
   - Critical environment variables
   - Free disk space for models, total RAM, and the default port (16395)
   - PyBot (python3 on PATH, downloaded or not) and the network
+  - The host that local language models download from (huggingface.co)
   - The knowledge vault: its folder and how many notes it has
   - Your own tool policy and budget events in ~/.kdeps
 
@@ -108,7 +109,7 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 	if report.Healthy {
 		return nil
 	}
-	return errors.New("health check failed — review warnings above")
+	return errors.New("kdeps doctor found a problem: see the [FAIL] lines above")
 }
 
 // wantsDetail reports whether --verbose or --debug is on.

@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -203,6 +204,9 @@ func (s *server) serveHTTP(addr string) error {
 	})
 	mux.HandleFunc("POST /a2a", func(w http.ResponseWriter, r *http.Request) {
 		if !authorized(r) {
+			// Read the request first: Windows resets a connection that closes
+			// with unread data, and the client then never sees the 401.
+			_, _ = io.Copy(io.Discard, r.Body)
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}

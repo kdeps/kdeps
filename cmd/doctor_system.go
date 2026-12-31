@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -55,8 +56,9 @@ type doctorSystemSpec struct {
 		MinTotalMB uint64 `yaml:"min_total_mb"`
 	} `yaml:"ram"`
 	Network struct {
-		Host    string `yaml:"host"`
-		Timeout string `yaml:"timeout"`
+		Host      string `yaml:"host"`
+		ModelHost string `yaml:"model_host"`
+		Timeout   string `yaml:"timeout"`
 	} `yaml:"network"`
 }
 
@@ -66,7 +68,7 @@ func parseDoctorSystemSpec(data []byte) (doctorSystemSpec, error) {
 		return s, fmt.Errorf("doctor checks: %w", err)
 	}
 	if s.Disk.MinFreeMB == 0 || s.Port.Port == 0 || s.Port.Alternative == 0 ||
-		s.RAM.MinTotalMB == 0 || s.Network.Host == "" {
+		s.RAM.MinTotalMB == 0 || s.Network.Host == "" || s.Network.ModelHost == "" {
 		return s, errors.New("doctor checks: disk, port, ram and network need a value")
 	}
 	return s, nil
@@ -145,13 +147,17 @@ func doctorSystemChecks(ctx context.Context, p doctorProbe) []config.HealthCheck
 		modelsDir = d
 	}
 	pybotReady := pybotDownloaded(modelsDir)
-	return []config.HealthCheck{
+	checks := []config.HealthCheck{
 		diskCheck(spec, p, modelsDir),
 		ramCheck(spec, p),
 		portCheck(spec, p),
 		pybotCheck(p, modelsDir, pybotReady),
 		networkCheck(ctx, spec, p, pybotReady),
 	}
+	if c, ok := modelHostCheck(ctx, spec, p); ok {
+		checks = append(checks, c)
+	}
+	return checks
 }
 
 func diskCheck(spec doctorSystemSpec, p doctorProbe, modelsDir string) config.HealthCheck {
@@ -223,13 +229,9 @@ func networkCheck(ctx context.Context, spec doctorSystemSpec, p doctorProbe, pyb
 	if loc := p.getenv(mirror.Env); loc != "" {
 		return mirrorCheck(ctx, loc)
 	}
-	timeout, err := time.ParseDuration(spec.Network.Timeout)
-	if err != nil || timeout <= 0 {
-		timeout = 3 * time.Second //nolint:mnd // fallback
-	}
-	if dialErr := p.dial(ctx, spec.Network.Host, timeout); dialErr != nil {
+	if dialErr := p.dial(ctx, spec.Network.Host, networkTimeout(spec)); dialErr != nil {
 		c.Status = config.HealthWarn
-		c.Message = fmt.Sprintf("cannot reach %s: %v", spec.Network.Host, dialErr)
+		c.Message = cannotReach(spec.Network.Host, dialErr)
 		switch advice := netenv.Advice(dialErr); {
 		case advice != "":
 			c.Fix = advice
@@ -247,6 +249,62 @@ func networkCheck(ctx context.Context, spec doctorSystemSpec, p doctorProbe, pyb
 		c.Message += " through the proxy " + proxy
 	}
 	return c
+}
+
+// cannotReach is the message of a host that gave no answer. When the fix line
+// names the cause (a proxy or a certificate of a company), the message has no
+// cause of its own. Otherwise it has the cause without the request that Go
+// puts before it (Head "https://HOST:443": ...).
+func cannotReach(host string, err error) string {
+	if netenv.Advice(err) != "" {
+		return "cannot reach " + host
+	}
+	var reqErr *url.Error
+	if errors.As(err, &reqErr) && reqErr.Err != nil {
+		err = reqErr.Err
+	}
+	return fmt.Sprintf("cannot reach %s: %v", host, err)
+}
+
+// networkFallbackTimeout is the time a host gets to answer when
+// doctor_checks.yaml gives none.
+const networkFallbackTimeout = 3 * time.Second
+
+func networkTimeout(spec doctorSystemSpec) time.Duration {
+	timeout, err := time.ParseDuration(spec.Network.Timeout)
+	if err != nil || timeout <= 0 {
+		return networkFallbackTimeout
+	}
+	return timeout
+}
+
+// modelHostCheck checks the host that local language models download from.
+// It is a check of its own: a network can let the host of PyBot through and
+// refuse this one, and then only kdeps model NAME and the first kdeps run of
+// a local language model fail. ok is false when the check does not apply:
+// offline mode, or a mirror (the network check reports it).
+func modelHostCheck(ctx context.Context, spec doctorSystemSpec, p doctorProbe) (config.HealthCheck, bool) {
+	c := config.HealthCheck{Name: "Model downloads"}
+	if p.getenv("KDEPS_OFFLINE_MODE") == "true" || p.getenv(mirror.Env) != "" {
+		return c, false
+	}
+	host := spec.Network.ModelHost
+	dialErr := p.dial(ctx, host, networkTimeout(spec))
+	if dialErr == nil {
+		c.Status, c.Message = config.HealthPass, "reached "+host
+		return c, true
+	}
+	c.Status = config.HealthWarn
+	c.Message = cannotReach(host, dialErr) + ". " + notices.Text("doctor.model_host")
+	switch advice := netenv.Advice(dialErr); {
+	case advice != "":
+		c.Fix = advice
+	case netenv.ProxyHost() != "":
+		c.Fix = notices.Text("network.proxy", "proxy", netenv.ProxyHost())
+	default:
+		c.Fix = notices.Text("network.no_proxy_set")
+	}
+	return c, true
 }
 
 // mirrorCheck is the network check of a computer that installs from a

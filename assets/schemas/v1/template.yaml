@@ -1,2 +1,2 @@
-version: 2.50.2
-kdeps: ">=3.36.0"
+version: 2.55.0
+kdeps: ">=3.48.0"

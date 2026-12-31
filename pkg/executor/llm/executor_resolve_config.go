@@ -120,6 +120,12 @@ func (e *Executor) resolveConfig(
 		}
 	}
 
+	examples, err := e.examplesFrom(evaluator, ctx, config)
+	if err != nil {
+		return nil, err
+	}
+	resolvedConfig.FewShot, resolvedConfig.FewShotFrom = examples, ""
+
 	tools, err := e.resolveRemoteTools(evaluator, ctx, config.Tools)
 	if err != nil {
 		return nil, err

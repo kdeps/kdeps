@@ -93,6 +93,7 @@ func (e *Engine) forRun() *Engine {
 		ctx:                 e.ctx,
 		afterEvaluatorInit:  e.afterEvaluatorInit,
 		debugMode:           e.debugMode,
+		quietSteps:          e.quietSteps,
 		emitter:             e.emitter,
 		agentMemoryStore:    e.agentMemoryStore,
 		setupOwner:          e.setupEngine(),

@@ -1,6 +1,6 @@
 # Function list
 
-Every function that an expression can call: 287 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
+Every function that an expression can call: 290 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
 In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.
 
@@ -17,6 +17,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`env(name, default?)`</span> | An environment variable, or the default when it is not set | <span v-pre>`env('APP_ENV', 'development')`</span> |
 | <span v-pre>`secret(name)`</span> | A secret from the vault of kdeps secret | <span v-pre>`secret('API_KEY')`</span> |
 | <span v-pre>`file(pattern, selector?)`</span> | The text of a file of the project by its path, or of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' | <span v-pre>`file('*.pdf', 'count')`</span> |
+| <span v-pre>`filePaths(pattern)`</span> | The paths of the files in a folder of the project, or of the files that match a pattern, sorted by name | <span v-pre>`filePaths('invoices/*.pdf')`</span> |
 | <span v-pre>`fileExists(path)`</span> | True when there is a file at the path | <span v-pre>`fileExists('/no/such/file')`</span> gives <span v-pre>`false`</span> |
 | <span v-pre>`componentDir()`</span> | The folder of the component that the step is in | <span v-pre>`componentDir()`</span> |
 | <span v-pre>`info(field)`</span> | A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client' | <span v-pre>`info('method')`</span> |
@@ -264,6 +265,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`duplicates(list, field?, settings?)`</span> | The values that are in a list more than one time, or the groups of records with the same value in a field. The settings are ignore_case and similar | <span v-pre>`duplicates(['a', 'b', 'a'])`</span> gives <span v-pre>`["a"]`</span> |
 | <span v-pre>`totals(rows, by, sums?)`</span> | A row for each value of a field, with the count of its rows and the sum of other fields. sums is a field, a list of fields, or {name: 'sum field'} with sum, mean, median, min, max, count, first, last or list | <span v-pre>`totals([{c: 'a', n: 1}, {c: 'b', n: 5}, {c: 'a', n: 2}], 'c', 'n')`</span> gives <span v-pre>`[{"c":"a","count":2,"n":3},{"c":"b","count":1,"n":5}]`</span> |
 | <span v-pre>`pivot(rows, rowField, columnField, valueField?, how?)`</span> | A row for each value of one field and a column for each value of another one, with the sum of a third field in the cells, or the count | <span v-pre>`pivot([{p: 'tea', m: 'Jan', n: 2}, {p: 'tea', m: 'Feb', n: 3}], 'p', 'm', 'n')`</span> gives <span v-pre>`[{"Feb":3,"Jan":2,"p":"tea"}]`</span> |
+| <span v-pre>`accuracy(rows, expected, given)`</span> | How many rows got the right label: expected is the field with the label that a row must have, given the field with the one that it got. The result has right, total, share, labels, mistakes and wrong, the rows that are wrong | <span v-pre>`accuracy([{label: 'bug', choice: 'bug'}, {label: 'bug', choice: 'question'}], 'label', 'choice').share`</span> gives <span v-pre>`0.5`</span> |
 | <span v-pre>`rename(record, names)`</span> | A record with other names for some fields. Also for a list of records | <span v-pre>`rename({nm: 'Ann'}, {nm: 'name'})`</span> gives <span v-pre>`{"name":"Ann"}`</span> |
 
 ## Records
@@ -332,6 +334,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`changes(old, new, settings?)`</span> | What changed between two records, lists or tables, as a list of changes | <span v-pre>`changes({a: 1}, {a: 2}).changes`</span> gives <span v-pre>`[{"change":"changed","new":2,"old":1,"path":"a"}]`</span> |
 | <span v-pre>`similarity(a, b, settings?)`</span> | How alike two texts are, from 0 to 1 | <span v-pre>`similarity('kitten', 'sitting')`</span> gives <span v-pre>`0.6154`</span> |
 | <span v-pre>`secureEqual(a, b)`</span> | True when two texts are the same, in a time that does not show where they differ | <span v-pre>`secureEqual('abc', 'abc')`</span> gives <span v-pre>`true`</span> |
+| <span v-pre>`checkTranslation(source, translation?, settings?)`</span> | What a translated language file lacks: texts that are missing, and texts that lost a {name}. A .po file has both languages in it. The settings are format and keep | <span v-pre>`checkTranslation('{"a": "Hi {name}", "b": "Bye"}', '{"a": "Dag {naam}"}').broken[0].reason`</span> gives <span v-pre>`it has no {name}`</span> |
 
 ## Ids, hashes and tokens
 

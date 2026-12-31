@@ -242,14 +242,10 @@ Add a case for each behavior that you want to keep. See [Evals: test a workflow]
 A component is a ready-made step that you call by name. Add the `http_request` component as a step with the name `fetch`:
 
 ```bash
-kdeps add http_request fetch
+kdeps add http_request fetch --with url=https://kdeps.com
 ```
 
-The command writes `resources/fetch.yaml` and makes the response step require it. In `resources/fetch.yaml`, set the address that the step gets:
-
-```yaml
-    url: "https://kdeps.com"
-```
+The command writes `resources/fetch.yaml` with the address that the step gets, and makes the response step require it. Without `--with`, `kdeps add` asks for the address in a terminal.
 
 In `resources/response.yaml`, add one line below `answer:`. It reads the output of the new step:
 
@@ -257,14 +253,14 @@ In `resources/response.yaml`, add one line below `answer:`. It reads the output 
     status: get('fetch').statusCode
 ```
 
-Save the two files and send the `curl` command of step 6 again. The reply has the new field:
+Save the file and send the `curl` command of step 6 again. The reply has the new field:
 
 ```json
 "status": 200
 ```
 
 - **The output of `http_request`** has `statusCode`, `headers`, `body` (the text) and `data` (the parsed JSON, when the answer is JSON).
-- **If a field is empty,** `kdeps validate` names the file, the line and the correction.
+- **To change the address or set a different input,** edit `resources/fetch.yaml`: each input of the component is there, as a comment with its description. If a required field is empty, `kdeps validate` names the file, the line and the correction.
 - **The other components:** `kdeps info components` lists them, each with one line that says what it does. `kdeps add chat NAME` adds another model step. See [Find a component](/workflow/components) and [`kdeps add`](/reference/cli-dev#kdeps-add).
 - **In `kdeps test`,** the new step makes a real request. To test with no network, give the step a fixed output with `mock:`. See [Evals: test a workflow](/workflow/testing).
 - **A step that reads a different step** must name it in `flow: requires:`, as `response.yaml` does. `kdeps add` writes that line only for the response step. See [Execution flow](/workflow/execution-flow).
@@ -282,7 +278,8 @@ kdeps run --dev
 
 | You want | Run |
 | :--- | :--- |
-| Better answers and tool calls (3.2 GB) | `kdeps model ministral3` |
+| Better answers (3.2 GB) | `kdeps model ministral3` |
+| A model that calls tools (3.9 GB) | `kdeps model qwen3.5:4b` |
 | A cloud model, such as Claude | `kdeps model claude-sonnet-5-5`, then `kdeps validate` names the API key that is missing |
 
 [Local models](/start/local-models) has the full list.

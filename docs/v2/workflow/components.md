@@ -83,6 +83,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | Make a PDF from Markdown | `pdf_write` | [PDF files](/workflow/pdf) |
 | Join, split or protect PDF files | `pdf_pages` | [PDF files](/workflow/pdf) |
 | Read or fill in a PDF form | `pdf_form_read`, `pdf_form_fill` | [PDF files](/workflow/pdf) |
+| Put other texts in a Word, PowerPoint or Excel file, such as a translation | `office_texts` | [Translate texts and files](/workflow/translations#word-powerpoint-and-excel) |
 | Make a web page from Markdown | `html_write` | [Markdown and HTML](/workflow/markdown-html) |
 | Draw a chart | `chart_write` | [Charts](/workflow/charts) |
 | Get the text of a PDF, Word, CSV or other document, or of a web page | `load_document` | [Loader](/workflow/resources/loader) |
@@ -142,6 +143,8 @@ Each component calls the API of the service with a path and a body. See [Connect
 
 ## Search your documents
 
+A search of your documents before the model answers is named RAG. A model with tools can also open the files itself: [Which way to read your own documents](/workflow/resources/rag#which-way-to-read-your-own-documents) compares the two.
+
 | You want to | Component | Read |
 | :--- | :--- | :--- |
 | Index documents and search them by meaning | `embedding`, `embedding_vectorize`, `embedding_search` | [Embedding](/workflow/resources/embedding) |
@@ -157,6 +160,8 @@ Each component calls the API of the service with a path and a body. See [Connect
 | Find notes of the knowledge vault | `knowledge_recall` | [Knowledge](/workflow/agent-loop/knowledge) |
 
 ## Other agents and tools
+
+MCP (Model Context Protocol) and A2A (Agent2Agent) are two open standards. With MCP, a model calls the tools of another program. With A2A, an agent calls another agent.
 
 | You want to | Component | Read |
 | :--- | :--- | :--- |

@@ -50,9 +50,13 @@ func supportsModelServe(backend string) bool {
 	}
 }
 
-func (m *ModelManager) downloadModelIfOnline(ctx context.Context, backend, model string) {
+// downloadModelIfOnline downloads the model before its server starts. A host
+// that gave no file, or a name that is no model, is returned: the start of
+// the server would only try the same again and fail with the same text. Any other failure is logged,
+// and the start of the server reports what it needs.
+func (m *ModelManager) downloadModelIfOnline(ctx context.Context, backend, model string) error {
 	if !supportsModelDownload(backend) {
-		return
+		return nil
 	}
 	if m.offlineMode.Load() {
 		m.logger.InfoContext(
@@ -63,11 +67,17 @@ func (m *ModelManager) downloadModelIfOnline(ctx context.Context, backend, model
 			"model",
 			model,
 		)
-		return
+		return nil
 	}
-	if err := m.service.DownloadModel(ctx, backend, model); err != nil {
-		m.logger.WarnContext(ctx, "model download failed or skipped", "backend", backend, "model", model, "error", err)
+	err := m.service.DownloadModel(ctx, backend, model)
+	if err == nil {
+		return nil
 	}
+	if SetupNextStep(err) != "" {
+		return fmt.Errorf("model %s: %w", model, err)
+	}
+	m.logger.WarnContext(ctx, "model download failed or skipped", "backend", backend, "model", model, "error", err)
+	return nil
 }
 
 // serveFileModelIfNeeded starts the llamafile server, downloading the model

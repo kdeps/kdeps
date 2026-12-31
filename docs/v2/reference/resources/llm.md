@@ -188,7 +188,140 @@ With `json: true` or a `schema`, the output of the step is the JSON object or li
 
 A key from `keys` that the answer does not have is a warning in the log. If the answer has none of the keys, the output is the whole answer.
 
-`schema` works with every provider. OpenAI also limits the model to the schema itself. For that, list all `properties` under `required`.
+`schema` works with every provider. OpenAI and the local models also limit the model to the schema itself. For OpenAI, list all `properties` under `required`.
+
+### One of your labels
+
+`choices` makes the model choose from labels, for example to sort a message. The output of the step is `{"choice": "bug"}`:
+
+```yaml
+# resources/sort.yaml
+chat:
+  context:
+    prompt: "{{ get('message') }}"
+  harness:
+    output:
+      choices:                  # label: what it means
+        billing: a payment, an invoice or a refund
+        bug: something does not work
+        question: the customer asks how something works
+      votes: 3                  # ask 3 times; adds confidence and votes to the output
+```
+
+| Key | Meaning |
+|---|---|
+| `choices` | A map of label to meaning, a list of labels, or an expression that gives one of them or a list of records with `label` and `meaning`. It needs two or more labels. |
+| `many` | `true`: every label that fits. The output is `{"choices": ["billing", "bug"]}`, and the list can be empty. |
+| `votes` | From 1 to 25 calls, each with the labels in another order. The label with the most votes wins. The output also has `confidence`, its share of the votes from 0 to 1, and `votes`, the number for each label. With a tie, the label that comes first in the file wins. Not with `many`. |
+
+An answer that names one of the labels in other words around it counts. If the answer names none, or more than one, kdeps asks one more time, then the step fails. `choices` does not go with `schema`, `keys`, `parser` or `rag.chunk`. See [Sort messages into categories](/workflow/categories) for a guide.
+
+### A translation
+
+`translate` makes the answer a translation of the prompt. The prompt is only the text or the file, and the file keeps its form:
+
+<div v-pre>
+
+```yaml
+# resources/translate.yaml
+chat:
+  context:
+    prompt: "{{ file('locales/en.json') }}"
+  harness:
+    output:
+      translate:
+        to: nl
+        have: "{{ file('locales/nl.json') }}"
+```
+
+</div>
+
+The output of the step is `{"translation": "...", "language": "nl", "translated": 3, "reused": 40, "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `to` | The language: a code such as `nl` or `pt-BR`, or a name. `translate: nl` is the short form. |
+| `from` | The language of the prompt. The model sees it by itself. |
+| `format` | `text`, `markdown`, `html`, `json`, `yaml`, `po`, `properties`, `strings`, `android`, `srt` or `vtt`. kdeps sees it by itself. |
+| `have` | The translated file that is there already. Only the texts that it lacks go to the model. |
+| `haveFrom` | The source at the time of `have`. Texts that changed since then get a new translation. |
+| `glossary` | A map of words to their translation, or a list of records with `term` and `translation`. |
+| `keep` | Names that stay as they are. |
+| `note` | What the translator must know. |
+
+A text with no good translation after a second try stays as it is and is in `check`. `translate` does not go with `choices`, `schema`, `keys` or `parser`. See [Translate texts and files](/workflow/translations) for a guide.
+
+### Details from a conversation
+
+`collect` takes details out of the messages of a person, checks them, keeps them for the next message, and says what to ask. The prompt is only the message:
+
+<div v-pre>
+
+```yaml
+# resources/collect.yaml
+chat:
+  context:
+    prompt: "{{ get('message') }}"
+  harness:
+    output:
+      collect:
+        fields:
+          name: the name of the person
+          date: {type: date, min: today, ask: "For which day?"}
+        confirm: true
+```
+
+</div>
+
+The output of the step is `{"status": "asking", "complete": false, "values": {"name": "Ann"}, "question": "For which day?", "field": "date", "told": ["name"], "other": false, "missing": ["date"], "problems": []}`.
+
+| Key | Meaning |
+|---|---|
+| `fields` | The details, in the order of the questions: `name: what it is`, or a map with `description`, `type`, `enum`, `ask`, `optional`, `min`, `max`, `pattern`, `country`, `check` and `message`. |
+| `session` | The name of the conversation, for a bot. Without it, kdeps uses the HTTP session of the caller. |
+| `have` | A record with the values that you know already. |
+| `confirm` | `true`: ask if all is right before `complete` is true. Or your own question. |
+| `change` | With `confirm`: the question after a "no". |
+| `stop` | The messages that end the conversation. The default is `[cancel, stop]`. |
+
+If the answer of the model is not JSON, kdeps asks one more time, then the step fails. `collect` does not go with `choices`, `translate`, `schema`, `keys`, `parser`, `rag.chunk` or `loop`. See [Collect details in a chat](/workflow/collect-details) for a guide.
+
+### Data from a document
+
+`extract` takes values and the rows of a table out of the document in `files` or in the prompt, and looks up each value in it:
+
+<div v-pre>
+
+```yaml
+# resources/read.yaml
+chat:
+  context:
+    files: [invoice.pdf]
+  harness:
+    output:
+      extract:
+        fields:
+          number: the number of the invoice
+          subtotal: {type: number}
+          vat: {type: number}
+          total: {type: number}
+          lines: {fields: {item: what it is, amount: {type: number}}}
+        totals: {total: subtotal + vat, subtotal: lines.amount}
+```
+
+</div>
+
+The output of the step is `{"complete": true, "values": {"number": "A-1", ...}, "words": {"total": "1.927,53", ...}, "missing": [], "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `fields` | The values: `name: what it is`, or a map with `description`, `type`, `enum`, `many`, `fields`, `ownWords`, `optional`, `min`, `max`, `pattern`, `country`, `check` and `message`. |
+| `totals` | Amounts that add up: `total: subtotal + vat`. `lines.amount` is the sum of a column. |
+| `rules` | Expressions that are true for good values: `values.due >= values.date`, or a map with `check` and `message`. |
+| `dates` | `dmy` or `mdy`: how to read `03/04/2027` when the document does not show it. |
+| `note` | More about the documents, for the model. |
+
+If the answer of the model is not JSON, kdeps asks for each half of the document, and what is not found is in `missing`. `extract` does not go with `choices`, `translate`, `collect`, `schema`, `keys`, `parser`, `rag.chunk` or `loop`. See [Take data out of documents](/workflow/extract-data) for a guide.
 
 ## Reasoning, few-shot, and extra sampling
 
@@ -797,6 +930,23 @@ chat:
 
 </div>
 
+### Examples from a file
+
+`fewShot.from` takes an expression that gives records with the fields `prompt` and `answer`, such as the rows of a CSV file. They come after the ones under `examples`:
+
+<div v-pre>
+
+```yaml
+# resources/classifier.yaml
+chat:
+  context:
+    prompt: "{{ get('q') }}"
+    fewShot:
+      from: "{{ fromCSV(file('examples.csv')) }}"
+```
+
+</div>
+
 ### Dynamic example selection
 
 When you have many examples, `fewShot.selectK` picks the K most relevant to the current prompt using word-overlap similarity:
@@ -974,7 +1124,7 @@ With `goTemplate: true`, the prompt is a [Go template](https://pkg.go.dev/text/t
 | `simple` | The text without spaces around it |
 | `boolean` | `true` or `false` |
 | `csv` | A JSON list of the values |
-| `enum:red,blue` | One of the listed values |
+| `enum:red,blue` | One of the listed values. For labels with a meaning, use [`choices`](#one-of-your-labels) |
 | `regex:(?P<year>\d{4})` | A JSON object with the named groups |
 | `regex_dict:city=City,year=Year` | A JSON object with one field for each label in the text |
 | `structured` | The JSON object of a fenced `json` block. Each value must be text: an object with a number stays as the model wrote it |

@@ -79,6 +79,11 @@ A variable, key or secret that the project needs and this computer does not
 have is a mistake too. With --skip-env it is a warning: use it where only the
 files matter, such as the check of a pull request.
 
+The model name of a chat step that runs on this computer must be a model name
+of kdeps (kdeps model --list), an address, a path or a file in the models
+folder. A typing mistake in it is a mistake here, and not a chat that fails
+after kdeps run. With --skip-env it is a warning.
+
 --fix changes a project that was made for an older kdeps, such as kdeps v2, to
 the format of this one, and then validates it. It moves lines and keeps your
 comments. What it cannot decide, it lists for you to change. A file that is not
@@ -417,6 +422,9 @@ func (v *validation) workflowFile(workflowPath string) error {
 
 	if rcErr := v.runtimeConfig(workflow); rcErr != nil {
 		return rcErr
+	}
+	if modelErr := v.localModels(filepath.Dir(workflowPath), workflow); modelErr != nil {
+		return modelErr
 	}
 	v.printDone()
 	if !v.packed {

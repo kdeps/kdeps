@@ -42,6 +42,8 @@ func goToolPaths(tool string) []string {
 		return []string{argFilePath} // path is a place in the data, not a file
 	case toolImageWrite:
 		return []string{argFilePath, argSource}
+	case toolOfficeTexts:
+		return []string{argFilePath, argSaveAs}
 	case toolCompareFiles:
 		return []string{argOldPath, argNewPath}
 	case toolTableQuery, toolFileServerPut:

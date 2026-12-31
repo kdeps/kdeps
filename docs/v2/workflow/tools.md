@@ -73,7 +73,7 @@ evals:
 | :--- | :--- |
 | The model to call steps of your workflow | `tools:` on a `chat`, as on this page |
 | The model to read files, run commands and search, over many rounds | A `chat` with `loop:`. See [Agent loop](/workflow/agent-loop/). |
-| Tools from an MCP server or another agent | `tools:` also takes them. See the reference. |
+| Tools from an MCP server (a program that gives tools to a model) or another agent | `tools:` also takes them. See the reference. |
 
 A small model does not call tools. Use `ministral3` or a larger model.
 

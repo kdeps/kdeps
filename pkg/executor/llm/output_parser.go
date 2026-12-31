@@ -67,7 +67,7 @@ func parseSimpleOutput(content string) (string, error) {
 }
 
 func parseBooleanOutput(content string) (string, error) {
-	out, err := lc.NewBooleanParser().Parse(content)
+	out, err := lc.NewBooleanParser().Parse(strings.Trim(content, " \t\r\n.!*\"'`"))
 	if err != nil {
 		return content, err
 	}
@@ -104,16 +104,16 @@ func parseStructuredOutput(content string) (string, error) {
 	return string(b), nil
 }
 
-// parseEnumOutput validates that the LLM output (trimmed, lowercased) is one
-// of the comma-separated allowed values. Returns the matching allowed value
-// (preserving original case) on success, or an error if none match.
+// parseEnumOutput finds the one value of the comma-separated list that the
+// answer is, or names in a sentence. An answer that names none, or more than
+// one, is an error.
 func parseEnumOutput(allowedList, content string) (string, error) {
-	normalized := strings.ToLower(strings.TrimSpace(content))
-	for _, v := range strings.Split(allowedList, ",") {
-		v = strings.TrimSpace(v)
-		if strings.ToLower(v) == normalized {
-			return v, nil
-		}
+	allowed := strings.Split(allowedList, ",")
+	for i, v := range allowed {
+		allowed[i] = strings.TrimSpace(v)
+	}
+	if named := labelsIn(content, allowed); len(named) == 1 {
+		return named[0], nil
 	}
 	return content, fmt.Errorf("output_parser: enum: %q is not one of [%s]", content, allowedList)
 }

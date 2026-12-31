@@ -263,7 +263,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `table_query`, `file_server_list`, `file_server_get`, `file_server_put`, `file_server_move`, `file_server_delete`, `site_read`, `site_pages`, `site_check`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. The `later_*` tools register in a workflow with a [`later` listener](/workflow/later). Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `office_texts`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `table_query`, `file_server_list`, `file_server_get`, `file_server_put`, `file_server_move`, `file_server_delete`, `site_read`, `site_pages`, `site_check`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. The `later_*` tools register in a workflow with a [`later` listener](/workflow/later). Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -335,6 +335,7 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `sheet_read` | Read the rows of a sheet of an Excel or OpenDocument file |
 | `sheet_write` | Write rows or cells to a sheet of an Excel file, or make the file |
 | `word_write` | Make a Word file from Markdown, or fill in a Word template |
+| `office_texts` | Read the texts of a Word, PowerPoint or Excel file, or make a copy with other texts and the same look |
 | `pdf_write` | Make a PDF from Markdown, with a logo, a header and page numbers |
 | `pdf_form_read` | List the fields of a PDF form, with their values and options |
 | `pdf_form_fill` | Fill in a PDF form |

@@ -437,3 +437,43 @@ func TestCompletion_TablesMatchTheCommands(t *testing.T) {
 		}
 	}
 }
+
+// kdeps run takes the name of an installed agent, a file or a folder: Tab
+// offers the agents with the project files of the folder, and leaves the
+// files to the shell when no agent fits or a path is typed.
+func TestCompletion_RunOffersInstalledAgents(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	agents := t.TempDir()
+	t.Setenv("KDEPS_AGENTS_DIR", agents)
+	t.Chdir(t.TempDir())
+	for _, name := range []string{"shop", "weather"} {
+		dir := filepath.Join(agents, name)
+		require.NoError(t, os.MkdirAll(dir, 0o750))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("kind: Workflow\n"), 0o600))
+	}
+	require.NoError(t, os.Mkdir("site", 0o750))
+	for _, name := range []string{"workflow.yaml", "words.txt", ".hidden.yaml"} {
+		require.NoError(t, os.WriteFile(name, nil, 0o600))
+	}
+
+	values, _ := offered(t, "run", "")
+	assert.Equal(t, "an installed agent", values["shop"])
+	assert.Contains(t, values, "weather")
+	assert.Contains(t, values, "workflow.yaml")
+	assert.Contains(t, values, "site/")
+	assert.NotContains(t, values, "words.txt", "not a project file")
+	assert.NotContains(t, values, ".hidden.yaml")
+
+	values, _ = offered(t, "run", "w")
+	assert.Contains(t, values, "weather")
+	assert.Contains(t, values, "workflow.yaml")
+	assert.NotContains(t, values, "shop")
+
+	for _, typed := range []string{"x", "./", "site/"} {
+		values, _ = offered(t, "run", typed)
+		assert.NotContains(t, values, "shop", typed)
+		assert.Contains(t, values, "yaml", "the shell completes the project files: "+typed)
+	}
+	values, _ = offered(t, "run", "shop", "")
+	assert.NotContains(t, values, "weather", "one agent at a time")
+}

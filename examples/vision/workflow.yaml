@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: vision
   description: Vision model example with image upload and analysis
-  version: "1.0.0"
+  version: "1.0.1"
   targetActionId: visionResponse
 
 deploy:

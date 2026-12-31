@@ -25,7 +25,9 @@ import (
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/intake"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
+	"github.com/kdeps/kdeps/v3/pkg/translation"
 )
 
 // chatBackendLocal is a server on this machine that the user starts.
@@ -82,6 +84,155 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 	if len(chat.JSONSchema) > 0 {
 		if _, err := gojsonschema.NewSchema(gojsonschema.NewGoLoader(chat.JSONSchema)); err != nil {
 			problems = append(problems, "chat.harness.output.schema is not a JSON schema: "+err.Error())
+		}
+	}
+	problems = append(problems, choiceProblems(chat)...)
+	problems = append(problems, translateProblems(chat)...)
+	problems = append(problems, collectProblems(chat)...)
+	return append(problems, extractProblems(chat)...)
+}
+
+// maxVotes is the most calls for one answer.
+const maxVotes = 25
+
+// choiceProblems reports the settings that do not go with harness.output.choices.
+func choiceProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output"
+	if chat.Choices.IsZero() {
+		var problems []string
+		if chat.ManyChoices {
+			problems = append(problems, key+".many needs "+key+".choices, the labels to choose from")
+		}
+		if chat.Votes != 0 {
+			problems = append(problems, key+".votes needs "+key+".choices, the labels to choose from")
+		}
+		return problems
+	}
+	var problems []string
+	if problem := chat.Choices.Problem(); problem != "" {
+		problems = append(problems, key+".choices: "+problem)
+	}
+	for _, other := range []struct {
+		name string
+		set  bool
+	}{
+		{key + ".schema", len(chat.JSONSchema) > 0},
+		{key + ".keys", len(chat.JSONResponseKeys) > 0},
+		{key + ".parser", chat.OutputParser != ""},
+		{"chat.rag.chunk", chat.InParts()},
+	} {
+		if other.set {
+			problems = append(problems, fmt.Sprintf(
+				"%s does not go with %s.choices, which sets the form of the answer: use a chat step for each",
+				other.name, key))
+		}
+	}
+	if chat.Votes < 0 || chat.Votes > maxVotes {
+		problems = append(problems, fmt.Sprintf("%s.votes: %d is not from 1 to %d", key, chat.Votes, maxVotes))
+	}
+	if chat.Votes > 1 && chat.ManyChoices {
+		problems = append(problems, key+".votes does not go with many: votes are for one choice")
+	}
+	return problems
+}
+
+// translateProblems reports the settings that do not go with
+// harness.output.translate.
+func translateProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output"
+	if chat.Translate == nil {
+		return nil
+	}
+	var problems []string
+	if problem := chat.Translate.Problem(); problem != "" {
+		problems = append(problems, key+".translate: "+problem)
+	}
+	format := strings.TrimSpace(chat.Translate.Format)
+	if format != "" && !isExpression(format) && !slices.Contains(translation.Formats(), format) {
+		problems = append(
+			problems,
+			fmt.Sprintf("%s.translate.format: there is no format %q%s (formats: %s)", key, format,
+				suggest.Hint(format, translation.Formats()), strings.Join(translation.Formats(), ", ")),
+		)
+	}
+	return append(problems, formProblems(chat, "translate")...)
+}
+
+// collectProblems reports the settings that do not go with
+// harness.output.collect.
+func collectProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output"
+	if chat.Collect == nil {
+		return nil
+	}
+	var problems []string
+	if problem := chat.Collect.Problem(); problem != "" {
+		problems = append(problems, key+".collect: "+problem)
+	}
+	for i := range chat.Collect.Fields {
+		problems = append(problems, limitProblems(&chat.Collect.Fields[i], key+".collect: fields.")...)
+	}
+	return append(problems, formProblems(chat, "collect")...)
+}
+
+// extractProblems reports the settings that do not go with
+// harness.output.extract.
+func extractProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output"
+	if chat.Extract == nil {
+		return nil
+	}
+	var problems []string
+	if problem := chat.Extract.Problem(); problem != "" {
+		problems = append(problems, key+".extract: "+problem)
+	}
+	for i := range chat.Extract.Fields {
+		field := &chat.Extract.Fields[i]
+		problems = append(problems, limitProblems(&field.CollectField, key+".extract: fields.")...)
+		for n := range field.Fields {
+			path := key + ".extract: fields." + field.Name + ".fields."
+			problems = append(problems, limitProblems(&field.Fields[n].CollectField, path)...)
+		}
+	}
+	return append(problems, formProblems(chat, "extract")...)
+}
+
+// limitProblems reports a min or max that is not a value of the field.
+func limitProblems(field *domain.CollectField, path string) []string {
+	var problems []string
+	for _, limit := range []struct {
+		name  string
+		value any
+	}{{"min", field.Min}, {"max", field.Max}} {
+		if problem := intake.LimitProblem(field, limit.value); problem != "" {
+			problems = append(problems, fmt.Sprintf("%s%s: %s: %s", path, field.Name, limit.name, problem))
+		}
+	}
+	return problems
+}
+
+// formProblems reports the settings that do not go with own, a key of
+// harness.output that sets the form of the answer.
+func formProblems(chat *domain.ChatConfig, own string) []string {
+	const key = "chat.harness.output."
+	var problems []string
+	for _, other := range []struct {
+		name string
+		set  bool
+	}{
+		{key + "choices", !chat.Choices.IsZero()},
+		{key + "translate", chat.Translate != nil},
+		{key + "collect", chat.Collect != nil && own != "translate"}, // it is reported for collect
+		{key + "schema", len(chat.JSONSchema) > 0},
+		{key + "keys", len(chat.JSONResponseKeys) > 0},
+		{key + "parser", chat.OutputParser != ""},
+		{"chat.rag.chunk", chat.InParts()},
+		{"chat.loop", chat.Loop != nil},
+	} {
+		if other.set && other.name != key+own {
+			problems = append(problems, fmt.Sprintf(
+				"%s does not go with %s%s, which sets the form of the answer: use a chat step for each",
+				other.name, key, own))
 		}
 	}
 	return problems

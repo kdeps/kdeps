@@ -25,7 +25,7 @@ kdeps run telegram-bot
 
 Send your bot a message on Telegram. The first answer waits for the download of the model. Each message prints one line in the terminal: `[listen telegram_updates] {...}` with the message that the bot sent, or `skipped: the target step did not run` for a message with no text.
 
-The bot asks Telegram for new messages itself, so it needs no public address and no open port. It answers only while `kdeps exec` runs.
+The bot asks Telegram for new messages itself, so it needs no public address and no open port. It answers only while `kdeps run` runs.
 
 ## Test
 

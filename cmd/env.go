@@ -42,7 +42,7 @@ func newEnvCmd() *cobra.Command {
 
 	envCmd := &cobra.Command{
 		Use:   "env [workflow.yaml | package.kdeps | agency.kagency]",
-		Short: "Print shell env exports for referenced connections without running",
+		Short: "Print the variables that a project reads, as lines for the shell or .env",
 		Long: `Print a shell script with environment variable exports for every
 connection referenced by the workflow, or by each agent of the agency (the current folder when no
 path is given). Does NOT run the workflow.

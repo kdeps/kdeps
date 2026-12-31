@@ -1,7 +1,8 @@
 # kdeps LLM server
 
 kdeps LLM server builds a standalone OpenAI-compatible inference appliance, with no
-kdeps agent or workflow. Build it one time (Docker, ISO, or Kubernetes). Each kdeps host on your
+kdeps agent or workflow. An appliance is a machine or an image that does one task, here
+to serve models, and that needs no other setup. Build it one time (Docker, ISO, or Kubernetes). Each kdeps host on your
 network connects to it over `/v1`.
 
 ```yaml

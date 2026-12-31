@@ -32,11 +32,35 @@ cd "$WORK_DIR"
 AGENT="scaffold-test-agent"
 
 # --- kdeps new creates the project ---
-if "$KDEPS_BIN" new "$AGENT" --template api-service >/dev/null 2>&1; then
+NEW_OUT=$("$KDEPS_BIN" new "$AGENT" --template api-service 2>/dev/null)
+if [ $? -eq 0 ]; then
     test_passed "kdeps new - exits 0"
 else
     test_failed "kdeps new - exits 0" "command failed"
 fi
+
+# --- kdeps new prints the folder, the two commands and one line of pointers;
+# --verbose adds the file list and the coding-agent lines ---
+WANT_NEW="Created $AGENT/
+
+Next steps:
+  cd $AGENT
+  kdeps run --dev
+
+More: $AGENT/README.md (for a coding agent: $AGENT/AGENTS.md)"
+if [ "$NEW_OUT" = "$WANT_NEW" ]; then
+    test_passed "kdeps new - prints the folder, the two commands and where to read more"
+else
+    test_failed "kdeps new - prints the folder, the two commands and where to read more" "$NEW_OUT"
+fi
+NEW_OUT=$("$KDEPS_BIN" new verbose-agent --verbose 2>/dev/null)
+if echo "$NEW_OUT" | grep -q "^  workflow.yaml$" && echo "$NEW_OUT" | grep -qF "npx skills add" \
+    && echo "$NEW_OUT" | grep -qF "kdeps add http_request fetch --with url=https://example.com"; then
+    test_passed "kdeps new --verbose - lists the files and says how to build on the project"
+else
+    test_failed "kdeps new --verbose - lists the files and says how to build on the project" "$NEW_OUT"
+fi
+rm -rf verbose-agent
 
 AGENT_DIR="$WORK_DIR/$AGENT"
 WF="$AGENT_DIR/workflow.yaml"
@@ -164,7 +188,7 @@ else
 fi
 
 # --- kdeps add writes a step, wires it into response, and the project validates ---
-ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request fetch 2>&1)
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request fetch 2>&1 </dev/null)
 if echo "$ADD_OUT" | grep -q "Created resources/fetch.yaml (calls the http_request component)" \
     && grep -q "    - fetch" "$RESP_RES" \
     && grep -q 'url: ""  # required' "$AGENT/resources/fetch.yaml"; then
@@ -186,6 +210,24 @@ if "$KDEPS_BIN" validate "$WF" &>/dev/null; then
 else
     test_failed "kdeps add - the project validates once url is set" "$("$KDEPS_BIN" validate "$WF" 2>&1 | tail -3)"
 fi
+# --with sets the input: the project validates with no edit, and a wrong
+# input name is refused before a file is written.
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request page --with url=https://example.com --with method=GET 2>&1 </dev/null)
+if grep -q '    url: "https://example.com"' "$AGENT/resources/page.yaml" \
+    && grep -q '^    method: GET' "$AGENT/resources/page.yaml" \
+    && ! echo "$ADD_OUT" | grep -q "fill in the required inputs" \
+    && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
+    test_passed "kdeps add --with - sets the inputs, and the project validates with no edit"
+else
+    test_failed "kdeps add --with - sets the inputs, and the project validates with no edit" "$ADD_OUT"
+fi
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request other --with ur=https://example.com 2>&1 </dev/null)
+if [ $? -ne 0 ] && echo "$ADD_OUT" | grep -q 'has no input "ur" (did you mean "url"?)' \
+    && [ ! -e "$AGENT/resources/other.yaml" ]; then
+    test_passed "kdeps add --with - a wrong input name names the closest one and writes no file"
+else
+    test_failed "kdeps add --with - a wrong input name names the closest one and writes no file" "$ADD_OUT"
+fi
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_requst 2>&1)
 if [ $? -ne 0 ] && echo "$ADD_OUT" | grep -q 'did you mean "http_request"'; then
     test_passed "kdeps add - a misspelled component names the closest one"
@@ -194,7 +236,7 @@ else
 fi
 
 # --- kdeps add python: request data goes in env:, and {{ }} inside the code warns ---
-ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add python transform 2>&1)
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add python transform 2>&1 </dev/null)
 if echo "$ADD_OUT" | grep -qF "pass request data in env: (Q: \"{{ get('q') }}\") and read os.environ['Q']"; then
     test_passed "kdeps add python - next steps say to pass request data in env:"
 else
@@ -234,7 +276,7 @@ fi
 # --- a component written with kdeps new: kdeps add FOLDER copies it in and calls it ---
 COMP_SRC=$(mktemp -d)
 ( cd "$COMP_SRC" && "$KDEPS_BIN" new asker --template component >/dev/null 2>&1 )
-ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add "$COMP_SRC/asker" ask 2>&1)
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add "$COMP_SRC/asker" ask 2>&1 </dev/null)
 sed -i.bak "s|question: \"\"|question: \"{{ get('q') }}\"|" "$AGENT/resources/ask.yaml" 2>/dev/null && rm -f "$AGENT/resources/ask.yaml.bak"
 if echo "$ADD_OUT" | grep -q "to components/asker" && [ -f "$AGENT/components/asker/component.yaml" ] \
     && grep -q "name: asker" "$AGENT/resources/ask.yaml" && "$KDEPS_BIN" validate "$WF" &>/dev/null; then

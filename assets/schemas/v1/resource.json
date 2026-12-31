@@ -655,6 +655,10 @@
                 },
                 "embeddingBackend": {
                   "type": "string"
+                },
+                "from": {
+                  "type": "string",
+                  "description": "An expression that gives more examples: records with the fields prompt and answer, such as the rows of a CSV file."
                 }
               },
               "additionalProperties": false
@@ -695,6 +699,441 @@
                 },
                 "parser": {
                   "type": "string"
+                },
+                "collect": {
+                  "description": "Collects the details that an agent needs from a person, such as the name, the date and the phone number of a booking, from one message or from more. kdeps keeps what is known, checks it, and says what to ask next. The output is {status, complete, values, question, field, told, other, missing, problems}.",
+                  "type": "object",
+                  "required": [
+                    "fields"
+                  ],
+                  "properties": {
+                    "fields": {
+                      "description": "The details in the order of the questions. Each is name: what it is, or name: with the keys below.",
+                      "type": "object",
+                      "minProperties": 1,
+                      "additionalProperties": {
+                        "type": [
+                          "string",
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "description": {
+                            "type": "string",
+                            "description": "What the field is. The model reads it."
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "text",
+                              "string",
+                              "integer",
+                              "number",
+                              "boolean",
+                              "date",
+                              "time",
+                              "email",
+                              "phone",
+                              "url",
+                              "iban"
+                            ],
+                            "description": "What the value must be. The default is text."
+                          },
+                          "enum": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The only values that are good."
+                          },
+                          "ask": {
+                            "type": "string",
+                            "description": "The question for this field."
+                          },
+                          "optional": {
+                            "type": "boolean",
+                            "description": "true: the details are complete without this field. With ask, the person gets the question one time."
+                          },
+                          "min": {
+                            "type": [
+                              "number",
+                              "string"
+                            ],
+                            "description": "The lowest number, or the first date or time, such as today."
+                          },
+                          "max": {
+                            "type": [
+                              "number",
+                              "string"
+                            ],
+                            "description": "The highest number, or the last date or time, such as in 3 months."
+                          },
+                          "pattern": {
+                            "type": "string",
+                            "description": "A regular expression that a text must match."
+                          },
+                          "country": {
+                            "type": "string",
+                            "description": "The country of a phone number with no country code, such as NL."
+                          },
+                          "check": {
+                            "type": "string",
+                            "description": "An expression that is true for a good value. It can use value, and values.NAME for the other fields."
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "What the person reads when the value is not good. The default says what is wrong, in English."
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "session": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Names the conversation, for a bot: the id of the chat. Without it, kdeps uses the HTTP session of the caller."
+                    },
+                    "have": {
+                      "type": [
+                        "object",
+                        "string"
+                      ],
+                      "description": "What the agent knows already: a record with names of fields. The person gets no question about these."
+                    },
+                    "confirm": {
+                      "type": [
+                        "boolean",
+                        "string"
+                      ],
+                      "description": "true: asks the person if all is right before it is complete. Or write the question, which can use values.NAME."
+                    },
+                    "change": {
+                      "type": "string",
+                      "description": "With confirm: the question after a no."
+                    },
+                    "stop": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The messages that end the conversation. The default is cancel and stop."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "extract": {
+                  "description": "Takes data out of the document in the prompt or in files, such as the number, the date, the total and the lines of an invoice. kdeps looks up each value in the document, reads the numbers and dates, and adds up the totals. The output is {complete, values, words, missing, check}.",
+                  "type": "object",
+                  "required": [
+                    "fields"
+                  ],
+                  "properties": {
+                    "fields": {
+                      "description": "The values to take out. Each is name: what it is, or name: with the keys below.",
+                      "type": "object",
+                      "minProperties": 1,
+                      "additionalProperties": {
+                        "type": [
+                          "string",
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "description": {
+                            "type": "string",
+                            "description": "What the field is. The model reads it."
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "text",
+                              "string",
+                              "integer",
+                              "number",
+                              "boolean",
+                              "date",
+                              "time",
+                              "email",
+                              "phone",
+                              "url",
+                              "iban"
+                            ],
+                            "description": "What the value must be. The default is text."
+                          },
+                          "enum": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The only values that are good."
+                          },
+                          "optional": {
+                            "type": "boolean",
+                            "description": "true: it is no problem when the document does not have it."
+                          },
+                          "min": {
+                            "type": [
+                              "number",
+                              "string"
+                            ],
+                            "description": "The lowest number, or the first date or time."
+                          },
+                          "max": {
+                            "type": [
+                              "number",
+                              "string"
+                            ],
+                            "description": "The highest number, or the last date or time, such as today."
+                          },
+                          "pattern": {
+                            "type": "string",
+                            "description": "A regular expression that a text must match."
+                          },
+                          "country": {
+                            "type": "string",
+                            "description": "The country of a phone number with no country code, such as NL."
+                          },
+                          "check": {
+                            "type": "string",
+                            "description": "An expression that is true for a good value. It can use value, and values.NAME for the other fields."
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "The reason in check when check: is not true."
+                          },
+                          "ownWords": {
+                            "type": "boolean",
+                            "description": "true: the model writes this value itself, such as a summary. Without it, a value must be in the document."
+                          },
+                          "many": {
+                            "type": "boolean",
+                            "description": "true: a list of all the values that the document has."
+                          },
+                          "fields": {
+                            "description": "The columns of a table: the value is a list with a record for each row.",
+                            "type": "object",
+                            "minProperties": 1,
+                            "additionalProperties": {
+                              "type": [
+                                "string",
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "description": {
+                                  "type": "string",
+                                  "description": "What the field is. The model reads it."
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "text",
+                                    "string",
+                                    "integer",
+                                    "number",
+                                    "boolean",
+                                    "date",
+                                    "time",
+                                    "email",
+                                    "phone",
+                                    "url",
+                                    "iban"
+                                  ],
+                                  "description": "What the value must be. The default is text."
+                                },
+                                "enum": {
+                                  "type": "array",
+                                  "minItems": 1,
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "The only values that are good."
+                                },
+                                "optional": {
+                                  "type": "boolean",
+                                  "description": "true: it is no problem when the document does not have it."
+                                },
+                                "min": {
+                                  "type": [
+                                    "number",
+                                    "string"
+                                  ],
+                                  "description": "The lowest number, or the first date or time."
+                                },
+                                "max": {
+                                  "type": [
+                                    "number",
+                                    "string"
+                                  ],
+                                  "description": "The highest number, or the last date or time, such as today."
+                                },
+                                "pattern": {
+                                  "type": "string",
+                                  "description": "A regular expression that a text must match."
+                                },
+                                "country": {
+                                  "type": "string",
+                                  "description": "The country of a phone number with no country code, such as NL."
+                                },
+                                "check": {
+                                  "type": "string",
+                                  "description": "An expression that is true for a good value. It can use value, and values.NAME for the other fields."
+                                },
+                                "message": {
+                                  "type": "string",
+                                  "description": "The reason in check when check: is not true."
+                                },
+                                "ownWords": {
+                                  "type": "boolean",
+                                  "description": "true: the model writes this value itself, such as a summary. Without it, a value must be in the document."
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "totals": {
+                      "description": "Amounts that add up: total: subtotal + vat. For a column of a table: subtotal: lines.amount.",
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "rules": {
+                      "description": "Expressions that are true for good values, such as values.due >= values.date.",
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "string",
+                          "object"
+                        ],
+                        "required": [
+                          "check"
+                        ],
+                        "properties": {
+                          "check": {
+                            "type": "string",
+                            "description": "The expression. It can use values.NAME."
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "The reason in check when it is not true."
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "dates": {
+                      "description": "How to read 03/04/2027 when nothing in the document shows it: dmy (day first) or mdy (month first).",
+                      "type": "string"
+                    },
+                    "note": {
+                      "description": "More about the documents, for the model.",
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "translate": {
+                  "description": "Translates the prompt, a text or a file: Markdown, HTML, JSON, YAML, .po, .properties, .strings, strings.xml of Android, subtitles. Only the texts go to the model. Write the language, or a mapping with more settings. The output is {translation, language, translated, reused, check}.",
+                  "type": [
+                    "string",
+                    "object"
+                  ],
+                  "minLength": 1,
+                  "required": [
+                    "to"
+                  ],
+                  "properties": {
+                    "to": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The language of the translation: a code such as nl or pt-BR, or a name."
+                    },
+                    "from": {
+                      "type": "string",
+                      "description": "The language of the prompt. The model sees it by itself."
+                    },
+                    "format": {
+                      "type": "string",
+                      "description": "The format of the prompt, when kdeps does not see it: text, markdown, html, json, yaml, po, properties, strings, android, srt or vtt."
+                    },
+                    "have": {
+                      "type": "string",
+                      "description": "The translated file that is there already. Only the texts that it lacks go to the model."
+                    },
+                    "haveFrom": {
+                      "type": "string",
+                      "description": "The source at the time of have. A text that changed since then gets a new translation."
+                    },
+                    "glossary": {
+                      "type": [
+                        "object",
+                        "array",
+                        "string"
+                      ],
+                      "description": "Words with the translation that they must get, or rows with the fields term and translation."
+                    },
+                    "keep": {
+                      "type": [
+                        "array",
+                        "string"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names that stay as they are."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "What the translator must know, such as what the app is and how formal the texts are."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "choices": {
+                  "description": "The labels that the answer must be one of, such as the categories of a message: label: what it means. Also a list of labels, or an expression that gives them. The output is {choice: LABEL}.",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "minProperties": 2,
+                      "additionalProperties": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 2,
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "many": {
+                  "type": "boolean",
+                  "description": "With choices: the answer can have more than one label, or none. The output is {choices: [LABEL, ...]}."
+                },
+                "votes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 25,
+                  "description": "With choices: ask the model this many times. The label with the most votes wins, and the output has confidence, its share of the votes."
                 }
               },
               "additionalProperties": false

@@ -30,7 +30,7 @@ curl http://localhost:16395/health
 | Docker | `docker compose logs` |
 | Kubernetes | `kubectl logs` |
 
-The log has a line for each step that starts, completes or fails. You do not need `--verbose` for these lines. Set `KDEPS_LOG_FORMAT=json` for one JSON object on each line.
+The log has one entry for each request that completes (`Run completed`, with the route, the time, the slowest steps and the tokens), one for each request that a check of a step refuses (`Request refused`), and one for each warning and error. `kdeps run --verbose` adds the entries of each step: it started, the model that it calls, it completed. Set `KDEPS_LOG_FORMAT=json` for one JSON object on each line.
 
 ## Find what a failed request did
 
@@ -62,6 +62,7 @@ kdeps instrument show night                    # after Ctrl+C
 - A recorded session holds request data. Remove it when you are done: `kdeps instrument rm night`.
 - kdeps does not record a run that you did not start with `--instrument`. For a failure of last night, you have the log only. Send the same request again with the recording on.
 - On your own computer, `kdeps run --dev --debug` also prints the full log.
+- [Debug an agent on your computer](/workflow/debug) shows the steps with an example.
 
 ## Send the same request again
 

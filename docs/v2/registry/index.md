@@ -7,7 +7,8 @@ searchWords: share publish release update my own agent package colleague install
 # kdeps registry
 
 A registry is a GitHub repository of formula files that shares agents and
-components by name. kdeps reads `kdeps/registry` and any registry you list
+components by name. A formula is a small YAML file that tells kdeps where to
+download one package and how to verify it. kdeps reads `kdeps/registry` and any registry you list
 under `registries:` in `~/.kdeps/config.yaml`, from a local copy, with no
 server. It is optional: you can build, run and deploy an agent without it.
 
@@ -19,7 +20,7 @@ kdeps run <name> --dev               # run an installed agent; --dev makes an AP
 kdeps publish <owner>/<repo>@v1.0.0    # print a formula to publish yours
 ```
 
-`kdeps list` shows what is installed. A formula is a small YAML file that tells `kdeps install` where to download a package and how to verify it.
+`kdeps list` shows what is installed.
 
 ## Install an example
 

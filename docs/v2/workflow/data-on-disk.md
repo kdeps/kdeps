@@ -1,5 +1,7 @@
 # Your data on disk
 
+This page says where kdeps keeps files on your computer, and how to free space, delete personal data, make a backup and move to another computer.
+
 - **In your project:** nothing, but the files that you ask for. These are the SQLite file of a `databases:` entry in `data/`, and the vault `secrets.age`.
 - **Outside your project:** what kdeps downloads, builds and remembers. It is in `~/.kdeps`, in the temporary folder of your computer, and in the cache folder of your user.
 

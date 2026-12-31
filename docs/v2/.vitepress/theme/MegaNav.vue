@@ -78,6 +78,7 @@ const categories: MenuCategory[] = [
           { title: 'Usage and cost', desc: 'Tokens and money for each agent, model and day', link: '/workflow/usage' },
           { title: 'Secrets vault', desc: 'API keys encrypted in secrets.age. Read them with secret()', link: '/workflow/secrets' },
           { title: 'Error handling (onError)', desc: 'Retry and fallback control for each resource', link: '/workflow/error-handling' },
+          { title: 'Debug on your computer', desc: 'See what each step received and returned, and try again', link: '/workflow/debug' },
         ],
       },
     ],

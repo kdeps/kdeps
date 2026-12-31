@@ -18,7 +18,7 @@ tick -> feed -> news -> digest -> mail
 news -> mail: "no items: skip" {style.stroke-dash: 3}
 ```
 
-**Needs:** kdeps, 1.1 GB of free disk for the model `llama3.2`, and an email account for step 4. Steps 1 and 2 need no model and no account.
+**Needs:** kdeps, 3.2 GB of free disk for the model `ministral3`, and an email account for step 4. Steps 1 and 2 need no model and no account.
 
 ## 1. Make the project
 
@@ -101,7 +101,7 @@ If the output is `[]`, the feed has no item of the last day. To continue with th
 
 ## 3. Ask the model for a digest
 
-A later step reads the list of the step `news` at `get('news').data`. The step `digest` gives the title and the text of each item to the model. `skip:` stops the step when the list is empty, so no model runs on a day with no news:
+A later step reads the list of the step `news` at `get('news').data`. The step `digest` gives the title and the first 60 words of each item to the model. A short prompt gets an answer sooner. `skip:` stops the step when the list is empty, so no model runs on a day with no news:
 
 <div v-pre>
 
@@ -115,13 +115,13 @@ validations:
     - len(get('news').data) == 0   # no news: no model call
 chat:
   model:
-    name: llama3.2
+    name: ministral3
   context:
     prompt: |
       Write a digest of these news items for a busy reader.
       Write one line for each item. Start each line with the title.
 
-      {{ toJSON(map(get('news').data, {title: .title, text: .summary})) }}
+      {{ toJSON(map(get('news').data, {title: .title, text: truncateWords(.summary, 60)})) }}
 ```
 
 </div>
@@ -140,16 +140,16 @@ kdeps validate
 kdeps run --tick morning
 ```
 
-The output is the reply of the model. The digest is at `message.content`:
+The output is the reply of the model. The digest is at `message.content`. On a computer with 4 processor cores and no graphics card, the model needs about 30 seconds:
 
 ```json
 {
   "done": true,
   "message": {
-    "content": "...",
+    "content": "**Version 3.2**\nAdds a dark mode and fixes the export of invoices.",
     "role": "assistant"
   },
-  "model": "llama3.2"
+  "model": "ministral3"
 }
 ```
 

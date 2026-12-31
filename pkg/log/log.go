@@ -6,6 +6,7 @@
 package log
 
 import (
+	"context"
 	"log/slog"
 	"os"
 
@@ -14,6 +15,10 @@ import (
 
 //nolint:gochecknoglobals // package-level logger
 var logger *slog.Logger
+
+// Detailed reports whether --verbose or --debug is set: the log then has the
+// lines of each step of a run, not only the line at its end.
+func Detailed(ctx context.Context) bool { return ensure().Enabled(ctx, slog.LevelInfo) }
 
 // Init initializes the package-level logger. Call once at startup.
 // debug sets level to DEBUG. verbose sets level to INFO.

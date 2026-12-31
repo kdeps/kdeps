@@ -171,31 +171,15 @@ func generateComponent(dir, name string) error {
 	return generator.GenerateProject(componentTemplate, dir, templates.TemplateData{Name: name})
 }
 
-// printCreated prints what kdeps new made and the two ways to build on it.
-// setup are the variables the template needs before its first run: they
-// print between "cd" and the run line, in the user's shell.
-func printCreated(w io.Writer, dir, kind, templateName string, setup []templateSetup) {
+// printCreated prints the folder kdeps new made and the commands to run
+// next. setup are the variables the template needs before its first run:
+// they print between "cd" and the run line, in the user's shell. With
+// verbose it also lists the files and says how to build on the project.
+func printCreated(w io.Writer, dir, kind, templateName string, setup []templateSetup, verbose bool) {
 	fmt.Fprintln(w, "Created", dir+"/")
-	switch kind {
-	case kindAgency:
-		fmt.Fprintln(w, "  agency.yaml")
-		fmt.Fprintln(w, "  agents/")
-		fmt.Fprintln(w, "  README.md")
-	case kindComponent:
-		fmt.Fprintln(w, "  component.yaml")
-	default:
-		fmt.Fprintln(w, "  workflow.yaml")
-		fmt.Fprintln(w, "  resources/")
-		if info, err := os.Stat(filepath.Join(dir, "db")); err == nil && info.IsDir() {
-			fmt.Fprintln(w, "  db/")
-		}
-		if info, err := os.Stat(filepath.Join(dir, "public")); err == nil && info.IsDir() {
-			fmt.Fprintln(w, "  public/")
-		}
-		fmt.Fprintln(w, "  README.md")
+	if verbose {
+		printCreatedFiles(w, dir, kind)
 	}
-	fmt.Fprintln(w, "  "+agentGuideFile)
-	fmt.Fprintln(w, "  .gitignore")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Next steps:")
 	key := "new.next.workflow"
@@ -215,17 +199,22 @@ func printCreated(w io.Writer, dir, kind, templateName string, setup []templateS
 			printTemplateSetup(w, setup)
 		}
 	}
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Build on it with a coding agent (Claude Code, Cursor, Codex, ...):")
-	fmt.Fprintf(w, "  %s\n", skillInstallCmd)
-	fmt.Fprintln(w, "  then ask it, for example: \"add a resource that summarizes the request\"")
-	fmt.Fprintf(w, "Or by hand: %s/%s has the rules.\n", dir, agentGuideFile)
 	if templateName == "assistant" {
 		fmt.Fprintln(w)
 		fmt.Fprintln(w, "Default model is ministral3 (3.2 GB llamafile, calls tools).")
 		fmt.Fprintln(w, "  Low RAM or disk? Use a cloud model: kdeps model <id> --backend <provider>")
 	}
-
+	fmt.Fprintln(w)
+	guide := dir + "/" + agentGuideFile
+	if !verbose {
+		more := "new.more"
+		if kind == kindComponent {
+			more = "new.more.component"
+		}
+		fmt.Fprintln(w, notices.Text(more, "readme", dir+"/README.md", "guide", guide))
+		return
+	}
+	fmt.Fprintln(w, notices.Text("new.build", "skill", skillInstallCmd, "guide", guide))
 	if kind == kindWorkflow {
 		fmt.Fprintln(w, notices.Text("new.next.add"))
 	}
@@ -233,6 +222,29 @@ func printCreated(w io.Writer, dir, kind, templateName string, setup []templateS
 		fmt.Fprintln(w)
 		fmt.Fprintf(w, "Documentation: %s/README.md\n", dir)
 	}
+}
+
+// printCreatedFiles lists what kdeps new wrote into dir.
+func printCreatedFiles(w io.Writer, dir, kind string) {
+	switch kind {
+	case kindAgency:
+		fmt.Fprintln(w, "  agency.yaml")
+		fmt.Fprintln(w, "  agents/")
+		fmt.Fprintln(w, "  README.md")
+	case kindComponent:
+		fmt.Fprintln(w, "  component.yaml")
+	default:
+		fmt.Fprintln(w, "  workflow.yaml")
+		fmt.Fprintln(w, "  resources/")
+		for _, sub := range []string{"db", "public"} {
+			if info, err := os.Stat(filepath.Join(dir, sub)); err == nil && info.IsDir() {
+				fmt.Fprintln(w, "  "+sub+"/")
+			}
+		}
+		fmt.Fprintln(w, "  README.md")
+	}
+	fmt.Fprintln(w, "  "+agentGuideFile)
+	fmt.Fprintln(w, "  .gitignore")
 }
 
 // templateSetup is one variable a project template needs before its first

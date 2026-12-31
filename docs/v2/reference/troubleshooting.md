@@ -27,6 +27,8 @@ kdeps run --dev --debug   # runs with the full log
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
 
+To see the data of each step and try again with the same input, follow [Debug an agent on your computer](/workflow/debug).
+
 ## Project errors
 
 ### kdeps: command not found
@@ -365,15 +367,34 @@ If `{{ get('missingKey') }}` renders as empty string, the key does not exist in 
 
 ```
 Error: unknown model "llama9": use a local model (kdeps model --list), a cloud model id, or set the backend (kdeps model llama9 --backend NAME)
-- llama3.2 did not start: model llama3.2: failed to download model from https://huggingface.co/...: ... The first chat request tries again.
-- pybot did not start: pybot: pybot needs python3 on PATH. The first chat request tries again.
+- llama3.2 did not start: failed to download model from huggingface.co: dial tcp: lookup huggingface.co: no such host
+- lama3 did not start: llamafile "lama3" not found in cache (~/.kdeps/models); did you mean "llama3"?
+- pybot did not start: pybot: pybot needs python3 on PATH
 ```
 
 kdeps does not know the model name, or it cannot download or start the model.
 
+`kdeps run` prints two more lines below a model that did not start: what to do about it, and that the server starts all the same. The first chat request tries again. Below `Server ready!`, one line names each model that is not running:
+
+```
+  - llama3.2 did not start: failed to download model from huggingface.co: dial tcp: lookup huggingface.co: no such host
+    Check the internet connection to huggingface.co. Behind a proxy: kdeps config --set network.proxy=http://HOST:PORT
+    The server starts without it. The first chat request tries again.
+
+Server ready!
+  llama3.2 is not running, so chat requests fail until it starts (see above).
+```
+
+Until the model starts, a chat request gets the answer `503` with the code `MODEL_NOT_STARTED`.
+
+`kdeps validate` finds a mistyped local model name before the run, with its file and line. `kdeps doctor` checks that the computer can reach `huggingface.co`, the host that local language models download from (the `Model downloads` check).
+
 Fix:
 - **unknown model**: `kdeps model --list` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
-- **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). `kdeps run` starts all the same, and the first chat request tries the download again
+- **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). When a proxy or a certificate of a company is the cause, the line below the failure says so
+- **download failed (HTTP 404)**: no file is at the address of the model. The message has the full address. Set a model name from `kdeps model --list`
+- **the download stopped**: the connection ended before the whole file came. Run again, or send a chat request: kdeps downloads the model again
+- **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
 - **needs python3 on PATH**: the stand-in model PyBot is a Python program. Install Python 3, or select a different model with `kdeps model`
 
 ### llamafile will not start (exec format / run-detectors errors)
@@ -394,6 +415,13 @@ Error: missing runtime configuration: anthropic API key
 
 A chat step uses a cloud model, and its provider's API key is not set.
 `kdeps validate` and `kdeps run` print the variable to set.
+
+`kdeps validate` stops with this error. `kdeps run` prints the variable and starts the server all the same, because other steps can work without the key. The line below `Server ready!` says that the key is not set:
+
+```
+Server ready!
+  The anthropic API key is not set, so the steps that use it fail until it is set (see above).
+```
 
 Fix: set it in one of these places (the first one set wins):
 - the shell: `export ANTHROPIC_API_KEY=...`
@@ -540,7 +568,7 @@ Shows detailed execution logs including expression evaluation, dependency resolu
 
 ### Follow one request in the log
 
-Every response has `meta.requestID` (and the `X-Request-ID` header). The log lines of that request's steps carry the same `request_id`, and a finished step says how long it took:
+Every response has `meta.requestID` (and the `X-Request-ID` header). The log entries of that request carry the same `request_id`. Without a flag, the log has one entry for a request, at its end (see [Find out why an answer is slow](#find-out-why-an-answer-is-slow)). `kdeps run --verbose` adds the entries of each step, and a finished step says how long it took:
 
 ```text
 07:05:32.358 [ INFO] Executing resource
@@ -557,7 +585,14 @@ At the end of each run, the log has the time of the run and its slowest steps:
 
 ```text
 07:05:35.420 [ INFO] Run completed
-  duration_ms: 3062  slowest: "fetch 2011ms, summarize 1043ms"  request_id: "c1b399e3-..."
+  route: "POST /api/v1/prices"  duration_ms: 3062  slowest: "fetch 2011ms, summarize 1043ms"  request_id: "c1b399e3-..."
+```
+
+A request that a check of a step refuses (`validations:`) has one entry too. It is not an error of the server:
+
+```text
+07:05:36.102 [ INFO] Request refused
+  route: "POST /api/v1/prices"  status: 400  error: "'q' is required"  request_id: "5d0e7a11-..."
 ```
 
 - Do the times of the steps add up to the time of the run? Then the steps wait for each other. See [Independent resources](/reference/workflow/execution-flow#independent-resources) for what runs at the same time, and how to change it.

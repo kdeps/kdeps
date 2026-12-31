@@ -173,6 +173,31 @@ Send the same `curl` command. The reply now has `summary` in place of `text`. Th
 }
 ```
 
+On a computer with 4 processor cores and no graphics card, the summary of this page takes 10 to 20 seconds.
+
+::: warning A long page needs more time
+A model call gets 60 seconds. kdeps tries a call that gets no answer 3 more times, so a page that is too long fails after about 4 minutes with the error `MODEL_TIMEOUT`. For a long page, give the call more time and cut the text. With these two changes, a long Wikipedia article got its summary in 2 minutes:
+
+<div v-pre>
+
+```yaml
+actionId: summary
+flow:
+  requires: [fetch]
+chat:
+  model:
+    name: llama3.2
+    timeout: 5m               # one call can take 5 minutes
+  context:
+    prompt: |
+      Summarize this page in three sentences.
+
+      {{ truncateWords(toMarkdown(get('fetch').body), 3000) }}
+```
+
+</div>
+:::
+
 With `--dev`, kdeps loads the files again when you save one. Change `three sentences` to `one sentence` in the prompt, save, and send the command again.
 
 ## 4. See what a bad request gets

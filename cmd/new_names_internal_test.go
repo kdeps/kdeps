@@ -129,10 +129,11 @@ func TestOldName_FailsWithTheNewName(t *testing.T) {
 }
 
 // textFiles are the pages of the docs and the sources with the texts of kdeps.
-// The generated files, and the page that lists the old names, are not in it.
+// The generated files, and the pages that list the old names for a person who
+// upgrades, are not in it.
 func textFiles(t *testing.T) []string {
 	t.Helper()
-	skip := []string{"stability.md", "node_modules", ".vitepress", "setflow_gen.go", "key-list.md"}
+	skip := []string{"stability.md", "upgrade-notes.md", "node_modules", ".vitepress", "setflow_gen.go", "key-list.md"}
 	var out []string
 	for _, dir := range []string{"docs/v2", "cmd", "pkg/notices"} {
 		require.NoError(
@@ -162,7 +163,7 @@ func TestDocsAndTexts_UseTheNewNames(t *testing.T) {
 	)
 	allowed := regexp.MustCompile(
 		"kdeps update kdeps|^// commands of kdeps llm|is kdeps update:|is kdeps create:|" +
-			"kdeps llm run and the others")
+			"kdeps llm run and the others|On kdeps 3.46.0 or older")
 	for _, path := range textFiles(t) {
 		data, err := os.ReadFile(path)
 		require.NoError(t, err)
@@ -362,4 +363,16 @@ func TestOldName_HelpSaysTheNewName(t *testing.T) {
 	for _, old := range []string{"exec", "bundle", "llamafile", "seller"} {
 		assert.NotRegexp(t, `(?m)^\s*(kdeps )?`+old+`\b`, out+out2)
 	}
+}
+
+// The README of a new project gives the address of the example step on the
+// kdeps add line. The line of the template is for a kdeps with no --with, and
+// must still be there, or the new project keeps the old line without notice.
+func TestWithInputFlag_ReadmeOfANewProject(t *testing.T) {
+	template, err := os.ReadFile(filepath.Join("..", "assets", "templates", "api-service", "README.md.j2"))
+	require.NoError(t, err)
+	text := withInputFlag(string(template))
+	assert.Contains(t, text,
+		"kdeps add http_request fetch --with url=https://example.com   # writes resources/fetch.yaml\n")
+	assert.NotContains(t, text, "set its url")
 }

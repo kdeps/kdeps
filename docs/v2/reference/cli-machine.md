@@ -186,7 +186,8 @@ Tab completes the names that a command takes:
 | `kdeps info`, `kdeps uninstall`, `kdeps upgrade` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
 | `kdeps install`, `kdeps store buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
 | `kdeps trust` | The installed packages that you bought |
-| `kdeps run`, `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
+| `kdeps run` | The installed agents (`kdeps run shop`), with the folders and the project files of this folder. After `./` or another path, files only |
+| `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
 | `kdeps approve`, `kdeps reject` | The runs that wait for a person |
 | `kdeps later cancel`, `kdeps later run` | The jobs that wait for their time |
 | `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
@@ -246,6 +247,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 | Port | The default port 16395 is free |
 | PyBot | `python3` is on PATH, and PyBot is downloaded or not yet |
 | Network | kdeps can reach `codeload.github.com:443`. Skipped when `KDEPS_OFFLINE_MODE` is `true`. With `KDEPS_REGISTRY_MIRROR`, kdeps can read the mirror |
+| Model downloads | kdeps can reach `huggingface.co:443`, the host that local language models download from. Not there when `KDEPS_OFFLINE_MODE` is `true` or `KDEPS_REGISTRY_MIRROR` is set |
 | Knowledge vault | The [knowledge vault](/workflow/agent-loop/knowledge) folder, when there is one |
 | Tool policy | The tool policy in use: the built-in one, or your file |
 | Variables | Only with a workflow: each variable that the steps read is set |
@@ -263,6 +265,19 @@ Exits with code 1 when any check has FAIL status.
 
 Run each fix line above, then run kdeps doctor again.
 ```
+
+A network can let `codeload.github.com` through and refuse `huggingface.co`. PyBot and cloud models then work, and a local language model does not download. `kdeps doctor` says so with the `Model downloads` check:
+
+```text
+  [WARN] Model downloads: cannot reach huggingface.co:443. A local language model (kdeps model NAME) cannot download. PyBot and cloud models do not need this host
+         fix: The proxy proxy.example.com:8080 does not allow this address. Ask your IT department to allow it (https://kdeps.com/workflow/company-network)
+  15 checks passed (kdeps doctor --verbose lists them)
+
+Overall: kdeps works, with 1 warning (the [WARN] lines above)
+Run each fix line above, then run kdeps doctor again.
+```
+
+The last line counts what is above it: `Overall: healthy` when every check passed, `Overall: kdeps works, with 1 warning` when a check warns, and `Overall: 1 problem to fix` when a check failed. Only a failed check makes the exit code 1.
 
 On Windows, a fix command is for PowerShell (for example
 `$env:OPENROUTER_API_KEY = "<your key>"`). The disk, RAM, port and network

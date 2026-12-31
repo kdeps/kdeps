@@ -270,6 +270,9 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 		transport = newFreeQueueClient(transport).Transport
 	}
 	transport = withBodyFields(transport, extraBodyFields(cfg, backend))
+	if backend == BackendFile || backend == BackendGGUF {
+		transport = withAnswerGrammar(transport, cfg, baseURL)
+	}
 	if backend == backendOpenAI && baseURL == openAIBaseURL && isOpenAIReasoningModel(cfg.Model) {
 		transport = withBodyEdit(transport, reasoningModelRules(cfg))
 	}

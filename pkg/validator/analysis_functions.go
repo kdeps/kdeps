@@ -722,6 +722,9 @@ func tableNames(name string) string {
 		return "joinTables(orders, customers, {customer_id: 'id'})"
 	case "pivottable", "pivot_table", "crosstab", "pivotby", "pivot_wider", "unstack":
 		return "pivot(rows, 'product', 'month', 'amount')"
+	case "confusionmatrix", "confusion_matrix", "accuracy_score", "accuracyscore", "classificationreport",
+		"classification_report", "comparelabels", "checklabels", "f1score", "precision", "recall":
+		return "accuracy(rows, 'label', 'choice')"
 	case "groupsum", "groupbysum", "subtotal", "subtotals", "sumgroups", "group_sum", "summarizeby", "sumif", "sumifs",
 		"rollup", "totalby", "totalsby":
 		return "totals(rows, 'city', 'amount')"
@@ -731,6 +734,11 @@ func tableNames(name string) string {
 	case "duplicated", "findduplicates", "find_duplicates", "getduplicates", "duplicatesby", "repeated", "doubles",
 		"dupes", "finddupes":
 		return "duplicates(list), or duplicates(list, 'field')"
+	case "translate", "translatetext", "totranslate", "translation", "t", "i18n":
+		return "a chat step with harness.output.translate"
+	case "comparetranslations", "translationcheck", "missingtranslations", "untranslated", "checktranslations",
+		"checklocale", "comparelocales":
+		return "checkTranslation(file('en.json'), file('nl.json'))"
 	case "fromsrt", "fromvtt", "parsesrt", "parsevtt", "parsesubtitles", "fromsubtitles", "parsetranscript":
 		return "transcript(text)"
 	case "tosrt", "tovtt", "tosubtitles", "srt", "vtt", "captions", "makesubtitles":
