@@ -282,6 +282,7 @@ diff(old, new, settings?) :: What changed between two texts, as lines with + and
 changes(old, new, settings?) :: What changed between two records, lists or tables, as a list of changes :: changes({a: 1}, {a: 2}).changes => [{"change":"changed","new":2,"old":1,"path":"a"}] :: compare changed
 similarity(a, b, settings?) :: How alike two texts are, from 0 to 1 :: similarity('kitten', 'sitting') => 0.6154 :: fuzzy levenshtein
 secureEqual(a, b) :: True when two texts are the same, in a time that does not show where they differ :: secureEqual('abc', 'abc') => true
+checkTranslation(source, translation?, settings?) :: What a translated language file lacks: texts that are missing, and texts that lost a {name}. A .po file has both languages in it. The settings are format and keep :: checkTranslation('{"a": "Hi {name}", "b": "Bye"}', '{"a": "Dag {naam}"}').broken[0].reason => it has no {name} :: i18n locale language missing compare
 
 == Ids, hashes and tokens
 uuid(version?) :: A new id. uuid(7) starts with the time, so new ids sort after old ones :: uuid() :: guid id

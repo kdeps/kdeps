@@ -1,6 +1,6 @@
 # Function list
 
-Every function that an expression can call: 288 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
+Every function that an expression can call: 289 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
 In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.
 
@@ -333,6 +333,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`changes(old, new, settings?)`</span> | What changed between two records, lists or tables, as a list of changes | <span v-pre>`changes({a: 1}, {a: 2}).changes`</span> gives <span v-pre>`[{"change":"changed","new":2,"old":1,"path":"a"}]`</span> |
 | <span v-pre>`similarity(a, b, settings?)`</span> | How alike two texts are, from 0 to 1 | <span v-pre>`similarity('kitten', 'sitting')`</span> gives <span v-pre>`0.6154`</span> |
 | <span v-pre>`secureEqual(a, b)`</span> | True when two texts are the same, in a time that does not show where they differ | <span v-pre>`secureEqual('abc', 'abc')`</span> gives <span v-pre>`true`</span> |
+| <span v-pre>`checkTranslation(source, translation?, settings?)`</span> | What a translated language file lacks: texts that are missing, and texts that lost a {name}. A .po file has both languages in it. The settings are format and keep | <span v-pre>`checkTranslation('{"a": "Hi {name}", "b": "Bye"}', '{"a": "Dag {naam}"}').broken[0].reason`</span> gives <span v-pre>`it has no {name}`</span> |
 
 ## Ids, hashes and tokens
 

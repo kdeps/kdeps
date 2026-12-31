@@ -216,6 +216,41 @@ chat:
 
 An answer that names one of the labels in other words around it counts. If the answer names none, or more than one, kdeps asks one more time, then the step fails. `choices` does not go with `schema`, `keys`, `parser` or `rag.chunk`. See [Sort messages into categories](/workflow/categories) for a guide.
 
+### A translation
+
+`translate` makes the answer a translation of the prompt. The prompt is only the text or the file, and the file keeps its form:
+
+<div v-pre>
+
+```yaml
+# resources/translate.yaml
+chat:
+  context:
+    prompt: "{{ file('locales/en.json') }}"
+  harness:
+    output:
+      translate:
+        to: nl
+        have: "{{ file('locales/nl.json') }}"
+```
+
+</div>
+
+The output of the step is `{"translation": "...", "language": "nl", "translated": 3, "reused": 40, "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `to` | The language: a code such as `nl` or `pt-BR`, or a name. `translate: nl` is the short form. |
+| `from` | The language of the prompt. The model sees it by itself. |
+| `format` | `text`, `markdown`, `html`, `json`, `yaml`, `po`, `properties`, `strings`, `android`, `srt` or `vtt`. kdeps sees it by itself. |
+| `have` | The translated file that is there already. Only the texts that it lacks go to the model. |
+| `haveFrom` | The source at the time of `have`. Texts that changed since then get a new translation. |
+| `glossary` | A map of words to their translation, or a list of records with `term` and `translation`. |
+| `keep` | Names that stay as they are. |
+| `note` | What the translator must know. |
+
+A text with no good translation after a second try stays as it is and is in `check`. `translate` does not go with `choices`, `schema`, `keys` or `parser`. See [Translate texts and files](/workflow/translations) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml

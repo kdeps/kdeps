@@ -43,6 +43,9 @@ func (e *Executor) Execute(
 	if !config.Choices.IsZero() {
 		return e.executeChoices(ctx, config)
 	}
+	if config.Translate != nil {
+		return e.executeTranslation(ctx, config)
+	}
 	return e.executeOnce(ctx, config)
 }
 

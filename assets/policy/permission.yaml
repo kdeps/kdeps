@@ -1,4 +1,4 @@
-version: 1.36.0
+version: 1.37.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -84,6 +84,7 @@ tools:
   sheet_write: T1
   calendar_write: T1
   word_write: T1
+  office_texts: T1
   pdf_write: T1
   pdf_form_fill: T1
   pdf_pages: T1

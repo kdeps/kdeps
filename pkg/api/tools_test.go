@@ -101,6 +101,7 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolMemoryQuery,
 		toolMemorySave,
 		toolMemorySearch,
+		toolOfficeTexts,
 		toolPDFFormFill,
 		toolPDFFormRead,
 		toolPDFPages,

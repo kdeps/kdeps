@@ -275,7 +275,7 @@ elif kind == "tools":
         "google_cache_delete", "google_cache_list", "hf_repo_files", "hf_search", "html_write", "http_request", "image_read", "image_write",
         "instruct", "jev_decide", "jina_rerank", "jira_get", "jira_post", "jira_put", "knowledge_recall", "later_add", "later_cancel", "later_list", "list_files", "load_document", "mcp_call",
         "md5_file", "memory_delete", "memory_query", "memory_save", "memory_search", "notion_get", "notion_patch", "notion_post",
-        "ocr_image", "ocr_pdf", "pdf_form_fill", "pdf_form_read", "pdf_pages", "pdf_write", "python", "qr_read", "qr_write", "read_file", "retrieve_context", "search_local", "sheet_read", "sheet_write", "site_check", "site_pages", "site_read", "slack_get", "slack_post", "slack_send_file", "slack_socket_open", "speak_text", "speak_text_offline",
+        "ocr_image", "ocr_pdf", "office_texts", "pdf_form_fill", "pdf_form_read", "pdf_pages", "pdf_write", "python", "qr_read", "qr_write", "read_file", "retrieve_context", "search_local", "sheet_read", "sheet_write", "site_check", "site_pages", "site_read", "slack_get", "slack_post", "slack_send_file", "slack_socket_open", "speak_text", "speak_text_offline",
         "sql_describe_table", "sql_list_tables", "sql_ops",
         "sql_query", "sql_read", "stripe_get", "stripe_post", "table_query", "tail_file", "telegram_file", "telegram_get", "telegram_post", "telegram_send_file", "transcribe_audio", "transcribe_audio_offline", "vector_store",
         "voyageai_rerank", "web_scraper", "web_search", "whatsapp_post", "wikipedia", "wolfram_alpha", "word_write", "write_file",

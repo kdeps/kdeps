@@ -20,12 +20,26 @@ package llm
 
 import (
 	"fmt"
+	"reflect"
+	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/jsonutil"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
+
+// valueText is a value as the text of a prompt. A list or a record is JSON, as
+// in "Orders: {{ rows }}", and not what Go writes: map[id:1].
+func valueText(value any) string {
+	if kind := reflect.ValueOf(value).Kind(); kind == reflect.Map || kind == reflect.Slice {
+		if raw, err := jsonutil.Marshal(value); err == nil {
+			return strings.TrimSpace(string(raw))
+		}
+	}
+	return valuetext.Of(value)
+}
 
 // evaluateStringOrLiteral evaluates a string as an expression if it contains expression syntax,
 // otherwise returns it as a literal string.
@@ -49,7 +63,7 @@ func (e *Executor) evaluateStringOrLiteral(
 		// A missing value is no text, not the text "<nil>".
 		return "", nil
 	}
-	return valuetext.Of(result), nil
+	return valueText(result), nil
 }
 
 // shouldTreatAsLiteral determines if a value should be treated as a literal string

@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 708 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 717 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -106,6 +106,15 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.output.many`</span> | true or false | With choices: the answer can have more than one label, or none. The output is {choices: [LABEL, ...]}. |
 | <span v-pre>`chat.harness.output.parser`</span> | text | Cleans up the answer, such as simple (no spaces around it) or boolean. |
 | <span v-pre>`chat.harness.output.schema`</span> | names of your own | JSON Schema of the answer. |
+| <span v-pre>`chat.harness.output.translate`</span> | text or group of keys | Translates the prompt, a text or a file: Markdown, HTML, JSON, YAML, .po, .properties, .strings, strings.xml of Android, subtitles. Only the texts go to the model. Write the language, or a mapping with more settings. The output is {translation, language, translated, reused, check}. |
+| <span v-pre>`chat.harness.output.translate.format`</span> | text | The format of the prompt, when kdeps does not see it: text, markdown, html, json, yaml, po, properties, strings, android, srt or vtt. |
+| <span v-pre>`chat.harness.output.translate.from`</span> | text | The language of the prompt. The model sees it by itself. |
+| <span v-pre>`chat.harness.output.translate.glossary`</span> | names of your own or list or text | Words with the translation that they must get, or rows with the fields term and translation. |
+| <span v-pre>`chat.harness.output.translate.have`</span> | text | The translated file that is there already. Only the texts that it lacks go to the model. |
+| <span v-pre>`chat.harness.output.translate.haveFrom`</span> | text | The source at the time of have. A text that changed since then gets a new translation. |
+| <span v-pre>`chat.harness.output.translate.keep`</span> | list of text or text | Names that stay as they are. |
+| <span v-pre>`chat.harness.output.translate.note`</span> | text | What the translator must know, such as what the app is and how formal the texts are. |
+| <span v-pre>`chat.harness.output.translate.to`</span> | text | Required. The language of the translation: a code such as nl or pt-BR, or a name. |
 | <span v-pre>`chat.harness.output.votes`</span> | number | With choices: ask the model this many times. The label with the most votes wins, and the output has confidence, its share of the votes. |
 | <span v-pre>`chat.harness.promptMode`</span> | text | How the harness sections go on requests after the first: full (default), summary, or auto. Values: <span v-pre>`auto`</span>, <span v-pre>`full`</span>, <span v-pre>`summary`</span>. |
 | <span v-pre>`chat.harness.sections`</span> | list of text | Instructions that come with kdeps to add to the system prompt, such as accuracy or honesty. |

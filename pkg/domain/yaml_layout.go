@@ -243,6 +243,7 @@ var (
 			"choices":                   "harness.output.choices",
 			"manyChoices":               "harness.output.many",
 			"votes":                     "harness.output.votes",
+			"translate":                 "harness.output.translate",
 			"tools":                     "tools.list",
 			"componentTools":            "tools.components",
 			"toolChoice":                "tools.choice",

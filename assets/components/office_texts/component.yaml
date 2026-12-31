@@ -1,0 +1,33 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: office_texts
+  description: Read the texts of a Word, PowerPoint or Excel file, or put other texts in their places
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: file_path
+      type: string
+      required: true
+      description: "Path of the .docx, .pptx or .xlsx file. It stays as it is"
+    - name: texts
+      type: array
+      description: "The new texts, one for each text of the file. Without it, the step reads the texts"
+    - name: save_as
+      type: string
+      description: "Path of the new file, for texts. kdeps makes its folder when it is not there"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call office_texts
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/office_texts/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        file_path: "{{ get('office_texts.file_path') }}"
+        texts: "{{ get('office_texts.texts') }}"
+        save_as: "{{ get('office_texts.save_as') }}"
