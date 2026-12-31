@@ -23,9 +23,52 @@ package api
 import (
 	"os/exec"
 	"strconv"
+	"sync"
+
+	"golang.org/x/sys/windows"
 )
 
+// processGroups has the job object of each command that still runs. taskkill
+// looks at the processes one time, and a shell that starts a program at that
+// moment leaves it behind. A job object ends all of them at once.
+var processGroups = struct {
+	sync.Mutex
+	jobs map[*exec.Cmd]windows.Handle
+}{jobs: map[*exec.Cmd]windows.Handle{}}
+
 func setProcessGroup(_ *exec.Cmd) {}
+
+// trackProcessGroup puts the started cmd in a job object. The processes that it
+// starts are in it too. Without one, taskkill does the work.
+func trackProcessGroup(cmd *exec.Cmd) {
+	job, err := windows.CreateJobObject(nil, nil)
+	if err != nil {
+		return
+	}
+	const access = windows.PROCESS_SET_QUOTA | windows.PROCESS_TERMINATE
+	process, err := windows.OpenProcess(access, false, uint32(cmd.Process.Pid))
+	if err == nil {
+		err = windows.AssignProcessToJobObject(job, process)
+		_ = windows.CloseHandle(process)
+	}
+	if err != nil {
+		_ = windows.CloseHandle(job)
+		return
+	}
+	processGroups.Lock()
+	defer processGroups.Unlock()
+	processGroups.jobs[cmd] = job
+}
+
+// forgetProcessGroup lets go of the job object of cmd. Its processes go on.
+func forgetProcessGroup(cmd *exec.Cmd) {
+	processGroups.Lock()
+	defer processGroups.Unlock()
+	if job, has := processGroups.jobs[cmd]; has {
+		_ = windows.CloseHandle(job)
+		delete(processGroups.jobs, cmd)
+	}
+}
 
 // killProcessGroup ends cmd with the processes it started.
 func killProcessGroup(cmd *exec.Cmd) { terminateProcessGroup(cmd) }
@@ -36,10 +79,19 @@ func terminateProcessGroup(cmd *exec.Cmd) {
 	if cmd == nil || cmd.Process == nil {
 		return
 	}
+	// A program that started before the shell was in the job object is not in it.
 	pid := strconv.Itoa(cmd.Process.Pid)
-	if err := exec.Command("taskkill", "/T", "/F", "/PID", pid).Run(); err != nil {
+	taskkillErr := exec.Command("taskkill", "/T", "/F", "/PID", pid).Run()
+	if !endJobObject(cmd) && taskkillErr != nil {
 		_ = cmd.Process.Kill()
 	}
+}
+
+func endJobObject(cmd *exec.Cmd) bool {
+	processGroups.Lock()
+	defer processGroups.Unlock()
+	job, has := processGroups.jobs[cmd]
+	return has && windows.TerminateJobObject(job, 1) == nil
 }
 
 func makeForeground(_ *exec.Cmd) int { return 0 }

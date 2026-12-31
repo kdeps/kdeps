@@ -147,9 +147,14 @@ type ChatConfig struct {
 	Translate *Translate `yaml:"translate,omitempty"`
 	// Collect makes the answer the details that the messages of a person give.
 	Collect *Collect `yaml:"collect,omitempty"`
+	// Extract makes the answer the data of the document in the prompt.
+	Extract *Extract `yaml:"extract,omitempty"`
 	// AnswerForm tells the model what to do and the form of its JSON answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`
+	// CompactJSON keeps a local model from writing its JSON answer over many
+	// lines, which takes about two times as long for a table. Runtime-only.
+	CompactJSON bool `yaml:"-" json:"-"`
 	// Vote is which of the votes this call is, so that model.cache keeps an
 	// answer for each. Runtime-only.
 	Vote int `yaml:"-" json:"-"`

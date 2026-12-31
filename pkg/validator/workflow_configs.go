@@ -53,7 +53,7 @@ func ValidateLoopConfig(config *domain.LoopConfig) error {
 // ValidateChatConfig validates chat configuration.
 func (v *WorkflowValidator) ValidateChatConfig(config *domain.ChatConfig) error {
 	kdeps_debug.Log("enter: ValidateChatConfig")
-	if config.Prompt == "" {
+	if config.Prompt == "" && (config.Extract == nil || len(config.Files) == 0) {
 		return domain.NewError(domain.ErrCodeInvalidResource, "chat.prompt is required", nil)
 	}
 	for i, t := range config.Tools {

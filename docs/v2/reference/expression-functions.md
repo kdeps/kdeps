@@ -81,6 +81,20 @@ file('*.pdf', 'first')       # Get content of first PDF
 file('*', 'count')           # Get total file count
 ```
 
+### FilePaths(pattern)
+Gives the paths of the files in a folder of the project, sorted by name. Use it to run a step for each file: `items: ["{{ filePaths('invoices/*.pdf') }}"]`.
+
+- **pattern**: A folder, or a pattern: `*` is a part of a name, `**` is folders at any depth, and `{pdf,docx}` is one of these. Capitals do not matter: `*.pdf` also finds `SCAN.PDF`.
+
+**Examples:**
+```yaml
+filePaths('invoices')              # all files in the folder
+filePaths('invoices/*.{pdf,docx}') # PDF and Word files
+filePaths('invoices/**/*.pdf')     # also the folders in it
+```
+
+The list is empty when no file matches. A folder that does not exist is an error. Hidden files are left out.
+
 ### Info(field)
 Retrieves request metadata.
 

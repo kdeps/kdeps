@@ -85,6 +85,7 @@ func (ctx *ExecutionContext) bindAPI() {
 		Env:             ctx.Env,
 		Secret:          ctx.Secret,
 		ComponentDir:    ctx.ComponentDir,
+		FilePaths:       ctx.FilePaths,
 		GetConfigField:  ctx.GetConfigField,
 		SetConfigField:  ctx.SetConfigField,
 		ConfigNamespace: ctx.ConfigNamespace,

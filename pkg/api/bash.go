@@ -146,6 +146,7 @@ func startBash(command, dir string, live io.Writer) (*bashRun, error) {
 		_, _ = outR.Close(), errR.Close()
 		return nil, fmt.Errorf("bash_exec: %w", err)
 	}
+	trackProcessGroup(cmd)
 	var readers sync.WaitGroup
 	for r, w := range map[*os.File]io.Writer{outR: run.out.stream(false), errR: run.out.stream(true)} {
 		readers.Go(func() {
@@ -154,7 +155,7 @@ func startBash(command, dir string, live io.Writer) (*bashRun, error) {
 		})
 	}
 	go func() { run.shell <- cmd.Wait() }()
-	go func() { readers.Wait(); close(run.drained) }()
+	go func() { readers.Wait(); forgetProcessGroup(cmd); close(run.drained) }()
 	return run, nil
 }
 

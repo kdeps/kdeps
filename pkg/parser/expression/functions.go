@@ -45,6 +45,7 @@ func Functions() []string {
 		ForgetChat:   func(string) (bool, error) { return false, nil },
 		Secret:       func(string) (string, error) { return "", nil },
 		ComponentDir: func() (string, error) { return "", nil },
+		FilePaths:    func(string) ([]any, error) { return []any{}, nil },
 	}
 	// Agent memory adds these to the environment of a step.
 	names := []string{"memory_save", "memory_search", "memory_list", "memory_delete"}
