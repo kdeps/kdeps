@@ -292,6 +292,7 @@ install.set_vars: "  Set {vars} in {file}"
 install.exec_api: "  kdeps run {name} --dev   # starts its API and makes an API token (print it: kdeps config --token)"
 install.not_archive: "the file is not a package: kdeps build --to package makes one, and so does a GitHub release (.tar.gz)"
 install.several: "{repo} has several packages: {folders}. Name one: kdeps install {example}"
+install.hidden: "Kdeps hid {name} on kdeps.io while it looks at a problem that was reported with it, so kdeps did not install it.\nIf you installed it before, do not run that copy until the notice on {url}/packages/{name} is gone"
 install.ref: "{ref} is not a package name, owner/repo, owner/repo/package or an address"
 upgrade.from_file: "{name} was installed from {file}: name the file of the new version (kdeps upgrade ./FILE) or a formula (kdeps upgrade OWNER/REPO/{name})"
 install.component_folder: "{path} is a component folder: to use it in a project, run kdeps add {path} in the project folder (it copies it into components/)"
@@ -622,6 +623,19 @@ upgrade.self_next: "To install it: kdeps upgrade --self"
 upgrade.check_all: "--check looks at everything that is installed: give no names with it"
 upgrade.self_only: "--self is for kdeps itself: give no package names with it"
 upgrade.needs_self: "--{flag} is for kdeps itself: kdeps upgrade --self --{flag}"
+
+# The question about the usage reports, once, before kdeps new or kdeps run in
+# a terminal. An empty answer is no.
+telemetry.ask: |-
+  May kdeps send anonymous usage reports to kdeps.io? They help us to decide what to improve.
+  A report holds the kdeps version, the operating system, the command name, the time it took,
+  how it ended and the types of the steps. It holds no workflow name, prompt, answer or path.
+  See one in full: kdeps telemetry
+  Send the reports? [y/N]
+telemetry.thanks: "Thank you. The reports are on. Turn them off: kdeps telemetry off"
+telemetry.declined: "The reports stay off. kdeps does not ask again. Turn them on: kdeps telemetry on"
+# The last line of kdeps telemetry.
+telemetry.change: "Change it: kdeps telemetry on, or kdeps telemetry off"
 
 # A chat with harness.output.collect: the questions when the workflow has none.
 collect.ask: "Please tell me: {what}"

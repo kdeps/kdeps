@@ -148,4 +148,20 @@ func TestCheckAssetVersions_Examples(t *testing.T) {
 	commit(map[string]string{"examples/hello/workflow.yaml": workflow("1.0.1")})
 	out, err = run("bash", script, "base", "HEAD")
 	require.NoError(t, err, out)
+
+	// An agency has its version in agency.yaml.
+	commit(map[string]string{
+		list:                          "return []string{\n\t\t\"hello\",\n\t\t\"team\",\n\t}\n",
+		"examples/team/agency.yaml":   workflow("1.0.0"),
+		"examples/team/agents/a.yaml": "a\n",
+	})
+	_, err = run("git", "tag", "agency")
+	require.NoError(t, err)
+	commit(map[string]string{"examples/team/agents/a.yaml": "b\n"})
+	out, err = run("bash", script, "agency", "HEAD")
+	require.Error(t, err)
+	require.Contains(t, out, "example team changed but its version stayed 1.0.0")
+	commit(map[string]string{"examples/team/agency.yaml": workflow("1.0.1")})
+	out, err = run("bash", script, "agency", "HEAD")
+	require.NoError(t, err, out)
 }

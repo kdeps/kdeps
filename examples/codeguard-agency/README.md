@@ -1,77 +1,74 @@
-# CodeGuard Agency
+# Code review by a team of agents
 
-AI-powered code review agency that runs security and quality analysis **in parallel**,
-then synthesises a single prioritised report.
+Paste code in your browser and get a review. One agent looks for security problems and one for quality, at the same time. A third sums up what they found, and you see what to fix first. Your code does not leave your computer.
 
-## Architecture
+![The page: a piece of Python code, and the review with what to fix first](./screenshot.png)
 
-```
-POST /api/v1/review
-        │
-        ▼
-  ┌─────────────┐
-  │ code-intake │  ← entry point (portNum 17100)
-  └──────┬──────┘
-         │ fans out in parallel
-    ┌────┴────┐
-    ▼         ▼
-┌────────┐ ┌─────────┐
-│security│ │ quality │  ← both run simultaneously
-└────┬───┘ └────┬────┘
-     └────┬─────┘
-          ▼
-     ┌────────┐
-     │ report │  ← synthesises both findings
-     └────────┘
-          │
-          ▼
-    JSON review report
-```
+## You need
 
-## Request
+2.3 GB or more of disk space for the model, which downloads the first time you start it.
+
+## Run
 
 ```bash
-curl -X POST https://<your-deployment>.kdeps.io/api/v1/review \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "code": "import subprocess\ndef run(cmd):\n    subprocess.call(cmd, shell=True)",
-    "language": "python"
-  }'
+kdeps install codeguard-agency
+kdeps run codeguard-agency --dev
 ```
 
-## Response
+Then open http://localhost:16408 when kdeps prints `Server ready!`.
+
+## Use it from a program
+
+```bash
+curl -s http://localhost:16408/api/v1/review \
+  -H "Content-Type: application/json" \
+  -d '{"language": "python", "code": "import subprocess\ndef ping(host):\n    subprocess.call(\"ping -c 1 \" + host, shell=True)"}'
+```
+
+`language` is optional. The code can have 12000 characters. The answer has this form:
 
 ```json
 {
   "success": true,
   "data": {
-    "overall_score": 3,
-    "risk_level": "critical",
-    "executive_summary": "The code contains a critical shell-injection vulnerability ...",
-    "top_priorities": [
-      { "priority": 1, "title": "Remove shell=True", "rationale": "..." },
-      { "priority": 2, "title": "Validate command input", "rationale": "..." },
-      { "priority": 3, "title": "Add error handling", "rationale": "..." }
-    ],
-    "security": { "severity": "critical", "findings": [...], "summary": "..." },
-    "quality":  { "score": 4, "suggestions": [...], "summary": "..." },
-    "next_steps": ["Parameterise command args", "Add allow-list validation", "..."],
-    "estimated_fix_effort": "small"
+    "summary": "...",
+    "fix_first": ["...", "..."],
+    "security": { "severity": "high", "findings": [{ "line": "...", "severity": "high", "issue": "...", "fix": "..." }] },
+    "quality": { "score": 6, "findings": [{ "issue": "...", "fix": "..." }] }
   }
 }
 ```
 
-## Agents
+The page cannot hold a token, so the route has `public: true` in `agents/intake/workflow.yaml`: anyone who can reach the port can use it. `hostIp: "127.0.0.1"` keeps it on your computer. In a container, set `KDEPS_BIND_HOST=0.0.0.0`.
 
-| Agent | Role | API server |
-|---|---|---|
-| `code-intake` | Entry point — validates, fans out, collects results | ✅ `portNum: 17100` |
-| `code-security` | OWASP Top 10, injection, secrets, crypto checks | ❌ internal only |
-| `code-quality` | Complexity, DRY, naming, error handling, test coverage | ❌ internal only |
-| `code-report` | Synthesises both reviews into a prioritised report | ❌ internal only |
+## How it works
 
-## Model
+```
+             ┌─► security ─┐
+page ─► intake             ├─► report ─► the review
+             └─► quality ──┘
+```
 
-All agents use `llama3.2` (local llamafile, the default backend - no server
-install needed).  Swap to any other registry alias (`kdeps model --list`) in
-each workflow.
+An agency is a folder of agents that work together and start with one command. Each agent is a `workflow.yaml` with one job:
+
+| Agent | Job |
+|---|---|
+| `intake` | The only one with a web page and an API. It checks the request and calls the others |
+| `security` | Looks for five risks: shell commands, SQL queries, passwords and keys, `eval`, weak cryptography. The model only points at the line. A rule checks that the line is in the code, and gives the severity and the fix |
+| `quality` | Finds quality problems and gives a score from 1 to 10 |
+| `report` | Writes the summary. It cannot change a finding: `intake` returns the findings as the reviewers gave them, and puts the fixes in order by rule: security first, the worst on top |
+
+`security` and `quality` do not wait for each other, because neither has the other in `flow.requires`. `report` starts when both are ready.
+
+## Change it
+
+`kdeps info codeguard-agency` tells where it is installed. Start with these:
+
+- **Another model.** `CODEGUARD_MODEL=llama3.1:8b kdeps run codeguard-agency --dev` finds more, and needs a stronger computer. `kdeps model --list` shows the names.
+- **What the reviewers look for.** For quality, edit the text after `role: system` in `agents/quality/workflow.yaml`. For security, add a question and its rule in `agents/security/workflow.yaml`.
+- **Check your change.** `kdeps test` in that folder runs the agency with no model.
+- **One more reviewer.** Copy the folder `agents/quality`, give it another `metadata.name`, add it to `agency.yaml`, and call it in `agents/intake/workflow.yaml` as `callQuality` does.
+
+## Limits to know
+
+The picture above is a real run with `llama3.2:3b`. A small model misses problems, and can report one that is not there. Security covers only the five risks above, one line for each. Read the review as a first look, not as a security audit.

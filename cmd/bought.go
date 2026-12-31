@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -31,6 +32,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/archive/targz"
 	"github.com/kdeps/kdeps/v3/pkg/capabilities"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -44,13 +46,39 @@ import (
 // person before they change something until the person trusts it with
 // kdeps trust (pkg/agent/permission_bought.go has the rules of a run).
 
-// boughtIn is the bought package installed in dir, by its receipt.
+// boughtIn is the bought package installed in dir, by its receipt. A folder
+// with no receipt that holds the license file of a buyer's copy is one too:
+// a bought package that was copied or packed again loses the receipt, and a
+// download from kdeps.io that was not installed never had one.
 func boughtIn(dir string) (agent.BoughtPackage, bool) {
 	if _, err := os.Stat(filepath.Join(dir, receiptFile)); err != nil {
-		return agent.BoughtPackage{}, false
+		return markedIn(dir)
 	}
 	r := readReceipt(dir)
 	return agent.BoughtPackage{Name: r.Name, Version: r.Version}, r.Paid
+}
+
+// maxLicenseFile bounds the read of a license file.
+const maxLicenseFile = 64 << 10
+
+// markedIn is the bought package whose license file is in dir. Only a file
+// with the code of a mark and the name of its package counts, so a
+// KDEPS-LICENSE.txt of the person's own does not make their package ask.
+func markedIn(dir string) (agent.BoughtPackage, bool) {
+	f, err := os.Open(filepath.Join(dir, license.MarkFile))
+	if err != nil {
+		return agent.BoughtPackage{}, false
+	}
+	defer f.Close()
+	text, err := io.ReadAll(io.LimitReader(f, maxLicenseFile))
+	if err != nil {
+		return agent.BoughtPackage{}, false
+	}
+	mark := license.ParseMark(string(text))
+	if mark.Code == "" || mark.Package == "" {
+		return agent.BoughtPackage{}, false
+	}
+	return agent.BoughtPackage{Name: mark.Package, Version: mark.Version}, true
 }
 
 // markBoughtRun tells the permission check that the run of workflowPath is
@@ -201,6 +229,9 @@ func printListingCapabilities(ctx context.Context, w io.Writer, f formulas.Formu
 // installedBought finds the installed bought package name: an agent or an
 // agency, an agent or a component of this project, or a global component.
 func installedBought(name string) (agent.BoughtPackage, string, error) {
+	if strings.HasSuffix(name, packedSuffix) {
+		return packedBought(name)
+	}
 	if err := checkPackageName(name); err != nil {
 		return agent.BoughtPackage{}, "", err
 	}
@@ -228,11 +259,41 @@ func installedBought(name string) (agent.BoughtPackage, string, error) {
 	return agent.BoughtPackage{}, "", errors.New(notices.Text("trust.not_installed", "name", name))
 }
 
+// packedSuffix ends the name of a packed package.
+const packedSuffix = ".kdeps"
+
+// packedBought is the bought package in the packed file at path: a download
+// from kdeps.io, or a bought package that was packed again. An agency can
+// have such a file as one of its agents.
+func packedBought(path string) (agent.BoughtPackage, string, error) {
+	mark, found, err := license.FindMark(path)
+	if err != nil {
+		return agent.BoughtPackage{}, "", err
+	}
+	if !found || mark.Code == "" || mark.Package == "" {
+		return agent.BoughtPackage{}, "", errors.New(notices.Text("trust.not_bought", "name", path))
+	}
+	return agent.BoughtPackage{Name: mark.Package, Version: mark.Version}, path, nil
+}
+
+// boughtFiles are the files of the bought package at path, a folder or a
+// packed file, for the list of what it can do.
+func boughtFiles(path string) (fs.FS, func(), error) {
+	if !strings.HasSuffix(path, packedSuffix) {
+		return os.DirFS(path), func() {}, nil
+	}
+	dir, cleanup, err := targz.ExtractToTemp(path, targz.AgentPrefix+"*", targz.DefaultOptions())
+	if err != nil {
+		return nil, nil, err
+	}
+	return os.DirFS(dir), cleanup, nil
+}
+
 func newTrustCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newTrustCmd")
 	var remove, yes bool
 	c := &cobra.Command{
-		Use:   "trust [NAME]",
+		Use:   "trust [NAME|FILE.kdeps]",
 		Short: "Let a bought package run without asking (no NAME: list the trusted ones)",
 		Long: `Let a package that you bought on kdeps.io run without questions.
 
@@ -255,6 +316,7 @@ these questions, for a trusted package too.`,
 		Example: `  kdeps trust                       # list the trusted packages
   kdeps trust invoice-agency        # show what it can do, and ask
   kdeps trust invoice-agency --yes  # do not ask: for a script
+  kdeps trust agents/reader.kdeps   # a bought package in a packed file
   kdeps trust --remove invoice-agency`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -317,8 +379,17 @@ func runTrust(cmd *cobra.Command, name string, yes bool) error {
 		fmt.Fprintln(w, notices.Text("trust.already", "name", pkg.Name, "version", pkg.Version))
 		return nil
 	}
-	fmt.Fprintf(w, "%s %s, installed in %s\n\n", pkg.Name, pkg.Version, dir)
-	printCapabilities(w, "kdeps read this from its files", capabilities.Scan(os.DirFS(dir)))
+	files, cleanup, err := boughtFiles(dir)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+	where := "installed in"
+	if strings.HasSuffix(dir, packedSuffix) {
+		where = "packed in"
+	}
+	fmt.Fprintf(w, "%s %s, %s %s\n\n", pkg.Name, pkg.Version, where, dir)
+	printCapabilities(w, "kdeps read this from its files", capabilities.Scan(files))
 	if !yes {
 		if !secretStdinIsTerminal() {
 			return errors.New(notices.Text("trust.no_terminal", "name", pkg.Name))

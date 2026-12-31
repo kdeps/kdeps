@@ -11,7 +11,8 @@
 # request did not cause.
 #
 # An example agent that the registry already has (Examples in
-# pkg/registry/publish) is versioned by the version in its workflow.yaml.
+# pkg/registry/publish) is versioned by the version in its workflow.yaml, or
+# in its agency.yaml.
 #
 # usage: scripts/check-asset-versions.sh <base-ref> <head-ref>
 set -euo pipefail
@@ -71,8 +72,10 @@ while IFS= read -r f; do
 		case $seen in *" examples/$item "*) continue ;; esac
 		seen="${seen}examples/$item "
 		git cat-file -e "$head:examples/$item" 2>/dev/null || continue # example deleted
-		check "examples/$item/workflow.yaml" "example $item" || {
-			echo "  (raise it in examples/$item/workflow.yaml and in examples/$item/kdeps.pkg.yaml)"
+		project="examples/$item/workflow.yaml"
+		git cat-file -e "$head:$project" 2>/dev/null || project="examples/$item/agency.yaml"
+		check "$project" "example $item" || {
+			echo "  (raise it in $project and in examples/$item/kdeps.pkg.yaml)"
 			failed=1
 		}
 	fi

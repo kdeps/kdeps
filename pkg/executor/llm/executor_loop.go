@@ -58,6 +58,9 @@ type LoopRequest struct {
 	Session   string
 	// Keep is loop.keep, 0 when the chat does not set it.
 	Keep time.Duration
+	// Compact is loop.compact for this request: make the conversation of
+	// Session shorter and run no turn. The reply is the summary.
+	Compact bool
 	// Subagent is model.subagent, the model of the chat's subagents.
 	Subagent string
 	// Subagents is loop.subagents.
@@ -127,6 +130,27 @@ func (e *Executor) loopSession(
 	return session, nil
 }
 
+// loopCompact is loop.compact for this request: true for true, 1, yes and on.
+func (e *Executor) loopCompact(
+	evaluator *expression.Evaluator, ctx *executor.ExecutionContext, config *domain.ChatConfig,
+) (bool, error) {
+	if config.Loop.Compact == "" {
+		return false, nil
+	}
+	value, err := e.evaluateStringOrLiteral(evaluator, ctx, config.Loop.Compact)
+	if err != nil {
+		return false, fmt.Errorf("chat loop: compact: %w", err)
+	}
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "true", "1", "yes", "on":
+		if config.Loop.Session == "" {
+			return false, errors.New("chat loop: compact needs loop.session, which names the conversation")
+		}
+		return true, nil
+	}
+	return false, nil
+}
+
 // executeLoop runs a chat resource with a loop: block through the agent loop.
 // The result has the same shape as a plain chat: message.content.
 func (e *Executor) executeLoop(
@@ -151,6 +175,10 @@ func (e *Executor) executeLoop(
 	backend, baseURL := resolveBackendAndBaseURL(resolved)
 	nextModel := subagentRoutes(e.logger, &asWritten, model, backend, baseURL)
 	session, err := e.loopSession(evaluator, ctx, resolved)
+	if err != nil {
+		return nil, chatRun{}, err
+	}
+	compact, err := e.loopCompact(evaluator, ctx, resolved)
 	if err != nil {
 		return nil, chatRun{}, err
 	}
@@ -190,6 +218,7 @@ func (e *Executor) executeLoop(
 		MaxRounds: resolved.Loop.MaxRounds,
 		Session:   session,
 		Keep:      keep,
+		Compact:   compact,
 		Subagent:  resolved.Subagent,
 		Subagents: resolved.Loop.Subagents,
 		NextModel: nextModel,

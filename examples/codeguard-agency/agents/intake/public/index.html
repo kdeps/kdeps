@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code review</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #1b2430; --muted: #5c6773; --line: #cfd6de; --accent: #0b7285; --on: #fff; --bad: #b42318; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #10151b; --card: #19212a; --text: #e6ebf0; --muted: #9aa7b4; --line: #35414e; --accent: #3bc9db; --on: #06232a; --bad: #ff9c92; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 20px; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 1120px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 28px; line-height: 1.25; }
+    h2 { margin: 18px 0 6px; font-size: 16px; }
+    p { margin: 6px 0 0; }
+    .columns { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 22px; }
+    @media (min-width: 860px) { .columns { grid-template-columns: 5fr 6fr; } }
+    .columns > * { min-width: 0; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; }
+    textarea { width: 100%; height: 300px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: 14px/1.5 ui-monospace, monospace; resize: vertical; }
+    button { margin-top: 10px; padding: 11px 20px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on); font: inherit; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    #result { padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow-wrap: anywhere; font-size: 15px; }
+    #result p:first-child { margin-top: 0; }
+    #result[data-state="busy"], #result[data-state="empty"] { color: var(--muted); white-space: pre-wrap; }
+    #result[data-state="error"] { color: var(--bad); }
+    ul, ol { margin: 0; padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    .fix, footer { color: var(--muted); }
+    .fix, li code { display: block; }
+    li code { font-size: 13px; }
+    footer { margin-top: 20px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Code review</h1>
+    <p>One agent looks for security problems, one for quality. A third sums up what they found.</p>
+
+    <div class="columns">
+      <form id="form">
+        <label for="code">Your code</label>
+        <textarea id="code" required maxlength="12000" spellcheck="false" autocapitalize="off">import sqlite3, subprocess
+
+PASSWORD = "hunter2"
+
+def f(name):
+    db = sqlite3.connect("users.db")
+    q = "SELECT * FROM users WHERE name = '" + name + "'"
+    return db.execute(q).fetchall()
+
+def ping(host):
+    subprocess.call("ping -c 1 " + host, shell=True)
+</textarea>
+        <button>Review</button>
+      </form>
+
+      <div id="result" role="status" data-state="empty">The review shows here.</div>
+    </div>
+
+    <footer>Models on your computer write the review. A small model can miss a problem or report one that is not there: check each finding.</footer>
+  </main>
+
+  <script>
+    const form = document.getElementById('form');
+    const input = document.getElementById('code');
+    const button = form.querySelector('button');
+    const result = document.getElementById('result');
+
+    // element makes one element; its text never becomes HTML.
+    function element(tag, ...content) {
+      const node = document.createElement(tag);
+      node.append(...content);
+      return node;
+    }
+
+    // state is empty, busy, done or error: the style of the box follows it.
+    function show(state, ...content) {
+      result.dataset.state = state;
+      result.replaceChildren(...content);
+    }
+
+    function findings(title, list) {
+      if (!list.length) return [element('h2', title), element('p', 'Nothing found.')];
+      const items = list.map(({ line, issue, fix }) => {
+        const change = element('span', `Fix: ${fix}`);
+        change.className = 'fix';
+        return element('li', ...(line ? [element('code', line)] : []), issue, change);
+      });
+      return [element('h2', title), element('ul', ...items)];
+    }
+
+    function review({ summary, fix_first: first, security, quality }) {
+      const steps = first.length ? [element('h2', 'Fix first'), element('ol', ...first.map((step) => element('li', step)))] : [];
+      return [
+        element('p', summary),
+        ...steps,
+        ...findings(`Security (severity: ${security.severity})`, security.findings),
+        ...findings(`Quality (${quality.score} of 10)`, quality.findings),
+      ];
+    }
+
+    // The text of a failed answer: {"success": false, "error": {"message": "..."}}
+    async function reason(response) {
+      const body = await response.json().catch(() => null);
+      return body?.error?.message || `The server answered with status ${response.status}.`;
+    }
+
+    async function ask(code) {
+      const response = await fetch('/api/v1/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      if (!response.ok) throw new Error(await reason(response));
+      return review((await response.json()).data);
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      const start = Date.now();
+      const wait = () => show('busy', `The agents read your code... ${Math.round((Date.now() - start) / 1000)} s\nWithout a graphics card this can take some minutes.`);
+      wait();
+      const timer = setInterval(wait, 1000);
+      try {
+        const content = await ask(input.value);
+        clearInterval(timer);
+        show('done', ...content);
+      } catch (error) {
+        clearInterval(timer);
+        // fetch throws a TypeError when it gets no answer at all.
+        show('error', error instanceof TypeError ? 'No answer from the server. Is kdeps still running?' : error.message);
+      }
+      button.disabled = false;
+    });
+  </script>
+</body>
+</html>

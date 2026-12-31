@@ -62,6 +62,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List every command with its summary, by task |
 | `kdeps completion` | [Machine commands](/reference/cli-machine#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
 | `kdeps doctor` | [Machine commands](/reference/cli-machine#kdeps-doctor) | System health checks |
+| `kdeps telemetry [on\|off]` | [Machine commands](/reference/cli-machine#kdeps-telemetry) | Show or change whether kdeps sends anonymous usage reports to kdeps.io |
 | `kdeps instrument` | [Dev commands](/reference/cli-dev#kdeps-instrument) | List, show and remove sessions recorded with `--instrument` |
 | `kdeps upgrade --self` | [Machine commands](/reference/cli-machine#kdeps-upgrade) | Check for and install a newer kdeps release |
 | `kdeps install/upgrade/uninstall/list/profile` | [Machine commands](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps profile` picks what is installed |
@@ -199,6 +200,9 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_DEBUG` | Set `true` to enable debug logging (equivalent to `--debug`). Only the value `true` works |
 | `KDEPS_LLM_PRICES` | Prices of the models as JSON, as `llm.prices` in config.yaml. See [Usage and cost](/workflow/usage#prices) |
 | `KDEPS_USAGE_DIR` | Folder of the history of `kdeps usage`. Default: `~/.kdeps/usage`; `off` keeps none |
+| `KDEPS_TELEMETRY` | `off` sends no [usage report](/privacy#usage-reports) from this process, also when you turned the reports on. `on` sends them, also from a CI server |
+| `KDEPS_TELEMETRY_URL` | Another address for the usage reports than `https://kdeps.io/api/v1/telemetry` |
+| `DO_NOT_TRACK` | Set `1` to send no usage report. It has priority over `KDEPS_TELEMETRY` |
 | `KDEPS_LOG_FORMAT` | Set `json` for structured JSON log output |
 | `KDEPS_EDITOR` | Editor for `kdeps edit` and `kdeps config --edit` (overrides `VISUAL`/`EDITOR`) |
 | `KDEPS_VAULT_PASSWORD` | The password of the secrets vault (`secrets.age`) |
@@ -226,7 +230,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_REQUIRE_SIGNED` | `1` or `true`: install only formulas with a signature by a key in `registry_keys` (see [Signed formulas](/reference/registry/cli#signed-formulas)) |
 | `KDEPS_KEY` | The license key of your paid packages, in place of the file that `kdeps store activate` writes. Use it in CI. See [Paid packages](/reference/registry/cli#paid-packages) |
 | `KDEPS_SELLER_TOKEN` | The token of a seller of paid packages, in place of the file that `kdeps store seller login` writes. See [Selling a package](/reference/registry/cli#selling-a-package) |
-| `KDEPS_MARKET_URL` | The address of the marketplace that sells paid packages. Default: `https://kdeps.io` |
+| `KDEPS_MARKET_URL` | The address of the marketplace that sells paid packages. `kdeps install` also reads [the list of hidden packages](/reference/registry/cli#packages-that-kdeps-hid) from it. Default: `https://kdeps.io` |
 | `KDEPS_ASSETS_DIR` | Where downloaded assets and `lock.json` live (default `~/.kdeps/assets`) |
 | `KDEPS_ASSETS_SRC` | A directory laid out like `assets/` in the kdeps repo, loaded under the store; to develop assets. Set empty to turn off the automatic checkout fallback |
 | `KDEPS_PROFILE` | Install profile for a first run without a terminal: `minimum`, `workflows`, `agent`, `deploy`, `full`, or a comma-separated list of sets and `set/name` items; unset installs only the sets the command loads |

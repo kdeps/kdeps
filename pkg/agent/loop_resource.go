@@ -20,6 +20,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"iter"
@@ -107,16 +108,45 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 		if wf == nil {
 			wf = &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "agent"}}
 		}
-		ctx := req.Ctx
-		loop := New(ctx, newEngine(), wf, reg, cfg)
-		reply, err := loop.RunStreaming(ctx, req.Prompt, io.Discard)
-		if key != "" && loop.Session().TurnCount() > 0 {
-			if _, saveErr := store.Upsert(key, loop.Session(), "", req.Model); saveErr != nil && err == nil {
-				err = fmt.Errorf("save session %q: %w", req.Session, saveErr)
-			}
-		}
-		return reply, err
+		return runStored(req.Ctx, New(req.Ctx, newEngine(), wf, reg, cfg), store, key, req)
 	}
+}
+
+// runStored runs the turn of req and saves the conversation of key, or makes
+// that conversation shorter for a request with loop.compact.
+func runStored(
+	ctx context.Context, loop *Loop, store *SessionStore, key string, req executorLLM.LoopRequest,
+) (string, error) {
+	if req.Compact {
+		return compactStored(ctx, loop, store, key, req)
+	}
+	reply, err := loop.RunStreaming(ctx, req.Prompt, io.Discard)
+	if key != "" && loop.Session().TurnCount() > 0 {
+		if _, saveErr := store.Upsert(key, loop.Session(), "", req.Model); saveErr != nil && err == nil {
+			err = fmt.Errorf("save session %q: %w", req.Session, saveErr)
+		}
+	}
+	return reply, err
+}
+
+// compactStored is a request with loop.compact: it replaces the turns of the
+// stored conversation, except the last ones, with a summary, and saves it.
+// The reply is the summary, empty when there are too few turns to replace.
+// No turn runs, and the conversation gets no new message.
+func compactStored(
+	ctx context.Context, loop *Loop, store *SessionStore, key string, req executorLLM.LoopRequest,
+) (string, error) {
+	if key == "" {
+		return "", errors.New("loop.compact needs a conversation: the session of this request is empty")
+	}
+	summary, err := loop.compactWithLLM(ctx, true)
+	if err != nil || summary == "" {
+		return "", err
+	}
+	if _, err = store.Upsert(key, loop.Session(), "", req.Model); err != nil {
+		return "", fmt.Errorf("save session %q: %w", req.Session, err)
+	}
+	return summary, nil
 }
 
 // applyLoopProfile sets who the agent of ctx is, and what it may do, from its

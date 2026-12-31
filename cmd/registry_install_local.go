@@ -238,6 +238,9 @@ func doRegistryInstall(cmd *cobra.Command, pkg string) error {
 	if err != nil {
 		return err
 	}
+	if err = checkNotHidden(cmd, info); err != nil {
+		return err
+	}
 	if info.AssetID != "" {
 		return runAssets(cmd, assetsetup.UpdateOptions{Items: []string{info.AssetID}})
 	}

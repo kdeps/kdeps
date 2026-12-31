@@ -4,83 +4,106 @@ kind: Workflow
 metadata:
   name: code-intake
   description: |
-    Entry-point agent.  Validates input, fans out to security and quality agents
-    in parallel, waits for both, then hands the combined results to the report agent.
-  version: "1.0.0"
-  targetActionId: final-response
+    Entry agent. It checks the request, asks the security agent and the quality
+    agent at the same time, then gives both answers to the report agent.
+  version: "1.1.0"
+  targetActionId: review
 
 deploy:
-
   apiServer:
-    portNum: 17100
+    hostIp: "127.0.0.1"  # this computer only: the page needs no token
+    portNum: 16408
     routes:
       - path: /api/v1/review
         methods: [POST]
+        public: true  # the page in public/ cannot hold a token
     cors:
-      allowOrigins: ["*"]
+      allowOrigins:
+        - http://localhost:16408  # only this page: other websites cannot read the answers
+
+  webServer:
+    routes:
+      - serverType: static
+        path: /
+        publicPath: ./public
 
   runtime:
-    timezone: "UTC"
+    timezone: Etc/UTC
 
 resources:
-
-  # ── Step 0: Validate ──────────────────────────────────────────────────────────
-  - actionId: validate
-    name: Validate Input
-    validations:
-      methods: [POST]
-      routes: [/api/v1/review]
-      check:
-        - get('code') != ''
-      error:
-        code: 400
-        message: "'code' field is required"
-    component:
-      name: exec
-      with:
-        command: echo
-        args: ["Input validated"]
-
-  # ── Step 1a: Security review (parallel) ───────────────────────────────────────
+  # callSecurity and callQuality do not need each other, so they run at the
+  # same time. A bad request stops here, before any model runs.
   - actionId: callSecurity
-    name: Call Security Agent
-    flow:
-      requires: [validate]
+    name: Ask the security agent
+    validations: &codeRules
+      required: [code]
+      rules:
+        - {field: code, type: string, minLength: 1, maxLength: 12000}
+        - {field: language, type: string, maxLength: 40}
     agent:
       name: code-security
-      params:
+      params: &codeParams
         code: "{{ get('code') }}"
-        language: "{{ get('language', 'unknown') }}"
+        language: "{{ default(get('language'), 'the language of the code') }}"
 
-  # ── Step 1b: Quality review (parallel with 1a) ────────────────────────────────
   - actionId: callQuality
-    name: Call Quality Agent
-    flow:
-      requires: [validate]
+    name: Ask the quality agent
+    validations: *codeRules
     agent:
       name: code-quality
-      params:
-        code: "{{ get('code') }}"
-        language: "{{ get('language', 'unknown') }}"
+      params: *codeParams
 
-  # ── Step 2: Synthesise report (waits for both 1a and 1b) ─────────────────────
+  # Runs when both answers are there.
   - actionId: callReport
-    name: Call Report Agent
+    name: Ask the report agent
     flow:
       requires: [callSecurity, callQuality]
     agent:
       name: code-report
       params:
-        code:     "{{ get('code') }}"
-        language: "{{ get('language', 'unknown') }}"
-        security: "{{ output('callSecurity') }}"
-        quality:  "{{ output('callQuality') }}"
+        security: "{{ toJSON(output('callSecurity')) }}"
+        quality: "{{ toJSON(output('callQuality')) }}"
 
-  # ── Step 3: Return final report ───────────────────────────────────────────────
-  - actionId: final-response
-    name: Final Response
+  # The findings come from the two reviewers as they are, so the report agent
+  # cannot change or lose one. What to fix first is a rule: security, the worst
+  # first, then quality.
+  - actionId: review
+    name: The review
     flow:
       requires: [callReport]
+    before:
+      - set('fixes', concat(map(output('callSecurity').findings, {.fix}), map(output('callQuality').findings, {.fix})) ?? [])
     apiResponse:
       success: true
-      response: "{{ output('callReport') }}"
+      response:
+        summary: "{{ output('callReport').summary }}"
+        fix_first: "{{ take(get('fixes') ?? [], 3) }}"
+        security: "{{ output('callSecurity') }}"
+        quality: "{{ output('callQuality') }}"
+
+evals: # kdeps test codeguard-agency
+  - name: puts the three answers together
+    request:
+      method: POST
+      path: /api/v1/review
+      body: {code: "eval(x)"}
+    mock:
+      callSecurity: {severity: critical, findings: [{line: "eval(x)", severity: critical, issue: Text runs as code., fix: Use a parser.}]}
+      callQuality: {score: 6, findings: [{issue: x says nothing., fix: Give x a name.}]}
+      callReport: {summary: Not safe.}
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: $.data.summary, equals: Not safe.}
+          - {path: "$.data.security.findings[0].line", equals: eval(x)}
+          - {path: $.data.quality.score, equals: 6}
+          - {path: "$.data.fix_first[0]", equals: Use a parser.}
+          - {path: "$.data.fix_first[1]", equals: Give x a name.}
+  - name: a request without code stops before any model runs
+    request:
+      method: POST
+      path: /api/v1/review
+      body: {language: python}
+    assert:
+      status: 400

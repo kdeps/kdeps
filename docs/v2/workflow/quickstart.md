@@ -12,7 +12,7 @@ install kdeps -> kdeps new -> kdeps run --dev -> ask a question
 
 ## Before you start
 
-- A terminal on macOS, Linux or Windows.
+- A terminal on macOS, Linux or Windows. On Windows, that is PowerShell; Git Bash and WSL work with the macOS or Linux commands.
 - `python3`. The first project answers with PyBot, a rule-based chatbot (14 MB), and PyBot needs `python3`.
 
 ## 1. Install kdeps
@@ -131,7 +131,15 @@ The agent answers with JSON. `data` has the answer and the name of the model. Th
 }
 ```
 
-In PowerShell, kdeps prints a command with `curl.exe` that sends the body on stdin. Paste that one.
+On Windows, in PowerShell, kdeps prints a different command. Paste that one:
+
+```powershell
+'{"q":"Hello!"}' | curl.exe -X POST http://localhost:16395/api/v1/chat `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+It uses `curl.exe`, because `curl` is a different command in Windows PowerShell 5.1, and it sends the body on stdin. In Git Bash and WSL, use the first command.
 
 ## 5. See how it works
 
@@ -198,11 +206,21 @@ Keep `kdeps run --dev` open. In `resources/response.yaml`, add one line below `a
 
 Save the file and ask again with `curl`. The page shows only `answer`:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" -d '{"q":"What can you do?"}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{"q":"What can you do?"}' | curl.exe -X POST http://localhost:16395/api/v1/chat `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 The reply has the new field. You did not start the server again:
 
@@ -246,6 +264,8 @@ kdeps add http_request fetch --with url=https://kdeps.com
 ```
 
 The command writes `resources/fetch.yaml` with the address that the step gets, and makes the response step require it. Without `--with`, `kdeps add` asks for the address in a terminal.
+
+If kdeps answers `unknown flag: --with`, your kdeps is 3.47.0 or older. Run `kdeps add http_request fetch`, then set `url: https://kdeps.com` in `resources/fetch.yaml`.
 
 In `resources/response.yaml`, add one line below `answer:`. It reads the output of the new step:
 

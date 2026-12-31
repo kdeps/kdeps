@@ -726,6 +726,20 @@ chat:
 
 `session` keeps one conversation, in `~/.kdeps/sessions`. A chat with no `session` is not saved. `keep: 30d` deletes a conversation 30 days after its last message. When the chats of a workflow have different times, kdeps uses the longest one for conversations that nobody opens again. When one of them has `session` and no `keep`, it keeps those. `memory: true` keeps facts across all sessions of the project, as notes in `~/.kdeps/notes`. All callers share those facts, so do not turn it on for a public chat. See [Persistent memory](/workflow/agent-loop/memory).
 
+A long conversation uses much of the context of the model. kdeps makes it shorter when it does not fit. To make it shorter when the caller asks, add `compact` to the loop: an expression that is true for such a request.
+
+<div v-pre>
+
+```yaml
+  loop:
+    session: "{{ get('session') }}"
+    compact: "{{ get('compact') }}"   # {"session": "ann", "compact": true} in the request
+```
+
+</div>
+
+A request for which `compact` is true runs no turn, and its prompt is not used. kdeps replaces the older turns of the conversation with a summary from the model and keeps the last 3 turns. The reply is the summary. The reply is empty when the conversation has fewer than 5 turns, and the conversation stays as it is. `compact` needs `session`.
+
 The loop is off unless you ask for it: with `loop: true` and no `tools:` list, the model can call every built-in tool, including `bash_exec` and `edit_file`. The exceptions are the memory tools, which need `memory: true`, and `knowledge_recall`, which the list must name. List the tools a chat needs when its prompt carries text you do not control. `kdeps validate` and `kdeps run` warn when a `public: true` route reaches a loop with no `tools:` list.
 
 ```text

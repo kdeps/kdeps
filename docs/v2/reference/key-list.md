@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 789 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 790 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -191,6 +191,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.promptMode`</span> | text | How the harness sections go on requests after the first: full (default), summary, or auto. Values: <span v-pre>`auto`</span>, <span v-pre>`full`</span>, <span v-pre>`summary`</span>. |
 | <span v-pre>`chat.harness.sections`</span> | list of text | Instructions that come with kdeps to add to the system prompt, such as accuracy or honesty. |
 | <span v-pre>`chat.loop`</span> | group of keys or true or false | Run this chat as the kdeps agent loop: built-in tools over many rounds, compaction, and a conversation stored per session id. true runs it with the defaults, a mapping sets its rules, false (or omitted) makes one model call. |
+| <span v-pre>`chat.loop.compact`</span> | text | <span v-pre>An expression such as {{ get('compact') }}. A request for which it is true makes the stored conversation of session shorter and runs no turn: kdeps replaces the older turns with a summary and keeps the last ones. The reply is the summary, and it is empty when the conversation is too short. Needs session.</span> |
 | <span v-pre>`chat.loop.keep`</span> | text | How long a conversation of session stays after its last message, such as 30d or 12h. kdeps then deletes it. Omitted: it stays until you delete it. |
 | <span v-pre>`chat.loop.maxRounds`</span> | number | Tool rounds per request. 0 uses the agent default. |
 | <span v-pre>`chat.loop.memory`</span> | true or false | Long-term memory of the project: facts, decisions and results that outlive the conversation. One memory for every caller. Omitted: on when tools names a memory tool or kdeps runs with --memory. |

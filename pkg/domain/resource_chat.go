@@ -578,6 +578,12 @@ type ChatLoopConfig struct {
 	// Keep is how long a conversation of Session stays after its last message,
 	// such as 30d. Empty keeps it until somebody deletes it.
 	Keep string `yaml:"keep,omitempty"`
+	// Compact is an expression, such as "{{ get('compact') }}". A request for
+	// which it is true does not go to the model as a turn: kdeps replaces the
+	// older turns of the conversation of Session with a summary, and the
+	// reply is that summary. The reply is empty when the conversation is too
+	// short.
+	Compact string `yaml:"compact,omitempty"`
 	// Memory turns the long-term memory of the project on or off: facts that
 	// outlive the conversation. Nil turns it on when Tools names a memory tool
 	// or kdeps runs with --memory.

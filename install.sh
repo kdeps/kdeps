@@ -353,7 +353,17 @@ untar() {
   case "${tarball}" in
     *.tar.gz | *.tgz) tar --no-same-owner -xzf "${tarball}" ;;
     *.tar) tar --no-same-owner -xf "${tarball}" ;;
-    *.zip) unzip -q "${tarball}" ;;
+    *.zip)
+      # Git Bash on Windows has no unzip: PowerShell is on each Windows.
+      if is_command unzip; then
+        unzip -q "${tarball}"
+      elif is_command powershell.exe; then
+        powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '${tarball}' -DestinationPath ."
+      else
+        log_err "unzip is missing: install it, then run the command again"
+        return 1
+      fi
+      ;;
     *)
       log_err "untar unknown archive format for ${tarball}"
       return 1

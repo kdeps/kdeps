@@ -21,6 +21,7 @@ package parser_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -66,6 +67,30 @@ chat:
 	assert.Equal(t, []string{"read_file", "bash_exec"}, res.Chat.Loop.Tools)
 	assert.Equal(t, 20, res.Chat.Loop.MaxRounds)
 	assert.Equal(t, "{{ get('session') }}", res.Chat.Loop.Session)
+}
+
+func TestChatLoop_ParsesCompact(t *testing.T) {
+	for _, compact := range []string{`"{{ get('compact') }}"`, "true"} {
+		schemaValidator, err := validator.NewSchemaValidator()
+		require.NoError(t, err)
+		p := yaml.NewParser(schemaValidator, expression.NewParser())
+		path := filepath.Join(t.TempDir(), "ask.yaml")
+		require.NoError(t, os.WriteFile(path, []byte(`actionId: ask
+name: Ask
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: "{{ get('q') }}"
+  loop:
+    tools: none
+    session: "{{ get('session') }}"
+    compact: `+compact+`
+`), 0o644))
+		res, err := p.ParseResource(path)
+		require.NoError(t, err, compact)
+		assert.Equal(t, strings.Trim(compact, `"`), res.Chat.Loop.Compact)
+	}
 }
 
 func TestChatLoop_RejectsAnUnknownLoopKey(t *testing.T) {

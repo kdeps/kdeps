@@ -220,6 +220,9 @@ func doRegistryUpdate(cmd *cobra.Command, pkg string) error {
 	if err != nil {
 		return err
 	}
+	if err = checkNotHidden(cmd, info); err != nil {
+		return err
+	}
 	if version != "" && version != info.LatestVersion {
 		return fmt.Errorf("%s: the registry has version %s, not %s", name, info.LatestVersion, version)
 	}

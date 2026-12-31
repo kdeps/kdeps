@@ -50,7 +50,7 @@ Each is a top-level `kdeps` command.
 | `kdeps store activate` | Save the license key of your paid packages: kdeps asks for it, or reads it from stdin or from `--key` |
 | `kdeps store license` | Show what your license key covers |
 | `kdeps store deactivate` | Remove the saved license key |
-| `kdeps trust [NAME]` | Let a package that you bought run without questions, after kdeps shows what its files say it can do; with no `NAME`, list the trusted packages; `--remove` makes a package ask again. See [What a paid package can do](#what-a-paid-package-can-do) |
+| `kdeps trust [NAME]` | Let a package that you bought run without questions, after kdeps shows what its files say it can do; `NAME` can be a packed file of a bought package (`FILE.kdeps`); with no `NAME`, list the trusted packages; `--remove` makes a package ask again. See [What a paid package can do](#what-a-paid-package-can-do) |
 | `kdeps publish FILE` | Sell a package: upload its archive to kdeps.io with a price (`--monthly` or `--one-time`), and print the formula. See [Selling a package](#selling-a-package) |
 | `kdeps store seller` | Show your paid packages, their sales and your balance; `kdeps store seller login`, `kdeps store seller payouts`, `kdeps store seller trace` and `kdeps store seller logout` |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
@@ -207,7 +207,7 @@ The list names the kinds of step and tool in the files, the internet addresses i
 
 - A mode that you set counts in place of the questions, for a trusted package too: `KDEPS_PERMISSION_MODE=danger-full-access` runs everything, and `read-only` refuses each step that can change something. See [Safety](/reference/safety).
 - A free package, a package from GitHub or a file, and your own projects do not ask: they run in the mode that you set, and with full access when you set none.
-- A bought agent in an agency of your own asks when an `agent:` step of another agent calls it, and so do the agents that it calls. As the entry agent of the agency, it makes the whole run ask. `kdeps trust NAME` and a mode that you set count for it as for any bought package.
+- A bought agent in an agency of your own asks when an `agent:` step of another agent calls it, and so do the agents that it calls. As the entry agent of the agency, it makes the whole run ask. `kdeps trust NAME` and a mode that you set count for it as for any bought package. A packed file (`.kdeps`) of a bought package is known by the `KDEPS-LICENSE.txt` in it, and so is a folder that lost the record of its install: both ask, and `kdeps trust FILE.kdeps` ends the questions. A packed agent of your own has no such file and does not ask.
 - An asset pack does not ask. Its tools and recipes become assets of kdeps, and the mode of the run that uses them counts.
 - The questions let you see and refuse a step. They do not isolate it: a step that you let run has the rights of kdeps on your computer. Trust a package only when you trust its seller, or run it in a container or as a user with limited rights.
 
@@ -403,6 +403,20 @@ license: Apache-2.0
 ```
 
 `kdeps install` downloads from the GitHub tarball URL and verifies the SHA256 locally.
+
+### Packages that Kdeps hid
+
+Each package page on kdeps.io has a link to report the package. When a report shows a problem, Kdeps hides the package on kdeps.io while it looks at it. `kdeps install` and `kdeps upgrade` then stop for that package and say why:
+
+```
+Kdeps hid bad-bot on kdeps.io while it looks at a problem that was reported with it, so kdeps did not install it.
+If you installed it before, do not run that copy until the notice on https://kdeps.io/packages/bad-bot is gone
+```
+
+- Before it installs a free package of `kdeps/registry`, kdeps reads the list of hidden packages from kdeps.io. It asks for the full list, not for one name, so kdeps.io does not learn which package you install. kdeps sends no license key with the question.
+- If kdeps.io does not answer in 3 seconds, the install continues.
+- kdeps does not ask when `KDEPS_REGISTRY_MIRROR` is set, for a package of another registry, or for a package from GitHub, an address or a file.
+- For a paid package, the download itself says that Kdeps took it off kdeps.io.
 
 ### Signed formulas
 

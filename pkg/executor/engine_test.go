@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -5694,4 +5695,35 @@ func TestEngine_executeAPIResponse_NotesEmptyRead(t *testing.T) {
 		"get('llm').message.contnt is empty: get('llm').message has no field contnt; " +
 			"did you mean content? (it has content, role)",
 	}, steps.Notes())
+}
+
+// A run logs one warning for a response field that reads a field the step's
+// output does not have.
+func TestEngine_Execute_WarnsOfEmptyRead(t *testing.T) {
+	var logged strings.Builder
+	engine := executor.NewEngine(context.Background(), slog.New(slog.NewTextHandler(&logged, nil)))
+	workflow := &domain.Workflow{
+		APIVersion: "kdeps.io/v1",
+		Kind:       "Workflow",
+		Metadata:   domain.WorkflowMetadata{Name: "empty-read", Version: "1.0.0", TargetActionID: "response"},
+		Resources: []*domain.Resource{
+			{
+				ActionID: "first",
+				APIResponse: &domain.APIResponseConfig{
+					Success: true, Response: map[string]interface{}{"name": "tea"},
+				},
+			},
+			{
+				ActionID: "response",
+				Requires: []string{"first"},
+				APIResponse: &domain.APIResponseConfig{
+					Success: true, Response: map[string]interface{}{"price": "get('first').dta"},
+				},
+			},
+		},
+	}
+	_, err := engine.Execute(workflow, nil)
+	require.NoError(t, err)
+	assert.Contains(t, logged.String(), "An expression gave no value")
+	assert.Contains(t, logged.String(), "has no field dta")
 }

@@ -227,7 +227,7 @@ func TestExplainCmd_FindsKeysByWords(t *testing.T) {
 func TestExplainCmd_NothingFound(t *testing.T) {
 	_, err := runExplainCmd(t, "chat.loop.maxRuonds")
 	require.EqualError(t, err, `chat.loop has no key "maxRuonds"; did you mean "maxRounds"?; its keys: `+
-		`keep, maxRounds, memory, session, subagents, tools`)
+		`compact, keep, maxRounds, memory, session, subagents, tools`)
 	_, err = runExplainCmd(t, "chat.loop.maxRounds.more")
 	require.EqualError(t, err,
 		"chat.loop.maxRounds has no keys below it; see it with: kdeps explain chat.loop.maxRounds")
