@@ -321,6 +321,55 @@ PY
     stop_server
 }
 
+# x_restart: a kdeps call that timed out, the next call, and the same after a restart (one-off).
+x_restart() {
+    title "After MODEL_TIMEOUT: the next request, then a restart"
+    mkdir -p "$WORK/slowp/resources"
+    cd "$WORK/slowp" || exit 1
+    cat > workflow.yaml <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: slow
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+      - path: /ask
+        methods: [POST]
+YAML
+    cat > resources/answer.yaml <<'YAML'
+actionId: answer
+chat:
+  model:
+    name: llama3.2
+    timeout: 20s
+  context:
+    prompt: "{{ get('q') }}"
+YAML
+    kdeps validate
+    start_server .
+    ask POST /ask '{"q":"Say hi."}'
+    python3 -c "
+import json
+print(json.dumps({'q': 'Summarize in 10 sentences: ' + ' '.join('Eve%d went to the market and bought item %d.' % (i, i * 7) for i in range(1500))}))" > "$WORK/long.json"
+    ask POST /ask "$(cat "$WORK/long.json")"
+    ask POST /ask '{"q":"Say hi."}'
+    ask POST /ask '{"q":"Say hi again."}'
+    server_log_since | tail -30
+    note "a second timeout, then stop kdeps, wait 15 s, start again"
+    sed -i 's/Eve/Fay/g' "$WORK/long.json"
+    ask POST /ask "$(cat "$WORK/long.json")"
+    stop_server
+    sleep 15
+    ps -eo pid,args | grep -i "llamafile" | grep -v grep | cut -c1-200
+    start_server .
+    ask POST /ask '{"q":"Say hi."}'
+    stop_server
+}
+
 telegram_bot() {
     title "Tutorial: Telegram bot (the Telegram servers are a stand-in)"
     project telegram-bot 3
@@ -358,6 +407,7 @@ for part in $PARTS; do
         notes-helper) notes_helper ;;
         telegram-bot) telegram_bot ;;
         x-timeout) x_timeout ;;
+        x-restart) x_restart ;;
         x-owntools) x_owntools ;;
         *) echo "unknown part: $part" ;;
     esac
