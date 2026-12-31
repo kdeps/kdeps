@@ -70,7 +70,7 @@ func StartWebServer(workflow *domain.Workflow, workflowPath string, _ bool) erro
 			fmt.Fprintf(os.Stdout, "    (proxying to port %d)\n", route.AppPort)
 		}
 	}
-	fmt.Fprintln(os.Stdout, "\nServer ready!")
+	printServerReady(os.Stdout)
 	fmt.Fprint(os.Stdout, webPages(workflow, addr))
 
 	// Create web server with pretty logging

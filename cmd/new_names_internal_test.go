@@ -364,3 +364,15 @@ func TestOldName_HelpSaysTheNewName(t *testing.T) {
 		assert.NotRegexp(t, `(?m)^\s*(kdeps )?`+old+`\b`, out+out2)
 	}
 }
+
+// The README of a new project gives the address of the example step on the
+// kdeps add line. The line of the template is for a kdeps with no --with, and
+// must still be there, or the new project keeps the old line without notice.
+func TestWithInputFlag_ReadmeOfANewProject(t *testing.T) {
+	template, err := os.ReadFile(filepath.Join("..", "assets", "templates", "api-service", "README.md.j2"))
+	require.NoError(t, err)
+	text := withInputFlag(string(template))
+	assert.Contains(t, text,
+		"kdeps add http_request fetch --with url=https://example.com   # writes resources/fetch.yaml\n")
+	assert.NotContains(t, text, "set its url")
+}

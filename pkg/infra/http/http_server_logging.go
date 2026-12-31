@@ -115,7 +115,13 @@ func (s *Server) logWorkflowExecutionFailure(r *stdhttp.Request, err error) {
 		logKeyRequestID,
 		GetRequestID(r.Context()),
 	}
-	if instrument.Active() == nil {
+	// An error that knows its own next step (a model download that failed)
+	// names it; the values of the steps would not help there.
+	var stepped interface{ NextStep() string }
+	switch {
+	case errors.As(err, &stepped):
+		args = append(args, logKeyNext, stepped.NextStep())
+	case instrument.Active() == nil:
 		args = append(args, logKeyNext, stepDetailHint())
 	}
 	s.logger.ErrorContext(r.Context(), "workflow execution failed", args...)

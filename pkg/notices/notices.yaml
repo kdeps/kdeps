@@ -189,6 +189,19 @@ test.no_routes: "nothing to test. This workflow has no evals: and no apiServer r
 run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2 (1.1 GB)"
 run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"
 
+# kdeps run: the next step after the download of a local model failed and the
+# network of a company is not the cause. {host} is the download host.
+model.download_no_connection: "Check the internet connection to {host}. Behind a proxy: kdeps config --set network.proxy=http://HOST:PORT"
+model.download_not_found: "No file is at this address. See the model names with: kdeps model --list"
+model.download_refused: "{host} refused the download. Try again later, or pick another model with: kdeps model --list"
+# kdeps run: the model of a chat step is no model name, address or file.
+model.not_found: "Set a model that kdeps knows with: kdeps model NAME (the names: kdeps model --list)"
+# kdeps run: under "Server ready!" when a local model did not start. {models}
+# is the model, or the models with commas.
+run.model_not_running: "{models} is not running, so chat requests fail until it starts (see above)."
+run.models_not_running: "{models} are not running, so chat requests fail until they start (see above)."
+run.model_retry: "The server starts without it. The first chat request tries again."
+
 # kdeps validate / kdeps run: the secret('NAME') a workflow reads.
 # kdeps secret set NAME VALUE: the value does not go on the command line.
 secrets.set_value_arg: |-
