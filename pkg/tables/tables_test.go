@@ -39,7 +39,11 @@ func rows(values ...map[string]any) []any {
 func TestJoin(t *testing.T) {
 	on := []tables.Pair{{Left: "k", Right: "id"}}
 	left := rows(map[string]any{"k": 1, "n": "a"}, map[string]any{"k": 2, "n": "b"}, map[string]any{"k": nil})
-	right := rows(map[string]any{"id": "1", "n": "x"}, map[string]any{"id": " 1 ", "n": "y"}, map[string]any{"id": 5, "n": "z"})
+	right := rows(
+		map[string]any{"id": "1", "n": "x"},
+		map[string]any{"id": " 1 ", "n": "y"},
+		map[string]any{"id": 5, "n": "z"},
+	)
 	for _, test := range []struct {
 		opts tables.JoinOptions
 		want []any
@@ -80,9 +84,19 @@ func TestGroups(t *testing.T) {
 }
 
 func TestTotalsAndPivot(t *testing.T) {
-	list := rows(map[string]any{"p": "a", "m": 1, "v": "2.5"}, map[string]any{"p": "b", "m": 2}, map[string]any{"p": "a", "m": 1, "v": 1})
+	list := rows(
+		map[string]any{"p": "a", "m": 1, "v": "2.5"},
+		map[string]any{"p": "b", "m": 2},
+		map[string]any{"p": "a", "m": 1, "v": 1},
+	)
 	got, err := tables.Totals(list, []string{"p"}, []tables.Total{
-		{Name: "sum", How: "sum", Field: "v"}, {Name: "mean", How: "mean", Field: "v"}, {Name: "first", How: "first", Field: "v"},
+		{
+			Name:  "sum",
+			How:   "sum",
+			Field: "v",
+		},
+		{Name: "mean", How: "mean", Field: "v"},
+		{Name: "first", How: "first", Field: "v"},
 	})
 	require.NoError(t, err)
 	assert.Equal(t, rows(map[string]any{"p": "a", "sum": 3.5, "mean": 1.75, "first": "2.5"},
