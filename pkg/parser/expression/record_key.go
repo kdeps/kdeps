@@ -62,20 +62,30 @@ func recordKeyOptions() []expr.Option {
 }
 
 // valueAt is of[key].
-//
-//nolint:nonamedreturns // runtime.Fetch says with a panic that the place is not there
-func valueAt(of, key any) (value any, err error) {
+func valueAt(of, key any) (any, error) {
 	if record, isRecord := of.(map[string]any); isRecord {
 		if _, isText := key.(string); !isText && key != nil {
 			return record[lists.Label(key)], nil
 		}
 	}
-	defer func() {
-		if problem := recover(); problem != nil {
-			err = fmt.Errorf("%v", problem)
-		}
+	var value any
+	err := panicError(func() { value = runtime.Fetch(of, key) })
+	return value, err
+}
+
+// panicError runs a function of expr-lang, which says with a panic what is
+// wrong, and gives that as an error.
+func panicError(run func()) error {
+	var err error
+	func() {
+		defer func() {
+			if problem := recover(); problem != nil {
+				err = fmt.Errorf("%v", problem)
+			}
+		}()
+		run()
 	}()
-	return runtime.Fetch(of, key), nil
+	return err
 }
 
 // sortRows is sortBy(rows, 'total', 'desc') and sortBy(rows, ['city',
@@ -157,18 +167,18 @@ func memberOf(item, name any) any {
 
 // compareCells orders two values for sortRows.
 func compareCells(a, b any, descending bool) int {
-	const last = 3
+	const texts, others, last = 1, 2, 3 // numbers come first
 	rank := func(value any) int {
 		if emptyCell(value) {
 			return last
 		}
 		if _, isText := value.(string); isText {
-			return 1
+			return texts
 		}
 		if _, isNumber := asFloat64(value); isNumber {
 			return 0
 		}
-		return 2 //nolint:mnd // a date, true and false, a record: after the texts
+		return others // a date, true and false, a record
 	}
 	rankA, rankB := rank(a), rank(b)
 	if rankA == last || rankB == last {
@@ -186,28 +196,24 @@ func compareCells(a, b any, descending bool) int {
 
 // compareSame orders two values of one kind. Two values without an order,
 // such as two records, stay as they are.
-//
-//nolint:nonamedreturns // runtime.Less says with a panic that there is no order
-func compareSame(a, b any) (order int) {
-	defer func() {
-		if recover() != nil {
-			order = 0
+func compareSame(a, b any) int {
+	if trueA, isBool := a.(bool); isBool {
+		trueB, both := b.(bool)
+		switch {
+		case !both || trueA == trueB:
+			return 0
+		case trueB:
+			return -1
 		}
-	}()
-	if falseA, isBool := a.(bool); isBool {
-		if falseB, both := b.(bool); both && falseA != falseB {
-			if falseB {
-				return -1
-			}
-			return 1
-		}
-		return 0
-	}
-	switch {
-	case runtime.Less(a, b):
-		return -1
-	case runtime.Less(b, a):
 		return 1
 	}
-	return 0
+	order := 0
+	_ = panicError(func() {
+		if runtime.Less(a, b) {
+			order = -1
+		} else if runtime.Less(b, a) {
+			order = 1
+		}
+	})
+	return order
 }

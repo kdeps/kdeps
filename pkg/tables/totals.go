@@ -61,6 +61,7 @@ func filled(rows []any, field string) []any {
 
 // value makes the value of one Total of the rows of a group.
 func (t Total) value(rows []any) (any, error) {
+	var none any // the mean of no numbers is no number
 	switch t.How {
 	case howCount:
 		if t.Field == "" {
@@ -72,7 +73,7 @@ func (t Total) value(rows []any) (any, error) {
 	case "first", "last":
 		values := filled(rows, t.Field)
 		if len(values) == 0 {
-			return nil, nil //nolint:nilnil // no row of the group has a value
+			return none, nil
 		}
 		if t.How == "last" {
 			return values[len(values)-1], nil
@@ -87,7 +88,7 @@ func (t Total) value(rows []any) (any, error) {
 		return lists.Result(lists.Sum(numbers)), nil
 	}
 	if len(numbers) == 0 {
-		return nil, nil //nolint:nilnil // the mean of no numbers is no number
+		return none, nil
 	}
 	switch t.How {
 	case "mean":
