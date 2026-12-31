@@ -10,6 +10,7 @@ The orders are in one file and the customers in another one. A list of contacts 
 | Each person one time | [`uniqBy(people, 'email')`](#find-duplicates) |
 | The total of each product | [`totals(orders, 'product', 'amount')`](#totals-of-each-group) |
 | Products down, months across | [`pivot(orders, 'product', 'month', 'amount')`](#a-pivot-table) |
+| An answer in words to a question in words | [Ask questions about your tables](/workflow/ask-tables) |
 | An answer over files of many rows, also in a chat | [`table_query`](#ask-a-question-with-sql) |
 | Other names for the columns | [`rename(rows, {old: 'new'})`](#other-names-for-the-columns) |
 
@@ -197,7 +198,9 @@ component:
 - The answer has up to 100 rows, or `limit`. `more` is `true` when there are more.
 - Only a `SELECT` runs, in the SQL of SQLite, and the files stay as they are. To keep the rows, give them to [`sheet_write`](/workflow/office-files).
 
-A chat can use it as a tool. The model writes the query, and the rows of the file do not go through the model, so a file of 50,000 rows gives an exact total:
+For an agent that only answers questions about tables, use [`harness.output.query`](/workflow/ask-tables): kdeps then checks the query and the numbers.
+
+A chat with other tools can use `table_query` as one of them. The model writes the query, and the rows of the file do not go through the model, so a file of 50,000 rows gives an exact total:
 
 <div v-pre>
 

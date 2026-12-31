@@ -58,6 +58,9 @@ func (e *Executor) Execute(
 	if config.Write != nil {
 		return e.executeWrite(ctx, config)
 	}
+	if config.Query != nil {
+		return e.executeQuery(ctx, config)
+	}
 	return e.executeOnce(ctx, config)
 }
 

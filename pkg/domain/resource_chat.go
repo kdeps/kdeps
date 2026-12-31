@@ -154,6 +154,8 @@ type ChatConfig struct {
 	Cite *Cite `yaml:"cite,omitempty"`
 	// Write makes the answer a text that keeps to rules, such as its length.
 	Write *Write `yaml:"write,omitempty"`
+	// Query answers the prompt from tables, with a query that the model writes.
+	Query *AskTables `yaml:"query,omitempty"`
 	// AnswerForm tells the model what to do and the form of its answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`

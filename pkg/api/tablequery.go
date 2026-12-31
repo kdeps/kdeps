@@ -64,6 +64,10 @@ type queryTable struct {
 	fields  []string // the names in the query
 	rows    []map[string]any
 	notes   []string
+	// noResults are the notes about formulas without a result.
+	noResults []string
+	// anyCase makes paid and Paid the same text.
+	anyCase bool
 }
 
 // TableQuery runs one SELECT over CSV, Excel, OpenDocument and data files.
@@ -213,6 +217,7 @@ func workbookTables(base, path string, data []byte) ([]*queryTable, error) {
 		found := newQueryTable(as, path, name, table)
 		if sheet.NoResult > 0 {
 			found.notes = append(found.notes, office.NoResultNote(sheet.NoResult))
+			found.noResults = sheetNote(sheet, path)
 		}
 		tables = append(tables, found)
 	}
@@ -379,17 +384,11 @@ func quoteName(name string) string {
 func runTableQuery(
 	ctx context.Context, tables []*queryTable, query string, limit int, out map[string]any,
 ) error {
-	db, err := sql.Open("sqlite3", ":memory:")
+	conn, done, err := memoryDatabase(ctx)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = db.Close() }()
-	// One connection: each connection to :memory: is a database of its own.
-	conn, err := db.Conn(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = conn.Close() }()
+	defer done()
 	for _, table := range tables {
 		if err = fillTable(ctx, conn, table); err != nil {
 			return err
@@ -463,6 +462,9 @@ func fillTable(ctx context.Context, conn *sql.Conn, table *queryTable) error {
 	names := make([]string, len(table.fields))
 	for i, field := range table.fields {
 		names[i] = quoteName(field)
+		if table.anyCase {
+			names[i] += " COLLATE NOCASE"
+		}
 	}
 	if _, err := conn.ExecContext(
 		ctx,
