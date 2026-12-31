@@ -528,7 +528,7 @@ func TestUpdateComponentFiles_ScaffoldDotEnvError(t *testing.T) {
 	assert.Contains(t, err.Error(), "scaffold .env")
 }
 
-func Testexecutor.ComponentEnvIsSet(t *testing.T) {
+func TestComponentEnvIsSet(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("R21_FILE=1\n"), 0o600); err != nil {
 		t.Fatal(err)
