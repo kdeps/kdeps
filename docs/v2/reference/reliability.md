@@ -33,7 +33,8 @@ flow:
 | A 429 or a 5xx | Retries 3 times, after 2s, 4s, and 8s | `model.retries:` (`0` turns it off) |
 | The connection is dropped | Retries, the same as a 5xx | `model.retries:` |
 | A reply that is not JSON (an HTML page from a proxy) | Retries, the same as a 5xx | `model.retries:` |
-| No answer before `timeout` | Stops the call and retries it | `model.timeout:`, `model.retries:` |
+| No answer before `timeout`, hosted model, Ollama or agent loop | Stops the call and retries it | `model.timeout:`, `model.retries:` |
+| No answer before `timeout`, llamafile or GGUF model, no `loop:` | Stops the call and fails with `MODEL_TIMEOUT`. It retries only when the step sets `model.retries:` | `model.timeout:`, `model.retries:` |
 | All retries fail | The resource fails and `onError` runs | `onError:` |
 
 With `model: router` and the `fallback` strategy, a route that is not the last one gets one try with no wait, and then the next route takes over. Only the last route retries as in the table. See [LLM routing](/workflow/resources/llm-routing).

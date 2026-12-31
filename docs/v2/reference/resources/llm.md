@@ -64,7 +64,7 @@ chat:
 ```
 
 - On by default: thinking `auto` on models that reason, 3 retries after a transient failure, 25 tool rounds, a context sized for the backend.
-- A transient failure is a 429, a 5xx, a refused, reset or dropped connection, a timeout, or a reply that is not JSON. A busy model (429 or 5xx) is retried before the first answer byte, with `Retry-After`, and a setting selects what happens when the retries run out: a named error (default) or a PyBot answer. See [Busy model: retries and fallback](/workflow/resources/llm-backends#busy-model-retries-and-fallback). A chat that never gets an answer takes about `(retries + 1) x timeout`, plus 2s, 4s, 8s between attempts. The resource's `onError: retry` repeats all of that: set `retries: 0` when `onError` does the retrying.
+- A transient failure is a 429, a 5xx, a refused, reset or dropped connection, a timeout, or a reply that is not JSON. A busy model (429 or 5xx) is retried before the first answer byte, with `Retry-After`, and a setting selects what happens when the retries run out: a named error (default) or a PyBot answer. See [Busy model: retries and fallback](/workflow/resources/llm-backends#busy-model-retries-and-fallback). A chat that never gets an answer takes about `(retries + 1) x timeout`, plus 2s, 4s, 8s between attempts. A timeout of a llamafile or a GGUF model is the exception: kdeps does not try it again unless the step sets `retries:`, because the local model server still works on the first call and a new one waits behind it. The resource's `onError: retry` repeats all of that: set `retries: 0` when `onError` does the retrying.
 - Opt-in: built-in tools (`tools.list: auto`) and the judge roster (`guardrails.judges: auto`). They add tool access or model calls, so a chat never gets them silently. The same keys work on a chat with `loop:`.
 
 ## Where config lives
@@ -158,7 +158,7 @@ chat:
 # resources/example.yaml
 chat:
   model:
-    timeout: 60s               # limit for each model call; a timeout is a transient failure, so retries repeat the call
+    timeout: 60s               # limit for each model call; retries repeat a call that timed out (a local llamafile or GGUF model: only with retries: set)
     streaming: true            # send the reply to the caller while the model writes it
   harness:
     output:

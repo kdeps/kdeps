@@ -21,6 +21,7 @@ package llm
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -57,13 +58,13 @@ func TestWithRetry_RetriesOnlyTransientFailures(t *testing.T) {
 		}
 		return map[string]any{"ok": true}, nil
 	}
-	resp, err := withRetry(t.Context(), flaky, 3, nil)(nil, ChatRequestConfig{})
+	resp, err := withRetry(t.Context(), flaky, 3, nil, nil)(nil, ChatRequestConfig{})
 	require.NoError(t, err)
 	assert.Equal(t, true, resp["ok"])
 	assert.Equal(t, 3, calls)
 
 	calls = 0
-	_, err = withRetry(t.Context(), flaky, 1, nil)(nil, ChatRequestConfig{})
+	_, err = withRetry(t.Context(), flaky, 1, nil, nil)(nil, ChatRequestConfig{})
 	require.Error(t, err, "out of retries")
 	assert.Equal(t, 2, calls)
 
@@ -72,16 +73,48 @@ func TestWithRetry_RetriesOnlyTransientFailures(t *testing.T) {
 		calls++
 		return nil, errors.New("invalid api key")
 	}
-	_, err = withRetry(t.Context(), bad, 3, nil)(nil, ChatRequestConfig{})
+	_, err = withRetry(t.Context(), bad, 3, nil, nil)(nil, ChatRequestConfig{})
 	require.Error(t, err)
 	assert.Equal(t, 1, calls, "a permanent failure is not retried")
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	calls = 0
-	_, err = withRetry(ctx, flaky, 3, nil)(nil, ChatRequestConfig{})
+	_, err = withRetry(ctx, flaky, 3, nil, nil)(nil, ChatRequestConfig{})
 	require.Error(t, err)
 	assert.Equal(t, 1, calls, "a canceled run stops waiting")
+}
+
+// A timeout on a local model is not tried again: the model server still
+// works on the call that kdeps gave up, so a new try waits behind it. A
+// project that sets model.retries keeps its count, and so does a hosted
+// model and every other failure.
+func TestWithRetry_LocalModelTimeoutIsFinal(t *testing.T) {
+	fastRetries(t)
+	run := func(final func(error) bool, failure string) int {
+		calls := 0
+		slow := func(_ []map[string]any, _ ChatRequestConfig) (map[string]any, error) {
+			calls++
+			return nil, errors.New(failure)
+		}
+		_, err := withRetry(t.Context(), slow, 3, nil, final)(nil, ChatRequestConfig{})
+		require.Error(t, err)
+		return calls
+	}
+	const timeout = "request timeout: API call exceeded deadline"
+	three := 3
+	unset, set := &domain.ChatConfig{}, &domain.ChatConfig{Retries: &three}
+
+	assert.Equal(t, 1, run(finalLocalTimeout(unset, BackendFile), timeout), "llamafile")
+	assert.Equal(t, 1, run(finalLocalTimeout(unset, BackendGGUF), timeout), "GGUF model")
+	assert.Equal(t, 4, run(finalLocalTimeout(set, BackendFile), timeout), "the project set model.retries")
+	assert.Equal(t, 4, run(finalLocalTimeout(unset, "openai"), timeout), "a hosted model")
+	assert.Equal(t, 4, run(finalLocalTimeout(unset, backendOllama), timeout), "Ollama")
+	assert.Equal(t, 4, run(finalLocalTimeout(unset, BackendFile), "503 service unavailable"), "another failure")
+
+	assert.True(t, isTimeout(&ModelError{Timeout: true, Err: errors.New("x")}))
+	assert.True(t, isTimeout(fmt.Errorf("call: %w", context.DeadlineExceeded)))
+	assert.False(t, isTimeout(nil))
 }
 
 func TestRetriesFor(t *testing.T) {

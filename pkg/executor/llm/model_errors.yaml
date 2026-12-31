@@ -46,6 +46,13 @@ timeout:
   status: 504
   code: MODEL_TIMEOUT
   next_step: "Retry, raise the chat timeout of the resource, or pick a faster model with: kdeps model OTHER_MODEL_ID"
+# The same for a model that runs on this machine (a llamafile, a GGUF model,
+# Ollama). The cause is nearly always a prompt that the model reads too slowly,
+# and a call sent again at once waits for the model server to finish the first.
+timeout_local:
+  status: 504
+  code: MODEL_TIMEOUT
+  next_step: "The local model was too slow for the time limit of the step. Give the step more time (chat.model.timeout, such as 5m), send less text, or pick a smaller model with: kdeps model --list (https://kdeps.com/reference/troubleshooting#the-model-did-not-answer-in-time)"
 # kdeps could not download or start the local server of the model (PyBot,
 # a llamafile or a GGUF model), for example offline with no download yet.
 not_started:

@@ -304,7 +304,7 @@ func TestWithRetry_StopsWhenTheTransportGaveUp(t *testing.T) {
 		calls++
 		return nil, errors.New("API returned unexpected status code: 503")
 	}
-	_, err := withRetry(t.Context(), busy, 3, func() bool { return true })(nil, ChatRequestConfig{})
+	_, err := withRetry(t.Context(), busy, 3, func() bool { return true }, nil)(nil, ChatRequestConfig{})
 	require.Error(t, err)
 	assert.Equal(t, 1, calls, "the transport already retried the busy model")
 }

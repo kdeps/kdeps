@@ -18,6 +18,7 @@ package llm
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -211,6 +212,23 @@ func TestTooLong_HasItsOwnCodeAndNextStep(t *testing.T) {
 	assert.Equal(t, "MODEL_CONTEXT_TOO_LONG", code)
 	assert.Contains(t, message, "rag.chunk")
 	assert.ErrorContains(t, llmCallFailed(err.Error(), err), "context.contextLength")
+}
+
+// A local model that is too slow gets the fix for that: more time, less text
+// or a smaller model. A hosted model keeps its own advice.
+func TestTimeout_LocalModelNamesTheFix(t *testing.T) {
+	for backend, want := range map[string]string{
+		BackendFile: "chat.model.timeout", BackendGGUF: "send less text", "openai": "Retry, raise the chat timeout",
+	} {
+		err := asModelError(errors.New("request timeout: API call exceeded deadline"), backend, "m")
+		var failed *ModelError
+		require.ErrorAs(t, err, &failed)
+		status, code, message, details := failed.ModelFailure()
+		assert.Equal(t, http.StatusGatewayTimeout, status, backend)
+		assert.Equal(t, "MODEL_TIMEOUT", code, backend)
+		assert.Contains(t, message, want, backend)
+		assert.Contains(t, details["nextStep"], want, backend)
+	}
 }
 
 func TestChunkCombine_YAML(t *testing.T) {

@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -98,8 +99,11 @@ func retriesFor(cfg *domain.ChatConfig) int {
 // withRetry retries call after a transient failure, up to retries times,
 // doubling the wait each time. ctx cancels the wait. transportGaveUp reports
 // that the retry transport already used up the retries on a busy model
-// (WithRetryBudget): that call is not retried again. It may be nil.
-func withRetry(ctx context.Context, call chatCall, retries int, transportGaveUp func() bool) chatCall {
+// (WithRetryBudget): that call is not retried again. final reports a failure
+// that a retry cannot mend (finalLocalTimeout). Both may be nil.
+func withRetry(
+	ctx context.Context, call chatCall, retries int, transportGaveUp func() bool, final func(error) bool,
+) chatCall {
 	if retries <= 0 {
 		return call
 	}
@@ -108,7 +112,7 @@ func withRetry(ctx context.Context, call chatCall, retries int, transportGaveUp 
 		for attempt := 0; ; attempt++ {
 			resp, err := call(messages, rc)
 			spent := transportGaveUp != nil && transportGaveUp()
-			last := spent || attempt == retries || ctx.Err() != nil
+			last := spent || attempt == retries || ctx.Err() != nil || (final != nil && final(err))
 			if err == nil || last || !IsTransientError(err) || overflow.Is(err) {
 				return resp, err
 			}
@@ -124,6 +128,33 @@ func withRetry(ctx context.Context, call chatCall, retries int, transportGaveUp 
 			delay *= 2
 		}
 	}
+}
+
+// isTimeout reports whether err is a model call that ran past its time limit.
+func isTimeout(err error) bool {
+	if err == nil {
+		return false
+	}
+	var me *ModelError
+	if errors.As(err, &me) && me.Timeout {
+		return true
+	}
+	return errors.Is(err, context.DeadlineExceeded) || strings.HasPrefix(err.Error(), "request timeout")
+}
+
+// finalLocalTimeout is the final of withRetry for a chat on a llamafile or a
+// GGUF model that sets no model.retries: a timeout there is not tried again.
+// The model server of kdeps answers one call at a time and does not stop a
+// call when its caller gives up, so each new try waits behind the one before
+// it and reaches the time limit too. Measured with a prompt that llama3.2
+// reads in 100 s and the 60 s limit: four tries failed after 254 s, and the
+// next small request waited another 254 s and failed. A project that sets
+// model.retries keeps its count. Nil for every other chat.
+func finalLocalTimeout(cfg *domain.ChatConfig, backend string) func(error) bool {
+	if cfg.Retries != nil || (backend != BackendFile && backend != BackendGGUF) {
+		return nil
+	}
+	return isTimeout
 }
 
 // applyThinkingDefault turns thinking to auto when the chat sets none and the
