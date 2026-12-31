@@ -37,7 +37,10 @@ jobs:
       - name: Call each component
         run: |
           kdeps --version
-          xvfb-run -a python3 tests/e2e/components/run.py "$RUNNER_TEMP/components"
+          # Not in the checkout: there kdeps takes the components of the
+          # checkout, and a user has the published ones.
+          cd "$RUNNER_TEMP"
+          xvfb-run -a python3 "$GITHUB_WORKSPACE/tests/e2e/components/run.py" "$RUNNER_TEMP/components"
       - name: TMP clipboard_copy with the tool of this branch
         if: always()
         run: |

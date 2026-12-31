@@ -264,7 +264,8 @@ CASES = [
     {"name": "site_check", "with": {"url": "{SITE}/", "outside": False}, "want": "gone.html", "needs": ["site"]},
     # A host on the internet, no key.
     {"name": "wikipedia", "with": {"query": "Ada Lovelace"}, "want": "Lovelace", "net": True},
-    {"name": "web_search", "with": {"query": "kdeps AI agent framework", "limit": 3}, "want": "http", "net": True},
+    {"name": "web_search", "with": {"query": "kdeps AI agent framework", "limit": 3}, "want": "http", "net": True,
+     "excuse": "DuckDuckGo blocked this search"},
     {"name": "hf_search", "with": {"query": "Llama-3.2-1B-Instruct GGUF", "limit": 3}, "want": "GGUF",
      "net": True},
     {"name": "hf_repo_files", "with": {"repo": "bartowski/Llama-3.2-1B-Instruct-GGUF"}, "want": ".gguf",
@@ -348,7 +349,7 @@ def call(project, log_path, wait):
                 break
 
 
-def run_one(root, work, label, component, inputs, steps, want, wait):
+def run_one(root, work, label, component, inputs, steps, want, wait, excuse=""):
     names = [component] + [step[1] for step in steps]
     extra = LATER if any(name.startswith("later_") for name in names) else ""
     project = root / "projects" / label.replace(" ", "-")
@@ -365,6 +366,10 @@ def run_one(root, work, label, component, inputs, steps, want, wait):
     log_path.parent.mkdir(parents=True, exist_ok=True)
     status, body, seconds = call(project, log_path, wait)
     good = status == 200 and want in body
+    if not good and excuse and excuse in log_path.read_text(errors="replace"):
+        # The service refused this computer; the component said so.
+        print(f"NOTE  {label}  HTTP {status}: {excuse}")
+        return None
     print(f"{'PASS' if good else 'FAIL'}  {label}  HTTP {status}  {seconds:.1f} s")
     print("      " + body.replace("\n", " ")[:500])
     if not good:
@@ -383,7 +388,7 @@ def main():
     site_server = None
     extra = []
     made = set()
-    failed, passed = [], []
+    failed, passed, noted = [], [], []
     try:
         for case in CASES:
             label = case.get("label", case["name"])
@@ -407,7 +412,10 @@ def main():
                         time.sleep(3)
             wait = case.get("wait", 180)
             good = run_one(root, work, label, case["name"], case["with"], case.get("steps", []),
-                           case["want"], wait)
+                           case["want"], wait, case.get("excuse", ""))
+            if good is None:
+                noted.append(label)
+                continue
             if good and "then" in case:
                 component, inputs, want = case["then"]
                 good = run_one(root, work, f"{label} then {component}", component, inputs, [], want, wait)
@@ -421,6 +429,8 @@ def main():
             except OSError:
                 pass
     print(f"\n{len(passed)} passed, {len(failed)} failed" + (": " + ", ".join(failed) if failed else ""))
+    if noted:
+        print("refused by the service, not counted: " + ", ".join(noted))
     return 1 if failed else 0
 
 
