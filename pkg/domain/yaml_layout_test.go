@@ -234,7 +234,7 @@ session:
 	require.NoError(t, yaml.Unmarshal([]byte(doc), &w))
 	require.Len(t, w.KeyWarnings, 4)
 	for i, want := range []string{
-		"line 7: unknown key deploy.apiServer.routes.rateLimit (known keys: description, methods, path, public)",
+		"line 7: unknown key deploy.apiServer.routes.rateLimit (known keys: background, description, methods, path, public)",
 		"line 8: unknown key deploy.apiServer.rateLimit.requestPerMinute (did you mean deploy.apiServer.rateLimit.requestsPerMinute?)",
 		"line 16: unknown key deploy.runtime.pythonPackage (did you mean deploy.runtime.pythonPackages?)",
 		"line 18: unknown key session.tll (did you mean session.ttl?)",

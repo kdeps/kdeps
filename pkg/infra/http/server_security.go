@@ -61,7 +61,9 @@ func (s *Server) applySecurityMiddleware() error {
 		isPublic := publicPathMatcher(s.lockedWorkflow())
 		return isPublic != nil && isPublic(method, path)
 	}))
-	exemptHealth(s.Router, func(router *Router) { applyRequestLimits(router, limits) })
+	// A request that waits for a background run does no work: it takes none of
+	// the maxConcurrent places.
+	exemptFrom(s.Router, isRunPath, func(router *Router) { applyRequestLimits(router, limits) })
 	if api.Idempotency != nil {
 		defaults, _ := kdepsconfig.GetDefaults()
 		ttl := idempotencyTTL(api.Idempotency, defaults.Idempotency.TTLDuration())
@@ -115,8 +117,13 @@ func hasPublicRoute(api *domain.APIServerConfig) bool {
 // public. A public /users/:id does not open a /users/admin that is not, and a
 // public GET does not open the POST of the same path.
 func publicAPIRequest(api *domain.APIServerConfig, method, path string) bool {
+	return routeFor(api, method, path).Public
+}
+
+// routeFor is the route that answers method on path, or a route with no path.
+func routeFor(api *domain.APIServerConfig, method, path string) domain.Route {
 	if api == nil {
-		return false
+		return domain.Route{}
 	}
 	routes := api.Routes
 	if api.MCP != nil {
@@ -138,7 +145,7 @@ func publicAPIRequest(api *domain.APIServerConfig, method, path string) bool {
 			best.Public = best.Public && route.Public
 		}
 	}
-	return best.Public
+	return best
 }
 
 // moreSpecificPath is the order of the router: the path itself first.

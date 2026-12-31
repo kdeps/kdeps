@@ -26,6 +26,7 @@ import (
 	stdhttp "net/http"
 	"strings"
 	"sync"
+	"time"
 )
 
 const eventStreamContentType = "text/event-stream"
@@ -37,6 +38,7 @@ const (
 	eventRestart = "restart"
 	eventDone    = "done"
 	eventError   = "error"
+	eventPing    = "ping"
 )
 
 // eventStream answers one request as server-sent events: the chat replies
@@ -87,11 +89,41 @@ func (s *eventStream) sendJSON(event string, payload any) {
 	s.send(event, data)
 }
 
+// keepAlive sends a ping event each time every has passed, until the returned
+// func is called. It is an event and not a comment, because many short clients
+// (also the ones in the kdeps docs) fail on a part that has no data line. A proxy closes a connection that
+// is silent, often after 60 seconds, and a step can take longer.
+func (s *eventStream) keepAlive(every time.Duration) func() {
+	ticker := time.NewTicker(every)
+	stop := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-stop:
+				return
+			case <-ticker.C:
+				s.mu.Lock()
+				s.send(eventPing, []byte(`{"text":""}`))
+				s.mu.Unlock()
+			}
+		}
+	}()
+	return func() { ticker.Stop(); close(stop) }
+}
+
 // send writes one event. data is one line. The caller holds mu.
 func (s *eventStream) send(event string, data []byte) {
 	if s.closed {
 		return
 	}
+	s.begin()
+	// A caller that left makes the write fail; its context stops the run.
+	_, _ = fmt.Fprintf(s.w, "event: %s\ndata: %s\n\n", event, data)
+	_ = stdhttp.NewResponseController(s.w).Flush()
+}
+
+// begin sends the headers of the stream one time. The caller holds mu.
+func (s *eventStream) begin() {
 	if !s.begun {
 		s.begun = true
 		applySessionCookieIfPresent(s.w, s.r)
@@ -101,9 +133,6 @@ func (s *eventStream) send(event string, data []byte) {
 		s.w.Header().Set("X-Accel-Buffering", "no")
 		s.w.WriteHeader(stdhttp.StatusOK)
 	}
-	// A caller that left makes the write fail; its context stops the run.
-	_, _ = fmt.Fprintf(s.w, "event: %s\ndata: %s\n\n", event, data)
-	_ = stdhttp.NewResponseController(s.w).Flush()
 }
 
 // finish sends the answer as the last event. Before the first event, an error

@@ -72,6 +72,7 @@ kdeps keeps the text of a person only where you ask for it. All of it is on your
 | Values of a visitor | a step that uses `'session'` | `~/.kdeps/http-sessions` | [`session.ttl`](/workflow/sessions), 30 minutes by default |
 | Saved values | a step that uses `'saved'` | `~/.kdeps/saved` | until the workflow removes them |
 | Failed lines and webhook runs | [listeners](/workflow/input-sources) | `~/.kdeps/projects` | webhook runs: a day by default. Failed lines: until you delete them |
+| Answers of background runs | a route with [`background: true`](/workflow/long-requests) | `~/.kdeps/projects` | a day by default |
 | Memory | a chat with `loop.memory` | notes in `~/.kdeps/notes` | until you delete the note |
 | Recordings | `--instrument` | `~/.kdeps/instrument` | until you delete them |
 | Your own data | `databases:`, and files that steps write | your project | you decide |

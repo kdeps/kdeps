@@ -142,6 +142,8 @@ type Server struct {
 	errorDetails bool
 	// signIn holds the sign-in code of the page, or nil (OfferSignIn).
 	signIn *pageSignIn
+	// background holds the runs of the routes with background: true.
+	background backgroundRuns
 }
 
 // FileWatcher watches for file changes.
@@ -252,6 +254,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	srv := s.httpServer
 	s.srvMu.Unlock()
 	err := shutdownHTTPServerIfRunning(ctx, srv, s.logger, "HTTP")
+	s.background.finish(ctx)
 	if err != nil {
 		return err // requests are still in progress, and they use the store
 	}

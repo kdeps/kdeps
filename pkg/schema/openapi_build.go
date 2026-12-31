@@ -74,6 +74,7 @@ func GenerateOpenAPI(workflow *domain.Workflow) *OpenAPISpec {
 		)
 	}
 
+	addRunPaths(spec, workflow.Settings.APIServer)
 	return spec
 }
 
@@ -158,6 +159,11 @@ func buildPathItem(
 			op.Responses["429"] = errorResponse("Too many requests; Retry-After has the seconds to wait")
 			op.Responses["500"] = errorResponse("The workflow failed")
 			op.Security = routeSecurity(api, path)
+			if runsInBackground(api, method, path) {
+				delete(op.Responses, "200")
+				op.Responses["202"] = acceptedResponse()
+				op.Responses["503"] = errorResponse("Too many runs; Retry-After has the seconds to wait")
+			}
 		}
 		item[strings.ToLower(method)] = op
 	}

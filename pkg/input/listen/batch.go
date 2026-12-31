@@ -82,7 +82,7 @@ func (s *webhookSource) acceptBatch(w http.ResponseWriter, ev Event) {
 			http.Error(w, "run not recorded: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
-		s.hub.feeds.open(q.run)
+		s.hub.feeds.Open(q.run)
 		batch.Runs = append(batch.Runs, q.run)
 		qs = append(qs, q)
 	}
@@ -99,7 +99,7 @@ func (s *webhookSource) acceptBatch(w http.ResponseWriter, ev Event) {
 			case <-s.stopped:
 				for _, left := range qs[i:] {
 					_ = store.Finish(left.run, nil, errStoppedBeforeStart)
-					s.hub.feeds.finish(left.run)
+					s.hub.feeds.Finish(left.run)
 				}
 				return
 			}

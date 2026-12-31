@@ -20,8 +20,10 @@ package http
 
 import (
 	stdhttp "net/http"
+	"slices"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/runs/live"
 )
 
 func (s *Server) registerWorkflowAPIRoutes() {
@@ -61,6 +63,9 @@ func (s *Server) executeAndRespond(
 	if events != nil {
 		reqCtx.TextStream = events
 		defer events.close()
+		if !sendsFile(s.lockedWorkflow()) {
+			defer events.keepAlive(live.KeepAlive)()
+		}
 	}
 	reqCtx.WholeResponse = true
 	result, err := s.Executor.Execute(s.lockedWorkflow(), reqCtx)
@@ -74,6 +79,15 @@ func (s *Server) executeAndRespond(
 		return
 	}
 	s.respondResult(w, r, result, err)
+}
+
+// sendsFile reports whether the target step answers with a file. A stream
+// cannot carry it, so it must not begin before the answer is there.
+func sendsFile(workflow *domain.Workflow) bool {
+	return workflow != nil && slices.ContainsFunc(workflow.Resources, func(r *domain.Resource) bool {
+		return r != nil && r.ActionID == workflow.Metadata.TargetActionID &&
+			r.APIResponse != nil && r.APIResponse.File != ""
+	})
 }
 
 func (s *Server) respondResult(w stdhttp.ResponseWriter, r *stdhttp.Request, result interface{}, err error) {
