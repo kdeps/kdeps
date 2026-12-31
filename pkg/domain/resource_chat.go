@@ -152,7 +152,9 @@ type ChatConfig struct {
 	// Cite makes the answer one that comes from the texts it names, with the
 	// sentence that says it.
 	Cite *Cite `yaml:"cite,omitempty"`
-	// AnswerForm tells the model what to do and the form of its JSON answer,
+	// Write makes the answer a text that keeps to rules, such as its length.
+	Write *Write `yaml:"write,omitempty"`
+	// AnswerForm tells the model what to do and the form of its answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`
 	// CompactJSON keeps a local model from writing its JSON answer over many

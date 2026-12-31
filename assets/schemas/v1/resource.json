@@ -822,6 +822,147 @@
                   },
                   "additionalProperties": false
                 },
+                "write": {
+                  "description": "Writes a text that keeps to rules: a length, words to use and to avoid, and no numbers that the facts do not have. kdeps checks each text, and asks for a new one when it breaks a rule. The output is {text, ok, check, characters, words, tries, versions}. Write the most that the text may have, such as 160 characters, true, or a map.",
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "max": {
+                          "type": [
+                            "string",
+                            "number",
+                            "array"
+                          ],
+                          "items": {
+                            "type": ["string", "number"]
+                          },
+                          "description": "The most that the text may have: a number of characters, words, sentences or paragraphs, such as 160 characters. A list has one for each."
+                        },
+                        "min": {
+                          "type": [
+                            "string",
+                            "number",
+                            "array"
+                          ],
+                          "items": {
+                            "type": ["string", "number"]
+                          },
+                          "description": "The least that the text must have, such as 80 words."
+                        },
+                        "use": {
+                          "type": [
+                            "string",
+                            "number",
+                            "array"
+                          ],
+                          "description": "Words, names or amounts that must be in the text. An empty one asks for nothing."
+                        },
+                        "avoid": {
+                          "type": [
+                            "string",
+                            "number",
+                            "array"
+                          ],
+                          "description": "Words that must not be in the text. With a * at the end it is the start of a word: cheap* also finds cheaper."
+                        },
+                        "sentenceWords": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "The most words of one sentence, for a text that is easy to read."
+                        },
+                        "from": {
+                          "type": [
+                            "string",
+                            "array",
+                            "object"
+                          ],
+                          "description": "The facts for the text: a text, a record or a list. Without it, the facts are in the prompt and the files."
+                        },
+                        "language": {
+                          "type": "string",
+                          "description": "The language of the text: a code such as nl, or a name. The default is the language of the prompt."
+                        },
+                        "ownNumbers": {
+                          "type": "boolean",
+                          "description": "true: the text may have numbers that the facts and the prompt do not have, such as in a story."
+                        },
+                        "like": {
+                          "type": [
+                            "string",
+                            "array"
+                          ],
+                          "description": "Texts that have the style that you want."
+                        },
+                        "note": {
+                          "type": "string",
+                          "description": "More for the model, such as the tone, the reader and the language."
+                        },
+                        "rules": {
+                          "type": "array",
+                          "description": "Expressions that are true for a good text. They know text.",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "check": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "An expression that is true for a good text."
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "description": "What is wrong when it is not true. The model reads it too."
+                                  }
+                                },
+                                "required": [
+                                  "check"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "markdown": {
+                          "type": "boolean",
+                          "description": "true: the text may have Markdown. The default takes it out."
+                        },
+                        "emoji": {
+                          "type": "boolean",
+                          "description": "true: the text may have emoji. The default takes them out."
+                        },
+                        "versions": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10,
+                          "description": "How many texts to write that differ from each other."
+                        },
+                        "tries": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10,
+                          "description": "How many times the model may write a text, when it breaks a rule. The default is 4."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                },
                 "cite": {
                   "description": "Answers the prompt, a question, from your own texts and says which sentence has the answer. The output is {answer, found, sources, check}. Give the texts, such as the output of a search step, or a map.",
                   "oneOf": [

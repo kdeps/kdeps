@@ -55,6 +55,9 @@ func (e *Executor) Execute(
 	if config.Cite != nil {
 		return e.executeCite(ctx, config)
 	}
+	if config.Write != nil {
+		return e.executeWrite(ctx, config)
+	}
 	return e.executeOnce(ctx, config)
 }
 

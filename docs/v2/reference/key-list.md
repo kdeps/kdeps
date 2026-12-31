@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 771 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 789 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -170,6 +170,24 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.output.translate.note`</span> | text | What the translator must know, such as what the app is and how formal the texts are. |
 | <span v-pre>`chat.harness.output.translate.to`</span> | text | Required. The language of the translation: a code such as nl or pt-BR, or a name. |
 | <span v-pre>`chat.harness.output.votes`</span> | number | With choices: ask the model this many times. The label with the most votes wins, and the output has confidence, its share of the votes. |
+| <span v-pre>`chat.harness.output.write`</span> | text or group of keys | Writes a text that keeps to rules: a length, words to use and to avoid, and no numbers that the facts do not have. kdeps checks each text, and asks for a new one when it breaks a rule. The output is {text, ok, check, characters, words, tries, versions}. Write the most that the text may have, such as 160 characters, true, or a map. |
+| <span v-pre>`chat.harness.output.write.avoid`</span> | text or list | Words that must not be in the text. With a * at the end it is the start of a word: cheap* also finds cheaper. |
+| <span v-pre>`chat.harness.output.write.emoji`</span> | true or false | true: the text may have emoji. The default takes them out. |
+| <span v-pre>`chat.harness.output.write.from`</span> | text or list or names of your own | The facts for the text: a text, a record or a list. Without it, the facts are in the prompt and the files. |
+| <span v-pre>`chat.harness.output.write.language`</span> | text | The language of the text: a code such as nl, or a name. The default is the language of the prompt. |
+| <span v-pre>`chat.harness.output.write.like`</span> | text or list | Texts that have the style that you want. |
+| <span v-pre>`chat.harness.output.write.markdown`</span> | true or false | true: the text may have Markdown. The default takes it out. |
+| <span v-pre>`chat.harness.output.write.max`</span> | text or list of text | The most that the text may have: a number of characters, words, sentences or paragraphs, such as 160 characters. A list has one for each. |
+| <span v-pre>`chat.harness.output.write.min`</span> | text or list of text | The least that the text must have, such as 80 words. |
+| <span v-pre>`chat.harness.output.write.note`</span> | text | More for the model, such as the tone, the reader and the language. |
+| <span v-pre>`chat.harness.output.write.ownNumbers`</span> | true or false | true: the text may have numbers that the facts and the prompt do not have, such as in a story. |
+| <span v-pre>`chat.harness.output.write.rules`</span> | list | Expressions that are true for a good text. They know text. |
+| <span v-pre>`chat.harness.output.write.rules[].check`</span> | text | Required. An expression that is true for a good text. |
+| <span v-pre>`chat.harness.output.write.rules[].message`</span> | text | What is wrong when it is not true. The model reads it too. |
+| <span v-pre>`chat.harness.output.write.sentenceWords`</span> | number | The most words of one sentence, for a text that is easy to read. |
+| <span v-pre>`chat.harness.output.write.tries`</span> | number | How many times the model may write a text, when it breaks a rule. The default is 4. |
+| <span v-pre>`chat.harness.output.write.use`</span> | text or list | Words, names or amounts that must be in the text. An empty one asks for nothing. |
+| <span v-pre>`chat.harness.output.write.versions`</span> | number | How many texts to write that differ from each other. |
 | <span v-pre>`chat.harness.promptMode`</span> | text | How the harness sections go on requests after the first: full (default), summary, or auto. Values: <span v-pre>`auto`</span>, <span v-pre>`full`</span>, <span v-pre>`summary`</span>. |
 | <span v-pre>`chat.harness.sections`</span> | list of text | Instructions that come with kdeps to add to the system prompt, such as accuracy or honesty. |
 | <span v-pre>`chat.loop`</span> | group of keys or true or false | Run this chat as the kdeps agent loop: built-in tools over many rounds, compaction, and a conversation stored per session id. true runs it with the defaults, a mapping sets its rules, false (or omitted) makes one model call. |

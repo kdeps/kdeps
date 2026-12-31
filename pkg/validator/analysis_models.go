@@ -28,6 +28,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/intake"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 	"github.com/kdeps/kdeps/v3/pkg/translation"
+	"github.com/kdeps/kdeps/v3/pkg/writing"
 )
 
 // chatBackendLocal is a server on this machine that the user starts.
@@ -90,7 +91,8 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 	problems = append(problems, translateProblems(chat)...)
 	problems = append(problems, collectProblems(chat)...)
 	problems = append(problems, extractProblems(chat)...)
-	return append(problems, citeProblems(chat)...)
+	problems = append(problems, citeProblems(chat)...)
+	return append(problems, writeProblems(chat)...)
 }
 
 // maxVotes is the most calls for one answer.
@@ -223,6 +225,56 @@ func citeProblems(chat *domain.ChatConfig) []string {
 	return append(problems, formProblems(chat, "cite")...)
 }
 
+// writeProblems reports the settings that do not go with harness.output.write.
+func writeProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output.write"
+	if chat.Write == nil {
+		return nil
+	}
+	var problems []string
+	if problem := chat.Write.Problem(); problem != "" {
+		problems = append(problems, key+"."+problem)
+	}
+	rules := writing.Rules{}
+	known := true
+	for _, one := range []struct {
+		name  string
+		value any
+		into  *[]writing.Limit
+	}{{"max", chat.Write.Max, &rules.Max}, {"min", chat.Write.Min, &rules.Min}} {
+		if hasExpression(one.value) {
+			known = false
+			continue
+		}
+		var err error
+		if *one.into, err = writing.Limits(one.value); err != nil {
+			problems = append(problems, fmt.Sprintf("%s.%s: %s", key, one.name, err))
+		}
+	}
+	if !hasExpression(chat.Write.Use) && !hasExpression(chat.Write.Avoid) {
+		rules.Use, _ = writing.Texts(chat.Write.Use)
+		rules.Avoid, _ = writing.Texts(chat.Write.Avoid)
+	}
+	if problem := rules.Problem(); problem != "" && known {
+		problems = append(problems, key+"."+problem)
+	}
+	if len(chat.Tools) > 0 {
+		problems = append(problems, "chat.tools does not go with "+key+", which writes from the facts that it gets: "+
+			"get the facts in a step before it, and give them in from")
+	}
+	return append(problems, formProblems(chat, "write")...)
+}
+
+// hasExpression reports whether a setting, or one of its list, is known only
+// when the agent runs.
+func hasExpression(value any) bool {
+	if list, isList := value.([]any); isList {
+		return slices.ContainsFunc(list, hasExpression)
+	}
+	text, isText := value.(string)
+	return isText && isExpression(text)
+}
+
 // limitProblems reports a min or max that is not a value of the field.
 func limitProblems(field *domain.CollectField, path string) []string {
 	var problems []string
@@ -249,7 +301,8 @@ func formProblems(chat *domain.ChatConfig, own string) []string {
 		{key + "choices", !chat.Choices.IsZero()},
 		{key + "translate", chat.Translate != nil},
 		{key + "collect", chat.Collect != nil && own != "translate"}, // it is reported for collect
-		{key + "extract", chat.Extract != nil && own == "cite"},
+		{key + "extract", chat.Extract != nil && (own == "cite" || own == "write")},
+		{key + "cite", chat.Cite != nil && own == "write"},
 		{key + "schema", len(chat.JSONSchema) > 0},
 		{key + "keys", len(chat.JSONResponseKeys) > 0},
 		{key + "parser", chat.OutputParser != ""},

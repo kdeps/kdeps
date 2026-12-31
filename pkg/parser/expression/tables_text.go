@@ -45,6 +45,7 @@ func tableCalls() map[string]listCall {
 		"accuracy": {"accuracy(rows, 'label', 'choice')", three, three, accuracy},
 		"checkTranslation": {"checkTranslation(file('en.json'), file('nl.json')), or checkTranslation(file('nl.po'))",
 			1, three, checkTranslation},
+		"checkText": {"checkText(text, {max: '160 characters', use: ['89'], avoid: ['best']})", two, two, checkText},
 	}
 }
 

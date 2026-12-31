@@ -739,6 +739,8 @@ func tableNames(name string) string {
 	case "comparetranslations", "translationcheck", "missingtranslations", "untranslated", "checktranslations",
 		"checklocale", "comparelocales":
 		return "checkTranslation(file('en.json'), file('nl.json'))"
+	case "checklength", "checkwords", "checkrules", "validatetext", "texterrors", "checkcopy", "lint":
+		return "checkText(text, {max: '160 characters', avoid: ['best']})"
 	case "fromsrt", "fromvtt", "parsesrt", "parsevtt", "parsesubtitles", "fromsubtitles", "parsetranscript":
 		return "transcript(text)"
 	case "tosrt", "tovtt", "tosubtitles", "srt", "vtt", "captions", "makesubtitles":
