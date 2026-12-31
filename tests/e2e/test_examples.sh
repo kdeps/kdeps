@@ -43,6 +43,7 @@ source_isolated "$SCRIPT_DIR/test_examples_session_auth.sh" test_examples_sessio
 source_isolated "$SCRIPT_DIR/test_examples_tools.sh" test_examples_tools.sh
 source_isolated "$SCRIPT_DIR/test_examples_webserver_static.sh" test_examples_webserver_static.sh
 source_isolated "$SCRIPT_DIR/test_examples_webserver_proxy.sh" test_examples_webserver_proxy.sh
+source_isolated "$SCRIPT_DIR/test_examples_readme_replies.sh" test_examples_readme_replies.sh
 source_isolated "$SCRIPT_DIR/test_examples_agency.sh" test_examples_agency.sh
 source_isolated "$SCRIPT_DIR/test_examples_codeguard_agency.sh" test_examples_codeguard_agency.sh
 source_isolated "$SCRIPT_DIR/test_examples_personal_assistant_agency.sh" test_examples_personal_assistant_agency.sh

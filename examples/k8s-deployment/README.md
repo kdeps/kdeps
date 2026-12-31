@@ -12,30 +12,60 @@ The `workflow.yaml` file includes several Kubernetes-specific settings:
 - **Ports:** `portNum` sets the port of the Kubernetes Service.
 - **Health Checks:** `kdeps` automatically generates readiness and liveness probes based on your API port.
 
-## How to Export Manifests
+## Try it on your computer first
 
-Generate the Kubernetes manifests:
+```bash
+kdeps run examples/k8s-deployment --dev
+```
+
+The model (`llama3.2:1b`, about 1.1 GB) downloads on the first question. In another terminal:
+
+```bash
+curl -X POST http://localhost:16395/api/v1/ask \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" \
+  -d '{"q": "How do I scale a deployment?"}'
+```
+
+The reply has the text of the model in `data.answer`.
+
+## Print the manifests
+
+This needs no cluster and no Docker. From this folder:
 
 ```bash
 kdeps build --to k8s .
 ```
 
-### Options
+It prints a Knative Service with the settings above: `min-scale: "0"`, `max-scale: "3"`, the CPU and memory limits, and the two `env` values. After the manifest, it prints the commands for the next steps.
 
-- **Specify Image:** Use `--image` to set the container image to use in the manifest.
+- **Another image name:** `--image` sets the image in the manifest.
   ```bash
   kdeps build --to k8s . --image my-registry/k8s-example:1.0.0
   ```
-- **Save to File:** Use `--output` to save the manifests to a file.
+- **A file:** `--output` writes the manifest to a file.
   ```bash
   kdeps build --to k8s . --output deployment.yaml
   ```
 
-## Deploying to Kubernetes
+The values under `env` are in the manifest as plain text. The `DATABASE_URL` of this example is made up: do not put a real password there.
 
-Once you have the YAML, you can deploy it using `kubectl`:
+## Deploy to Kubernetes
+
+The cluster needs [Knative Serving](https://knative.dev/docs/install/), because `scale.min` is 0. With `min` equal to `max`, kdeps writes a Deployment and a Service, and the cluster needs nothing extra.
 
 ```bash
-kdeps build --to k8s . --output deployment.yaml
+# 1. The image. Push it to a registry that your cluster reads.
+kdeps build . --tag my-registry/k8s-example:1.0.0
+docker push my-registry/k8s-example:1.0.0
+
+# 2. The API token, as a Secret that the manifest names
+kubectl create secret generic k8s-example-auth \
+  --from-literal=api-token="$(kdeps config --token)"
+
+# 3. The manifest
+kdeps build --to k8s . --image my-registry/k8s-example:1.0.0 --output deployment.yaml
 kubectl apply -f deployment.yaml
 ```
+
+See [Deploy to Kubernetes](https://kdeps.com/deploy/kubernetes) for each step, with KEDA and a fixed number of pods.

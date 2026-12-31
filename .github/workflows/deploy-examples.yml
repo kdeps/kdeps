@@ -1,0 +1,41 @@
+name: Deploy examples
+
+# Follows the READMEs of examples/docker-config and examples/k8s-deployment as
+# a reader does: the image with its packages and its model, a container, a
+# question, the manifests, a throwaway kind cluster. It needs minutes and a
+# model of 1.1 GB, so it runs only when those examples change. Not a required
+# check.
+
+on:
+  pull_request:
+    paths:
+      - 'examples/docker-config/**'
+      - 'examples/k8s-deployment/**'
+      - 'tests/e2e/deploy_examples.sh'
+      - '.github/workflows/deploy-examples.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-examples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build kdeps binary
+        run: make build
+      - name: Follow the docker-config and k8s-deployment READMEs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # kdeps build reads releases/latest
+          KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
+          KDEPS_BIN: ${{ github.workspace }}/kdeps
+        run: bash tests/e2e/deploy_examples.sh
