@@ -404,6 +404,20 @@ license: Apache-2.0
 
 `kdeps install` downloads from the GitHub tarball URL and verifies the SHA256 locally.
 
+### Packages that Kdeps hid
+
+Each package page on kdeps.io has a link to report the package. When a report shows a problem, Kdeps hides the package on kdeps.io while it looks at it. `kdeps install` and `kdeps upgrade` then stop for that package and say why:
+
+```
+Kdeps hid bad-bot on kdeps.io while it looks at a problem that was reported with it, so kdeps did not install it.
+If you installed it before, do not run that copy until the notice on https://kdeps.io/packages/bad-bot is gone
+```
+
+- Before it installs a free package of `kdeps/registry`, kdeps reads the list of hidden packages from kdeps.io. It asks for the full list, not for one name, so kdeps.io does not learn which package you install. kdeps sends no license key with the question.
+- If kdeps.io does not answer in 3 seconds, the install continues.
+- kdeps does not ask when `KDEPS_REGISTRY_MIRROR` is set, for a package of another registry, or for a package from GitHub, an address or a file.
+- For a paid package, the download itself says that Kdeps took it off kdeps.io.
+
 ### Signed formulas
 
 A formula can carry an SSH signature, so users can check that a registry entry came from its author and was not changed. Sign with the SSH key you already have; `ssh-keygen` writes `formulas/<name>.yaml.sig` next to the formula, and you add both files to the registry PR:

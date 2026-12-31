@@ -226,7 +226,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_REQUIRE_SIGNED` | `1` or `true`: install only formulas with a signature by a key in `registry_keys` (see [Signed formulas](/reference/registry/cli#signed-formulas)) |
 | `KDEPS_KEY` | The license key of your paid packages, in place of the file that `kdeps store activate` writes. Use it in CI. See [Paid packages](/reference/registry/cli#paid-packages) |
 | `KDEPS_SELLER_TOKEN` | The token of a seller of paid packages, in place of the file that `kdeps store seller login` writes. See [Selling a package](/reference/registry/cli#selling-a-package) |
-| `KDEPS_MARKET_URL` | The address of the marketplace that sells paid packages. Default: `https://kdeps.io` |
+| `KDEPS_MARKET_URL` | The address of the marketplace that sells paid packages. `kdeps install` also reads [the list of hidden packages](/reference/registry/cli#packages-that-kdeps-hid) from it. Default: `https://kdeps.io` |
 | `KDEPS_ASSETS_DIR` | Where downloaded assets and `lock.json` live (default `~/.kdeps/assets`) |
 | `KDEPS_ASSETS_SRC` | A directory laid out like `assets/` in the kdeps repo, loaded under the store; to develop assets. Set empty to turn off the automatic checkout fallback |
 | `KDEPS_PROFILE` | Install profile for a first run without a terminal: `minimum`, `workflows`, `agent`, `deploy`, `full`, or a comma-separated list of sets and `set/name` items; unset installs only the sets the command loads |

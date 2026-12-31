@@ -46,6 +46,12 @@ func TestMain(m *testing.M) {
 	// about ten tests here run a chat against a port where no server listens.
 	// pkg/executor/llm tests the waits.
 	llm.SetChatRetryBaseDelay(time.Millisecond)
+	// No question to kdeps.io from an install in a test: nothing listens at
+	// this address, so the list of hidden packages fails at once and the
+	// install goes on. A test of the marketplace names its own server.
+	if os.Getenv("KDEPS_MARKET_URL") == "" {
+		_ = os.Setenv("KDEPS_MARKET_URL", "http://127.0.0.1:1")
+	}
 	// No asset downloads from tests: the first-run download would reach the network.
 	_ = os.Setenv("KDEPS_ASSETS_URL", "off")
 	_ = os.Unsetenv("KDEPS_SKIP_BOOTSTRAP")
