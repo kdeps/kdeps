@@ -63,6 +63,7 @@ Then put the printed formula in a registry, as `formulas/<name>.yaml`:
 | [`kdeps/registry`](https://github.com/kdeps/registry), with a pull request | Everybody, after a person merged the pull request | `kdeps install <name>` |
 
 - The package holds the files of the tag, so commit before you tag. Files that git ignores, such as `.env`, are not in it.
+- A project from an older kdeps does not ignore `dist/`. Add `dist/` to its `.gitignore`, or the `docker-compose.yml` of `kdeps build --to package` goes into the release. That file has names of variables and no values, so it holds no secret.
 - The people who install it get the files in `~/.kdeps/agents/<name>` and start it with `kdeps run <name> --dev`.
 
 ### Release an update
