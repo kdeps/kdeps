@@ -113,7 +113,7 @@ func TestStoredValueByItsName_Errors(t *testing.T) {
 		assert.True(t, expression.IsValueError(err), text)
 	}
 	// An error that is not about an empty value names no value.
-	_, err := evalValues(t, storedValues(), "nothere == 1 && upper(n, n)")
+	_, err := evalValues(t, storedValues(), "nothere == 1 || upper(n, n)")
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "is empty")
 	// A name with a meaning of its own is not looked up.
