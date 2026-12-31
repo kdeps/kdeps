@@ -1217,6 +1217,7 @@ Functions for lists of records that belong together. See [Combine and clean tabl
 | `duplicates(list)`, `duplicates(people, 'email')` | The values that are there more than one time, or the groups of records with the same value. The settings are `ignore_case` and `similar` |
 | `totals(orders, 'city', 'amount')`, `totals(orders, 'city', {best: 'max amount'})` | A row for each city, with the count of its rows and the totals |
 | `pivot(orders, 'product', 'month', 'amount')` | A row for each product and a column for each month, with the sum of the amount. The fifth argument is another total, such as `'mean'` |
+| `accuracy(rows, 'label', 'choice')` | How many rows have the right label: `right`, `total`, `share`, `labels`, `mistakes` and `wrong`. The second argument is the field with the right label, the third one the field to check. See [Sort messages into categories](/workflow/categories#how-many-are-right) |
 | `rename(record, {old: 'new'})` | The record with other names for some fields. Also for a list of records |
 
 ## Transcripts and subtitles

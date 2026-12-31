@@ -127,7 +127,10 @@ flow:
   parallel: true
 chat:
   context:
-    prompt: "Give the category of this ticket: {{ item }}"
+    prompt: "{{ item }}"
+  harness:
+    output:
+      choices: [billing, bug, question]     # the output of each item is {choice: LABEL}
 ```
 
 </div>

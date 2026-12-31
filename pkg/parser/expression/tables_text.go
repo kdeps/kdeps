@@ -42,6 +42,7 @@ func tableCalls() map[string]listCall {
 			"best: 'max amount'})", two, three, totals},
 		"pivot": {"pivot(orders, 'product', 'month', 'amount') or pivot(orders, 'product', 'month', 'amount', 'mean')",
 			three, five, pivot},
+		"accuracy": {"accuracy(rows, 'label', 'choice')", three, three, accuracy},
 	}
 }
 
@@ -372,6 +373,25 @@ func pivot(c listArgs) (any, error) {
 			total.How, strings.Join(tables.Hows(), ", ")))
 	}
 	out, err := tables.Pivot(items, given[1], given[columnAt], total)
+	if err != nil {
+		return nil, c.problem(err)
+	}
+	return out, nil
+}
+
+// accuracy is accuracy(rows, 'label', 'choice').
+func accuracy(c listArgs) (any, error) {
+	const givenAt = 2
+	items, err := c.list(0)
+	if err != nil {
+		return nil, err
+	}
+	expected, isText := c.args[1].(string)
+	given, isTextToo := c.args[givenAt].(string)
+	if !isText || !isTextToo || expected == "" || given == "" {
+		return nil, c.usage()
+	}
+	out, err := tables.Accuracy(items, expected, given)
 	if err != nil {
 		return nil, c.problem(err)
 	}

@@ -234,7 +234,7 @@ The reply is the row that the database saved. SQLite keeps `true` as `1`. The wo
 
 Ask for the list again with the `curl` command of step 2. It now has this ticket.
 
-If the model answers with a category that is not in the list, the step `sort` fails and nothing is saved. A larger model makes fewer such errors: `kdeps model ministral3`.
+If the model answers with a category that is not in the list, the step `sort` fails and nothing is saved. A small model often takes the wrong category from the list. A larger one makes fewer such errors: `kdeps model ministral3`. [Sort messages into categories](/workflow/categories) shows how to count them.
 
 ## 5. Test it with no model
 

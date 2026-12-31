@@ -40,6 +40,17 @@ func (e *Executor) Execute(
 	config *domain.ChatConfig,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: Execute")
+	if !config.Choices.IsZero() {
+		return e.executeChoices(ctx, config)
+	}
+	return e.executeOnce(ctx, config)
+}
+
+// executeOnce asks for one answer, and lets the judges of the chat review it.
+func (e *Executor) executeOnce(
+	ctx *executor.ExecutionContext,
+	config *domain.ChatConfig,
+) (interface{}, error) {
 	config = withJSONSchemaOutput(config)
 	if len(config.MockCalls) > 0 || config.MockReply != nil {
 		e.logMockPrompt(ctx, config)

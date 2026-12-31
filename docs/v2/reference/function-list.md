@@ -1,6 +1,6 @@
 # Function list
 
-Every function that an expression can call: 287 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
+Every function that an expression can call: 288 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
 In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.
 
@@ -264,6 +264,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`duplicates(list, field?, settings?)`</span> | The values that are in a list more than one time, or the groups of records with the same value in a field. The settings are ignore_case and similar | <span v-pre>`duplicates(['a', 'b', 'a'])`</span> gives <span v-pre>`["a"]`</span> |
 | <span v-pre>`totals(rows, by, sums?)`</span> | A row for each value of a field, with the count of its rows and the sum of other fields. sums is a field, a list of fields, or {name: 'sum field'} with sum, mean, median, min, max, count, first, last or list | <span v-pre>`totals([{c: 'a', n: 1}, {c: 'b', n: 5}, {c: 'a', n: 2}], 'c', 'n')`</span> gives <span v-pre>`[{"c":"a","count":2,"n":3},{"c":"b","count":1,"n":5}]`</span> |
 | <span v-pre>`pivot(rows, rowField, columnField, valueField?, how?)`</span> | A row for each value of one field and a column for each value of another one, with the sum of a third field in the cells, or the count | <span v-pre>`pivot([{p: 'tea', m: 'Jan', n: 2}, {p: 'tea', m: 'Feb', n: 3}], 'p', 'm', 'n')`</span> gives <span v-pre>`[{"Feb":3,"Jan":2,"p":"tea"}]`</span> |
+| <span v-pre>`accuracy(rows, expected, given)`</span> | How many rows got the right label: expected is the field with the label that a row must have, given the field with the one that it got. The result has right, total, share, labels, mistakes and wrong, the rows that are wrong | <span v-pre>`accuracy([{label: 'bug', choice: 'bug'}, {label: 'bug', choice: 'question'}], 'label', 'choice').share`</span> gives <span v-pre>`0.5`</span> |
 | <span v-pre>`rename(record, names)`</span> | A record with other names for some fields. Also for a list of records | <span v-pre>`rename({nm: 'Ann'}, {nm: 'name'})`</span> gives <span v-pre>`{"name":"Ann"}`</span> |
 
 ## Records

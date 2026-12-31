@@ -48,6 +48,10 @@ func appendJSONResponseInstructions(sb *strings.Builder, config *domain.ChatConf
 	if !config.JSONResponse {
 		return
 	}
+	if len(config.Choices.List) > 0 {
+		sb.WriteString(choiceInstruction(config))
+		return
+	}
 	sb.WriteString("You are a helpful assistant. ")
 	if len(config.JSONResponseKeys) > 0 {
 		keys := strings.Join(config.JSONResponseKeys, "`, `")

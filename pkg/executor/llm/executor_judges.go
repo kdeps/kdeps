@@ -191,7 +191,7 @@ func sideChat(parent *domain.ChatConfig, prompt string) domain.ChatConfig {
 	cfg.Messages = ""
 	cfg.Scenario = nil
 	cfg.Files = nil
-	cfg.FewShot = nil
+	cfg.FewShot, cfg.FewShotFrom = nil, ""
 	cfg.PromptVars = nil
 	cfg.RetrieverContext = nil
 	cfg.ChunkSize, cfg.ChunkText = 0, ""
@@ -205,6 +205,7 @@ func sideChat(parent *domain.ChatConfig, prompt string) domain.ChatConfig {
 	cfg.JSONResponse = false
 	cfg.JSONResponseKeys = nil
 	cfg.JSONSchema = nil
+	cfg.Choices, cfg.Votes = domain.Choices{}, 0
 	cfg.Judges, cfg.JudgePreset = nil, ""
 	cfg.Tools = nil
 	cfg.ComponentTools = nil
