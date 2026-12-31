@@ -128,3 +128,19 @@ func TestClient_KeepsTheDownloadedIndex(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, saved.Items, "components/moon_phase")
 }
+
+// A folder that cannot be made costs only the kept index, not the download.
+func TestClient_IndexWithoutAPlaceToKeepIt(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "a-file")
+	require.NoError(t, os.WriteFile(file, []byte("x"), 0o600))
+	t.Setenv("KDEPS_ASSETS_DIR", filepath.Join(file, "assets"))
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"items":{}}`))
+	}))
+	t.Cleanup(up.Close)
+	c := &Client{HTTP: http.DefaultClient, sources: []source{branchSource(up.URL)}}
+	_, err := c.Index(t.Context())
+	require.NoError(t, err)
+	_, err = SavedIndex()
+	require.Error(t, err)
+}

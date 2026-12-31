@@ -780,7 +780,7 @@ func setNames(name string) string {
 	case "mostcommon", "most_common", "modes", "mostfrequent", "majority", "commonest":
 		return "mode(list)"
 	default:
-		return ""
+		return dateNames(name)
 	}
 }
 
@@ -816,4 +816,50 @@ func bareExpressions(r *domain.Resource) []string {
 // is not a function of kdeps: the function that is close to it, when one is.
 func UnknownFunctionHint(name string) string {
 	return unknownFunctionMessage(name)
+}
+
+// dateNames is otherLanguages for the functions for deadlines: adding to a
+// date, working days, periods and opening hours.
+func dateNames(name string) string {
+	switch strings.ToLower(name) {
+	case "adddays", "add_days", "addmonths", "add_months", "addweeks", "addyears", "addhours", "addminutes",
+		"dateadd", "date_add", "adddate", "plusdays", "plusmonths", "subdays", "submonths", "subtractdays",
+		"edate", "addtodate", "dateplus", "addtime", "relativedelta":
+		return "dateAdd(date, 3) for days, or dateAdd(date, 1, 'month')"
+	case "addbusinessdays", "add_business_days", "businessdaysadd", "addworkdays", "addweekdays", "workday",
+		"busday_offset", "addbusinessday", "plusbusinessdays", "nextbusinessday", "nextworkingday", "duedate":
+		return "addWorkingDays(date, 3), or addWorkingDays(date, 3, holidays)"
+	case "businessdays", "business_days", "networkdays", "workdays", "businessdaysbetween", "weekdaysbetween",
+		"busday_count", "differenceinbusinessdays", "countworkingdays", "workingdaysbetween", "countbusinessdays":
+		return "workingDays(from, to), or workingDays(from, to, holidays)"
+	case "isbusinessday", "is_business_day", "isweekday", "isworkday", "is_busday", "isholiday":
+		return "isWorkingDay(date), or isWorkingDay(date, holidays)"
+	case "isweekend", "is_weekend", "weekend":
+		return "weekday(date) > 5, or !isWorkingDay(date)"
+	case "startofday", "startofweek", "startofmonth", "startofquarter", "startofyear", "beginningofmonth",
+		"beginning_of_month", "beginningofday", "beginningofweek", "firstdayofmonth", "datetrunc", "date_trunc",
+		"floordate", "bom", "truncdate", "midnight":
+		return "startOf(date, 'month'), or 'day', 'week', 'quarter', 'year'"
+	case "endofday", "endofweek", "endofmonth", "endofquarter", "endofyear", "end_of_month", "eomonth",
+		"lastdayofmonth", "eom", "ceildate", "monthend":
+		return "endOf(date, 'month'), or 'day', 'week', 'quarter', 'year'"
+	case "dayofweek", "day_of_week", "getday", "isoweekday", "dow", "weekdaynumber", "getdayofweek", "wday":
+		return "weekday(date): 1 is Monday, 7 is Sunday; formatDate(date, 'dddd') for the name"
+	case "week", "isoweek", "weekofyear", "week_of_year", "getweek", "weeknum", "getisoweek", "calendarweek",
+		"yearweek":
+		return "weekNumber(date)"
+	case "getquarter", "quarterofyear", "fiscalquarter", "qtr":
+		return "quarter(date)"
+	case "openinghours", "businesshours", "isbusinesshours", "withinhours", "isopennow", "opennow", "officehours",
+		"duringbusinesshours", "isduringbusinesshours", "inbusinesshours", "isofficehours":
+		return "isOpen('Mon-Fri 09:00-17:00'), or isOpen(hours, date, 'Europe/Amsterdam')"
+	case "nextopening", "nextbusinesshour", "opensat", "nextopentime", "whenopen", "opens":
+		return "nextOpen('Mon-Fri 09:00-17:00')"
+	case "closingtime", "closes", "closesin", "nextclose", "closetime":
+		return "closesAt('Mon-Fri 09:00-17:00')"
+	case "tomorrow", "yesterday":
+		return "date('" + strings.ToLower(name) + "')"
+	default:
+		return ""
+	}
 }

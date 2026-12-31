@@ -1,6 +1,6 @@
 # Function list
 
-Every function that an expression can call: 262 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
+Every function that an expression can call: 274 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
 In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.
 
@@ -157,12 +157,29 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | Function | What it gives | Example |
 | :--- | :--- | :--- |
 | <span v-pre>`now()`</span> | The time now | <span v-pre>`now()`</span> |
-| <span v-pre>`date(value, format?, zone?, language?)`</span> | A date from a text or a number, to compare and to calculate with | <span v-pre>`date('2026-12-25') < date('2027-01-01')`</span> gives <span v-pre>`true`</span> |
+| <span v-pre>`date(value, format?, zone?, language?)`</span> | A date from a text or a number, to compare and to calculate with. Also from the words today, tomorrow, yesterday, next friday, in 3 days and 2 weeks ago | <span v-pre>`date('2026-12-25') < date('2027-01-01')`</span> gives <span v-pre>`true`</span> |
 | <span v-pre>`duration(text)`</span> | A length of time from a text such as 90m, 36h or 7d | <span v-pre>`formatDuration(duration('90m'))`</span> gives <span v-pre>`1 hour, 30 minutes`</span> |
 | <span v-pre>`formatDate(date, format?, zone?, language?)`</span> | A date as text, with a format such as 'DD/MM/YYYY HH:mm' or 'long' | <span v-pre>`formatDate('2026-12-25T10:30:00Z', 'dddd D MMMM YYYY')`</span> gives <span v-pre>`Friday 25 December 2026`</span> |
 | <span v-pre>`dateDiff(from, to, unit?)`</span> | The whole days, or another unit, from one date to another | <span v-pre>`dateDiff('2026-12-25', '2026-12-31')`</span> gives <span v-pre>`6`</span> |
 | <span v-pre>`timeAgo(date, language?)`</span> | How long ago or how far ahead a date is, in words | <span v-pre>`timeAgo(now() - duration('3h'))`</span> gives <span v-pre>`3 hours ago`</span> |
 | <span v-pre>`timezone(name)`</span> | A time zone by its name, for the functions of a date | <span v-pre>`date('2026-12-25T10:00:00Z').In(timezone('Asia/Tokyo')).Hour()`</span> gives <span v-pre>`19`</span> |
+| <span v-pre>`dateAdd(date, amount, unit?)`</span> | A date that is days later, or another unit: hours, weeks, months, quarters, years. A month keeps the day, or takes the last day of a short month | <span v-pre>`dateAdd('2026-01-31', 1, 'month')`</span> gives <span v-pre>`2026-02-28T00:00:00Z`</span> |
+| <span v-pre>`startOf(date, unit)`</span> | The first moment of the hour, day, week, month, quarter or year of a date. A week starts on Monday | <span v-pre>`startOf('2026-12-30', 'month')`</span> gives <span v-pre>`2026-12-01T00:00:00Z`</span> |
+| <span v-pre>`endOf(date, unit)`</span> | The last second of the hour, day, week, month, quarter or year of a date | <span v-pre>`endOf('2026-12-30', 'quarter')`</span> gives <span v-pre>`2026-12-31T23:59:59Z`</span> |
+| <span v-pre>`weekday(date)`</span> | The day of the week as a number: 1 is Monday, 7 is Sunday | <span v-pre>`weekday('2026-12-30')`</span> gives <span v-pre>`3`</span> |
+| <span v-pre>`weekNumber(date)`</span> | The week of the year, as ISO 8601 counts it | <span v-pre>`weekNumber('2026-12-30')`</span> gives <span v-pre>`53`</span> |
+| <span v-pre>`quarter(date)`</span> | The quarter of the year, 1 to 4 | <span v-pre>`quarter('2026-12-30')`</span> gives <span v-pre>`4`</span> |
+
+## Deadlines and opening hours
+
+| Function | What it gives | Example |
+| :--- | :--- | :--- |
+| <span v-pre>`addWorkingDays(date, days, holidays?, weekend?)`</span> | The date that many working days later, at the same time of day. Saturday, Sunday and the holidays that you give are not working days | <span v-pre>`addWorkingDays('2026-12-30', 3, ['2027-01-01'])`</span> gives <span v-pre>`2027-01-05T00:00:00Z`</span> |
+| <span v-pre>`workingDays(from, to, holidays?, weekend?)`</span> | The working days from one date to another | <span v-pre>`workingDays('2026-12-30', '2027-01-08')`</span> gives <span v-pre>`7`</span> |
+| <span v-pre>`isWorkingDay(date, holidays?, weekend?)`</span> | True when the date is not in the weekend and not a holiday | <span v-pre>`isWorkingDay('2027-01-02')`</span> gives <span v-pre>`false`</span> |
+| <span v-pre>`isOpen(hours, date?, zone?, holidays?)`</span> | True when a place with these opening hours is open at the date, or now | <span v-pre>`isOpen('Mon-Fri 09:00-17:00, Sat 10-14', '2026-12-30 16:59')`</span> gives <span v-pre>`true`</span> |
+| <span v-pre>`nextOpen(hours, date?, zone?, holidays?)`</span> | The date when the place is open at it, else the next moment that the place opens | <span v-pre>`nextOpen('Mon-Fri 09:00-17:00', '2026-12-31 18:00', '', ['2027-01-01'])`</span> gives <span v-pre>`2027-01-04T09:00:00Z`</span> |
+| <span v-pre>`closesAt(hours, date?, zone?, holidays?)`</span> | The moment that the place closes, or nothing when it is closed at the date | <span v-pre>`closesAt('Mon-Fri 09:00-12:00 13:00-17:00', '2026-12-30 10:00')`</span> gives <span v-pre>`2026-12-30T12:00:00Z`</span> |
 
 ## Lists
 
