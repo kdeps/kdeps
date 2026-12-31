@@ -6,6 +6,12 @@ searchWords: telegram slack discord whatsapp bot chatbot messenger
 
 A chat bot is a workflow with a listener and a connector. The listener starts one run for each message. The connector sends the answer. This page makes a Telegram bot, and shows what to change for Slack, Discord and WhatsApp.
 
+| You want | Go to |
+|---|---|
+| A Telegram bot | [Make a Telegram bot](#make-a-telegram-bot) |
+| A bot on a different service | Make the Telegram project first, then change it: [Slack](#slack), [Discord](#discord), [WhatsApp](#whatsapp) |
+| To read a photo, or to answer with a file | [A photo that a user sends](#a-photo-that-a-user-sends), [Answer with a picture or a file](#answer-with-a-picture-or-a-file) |
+
 ## Make a Telegram bot
 
 ```bash
@@ -87,141 +93,6 @@ component:
 ```
 
 </div>
-
-## A photo that a user sends
-
-A message with a photo has no `text`. It has `photo`, a list with the same picture in several sizes, and maybe a `caption`. Telegram does not send the picture itself: the bot asks for it by its `file_id`. The `telegram_file` component does that and saves the file.
-
-<div v-pre>
-
-```yaml
-# resources/photo.yaml
-actionId: photo
-validations:
-  skip:
-    - "len(input('message')?.photo ?? []) == 0"      # no photo: nothing to save
-component:
-  name: telegram_file
-  with:
-    file_id: "{{ last(input('message').photo).file_id }}"   # the last one is the largest
-```
-
-```yaml
-# resources/llm.yaml
-actionId: llm
-flow: {requires: [photo]}
-chat:
-  model: {name: llama3.2-vision}                     # a model that looks at pictures
-  context:
-    prompt: "{{ input('message')?.caption ?? input('message')?.text ?? 'What is in this picture?' }}"
-    files:
-      - "{{ output('photo') ?? '' }}"                   # empty for a message without a photo
-```
-
-</div>
-
-- `get('photo')` is the path of the saved file. Without `outputFile`, it is a new file in the temporary folder of kdeps, which kdeps removes when it is older than a day and the next file is saved there. To keep the photo, set `outputFile: "photos/{{ input('message').message_id }}.jpg"`.
-- A file that a user sends "as a file" is in `input('message').document`, with one `file_id`. A voice message is in `input('message').voice`. `telegram_file` saves these too.
-- The Bot API gives files of at most 20 MB.
-- A chat makes a large photo smaller for the model, and turns it upright: see [Pictures and photos](/workflow/pictures#give-a-picture-to-a-model). [`image_read`](/workflow/pictures) gives the size and the date of the saved photo.
-- For a photo of a QR code or a barcode, such as a ticket or a product, the step [`qr_read`](/workflow/qr-codes#read-the-code-in-a-picture) with `file_path: "{{ get('photo') }}"` gives the text of the code. It needs no model.
-
-On Slack, `input('files')` lists the files of a message, and each has a `url_private` that needs the token of the bot and the scope `files:read`. An `http_request` step with `saveTo` saves such a file:
-
-<div v-pre>
-
-```yaml
-# resources/photo.yaml (Slack)
-actionId: photo
-component:
-  name: http_request
-  with:
-    method: GET
-    url: "{{ input('files')[0].url_private }}"
-    headers:
-      Authorization: "Bearer {{ secret('slack_token') }}"
-    saveTo: "photos/{{ input('files')[0].id }}.jpg"
-```
-
-</div>
-
-<div v-pre>
-
-Then `files:` of the chat has `"{{ get('photo').savedTo }}"`. `secret('slack_token')` is the token that `kdeps secret set slack_token` saved. On Discord the step needs no `headers`, and the `url` is `"{{ input('attachments')[0].url }}"`.
-
-</div>
-
-## Answer with a picture or a file
-
-`telegram_post`, `slack_post` and `discord_post` send text. To answer with a chart, a PDF or another file that the bot made, use the `telegram_send_file`, `slack_send_file` or `discord_send_file` component: it uploads the file to the chat.
-
-<div v-pre>
-
-```yaml
-# resources/chart.yaml
-actionId: chart
-component:
-  name: chart_write
-  with:
-    file_path: out/sales.png
-    type: bar
-    title: Sales by month
-    labels: [Jan, Feb, Mar]
-    values: [120, 150, 90]
-```
-
-```yaml
-# resources/reply.yaml
-actionId: reply
-flow: {requires: [chart]}
-component:
-  name: telegram_send_file
-  with:
-    chat_id: "{{ input('message').chat.id }}"
-    file_path: "{{ get('chart').file_path }}"
-    caption: "Sales by month"                        # optional, at most 1024 characters
-```
-
-</div>
-
-- A `.png`, `.jpg`, `.jpeg` or `.webp` file goes as a photo, which the chat shows. Another file goes as a document, which the user opens or saves. Set `as: document` to send a picture as a file, so Telegram does not make it smaller, or `as: photo` to choose the other way.
-- An `.svg` file goes as a document, because Telegram shows no SVG. For a chart in the chat, make a `.png`: see [Charts and graphs](/workflow/charts).
-- `reply_to: "{{ input('message').message_id }}"` makes the file an answer to that message.
-- Telegram takes a photo of at most 10 MB and a document of at most 50 MB.
-- A model in a `loop:` can send a file itself: add `telegram_send_file` to its `tools:`.
-
-On Slack and Discord the step is the same with other names:
-
-<div v-pre>
-
-```yaml
-# Slack
-component:
-  name: slack_send_file
-  with:
-    channel: "{{ input('channel') }}"                 # the ID of the channel, not its name
-    file_path: "{{ get('chart').file_path }}"
-    comment: "Sales by month"                         # optional: the text of the message
-    thread_ts: "{{ input('thread_ts') ?? input('ts') }}"  # optional: answer in the thread
-```
-
-```yaml
-# Discord
-component:
-  name: discord_send_file
-  with:
-    channel_id: "{{ input('channel_id') }}"
-    file_path: "{{ get('chart').file_path }}"
-    content: "Sales by month"                         # optional, at most 2000 characters
-    reply_to: "{{ input('id') }}"                     # optional: answer this message
-```
-
-</div>
-
-- Slack: add the scope `files:write` to the app under **OAuth & Permissions**, and install the app again. Without it the step fails with `missing_scope (the app needs the scope files:write ...)`. `title:` sets the title that Slack shows for the file.
-- Discord: the bot needs the permission **Attach Files**. A file can have at most 10 MB.
-- Both show a `.png` or `.jpg` picture in the channel. Neither shows an `.svg` as a picture.
-- A model in a `loop:` can use `slack_send_file` and `discord_send_file` as tools too.
 
 ## Slack
 
@@ -337,6 +208,143 @@ The terminal of `kdeps run` shows one line for each run: `[listen telegram_updat
 | `the service refused the credentials` | Look at the token that the message names |
 | `skipped` | The skip condition was true |
 | `not_in_channel` (Slack) | Invite the bot to the channel |
+
+## A photo that a user sends
+
+A message with a photo has no `text`. It has `photo`, a list with the same picture in several sizes, and maybe a `caption`. Telegram does not send the picture itself: the bot asks for it by its `file_id`. The `telegram_file` component does that and saves the file.
+
+<div v-pre>
+
+```yaml
+# resources/photo.yaml
+actionId: photo
+validations:
+  skip:
+    - "len(input('message')?.photo ?? []) == 0"      # no photo: nothing to save
+component:
+  name: telegram_file
+  with:
+    file_id: "{{ last(input('message').photo).file_id }}"   # the last one is the largest
+```
+
+```yaml
+# resources/llm.yaml
+actionId: llm
+flow: {requires: [photo]}
+chat:
+  model: {name: llama3.2-vision}                     # a model that looks at pictures
+  context:
+    prompt: "{{ input('message')?.caption ?? input('message')?.text ?? 'What is in this picture?' }}"
+    files:
+      - "{{ output('photo') ?? '' }}"                   # empty for a message without a photo
+```
+
+</div>
+
+- `get('photo')` is the path of the saved file.
+  - Without `outputFile`, it is a new file in the temporary folder of kdeps. kdeps removes it when it is older than a day and the next file is saved there.
+  - To keep the photo, set `outputFile: "photos/{{ input('message').message_id }}.jpg"`.
+- A file that a user sends "as a file" is in `input('message').document`, with one `file_id`. A voice message is in `input('message').voice`. `telegram_file` saves these too.
+- The Bot API gives files of at most 20 MB.
+- A chat makes a large photo smaller for the model, and turns it upright: see [Pictures and photos](/workflow/pictures#give-a-picture-to-a-model). [`image_read`](/workflow/pictures) gives the size and the date of the saved photo.
+- For a photo of a QR code or a barcode, such as a ticket or a product, the step [`qr_read`](/workflow/qr-codes#read-the-code-in-a-picture) with `file_path: "{{ get('photo') }}"` gives the text of the code. It needs no model.
+
+On Slack, `input('files')` lists the files of a message, and each has a `url_private` that needs the token of the bot and the scope `files:read`. An `http_request` step with `saveTo` saves such a file:
+
+<div v-pre>
+
+```yaml
+# resources/photo.yaml (Slack)
+actionId: photo
+component:
+  name: http_request
+  with:
+    method: GET
+    url: "{{ input('files')[0].url_private }}"
+    headers:
+      Authorization: "Bearer {{ secret('slack_token') }}"
+    saveTo: "photos/{{ input('files')[0].id }}.jpg"
+```
+
+</div>
+
+<div v-pre>
+
+Then `files:` of the chat has `"{{ get('photo').savedTo }}"`. `secret('slack_token')` is the token that `kdeps secret set slack_token` saved. On Discord the step needs no `headers`, and the `url` is `"{{ input('attachments')[0].url }}"`.
+
+</div>
+
+## Answer with a picture or a file
+
+`telegram_post`, `slack_post` and `discord_post` send text. To answer with a chart, a PDF or another file that the bot made, use the `telegram_send_file`, `slack_send_file` or `discord_send_file` component: it uploads the file to the chat.
+
+<div v-pre>
+
+```yaml
+# resources/chart.yaml
+actionId: chart
+component:
+  name: chart_write
+  with:
+    file_path: out/sales.png
+    type: bar
+    title: Sales by month
+    labels: [Jan, Feb, Mar]
+    values: [120, 150, 90]
+```
+
+```yaml
+# resources/reply.yaml
+actionId: reply
+flow: {requires: [chart]}
+component:
+  name: telegram_send_file
+  with:
+    chat_id: "{{ input('message').chat.id }}"
+    file_path: "{{ get('chart').file_path }}"
+    caption: "Sales by month"                        # optional, at most 1024 characters
+```
+
+</div>
+
+- A `.png`, `.jpg`, `.jpeg` or `.webp` file goes as a photo, which the chat shows. Another file goes as a document, which the user opens or saves. Set `as: document` to send a picture as a file, so Telegram does not make it smaller, or `as: photo` to choose the other way.
+- An `.svg` file goes as a document, because Telegram shows no SVG. For a chart in the chat, make a `.png`: see [Charts and graphs](/workflow/charts).
+- `reply_to: "{{ input('message').message_id }}"` makes the file an answer to that message.
+- Telegram takes a photo of at most 10 MB and a document of at most 50 MB.
+- A model in a `loop:` can send a file itself: add `telegram_send_file` to its `tools:`.
+
+On Slack and Discord the step is the same with other names:
+
+<div v-pre>
+
+```yaml
+# Slack
+component:
+  name: slack_send_file
+  with:
+    channel: "{{ input('channel') }}"                 # the ID of the channel, not its name
+    file_path: "{{ get('chart').file_path }}"
+    comment: "Sales by month"                         # optional: the text of the message
+    thread_ts: "{{ input('thread_ts') ?? input('ts') }}"  # optional: answer in the thread
+```
+
+```yaml
+# Discord
+component:
+  name: discord_send_file
+  with:
+    channel_id: "{{ input('channel_id') }}"
+    file_path: "{{ get('chart').file_path }}"
+    content: "Sales by month"                         # optional, at most 2000 characters
+    reply_to: "{{ input('id') }}"                     # optional: answer this message
+```
+
+</div>
+
+- Slack: add the scope `files:write` to the app under **OAuth & Permissions**, and install the app again. Without it the step fails with `missing_scope (the app needs the scope files:write ...)`. `title:` sets the title that Slack shows for the file.
+- Discord: the bot needs the permission **Attach Files**. A file can have at most 10 MB.
+- Both show a `.png` or `.jpg` picture in the channel. Neither shows an `.svg` as a picture.
+- A model in a `loop:` can use `slack_send_file` and `discord_send_file` as tools too.
 
 ## Read next
 

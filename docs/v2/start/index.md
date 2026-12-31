@@ -25,7 +25,16 @@ an event starts a run  ->  the steps run  ->  the answer goes out
 - **A job that runs with no one there.** It runs on a schedule, or when a page, a news feed or a folder changes. See [Run on a schedule](/workflow/watch#run-on-a-schedule) and [Watch for changes](/workflow/watch).
 - **An assistant that uses tools.** The model reads files, runs commands and calls APIs, inside limits that you set. See [Agent loop](/workflow/agent-loop/).
 
+## Start
+
+1. [Install kdeps](/start/installation) - one command, no administrator rights.
+2. [Do the quickstart](/workflow/quickstart) - a working agent in about five minutes.
+3. [Read the concepts](/start/concepts) - the parts of a project and how data moves.
+4. [Do a tutorial](/tutorials/) - build a useful agent from an empty folder, one step at a time.
+
 ## The words you need
+
+The quickstart explains each word when you need it. This table is for a later look.
 
 | Word | Meaning |
 | :--- | :--- |
@@ -49,13 +58,6 @@ The [Glossary](/reference/glossary) has every term.
 kdeps is not the best tool for each task. It has no visual editor, and a local model is weaker than the largest cloud models. [Why kdeps?](/start/why-kdeps) says when another tool is better.
 
 You can also use a cloud model, such as Claude or GPT. That is one setting on your machine.
-
-## Start
-
-1. [Install kdeps](/start/installation) - one command, no administrator rights.
-2. [Do the quickstart](/workflow/quickstart) - a working agent in about five minutes.
-3. [Read the concepts](/start/concepts) - the parts of a project and how data moves.
-4. [Do a tutorial](/tutorials/) - build a useful agent from an empty folder, one step at a time.
 
 ## Read next
 

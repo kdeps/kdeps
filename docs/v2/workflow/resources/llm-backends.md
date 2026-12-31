@@ -2,6 +2,22 @@
 
 kdeps separates two concerns: which model to call (set in the resource file) and where to call it (set in `~/.kdeps/config.yaml`). As a result, you can switch backends with no change to your workflow.
 
+Whichever backend you pick - cloud (OpenAI, Anthropic, Groq, ...) or local (llamafile, Ollama, GGUF) - the model is probabilistic. The [workflow pipeline](/workflow/) around it is what makes a kdeps agent deterministic, not the model.
+
+## Find it on this page
+
+| You want to | Go to |
+|---|---|
+| Use your own model server, or set a base URL | [Base URLs](#base-urls) and [Your own server](#your-own-server) |
+| Run a local model with no install | [The default: llamafile](#the-default-llamafile-file-backend) |
+| Use Ollama | [Ollama](#ollama-opt-in) |
+| Use OpenAI, Anthropic, Groq or another provider | [OpenAI-compatible providers](#openai-compatible-providers) and [Supported backends](#supported-backends) |
+| Use a second model when the first is busy or fails | [Routing mode](#routing-mode-with-strategy) and [Busy model: retries and fallback](#busy-model-retries-and-fallback) |
+| Know which backend supports tools, vision or JSON | [Feature support](#feature-support) |
+| Fix a connection, key or "model not found" error | [Troubleshooting](#troubleshooting) |
+
+## Base URLs
+
 kdeps calls each backend through [langchaingo](https://github.com/tmc/langchaingo). `baseUrl` is the OpenAI-compatible base, including `/v1`. kdeps appends `/chat/completions`. To a base URL with no path, such as `http://192.168.1.50:8000`, kdeps adds `/v1`.
 
 | Backend | Default `baseUrl` | Set it to |
@@ -26,20 +42,6 @@ llm:
 - Your own server needs no key. If the key of the backend is set, kdeps sends it to the address in `base_url`, so use an address that you control.
 - `backend: anthropic` uses `base_url` too, for a gateway with the Anthropic protocol.
 - With `backend: ollama` and a `base_url` on a different machine, kdeps does not install, start or fill Ollama. Pull the model there.
-
-Whichever backend you pick - cloud (OpenAI, Anthropic, Groq, ...) or local (llamafile, Ollama, GGUF) - the model is probabilistic. The [workflow pipeline](/workflow/) around it is what makes a kdeps agent deterministic, not the model.
-
-## Find it on this page
-
-| You want to | Go to |
-|---|---|
-| Use your own model server | [Your own server](#your-own-server) |
-| Run a local model with no install | [The default: llamafile](#the-default-llamafile-file-backend) |
-| Use Ollama | [Ollama](#ollama-opt-in) |
-| Use OpenAI, Anthropic, Groq or another provider | [OpenAI-compatible providers](#openai-compatible-providers) and [Supported backends](#supported-backends) |
-| Use a second model when the first is busy or fails | [Routing mode](#routing-mode-with-strategy) and [Busy model: retries and fallback](#busy-model-retries-and-fallback) |
-| Know which backend supports tools, vision or JSON | [Feature support](#feature-support) |
-| Fix a connection, key or "model not found" error | [Troubleshooting](#troubleshooting) |
 
 ## The default: llamafile (file backend)
 
@@ -153,7 +155,15 @@ Run `kdeps config --edit` to open the config file, or edit it directly.
 
 ## OpenAI-compatible providers
 
-OpenAI, Mistral, Together, Perplexity, Groq, DeepSeek, OpenRouter, xAI, HuggingFace, Cloudflare, Maritaca and Ernie are not compiled into kdeps. Each is a file in the `providers` asset set (`kdeps upgrade providers`) that declares the chat endpoint and the key's source. kdeps registers a chat backend with that name and exports the key from `config.yaml`. It lists the provider in setup, in `kdeps doctor`, and in the permitted values of the `backend:` field. The free text models of OpenRouter are in `models/openrouter` (collected each day; `kdeps upgrade models/openrouter`). Its provider file sets no `defaultModel`, so OpenRouter stays out of the auto-router's cloud fallback.
+OpenAI, Mistral, Together, Perplexity, Groq, DeepSeek, OpenRouter, xAI, HuggingFace, Cloudflare, Maritaca and Ernie are not compiled into kdeps. Each is a file in the `providers` asset set (`kdeps upgrade providers`) that declares the chat endpoint and the key's source. For each file, kdeps:
+
+- registers a chat backend with that name, and exports the key from `config.yaml`
+- lists the provider in setup, in `kdeps doctor`, and in the permitted values of the `backend:` field
+
+OpenRouter has two special rules:
+
+- Its free text models are in `models/openrouter` (collected each day; `kdeps upgrade models/openrouter`).
+- Its provider file sets no `defaultModel`, so OpenRouter stays out of the auto-router's cloud fallback.
 
 ```text
 providers/groq.yaml -> backend: groq -> llm.groq_api_key (config.yaml) -> GROQ_API_KEY -> POST url + chatPath
@@ -176,7 +186,11 @@ hosts: [groq.com]                  # identifies the provider from a base URL
 
 `keyFallbacks` lists env vars read for the key when `envVar` and `configKey` are both unset. OpenRouter ships `keyFallbacks: [OPENAI_API_KEY]`.
 
-`url` can refer to environment variables, for example `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai` for Cloudflare. To add a different OpenAI-compatible provider, write one such file. During development, put it into `$KDEPS_ASSETS_SRC/providers/`. Or publish it to the asset set. Anthropic, Google, Cohere, Bedrock and WatsonX have their own protocols and stay built in.
+`url` can refer to environment variables, for example `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai` for Cloudflare.
+
+To add a different OpenAI-compatible provider, write one such file. During development, put it into `$KDEPS_ASSETS_SRC/providers/`. Or publish it to the asset set.
+
+Anthropic, Google, Cohere, Bedrock and WatsonX have their own protocols and stay built in.
 
 ## Unified models list
 
@@ -402,7 +416,11 @@ chat:
 
 These options work together with tools, pictures and JSON answers.
 
-Ollama's OpenAI endpoint drops the start of a prompt that is longer than the context, with no error. kdeps does not let that happen: it [makes a summary](/reference/workflow/tools#longer-than-the-context-of-the-model) of the older messages, or the call fails. If the default context of your Ollama is smaller than 8192 tokens and a prompt does not fit, kdeps asks for 8192. For a longer prompt, set `contextLength`.
+A prompt that is longer than the context:
+
+- Ollama's OpenAI endpoint drops the start of such a prompt, with no error. kdeps does not let that happen: it [makes a summary](/reference/workflow/tools#longer-than-the-context-of-the-model) of the older messages, or the call fails.
+- If the default context of your Ollama is smaller than 8192 tokens and a prompt does not fit, kdeps asks for 8192.
+- For a longer prompt, set `contextLength`.
 
 `ollamaKeepAlive` accepts Go duration strings: `"0"` unloads immediately. `"-1"` keeps the model loaded indefinitely. `"5m"`, `"1h"`, and other durations set a timed expiry.
 
@@ -446,7 +464,11 @@ If the model is not available:
 
 ### Rate limiting
 
-kdeps retries a rate-limited model by itself (see [Busy model](#busy-model-retries-and-fallback)). To repeat the whole resource after that, configure `onError`. Each repeat makes the 4 calls of the chat again (one call and 3 retries), so `maxRetries: 3` is 12 calls to a model that stays busy. Set `retries: 0` on the model to make it 3:
+kdeps retries a rate-limited model by itself (see [Busy model](#busy-model-retries-and-fallback)). To repeat the whole resource after that, configure `onError`.
+
+::: warning Each repeat makes all the calls of the chat again
+A chat makes 4 calls to a model that stays busy: one call and 3 retries. So `maxRetries: 3` is 12 calls. Set `retries: 0` on the model to make it 3, as in this example.
+:::
 
 <div v-pre>
 
@@ -474,11 +496,21 @@ Some hosts accept a streamed request with HTTP 200 and then send the failure as 
 data: {"error":{"code":503,"message":"Provider returned error","metadata":{"raw":"..."}}}
 ```
 
-kdeps fails the chat with this line. It does not return an empty answer. The error names the code, the provider and the message, for example `model provider error (code 503, provider Venice): Provider returned error: ...`. If this line is the first data line, kdeps sends the request again (see [Busy model](#busy-model-retries-and-fallback)). If the error stays, wait, or select a different model with `kdeps model <name>`. A non-streamed answer of HTTP 200 whose body is only an error object fails the same way.
+kdeps fails the chat with this line. It does not return an empty answer.
+
+- **The error** names the code, the provider and the message, for example `model provider error (code 503, provider Venice): Provider returned error: ...`.
+- **A retry:** if this line is the first data line, kdeps sends the request again (see [Busy model](#busy-model-retries-and-fallback)).
+- **If the error stays,** wait, or select a different model with `kdeps model <name>`.
+- **Not streamed:** an answer of HTTP 200 whose body is only an error object fails the same way.
 
 ### Busy model: retries and fallback
 
-A model is busy or rate-limited when the provider answers with a status in the `chat-retries` event (429, 500, 502, 503, 504, 520-524, 529), or when the first data line of a stream is an error with such a code. kdeps then sends the same request again before any answer text reaches the chat, so streamed text is never doubled. An error after some answer text is not retried this way.
+A model is busy or rate-limited in two cases:
+
+- The provider answers with a status in the `chat-retries` event (429, 500, 502, 503, 504, 520-524, 529).
+- The first data line of a stream is an error with such a code.
+
+kdeps then sends the same request again before any answer text reaches the chat, so streamed text is never doubled. An error after some answer text is not retried this way.
 
 - The number of retries is `model.retries`, else the `chat-retries` event (3).
 - The first wait is 2 seconds. Each retry doubles it, up to 30 seconds.
@@ -514,7 +546,10 @@ fallback: pybot
 notice: "Model {model} is busy (provider status {status}), so PyBot answered instead."
 ```
 
-PyBot answers only the busy request. The next request goes to the model again. PyBot calls no tools, so its answer ends the chat's tool rounds. A chat on PyBot does not fall back. Only a busy model falls back: a bad key, an unknown model or a timeout fails with its own error. If PyBot cannot start (for example, offline and not downloaded), the chat fails with the busy model's error.
+- **PyBot answers only the busy request.** The next request goes to the model again.
+- **PyBot calls no tools,** so its answer ends the chat's tool rounds.
+- **Only a busy model falls back.** A bad key, an unknown model or a timeout fails with its own error. A chat on PyBot does not fall back.
+- **If PyBot cannot start** (for example, offline and not downloaded), the chat fails with the busy model's error.
 
 ### Served API: model errors
 
