@@ -108,6 +108,9 @@ Examples:
   # Run the workflow in the current folder
   kdeps run
 
+  # While you build: load the project again on each save
+  kdeps run --dev
+
   # Run a workflow file
   kdeps run workflow.yaml
 
@@ -116,9 +119,6 @@ Examples:
 
   # Run an agent that kdeps install put on this computer
   kdeps run invoice-extractor
-
-  # While you build: load the project again on each save
-  kdeps run --dev
 
   # Run with debug logging
   kdeps run workflow.yaml --debug
@@ -164,8 +164,8 @@ Examples:
 		"Load the project again on each save, make an API token when there is none, "+
 			"and show the cause of a failed request")
 	runCmd.Flags().BoolVar(&flags.Plan, "plan", false,
-		"Show what kdeps run would do: the server and its port, Python, each chat model with a disk and RAM "+
-			"check, and missing configuration. Start nothing, download nothing and change no project file.")
+		"Show what kdeps run would do, and start nothing. It shows the server and its port, Python, each chat "+
+			"model with a disk and RAM check, and missing configuration. It downloads nothing and changes no project file.")
 	runCmd.Flags().BoolVar(&flags.MCP, "mcp", false,
 		"Serve each POST route of apiServer as an MCP tool on stdin and stdout, for an MCP client "+
 			"that starts kdeps. Output other than MCP goes to stderr. Set one of --mcp and --a2a.")

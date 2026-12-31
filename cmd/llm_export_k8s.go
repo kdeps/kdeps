@@ -127,6 +127,8 @@ No workflow path is required.`,
 		"Name of the fast network resource of the cluster, for example rdma/ib: each pod asks for one (needs --prefill or --nodes)")
 	cmd.Flags().StringVar(&f.Storage, "storage", "", "Size of a volume that keeps downloaded models, for example 50Gi")
 	cmd.Flags().BoolVar(&f.NoClientHint, "no-client-hint", false, "Do not print client-config snippet")
+	groupFlags(cmd, "Pods", "api-key-secret", "hf-token-secret", "name", "no-client-hint", "replicas", "storage")
+	groupFlags(cmd, "One model over several GPUs or machines", "gpus", "nodes", "prefill", "rdma-resource", "router")
 	_ = cmd.MarkFlagRequired("engine")
 	_ = cmd.MarkFlagRequired("image")
 	return cmd

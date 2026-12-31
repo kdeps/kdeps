@@ -69,8 +69,8 @@ With --plan, it shows the change and the check, and writes nothing.
 needs no project. kdeps upgrade models gets the newest list.`,
 		Example: `  kdeps model                       # show the model of each chat step
   kdeps model --list                # the local models that kdeps knows
-  kdeps model --list qwen           # those with qwen in the name
   kdeps model llama3.2              # local 1B llamafile (1.1 GB, offline)
+  kdeps model --list qwen           # the local models with qwen in the name
   kdeps model llama3.2 --plan       # show the change and the disk and RAM check only
   kdeps model ministral3            # local 3B llamafile that calls tools
   kdeps model claude-sonnet-5-5     # a cloud model from the catalog
@@ -102,6 +102,7 @@ needs no project. kdeps upgrade models gets the newest list.`,
 	c.Flags().BoolVar(&list, "list", false,
 		"List the local models that kdeps knows; with NAME, those that have it in their name")
 	c.Flags().StringVar(&kind, "type", "", "With --list: only llamafile or gguf models")
+	groupFlags(c, "With --list", "type")
 	return c
 }
 

@@ -82,6 +82,8 @@ Examples:
 		StringVar(&f.APIKeyEnv, "api-key-env", "", "Name of the variable with the API key (default LLM_API_KEY)")
 	cmd.Flags().BoolVar(&f.RequireAuth, "require-auth", false, "The container does not start without an API key")
 	cmd.Flags().BoolVar(&f.NoClientHint, "no-client-hint", false, "Do not print client-config snippet after build")
+	groupFlags(cmd, "API key", "api-key-env", "require-auth")
+	groupFlags(cmd, "More", "no-client-hint", "show-dockerfile")
 	_ = cmd.MarkFlagRequired("engine")
 	return cmd
 }
