@@ -235,3 +235,24 @@ func TestBundleKeepsTheOtherKeysOfTheManifest(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "version: 1.0.0\nfiles:\n    workflow.yaml: |\n        kind: Workflow\n", string(plain))
 }
+
+// An id that the installer did not get is not asked about again at once: a
+// project with a wrong component name is read many times in one command.
+func TestInstallOnDemand_AsksOnceAboutAMissingItem(t *testing.T) {
+	t.Cleanup(func() { SetOnDemand(nil); ResetOnDemand() })
+	ResetOnDemand()
+	calls := 0
+	SetOnDemand(func(string) error { calls++; return ErrNoSuchItem })
+	assert.False(t, InstallOnDemand("components/sqlx"))
+	assert.False(t, InstallOnDemand("components/sqlx"))
+	assert.Equal(t, 1, calls)
+	assert.False(t, InstallOnDemand("components/other"))
+	assert.Equal(t, 2, calls)
+
+	// After an install the id is asked about again when it is next missing.
+	SetOnDemand(func(string) error { calls++; return nil })
+	ResetOnDemand()
+	assert.True(t, InstallOnDemand("components/sqlx"))
+	assert.True(t, InstallOnDemand("components/sqlx"))
+	assert.Equal(t, 4, calls)
+}

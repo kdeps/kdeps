@@ -157,3 +157,28 @@ func TestPackage_DatabaseThatGitWouldPublish(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, result.Findings)
 }
+
+// A package whose only model is PyBot gets a warning: PyBot gives fixed
+// answers, and nobody should share that by accident. It stays a warning.
+func TestPackage_OnlyModelIsTheStandIn(t *testing.T) {
+	onlyPybot := packageFindings(t, map[string]string{
+		"workflow.yaml":    goodProject,
+		"resources/a.yaml": "chat:\n  model:\n    name: pybot\n",
+		"resources/b.yaml": "chat:\n  model:\n    name: PyBot\n",
+	})
+	require.Len(t, onlyPybot, 1)
+	assert.Contains(t, onlyPybot[0], "WARN")
+	assert.Contains(t, onlyPybot[0], "the only model of this package is pybot")
+
+	for name, files := range map[string]map[string]string{
+		"no model step":         {"workflow.yaml": goodProject},
+		"a model of the config": {"workflow.yaml": goodProject, "resources/a.yaml": "chat:\n  prompt: hi\n"},
+		"pybot and an expression": {
+			"workflow.yaml":    goodProject,
+			"resources/a.yaml": "chat:\n  model:\n    name: pybot\n",
+			"resources/b.yaml": "chat:\n  model:\n    name: \"{{ env('MODEL') }}\"\n",
+		},
+	} {
+		assert.Empty(t, packageFindings(t, files), name)
+	}
+}

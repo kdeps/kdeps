@@ -143,6 +143,10 @@ func TestDocsExamplesValidate(t *testing.T) {
 			if strings.Contains(w.Message, "is unreachable from targetActionId") {
 				continue
 			}
+			// A page shows the step, not the data file that the step reads.
+			if strings.Contains(w.Message, "reads a file that is not in the project") {
+				continue
+			}
 			t.Errorf("docs/v2/%s: warning: %s: %s", e.where, w.ActionID, w.Message)
 		}
 	}
