@@ -95,7 +95,7 @@ func TestSplitMark_LeavesTheUploadedArchive(t *testing.T) {
 
 // The archive in testdata was made by kdeps.io (lib/market/mark.ts).
 func TestSplitMark_ReadsWhatTheSiteWrites(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("testdata", "site-marked.kdeps"))
+	data, err := os.ReadFile(filepath.Join("testdata", "site-marked.tar.gz"))
 	require.NoError(t, err)
 	file := writeTemp(t, "x.kdeps", data)
 	require.NoError(t, SplitMark(file))
