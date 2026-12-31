@@ -195,7 +195,7 @@ cg_review() {
 }
 
 if wait_for_kdeps_port "$CG_PORT" 40 "$CG_PID"; then
-    cg_review '{"code": "eval(input())"}' '"findings":[{"fix":"Remove eval","issue":"eval runs input","line":"eval(input())"}],"severity":"critical"' \
+    cg_review '{"code": "eval(input())"}' '"issue":"Text runs as code.","line":"eval(input())","severity":"critical"}],"severity":"critical"' \
         "the findings of a reviewer reach the caller"
     cg_review '{"code": "print(1)", "language": "python"}' '"fix_first":[]' "code with no problem has nothing to fix"
     cg_review '{"language": "python"}' 'HTTP 400' "a request without code gets status 400"

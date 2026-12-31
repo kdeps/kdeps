@@ -29,7 +29,7 @@ resources:
               Two reviewers checked the same code. Tell the developer in plain words what they found.
               Reply with JSON only:
               {"summary": "one or two sentences: is the code safe to use, and what is the main problem", "fix_first": ["the most important change", "the next one"]}
-              Give at most three changes in fix_first, an injection first, then other security, then quality. Use only the findings that you were given. With no findings, fix_first is [].
+              Give at most three changes in fix_first, security before quality. Use only the findings that you were given. With no findings, fix_first is [].
       harness:
         output:
           schema:

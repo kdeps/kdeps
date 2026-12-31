@@ -89,7 +89,7 @@ def ping(host):
       const items = list.map(({ line, issue, fix }) => {
         const change = element('span', `Fix: ${fix}`);
         change.className = 'fix';
-        return element('li', element('code', line), issue, change);
+        return element('li', ...(line ? [element('code', line)] : []), issue, change);
       });
       return [element('h2', title), element('ul', ...items)];
     }

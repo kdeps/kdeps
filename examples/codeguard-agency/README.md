@@ -33,8 +33,8 @@ curl -s http://localhost:16408/api/v1/review \
   "data": {
     "summary": "...",
     "fix_first": ["...", "..."],
-    "security": { "severity": "high", "findings": [{ "line": "...", "issue": "...", "fix": "..." }] },
-    "quality": { "score": 6, "findings": [{ "line": "...", "issue": "...", "fix": "..." }] }
+    "security": { "severity": "high", "findings": [{ "line": "...", "severity": "high", "issue": "...", "fix": "..." }] },
+    "quality": { "score": 6, "findings": [{ "issue": "...", "fix": "..." }] }
   }
 }
 ```
@@ -54,7 +54,7 @@ An agency is a folder of agents that work together and start with one command. E
 | Agent | Job |
 |---|---|
 | `intake` | The only one with a web page and an API. It checks the request and calls the others |
-| `security` | Finds security problems and gives a severity |
+| `security` | Looks for five risks: shell commands, SQL queries, passwords and keys, `eval`, weak cryptography. The model only points at the line. A rule checks that the line is in the code, and gives the severity and the fix |
 | `quality` | Finds quality problems and gives a score from 1 to 10 |
 | `report` | Writes the summary and the order. It cannot change a finding: `intake` returns the findings as the reviewers gave them |
 
@@ -65,7 +65,8 @@ An agency is a folder of agents that work together and start with one command. E
 `kdeps info codeguard-agency` tells where it is installed. Start with these:
 
 - **Another model.** `CODEGUARD_MODEL=llama3.1:8b kdeps run codeguard-agency --dev` finds more, and needs a stronger computer. `kdeps model --list` shows the names.
-- **What a reviewer looks for.** Edit the text after `role: system` in `agents/security/workflow.yaml` or `agents/quality/workflow.yaml`.
+- **What the reviewers look for.** For quality, edit the text after `role: system` in `agents/quality/workflow.yaml`. For security, add a question and its rule in `agents/security/workflow.yaml`.
+- **Check your change.** `kdeps test` in that folder runs the agency with no model.
 - **One more reviewer.** Copy the folder `agents/quality`, give it another `metadata.name`, add it to `agency.yaml`, and call it in `agents/intake/workflow.yaml` as `callQuality` does.
 
 ## Limits to know

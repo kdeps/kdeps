@@ -77,3 +77,28 @@ resources:
         fix_first: "{{ output('callReport').fix_first }}"
         security: "{{ output('callSecurity') }}"
         quality: "{{ output('callQuality') }}"
+
+evals: # kdeps test codeguard-agency
+  - name: puts the three answers together
+    request:
+      method: POST
+      path: /api/v1/review
+      body: {code: "eval(x)"}
+    mock:
+      callSecurity: {severity: critical, findings: [{line: "eval(x)", severity: critical, issue: Text runs as code., fix: Use a parser.}]}
+      callQuality: {score: 6, findings: []}
+      callReport: {summary: Not safe., fix_first: [Use a parser.]}
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: $.data.summary, equals: Not safe.}
+          - {path: "$.data.security.findings[0].line", equals: eval(x)}
+          - {path: $.data.quality.score, equals: 6}
+  - name: a request without code stops before any model runs
+    request:
+      method: POST
+      path: /api/v1/review
+      body: {language: python}
+    assert:
+      status: 400
