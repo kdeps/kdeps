@@ -461,7 +461,10 @@ func TestBuilder_GenerateDockerfile_Basic(t *testing.T) {
 	assert.Contains(t, dockerfile, "COPY workflow.yaml")
 	assert.Contains(t, dockerfile, "supervisord")
 	assert.Contains(t, dockerfile, "ENTRYPOINT")
-	assert.Contains(t, dockerfile, "USER kdeps")
+	// A number: Kubernetes does not start a runAsNonRoot pod when the image
+	// names its user.
+	assert.Contains(t, dockerfile, "USER 101:102")
+	assert.NotContains(t, dockerfile, "USER kdeps")
 }
 
 func TestBuilder_GenerateDockerfile_WithPackages(t *testing.T) {
@@ -827,7 +830,7 @@ func TestBuilder_GenerateDockerfile_WithInstallOllamaFlag(t *testing.T) {
 
 	assert.Contains(t, dockerfile, "FROM ollama/ollama:0.5.0")
 	assert.Contains(t, dockerfile, "11434") // Ollama port in EXPOSE statement
-	assert.Contains(t, dockerfile, "USER kdeps")
+	assert.Contains(t, dockerfile, "USER 999:999")
 	assert.Contains(t, dockerfile, "OLLAMA_MODELS=/app/.ollama/models")
 }
 

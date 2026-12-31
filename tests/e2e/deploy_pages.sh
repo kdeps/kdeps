@@ -94,9 +94,10 @@ docker run -d --name deploy-pages-notoken "$IMAGE" >/dev/null
 sleep 15
 code="$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' deploy-pages-notoken)"
 echo "state: $code"
-docker logs deploy-pages-notoken 2>&1 | tail -8
+docker logs deploy-pages-notoken >"$WORK/notoken.log" 2>&1
+tail -8 "$WORK/notoken.log"
 [ "$code" = "exited 1" ] && pass "exit code 1 with no token" || fail "with no token the state is '$code'"
-docker logs deploy-pages-notoken 2>&1 | grep -q 'apiServer requires KDEPS_API_AUTH_TOKEN' \
+grep -q 'apiServer requires KDEPS_API_AUTH_TOKEN' "$WORK/notoken.log" \
     && pass "the log names KDEPS_API_AUTH_TOKEN" || fail "the log does not say 'apiServer requires KDEPS_API_AUTH_TOKEN'"
 
 note "Docker page: docker run with the token, then the call"
@@ -113,8 +114,9 @@ if wait_for "http://localhost:$PORT/health" 90; then
 else
     fail "/health does not answer in 90s"
 fi
-docker logs deploy-pages-run 2>&1 | tail -15
-docker logs deploy-pages-run 2>&1 | grep -q 'Server ready' && pass "docker logs shows Server ready" || fail "no 'Server ready' in docker logs"
+docker logs deploy-pages-run >"$WORK/run.log" 2>&1
+tail -15 "$WORK/run.log"
+grep -q 'Server ready' "$WORK/run.log" && pass "docker logs shows Server ready" || fail "no 'Server ready' in docker logs"
 out="$(chat)"
 echo "$out"
 [ "$(echo "$out" | tail -1)" = "200" ] && pass "the chat call answers 200" || fail "the chat call does not answer 200"
@@ -123,8 +125,9 @@ status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://localhost:$PORT
 
 note "What the image has"
 docker exec deploy-pages-run sh -c 'id; ls -a /app'
-docker run --rm ubuntu:24.04 sh -c 'groupadd -r kdeps && useradd -r -g kdeps -d /app -s /usr/sbin/nologin kdeps && id kdeps' || true
 [ "$(docker exec deploy-pages-run id -un)" = "kdeps" ] && pass "the container runs as the user kdeps" || fail "the container does not run as kdeps"
+user="$(docker image inspect -f '{{.Config.User}}' "$IMAGE")"
+[[ "$user" =~ ^[0-9]+(:[0-9]+)?$ ]] && pass "the user of the image is a number ($user), as a runAsNonRoot pod needs" || fail "the user of the image is '$user', not a number"
 docker exec deploy-pages-run test -f /app/public/index.html && pass "the image has public/" || fail "the image has no public/ (the project has one)"
 docker exec deploy-pages-run test -f /app/components/crm/tool.yaml && pass "the image has components/" || fail "the image has no components/ (the project has one)"
 page="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/")"
@@ -133,6 +136,11 @@ sleep 35   # the first health check runs after 30s
 health="$(docker inspect -f '{{.State.Health.Status}}' deploy-pages-run)"
 [ "$health" = "healthy" ] && pass "docker reports the container healthy" || fail "docker reports the container '$health'"
 docker rm -f deploy-pages-run >/dev/null
+
+note "PROBE (one run only): the ids of a new system user in the Ubuntu base images"
+for base in ubuntu:latest ollama/ollama:latest; do
+    docker run --rm --entrypoint sh "$base" -c 'apt-get update >/dev/null 2>&1; apt-get install -y supervisor python3-venv >/dev/null 2>&1; groupadd -r kdeps && useradd -r -g kdeps -d /app -s /usr/sbin/nologin kdeps && id kdeps' || true
+done
 
 note "Kubernetes page: the default file is a Knative Service"
 "$KDEPS_BIN" export k8s . --output "$WORK/knative.yaml" 2>&1 | tee "$WORK/export-default.log"
