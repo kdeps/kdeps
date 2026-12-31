@@ -148,6 +148,28 @@ def other_agent(work):
         print("kdeps new helper failed:", (done.stdout + done.stderr)[-300:])
 
 
+def file_server(work):
+    """A folder in place of a server, as the file servers page says."""
+    files(work)
+    shutil.rmtree(work / "test-server", ignore_errors=True)
+    (work / "test-server").mkdir()
+    os.environ["FILE_SERVER_URL"] = str(work / "test-server")
+
+
+def chrome(work):
+    """A Chrome that listens on port 9222, for browser_cdp_open."""
+    for name in ("google-chrome", "chromium", "chromium-browser"):
+        path = shutil.which(name)
+        if path:
+            return subprocess.Popen(
+                [path, "--headless=new", "--no-sandbox", "--remote-debugging-port=9222",
+                 f"--user-data-dir={work / 'chrome-profile'}", "about:blank"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+            )
+    print("no Chrome on this computer")
+    return None
+
+
 def files(work):
     write(work / "old.csv", "id,name,price\n1,tea,4.50\n2,cup,7.00\n")
     write(work / "new.csv", "id,name,price\n1,tea,4.75\n2,cup,7.00\n3,pot,19.00\n")
@@ -227,6 +249,14 @@ CASES = [
     {"name": "a2a", "with": {"server": "kdeps", "skill": "api_v1_chat", "arguments": {"q": "Hello"},
                              "args": ["run", "{W}/helper/workflow.yaml", "--a2a"], "timeout": 170},
      "want": "answer", "needs": [other_agent], "net": True},
+    {"name": "file_server_put", "with": {"files": ["{W}/old.csv"], "to": "in"}, "want": "old.csv",
+     "needs": [file_server]},
+    {"name": "file_server_list", "with": {"path": "in"}, "want": "old.csv", "needs": [file_server]},
+    {"name": "file_server_move", "with": {"path": "in/old.csv", "to": "done/old.csv"}, "want": "done",
+     "needs": [file_server]},
+    {"name": "file_server_get", "with": {"path": "done/old.csv", "save_to": "{W}/fetched"}, "want": "old.csv",
+     "needs": [file_server]},
+    {"name": "file_server_delete", "with": {"path": "done/old.csv"}, "want": "old.csv", "needs": [file_server]},
     # A website on this computer.
     {"name": "site_pages", "with": {"url": "{SITE}/", "titles": True}, "want": "About the test site",
      "needs": ["site"]},
@@ -242,6 +272,7 @@ CASES = [
     # A program that kdeps or the runner installs.
     {"name": "ocr_pdf", "with": {"file": "{W}/scan.pdf"}, "want": "4711", "needs": [scanned_pdf], "net": True},
     {"name": "clipboard_copy", "with": {"text": "copied by kdeps"}, "want": "true", "net": True},
+    {"name": "browser_cdp_open", "with": {}, "want": "webSocketDebuggerUrl", "needs": [chrome], "net": True},
     {"name": "browser", "with": {"url": "{SITE}/", "actions": [{"action": "click", "selector": "text=About"}]},
      "want": "green tea", "needs": ["site"], "net": True, "wait": 600},
     {"name": "browser_session", "with": {"action": "open", "sessionId": "run", "headless": True,
@@ -350,6 +381,7 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
     with_net = os.environ.get("COMPONENTS_NET", "1") != "0"
     site_server = None
+    extra = []
     made = set()
     failed, passed = [], []
     try:
@@ -369,7 +401,10 @@ def main():
                 elif need == "mcp":
                     write(work / "mcp_server.py", MCP_SERVER)
                 else:
-                    need(work)
+                    started = need(work)
+                    if started is not None:
+                        extra.append(started)
+                        time.sleep(3)
             wait = case.get("wait", 180)
             good = run_one(root, work, label, case["name"], case["with"], case.get("steps", []),
                            case["want"], wait)
@@ -380,6 +415,11 @@ def main():
     finally:
         if site_server:
             site_server.terminate()
+        for process in extra:
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+            except OSError:
+                pass
     print(f"\n{len(passed)} passed, {len(failed)} failed" + (": " + ", ".join(failed) if failed else ""))
     return 1 if failed else 0
 
