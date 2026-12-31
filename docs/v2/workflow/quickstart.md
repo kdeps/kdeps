@@ -265,7 +265,7 @@ kdeps add http_request fetch --with url=https://kdeps.com
 
 The command writes `resources/fetch.yaml` with the address that the step gets, and makes the response step require it. Without `--with`, `kdeps add` asks for the address in a terminal.
 
-If kdeps answers `unknown flag: --with`, your kdeps is 3.47.0 or older. Run `kdeps add http_request fetch`, then set `url: https://kdeps.com` in `resources/fetch.yaml`.
+`--with` needs a kdeps release after 3.47.0. If kdeps answers `unknown flag: --with`, your kdeps is 3.47.0 or older. Run `kdeps add http_request fetch`, then set `url: https://kdeps.com` in `resources/fetch.yaml`.
 
 In `resources/response.yaml`, add one line below `answer:`. It reads the output of the new step:
 

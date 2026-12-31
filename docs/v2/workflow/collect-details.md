@@ -4,6 +4,10 @@ searchWords: form intake booking reservation appointment lead slot filling missi
 
 # Collect details in a chat
 
+::: info Needs a kdeps release after 3.47.0
+`harness.output.collect` is new. Release 3.47.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
+:::
+
 A booking needs a name, a date and a phone number. A support request needs an order number. People do not give all of it in one message: they write "a table for four tomorrow evening", and then ask if there is parking. This page shows how an agent takes the details out of the messages, asks for what is missing, and knows when it has everything.
 
 With only a prompt and a JSON schema, a model fills every field, also with values that nobody gave, and forgets the name after two messages. With `harness.output.collect`, kdeps keeps what is known and checks each value.
