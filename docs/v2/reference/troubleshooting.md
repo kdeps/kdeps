@@ -246,6 +246,38 @@ A resource file holds one step. A line with only `---` starts a second YAML docu
 warning: resources/call.yaml:8:12: get('API_KEY', 'env') does not read the environment: 'env' is the value that get gives when nothing has the name API_KEY. To read the variable, write env('API_KEY')
 ```
 
+### get() reads a step that can be skipped
+
+`kdeps validate` gives this warning:
+
+```text
+warning: resources/response.yaml:8:13: get('order') reads the output of step order, which has skip: and does not run on every request. When order does not run, get('order') reads a query value, body field or header named order from the request, so a caller can set the result of the step. Write output('order'), which reads only the output of a step
+```
+
+The step `order` does not run on every request: it has `skip:`, or its `methods:` or `routes:` leave out some requests. A step that did not run has no output. `get('order')` then looks in the request, and gives a query value, a body field or a header named `order`. Thus a caller who sends `{"order": ...}` sets the result of the step.
+
+Write `output('order')`. It reads only the output of a step, and gives `nil` when the step did not run:
+
+<div v-pre>
+
+```yaml
+apiResponse:
+  response:
+    order: "{{ output('order') }}"                  # as a value, output() needs the braces
+    total: "{{ output('order')?.total ?? 0 }}"      # 0 when the step did not run
+```
+
+</div>
+
+The warning does not come when:
+
+- The name is a request field in `validations` (`required`, `rules`, `params`, `headers`), or a value that `set()` stores. `get()` is then the correct way to read it.
+- The step that reads has `validations.params`. `get()` then refuses a name that is not in the list.
+- The step that reads runs only when the other step runs: it has the same `skip:` lines, and the same or fewer routes and methods.
+- The `skip:` line reads `item` in a step with `items:`. It leaves out one item, and the step still has an output.
+
+The warning is not an error: `kdeps validate` still ends with code `0`.
+
 ### Missing value in string interpolation
 
 <div v-pre>

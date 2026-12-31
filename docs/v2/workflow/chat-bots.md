@@ -120,11 +120,11 @@ chat:
 
 </div>
 
-- `get('photo')` is the path of the saved file. Without `outputFile`, it is a new file in the temporary folder of kdeps, which kdeps removes when it is older than a day and the next file is saved there. To keep the photo, set `outputFile: "photos/{{ input('message').message_id }}.jpg"`.
+- `output('photo')` is the path of the saved file. Without `outputFile`, it is a new file in the temporary folder of kdeps, which kdeps removes when it is older than a day and the next file is saved there. To keep the photo, set `outputFile: "photos/{{ input('message').message_id }}.jpg"`.
 - A file that a user sends "as a file" is in `input('message').document`, with one `file_id`. A voice message is in `input('message').voice`. `telegram_file` saves these too.
 - The Bot API gives files of at most 20 MB.
 - A chat makes a large photo smaller for the model, and turns it upright: see [Pictures and photos](/workflow/pictures#give-a-picture-to-a-model). [`image_read`](/workflow/pictures) gives the size and the date of the saved photo.
-- For a photo of a QR code or a barcode, such as a ticket or a product, the step [`qr_read`](/workflow/qr-codes#read-the-code-in-a-picture) with `file_path: "{{ get('photo') }}"` gives the text of the code. It needs no model.
+- For a photo of a QR code or a barcode, such as a ticket or a product, the step [`qr_read`](/workflow/qr-codes#read-the-code-in-a-picture) with `file_path: "{{ output('photo') }}"` gives the text of the code. It needs no model.
 
 On Slack, `input('files')` lists the files of a message, and each has a `url_private` that needs the token of the bot and the scope `files:read`. An `http_request` step with `saveTo` saves such a file:
 
