@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: voice-assistant
   description: Answers a question with a sound file
-  version: "2.1.1"
+  version: "2.1.2"
   targetActionId: respond
 
 deploy:

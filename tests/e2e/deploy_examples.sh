@@ -18,7 +18,8 @@
 # license notices and attribution when redistributing derived code.
 
 # Follows examples/docker-config/README.md and examples/k8s-deployment/README.md
-# as a reader does: the Dockerfile, the image, a container, a question to the
+# as a reader does (and at the end the curl of voice-assistant and of
+# search-web-native, with the real model): the Dockerfile, the image, a container, a question to the
 # model in the image, the manifests, and kubectl apply on a throwaway kind
 # cluster. No keys, no registry: the images stay on the runner and go into the
 # cluster with kind load. The model (llama3.2:1b, about 1.1 GB) is real.
@@ -170,6 +171,40 @@ else
 fi
 kubectl get pods -o wide
 kubectl logs -l app=k8s-example --tail=25
+
+note "voice-assistant: the README's curl, with the real model and espeak-ng"
+kill "$FORWARD_PID" 2>/dev/null
+kind delete cluster --name "$CLUSTER" >/dev/null 2>&1
+cd "$WORK" || exit 1
+"$KDEPS_BIN" run examples/voice-assistant --dev >"$WORK/voice.log" 2>&1 &
+RUN_PID=$!
+wait_for "http://localhost:16405/health" 60 || fail "voice-assistant does not start"
+code="$(curl -sS -m 900 http://localhost:16405/api/v1/ask -H "Content-Type: application/json" \
+    -d '{"q": "Why is the sky blue?"}' -o "$WORK/answer.wav" -w '%{http_code} %{content_type}')"
+echo "$code, $(wc -c <"$WORK/answer.wav") bytes"
+[ "$code" = "200 audio/wav" ] && pass "the answer is a WAV file" || fail "the answer is '$code'"
+[ "$(head -c 4 "$WORK/answer.wav")" = "RIFF" ] && [ "$(wc -c <"$WORK/answer.wav")" -gt 20000 ] \
+    && pass "the file has sound in it" || fail "the file is not a WAV file with sound"
+command -v espeak-ng >/dev/null && pass "espeak-ng is on the computer" || fail "espeak-ng is not on the computer"
+grep -E 'model|espeak|Downloading' "$WORK/voice.log" | tail -8
+kill "$RUN_PID" 2>/dev/null; wait "$RUN_PID" 2>/dev/null
+
+note "search-web-native: the README's curl, with the real model and the real DuckDuckGo"
+"$KDEPS_BIN" run examples/search-web-native --dev >"$WORK/search.log" 2>&1 &
+RUN_PID=$!
+wait_for "http://localhost:16398/health" 60 || fail "search-web-native does not start"
+out="$(curl -sS -m 900 http://localhost:16398/search -H "Content-Type: application/json" \
+    -d '{"query": "What is the Go programming language?"}')"
+echo "$out"
+if [ -n "$(echo "$out" | answer_of)" ]; then
+    pass "the model answers from the search results"
+elif echo "$out" | grep -q 'DuckDuckGo blocked this search'; then
+    # DuckDuckGo often takes a runner for a bot. The README names this reply.
+    echo "NOTE: DuckDuckGo blocked the runner; the reply is the one that the README names"
+else
+    fail "no answer and no 'DuckDuckGo blocked this search'"
+fi
+kill "$RUN_PID" 2>/dev/null; wait "$RUN_PID" 2>/dev/null
 
 echo
 if [ "$FAILED" -gt 0 ]; then
