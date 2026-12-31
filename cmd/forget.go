@@ -58,9 +58,9 @@ func newForgetCmd() *cobra.Command {
 it: an email address, a name, a phone number or the id of a conversation.
 
 kdeps forget looks in the conversations of chats with loop.session, the values
-of visitors (session:), the values that workflows save ('saved'), jobs
-for later, what listeners keep, what you typed in kdeps run, runs recorded with --instrument, search
-indexes and temporary files. It deletes the whole conversation, session, value
+of visitors (session:), the values that workflows save ('saved'), jobs for
+later, what listeners keep, what you typed in kdeps run, runs recorded with
+--instrument, search indexes and temporary files. It deletes the whole conversation, session, value
 or recording, not only the text. It asks first.
 
 It also names the notes and other files of ~/.kdeps with the text, and does not

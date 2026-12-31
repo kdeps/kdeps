@@ -59,7 +59,7 @@ func putText(t *testing.T, text string, parts ...string) string {
 }
 
 func TestTextSearch(t *testing.T) {
-	s, err := newTextSearch([]string{" Zoé <z3x.io> "})
+	s, err := newTextSearch([]string{" Zoé <z@x.io> "})
 	require.NoError(t, err)
 	for text, want := range map[string]bool{
 		"from zoé <Z@x.io>, hi": true, `{"a":"Zo\u00e9 \u003cz@x.io\u003e"}`: false,
