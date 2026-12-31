@@ -78,12 +78,9 @@ validations:
     - get('mode') == 'dry-run'     # one true line skips the step
 ```
 
-Read the output of a step that can be skipped with `output('id')`, not with `get('id')`:
+A step that was skipped has no output: `output('id')` and `get('id')` give `nil`. `get()` does not read the request for the name of a step, so a caller cannot set the result of a step that did not run.
 
-- `output('id')` gives `nil` when the step did not run.
-- `get('id')` then looks in the request. It gives a query value, a body field or a header named `id`, so a caller can set the result of the step.
-
-`kdeps validate` warns about such a `get()`. See [get() reads a step that can be skipped](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped).
+A value that the skipped step stores with `set('code', ...)` is not there either. Read it with `get('code', 'memory')`: a plain `get('code')` then reads a request field named `code`, and `kdeps validate` warns about it. See [get() reads a value that a skipped step stores](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores).
 
 ## Read a field that the rules checked
 

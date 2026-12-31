@@ -22,7 +22,7 @@ get('q') search order:
   9. uploaded files
 ```
 
-When a step did not run (a `skip` rule held), it has no output, and `get('step')` goes on to the request: a caller who sends a field or a query value with the name of the step sets what `get('step')` gives. To test that a step has an output, use `output('step')`, which reads only step outputs: `output('order') != nil`. A `validations.params` list on the step that reads also stops it: `get()` then reads only the listed request fields.
+For the name of a step, the chain stops after the step outputs. When a step did not run (a `skip` rule held), it has no output, and `get('step')` gives `nil`: a caller who sends a field or a query value with the name of the step does not set it. The exception is a name that a `validations` block declares as a request field (`required`, `rules`, `params`, `headers`). To test that a step has an output, `output('order') != nil` says it most clearly. For any other name the chain goes on to the request, and a `validations.params` list on the step that reads limits it: `get()` then reads only the listed request fields.
 
 To skip the chain and read from a specific source:
 
