@@ -7,6 +7,15 @@ WAY=$1 SIZE=$2 MODEL=${3:-llama3.2}
 WORK=$(mktemp -d)
 cp -r "$HERE/project" "$WORK/p" && cd "$WORK/p" || exit 1
 sed -i "s/RAGMODEL/$MODEL/" resources/ragAnswer.yaml
+if [ "${SOFT:-}" = 1 ]; then
+    python3 - <<'PY'
+import re
+p = "resources/ragAnswer.yaml"; s = open(p).read()
+s = re.sub(r"          Answer the question.*\n          Never answer.*\n", "          Answer the question with the parts of the handbook below, in one short sentence.\n", s)
+open(p, "w").write(s)
+PY
+    grep -A3 "role: system" resources/ragAnswer.yaml
+fi
 python3 "$HERE/make_docs.py" docs "$SIZE"
 echo "--- documents: $(ls docs | wc -l) files, $(cat docs/* | wc -w) words"
 now() { date +%s.%N; }

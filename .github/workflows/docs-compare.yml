@@ -19,11 +19,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {way: rag, size: small, model: llama3.2}
-          - {way: rag, size: large, model: llama3.2}
-          - {way: rag, size: large, model: 'qwen3.5:4b'}
-          - {way: loop, size: small, model: 'qwen3.5:4b'}
-          - {way: loop, size: large, model: 'qwen3.5:4b'}
+          - {way: rag, size: small, model: llama3.2, soft: 1}
+          - {way: rag, size: large, model: llama3.2, soft: 1}
+          - {way: rag, size: large, model: ministral3, soft: 0}
+          - {way: rag, size: large, model: 'llama3.2:3b', soft: 0}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps
@@ -31,4 +30,6 @@ jobs:
           curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Ask the questions
+        env:
+          SOFT: ${{ matrix.soft }}
         run: bash tests/e2e/docs-compare/run.sh ${{ matrix.way }} ${{ matrix.size }} '${{ matrix.model }}'
