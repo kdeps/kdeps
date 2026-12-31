@@ -51,8 +51,7 @@ actionId: work
 component:
   name: exec
   with:
-    command: 'sleep "$SECONDS_TO_WORK"'
-    env: {SECONDS_TO_WORK: "{{ default(input('seconds'), 0) }}"}
+    command: "sleep {{ default(input('seconds'), 0) }}"
 YAML
 cat > "$LR_DIR/proj/resources/tell.yaml" <<'YAML'
 actionId: tell
