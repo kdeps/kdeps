@@ -57,7 +57,7 @@ curl -X POST http://localhost:16395/api/v1/chat \
 
 | You see | Do this |
 | :--- | :--- |
-| `failed to connect to the docker API` | Start Docker, then build again. |
+| `kdeps cannot reach Docker` | Start Docker (Docker Desktop, or the docker service), then build again. With no Docker, build [one binary](/deploy/binaries): `kdeps build --to binary`. |
 | The container stops after a few seconds with exit code 1 | Set `KDEPS_API_AUTH_TOKEN`. `docker logs` shows `apiServer requires KDEPS_API_AUTH_TOKEN`. |
 | The data is gone after a restart | The agent stores data in a database of its own and has no volume. Use the `docker run` line that the build prints: it has the `-v` flag. See [Keep the data when you deploy](/workflow/databases#keep-the-data-when-you-deploy). |
 
