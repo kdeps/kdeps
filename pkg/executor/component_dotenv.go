@@ -66,3 +66,22 @@ func loadComponentDotEnv(compDir string) (map[string]string, error) {
 func parseDotEnvLine(line string) (string, string, bool) {
 	return config.ParseDotEnvLine(line)
 }
+
+// ComponentEnvIsSet reports whether env('NAME') has a value in a resource of
+// the component compName in compDir. It looks where ExecutionContext.Env
+// looks: the scoped name and the plain name in the environment, then the
+// .env file of the component.
+func ComponentEnvIsSet(compName, compDir, name string) bool {
+	if os.Getenv(componentEnvPrefix(compName)+"_"+name) != "" || os.Getenv(name) != "" {
+		return true
+	}
+	if compDir == "" {
+		return false
+	}
+	vars, err := loadComponentDotEnv(compDir)
+	if err != nil {
+		return false
+	}
+	_, ok := vars[name]
+	return ok
+}
