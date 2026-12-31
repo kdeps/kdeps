@@ -269,6 +269,19 @@ type SellerAccount struct {
 	Listings       []string       `json:"listings"`
 	Sales          []SellerSale   `json:"sales"`
 	Payouts        []SellerPayout `json:"payouts"`
+	// Held is the uploads that wait for a person at Kdeps: the scan of
+	// kdeps.io found something in them, and they are not for sale yet.
+	Held []SellerHeld `json:"held"`
+	// Removed is the listings that Kdeps took off the shop.
+	Removed []string `json:"removed"`
+}
+
+// SellerHeld is one upload that kdeps.io holds, and why.
+type SellerHeld struct {
+	Name    string   `json:"name"`
+	Version string   `json:"version"`
+	Group   string   `json:"group"`
+	Reasons []string `json:"reasons"`
 }
 
 // LookupSeller asks the marketplace for the account of the seller.
