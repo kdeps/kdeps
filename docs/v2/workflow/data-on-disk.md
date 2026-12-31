@@ -1,6 +1,9 @@
 # Your data on disk
 
-kdeps writes nothing into your project by itself. The exceptions are files that you ask for: the SQLite file of a `databases:` entry in `data/`, and the vault `secrets.age`. What it downloads, builds and remembers is in `~/.kdeps`, in the temporary folder of your computer, and in the cache folder of your user. `kdeps clean` shows it:
+- **In your project:** nothing, but the files that you ask for. These are the SQLite file of a `databases:` entry in `data/`, and the vault `secrets.age`.
+- **Outside your project:** what kdeps downloads, builds and remembers. It is in `~/.kdeps`, in the temporary folder of your computer, and in the cache folder of your user.
+
+`kdeps clean` shows it:
 
 ```text
 $ kdeps clean
@@ -88,7 +91,12 @@ Put it back with: kdeps restore kdeps-backup-2026-12-25-101500.tar.gz.age
 3. Run `kdeps restore FILE`, and then `kdeps doctor`.
 4. If a project folder is in another place now, [tell kdeps](#move-or-rename-a-project-folder).
 
-`kdeps restore` keeps files that are not in the backup. When a file is different, it moves the one that was there to `~/.kdeps/before-restore-DATE/`. `--dry-run` lists the files that would change. If your home folder has another name, the memory of your agents follows it, and kdeps tells you when `config.yaml` still names the old one.
+What `kdeps restore` does:
+
+- It keeps files that are not in the backup.
+- When a file is different, it moves the one that was there to `~/.kdeps/before-restore-DATE/`.
+- `--dry-run` lists the files that would change.
+- If your home folder has another name, the memory of your agents follows it, and kdeps tells you when `config.yaml` still names the old one.
 
 ## Move or rename a project folder
 
