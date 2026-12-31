@@ -129,6 +129,12 @@ func (s *Saved) All() (map[string]any, error) {
 
 // Set stores a value. A nil value removes the key.
 func (s *Saved) Set(key string, value any) error {
+	return s.Update(key, func(any) any { return value })
+}
+
+// Update stores what change makes of the value of key, nil when there is none.
+// No other run can save in between.
+func (s *Saved) Update(key string, change func(old any) any) error {
 	savedMu.Lock()
 	defer savedMu.Unlock()
 	unlock, err := s.lock()
@@ -140,6 +146,7 @@ func (s *Saved) Set(key string, value any) error {
 	if err != nil {
 		return err
 	}
+	value := change(all[key])
 	if value == nil {
 		delete(all, key)
 	} else {

@@ -206,7 +206,7 @@ func sideChat(parent *domain.ChatConfig, prompt string) domain.ChatConfig {
 	cfg.JSONResponseKeys = nil
 	cfg.JSONSchema = nil
 	cfg.Choices, cfg.Votes = nil, 0
-	cfg.Translate, cfg.AnswerForm = nil, ""
+	cfg.Translate, cfg.Collect, cfg.AnswerForm = nil, nil, ""
 	cfg.Judges, cfg.JudgePreset = nil, ""
 	cfg.Tools = nil
 	cfg.ComponentTools = nil

@@ -619,3 +619,8 @@ upgrade.self_next: "To install it: kdeps upgrade --self"
 upgrade.check_all: "--check looks at everything that is installed: give no names with it"
 upgrade.self_only: "--self is for kdeps itself: give no package names with it"
 upgrade.needs_self: "--{flag} is for kdeps itself: kdeps upgrade --self --{flag}"
+
+# A chat with harness.output.collect: the questions when the workflow has none.
+collect.ask: "Please tell me: {what}"
+collect.change: "What do you want to change?"
+collect.confirm: "Is this right?"

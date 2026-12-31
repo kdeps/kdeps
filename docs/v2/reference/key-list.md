@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 717 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 735 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -101,6 +101,24 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.chainOfThought`</span> | true or false | true: asks the model to think step by step. |
 | <span v-pre>`chat.harness.output`</span> | group of keys | The form of the answer: JSON, or one that a parser cleans up. |
 | <span v-pre>`chat.harness.output.choices`</span> | names of your own or list of text or text | The labels that the answer must be one of, such as the categories of a message: label: what it means. Also a list of labels, or an expression that gives them. The output is {choice: LABEL}. |
+| <span v-pre>`chat.harness.output.collect`</span> | group of keys | Collects the details that an agent needs from a person, such as the name, the date and the phone number of a booking, from one message or from more. kdeps keeps what is known, checks it, and says what to ask next. The output is {status, complete, values, question, field, told, other, missing, problems}. |
+| <span v-pre>`chat.harness.output.collect.change`</span> | text | With confirm: the question after a no. |
+| <span v-pre>`chat.harness.output.collect.confirm`</span> | text | true: asks the person if all is right before it is complete. Or write the question, which can use values.NAME. |
+| <span v-pre>`chat.harness.output.collect.fields`</span> | names of your own | Required. The details in the order of the questions. Each is name: what it is, or name: with the keys below. |
+| <span v-pre>`chat.harness.output.collect.fields.*.ask`</span> | text | The question for this field. |
+| <span v-pre>`chat.harness.output.collect.fields.*.check`</span> | text | An expression that is true for a good value. It can use value, and values.NAME for the other fields. |
+| <span v-pre>`chat.harness.output.collect.fields.*.country`</span> | text | The country of a phone number with no country code, such as NL. |
+| <span v-pre>`chat.harness.output.collect.fields.*.description`</span> | text | What the field is. The model reads it. |
+| <span v-pre>`chat.harness.output.collect.fields.*.enum`</span> | list of text | The only values that are good. |
+| <span v-pre>`chat.harness.output.collect.fields.*.max`</span> | text | The highest number, or the last date or time, such as in 3 months. |
+| <span v-pre>`chat.harness.output.collect.fields.*.message`</span> | text | What the person reads when the value is not good. The default says what is wrong, in English. |
+| <span v-pre>`chat.harness.output.collect.fields.*.min`</span> | text | The lowest number, or the first date or time, such as today. |
+| <span v-pre>`chat.harness.output.collect.fields.*.optional`</span> | true or false | true: the details are complete without this field. With ask, the person gets the question one time. |
+| <span v-pre>`chat.harness.output.collect.fields.*.pattern`</span> | text | A regular expression that a text must match. |
+| <span v-pre>`chat.harness.output.collect.fields.*.type`</span> | text | What the value must be. The default is text. Values: <span v-pre>`text`</span>, <span v-pre>`string`</span>, <span v-pre>`integer`</span>, <span v-pre>`number`</span>, <span v-pre>`boolean`</span>, <span v-pre>`date`</span>, <span v-pre>`time`</span>, <span v-pre>`email`</span>, <span v-pre>`phone`</span>, <span v-pre>`url`</span>, <span v-pre>`iban`</span>. |
+| <span v-pre>`chat.harness.output.collect.have`</span> | names of your own or text | What the agent knows already: a record with names of fields. The person gets no question about these. |
+| <span v-pre>`chat.harness.output.collect.session`</span> | text | Names the conversation, for a bot: the id of the chat. Without it, kdeps uses the HTTP session of the caller. |
+| <span v-pre>`chat.harness.output.collect.stop`</span> | list of text | The messages that end the conversation. The default is cancel and stop. |
 | <span v-pre>`chat.harness.output.json`</span> | true or false | true: the answer is JSON. |
 | <span v-pre>`chat.harness.output.keys`</span> | list of text | Keys that the JSON must have. |
 | <span v-pre>`chat.harness.output.many`</span> | true or false | With choices: the answer can have more than one label, or none. The output is {choices: [LABEL, ...]}. |

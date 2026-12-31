@@ -46,6 +46,9 @@ func (e *Executor) Execute(
 	if config.Translate != nil {
 		return e.executeTranslation(ctx, config)
 	}
+	if config.Collect != nil {
+		return e.executeCollect(ctx, config)
+	}
 	return e.executeOnce(ctx, config)
 }
 
