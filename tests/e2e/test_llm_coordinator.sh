@@ -56,7 +56,7 @@ class H(h.BaseHTTPRequestHandler):
         text = "answer of " + body["model"]
         if body["model"] == "big":
             text = "MERGED %d ANSWERS" % system.count("<answer>\n")
-            if "Do not answer the question" in last:
+            if "<question>" in last:
                 text = json.dumps({"tasks": [{"task": "part one"}, {"task": "part two"}] if "SPLIT" in last else []})
             elif "<task>\n" in system:
                 text = "COMBINED %d TASKS" % system.count("<task>\n")

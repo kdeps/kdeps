@@ -180,7 +180,7 @@ func TestPreambleNamesOnlyOfferedMemoryTools(t *testing.T) {
 	assert.NotContains(t, without, "memory_search")
 	assert.NotContains(t, without, "memory_query")
 	assert.NotContains(t, without, "<memory>")
-	assert.Contains(t, without, "read_file (or edit_file view)")
+	assert.Contains(t, without, "read_file --- the exact current text")
 
 	with := renderAssembledPreamble(harnessPreambleData{Tools: map[string]bool{
 		"read_file": true, "edit_file": true, "memory_search": true, "memory_query": true, "memory_save": true,

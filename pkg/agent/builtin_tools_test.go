@@ -835,7 +835,7 @@ func TestReadFile_DescriptionWarnsMarkersAreNotLiteral(t *testing.T) {
 	tool := reg.Get("read_file")
 	require.NotNil(t, tool)
 	assert.Contains(t, tool.Description, "does NOT contain those literal characters")
-	assert.Contains(t, tool.Description, "old_str")
+	assert.Contains(t, tool.Description, "edit_file's match or text")
 	assert.Contains(t, tool.OutputFormat, "display only")
 }
 

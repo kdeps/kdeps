@@ -171,3 +171,19 @@ func TestWorkerModel(t *testing.T) {
 	assert.False(t, onThisComputer(""))
 	assert.False(t, onThisComputer(":"))
 }
+
+// The chat has its model server on localhost, so the task has no address. The
+// worker then uses the server that its own llm.models has for that model.
+func TestWorkerModel_UsesTheServerOfItsOwnConfig(t *testing.T) {
+	t.Setenv("KDEPS_LLM_ROUTER", `{"models":[
+		{"model":"other","backend":"openai","base_url":"http://127.0.0.1:1/v1"},
+		{"model":"qwen","backend":"openai","base_url":"http://127.0.0.1:8000/v1"}]}`)
+	sent := worker.Task{Model: "qwen", Backend: "ollama"}
+	assert.Equal(t, worker.Task{Model: "qwen", Backend: "openai", BaseURL: "http://127.0.0.1:8000/v1"},
+		WorkerModel{}.of(sent))
+	assert.Equal(t, "ollama", WorkerModel{Backend: "ollama"}.of(sent).Backend, "--backend wins")
+	assert.Equal(t, "http://y", WorkerModel{BaseURL: "http://y"}.of(sent).BaseURL, "--base-url wins")
+	named := worker.Task{Model: "qwen", Backend: "openai", BaseURL: "http://10.0.0.5:8000/v1"}
+	assert.Equal(t, named, WorkerModel{}.of(named), "an address that the chat sends wins")
+	assert.Empty(t, WorkerModel{}.of(worker.Task{Model: "unknown", Backend: "openai"}).BaseURL)
+}

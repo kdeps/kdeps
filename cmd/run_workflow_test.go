@@ -360,4 +360,11 @@ func TestNeedsLlamafileWarmup(t *testing.T) {
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "file")
 	t.Setenv("KDEPS_LLM_BASE_URL", "http://example.com/v1")
 	assert.False(t, needsLlamafileWarmup(chatWF), "external base URL skips warm-up")
+
+	// A server of llm.models has the model: kdeps run must not try to start
+	// it, and then say that chat requests fail.
+	t.Setenv("KDEPS_LLM_BASE_URL", "")
+	t.Setenv("KDEPS_LLM_ROUTER",
+		`{"models":[{"model":"llama3.2:1b","backend":"openai","base_url":"http://127.0.0.1:8000/v1"}]}`)
+	assert.False(t, needsLlamafileWarmup(chatWF), "a model of llm.models on another backend skips warm-up")
 }

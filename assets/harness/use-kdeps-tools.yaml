@@ -1,4 +1,4 @@
-version: 1.3.0
+version: 1.3.1
 name: use-kdeps-tools
 kind: preamble-section
 order: 130
@@ -40,10 +40,9 @@ body: |-
     </invoke>
     {{end}}
     {{if index .Tools "edit_file"}}<invoke name="edit_file">
-    <parameter name="command">str_replace</parameter>
     <parameter name="file_path">pkg/agent/loop.go</parameter>
-    <parameter name="old_str">exact current text</parameter>
-    <parameter name="new_str">replacement text</parameter>
+    <parameter name="match">words on the line to change</parameter>
+    <parameter name="text">replacement for those words</parameter>
     </invoke>
     {{end}}
 

@@ -32,3 +32,15 @@ func TestDefaultPortForBackend_AllCases(t *testing.T) {
 	assert.Equal(t, 16395, defaultPortForBackend("llamacpp"))
 	assert.Equal(t, 16395, defaultPortForBackend("unknown"))
 }
+
+func TestCatalogBackend_AModelOfLLMModelsHasTheBackendOfItsEntry(t *testing.T) {
+	t.Setenv("KDEPS_LLM_ROUTER", `{"models":[
+		{"model":"qwen2.5:3b","backend":"openai","base_url":"http://127.0.0.1:11434/v1"},
+		{"model":"plain"}]}`)
+	assert.Equal(t, "openai", CatalogBackend("qwen2.5:3b"))
+	assert.Equal(t, BackendFile, CatalogBackend("plain"), "an entry with no backend decides nothing")
+	assert.Equal(t, BackendFile, CatalogBackend("other:1b"))
+
+	t.Setenv("KDEPS_LLM_ROUTER", "")
+	assert.Equal(t, BackendFile, CatalogBackend("qwen2.5:3b"))
+}

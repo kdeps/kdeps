@@ -79,6 +79,7 @@ A copy is a git worktree in the temporary folder of the system. It starts with t
 4. kdeps deletes the copy.
 
 - The work of a subagent that fails goes to a branch too.
+- When a subagent changed no file, the chat reads that with its report. A small model otherwise takes every report for finished work.
 - Commits that a subagent makes stay on its branch. Its changes also go to your folder.
 - Files that git ignores, such as `node_modules` and `.env`, are not in the copy. A command that needs them must make them first.
 - The copies need git 2.38 or later.
@@ -152,7 +153,7 @@ Set `KDEPS_WORKER_KEY` to the same key on the workers and on the computer with t
 3. The subagent works in a new folder on the worker. That computer needs git and the programs that the task uses.
 4. The changes come back as one change, and kdeps merges them into your folder [as from a copy](#the-copy-of-the-repository).
 
-- **Model.** A subagent uses the model of the chat, or its route when the chat uses [many model servers](#many-model-servers). If the address of the model server is `localhost`, or if there is none, the worker uses its own server for that model. Keys of model providers are not sent: set them on each worker.
+- **Model.** A subagent uses the model of the chat, or its route when the chat uses [many model servers](#many-model-servers). If the address of the model server is `localhost`, or if there is none, the worker uses its own server for that model: the `base_url` of that model in `llm.models` of the worker's `config.yaml`, or `--base-url`. Keys of model providers are not sent: set them on each worker.
 - **Tools.** A subagent gets the built-in tools of the chat. Steps, components, connectors, MCP servers and memory of the project do not work on a worker.
 - **Permissions.** The stricter permission mode of the two computers counts, and the policy file of each one. In ask mode, workers do not run.
 - **Personal data.** A chat with `mask` cannot use workers.
