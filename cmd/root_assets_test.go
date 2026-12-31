@@ -42,10 +42,14 @@ func TestSetsFor(t *testing.T) {
 	exportDocker := &cobra.Command{Use: "docker"}
 	export.AddCommand(exportDocker)
 
+	_, ok := setsFor(root)
+	assert.False(t, ok, "no workflow file: kdeps shows its help and downloads nothing")
+
+	require.NoError(t, root.Flags().Parse([]string{"flow"}))
 	sets, ok := setsFor(root)
 	assert.True(t, ok)
-	assert.Equal(t, assets.BaseSets, sets, "no workflow file: base sets only")
-	assert.NotContains(t, sets, "harness")
+	assert.Equal(t, assets.BaseSets, sets, "kdeps PATH runs the workflow")
+	require.NoError(t, root.Flags().Parse(nil))
 
 	sets, ok = setsFor(run)
 	assert.True(t, ok)

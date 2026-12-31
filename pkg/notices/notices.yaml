@@ -153,8 +153,10 @@ export.k8s.usage_limits: |-
 # kdeps run --plan.
 run.plan_next: "Next: kdeps run {path} without --plan starts it"
 
-# First run of any command that needs assets: no profile question is asked.
-assets.first_run: "Installed what this command needs; the rest installs the first time it is used. To install a profile now: kdeps profile"
+# The first time that a command needs parts of kdeps: they are downloaded, with
+# no question. assets.progress is for a slow download without a terminal.
+assets.first_use: "Downloading the parts of kdeps that this command needs (first time only)..."
+assets.progress: "Downloaded {count}"
 
 # kdeps test: a workflow with no apiServer and no evals.
 test.no_routes: "nothing to test. This workflow has no evals: and no apiServer route. For a workflow with a listener, add evals: with event:, for any other, with input:. Or try it with: kdeps run"

@@ -176,7 +176,7 @@ h.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), functools.partial(h.Simpl
     fi
 
     OUT=$(fr env KDEPS_ASSETS_URL="http://127.0.0.1:$FR_PORT" KDEPS_PROFILE= "$KDEPS_BIN" llamafile list)
-    if output_grep "Installing models" "$OUT" && output_grep "GGUF" "$OUT" && [ ! -e "$FR_DIR/store/presets" ]; then
+    if output_grep "Downloading the parts of kdeps that this command needs" "$OUT" && output_grep "GGUF" "$OUT" && [ -e "$FR_DIR/store/models" ] && [ ! -e "$FR_DIR/store/presets" ]; then
         test_passed "first run without a terminal installs only what the command needs"
     else
         test_failed "first run download" "$OUT"

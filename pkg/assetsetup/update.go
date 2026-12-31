@@ -30,6 +30,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 const (
@@ -97,6 +98,45 @@ func watchDownloads(w io.Writer, c *assets.Client, label string) {
 		return
 	}
 	c.OnProgress = downloadProgress(w, fileIsTerminal(w), label)
+}
+
+// watchFirstUse shows the downloads of the parts of kdeps that a command needs.
+// The person did not ask for them, so it prints one line with no names. With
+// an empty text it prints nothing, unless the download is slow.
+func watchFirstUse(w io.Writer, c *assets.Client, text string) {
+	c.OnProgress = firstUseProgress(w, fileIsTerminal(w), text, time.Now)
+}
+
+// slowDownload is how long a download without a terminal prints nothing.
+const slowDownload = 5 * time.Second
+
+func firstUseProgress(w io.Writer, tty bool, text string, now func() time.Time) assets.ProgressFunc {
+	started := false
+	var last time.Time
+	return func(done, total int, _ string) {
+		if total == 0 {
+			return
+		}
+		first := !started
+		if first {
+			started, last = true, now()
+		}
+		count := fmt.Sprintf("%d/%d", done, total)
+		switch {
+		case text == "" && (first || tty):
+			// One small file: nothing to show.
+		case tty:
+			fmt.Fprintf(w, "\r\033[K%s  %s", text, count)
+			if done == total {
+				fmt.Fprintln(w)
+			}
+		case first:
+			fmt.Fprintln(w, text)
+		case now().Sub(last) >= slowDownload:
+			last = now()
+			fmt.Fprintln(w, notices.Text("assets.progress", "count", count))
+		}
+	}
 }
 
 func fileIsTerminal(w io.Writer) bool {
