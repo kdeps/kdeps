@@ -169,6 +169,9 @@ kdeps upgrade --self
 
 This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps upgrade --self`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
 
+- With `--target-version`, kdeps asks before it installs. With an install from Homebrew or Scoop, it installs nothing: it prints the commands that get that version.
+- On Windows, `Access is denied` means that a kdeps program still runs. Stop your servers, run `Stop-Process -Name kdeps`, then run the command again. kdeps keeps the version that you had.
+
 ## Uninstall kdeps {#remove-kdeps}
 
 1. Look at what is in `~/.kdeps`, and keep what you need, while kdeps is still there. The folder holds your settings and API keys (`config.yaml`), the secrets vault, installed agents, saved memory, and downloaded models. kdeps cannot bring them back.

@@ -185,7 +185,7 @@ Send the same `curl` command. The reply now has `summary` in place of `text`. Th
 
 On a computer with 4 processor cores and no graphics card, the summary of this page takes 10 to 20 seconds.
 
-::: warning A long page needs more time
+::: details A long page needs more time
 A model call gets 60 seconds. A page that is too long for that fails with the error `MODEL_TIMEOUT`. With kdeps 3.47.0 and older, the error comes after about 4 minutes, because kdeps tries 3 more times. For a long page, give the call more time and cut the text. With these two changes, a long Wikipedia article got its summary in 2 minutes:
 
 <div v-pre>
