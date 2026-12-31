@@ -504,6 +504,7 @@ file.no_text: "kdeps cannot read the text of {file}: {why}. input('fileContent')
 # Paid packages: kdeps install of a formula with a price, kdeps store activate, kdeps
 # license and kdeps store buy ({name} is the package, {price} its price).
 license.buy_first: "{name} costs {price}.\nBuy it (kdeps.io sends a license key to your email):\n  kdeps store buy {name}\nGive the key to kdeps:\n  kdeps store activate\nThen install again:\n  kdeps install {name}"
+license.marked: "Licensed to {email}, order {order}. This copy names them in {file}, and it may not be shared or resold."
 license.not_covered: "your license key does not cover {name} ({price}): the subscription ended, or you did not buy it.\nBuy it, then install again:\n  kdeps store buy {name}\n  kdeps install {name}"
 license.group_not_covered: "your license key does not cover the group {group} of {name} ({price}): the subscription ended, or you did not buy that group.\nBuy it, then install again:\n  kdeps store buy {name}\n  kdeps install {name} --group {group}"
 license.unknown_key: "kdeps.io does not know this license key.\nGive the key from your email to kdeps:\n  kdeps store activate\nIf you lost the key, ask for a new one at https://kdeps.io/license/lost"
@@ -551,6 +552,8 @@ pack.not_in_group: "the archive of group {group} of {name} holds {id}, which the
 # Sellers of paid packages: kdeps store seller and kdeps publish ({name} is the
 # package, {min} the lowest price, {type} a package type, {path} a path).
 seller.sign_in: "you are not signed in as a seller.\nSign in with your GitHub account:\n  kdeps store seller login"
+seller.trace_none: "{from} has no {file}, the license file that kdeps.io puts in each buyer's copy.\nThe person who shared it may have removed it. kdeps.io cannot tell whose copy this is."
+seller.trace_no_code: "{from} has no Mark line with a code that kdeps.io made. The file was changed. kdeps.io cannot tell whose copy this is."
 seller.github_access: "GitHub asks you to approve the app Kdeps. Kdeps gets your public profile only: your GitHub name.\nKdeps cannot see your private repositories, and it cannot change anything in your account."
 seller.no_payouts: "not set up. Give Stripe your bank details one time:\n  kdeps store seller payouts"
 seller.verified: "yes. Stripe checked your identity, and buyers see the badge on your packages"

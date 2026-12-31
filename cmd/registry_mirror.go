@@ -35,6 +35,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
+	"github.com/kdeps/kdeps/v3/pkg/license"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -210,6 +211,8 @@ func mirrorPackage(f formulas.Formula, dst string) error {
 	}
 	part := dst + ".part"
 	defer os.Remove(part)
+	// A mirror holds the archive the seller uploaded, with no buyer's mark.
+	defer os.Remove(license.MarkPath(part))
 	if err := downloadArchiveFunc(f.Tarball, part); err != nil {
 		return err
 	}

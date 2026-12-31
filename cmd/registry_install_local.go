@@ -289,5 +289,14 @@ func installFormula(cmd *cobra.Command, info *packageInfo, replaces string) erro
 	if info.Type != "" {
 		manifest.Type = info.Type
 	}
-	return installByManifestType(cmd, manifest, srcDir, version)
+	// The license file of the buyer goes into the installed package.
+	mark, marked, err := license.PlaceMark(archivePath, srcDir)
+	if err != nil {
+		return err
+	}
+	if err = installByManifestType(cmd, manifest, srcDir, version); err != nil {
+		return err
+	}
+	printMark(cmd, mark, marked)
+	return nil
 }

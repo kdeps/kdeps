@@ -167,6 +167,9 @@ func installPackPart(cmd *cobra.Command, info *packageInfo, group string) error 
 	assets.ClearCheck(root)
 	fmt.Fprintf(w, "Installed %s %s: %d %s\n",
 		label, info.LatestVersion, len(items), plural(len(items), "asset", "assets"))
+	if mark, marked, markErr := license.PlaceMark(archivePath, ""); markErr == nil {
+		printMark(cmd, mark, marked)
+	}
 	return nil
 }
 
