@@ -5,7 +5,7 @@ metadata:
   name: codeguard-agency
   description: |
     Reviews code. A security agent and a quality agent read it at the same
-    time, then a report agent says what to fix first.
+    time, then a report agent sums up what they found.
 
     Entry point: POST /api/v1/review  { "code": "...", "language": "python" }
   version: "1.1.0"

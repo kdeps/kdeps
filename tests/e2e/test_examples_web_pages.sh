@@ -119,7 +119,7 @@ check_page() {
 }
 
 check_page chatgpt-clone /api/v1/chat message "Hello" "MOCK REPLY"
-check_page codeguard-agency /api/v1/review code "eval(input())" '"fix_first":\["Remove eval"\]'
+check_page codeguard-agency /api/v1/review code "eval(input())" '"fix_first":\["Read the value with a parser'
 check_page scraper-native /summarize url "http://127.0.0.1:$WP_WEB/" "MOCK REPLY"
 check_page search-web-native /search query "What is Go?" "MOCK REPLY"
 if command -v espeak-ng &> /dev/null; then

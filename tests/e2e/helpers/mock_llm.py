@@ -130,7 +130,7 @@ def reply_for(msgs, model=""):
         return json.dumps({"score": 7, "findings": []})
     if "Two reviewers checked the same code." in everything:
         bad = "Text runs as code" in last
-        return json.dumps({"summary": "Not safe." if bad else "Fine.", "fix_first": ["Remove eval"] if bad else []})
+        return json.dumps({"summary": "Not safe." if bad else "Fine."})
     if "independent reviewer named" in last and "reply with JSON only" in last:
         # workflow chat judges: reject a candidate that is still a DRAFT.
         candidate = last.split("Candidate output to review:", 1)[-1]

@@ -1,6 +1,6 @@
 # Code review by a team of agents
 
-Paste code in your browser and get a review. One agent looks for security problems and one for quality, at the same time. A third reads both and says what to fix first. Your code does not leave your computer.
+Paste code in your browser and get a review. One agent looks for security problems and one for quality, at the same time. A third sums up what they found, and you see what to fix first. Your code does not leave your computer.
 
 ![The page: a piece of Python code, and the review with what to fix first](./screenshot.png)
 
@@ -56,7 +56,7 @@ An agency is a folder of agents that work together and start with one command. E
 | `intake` | The only one with a web page and an API. It checks the request and calls the others |
 | `security` | Looks for five risks: shell commands, SQL queries, passwords and keys, `eval`, weak cryptography. The model only points at the line. A rule checks that the line is in the code, and gives the severity and the fix |
 | `quality` | Finds quality problems and gives a score from 1 to 10 |
-| `report` | Writes the summary and the order. It cannot change a finding: `intake` returns the findings as the reviewers gave them |
+| `report` | Writes the summary. It cannot change a finding: `intake` returns the findings as the reviewers gave them, and puts the fixes in order by rule: security first, the worst on top |
 
 `security` and `quality` do not wait for each other, because neither has the other in `flow.requires`. `report` starts when both are ready.
 

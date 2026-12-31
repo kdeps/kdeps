@@ -64,17 +64,20 @@ resources:
         security: "{{ toJSON(output('callSecurity')) }}"
         quality: "{{ toJSON(output('callQuality')) }}"
 
-  # The findings come from the two reviewers as they are. The report agent only
-  # adds the summary and the order, so it cannot change or lose a finding.
+  # The findings come from the two reviewers as they are, so the report agent
+  # cannot change or lose one. What to fix first is a rule: security, the worst
+  # first, then quality.
   - actionId: review
     name: The review
     flow:
       requires: [callReport]
+    before:
+      - set('fixes', concat(map(output('callSecurity').findings, {.fix}), map(output('callQuality').findings, {.fix})) ?? [])
     apiResponse:
       success: true
       response:
         summary: "{{ output('callReport').summary }}"
-        fix_first: "{{ output('callReport').fix_first }}"
+        fix_first: "{{ take(get('fixes') ?? [], 3) }}"
         security: "{{ output('callSecurity') }}"
         quality: "{{ output('callQuality') }}"
 
@@ -86,8 +89,8 @@ evals: # kdeps test codeguard-agency
       body: {code: "eval(x)"}
     mock:
       callSecurity: {severity: critical, findings: [{line: "eval(x)", severity: critical, issue: Text runs as code., fix: Use a parser.}]}
-      callQuality: {score: 6, findings: []}
-      callReport: {summary: Not safe., fix_first: [Use a parser.]}
+      callQuality: {score: 6, findings: [{issue: x says nothing., fix: Give x a name.}]}
+      callReport: {summary: Not safe.}
     assert:
       status: 200
       body:
@@ -95,6 +98,8 @@ evals: # kdeps test codeguard-agency
           - {path: $.data.summary, equals: Not safe.}
           - {path: "$.data.security.findings[0].line", equals: eval(x)}
           - {path: $.data.quality.score, equals: 6}
+          - {path: "$.data.fix_first[0]", equals: Use a parser.}
+          - {path: "$.data.fix_first[1]", equals: Give x a name.}
   - name: a request without code stops before any model runs
     request:
       method: POST

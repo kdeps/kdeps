@@ -50,22 +50,27 @@ resources:
             required: [shell, sql, secret, evaluate, crypto]
 
   # The rules, not the model, give the severity and the fix, the worst first.
-  # A line that is not in the code is made up, and one line is one finding.
+  # An answer that is not in the code is made up, eval and weak cryptography
+  # need their name in the line, and one line is one finding.
   - actionId: answer
     name: Answer
     flow:
       requires: [look]
     before:
       - set('a', output('look'))
+      - set('source', map(split(string(get('code')), "\n"), {trim(#)}))
       - >-
         set('risks', [
-          {line: trim(get('a').shell), severity: 'critical', issue: 'Command injection: a variable goes into a shell command.', fix: 'Give the command as a list of arguments, with no shell.'},
-          {line: trim(get('a').sql), severity: 'critical', issue: 'SQL injection: a variable is joined into the query.', fix: 'Use a query with parameters.'},
-          {line: trim(get('a').evaluate), severity: 'critical', issue: 'Text runs as code.', fix: 'Read the value with a parser, not with eval or exec.'},
-          {line: trim(get('a').secret), severity: 'high', issue: 'A password or a key is in the code.', fix: 'Read it from the environment, and change it: it is no longer secret.'},
-          {line: trim(get('a').crypto), severity: 'medium', issue: 'Weak cryptography.', fix: 'Use SHA-256, or bcrypt or Argon2 for a password.'}
+          {said: trim(get('a').shell), word: '.', severity: 'critical', issue: 'Command injection: a variable goes into a shell command.', fix: 'Give the command as a list of arguments, with no shell.'},
+          {said: trim(get('a').sql), word: '.', severity: 'critical', issue: 'SQL injection: a variable is joined into the query.', fix: 'Use a query with parameters.'},
+          {said: trim(get('a').evaluate), word: '\\b(eval|exec)\\b', severity: 'critical', issue: 'Text runs as code.', fix: 'Read the value with a parser, not with eval or exec.'},
+          {said: trim(get('a').secret), word: '.', severity: 'high', issue: 'A password or a key is in the code.', fix: 'Read the password or key from the environment, and change it: it is no longer secret.'},
+          {said: trim(get('a').crypto), word: '(?i)md5|sha-?1|des', severity: 'medium', issue: 'Weak cryptography.', fix: 'Use SHA-256, or bcrypt or Argon2 for a password.'}
         ])
-      - set('real', filter(get('risks'), {len(.line) > 5 && string(get('code')) contains .line}))
+      # The model often copies a part of the line: show the whole line.
+      - >-
+        set('real', map(filter(get('risks'), {let r = #; len(r.said) > 3 && lower(r.said) != 'none' && r.said matches r.word && any(get('source'), {# contains r.said})}),
+          {let r = #; {line: find(get('source'), {# contains r.said}), severity: r.severity, issue: r.issue, fix: r.fix}}))
       - >-
         set('findings', filter(get('real'), {let r = #; find(get('real'), {.line == r.line}).issue == r.issue}))
     apiResponse:
@@ -79,19 +84,20 @@ evals:
     input:
       code: "KEY = 'abc123'\nos.system('ping ' + host)"
     mock:
-      look: {shell: "os.system('ping ' + host)", sql: "none", secret: "KEY = 'abc123'", evaluate: "os.system('ping ' + host)", crypto: "hashlib.md5(x)"}
+      look: {shell: "os.system('ping ' + host)", sql: "none", secret: "KEY =", evaluate: "os.system('ping ' + host)", crypto: "hashlib.md5(x)"}
     assert:
       body:
         jsonPath:
           - {path: $.severity, equals: critical}
           - {path: "$.findings[0].line", equals: "os.system('ping ' + host)"}
+          - {path: "$.findings[1].line", equals: "KEY = 'abc123'"}
           - {path: "$.findings[1].severity", equals: high}
           - {path: "$.findings[2]", exists: false}
-  - name: code with no risk
+  - name: a query is not eval and not cryptography
     input:
-      code: "print(1)"
+      code: "db.execute(query)"
     mock:
-      look: {shell: "none", sql: "none", secret: "none", evaluate: "none", crypto: "none"}
+      look: {shell: "none", sql: "none", secret: "none", evaluate: "db.execute(query)", crypto: "db.execute(query)"}
     assert:
       body:
         jsonPath:
