@@ -31,7 +31,8 @@
     ul, ol { margin: 0; padding-left: 20px; }
     li { margin-bottom: 6px; }
     .fix, footer { color: var(--muted); }
-    .fix { display: block; }
+    .fix, li code { display: block; }
+    li code { font-size: 13px; }
     footer { margin-top: 20px; font-size: 14px; }
   </style>
 </head>
@@ -85,10 +86,10 @@ def ping(host):
 
     function findings(title, list) {
       if (!list.length) return [element('h2', title), element('p', 'Nothing found.')];
-      const items = list.map(({ issue, fix }) => {
+      const items = list.map(({ line, issue, fix }) => {
         const change = element('span', `Fix: ${fix}`);
         change.className = 'fix';
-        return element('li', issue, change);
+        return element('li', element('code', line), issue, change);
       });
       return [element('h2', title), element('ul', ...items)];
     }

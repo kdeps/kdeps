@@ -126,7 +126,7 @@ def reply_for(msgs, model=""):
         # codeguard-agency example: its three agents that use a model.
         bad = "eval(" in last
         return json.dumps({"severity": "critical" if bad else "none",
-                           "findings": [{"issue": "eval runs input", "fix": "Remove eval"}] if bad else []})
+                           "findings": [{"line": "eval(input())", "issue": "eval runs input", "fix": "Remove eval"}] if bad else []})
     if "You review code for quality only" in everything:
         return json.dumps({"score": 7, "findings": []})
     if "Two reviewers checked the same code." in everything:

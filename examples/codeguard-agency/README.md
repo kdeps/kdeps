@@ -33,8 +33,8 @@ curl -s http://localhost:16408/api/v1/review \
   "data": {
     "summary": "...",
     "fix_first": ["...", "..."],
-    "security": { "severity": "high", "findings": [{ "issue": "...", "fix": "..." }] },
-    "quality": { "score": 6, "findings": [{ "issue": "...", "fix": "..." }] }
+    "security": { "severity": "high", "findings": [{ "line": "...", "issue": "...", "fix": "..." }] },
+    "quality": { "score": 6, "findings": [{ "line": "...", "issue": "...", "fix": "..." }] }
   }
 }
 ```
