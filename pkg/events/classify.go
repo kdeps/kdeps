@@ -28,6 +28,12 @@ func failureClassRules() []failureClassRule {
 			substrings: []string{"timeout", "timed out", "deadline exceeded", "context deadline"},
 		},
 		{
+			// Before the provider rule: an expression names its steps, and a
+			// step is often named llm or model.
+			class:      FailureClassCompile,
+			substrings: []string{"failed to evaluate expression", "expression execution failed"},
+		},
+		{
 			class: FailureClassProvider,
 			substrings: []string{
 				"provider", "llm", "model", "openai", "anthropic", "ollama", "gemini", "groq",

@@ -124,7 +124,19 @@ func (h *PrettyHandler) formatAttr(buf *strings.Builder, attr slog.Attr, indent 
 	// Format key
 	buf.WriteString(indent)
 	buf.WriteString(h.colorize(colorCyan, key))
-	buf.WriteString(": ")
+	buf.WriteString(":")
+
+	// A text of more than one line, such as an error that shows the place of
+	// a mistake in an expression, is easier to read as the lines it has.
+	if text, lines := value.Any().(string); lines && value.Kind() == slog.KindString && strings.Contains(text, "\n") {
+		for line := range strings.SplitSeq(strings.TrimRight(text, "\n"), "\n") {
+			buf.WriteString("\n" + indent + "  ")
+			buf.WriteString(h.colorize(colorGreen, line))
+		}
+		buf.WriteString("\n")
+		return
+	}
+	buf.WriteString(" ")
 
 	// Format value
 	h.formatValue(buf, value, indent+"  ")
