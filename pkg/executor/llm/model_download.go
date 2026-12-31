@@ -270,10 +270,7 @@ func aria2cProgressLine(readout, name string) string {
 	if m == nil {
 		return readout
 	}
-	pct, err := strconv.ParseFloat(m[5], 64)
-	if err != nil {
-		return readout
-	}
+	pct, _ := strconv.ParseFloat(m[5], 64) // digits only, by the pattern
 	line := fmt.Sprintf("  Downloading %s  [%s] %s %s / %s %s (%.0f%%)",
 		name, makeProgressBar(pct, progressBarWidth),
 		m[1], aria2cUnit(m[2]), m[3], aria2cUnit(m[4]), pct)

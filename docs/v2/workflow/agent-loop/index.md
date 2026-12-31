@@ -27,6 +27,8 @@ kdeps                 # opens a prompt; each line is one request
 
 The template uses `ministral3`, a local model (3.2 GB). kdeps downloads it on the first run. A 1B model does not call tools. If the disk or the memory is too small, use a cloud model: `kdeps model NAME --backend PROVIDER`.
 
+A local model that calls tools is slow on a computer with no graphics card: with 4 processor cores, an answer of the template needs 1 to 9 minutes. For an agent with a narrow job, [fewer built-in instructions](/workflow/agent-loop/events-presets#the-sections-of-the-system-prompt) make the wait shorter.
+
 At the prompt, ask for work in the folder, such as `list the files here and say what each one does`. `/new` starts a new conversation, `/help` lists the other commands, and `/quit` stops.
 
 ## How it looks

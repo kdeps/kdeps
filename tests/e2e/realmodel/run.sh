@@ -5,7 +5,7 @@
 # while the person waited. It judges nothing: a person reads the log.
 # Run it after a change to a model step of those pages, or to the models.
 #
-# Usage: run.sh REPO_ROOT [quickstart|page-summary|ticket-desk|news-digest|notes-helper|telegram-bot ...]
+# Usage: [LEAN=1] run.sh REPO_ROOT [quickstart|page-summary|ticket-desk|news-digest|notes-helper|telegram-bot ...]
 # With no name it runs all six. It needs kdeps on the PATH, curl, python3,
 # script(1), 10 GB of free disk and the network.
 
@@ -170,8 +170,8 @@ news_digest() {
     cat "$WORK/tick.log"
 }
 
-# lean: with LEAN=1, the project turns off the built-in instruction sections
-# that a helper for notes does not need.
+# lean: with LEAN=1, the project has the files of "Make the answers faster" of
+# the notes helper page, which turn off built-in instruction sections.
 lean() {
     [ -n "${LEAN:-}" ] || return 0
     mkdir -p harness
@@ -224,27 +224,6 @@ notes_helper() {
 
 }
 
-# x_assistant: the assistant template as its README says, with MODEL.
-x_assistant() {
-    title "Template: assistant with ${MODEL:-ministral3}"
-    cd "$WORK" || exit 1
-    kdeps new helper --template assistant
-    cd helper || return
-    [ -z "${MODEL:-}" ] || sed -i "s/name: ministral3 /name: $MODEL /" resources/assistant.yaml
-    grep -n "name:" resources/assistant.yaml
-    printf 'The door code of the office is 4471.\n' > facts.txt
-    for q in "Which files are here?" "What is the door code? It is in facts.txt." \
-        "Create the file hello.txt with the text hello."; do
-        t0=$(now)
-        echo "$q" | timeout 1500 kdeps run > "$WORK/answer.txt" 2> "$WORK/answer.err"
-        note "'$q' -> exit $? in $(since "$t0") s"
-        cat "$WORK/answer.txt"
-        tail -5 "$WORK/answer.err"
-    done
-    ls
-    cat hello.txt
-}
-
 telegram_bot() {
     title "Tutorial: Telegram bot (the Telegram servers are a stand-in)"
     project telegram-bot 3
@@ -281,7 +260,6 @@ for part in $PARTS; do
         news-digest) news_digest ;;
         notes-helper) notes_helper ;;
         telegram-bot) telegram_bot ;;
-        x-assistant) x_assistant ;;
         *) echo "unknown part: $part" ;;
     esac
     stop_server
