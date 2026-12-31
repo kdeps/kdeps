@@ -95,6 +95,7 @@ Example: `cv-matcher`, `research-pipeline`
 Assets that someone other than kdeps publishes: tool definitions, recipes, presets, harness sections and the other [asset sets](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile). The archive is a `.tar.gz` of `<set>/<name>.yaml` files, each with a `version:` line, as in the assets of kdeps.
 
 ```yaml
+# name, version, tarball and sha256 as in each formula
 type: asset-group     # or profile: a pack that a person installs as a whole
 groups:
   - name: ledger

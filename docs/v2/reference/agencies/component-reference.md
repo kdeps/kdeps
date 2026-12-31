@@ -330,7 +330,7 @@ The component's `interface.inputs` become the tool's parameter schema. Rules:
 
 | Priority | Source |
 |---|---|
-| 1 (highest) | Explicit `tools:` in the resource YAML |
+| 1 (highest) | The entries of `tools.list` |
 | 2 | `tools.components` allowlist |
 
 ## Packaging (.komponent)

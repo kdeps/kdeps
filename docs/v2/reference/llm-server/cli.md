@@ -64,8 +64,8 @@ Point kdeps at an appliance, or at any server with an OpenAI-compatible `/v1`. T
 | `--url` | OpenAI-compat base URL (required), e.g. `http://host:8000/v1` |
 | `--save` | Write the settings to `~/.kdeps/config.yaml`. Your comments and your other settings stay |
 | `--api-key` | The key of the server, when it asks for one |
-| `--model` | The model of a chat that names none. With `--save`, kdeps uses the model of the server when it has only one |
-| `--format` | `yaml` (default), `env`, or `export` |
+| `--model` | The model of a chat that names none. With `--save`, kdeps uses the model of the server when it has only one. Only the `yaml` format has it |
+| `--format` | `yaml` (default): lines for `config.yaml`. `env`: `NAME=value` lines for a `.env` file. `export`: the same lines with `export`, to paste into a shell |
 
 ```bash
 kdeps model-server client-config --save --url http://192.168.1.50:8000/v1
@@ -85,7 +85,7 @@ Build a Docker image for an appliance.
 | `--engine` | Recipe id (required) |
 | `--model` | The model to serve. See [Which model](#which-model) |
 | `--tag` | Image tag (default `kdeps-llm-<engine>:latest`) |
-| `--gpu` | `cuda` \| `rocm` \| `intel` \| `vulkan` (required when recipe `resources.gpu: required`) |
+| `--gpu` | `cuda` \| `rocm` \| `intel` \| `vulkan`. A recipe takes only the values that it has an image for: `kdeps model-server show ENGINE` lists them. Required when the recipe has `resources.gpu: required` |
 | `--show-dockerfile` | Print the Dockerfile and its scripts; do not build |
 | `--pull-at-build` | Download the model during the build. The server then starts with no network |
 | `--api-key-env` | Name of the variable with the API key (default `LLM_API_KEY`) |
@@ -152,7 +152,7 @@ kdeps model-server coordinator --ask "Why is the sky blue?"
 LLM_API_KEY=my-key kdeps model-server coordinator --file my-pool.yaml --host 0.0.0.0
 ```
 
-When `LLM_API_KEY` is set, clients must send that key.
+When `LLM_API_KEY` is set, clients must send that key, also for `/v1/models`. `/health` needs no key.
 
 ### The coordinator file
 
@@ -173,7 +173,7 @@ When `LLM_API_KEY` is set, clients must send that key.
 | `pool[].base_url` | An OpenAI-compatible server (required) |
 | `pool[].model` | One model of the server. The default is every model that the server lists |
 | `pool[].good_at` | Topics. The coordinator prefers these models for a query about one of them |
-| `api_key_env` | For `merge` and each `pool` entry: the name of the variable with the API key |
+| `api_key_env` | A key of `merge` and of each `pool` entry, next to `base_url`: the name of the variable with the API key of that server. When the variable is not set, the coordinator does not start |
 
 ### How a query is answered
 
@@ -181,6 +181,8 @@ When `LLM_API_KEY` is set, clients must send that key.
 2. If `pick` is smaller than the pool, the coordinator prefers models whose `good_at` fits the query. The merge model chooses the topics.
 3. The coordinator asks the models at the same time. If a model fails, the next model of the pool gets the query.
 4. The merge model merges the answers in groups, in rounds, until one answer is left. With `merge.group: 20`, 2,000 answers take 3 rounds.
+
+A query that is split costs more. Each task goes to `subagents.pick` models, and the top `pick` is not used for it. The merge model makes one call for the plan, one for each task with more than one answer, and one for the last answer. With 3 tasks and `subagents.pick: 2`, the pool gets 6 calls and the merge model 5.
 
 - The coordinator asks the servers for their models again every minute.
 - A streamed answer comes in one piece, after the last merge.
