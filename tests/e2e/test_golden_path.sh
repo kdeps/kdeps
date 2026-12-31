@@ -597,7 +597,9 @@ gp_deploy_docker() {
     fi
 
     # No token: kdeps does not start. The container stops with exit 1, and
-    # docker logs names the variable to set.
+    # docker logs names the variable to set. The image holds the latest
+    # release of kdeps: an old one prints an export line, a new one prints
+    # "set KDEPS_API_AUTH_TOKEN". The name of the variable is in the two.
     docker rm -f "$GP_CTR" >/dev/null 2>&1
     (unset KDEPS_API_AUTH_TOKEN; docker run -d --name "$GP_CTR" -p 16395:16395 my-agent:1.0.0 >/dev/null)
     status=""
@@ -607,7 +609,7 @@ gp_deploy_docker() {
         sleep 1
     done
     out=$(docker logs "$GP_CTR" 2>&1)
-    if [ "$status" = "exited 1" ] && grep -q "export KDEPS_API_AUTH_TOKEN" <<<"$out"; then
+    if [ "$status" = "exited 1" ] && grep -q "KDEPS_API_AUTH_TOKEN" <<<"$out"; then
         test_passed "golden path deploy - no token: the container exits 1 and docker logs names the token"
     else
         test_failed "golden path deploy - no token: the container exits 1 and docker logs names the token" \

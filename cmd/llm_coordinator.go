@@ -33,6 +33,7 @@ import (
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/coordinator"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
@@ -79,6 +80,7 @@ Examples:
   kdeps model-server coordinator --ask "Why is the sky blue?"`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			llm.OwnSignals()
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
 			return runLLMCoordinator(ctx, cmd, f)

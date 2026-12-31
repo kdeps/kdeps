@@ -34,6 +34,7 @@ import (
 	agentMemory "github.com/kdeps/kdeps/v3/pkg/agent"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/worker"
@@ -80,6 +81,7 @@ Examples:
   kdeps worker --host 0.0.0.0 --parallel 8 --base-url http://127.0.0.1:8000/v1 --backend openai --model qwen3-coder`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			llm.OwnSignals()
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
 			return runWorker(ctx, cmd, f)
