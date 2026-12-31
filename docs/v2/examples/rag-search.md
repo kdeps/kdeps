@@ -56,6 +56,7 @@ name: Index document
 validations:
   methods: [POST]
   routes: [/index]              # this resource only runs for POST /index
+  required: [text]             # kdeps run prints a curl command that sends it
   check:
     - get('text') != ''        # reject an empty body
   error:
@@ -87,6 +88,7 @@ name: Search documents
 validations:
   methods: [POST]
   routes: [/search]            # this resource only runs for POST /search
+  required: [query]
   check:
     - get('query') != ''
   error:

@@ -1,5 +1,5 @@
 name: embedding-rag
-version: "1.0.2"
+version: "1.0.3"
 type: workflow
 description: "Document search: add your texts to a small database, then search them by keyword"
 tags:

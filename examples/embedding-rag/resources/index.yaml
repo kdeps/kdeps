@@ -3,6 +3,7 @@ name: Index Document
 validations:
   methods: [POST]
   routes: [/index]
+  required: [text]
   check:
     - get('text') != ''
   error:
