@@ -81,7 +81,7 @@ previous_release() {
 no_download() {
   rm -rf "${tmpdir}"
   log_crit "kdeps ${1} has no download for ${OS}/${ARCH} (${TARBALL})."
-  log_crit "See the releases: https://github.com/${PREFIX}/releases"
+  log_info "See the releases: https://github.com/${PREFIX}/releases"
   exit 1
 }
 
@@ -95,7 +95,7 @@ execute() {
   if ! fetch_release; then
     newest=$TAG
     [ -z "$PINNED" ] && previous_release || no_download "$newest"
-    log_info "the files of ${newest} are not there yet: installing ${TAG}. To get ${newest} later, run: kdeps upgrade --self"
+    log_info "The files of ${newest} are not there yet: installing ${TAG}. To get ${newest} later, run: kdeps upgrade --self"
     fetch_release || no_download "$TAG"
   fi
   (cd "${tmpdir}" && untar "${TARBALL}" >/dev/null)
@@ -172,7 +172,7 @@ get_binaries() {
 tag_to_version() {
   # A release you name needs no lookup: its files are at a fixed address.
   [ -z "${TAG}" ] || return 0
-  log_info "checking GitHub for latest tag"
+  log_debug "checking GitHub for the latest release"
   log_debug "will get github for "$OWNER/$REPO" and tag '${TAG}'"
   REALTAG=$(github_release "$OWNER/$REPO" "${TAG}") && true
   log_debug "REALTAG is '${REALTAG}'"
@@ -267,25 +267,23 @@ log_tag() {
     *) echo "$1" ;;
   esac
 }
+# What a person reads has no prefix: an information line is the text, and a
+# problem starts with "Error:". Only debug lines (-d) name the script.
 log_debug() {
   log_priority 7 || return 0
   echoerr "$(log_prefix)" "$(log_tag 7)" "$@"
 }
 log_info() {
   log_priority 6 || return 0
-  echoerr "$(log_prefix)" "$(log_tag 6)" "$@"
+  echoerr "$@"
 }
 log_err() {
   log_priority 3 || return 0
-  echoerr "$(log_prefix)" "$(log_tag 3)" "$@"
+  echoerr "${RED}Error:${RESET}" "$@"
 }
 log_crit() {
   log_priority 2 || return 0
-  echoerr "$(log_prefix)" "$(log_tag 2)" "$@"
-}
-log_success() {
-  log_priority 5 || return 0
-  echoerr "$(log_prefix)" "$(log_tag 8)" "$@"
+  echoerr "${RED}Error:${RESET}" "$@"
 }
 
 uname_os() {
@@ -458,7 +456,7 @@ hash_sha256_verify() {
   fi
   got=$(hash_sha256 "$TARGET") && rc=0 || rc=$?
   if [ "$rc" -eq 2 ]; then
-    log_info "found no sha256sum, shasum or openssl; the download is not checked"
+    log_info "Found no sha256sum, shasum or openssl; the download is not checked"
     return 0
   fi
   if [ "$want" != "$got" ]; then
@@ -502,7 +500,7 @@ adjust_format
 adjust_os
 adjust_arch
 
-log_info "installing kdeps ${TAG} for ${OS}/${ARCH}"
+log_info "Downloading kdeps ${TAG#v} for ${OS}/${ARCH}..."
 
 NAME=${PROJECT_NAME}_${OS}_${ARCH}
 TARBALL=${NAME}.${FORMAT}
