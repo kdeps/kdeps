@@ -22,7 +22,7 @@
 # search-web-native, with the real model): the Dockerfile, the image, a container, a question to the
 # model in the image, the manifests, and kubectl apply on a throwaway kind
 # cluster. No keys, no registry: the images stay on the runner and go into the
-# cluster with kind load. The model (llama3.2:1b, about 1.1 GB) is real.
+# cluster with kind load. The model (llama3.2, about 1.1 GB) is real.
 #
 # Not part of e2e.sh (it needs Docker and kind, and takes minutes). The workflow
 # deploy-examples.yml runs it when the two examples or this file change.

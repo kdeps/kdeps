@@ -64,7 +64,7 @@ Tools are defined in the `tools` field of ChatConfig:
 ```yaml
 chat:
   model:
-    name: "llama3.2:1b"
+    name: "llama3.2"
   context:
     prompt: "{{ get('q') }}"
   tools:

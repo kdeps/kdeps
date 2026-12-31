@@ -18,7 +18,7 @@ The `workflow.yaml` file includes several Kubernetes-specific settings:
 kdeps run examples/k8s-deployment --dev
 ```
 
-The model (`llama3.2:1b`, about 1.1 GB) downloads on the first question. In another terminal:
+The model (`llama3.2`, about 1.1 GB) downloads on the first question. In another terminal:
 
 ```bash
 curl -X POST http://localhost:16395/api/v1/ask \

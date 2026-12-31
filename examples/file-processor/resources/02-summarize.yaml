@@ -6,7 +6,7 @@ flow:
 
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: |
       You are a document analyst. Analyze the document below and return a
