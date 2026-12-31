@@ -184,7 +184,7 @@ fi
 
 OUT="$(fr install acme/none) $(fr install invoice-bto) $(fr run hub-bto)"
 if output_grep "no public repository acme/none" "$OUT" && output_grep 'did you mean "invoice-bot"' "$OUT" &&
-    output_grep "did you mean "hub-bot"" "$OUT"; then
+    output_grep 'did you mean "hub-bot"' "$OUT"; then
     test_passed "formula registries - a wrong name gets a reason or a suggestion"
 else
     test_failed "formula registries - a wrong name gets a reason or a suggestion" "$OUT"
