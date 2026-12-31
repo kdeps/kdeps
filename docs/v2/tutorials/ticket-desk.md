@@ -92,7 +92,6 @@ kdeps run --dev
 kdeps makes the database and prints the routes:
 
 ```text
-[3/5] Setting up environment...
   Database main: data/main.db (ran db/001-tickets.sql)
 
 Routes:

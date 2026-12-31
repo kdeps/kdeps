@@ -351,6 +351,10 @@ func localModelAlreadyCached(backend, model string) bool {
 	if backend != agentBackendFile {
 		return false
 	}
+	if executorLLM.IsPybotModel(model) {
+		dir, err := executorLLM.DefaultModelsDir()
+		return err == nil && executorLLM.PybotInstalled(dir)
+	}
 	// Known alias with a complete cache file under models dir.
 	if executorLLM.NeedsLlamafileDownload(model) {
 		return false

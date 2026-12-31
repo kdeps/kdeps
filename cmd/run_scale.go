@@ -67,11 +67,26 @@ func progressOut() io.Writer {
 	return os.Stdout
 }
 
-// progressToStderr sends the progress lines to stderr, for a command whose
-// stdout is a script (kdeps env).
+// startDetail is w for a line of the start that only --verbose shows.
+func startDetail(w io.Writer) io.Writer {
+	if showStartDetail.Load() {
+		return w
+	}
+	return io.Discard
+}
+
+// What kdeps run prints while it starts.
 //
 //nolint:gochecknoglobals // set once by the command
-var progressToStderr bool
+var (
+	// progressToStderr sends the progress lines to stderr, for a command whose
+	// stdout is a script (kdeps env).
+	progressToStderr bool
+	// showStartDetail is on with --verbose and --debug: kdeps run then prints
+	// each step of the start. Without them it prints the workflow, what needs a
+	// person's attention, and the address.
+	showStartDetail atomic.Bool
+)
 
 // isScaleWorker reports whether this process is a worker that the
 // scale-to-zero front started. The front already printed the startup

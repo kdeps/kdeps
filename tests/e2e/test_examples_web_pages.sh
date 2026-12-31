@@ -104,10 +104,10 @@ check_page() {
         test_passed "Example pages - $name hides its answers from other websites"
     fi
 
-    if grep -q "addr:.*127\.0\.0\.1:$port" "$WP_LOG"; then
+    if grep -q "Starting .*server on 127\.0\.0\.1:$port" "$WP_LOG"; then
         test_passed "Example pages - $name listens on this computer only"
     else
-        test_failed "Example pages - $name listens on this computer only" "$(grep 'addr:' "$WP_LOG")"
+        test_failed "Example pages - $name listens on this computer only" "$(grep 'Starting ' "$WP_LOG")"
     fi
     kill "$pid" 2>/dev/null
     wait "$pid" 2>/dev/null
