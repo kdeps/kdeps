@@ -31,6 +31,11 @@ type EmbeddingConfig struct {
 	// Source is the file or URL Text came from (index and upsert); search
 	// returns it next to each text, so an answer can name its document.
 	Source string `yaml:"source,omitempty"`
+	// Documents are the texts of one index, upsert or replace, each with its
+	// source in its metadata. Keep names the sources whose texts a replace
+	// leaves as they are. Only the tool sets them.
+	Documents []VectorStoreDocument `yaml:"-"`
+	Keep      []string              `yaml:"-"`
 
 	// Vector embedding fields (operation: vectorize or embed_query).
 	Model   string   `yaml:"model,omitempty"`   // e.g. "text-embedding-3-small"

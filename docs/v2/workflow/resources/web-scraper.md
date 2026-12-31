@@ -52,6 +52,10 @@ You do not install the component: it comes from the `components` asset set, and 
 
 In a chat with `loop:`, the same tool is `web_scraper`, with the aliases `fetch`, `web_fetch`, `fetch_url` and `read_url`.
 
+## Headings, tables and a search
+
+The headings are in a list of their own, apart from the text below them. When you need them in their place, or a document for each heading, use [`load_document`](/workflow/resources/loader#read-a-web-page) with the address as `source`. It gives Markdown, and leaves out the menu and the footer.
+
 ## Read next
 
 - [Search resources](/workflow/resources/search) - find URLs with `web_search` first

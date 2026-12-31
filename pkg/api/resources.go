@@ -39,6 +39,7 @@ import (
 	execLoader "github.com/kdeps/kdeps/v3/pkg/executor/loader"
 	execSearch "github.com/kdeps/kdeps/v3/pkg/executor/searchlocal"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
+	"github.com/kdeps/kdeps/v3/pkg/website"
 )
 
 const (
@@ -566,8 +567,8 @@ func LoadDocument(ctx context.Context, args map[string]any) (string, error) {
 		return "", err
 	}
 	config := loaderConfig(args)
-	config.Source = callerFile(ctx, config.Source)
-	if config.Source != "" {
+	if config.Source != "" && !website.IsAddress(config.Source) {
+		config.Source = callerFile(ctx, config.Source)
 		if err := validateRootPath(config.Source); err != nil {
 			return "", fmt.Errorf("%s: %w", toolLoadDocument, err)
 		}
@@ -636,6 +637,14 @@ func RunEmbedding(ctx context.Context, exec *execEmbedding.Executor, op string, 
 		BaseURL:         stringArg(args, argBaseURL),
 		RerankQuery:     stringArg(args, argRerankQuery),
 		RerankDocuments: stringListArg(args, argRerankDocs),
+	}
+	documents, err := documentsArg(args)
+	if err != nil {
+		return "", fmt.Errorf("embedding: %w", err)
+	}
+	config.Documents = documents
+	if config.Keep, err = textListArg(args, argKeep); err != nil {
+		return "", fmt.Errorf("embedding: %w", err)
 	}
 	if v, ok := positiveNumber(args[argLimit]); ok {
 		config.Limit = v

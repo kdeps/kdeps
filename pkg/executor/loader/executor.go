@@ -44,6 +44,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
+	"github.com/kdeps/kdeps/v3/pkg/website"
 )
 
 //nolint:gochecknoglobals // afero filesystem abstraction; enables test injection
@@ -246,15 +247,8 @@ func loadDocumentsNoted(ctx context.Context, cfg *domain.LoaderConfig) ([]Docume
 	var notRead []NotRead
 	var docs []Document
 	var err error
-	if lower := strings.ToLower(
-		cfg.Source,
-	); strings.HasPrefix(lower, "http://") ||
-		strings.HasPrefix(lower, "https://") {
-		return nil, nil, fmt.Errorf(
-			"loader: %s is an address, and load_document reads a file or a folder: "+
-				"get the text of the page with web_scraper, or save the page with http_request (saveTo) and load that file",
-			cfg.Source,
-		)
+	if website.IsAddress(cfg.Source) {
+		return loadAddress(ctx, cfg)
 	}
 	switch {
 	case isEmail(cfg):

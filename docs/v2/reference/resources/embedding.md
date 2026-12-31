@@ -3,7 +3,7 @@
 This page lists every field and option. The [overview](/workflow/resources/embedding) shows what it does and a first example.
 
 
-The `embedding` component runs one embedding operation and returns a structured result. It uses a SQLite keyword store for `index`, `search`, `upsert`, and `delete`. It uses an embedding backend for `vectorize` and `embed_query`, and Cohere for `rerank`.
+The `embedding` component runs one embedding operation and returns a structured result. It uses a SQLite keyword store for `index`, `search`, `upsert`, `replace`, and `delete`. It uses an embedding backend for `vectorize` and `embed_query`, and Cohere for `rerank`.
 
 It comes from the `components` asset set. Call it with a `component:` resource. You do not install it. It calls the `embedding` tool of the kdeps API. This tool runs the native executor. kdeps rejects a workflow that uses `embedding:` directly, as primary or in a `before:`/`after:` step.
 
@@ -13,12 +13,12 @@ It runs as a workflow step.
 direction: right
 call: "component: embedding" {shape: oval}
 api: "POST /tools/embedding/call"
-sqlite: "SQLite keyword store\nindex, search, upsert, delete"
+sqlite: "SQLite keyword store\nindex, search, upsert, replace, delete"
 backend: "embedding backend\nvectorize, embed_query"
 cohere: "Cohere\nrerank"
 out: "result map" {shape: oval}
 call -> api
-api -> sqlite: "operation index/search/upsert/delete"
+api -> sqlite: "operation index/search/upsert/replace/delete"
 api -> backend: "operation vectorize/embed_query"
 api -> cohere: "operation rerank"
 sqlite -> out
@@ -37,7 +37,7 @@ name: Store Document
 component:
   name: embedding                   # from the components asset set; a components/embedding/ of your own wins
   with:
-    operation: index                # required: index | search | upsert | delete | vectorize | embed_query | rerank
+    operation: index                # required: index | search | upsert | replace | delete | vectorize | embed_query | rerank
     text: "{{ get('text') }}"       # text to index, search for, upsert or delete
     collection: docs                # optional namespace (default: "default")
     dbPath: /data/store.db          # optional SQLite path; default from the kdeps embedding defaults
@@ -48,8 +48,10 @@ component:
 
 | Input | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
-| `operation` | string | yes | - | `index`, `search`, `upsert`, `delete`, `vectorize`, `embed_query`, or `rerank` |
-| `text` | string | see below | - | Text to index, search for, upsert, or delete. Required for `index`, `search`, and `upsert`; empty deletes the whole collection on `delete` |
+| `operation` | string | yes | - | `index`, `search`, `upsert`, `replace`, `delete`, `vectorize`, `embed_query`, or `rerank` |
+| `text` | string | see below | - | Text to index, search for, upsert, or delete. Required for `search`, and for `index` and `upsert` without `documents`; empty deletes the whole collection on `delete` |
+| `documents` | array | yes for `replace` | - | Many texts in one call, for `index`, `upsert` and `replace`: the `documents` of `load_document`, each with `content` and `metadata.source`, or a list of texts |
+| `keep` | array | no | - | For `replace`: sources whose texts stay as they are |
 | `source` | string | no | - | File or URL the text came from, for `index` and `upsert` (a loaded Document's `metadata.source`). `search` returns it in `sources` |
 | `collection` | string | no | `"default"` | Namespace inside the SQLite database |
 | `dbPath` | string | no | kdeps embedding default | SQLite database file path |
@@ -68,6 +70,7 @@ component:
 |-----------|---------|-------------|
 | `index` | SQLite | Insert text (ignored if duplicate) |
 | `upsert` | SQLite | Insert or replace text |
+| `replace` | SQLite | Make the collection hold the `documents` of this call and no other: adds the new texts, removes the ones that are gone. All of it, or nothing. With no documents it fails, and the collection stays as it is |
 | `search` | SQLite | Texts holding a query word, matched by stem with the local search tokenizer (`search.yaml`), closest word overlap first |
 | `delete` | SQLite | Delete by text, or the whole collection when `text` is empty. A `text` that reads a request field which the caller did not send is empty: put a `validations.required` rule on the step, or the call deletes each text |
 | `vectorize` | embedding backend | Convert `inputs` into vectors |
@@ -99,7 +102,8 @@ Read fields with `get('store').results`, `get('store').count`, and so on.
 | `results` | []string | Matching texts, best first (search only) |
 | `sources` | []string | The file or URL each text came from; `sources[i]` belongs to `results[i]`, `""` when none was given (search only) |
 | `scores` | []number | How well each text matches, 0 to 1; `scores[i]` belongs to `results[i]` (search only) |
-| `count` | integer | Number of results (search only) |
+| `count` | integer | Number of results (search), or of texts (a call with `documents`; for `replace`, all the texts of the collection) |
+| `added`, `removed` | integer | Texts that a `replace` added and removed |
 | `affected` | integer | Rows deleted (delete only) |
 | `json` | string | Full result as a JSON string |
 
@@ -113,12 +117,13 @@ A failed operation does not return this map: the call fails and `onError:` on th
 
 ```yaml
 # resources/fetch.yaml
-# Step 1: Scrape content
+# Step 1: Read the page
 actionId: fetch
 component:
-  name: web_scraper
+  name: load_document
   with:
-    url: "{{ get('url') }}"
+    source: "{{ get('url') }}"   # a page on the web, or a file
+    sections: true               # a document for each heading
 
 ---
 # resources/store-doc.yaml
@@ -129,8 +134,8 @@ flow:
 component:
   name: embedding
   with:
-    operation: index
-    text: "{{ get('fetch').content }}"
+    operation: upsert
+    documents: "{{ fromJSON(get('fetch')).documents }}"
     collection: knowledge
     dbPath: /data/store.db
 
@@ -214,7 +219,7 @@ component:
 
 ---
 
-> **Note**: `index`, `search`, `upsert`, and `delete` use keyword matching by stem, not vector similarity. A text matches when it holds any word of the query. Rare words count most: a word most texts hold ("how", "do") counts for little, so a question such as "How long do refunds take?" finds the text about refunds. A word no text holds finds nothing. Case and accents do not count, and texts and questions can be in any language, also one without spaces between words, such as Japanese. Use `vectorize` and `embed_query` with a backend for vector embeddings.
+> **Note**: `index`, `search`, `upsert`, `replace`, and `delete` use keyword matching by stem, not vector similarity. A text matches when it holds any word of the query. Rare words count most: a word most texts hold ("how", "do") counts for little, so a question such as "How long do refunds take?" finds the text about refunds. A word no text holds finds nothing. Case and accents do not count, and texts and questions can be in any language, also one without spaces between words, such as Japanese. Use `vectorize` and `embed_query` with a backend for vector embeddings.
 
 ## See also
 

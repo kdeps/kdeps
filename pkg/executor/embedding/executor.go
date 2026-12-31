@@ -139,7 +139,13 @@ func (e *Executor) Execute(
 		return nil, fmt.Errorf("embedding: failed to ensure schema: %w", schemaErr)
 	}
 
-	switch strings.ToLower(config.Operation) {
+	operation := strings.ToLower(config.Operation)
+	if len(config.Documents) > 0 && (operation == "index" || operation == "upsert") {
+		return e.addAll(ctx, db, resolved.collection, operation, config.Documents)
+	}
+	switch operation {
+	case "replace":
+		return e.replace(ctx, db, resolved.collection, config)
 	case "index":
 		return e.index(ctx, db, resolved.collection, config.Text, config.Source)
 	case "upsert":
@@ -150,7 +156,7 @@ func (e *Executor) Execute(
 		return e.delete(ctx, db, resolved.collection, config.Text)
 	default:
 		return nil, fmt.Errorf(
-			"embedding: unknown operation %q (use index, search, upsert, delete, vectorize, embed_query, rerank)",
+			"embedding: unknown operation %q (use index, search, upsert, replace, delete, vectorize, embed_query, rerank)",
 			config.Operation,
 		)
 	}

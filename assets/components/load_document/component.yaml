@@ -2,14 +2,14 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: load_document
-  description: Load a document through the kdeps API
-  version: "1.7.1"
+  description: Load a document or a web page through the kdeps API
+  version: "1.8.0"
 interface:
   inputs:
     - name: source
       type: string
       required: true
-      description: Absolute path to the document
+      description: Path of the document, or a web address that begins with https://
     - name: type
       type: string
       description: Document type, such as pdf, docx, xlsx, pptx, html, markdown, csv, json, jsonl, xml, yaml, toml, archive (zip, tar) or email (eml, msg, mbox). Omitted types follow the file extension
@@ -48,7 +48,7 @@ resources:
       headers:
         Content-Type: application/json
       failOnError: true
-      timeout: 30s
+      timeout: 300s  # a page on the web can be slow
       data:
         source: "{{ get('load_document.source') }}"
         type: "{{ get('load_document.type') }}"

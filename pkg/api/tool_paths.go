@@ -23,6 +23,7 @@ import (
 	"slices"
 
 	"github.com/kdeps/kdeps/v3/pkg/pdf"
+	"github.com/kdeps/kdeps/v3/pkg/website"
 )
 
 // goToolPaths names the parameters that hold file paths, for a tool that Go
@@ -76,6 +77,9 @@ func FilePaths(tool string, args map[string]any) []string {
 	}
 	if tool == toolPDFWrite {
 		return append(pdf.Pictures(stringArg(args, argContent)), namedFiles(args, argFilePath, argFont, argLogo)...)
+	}
+	if tool == toolLoadDocument && website.IsAddress(stringArg(args, argSource)) {
+		return nil
 	}
 	if spec, found := LookupTool(tool); found && spec.pathParams != nil {
 		params = spec.pathParams()
