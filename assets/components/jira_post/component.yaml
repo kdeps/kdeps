@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: jira_post
-  description: Write to the Jira API through the kdeps API
-  version: "1.0.0"
+  description: "Write to the Jira API. Needs a Jira account: JIRA_URL, JIRA_EMAIL and JIRA_API_TOKEN"
+  version: "1.0.1"
 interface:
   inputs:
     - name: path

@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: computer_use
-  description: Do a task on this computer's screen with Agent S through the kdeps API
-  version: "1.0.0"
+  description: "Do a task on this computer's screen with Agent S. Needs a screen and the key of a vision model, such as OPENROUTER_API_KEY"
+  version: "1.0.1"
 interface:
   inputs:
     - name: task

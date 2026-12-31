@@ -57,3 +57,26 @@ func TestSecurityHeadersMiddleware_TLS(t *testing.T) {
 	handler(w, req)
 	assert.Equal(t, "max-age=31536000; includeSubDomains", w.Header().Get("Strict-Transport-Security"))
 }
+
+func TestSecurityHeadersMiddleware_Permissions(t *testing.T) {
+	for name, tt := range map[string]struct {
+		permissions []string
+		want        string
+	}{
+		"none":       {nil, "camera=(), microphone=(), geolocation=()"},
+		"microphone": {[]string{"microphone"}, "camera=(), microphone=(self), geolocation=()"},
+		"all": {
+			[]string{"geolocation", "camera", "microphone"},
+			"camera=(self), microphone=(self), geolocation=(self)",
+		},
+		"unknown name": {[]string{"usb"}, "camera=(), microphone=(), geolocation=()"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			handler := http.SecurityHeadersMiddleware(false, tt.permissions...)(
+				func(w stdhttp.ResponseWriter, _ *stdhttp.Request) { w.WriteHeader(stdhttp.StatusOK) })
+			w := httptest.NewRecorder()
+			handler(w, httptest.NewRequest(stdhttp.MethodGet, "/", nil))
+			assert.Equal(t, tt.want, w.Header().Get("Permissions-Policy"))
+		})
+	}
+}

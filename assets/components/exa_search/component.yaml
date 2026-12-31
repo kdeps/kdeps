@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: exa_search
-  description: Search the web with Exa neural search through the kdeps API
-  version: "1.1.0"
+  description: Search the web with Exa neural search. Needs an Exa key in EXA_API_KEY
+  version: "1.1.1"
 interface:
   inputs:
     - name: query

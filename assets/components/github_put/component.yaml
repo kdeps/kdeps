@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: github_put
-  description: Write a file or merge a pull request on GitHub through the kdeps API
-  version: "1.0.0"
+  description: Write a file or merge a pull request on GitHub. Needs a GitHub token in GITHUB_TOKEN
+  version: "1.0.1"
 interface:
   inputs:
     - name: path

@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: github_post
-  description: Write to the GitHub REST API through the kdeps API
-  version: "1.0.0"
+  description: Write to the GitHub REST API. Needs a GitHub token in GITHUB_TOKEN
+  version: "1.0.1"
 interface:
   inputs:
     - name: path

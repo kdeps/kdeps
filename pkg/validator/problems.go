@@ -264,6 +264,9 @@ var (
 	// quotedInText is a value that a message quotes, a call with a name, as in
 	// get('q'), or a function: name().
 	quotedInText = regexp.MustCompile(`"((?:[^"\\]|\\.)*)"|(\b\w+\('[^']+'\))|'([^']+)'|\b(\w+)\(\)`)
+	// readInText is a read of a field of a step that a message starts with:
+	// get('fetch').boddy. The file can read the step in more than one line.
+	readInText = regexp.MustCompile(`^(?:get|output)\('[A-Za-z0-9_-]+'\)\.[A-Za-z_]\w*`)
 	// hintInText starts the part of a message that says what to write instead.
 	hintInText = regexp.MustCompile(`; did you mean|; write |\. Write|; available|\. To `)
 )
@@ -282,6 +285,11 @@ func (l *Locator) find(file, step, message string) (*yaml.Node, bool) {
 	}
 	if at := hintInText.FindStringIndex(message); at != nil {
 		message = message[:at[0]]
+	}
+	if m := readInText.FindString(message); m != "" {
+		if node := l.nodeWith(file, root, m); node != nil {
+			return node, true
+		}
 	}
 	if m := pathInText.FindString(message); m != "" {
 		if node := domain.NodeAt(root, strings.Split(m, ".")); node != nil && node != root {

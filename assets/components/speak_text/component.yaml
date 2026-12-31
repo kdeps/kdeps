@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: speak_text
-  description: Turn text into a sound file with ElevenLabs, Groq or a server of your own
-  version: "1.0.0"
+  description: "Turn text into a sound file. Needs a key of ElevenLabs (ELEVENLABS_API_KEY) or Groq (GROQ_API_KEY), or a server of your own"
+  version: "1.0.1"
 interface:
   inputs:
     - name: text

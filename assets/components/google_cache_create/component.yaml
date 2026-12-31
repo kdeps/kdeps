@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: google_cache_create
-  description: Create a Google AI cached content entry through the kdeps API
-  version: "1.1.0"
+  description: Create a Google AI cached content entry. Needs a Google AI key in GOOGLE_API_KEY
+  version: "1.1.1"
 interface:
   inputs:
     - name: model

@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: search_local
   description: Search local files through the kdeps API
-  version: "1.3.0"
+  version: "1.4.0"
 interface:
   inputs:
     - name: query
@@ -37,6 +37,7 @@ interface:
       description: Re-rank indexed results using the folder's reference/topic graph; requires index
   # fromJSON returns the result map (results, count) rather than JSON text.
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [results, count, path, folders, errors]
 resources:
   - actionId: call
     name: Search local files

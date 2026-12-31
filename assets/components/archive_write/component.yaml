@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: archive_write
   description: Make a zip or tar.gz archive of files and folders
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -15,6 +15,7 @@ interface:
       required: true
       description: "The files and folders to put in it. An item is a path, or an object with file and name (the name in the archive)"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [file_path, files, bytes, notes]
 resources:
   - actionId: call
     name: Call archive_write

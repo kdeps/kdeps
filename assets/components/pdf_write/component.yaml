@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: pdf_write
   description: Make a PDF from Markdown
-  version: "1.0.1"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -36,6 +36,7 @@ interface:
       type: string
       description: "Path of a TrueType font (.ttf) for the text"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [file_path, pages, notes]
 resources:
   - actionId: call
     name: Call pdf_write

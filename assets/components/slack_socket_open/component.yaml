@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: slack_socket_open
-  description: Open a Slack Socket Mode connection through the kdeps API
-  version: "1.0.0"
+  description: Open a Slack Socket Mode connection. Needs the app token of a Slack app in SLACK_APP_TOKEN
+  version: "1.0.1"
 interface:
   inputs: []
   # The Slack reply, parsed from JSON: url is the websocket address.

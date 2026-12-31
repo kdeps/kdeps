@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: generate_image
-  description: Make a picture from a text with OpenAI or a server of your own
-  version: "1.0.0"
+  description: "Make a picture from a text. Needs an OpenAI key in OPENAI_API_KEY, or a server of your own"
+  version: "1.0.1"
 interface:
   inputs:
     - name: prompt

@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: telegram_file
-  description: Save a photo or another file that a user sent to a Telegram bot
-  version: "1.0.0"
+  description: Save a photo or another file that a user sent to a Telegram bot. Needs the token of a Telegram bot in TELEGRAM_BOT_TOKEN
+  version: "1.0.1"
 interface:
   inputs:
     - name: file_id
