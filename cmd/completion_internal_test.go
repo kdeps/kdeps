@@ -442,12 +442,12 @@ func TestCompletion_TablesMatchTheCommands(t *testing.T) {
 // offers the agents with the project files of the folder, and leaves the
 // files to the shell when no agent fits or a path is typed.
 func TestCompletion_RunOffersInstalledAgents(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("KDEPS_AGENTS_DIR", "")
+	t.Setenv("HOME", t.TempDir())
+	agents := t.TempDir()
+	t.Setenv("KDEPS_AGENTS_DIR", agents)
 	t.Chdir(t.TempDir())
 	for _, name := range []string{"shop", "weather"} {
-		dir := filepath.Join(home, ".kdeps", "agents", name)
+		dir := filepath.Join(agents, name)
 		require.NoError(t, os.MkdirAll(dir, 0o750))
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("kind: Workflow\n"), 0o600))
 	}
