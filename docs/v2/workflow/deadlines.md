@@ -9,6 +9,10 @@ A support agent says when a ticket is due. An order agent says when a parcel shi
 | Three working days later | [`addWorkingDays('2026-12-30', 3)`](#working-days) | Monday 4 January 2027 |
 | The working days until a date | [`workingDays(now(), get('due'))`](#working-days) | `7` |
 | Is it a working day? | [`isWorkingDay(date)`](#working-days) | `true` |
+| The same, without the holidays of a country | [`addWorkingDays('2026-12-30', 3, 'NL')`](#the-holidays-of-a-country) | Tuesday 5 January 2027 |
+| The holidays of a year | [`publicHolidays('NL', 2027)`](#the-holidays-of-a-country) | A list with dates and names |
+| Four working hours later | [`addWorkingHours(now(), 4, 'Mon-Fri 09:00-17:00')`](#working-hours) | A date |
+| The working hours between two moments | [`workingHours(from, to, 'Mon-Fri 09:00-17:00')`](#working-hours) | `2.5` |
 | The first day of the month | [`startOf(now(), 'month')`](#the-start-and-the-end-of-a-period) | 1 December 2026, 00:00 |
 | The end of the quarter | [`endOf(now(), 'quarter')`](#the-start-and-the-end-of-a-period) | 31 December 2026, 23:59:59 |
 | The day of the week, the week, the quarter | [`weekday(date)`, `weekNumber(date)`, `quarter(date)`](#the-day-of-the-week-the-week-and-the-quarter) | `3`, `53`, `4` |
@@ -25,7 +29,7 @@ kdeps eval "formatDate(addWorkingDays('2026-12-30', 3), 'dddd D MMMM YYYY')"
 
 ## An example: when is the ticket due?
 
-A ticket is due three working days after it came in. The answer also says whether the support desk is open now.
+A ticket is due three working days after it came in. The holidays of the Netherlands are not working days. The answer also says whether the support desk is open now.
 
 <div v-pre>
 
@@ -33,7 +37,7 @@ A ticket is due three working days after it came in. The answer also says whethe
 # resources/due.yaml
 actionId: due
 before:
-  - set('holidays', ['2026-12-25', '2027-01-01'])
+  - set('holidays', 'NL')
   - set('hours', 'Mon-Fri 09:00-17:30, Sat 10:00-14:00')
 apiResponse:
   response:
@@ -76,8 +80,48 @@ isWorkingDay('2027-01-02')                           # false: a Saturday
 
 - `addWorkingDays(date, days, holidays?, weekend?)` keeps the time of day. With `0` days it gives the date when that is a working day, else the next working day.
 - `workingDays(from, to, holidays?, weekend?)` counts the working days after the day of `from`, up to and with the day of `to`: Monday to Friday of one week is 4, as the days between them. It is below zero when `to` comes first.
-- **holidays** is a list of dates, or one date. kdeps has no list of the holidays of a country: they differ by country, region and company. Keep your list in a value, a file or a table, and give it to the function.
+- **holidays** is a [country](#the-holidays-of-a-country) such as `'NL'`, a date, or a list of these: `['NL', '2026-12-24']` adds a day that your company is closed.
 - **weekend** is a list of days, for a week that does not rest on Saturday and Sunday: `['fri', 'sat']`. Give `nil` for no holidays: `addWorkingDays(date, 3, nil, ['fri', 'sat'])`.
+
+## The holidays of a country
+
+kdeps knows the public holidays of 250 countries and territories, and of their regions, from 2020 to 2040. Write the country where a function takes holidays:
+
+```yaml
+addWorkingDays('2026-12-30', 3, 'NL')                # 2027-01-05: 1 January is a holiday
+workingDays(now(), get('due'), 'DE-BY')              # Bavaria has more holidays than Germany as a whole
+isWorkingDay('2027-01-03', 'SA')                     # true: a Sunday in Saudi Arabia
+addWorkingDays(now(), 5, ['NL', 'BE'])               # a day counts when both countries work
+addWorkingDays(now(), 5, ['NL', '2026-12-24'])       # and one more day off
+isOpen(get('hours'), now(), 'Europe/Amsterdam', 'NL')
+publicHolidays('NL', 2027)                           # [{date: '2027-01-01', name: "New Year's Day"}, ...]
+holidayName('2027-04-27', 'NL')                      # King's Day; nothing on another day
+```
+
+- A country is its code of two letters (`NL`) or its name (`Netherlands`, `Japan`). A region is its code after a dash: `DE-BY`, `US-CA`, `CA-QC`, `GB-SCT`. A region that kdeps does not know is an error that lists the regions of the country.
+- `GB` is England. Write `GB-SCT`, `GB-WLS` or `GB-NIR` for Scotland, Wales or Northern Ireland.
+- The country also sets the weekend: Friday and Saturday in Saudi Arabia. The `weekend` that you give comes first. Weekend days that people work for a longer holiday, as in China, are working days.
+- `publicHolidays(country, year?)` gives the holidays of this year when you leave out the year.
+- A date outside the years that kdeps knows is an error, so a count is never wrong without a word.
+
+::: warning Check the days that matter
+The dates are those of the open source package [holidays](https://github.com/vacanza/holidays). A government can still add or move a holiday, and China publishes its working weekends once a year. Holidays that follow the moon are estimates in later years: their name says `(estimated)`. A public holiday is also not always a day off in each company. Add your own days to the list, or give a list of only your days.
+:::
+
+## Working hours
+
+A support contract often counts in hours that the desk is open: an answer within four working hours.
+
+```yaml
+addWorkingHours('2026-12-31 16:00', 4, 'Mon-Fri 09:00-17:00')               # 2027-01-01 12:00
+addWorkingHours('2026-12-31 16:00', 4, 'Mon-Fri 09:00-17:00', '', 'NL')     # 2027-01-04 12:00
+workingHours(get('created'), now(), 'Mon-Fri 09:00-17:00')                  # the working hours that a ticket waits
+workingHours(get('created'), now(), get('hours'), 'Europe/Amsterdam', 'NL') > 8   # is it late?
+```
+
+- `addWorkingHours(date, amount, hours, zone?, holidays?)` gives the moment at which the desk has been open for that many hours. `1.5` is an hour and a half.
+- `workingHours(from, to, hours, zone?, holidays?)` counts the hours that the desk is open between two moments. It is below zero when `to` comes first.
+- **hours** is a text as in [Opening hours](#opening-hours), and **zone** is the time zone of the desk.
 
 ## The start and the end of a period
 
@@ -128,7 +172,7 @@ isOpen(get('hours'), now(), 'Europe/Amsterdam', get('holidays'))   # closed on t
 
 - **date**: the moment to check. Left out, it is now.
 - **zone**: the time zone of the place, such as `Europe/Amsterdam`. Left out, it is the time zone of the workflow ([`deploy.runtime.timezone`](/reference/workflow/configuration#runtime)), or the zone of the date. Set it when the server and the place are not in the same zone.
-- **holidays**: a list of dates on which the place is closed.
+- **holidays**: a [country](#the-holidays-of-a-country) or a list of dates on which the place is closed.
 
 `nextOpen` gives the date itself when the place is open at it. `closesAt` gives nothing when the place is closed, so `closesAt(hours) ?? 'closed'` writes a word for that.
 
@@ -170,12 +214,12 @@ Every function that takes a date reads these words. A text that kdeps cannot rea
 
 ## Check before a run
 
-`kdeps validate` reports a unit or opening hours in quotes that kdeps cannot read, and names the function of kdeps for a name from another language:
+`kdeps validate` reports a unit, a country or opening hours in quotes that kdeps cannot read, and names the function of kdeps for a name from another language:
 
 ```text
 dateAdd(): unknown unit "fortnights": write seconds, minutes, hours, days, weeks, months, quarters or years
 isOpen(): "25:00" is not a time of day: write opening hours as 'Mon-Fri 09:00-17:00, Sat 10:00-14:00'
-addBusinessDays() is not a function of kdeps: write addWorkingDays(date, 3), or addWorkingDays(date, 3, holidays)
+addBusinessDays() is not a function of kdeps: write addWorkingDays(date, 3), or addWorkingDays(date, 3, 'NL') with the holidays of a country
 ```
 
 ## See also

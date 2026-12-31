@@ -828,12 +828,21 @@ func dateNames(name string) string {
 		return "dateAdd(date, 3) for days, or dateAdd(date, 1, 'month')"
 	case "addbusinessdays", "add_business_days", "businessdaysadd", "addworkdays", "addweekdays", "workday",
 		"busday_offset", "addbusinessday", "plusbusinessdays", "nextbusinessday", "nextworkingday", "duedate":
-		return "addWorkingDays(date, 3), or addWorkingDays(date, 3, holidays)"
+		return "addWorkingDays(date, 3), or addWorkingDays(date, 3, 'NL') with the holidays of a country"
 	case "businessdays", "business_days", "networkdays", "workdays", "businessdaysbetween", "weekdaysbetween",
 		"busday_count", "differenceinbusinessdays", "countworkingdays", "workingdaysbetween", "countbusinessdays":
-		return "workingDays(from, to), or workingDays(from, to, holidays)"
-	case "isbusinessday", "is_business_day", "isweekday", "isworkday", "is_busday", "isholiday":
-		return "isWorkingDay(date), or isWorkingDay(date, holidays)"
+		return "workingDays(from, to), or workingDays(from, to, 'NL') with the holidays of a country"
+	case "isbusinessday", "is_business_day", "isweekday", "isworkday", "is_busday":
+		return "isWorkingDay(date), or isWorkingDay(date, 'NL') with the holidays of a country"
+	case "isholiday", "ispublicholiday", "is_public_holiday", "isbankholiday", "getholidayname", "holiday":
+		return "holidayName(date, 'NL')"
+	case "holidays", "getholidays", "bankholidays", "nationalholidays", "holidaysof":
+		return "publicHolidays('NL', 2027)"
+	case "businesshoursbetween", "business_hours_between", "workinghoursbetween",
+		"differenceinbusinesshours", "openhours":
+		return "workingHours(from, to, 'Mon-Fri 09:00-17:00')"
+	case "addbusinesshours", "add_business_hours", "addworkhours", "addofficehours":
+		return "addWorkingHours(date, 8, 'Mon-Fri 09:00-17:00')"
 	case "isweekend", "is_weekend", "weekend":
 		return "weekday(date) > 5, or !isWorkingDay(date)"
 	case "startofday", "startofweek", "startofmonth", "startofquarter", "startofyear", "beginningofmonth",

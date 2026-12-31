@@ -1,6 +1,6 @@
 # Function list
 
-Every function that an expression can call: 274 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
+Every function that an expression can call: 278 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
 In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.
 
@@ -174,12 +174,16 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 
 | Function | What it gives | Example |
 | :--- | :--- | :--- |
-| <span v-pre>`addWorkingDays(date, days, holidays?, weekend?)`</span> | The date that many working days later, at the same time of day. Saturday, Sunday and the holidays that you give are not working days | <span v-pre>`addWorkingDays('2026-12-30', 3, ['2027-01-01'])`</span> gives <span v-pre>`2027-01-05T00:00:00Z`</span> |
-| <span v-pre>`workingDays(from, to, holidays?, weekend?)`</span> | The working days from one date to another | <span v-pre>`workingDays('2026-12-30', '2027-01-08')`</span> gives <span v-pre>`7`</span> |
+| <span v-pre>`addWorkingDays(date, days, holidays?, weekend?)`</span> | The date that many working days later, at the same time of day. The weekend and the holidays are not working days. The holidays are a country such as 'NL', or a list of dates | <span v-pre>`addWorkingDays('2026-12-30', 3, 'NL')`</span> gives <span v-pre>`2027-01-05T00:00:00Z`</span> |
+| <span v-pre>`workingDays(from, to, holidays?, weekend?)`</span> | The working days from one date to another. The holidays are a country such as 'NL', or a list of dates | <span v-pre>`workingDays('2026-12-30', '2027-01-08')`</span> gives <span v-pre>`7`</span> |
 | <span v-pre>`isWorkingDay(date, holidays?, weekend?)`</span> | True when the date is not in the weekend and not a holiday | <span v-pre>`isWorkingDay('2027-01-02')`</span> gives <span v-pre>`false`</span> |
 | <span v-pre>`isOpen(hours, date?, zone?, holidays?)`</span> | True when a place with these opening hours is open at the date, or now | <span v-pre>`isOpen('Mon-Fri 09:00-17:00, Sat 10-14', '2026-12-30 16:59')`</span> gives <span v-pre>`true`</span> |
-| <span v-pre>`nextOpen(hours, date?, zone?, holidays?)`</span> | The date when the place is open at it, else the next moment that the place opens | <span v-pre>`nextOpen('Mon-Fri 09:00-17:00', '2026-12-31 18:00', '', ['2027-01-01'])`</span> gives <span v-pre>`2027-01-04T09:00:00Z`</span> |
+| <span v-pre>`nextOpen(hours, date?, zone?, holidays?)`</span> | The date when the place is open at it, else the next moment that the place opens | <span v-pre>`nextOpen('Mon-Fri 09:00-17:00', '2026-12-31 18:00', '', 'NL')`</span> gives <span v-pre>`2027-01-04T09:00:00Z`</span> |
 | <span v-pre>`closesAt(hours, date?, zone?, holidays?)`</span> | The moment that the place closes, or nothing when it is closed at the date | <span v-pre>`closesAt('Mon-Fri 09:00-12:00 13:00-17:00', '2026-12-30 10:00')`</span> gives <span v-pre>`2026-12-30T12:00:00Z`</span> |
+| <span v-pre>`workingHours(from, to, hours, zone?, holidays?)`</span> | How many hours a place with these opening hours is open between two moments | <span v-pre>`workingHours('2026-12-30 16:00', '2026-12-31 10:30', 'Mon-Fri 09:00-17:00')`</span> gives <span v-pre>`2.5`</span> |
+| <span v-pre>`addWorkingHours(date, amount, hours, zone?, holidays?)`</span> | The moment at which a place with these opening hours has been open for that many hours | <span v-pre>`addWorkingHours('2026-12-31 16:00', 4, 'Mon-Fri 09:00-17:00', '', 'NL')`</span> gives <span v-pre>`2027-01-04T12:00:00Z`</span> |
+| <span v-pre>`publicHolidays(country, year?)`</span> | The public holidays of a country or region in a year, each with its date and name | <span v-pre>`publicHolidays('NL', 2027)[0]`</span> gives <span v-pre>`{"date":"2027-01-01","name":"New Year's Day"}`</span> |
+| <span v-pre>`holidayName(date, country)`</span> | The name of the public holiday on a date, or nothing | <span v-pre>`holidayName('2027-04-27', 'NL')`</span> gives <span v-pre>`King's Day`</span> |
 
 ## Lists
 
