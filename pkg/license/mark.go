@@ -75,22 +75,29 @@ var ErrBadMark = errors.New("the download starts with a mark that kdeps cannot r
 
 // Mark is what the license file of a buyer's copy says.
 type Mark struct {
-	Email string
-	Order string
-	Code  string
+	// Package and Version name what was bought.
+	Package string
+	Version string
+	Email   string
+	Order   string
+	Code    string
 	// Text is the whole file.
 	Text string
 }
 
 var (
-	markCode  = regexp.MustCompile(`\bkdm_[A-Za-z0-9_-]{20}\b`)
-	markEmail = regexp.MustCompile(`(?m)^Licensed to:[ \t]*(\S+)[ \t]*\r?$`)
-	markOrder = regexp.MustCompile(`(?m)^Order:[ \t]*(\S+)[ \t]*\r?$`)
+	markCode    = regexp.MustCompile(`\bkdm_[A-Za-z0-9_-]{20}\b`)
+	markEmail   = regexp.MustCompile(`(?m)^Licensed to:[ \t]*(\S+)[ \t]*\r?$`)
+	markPackage = regexp.MustCompile(`(?m)^Package:[ \t]*(\S+)[ \t]+([^\s,]+)`)
+	markOrder   = regexp.MustCompile(`(?m)^Order:[ \t]*(\S+)[ \t]*\r?$`)
 )
 
 // ParseMark reads the text of a license file.
 func ParseMark(text string) Mark {
 	m := Mark{Text: text, Code: markCode.FindString(text)}
+	if s := markPackage.FindStringSubmatch(text); s != nil {
+		m.Package, m.Version = s[1], s[2]
+	}
 	if s := markEmail.FindStringSubmatch(text); s != nil {
 		m.Email = s[1]
 	}

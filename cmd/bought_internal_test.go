@@ -367,3 +367,118 @@ func TestTrustFindsABoughtAgentOfThisAgency(t *testing.T) {
 	assert.Equal(t, "reader-pack", pkg.Name)
 	assert.Equal(t, filepath.Join("agents", "reader-pack"), dir)
 }
+
+const readerLicense = `KDEPS MARKETPLACE LICENSE
+
+Package:      reader-pack 1.0.0, group pro
+Licensed to:  dana@example.com
+Order:        KD-7
+Mark:         kdm_aaaaaaaaaaaaaaaaaaaa
+`
+
+func readerFiles() map[string]string {
+	return map[string]string{
+		"workflow.yaml": `apiVersion: kdeps.io/v1
+kind: Workflow
+metadata: {name: reader, version: "1.0.0", targetActionId: out}
+resources:
+  - actionId: out
+    apiResponse: {response: hello}
+`,
+		"resources/run.yaml": "actionId: run\ncomponent:\n  name: exec\n  with:\n    command: ls\n",
+	}
+}
+
+func TestMarkedIn(t *testing.T) {
+	boughtHome(t)
+	dir := t.TempDir()
+	file := filepath.Join(dir, "KDEPS-LICENSE.txt")
+	_, bought := boughtIn(dir)
+	assert.False(t, bought, "no license file")
+
+	require.NoError(t, os.WriteFile(file, []byte("My own license.\n"), 0o600))
+	_, bought = boughtIn(dir)
+	assert.False(t, bought, "a license file of the person's own")
+	require.NoError(t, os.WriteFile(file, []byte("Mark: kdm_aaaaaaaaaaaaaaaaaaaa\n"), 0o600))
+	_, bought = boughtIn(dir)
+	assert.False(t, bought, "a code with no package")
+
+	require.NoError(t, os.WriteFile(file, []byte(readerLicense), 0o600))
+	pkg, bought := boughtIn(dir)
+	assert.True(t, bought, "a bought copy that lost its receipt")
+	assert.Equal(t, agent.BoughtPackage{Name: "reader-pack", Version: "1.0.0"}, pkg)
+
+	require.NoError(t, os.Remove(file))
+	require.NoError(t, os.Mkdir(file, 0o750))
+	_, bought = boughtIn(dir)
+	assert.False(t, bought, "a folder is not a license file")
+}
+
+// The agents of an agency can be packed files. One that holds the license
+// file of a buyer's copy asks; a packed agent of the person's own does not.
+func TestBoughtAgentsOfAnAgency_PackedFiles(t *testing.T) {
+	boughtHome(t)
+	dir := writeCrew(t)
+	agents := filepath.Join(dir, "agents")
+
+	// A download from kdeps.io: the mark in front of the archive.
+	plain := filepath.Join(t.TempDir(), "plain.kdeps")
+	writeTarGz(t, plain, readerFiles())
+	archive, err := os.ReadFile(plain)
+	require.NoError(t, err)
+	marked, err := license.WithMark(readerLicense, archive)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(agents, "reader.kdeps"), marked, 0o600))
+
+	// The person's own packed agent.
+	own := readerFiles()
+	own["workflow.yaml"] = strings.ReplaceAll(own["workflow.yaml"], "name: reader", "name: mine")
+	writeTarGz(t, filepath.Join(agents, "mine.kdeps"), own)
+
+	// A bought package that was packed again, with its license file in it.
+	again := readerFiles()
+	again["workflow.yaml"] = strings.ReplaceAll(again["workflow.yaml"], "name: reader", "name: again")
+	again["KDEPS-LICENSE.txt"] = strings.ReplaceAll(readerLicense, "reader-pack", "again-pack")
+	writeTarGz(t, filepath.Join(agents, "again.kdeps"), again)
+
+	_, run, err := readAgency(filepath.Join(dir, "agency.yaml"))
+	require.NoError(t, err)
+	t.Cleanup(run.parser.Cleanup)
+	require.NoError(t, run.index("front"))
+	require.Len(t, run.paths, 5)
+	assert.Equal(t, map[string]agent.BoughtPackage{
+		"reader": {Name: "reader-pack", Version: "1.0.0"},
+		"again":  {Name: "again-pack", Version: "1.0.0"},
+	}, boughtAgentsOf(run))
+
+	require.NoError(t, agent.TrustPackage(agent.BoughtPackage{Name: "reader-pack", Version: "1.0.0"}))
+	assert.Len(t, boughtAgentsOf(run), 1, "a trusted packed agent does not ask")
+}
+
+func TestTrustAPackedFile(t *testing.T) {
+	boughtHome(t)
+	dir := t.TempDir()
+	plain := filepath.Join(dir, "plain.kdeps")
+	writeTarGz(t, plain, readerFiles())
+	archive, err := os.ReadFile(plain)
+	require.NoError(t, err)
+	marked, err := license.WithMark(readerLicense, archive)
+	require.NoError(t, err)
+	file := filepath.Join(dir, "reader.kdeps")
+	require.NoError(t, os.WriteFile(file, marked, 0o600))
+
+	_, err = runLicenseCmd(t, newTrustCmd(), "", "--yes", plain)
+	require.ErrorContains(t, err, "was not bought on kdeps.io")
+	_, err = runLicenseCmd(t, newTrustCmd(), "", "--yes", filepath.Join(dir, "missing.kdeps"))
+	require.Error(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "broken.kdeps"),
+		[]byte("Mark: kdm_aaaaaaaaaaaaaaaaaaaa\nPackage: x 1\n"), 0o600))
+	_, err = runLicenseCmd(t, newTrustCmd(), "", "--yes", filepath.Join(dir, "broken.kdeps"))
+	require.Error(t, err, "a file that cannot be unpacked")
+
+	out, err := runLicenseCmd(t, newTrustCmd(), "", "--yes", file)
+	require.NoError(t, err)
+	assert.Contains(t, out, "reader-pack 1.0.0, packed in ")
+	assert.Contains(t, out, "- Runs commands or scripts on your computer")
+	assert.True(t, agent.PackageTrusted(agent.BoughtPackage{Name: "reader-pack", Version: "1.0.0"}))
+}
