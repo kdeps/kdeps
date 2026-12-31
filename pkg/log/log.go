@@ -6,6 +6,7 @@
 package log
 
 import (
+	"context"
 	"log/slog"
 	"os"
 
@@ -15,20 +16,14 @@ import (
 //nolint:gochecknoglobals // package-level logger
 var logger *slog.Logger
 
-// detailed is whether --verbose or --debug asked for more than the default.
-//
-//nolint:gochecknoglobals // set one time at startup, with the logger
-var detailed bool
-
 // Detailed reports whether --verbose or --debug is set: the log then has the
 // lines of each step of a run, not only the line at its end.
-func Detailed() bool { return detailed }
+func Detailed() bool { return ensure().Enabled(context.Background(), slog.LevelInfo) }
 
 // Init initializes the package-level logger. Call once at startup.
 // debug sets level to DEBUG. verbose sets level to INFO.
 // Neither set defaults to WARN (only warnings and errors shown).
 func Init(debug, verbose bool) {
-	detailed = debug || verbose
 	level := resolveLogLevel(debug, verbose)
 	logger = newLogger(level, debug)
 	// The engine, model servers and permission notices log through
