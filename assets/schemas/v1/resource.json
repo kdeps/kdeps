@@ -655,6 +655,10 @@
                 },
                 "embeddingBackend": {
                   "type": "string"
+                },
+                "from": {
+                  "type": "string",
+                  "description": "An expression that gives more examples: records with the fields prompt and answer, such as the rows of a CSV file."
                 }
               },
               "additionalProperties": false
@@ -695,6 +699,102 @@
                 },
                 "parser": {
                   "type": "string"
+                },
+                "translate": {
+                  "description": "Translates the prompt, a text or a file: Markdown, HTML, JSON, YAML, .po, .properties, .strings, strings.xml of Android, subtitles. Only the texts go to the model. Write the language, or a mapping with more settings. The output is {translation, language, translated, reused, check}.",
+                  "type": [
+                    "string",
+                    "object"
+                  ],
+                  "minLength": 1,
+                  "required": [
+                    "to"
+                  ],
+                  "properties": {
+                    "to": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The language of the translation: a code such as nl or pt-BR, or a name."
+                    },
+                    "from": {
+                      "type": "string",
+                      "description": "The language of the prompt. The model sees it by itself."
+                    },
+                    "format": {
+                      "type": "string",
+                      "description": "The format of the prompt, when kdeps does not see it: text, markdown, html, json, yaml, po, properties, strings, android, srt or vtt."
+                    },
+                    "have": {
+                      "type": "string",
+                      "description": "The translated file that is there already. Only the texts that it lacks go to the model."
+                    },
+                    "haveFrom": {
+                      "type": "string",
+                      "description": "The source at the time of have. A text that changed since then gets a new translation."
+                    },
+                    "glossary": {
+                      "type": [
+                        "object",
+                        "array",
+                        "string"
+                      ],
+                      "description": "Words with the translation that they must get, or rows with the fields term and translation."
+                    },
+                    "keep": {
+                      "type": [
+                        "array",
+                        "string"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names that stay as they are."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "What the translator must know, such as what the app is and how formal the texts are."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "choices": {
+                  "description": "The labels that the answer must be one of, such as the categories of a message: label: what it means. Also a list of labels, or an expression that gives them. The output is {choice: LABEL}.",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "minProperties": 2,
+                      "additionalProperties": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 2,
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      }
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "many": {
+                  "type": "boolean",
+                  "description": "With choices: the answer can have more than one label, or none. The output is {choices: [LABEL, ...]}."
+                },
+                "votes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 25,
+                  "description": "With choices: ask the model this many times. The label with the most votes wins, and the output has confidence, its share of the votes."
                 }
               },
               "additionalProperties": false
@@ -1335,7 +1435,7 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 10,
-              "description": "Maximum number of retry attempts (only for action: retry)"
+              "description": "Total number of attempts, the first one included, so 3 is 2 retries (only for action: retry)"
             },
             "retryDelay": {
               "type": "string",

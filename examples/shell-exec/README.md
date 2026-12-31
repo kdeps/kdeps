@@ -15,7 +15,7 @@ shell-exec/
 ## Run
 
 ```bash
-kdeps run examples/shell-exec
+kdeps run examples/shell-exec --dev
 ```
 
 In another terminal:
@@ -48,6 +48,6 @@ curl http://localhost:16395/api/v1/exec \
 
 ## How it works
 
-`resources/system-info.yaml` gives the command to the `exec` component. `resources/final-result.yaml` reads the result with `get('systemInfo')` and puts it in the reply.
+`resources/system-info.yaml` gives the command to the `exec` component. `resources/final-result.yaml` reads the result with `output('systemInfo')` and puts it in the reply. The command runs for a GET only: for a POST, `system_info` is `null`.
 
 The command is fixed text. Do not put text from a request into a command line: see [the exec component](https://kdeps.com/workflow/resources/exec).

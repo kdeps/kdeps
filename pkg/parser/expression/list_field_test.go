@@ -19,6 +19,8 @@
 package expression_test
 
 import (
+	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -40,6 +42,49 @@ func listValues() map[string]any {
 		"ints":   []int{3, 4},
 		"n":      "2",
 		"word":   "abc",
+	}
+}
+
+// expr-lang makes objects with keys of any type, which encoding/json of Go 1.26
+// refuses: set() lost such a value without an error.
+func TestObjectsOfListFunctionsAreValues(t *testing.T) {
+	memory := map[string]any{}
+	e := expression.NewEvaluator(&domain.UnifiedAPI{
+		Set: func(key string, value any, _ ...string) error {
+			data, err := json.Marshal(value)
+			if err != nil {
+				return fmt.Errorf("failed to marshal value: %w", err)
+			}
+			memory[key] = string(data)
+			return nil
+		},
+	})
+	for text, want := range map[string]string{
+		"merge({a: 1}, {b: 2})":                                     `{"a":1,"b":2}`,
+		"map([{a: 1}], merge(#, {b: {c: 2}}))":                      `[{"a":1,"b":{"c":2}}]`,
+		"fromPairs([['a', 1]])":                                     `{"a":1}`,
+		"groupBy([{city: 'Oslo'}], 'city')":                         `{"Oslo":[{"city":"Oslo"}]}`,
+		"groupBy([{y: 2024}], .y)":                                  `{"2024":[{"y":2024}]}`,
+		"{years: groupBy([{y: 2024}], .y), sum: merge({a: 1}, {})}": `{"sum":{"a":1},"years":{"2024":[{"y":2024}]}}`,
+	} {
+		memory["x"] = nil
+		saved, err := e.Evaluate(&domain.Expression{Raw: "set('x', " + text + ")", Type: domain.ExprTypeDirect}, nil)
+		require.NoError(t, err, text)
+		assert.Equal(t, true, saved, text)
+		assert.Equal(t, want, memory["x"], text)
+
+		written, err := e.Evaluate(&domain.Expression{Raw: "json(" + text + ")", Type: domain.ExprTypeDirect}, nil)
+		require.NoError(t, err, text)
+		assert.Equal(t, want, written, text)
+	}
+	for text, want := range map[string]any{
+		"merge({a: 1}, {b: 2})":               map[string]any{"a": 1, "b": 2},
+		"groupBy([{y: 2024}], .y)":            map[string]any{"2024": []any{map[string]any{"y": 2024}}},
+		"len(groupBy([{y: 2024}], .y)[2024])": 1,
+	} {
+		got, err := e.Evaluate(&domain.Expression{Raw: text, Type: domain.ExprTypeDirect}, nil)
+		require.NoError(t, err, text)
+		assert.Equal(t, want, got, text)
 	}
 }
 
@@ -85,6 +130,11 @@ func TestListFunctionsTakeAFieldName(t *testing.T) {
 		"sum([[1, '2'], ['3']] | flatten)":                       6,
 		"mean([1, '2'], ['3'])":                                  2.0,
 		"sum([])":                                                0,
+		"sum([nil, '1', ' '])":                                   1,
+		"mean([nil, '1', '', 2])":                                1.5,
+		"sum([{n: 1}, {n: nil}, {n: ''}, {}], 'n')":              1,
+		"sum([{n: 1}, {n: nil}], .n)":                            1,
+		"max([{n: 1}, {n: ''}], 'n')":                            1,
 		"count([1, 2, 3])":                                       3,
 		"count(get('orders'))":                                   3,
 		"count(get('typed'))":                                    2,
@@ -134,7 +184,6 @@ func TestListFunctionsTakeAFieldName_Errors(t *testing.T) {
 	for text, want := range map[string]string{
 		"sum(['1', 'x'])":            `invalid argument for sum: "x" is not a number; sum needs numbers`,
 		"sum(get('orders'), 'city')": `invalid argument for sum: "Oslo" is not a number`,
-		"sum([nil, '1'])":            "invalid operation",
 		"mean(['a'])":                `invalid argument for mean: "a" is not a number`,
 		"max(3, 'a')":                `invalid argument for max: "a" is not a number`,
 		"max(get('word'), 'total')":  `invalid argument for max: "abc" is not a number`,

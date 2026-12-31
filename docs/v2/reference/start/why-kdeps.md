@@ -39,15 +39,15 @@ production, with no diff. The agent logic is in git. Only its connection to a
 specific model is not in git.
 
 The core loop needs nothing but git and the `kdeps` binary: edit YAML, commit,
-`kdeps run` or `kdeps bundle build`. Everything below builds on that.
+`kdeps run` or `kdeps build`. Everything below builds on that.
 
 ## Review, version, build, share
 
 - **Review** an agent change the way you review code - a diff of resources,
   validations, and prompts in a pull request.
 - **Version** with a git tag. A tag is a release. `kdeps validate` and
-  `kdeps bundle build` run against any checkout or tag.
-- **Build reproducibly** in CI: `kdeps validate` -> `kdeps bundle build` ->
+  `kdeps build` run against any checkout or tag.
+- **Build reproducibly** in CI: `kdeps validate` -> `kdeps build` ->
   `docker push`, triggered on tag. The same commit yields the same appliance,
   runtime and model pinned.
 - **Share (optional).** The [kdeps registry](/registry/) lets you install and
@@ -87,7 +87,7 @@ kdeps [agencies](/reference/glossary#agency) let you compose multiple specialize
 
 ## Built to last
 
-Model APIs deprecate and SDK interfaces change. kdeps reduces how many of those moving parts can break a running workload. The thing you archive is the built appliance - the Docker image, ISO, or self-contained binary you produce with `kdeps bundle`. It pins the kdeps runtime, the executors, and (for local models) the model itself into one frozen unit. Redeploying that image later runs the same runtime and model, with no live dependency on a vendor API.
+Model APIs deprecate and SDK interfaces change. kdeps reduces how many of those moving parts can break a running workload. The thing you archive is the built appliance - the Docker image, ISO, or self-contained binary you produce with `kdeps build`. It pins the kdeps runtime, the executors, and (for local models) the model itself into one frozen unit. Redeploying that image later runs the same runtime and model, with no live dependency on a vendor API.
 
 ## What stays stable
 

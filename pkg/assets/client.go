@@ -26,6 +26,7 @@ import (
 	"net/http"
 	neturl "net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -122,6 +123,40 @@ func (c *Client) Index(ctx context.Context) (Index, error) {
 	data, err := c.get(ctx, func(s source) string { return s.index() })
 	if err != nil {
 		return Index{}, fmt.Errorf("%w: %w", ErrNoIndex, err)
+	}
+	idx, err := ParseIndex(data)
+	if err == nil {
+		saveIndex(data)
+	}
+	return idx, err
+}
+
+// savedIndexFile is the last downloaded index, kept in the assets folder.
+const savedIndexFile = "catalog.json"
+
+// saveIndex keeps the downloaded index in the assets folder for SavedIndex.
+// A failure costs only the names of the items that are not installed.
+func saveIndex(data []byte) {
+	root := Root()
+	if err := os.MkdirAll(root, 0o750); err != nil {
+		return
+	}
+	tmp := filepath.Join(root, savedIndexFile+".tmp")
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return
+	}
+	if err := os.Rename(tmp, filepath.Join(root, savedIndexFile)); err != nil {
+		_ = os.Remove(tmp)
+	}
+}
+
+// SavedIndex is the index as kdeps last downloaded it: the published items
+// with what each is for, also the ones that are not on this computer. It
+// reads one file and downloads nothing, so it can be old.
+func SavedIndex() (Index, error) {
+	data, err := os.ReadFile(filepath.Join(Root(), savedIndexFile))
+	if err != nil {
+		return Index{}, err
 	}
 	return ParseIndex(data)
 }

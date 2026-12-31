@@ -176,7 +176,7 @@ fi
 # ── 3. kdeps doctor prints one fix command per problem ──────────────────────
 
 H3="$FR_DIR/home3"
-OUT=$(fr_env "$H3" KDEPS_OFFLINE_MODE=true "$KDEPS_BIN_ABS" doctor 2>&1) || true
+OUT=$(fr_env "$H3" KDEPS_OFFLINE_MODE=true "$KDEPS_BIN_ABS" doctor --verbose 2>&1) || true
 for check in "Disk:" "RAM:" "Port:" "PyBot:" "Network: skipped"; do
     if output_grep_fixed "$check" "$OUT"; then
         test_passed "doctor - reports $check"

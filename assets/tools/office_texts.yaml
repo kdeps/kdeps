@@ -1,0 +1,18 @@
+version: 1.0.0
+kdeps: ">=3.48.0"
+category: file
+description: Read the texts of a Word (.docx), PowerPoint (.pptx) or Excel (.xlsx) file as a list, or write a copy of the file with other texts in the same places, such as a translation. The look, the pictures and the layout stay.
+constraints: 'Without texts and save_as it reads. To write, give a text for each one that it read, in the same order. A part with another look, such as a bold word, is between <1> and </1>: keep these tags. In Excel, numbers, formulas and the names of the columns of a table are not in the list.'
+outputFormat: '{"texts": [each paragraph or cell], "count"}, or {"file_path", "count"} for a new file'
+seeAlso: word_write, load_document, sheet_write
+parameters:
+  file_path:
+    type: string
+    description: Path of the .docx, .pptx or .xlsx file. It stays as it is
+    required: true
+  texts:
+    type: array
+    description: The new texts, one for each text of the file
+  save_as:
+    type: string
+    description: Path of the new file. kdeps makes its folder when it is not there

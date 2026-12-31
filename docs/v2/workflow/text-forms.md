@@ -139,7 +139,8 @@ A model gets fewer tokens and a cleaner prompt this way:
 
 ```yaml
 chat:
-  prompt: "Summarize this email:\n\n{{ cleanText(get('email')) }}"
+  context:
+    prompt: "Summarize this email:\n\n{{ cleanText(get('email')) }}"
 ```
 
 </div>

@@ -1,9 +1,9 @@
-version: 1.1.0
+version: 1.2.0
 kdeps: ">=3.39.1"
 category: messaging
 description: Send an email from the address in EMAIL_ADDRESS, with text or HTML and attachments. Returns JSON with message_id and the addresses it went to. Requires EMAIL_ADDRESS and EMAIL_PASSWORD, or the vault secrets email_address and email_password.
 constraints: 'It cannot be taken back. To answer an email of email_read, set to, subject (Re: and the old one) and in_reply_to (its message_id).'
-outputFormat: 'JSON object: {"message_id": "...", "to": ["..."], "refused": {}}'
+outputFormat: 'JSON object: {"message_id": "...", "to": ["..."], "refused": {}}. With EMAIL_SAVE_TO set, nothing is sent and "saved" has the path of the .eml file'
 parameters:
   to:
     type: string
@@ -46,6 +46,7 @@ python:
     EMAIL_USERNAME: [EMAIL_USERNAME, ""]   # only when it is not the address
     SMTP_HOST: [SMTP_HOST, ""]             # known for Gmail, iCloud, Yahoo and Fastmail
     SMTP_PORT: [SMTP_PORT, ""]             # 465 (TLS) or 587 (STARTTLS)
+    EMAIL_SAVE_TO: [EMAIL_SAVE_TO, ""]     # a folder: write each email there and send nothing
   script: |
     import json, mimetypes, os, re, smtplib, socket, ssl, sys
     from email.message import EmailMessage
@@ -167,6 +168,27 @@ python:
         if path.lower().endswith(".ics"):
             kind = ("application", "ics")
         m.add_attachment(data, maintype=kind[0], subtype=kind[1], filename=os.path.basename(path))
+
+    folder = (os.environ.get("EMAIL_SAVE_TO") or "").strip()
+    if folder:
+        # A try: the email is a file that a mail program opens, and nothing goes out.
+        name = re.sub(r"[^A-Za-z0-9@._-]+", "-", to[0][1])[:80]
+        try:
+            os.makedirs(folder, exist_ok=True)
+            number = 1
+            while True:
+                path = os.path.join(folder, "%s%s.eml" % (name, "" if number == 1 else "-%d" % number))
+                try:
+                    with open(path, "xb") as f:
+                        f.write(m.as_bytes())
+                    break
+                except FileExistsError:
+                    number += 1
+        except OSError as e:
+            sys.exit("email_send: EMAIL_SAVE_TO %s: %s" % (folder, e.strerror))
+        print(json.dumps({"message_id": m["Message-ID"], "to": [x[1] for x in to + cc + bcc],
+                          "refused": {}, "saved": path}, ensure_ascii=False))
+        sys.exit(0)
 
     host, port = server("SMTP", 587)
     ctx = ssl.create_default_context()

@@ -23,6 +23,7 @@ import (
 	"slices"
 
 	"github.com/kdeps/kdeps/v3/pkg/pdf"
+	"github.com/kdeps/kdeps/v3/pkg/website"
 )
 
 // goToolPaths names the parameters that hold file paths, for a tool that Go
@@ -41,8 +42,18 @@ func goToolPaths(tool string) []string {
 		return []string{argFilePath} // path is a place in the data, not a file
 	case toolImageWrite:
 		return []string{argFilePath, argSource}
+	case toolOfficeTexts:
+		return []string{argFilePath, argSaveAs}
 	case toolCompareFiles:
 		return []string{argOldPath, argNewPath}
+	case toolTableQuery, toolFileServerPut:
+		return []string{argFiles}
+	case toolFileServerGet:
+		return []string{argSaveFolder} // path is a file on the server
+	case toolFileServerList, toolFileServerMove, toolFileServerDelete,
+		toolLaterAdd, toolLaterList, toolLaterCancel,
+		toolSiteRead, toolSitePages, toolSiteCheck:
+		return nil
 	case toolWordWrite, toolPDFFormFill:
 		return []string{argFilePath, argTemplate}
 	}
@@ -69,6 +80,9 @@ func FilePaths(tool string, args map[string]any) []string {
 	}
 	if tool == toolPDFWrite {
 		return append(pdf.Pictures(stringArg(args, argContent)), namedFiles(args, argFilePath, argFont, argLogo)...)
+	}
+	if tool == toolLoadDocument && website.IsAddress(stringArg(args, argSource)) {
+		return nil
 	}
 	if spec, found := LookupTool(tool); found && spec.pathParams != nil {
 		params = spec.pathParams()

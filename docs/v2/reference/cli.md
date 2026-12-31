@@ -8,7 +8,7 @@ All commands support these global flags:
 
 | Flag | Description |
 |---|---|
-| `--verbose` | Show the INFO lines of kdeps itself (default: WARN). The run log of `kdeps run` shows its INFO lines (steps, requests) without this flag |
+| `--verbose` | Show the INFO lines of kdeps itself (default: WARN), each step of the start of `kdeps run`, and the log lines of each step of a request. Without this flag, the run log of `kdeps run` has one entry for each request, and the warnings and errors |
 | `--debug` | Enable DEBUG-level log output with source locations |
 | `--instrument[=<name>]` | Record the run as a named session in `~/.kdeps/instrument/<name>/` (prompts, model and tool calls, workflow events, every log line) for a model to debug; bare `--instrument` (or `--instrument=auto`) names it by time. See [Record a session](/reference/troubleshooting#record-a-session-for-a-model-to-debug) and `kdeps instrument` |
 
@@ -18,8 +18,8 @@ kdeps writes its log to stderr through the Go package `log/slog`, as lines for a
 
 | Flag / Env | Level | Output |
 |---|---|---|
-| (none) | WARN | Warnings and errors of kdeps itself. The run log (steps, requests, model servers) also shows INFO |
-| `--verbose` | INFO | Informational messages + above |
+| (none) | WARN | Warnings and errors of kdeps itself. The run log also shows INFO: one entry for each request (`Run completed` or `Request refused`), and the model servers |
+| `--verbose` | INFO | Informational messages + above, and the run log entries of each step of a request (`Executing resource`, `Resource completed`) |
 | `--debug` or `KDEPS_DEBUG=true` | DEBUG | Debug details + above |
 | `KDEPS_LOG_FORMAT=json` | (any) | Structured JSON output on stderr, one object per line: kdeps's own lines and the run server's (steps, requests, model servers) |
 
@@ -29,10 +29,10 @@ kdeps writes its log to stderr through the Go package `log/slog`, as lines for a
 export KDEPS_LOG_FORMAT=json
 kdeps run workflow.yaml
 # Output: {"time":"...","level":"WARN","msg":"experimental software",...}
-#         {"time":"...","level":"INFO","msg":"Resource completed","actionID":"fetch","output":"object (5 keys)","duration_ms":3,"request_id":"..."}
+#         {"time":"...","level":"INFO","msg":"Run completed","route":"POST /api/v1/chat","duration_ms":3,"request_id":"..."}
 ```
 
-The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain text on stdout; the log lines on stderr are JSON.
+The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; the log lines on stderr are JSON.
 
 ## Commands
 
@@ -57,31 +57,52 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps backup` / `kdeps restore` | [Machine commands](/reference/cli-machine#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
 | `kdeps secret` | [Machine commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
+| `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
-| `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List every command with its summary |
+| `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List every command with its summary, by task |
 | `kdeps completion` | [Machine commands](/reference/cli-machine#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
 | `kdeps doctor` | [Machine commands](/reference/cli-machine#kdeps-doctor) | System health checks |
 | `kdeps instrument` | [Dev commands](/reference/cli-dev#kdeps-instrument) | List, show and remove sessions recorded with `--instrument` |
-| `kdeps --upgrade` | [Machine commands](/reference/cli-machine#kdeps-upgrade) | Check for and install a newer kdeps release |
-| `kdeps install/update/uninstall <asset>` | [Machine commands](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps profile` picks what is installed |
-| `kdeps llamafile` | [Machine commands](/reference/cli-machine#kdeps-llamafile) | Llamafile model registry (list) |
+| `kdeps upgrade --self` | [Machine commands](/reference/cli-machine#kdeps-upgrade) | Check for and install a newer kdeps release |
+| `kdeps install/upgrade/uninstall/list/profile` | [Machine commands](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps profile` picks what is installed |
+| `kdeps model --list` | [Machine commands](/reference/cli-machine#kdeps-llamafile) | List the local models that kdeps knows by name |
 | `kdeps knowledge` | [Machine commands](/reference/cli-machine#kdeps-knowledge) | Knowledge vault: `init`, `add`, `move`, `build`, `check`, `recall`, `report` |
-| `kdeps install/search/info/create/verify` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
-| `kdeps buy` | [Registry commands](/reference/registry/cli#paid-packages) | Show the price of a paid package and the page on kdeps.io to buy it |
-| `kdeps login` / `kdeps logout` | [Registry commands](/reference/registry/cli#paid-packages) | Save or remove the license key of your paid packages |
-| `kdeps license` | [Registry commands](/reference/registry/cli#paid-packages) | Show what your license key covers |
-| `kdeps publish` | [Registry commands](/reference/registry/cli#selling-a-package) | Sell a package: upload its archive to kdeps.io with a price |
-| `kdeps seller` | [Registry commands](/reference/registry/cli#selling-a-package) | Sign in as a seller, and show your sales, balance and payouts |
-| `kdeps exec` | [Registry commands](/reference/registry/cli#what-kdeps-installs) | Run an installed agent by name |
-| `kdeps bundle package` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-package) | Package for distribution |
-| `kdeps bundle build` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-build) | Build Docker image |
-| `kdeps export iso` | [Packaging commands](/reference/deploy/cli#kdeps-export-iso) | Export bootable image |
-| `kdeps export k8s` | [Packaging commands](/reference/deploy/cli#kdeps-export-k8s) | Generate Kubernetes manifests |
+| `kdeps install/search/info/verify/mirror` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
+| `kdeps store buy` | [Registry commands](/reference/registry/cli#paid-packages) | Show the price of a paid package and the page on kdeps.io to buy it |
+| `kdeps store activate` / `kdeps store deactivate` | [Registry commands](/reference/registry/cli#paid-packages) | Save or remove the license key of your paid packages |
+| `kdeps store license` | [Registry commands](/reference/registry/cli#paid-packages) | Show what your license key covers |
+| `kdeps trust` | [Registry commands](/reference/registry/cli#what-a-paid-package-can-do) | Let a package that you bought run without asking before each step that can change something |
+| `kdeps publish` | [Registry commands](/reference/registry/cli#selling-a-package) | Share a package: free from a GitHub release, or paid with a price |
+| `kdeps store seller` | [Registry commands](/reference/registry/cli#selling-a-package) | Sign in as a seller, and show your sales, balance and payouts |
+| `kdeps run NAME` | [Registry commands](/reference/registry/cli#what-kdeps-installs) | Run an installed agent by name |
+| `kdeps build --to package` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-package) | Make one file of a project |
+| `kdeps build` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-build) | Build Docker image |
+| `kdeps build --to binary` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-prepackage) | Make a program that runs with no kdeps installed |
+| `kdeps build --to iso` | [Packaging commands](/reference/deploy/cli#kdeps-export-iso) | Export bootable image |
+| `kdeps build --to k8s` | [Packaging commands](/reference/deploy/cli#kdeps-export-k8s) | Generate Kubernetes manifests |
 | `kdeps export openapi` | [Packaging commands](/reference/deploy/cli#kdeps-export-openapi) | Write an OpenAPI file for the API routes |
 | `kdeps export ci` | [Packaging commands](/reference/deploy/cli#kdeps-export-ci) | Write the file that checks and tests a project on GitHub or GitLab |
 | `kdeps export mcp` | [Packaging commands](/reference/deploy/cli#kdeps-export-mcp) | Connect an agent to Claude, Cursor, VS Code or Codex as a tool |
-| `kdeps llm` | [LLM commands](/reference/llm-server/cli) | LLM server appliances |
+| `kdeps model-server` | [Model server commands](/reference/llm-server/cli) | Run or ship a server that answers model calls |
 | `kdeps worker` | [Subagents](/reference/agent-loop/subagent#subagents-on-other-computers) | Run subagents here for a chat on another computer |
+
+### Names that changed
+
+kdeps 3.47 gave these commands a new name, and does not have the old ones. An old name fails and prints the new one. Change each script that calls an old name.
+
+| Old | New |
+|---|---|
+| `bundle build` | `kdeps build` |
+| `bundle package`, `bundle prepackage` | `kdeps build --to package`, `kdeps build --to binary` |
+| `export iso`, `export k8s` | `kdeps build --to iso`, `kdeps build --to k8s` |
+| `exec NAME` | `kdeps run NAME` |
+| `update` | `kdeps upgrade --check` |
+| `--upgrade` | `kdeps upgrade --self` |
+| `create` | `kdeps publish` |
+| `llm`, `llm list` | `kdeps model-server`, `kdeps model-server engines` |
+| `llamafile list`, `llm models` | `kdeps model --list` |
+| `login`, `logout` | `kdeps store activate`, `kdeps store deactivate` |
+| `buy`, `license`, `seller` | `kdeps store buy`, `kdeps store license`, `kdeps store seller` |
 
 ## Command workflow
 
@@ -102,10 +123,10 @@ kdeps test
 kdeps run workflow.yaml --dev
 
 # 5. Package for deployment
-kdeps bundle package . --output dist/
+kdeps build --to package . --output dist/
 
 # 6. Build Docker image (optional)
-kdeps bundle build dist/my-agent-1.0.0.kdeps --tag my-agent:latest
+kdeps build dist/my-agent-1.0.0.kdeps --tag my-agent:latest
 ```
 
 ### Production deployment flow
@@ -118,10 +139,10 @@ kdeps validate workflow.yaml
 kdeps test
 
 # 3. Package workflow
-kdeps bundle package . --output dist/
+kdeps build --to package . --output dist/
 
 # 4. Build Docker image
-kdeps bundle build dist/my-agent-1.0.0.kdeps \
+kdeps build dist/my-agent-1.0.0.kdeps \
   --tag registry.com/my-agent:v1.0.0 \
   --gpu cuda
 
@@ -133,11 +154,11 @@ docker push registry.com/my-agent:v1.0.0
 
 ```bash
 # 1. Build Docker image
-kdeps bundle build . --tag registry.com/my-agent:v1.0.0
+kdeps build . --tag registry.com/my-agent:v1.0.0
 docker push registry.com/my-agent:v1.0.0
 
 # 2. Generate Kubernetes manifests
-kdeps export k8s . \
+kdeps build --to k8s . \
   --image registry.com/my-agent:v1.0.0 \
   --output k8s.yaml
 
@@ -174,7 +195,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_SECRET_<NAME>` | The value of `secret('NAME')`. It has priority over the vault |
 | `KDEPS_KNOWLEDGE_VAULT` | The folder of the knowledge vault, in place of `knowledge.vault` |
 | `KDEPS_FILE_PATH` | The file to process for a file input source, when `--file` is not given |
-| `KDEPS_YES` | Set `1` to answer yes to a question of kdeps, such as a model download or `kdeps --upgrade`, when there is no terminal |
+| `KDEPS_YES` | Set `1` to answer yes to a question of kdeps, such as a model download or `kdeps upgrade --self`, when there is no terminal |
 | `KDEPS_DEBUG` | Set `true` to enable debug logging (equivalent to `--debug`). Only the value `true` works |
 | `KDEPS_LLM_PRICES` | Prices of the models as JSON, as `llm.prices` in config.yaml. See [Usage and cost](/workflow/usage#prices) |
 | `KDEPS_USAGE_DIR` | Folder of the history of `kdeps usage`. Default: `~/.kdeps/usage`; `off` keeps none |
@@ -185,7 +206,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_PYTHON_VERSION` | Global Python version (e.g., `3.12`) |
 | `KDEPS_OFFLINE_MODE` | Set `true` to download no models and no GitHub skills. PyBot can still come from the mirror in `KDEPS_REGISTRY_MIRROR`. A call to a model provider still goes out |
 | `KDEPS_ENV_FILE` | A file to read in place of the `.env` of the project, as `--env-file` does |
-| `KDEPS_LLM_OVERRIDE_URL` | An OpenAI-compatible endpoint that gets all model calls from workflow chat resources and agent sessions, for all backends and models. kdeps does not download or start a local model, and you do not need an API key. Use it to test workflows and agents against a stub or mock server (CI, offline) |
+| `KDEPS_LLM_OVERRIDE_URL` | An OpenAI-compatible endpoint that gets all model calls from workflow chat resources and agent sessions, for all backends and models. kdeps does not download or start a local model, and you do not need an API key. Use it to test workflows and agents against a stub or mock server (CI, offline). Give the address without `/v1`: kdeps adds `/v1/chat/completions` |
 | `KDEPS_PERMISSION_MODE` | `read-only`, `workspace-write`, `danger-full-access`, or `ask` (a person approves each call that changes state). Unset is `danger-full-access`. Another value stops `kdeps run` and `kdeps validate` |
 | `KDEPS_WORKER_KEY` | The key of `kdeps worker`, the same on the workers and on the computer with the chat |
 | `KDEPS_ASK_JUDGE` | `jev`: in ask mode, JEV judges each call first, and a person is asked only when JEV is unsure (needs `TYPESAFE_API_KEY`). `off` or `none` turns it off |
@@ -203,8 +224,8 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_ASSETS_URL` | Where `kdeps install` and `kdeps upgrade` download assets from (a mirror laid out like `assets/` in kdeps/packages); `off` disables asset downloads |
 | `KDEPS_REGISTRY_MIRROR` | A folder or URL written by `kdeps mirror`; registries, packages, assets and PyBot come from it (offline and air-gapped installs) |
 | `KDEPS_REQUIRE_SIGNED` | `1` or `true`: install only formulas with a signature by a key in `registry_keys` (see [Signed formulas](/reference/registry/cli#signed-formulas)) |
-| `KDEPS_KEY` | The license key of your paid packages, in place of the file that `kdeps login` writes. Use it in CI. See [Paid packages](/reference/registry/cli#paid-packages) |
-| `KDEPS_SELLER_TOKEN` | The token of a seller of paid packages, in place of the file that `kdeps seller login` writes. See [Selling a package](/reference/registry/cli#selling-a-package) |
+| `KDEPS_KEY` | The license key of your paid packages, in place of the file that `kdeps store activate` writes. Use it in CI. See [Paid packages](/reference/registry/cli#paid-packages) |
+| `KDEPS_SELLER_TOKEN` | The token of a seller of paid packages, in place of the file that `kdeps store seller login` writes. See [Selling a package](/reference/registry/cli#selling-a-package) |
 | `KDEPS_MARKET_URL` | The address of the marketplace that sells paid packages. Default: `https://kdeps.io` |
 | `KDEPS_ASSETS_DIR` | Where downloaded assets and `lock.json` live (default `~/.kdeps/assets`) |
 | `KDEPS_ASSETS_SRC` | A directory laid out like `assets/` in the kdeps repo, loaded under the store; to develop assets. Set empty to turn off the automatic checkout fallback |
@@ -224,5 +245,5 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 
 - [Dev commands](/reference/cli-dev) - run, validate, new, edit, doctor, instrument, chat
 - [Registry commands](/reference/registry/cli) - search, install, publish
-- [Packaging commands](/reference/deploy/cli) - bundle, export, build
+- [Packaging commands](/reference/deploy/cli) - build, export
 - [Installation](/start/installation)

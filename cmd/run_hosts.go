@@ -35,6 +35,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
+	"github.com/kdeps/kdeps/v3/pkg/website"
 )
 
 // hostReport is where the steps of a workflow connect to, as far as its files
@@ -123,6 +124,9 @@ func (h *hostReport) action(in domain.ActionConfig, step string) {
 	}
 	if in.Component != nil {
 		address, _ := in.Component.With["url"].(string)
+		if source, _ := in.Component.With["source"].(string); address == "" && website.IsAddress(source) {
+			address = source // load_document reads a file or an address
+		}
 		h.tool(in.Component.Name, address, step)
 	}
 	if in.Loader != nil && strings.Contains(in.Loader.Source, "://") {

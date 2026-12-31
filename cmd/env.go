@@ -84,6 +84,7 @@ values: commit it, so that others who run the project know what to set.
 	)
 	envCmd.Flags().BoolVar(&example, "example", false,
 		"Print a .env.example: the name of every variable that the project reads, with no values")
+	groupFlags(envCmd, "The same as in kdeps run", "events", "file", "interactive", "memory", "port")
 
 	return envCmd
 }

@@ -22,7 +22,7 @@ resources:
     name: Security Check
     chat:
       model:
-        name: llama3.2:1b
+        name: llama3.2
         timeout: 120s
 
       context:

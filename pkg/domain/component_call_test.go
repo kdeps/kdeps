@@ -82,3 +82,44 @@ func TestComponentRequireOneOf(t *testing.T) {
 	assert.Equal(t, []string{"script or scriptFile"}, c.Interface.UnmetOneOf(map[string]interface{}{"script": " "}))
 	assert.Empty(t, c.Interface.UnmetOneOf(map[string]interface{}{"scriptFile": "a.py"}))
 }
+
+// CallYAMLWith writes a given value in place of the empty one, and an
+// optional input that has a value is a line, not a comment.
+func TestCallYAMLWith(t *testing.T) {
+	c := &domain.Component{
+		Metadata: domain.ComponentMetadata{Name: "fetch"},
+		Interface: &domain.ComponentInterface{Inputs: []domain.ComponentInput{
+			{Name: "url", Type: "string", Required: true, Description: "URL to request"},
+			{Name: "query", Type: "object"},
+			{Name: "method", Type: "string"},
+		}},
+	}
+	got := c.CallYAMLWith("f", map[string]string{"url": "https://example.com", "query": " {q: 1} "})
+	assert.Contains(t, got, "    url: \"https://example.com\"  # URL to request\n")
+	assert.Contains(t, got, "    query: {q: 1}\n")
+	assert.Contains(t, got, "    # method: \"\"\n")
+	assert.Equal(t, c.CallYAML("f"), c.CallYAMLWith("f", nil))
+}
+
+// A string input keeps its text: a value that YAML would read as a number,
+// a boolean, nothing or a second key is quoted.
+func TestInputValueYAML(t *testing.T) {
+	text := domain.ComponentInput{Name: "v", Type: "string"}
+	for value, want := range map[string]string{
+		"plain":            "plain",
+		"two words":        "two words",
+		"true":             `"true"`,
+		"42":               `"42"`,
+		"null":             `"null"`,
+		"":                 `""`,
+		"- item":           `"- item"`,
+		"a: b":             `"a: b"`,
+		"{{ get('q') }}":   `"{{ get('q') }}"`,
+		"line one\nline 2": `"line one\nline 2"`,
+	} {
+		assert.Equal(t, want, domain.InputValueYAML(text, value), value)
+	}
+	assert.Equal(t, "true", domain.InputValueYAML(domain.ComponentInput{Type: "boolean"}, " true "))
+	assert.Equal(t, "[a, b]", domain.InputValueYAML(domain.ComponentInput{Type: "array"}, "[a, b]"))
+	assert.Equal(t, "plain", domain.InputValueYAML(domain.ComponentInput{}, "plain"))
+}

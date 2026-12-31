@@ -27,6 +27,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 // BaseSets are what kdeps run and validate load for every workflow: the
@@ -104,7 +105,7 @@ var Profiles = []Profile{
 	},
 	{
 		Name:        "deploy",
-		Description: "workflows, and kdeps bundle build and kdeps export: Docker and Kubernetes templates, LLM server recipes",
+		Description: "workflows, and kdeps build and kdeps export: Docker and Kubernetes templates, LLM server recipes",
 		Sets:        append(RunSets(), "templates", "components", "listeners", "docker", "k8s", "recipes"),
 	},
 	{Name: "full", Description: "every asset set", All: true},
@@ -243,6 +244,8 @@ var (
 	onDemand func(id string) error
 	// onDemandFailed is why an item was not installed, by id.
 	onDemandFailed sync.Map
+	// onDemandMissed is when the installer last found no item for an id.
+	onDemandMissed sync.Map
 	// published reads the ids of the published assets (set by the command
 	// line, like onDemand).
 	published func() []string
@@ -272,8 +275,12 @@ func PublishedNames(set string) []string {
 // ErrNoIndex says that no source gave the list of the published assets.
 var ErrNoIndex = errors.New("assets: download index")
 
-// SetOnDemand sets the installer InstallOnDemand uses.
-func SetOnDemand(fn func(id string) error) { onDemand = fn }
+// SetOnDemand sets the installer InstallOnDemand uses, and forgets which ids
+// the installer before it did not get.
+func SetOnDemand(fn func(id string) error) {
+	onDemand = fn
+	onDemandMissed.Clear() // what another installer did not get says nothing about this one
+}
 
 const noSuchItem = "no such item"
 
@@ -286,11 +293,35 @@ func InstallOnDemand(id string) bool {
 	if onDemand == nil {
 		return false
 	}
+	// A name that is not an item (a typing mistake in a project) or a
+	// computer with no network is asked about once, not at each read of the
+	// project: kdeps test reads an agency one time for each agent.
+	if at, missed := onDemandMissed.Load(id); missed {
+		if when, ok := at.(time.Time); ok && time.Since(when) < onDemandRetryAfter {
+			return false
+		}
+	}
 	err := onDemand(id)
-	if err != nil && !errors.Is(err, ErrNoSuchItem) {
+	if err == nil {
+		onDemandMissed.Delete(id)
+		onDemandFailed.Delete(id)
+		return true
+	}
+	onDemandMissed.Store(id, time.Now())
+	if !errors.Is(err, ErrNoSuchItem) {
 		onDemandFailed.Store(id, err)
 	}
-	return err == nil
+	return false
+}
+
+// onDemandRetryAfter is how long InstallOnDemand does not ask again about an
+// id that it did not get. A long run (kdeps run --dev) asks again after it.
+const onDemandRetryAfter = time.Minute
+
+// ResetOnDemand forgets which ids InstallOnDemand did not get (for tests).
+func ResetOnDemand() {
+	onDemandMissed.Clear()
+	onDemandFailed.Clear()
 }
 
 // OnDemandError is why InstallOnDemand could not download id, or nil. It is nil

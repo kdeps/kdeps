@@ -33,7 +33,7 @@ before:
 # Main step: process the data with a model
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
     timeout: 30s
 
   context:
@@ -66,4 +66,4 @@ apiResponse:
   response:
     status: "success"
     message: "Data processed with inline resources"
-    result: "{{ get('main').message.content }}"
+    result: "{{ output('main').message.content }}"

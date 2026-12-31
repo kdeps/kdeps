@@ -53,7 +53,7 @@ func (e *Engine) runWorkflowResource(
 		return nil
 	}
 
-	logResource := e.logger.Info
+	logResource := e.stepLog()
 	if strings.HasPrefix(resource.ActionID, "agent_loop_") {
 		logResource = e.logger.Debug
 	}

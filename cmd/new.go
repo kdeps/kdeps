@@ -70,6 +70,7 @@ func newNewCmd() *cobra.Command {
 
 The new project has an AGENTS.md for coding agents (Claude Code, Cursor,
 Codex, ...): it tells them to use the kdeps skill, or else the rules it lists.
+--verbose lists the files and says how to build on the project.
 
 Examples:
   kdeps new my-agent
@@ -134,11 +135,10 @@ func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {
 	}
 
 	if flags.Template == componentTemplate {
-		fmt.Fprintf(os.Stdout, "\nCreating component: %s\n\n", agentName)
 		if err := generateComponent(outputDir, agentName); err != nil {
 			return err
 		}
-		return finishNew(outputDir, kindComponent, agentName, componentTemplate, nil)
+		return finishNew(cmd, outputDir, kindComponent, agentName, componentTemplate, nil)
 	}
 
 	generator, err := templatesNewGeneratorFunc()
@@ -152,30 +152,32 @@ func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {
 	}
 	data := buildNewTemplateData(agentName)
 
-	what := "project"
-	if templateName == kindAgency {
-		what = kindAgency
-	}
-	fmt.Fprintf(os.Stdout, "\nCreating %s: %s\n\n", what, agentName)
 	if projectErr := generator.GenerateProject(templateName, outputDir, data); projectErr != nil {
 		return fmt.Errorf("failed to generate project: %w", projectErr)
 	}
 
-	return finishNew(outputDir, projectKind(outputDir), agentName, templateName, templateSetupFor(templateName))
+	return finishNew(cmd, outputDir, projectKind(outputDir), agentName, templateName, templateSetupFor(templateName))
 }
 
 // finishNew writes the coding-agent guide and prints the next steps.
-func finishNew(outputDir, kind, name, templateName string, setup []templateSetup) error {
+func finishNew(cmd *cobra.Command, outputDir, kind, name, templateName string, setup []templateSetup) error {
 	if err := writeAgentGuide(outputDir, kind, name); err != nil {
 		return fmt.Errorf("failed to write %s: %w", agentGuideFile, err)
 	}
 	if err := writeGitignore(outputDir); err != nil {
 		return fmt.Errorf("failed to write .gitignore: %w", err)
 	}
+	if err := useNewNames(outputDir); err != nil {
+		return fmt.Errorf("failed to write the command names: %w", err)
+	}
 	if err := addModelines(outputDir); err != nil {
 		return fmt.Errorf("failed to name the schemas of the files: %w", err)
 	}
-	printCreated(os.Stdout, outputDir, kind, templateName, setup)
+	verbose := false
+	if cmd != nil {
+		verbose, _ = cmd.Flags().GetBool("verbose")
+	}
+	printCreated(os.Stdout, outputDir, kind, templateName, setup, verbose)
 	return nil
 }
 

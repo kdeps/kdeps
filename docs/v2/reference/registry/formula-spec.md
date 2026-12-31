@@ -18,7 +18,7 @@ version: 1.2.0                         # required - semantic version
 type: workflow                         # required - component | workflow | agency
 github: owner/repo                     # required - GitHub owner/repo containing the release
 tarball: https://github.com/owner/repo/archive/refs/tags/v1.2.0.tar.gz  # required
-sha256: abc123...                      # required - SHA256 of the tarball; computed by kdeps create
+sha256: abc123...                      # required - SHA256 of the tarball; computed by kdeps publish
 description: A one-line summary.       # required
 tags: [llm, chat]                      # optional - search keywords
 license: Apache-2.0                    # optional - SPDX identifier
@@ -48,7 +48,7 @@ groups:                                # optional - parts that a buyer can buy o
 | `type` | yes | `component`, `workflow`, `agency`, or an [asset pack](#asset-pack) (`asset-group`, `profile`). For the first three, it must match the manifest `kind` in the tarball. The asset types (`harness`, `event`, `action`, `preset`, `tool`, `recipe`, `model`, `template`) are reserved for kdeps's own assets. |
 | `github` | yes | `owner/repo` string. The repo containing the tagged release. |
 | `tarball` | yes | Full URL to the release tarball. Use GitHub's `/archive/refs/tags/v{version}.tar.gz` pattern. |
-| `sha256` | yes | Hex-encoded SHA256 of the tarball. Computed by `kdeps create`. Reviewers of `kdeps/registry` refuse a formula with none. In a registry of your own, a formula with no `sha256` installs with no check, and `kdeps mirror` skips it. |
+| `sha256` | yes | Hex-encoded SHA256 of the tarball. Computed by `kdeps publish`. Reviewers of `kdeps/registry` refuse a formula with none. In a registry of your own, a formula with no `sha256` installs with no check, and `kdeps mirror` skips it. |
 | `description` | yes | One sentence describing what the package does. |
 | `tags` | no | List of search keywords. Use lowercase, no spaces. |
 | `license` | no | SPDX license identifier (`MIT`, `Apache-2.0`, etc.). |
@@ -95,6 +95,7 @@ Example: `cv-matcher`, `research-pipeline`
 Assets that someone other than kdeps publishes: tool definitions, recipes, presets, harness sections and the other [asset sets](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile). The archive is a `.tar.gz` of `<set>/<name>.yaml` files, each with a `version:` line, as in the assets of kdeps.
 
 ```yaml
+# name, version, tarball and sha256 as in each formula
 type: asset-group     # or profile: a pack that a person installs as a whole
 groups:
   - name: ledger
@@ -172,17 +173,17 @@ Tag your repo with a semantic version:
 git tag v1.2.0 && git push --tags
 ```
 
-The tag is `v` and the `version` of the formula (`v1.2.0` for `1.2.0`). `kdeps create` warns when they differ.
+The tag is `v` and the `version` of the formula (`v1.2.0` for `1.2.0`). `kdeps publish` warns when they differ.
 
 ### 2. Generate the formula
 
-Run `kdeps create` with the release:
+Run `kdeps publish` with the release:
 
 ```bash
-kdeps create <owner>/<repo>@v1.2.0
+kdeps publish <owner>/<repo>@v1.2.0
 ```
 
-This downloads the archive, computes the SHA256, and prints the formula YAML. The name, version, description and type come from the project file (`workflow.yaml`, `agency.yaml` or `component.yaml`). An optional [`kdeps.pkg.yaml`](/reference/registry/cli#license-and-tags-kdeps-pkg-yaml) adds the license and tags. The command warns when the tag and the version differ. `--no-fetch` skips the download; fill in `sha256` and `type` yourself. The URL of any archive works too.
+This downloads the archive, computes the SHA256, and prints the formula YAML. The name, version, description and type come from the project file (`workflow.yaml`, `agency.yaml` or `component.yaml`). An optional [`kdeps.pkg.yaml`](/reference/registry/cli#license-and-tags-kdeps-pkg-yaml) adds the license and tags. The command warns when the tag and the version differ. `--no-fetch` skips the download and does not read the project: fill in `sha256`, `type`, `description`, the license and the tags yourself. The URL of any archive works too. That form prints no `github:` line, and does not compare the tag with the version.
 
 ### 3. Submit a PR
 

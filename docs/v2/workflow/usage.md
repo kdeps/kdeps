@@ -8,13 +8,13 @@ A hosted model costs money for each token. kdeps counts the tokens of every mode
 
 ## In the log
 
-A step that called a model has its tokens in the log. The line at the end of the run has the total:
+The line at the end of the run has the tokens of the run. With `kdeps run --verbose`, each step that called a model has a line with its tokens too:
 
 ```text
 11:13:48.503 [ INFO] Resource completed
   actionID: "summarize"  output: "object (4 keys)"  duration_ms: 1841  input_tokens: 2000  output_tokens: 400  cached_tokens: 1200  request_id: "34f50282-..."
 11:13:48.505 [ INFO] Run completed
-  duration_ms: 1843  slowest: "summarize 1841ms"  input_tokens: 2000  output_tokens: 400  cached_tokens: 1200  request_id: "34f50282-..."
+  route: "POST /api/v1/summary"  duration_ms: 1843  slowest: "summarize 1841ms"  input_tokens: 2000  output_tokens: 400  cached_tokens: 1200  request_id: "34f50282-..."
 ```
 
 `cached_tokens` is the part of `input_tokens` that the provider read from its prompt cache. Most providers ask less for it. `tokens_estimated: true` says that a provider reported no count, so kdeps counted the text.
@@ -142,7 +142,7 @@ deploy:
 - The day and the month are those of [`deploy.runtime.timezone`](/reference/workflow/configuration). kdeps counts them with the [history](#where-the-numbers-are), so they go on after a restart. With `KDEPS_USAGE_DIR=off`, or in a folder that kdeps cannot write, the calls fail.
 - `clientDay` counts each name under [`api_clients`](/reference/security#a-token-for-each-client). All callers with the main token, or with no token, are one client.
 - An agent that another agent calls keeps its own limits. The run of the caller counts those calls too.
-- `docker-compose.yml` of `kdeps bundle package` gets a volume for the history, and the prices. In Kubernetes, each pod counts its own calls and starts at 0.
+- `docker-compose.yml` of `kdeps build --to package` gets a volume for the history, and the prices. In Kubernetes, each pod counts its own calls and starts at 0.
 
 To answer in another way, use `onError` on the step:
 

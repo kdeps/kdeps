@@ -95,6 +95,11 @@ in files you touched.
    one end-to-end test for a new CLI flag, resource, or scanner.
 4. **Update the docs** in the same pull request: `README.md`, every affected
    page under `docs/v2/`. Stale docs are a bug.
+   When a person who already runs an agent can meet the change (a new
+   warning, a command with a new name, a step that behaves differently), add
+   one line to the first section of
+   [Upgrade notes](docs/v2/reference/upgrade-notes.md). When a release is
+   out, that section gets the number of the release as its heading.
 5. **Validate the docs**: `cd docs/v2 && npm ci && npm run build`, then the
    checks in the
    [docs contributing guide](docs/v2/reference/contributing-docs.md#3-validate).

@@ -34,11 +34,11 @@ func newLLMShowCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newLLMShowCmd")
 	return &cobra.Command{
 		Use:   "show <engine>",
-		Short: "Show details for an LLM server recipe",
+		Short: "Show what an engine is: its port, its models and what it needs",
 		Long: `Show ports, model strategy, and client contract for a recipe.
 
 Example:
-  kdeps llm show ollama
+  kdeps model-server show ollama
 
 No workflow path is required.`,
 		Args: cobra.ExactArgs(1),
@@ -97,7 +97,7 @@ func runLLMShow(cmd *cobra.Command, id string) error {
 		fmt.Fprintf(&b, "\nCapabilities: %s\n", strings.Join(r.Capabilities, ", "))
 	}
 	fmt.Fprintf(&b, "\nClient config example:\n")
-	fmt.Fprintf(&b, "  kdeps llm client-config --url http://HOST:%d%s\n", r.API.Port, r.API.BasePath)
+	fmt.Fprintf(&b, "  kdeps model-server client-config --url http://HOST:%d%s\n", r.API.Port, r.API.BasePath)
 	_, err = fmt.Fprint(os.Stdout, b.String())
 	return err
 }

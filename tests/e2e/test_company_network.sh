@@ -151,7 +151,7 @@ else
     test_failed "company network - a program that a step starts uses them too" "$CN_OUT"
 fi
 
-CN_OUT=$(cn_kdeps llm build --engine ollama --model llama3.2 --show-dockerfile 2>&1)
+CN_OUT=$(cn_kdeps model-server build --engine ollama --model llama3.2 --show-dockerfile 2>&1)
 if [[ "$CN_OUT" == *"COPY company-ca.crt "*"SSL_CERT_FILE="*"BEGIN CERTIFICATE"* ]]; then
     test_passed "company network - an image gets the certificate"
 else

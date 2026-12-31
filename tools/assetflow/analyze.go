@@ -51,7 +51,7 @@ var loaders = map[string]bool{"Open": true, "ReadBundleFile": true}
 
 // workflowCommands are the commands whose use of a set makes it a workflow-mode set.
 var workflowCommands = map[string]bool{
-	"kdeps run": true, "kdeps serve": true, "kdeps validate": true, "kdeps build": true,
+	"kdeps run": true, "kdeps serve": true, "kdeps validate": true, 
 	"kdeps package": true, "kdeps export": true, "kdeps new": true, "kdeps scaffold": true,
 }
 

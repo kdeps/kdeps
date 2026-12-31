@@ -175,14 +175,22 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 5b. get('id') of a step that this step does not require.
 	wa.Issues = append(wa.Issues, detectUnrequiredReads(workflow)...)
 
+	// 5b2. get('id') of a step that does not run on every request.
+	wa.Issues = append(wa.Issues, detectSkippedStepReads(workflow)...)
+	wa.Issues = append(wa.Issues, detectSkippedStoredReads(workflow)...)
+
 	// 5c. get('NAME', 'env'), which does not read the environment.
 	wa.Issues = append(wa.Issues, detectGetEnv(workflow)...)
+
+	// 5d. file('PATH') of a fixed path that the project does not have.
+	wa.Issues = append(wa.Issues, detectMissingFileReads(workflow)...)
 
 	// 6. items entries written as an expression without {{ }}.
 	wa.Issues = append(wa.Issues, detectBareItemExpressions(workflow)...)
 
 	// 6b. set() with a storage that does not exist, or that the next run does not have.
 	wa.Issues = append(wa.Issues, detectStorageMistakes(workflow)...)
+	wa.Issues = append(wa.Issues, detectLaterMistakes(workflow)...)
 
 	// 7. chat keys that a chat with loop: does not use.
 	wa.Issues = append(wa.Issues, detectLoopIgnoredKeys(workflow)...)

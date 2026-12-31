@@ -111,6 +111,7 @@ func init() {
 	RegisterTool(loadToolSpec(toolSheetRead, "Read rows from an Excel file.", SheetRead))
 	RegisterTool(loadToolSpec(toolSheetWrite, "Write rows to an Excel file.", SheetWrite))
 	RegisterTool(loadToolSpec(toolWordWrite, "Make a Word file.", WordWrite))
+	RegisterTool(loadToolSpec(toolOfficeTexts, "Read or replace the texts of an Office file.", OfficeTexts))
 	RegisterTool(loadToolSpec(toolPDFWrite, "Make a PDF.", PDFWrite))
 	RegisterTool(loadToolSpec(toolPDFFormRead, "List the fields of a PDF form.", PDFFormRead))
 	RegisterTool(loadToolSpec(toolPDFFormFill, "Fill in a PDF form.", PDFFormFill))
@@ -126,11 +127,15 @@ func init() {
 	RegisterTool(loadToolSpec(toolQRWrite, "Make a QR code or a barcode, as a PNG or SVG file.", QRWrite))
 	RegisterTool(loadToolSpec(toolQRRead, "Read the QR codes and the barcode in a picture.", QRRead))
 	RegisterTool(loadToolSpec(toolCompareFiles, "Say what changed between two versions of a file.", CompareFiles))
-	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
-	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
-	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))
+	RegisterTool(loadToolSpec(toolTableQuery, "Ask a question over CSV and Excel files with SQL.", TableQuery))
+	RegisterTool(loadToolSpec(toolFileServerList, "List the files on a file server.", FileServerList))
+	RegisterTool(loadToolSpec(toolFileServerGet, "Fetch files from a file server.", FileServerGet))
+	RegisterTool(loadToolSpec(toolFileServerPut, "Send files to a file server.", FileServerPut))
+	RegisterTool(loadToolSpec(toolFileServerMove, "Move files on a file server.", FileServerMove))
+	RegisterTool(loadToolSpec(toolFileServerDelete, "Delete files on a file server.", FileServerDelete))
 	RegisterTool(loadToolSpec(toolSearchLocal, "Search local files.", SearchLocal))
 	RegisterTool(loadToolSpec(toolVectorStore, "Run one vector store operation.", VectorStore))
+	registerTimeTools()
 	registerApprovalTools()
 	registerInstructTool()
 }
@@ -368,4 +373,18 @@ func WorkflowToolNames() []string {
 	toolMu.RLock()
 	defer toolMu.RUnlock()
 	return slices.DeleteFunc(listedTools(), func(name string) bool { return toolReg[name].AgentOnly })
+}
+
+// registerTimeTools registers the tools for calendars and for runs at a later
+// time.
+func registerTimeTools() {
+	RegisterTool(loadToolSpec(toolSiteRead, "Read the pages of a website.", SiteRead))
+	RegisterTool(loadToolSpec(toolSiteCheck, "Find the broken links of a website.", SiteCheck))
+	RegisterTool(loadToolSpec(toolSitePages, "List the pages of a website.", SitePages))
+	RegisterTool(loadToolSpec(toolCalendarRead, "Read the events of a calendar.", CalendarRead))
+	RegisterTool(loadToolSpec(toolCalendarFree, "Find free times in a calendar.", CalendarFree))
+	RegisterTool(loadToolSpec(toolCalendarWrite, "Add, change or cancel an event.", CalendarWrite))
+	RegisterTool(loadToolSpec(toolLaterAdd, "Start a run of the workflow at a later time.", LaterAdd))
+	RegisterTool(loadToolSpec(toolLaterList, "Show the runs that wait for their time.", LaterList))
+	RegisterTool(loadToolSpec(toolLaterCancel, "Cancel a run that waits for its time.", LaterCancel))
 }

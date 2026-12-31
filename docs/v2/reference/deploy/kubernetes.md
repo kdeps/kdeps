@@ -3,28 +3,28 @@
 This page lists every field and option. The [overview](/deploy/kubernetes) shows what it does and a first example.
 
 
-`kdeps export k8s` writes Kubernetes manifests from your `workflow.yaml`. `deploy.scale` selects the output. An agent that a request can wake scales to zero with Knative by default.
+`kdeps build --to k8s` writes Kubernetes manifests from your `workflow.yaml`. `deploy.scale` selects the output. An agent that a request can wake scales to zero with Knative by default.
 
 ## Quick start
 
 ```bash
 # Generate manifests and print to stdout
-kdeps export k8s examples/chatbot
+kdeps build --to k8s examples/chatbot
 
 # Save to a file and apply
-kdeps export k8s examples/chatbot --output k8s.yaml
+kdeps build --to k8s examples/chatbot --output k8s.yaml
 kubectl apply -f k8s.yaml
 ```
 
-After the manifests, `kdeps export k8s` prints the rest on stderr: the
-`kdeps bundle build` line that makes the image (it takes the project directory),
+After the manifests, `kdeps build --to k8s` prints the rest on stderr: the
+`kdeps build` line that makes the image (it takes the project directory),
 a `kubectl create secret generic` line for each secret the manifests read
 (the API token comes from `kdeps config --token`), and the `kubectl apply`
 line.
 
 ```text
 Next:
-  kdeps bundle build examples/chatbot   # builds chatbot:1.0.0: push it to your registry (--image names it)
+  kdeps build examples/chatbot   # builds chatbot:1.0.0: push it to your registry (--image names it)
   kubectl create secret generic chatbot-auth --from-literal=api-token="$(kdeps config --token)"
   kubectl apply -f k8s.yaml   # a Knative Service: the cluster needs Knative Serving
 ```
@@ -32,7 +32,7 @@ Next:
 ## Command reference
 
 ```bash
-kdeps export k8s [path] [flags]
+kdeps build --to k8s [path] [flags]
 ```
 
 **Arguments:**
@@ -50,16 +50,16 @@ kdeps export k8s [path] [flags]
 
 ```bash
 # Stdout output using default image name
-kdeps export k8s examples/chatbot
+kdeps build --to k8s examples/chatbot
 
 # Custom image from a private registry
-kdeps export k8s examples/chatbot --image registry.example.com/chatbot:v1.2.0
+kdeps build --to k8s examples/chatbot --image registry.example.com/chatbot:v1.2.0
 
 # Save directly to a file
-kdeps export k8s examples/chatbot --output deploy/k8s.yaml
+kdeps build --to k8s examples/chatbot --output deploy/k8s.yaml
 
 # Full example with all flags
-kdeps export k8s examples/chatbot \
+kdeps build --to k8s examples/chatbot \
   --image registry.example.com/chatbot:v1.2.0 \
   --output deploy/k8s.yaml
 ```
@@ -91,12 +91,14 @@ deploy:
 
 Your cluster must run the engine:
 
-- **Knative:** install Knative Serving and a network layer (for example Kourier). The Knative activator holds the first request while the pod starts.
-- **KEDA:** install KEDA and the KEDA HTTP add-on. Send traffic through the KEDA HTTP interceptor service. It holds the first request while the pod starts.
+- **Knative:** install Knative Serving and a network layer (for example Kourier). The Knative activator holds the first request while the pod starts. `kubectl get ksvc` shows the address of the agent. Knative reads the image from its registry before the first pod starts, so an image that is only on the node (`kind load docker-image`) needs its registry in `registries-skipping-tag-resolving` of the `config-deployment` ConfigMap (`index.docker.io` for a name with no registry).
+- **KEDA:** install KEDA and the KEDA HTTP add-on. Send traffic through the KEDA HTTP interceptor service (`keda-add-ons-http-interceptor-proxy`, port 8080, in the namespace of the add-on), not to the Service of the agent: a call to that Service gets no answer while there is no pod. The interceptor holds the first request while the pod starts.
 
 The cluster scales the pods, so each pod serves its port directly: the manifests set `KDEPS_SCALE_DIRECT=1`.
 
-`min: 0` needs one HTTP port to wake on. `kdeps export k8s` fails, and names the cause, when:
+All three outputs were run on a throwaway cluster with a new project and the default model: a fixed count, Knative Serving with Kourier, and KEDA 2.21 with HTTP add-on 0.16. With `idle: 30s`, the last pod went away in less than 3 minutes, and the next call got its answer in about 10 seconds. An image with a GPU (`--gpu`) and a model server in the pod were not run on a cluster.
+
+`min: 0` needs one HTTP port to wake on. `kdeps build --to k8s` fails, and names the cause, when:
 
 - the workflow has no `apiServer` and no `webServer`;
 - `apiServer` and `webServer` use different ports;
@@ -132,7 +134,7 @@ deploy:
     # Env vars mapped to container environment
     env:
       APP_MODE: production
-      DATABASE_URL: "postgres://user:pass@db-service:5432/mydb"
+      DATABASE_HOST: db-service      # no password here: this text is written into the manifest and the image
 
     # Opt in to a NetworkPolicy that restricts pod ingress to the
     # configured server ports. Egress stays unrestricted so chat, http,
@@ -147,8 +149,8 @@ kdeps gets the ports from your workflow settings:
 | Setting | Port name in manifest | Description |
 |---------|-----------------------|-------------|
 | `apiServer:` with `portNum` | `api` | REST API server |
-| `webServer:` with `portNum` | `web` | Web server |
-| `installOllama: true` (or `KDEPS_DEFAULT_BACKEND=ollama` with chat resources) | `backend` | Ollama LLM backend (11434) |
+| `webServer:` with `portNum` | `web` | Web server. When it has the same port as the API server (the default), the manifest has only the port `api`, and the pages are on it |
+| `installOllama: true` (or `KDEPS_DEFAULT_BACKEND=ollama` with chat resources) | `backend` | Ollama LLM backend (11434). The Service names the port, but Ollama listens on `127.0.0.1` in the pod, so other pods get no answer |
 
 Chat resources on the default `file` backend need no backend port: the
 llamafile self-serves on localhost inside the pod.
@@ -174,7 +176,7 @@ If you do not set `resources`, kdeps writes no `resources:` block (Kubernetes de
 
 ## Generated manifests
 
-With a fixed count (`min` equal to `max`), `kdeps export k8s` writes a Deployment and a Service, separated by `---` (plus a NetworkPolicy when opted in).
+With a fixed count (`min` equal to `max`), `kdeps build --to k8s` writes a Deployment and a Service, separated by `---` (plus a NetworkPolicy when opted in).
 
 ## Deployment
 
@@ -233,7 +235,7 @@ spec:
           periodSeconds: 30        # re-probe every 30s
 ```
 
-When the cluster stops a pod (an update, a smaller count), the pod serves for 5 more seconds, so that a request that is already on its way gets an answer. The requests in progress then get [`deploy.limits.drain`](/reference/workflow/configuration#run-limits) to finish (60s by default). `kdeps export k8s` sets `terminationGracePeriodSeconds` to fit. Knative uses its own limit, `timeoutSeconds`.
+When the cluster stops a pod (an update, a smaller count), the pod serves for 5 more seconds, so that a request that is already on its way gets an answer. The requests in progress then get [`deploy.limits.drain`](/reference/workflow/configuration#run-limits) to finish (60s by default). `kdeps build --to k8s` sets `terminationGracePeriodSeconds` to fit. Knative uses its own limit, `timeoutSeconds`.
 
 ## Service
 
@@ -312,13 +314,13 @@ The generated Deployment expects `secretKeyRef.name` to be `{metadata.name}-auth
 
 ```bash
 kubectl apply -f deploy/auth-secret.yaml
-kdeps export k8s examples/chatbot --output k8s.yaml
+kdeps build --to k8s examples/chatbot --output k8s.yaml
 kubectl apply -f k8s.yaml
 ```
 
 ## Env secrets
 
-Secret-like keys in `runtime.env` (for example `OPENAI_API_KEY`) are not baked into the manifest. Export emits `secretKeyRef` entries against `{metadata.name}-env` instead:
+Secret-like keys in `runtime.env` (for example `OPENAI_API_KEY`) are not baked into the manifest. kdeps knows them by the name only: a value such as a database address with a password under a name like `DATABASE_URL` is written as plain text. `kdeps build` stops with an error for a secret-like name. Export emits `secretKeyRef` entries against `{metadata.name}-env` instead:
 
 ```yaml
 # deploy/env-secret.yaml
@@ -343,26 +345,31 @@ kubectl create secret generic chatbot-env --from-literal=GITHUB_TOKEN=VALUE --fr
 
 ## Pod securityContext
 
+An image from `kdeps build` runs as a user with a number that is not 0 (`101` on Alpine, `999` on Ubuntu). Kubernetes needs that number to start a pod with `runAsNonRoot`. An older image names its user, and the pod stops with `CreateContainerConfigError` (`image has non-numeric user (kdeps)`): run `kdeps upgrade`, then build the image again.
+
 Pod `securityContext` defaults include `runAsNonRoot: true`, `seccompProfile.type: RuntimeDefault`, and `capabilities.drop: ["ALL"]`. The pod also sets `automountServiceAccountToken: false`, because kdeps workloads never call the Kubernetes API.
 
 ## Typical workflow
 
 ```bash
 # 1. Build the Docker image
-kdeps bundle build examples/chatbot --tag registry.example.com/chatbot:v1.0.0
+kdeps build examples/chatbot --tag registry.example.com/chatbot:v1.0.0
 
 # 2. Push to registry
 docker push registry.example.com/chatbot:v1.0.0
 
 # 3. Generate manifests with the pushed image
-kdeps export k8s examples/chatbot \
+kdeps build --to k8s examples/chatbot \
   --image registry.example.com/chatbot:v1.0.0 \
   --output k8s.yaml
 
-# 4. Apply to your cluster
+# 4. Make the Secret with the API token (the pod does not start without it)
+kubectl create secret generic chatbot-auth --from-literal=api-token="$(openssl rand -hex 32)"
+
+# 5. Apply to your cluster
 kubectl apply -f k8s.yaml
 
-# 5. Verify (Knative, the default)
+# 6. Verify (Knative, the default)
 kubectl get ksvc chatbot
 ```
 
@@ -371,17 +378,17 @@ kubectl get ksvc chatbot
 The `examples/k8s-deployment/` directory contains a full workflow demonstrating Kubernetes settings:
 
 ```bash
-kdeps export k8s examples/k8s-deployment --image my-registry/k8s-example:1.0.0
+kdeps build --to k8s examples/k8s-deployment --image my-registry/k8s-example:1.0.0
 ```
 
 See `examples/k8s-deployment/README.md` for details.
 
 ## LLM appliance manifests
 
-Agent manifests use `kdeps export k8s` (this page). For an inference-only Deployment + Service:
+Agent manifests use `kdeps build --to k8s` (this page). For an inference-only Deployment + Service:
 
 ```bash
-kdeps llm export k8s --engine ollama --image REG/llm:1 --model llama3.2 -o llm.yaml
+kdeps model-server export k8s --engine ollama --image REG/llm:1 --model llama3.2 -o llm.yaml
 kubectl apply -f llm.yaml
 ```
 

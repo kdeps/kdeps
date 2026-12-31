@@ -34,6 +34,11 @@ func TestClassifyError(t *testing.T) {
 		{"invalid input: must be non-empty", events.FailureClassValidation},
 		{"preflight check failed: unauthorized", events.FailureClassPreflight},
 		{"expression compilation failed: syntax error", events.FailureClassCompile},
+		{
+			"failed to evaluate expression: expression execution failed: cannot fetch content from <nil> (1:19)\n" +
+				" | get('llm').mesage.content",
+			events.FailureClassCompile,
+		},
 		{"connection refused: dial tcp 127.0.0.1", events.FailureClassInfra},
 		{"unknown resource execution failure", events.FailureClassToolRuntime},
 	}

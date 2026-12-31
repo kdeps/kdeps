@@ -33,6 +33,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/license"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -60,7 +61,8 @@ func resolvePackageInfo(ctx context.Context, ref string) (*packageInfo, error) {
 	kdeps_debug.Log("enter: resolvePackageInfo")
 	f, err := findFormula(ctx, ref)
 	if err != nil {
-		return nil, err
+		name := ref[strings.LastIndex(ref, "/")+1:]
+		return nil, fmt.Errorf("%w\n%s", err, notices.Text("info.find", "name", name))
 	}
 	if f.Version == "" || f.Tarball == "" {
 		return nil, fmt.Errorf("formula %s has no version or tarball", f.Name)
@@ -116,13 +118,30 @@ func verifySHA256(filePath, expected string) error {
 	}
 	got := hex.EncodeToString(h.Sum(nil))
 	if got != expected {
-		return fmt.Errorf("sha256 mismatch: expected %s, got %s", expected, got)
+		return fmt.Errorf("sha256 mismatch: expected %s, got %s\n"+
+			"The download is not the archive that the formula names, so kdeps did not install it. "+
+			"Try again. If it stays, tell the author of the package: a release must not change after it is published",
+			expected, got)
 	}
 	return nil
 }
 
-func downloadArchive(rawURL, destPath string) (err error) {
+// downloadArchive downloads rawURL to destPath. A paid archive comes with
+// the mark of its buyer in front: the mark is cut off, so that destPath is
+// the archive the seller uploaded, and the license file of the buyer is at
+// license.MarkPath(destPath).
+func downloadArchive(rawURL, destPath string) error {
 	kdeps_debug.Log("enter: downloadArchive")
+	if err := fetchArchive(rawURL, destPath); err != nil {
+		return err
+	}
+	if !license.IsPaidURL(rawURL) {
+		return nil
+	}
+	return license.SplitMark(destPath)
+}
+
+func fetchArchive(rawURL, destPath string) (err error) {
 	client := &stdhttp.Client{Timeout: registryInstallTimeout, Transport: mirror.Transport{}}
 	req, err := stdhttp.NewRequestWithContext(processRoot(), stdhttp.MethodGet, rawURL, nil)
 	if err != nil {
@@ -131,6 +150,9 @@ func downloadArchive(rawURL, destPath string) (err error) {
 	// A paid archive of the marketplace is the one download that gets the
 	// license key. A mirror address is not one, so it never gets the key.
 	paid := license.IsPaidURL(rawURL)
+	if paid {
+		req.Header.Set(license.MarkHeader, "1")
+	}
 	if key := license.Key(); paid && key != "" {
 		req.Header.Set("Authorization", "Bearer "+key)
 	}
@@ -144,7 +166,7 @@ func downloadArchive(rawURL, destPath string) (err error) {
 			return paidRefusalError(refusal)
 		}
 		if resp.StatusCode == stdhttp.StatusNotFound {
-			return errors.New("package archive not found (search the registries with kdeps search)")
+			return errors.New("package archive not found: the address is wrong, or the release was removed")
 		}
 		return fmt.Errorf("download returned status %d", resp.StatusCode)
 	}

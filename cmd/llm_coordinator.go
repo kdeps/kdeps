@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"os"
@@ -33,6 +34,7 @@ import (
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/coordinator"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
@@ -74,11 +76,12 @@ same time, and lets one model merge their answers. A file names the pool:
 With LLM_API_KEY set, clients must send that key.
 
 Examples:
-  kdeps llm coordinator
-  kdeps llm coordinator --file my-pool.yaml --host 0.0.0.0 -p 8100
-  kdeps llm coordinator --ask "Why is the sky blue?"`,
+  kdeps model-server coordinator
+  kdeps model-server coordinator --file my-pool.yaml --host 0.0.0.0 -p 8100
+  kdeps model-server coordinator --ask "Why is the sky blue?"`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			llm.OwnSignals()
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
 			return runLLMCoordinator(ctx, cmd, f)
@@ -94,6 +97,10 @@ Examples:
 func runLLMCoordinator(ctx context.Context, cmd *cobra.Command, f *llmCoordinatorFlags) error {
 	kdeps_debug.Log("enter: runLLMCoordinator")
 	cfg, err := coordinator.Load(f.File)
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s is not here: it is the file with the pool of models. "+
+			"Write one (kdeps model-server coordinator --help has an example), or name yours with --file", f.File)
+	}
 	if err != nil {
 		return err
 	}

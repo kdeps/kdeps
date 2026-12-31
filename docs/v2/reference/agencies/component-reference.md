@@ -246,7 +246,7 @@ You can define component resources inline in `component.yaml` or in a `resources
 
 ## Files of a component
 
-A component can have scripts, prompts and data next to its `component.yaml`. `kdeps bundle package` puts them in the archive.
+A component can have scripts, prompts and data next to its `component.yaml`. `kdeps build --to package` puts them in the archive.
 
 <div v-pre>
 
@@ -284,11 +284,9 @@ At parse time, kdeps scans for `components/<name>/component.yaml` files in the s
 - You do not declare them in `workflow.yaml`
 - A component can have its own `components/` folder. kdeps loads those components too, so a component brings the ones that it calls along when you share it. When the project has a component of the same name, the project's one is used
 
-### Resolution order
+### Names of steps {#resolution-order}
 
-1. Workflow's inline resources
-2. Resources from auto-discovered components (alphabetical by component name)
-3. Local workflow `resources/` directory
+The steps of a component are apart from the steps of the project. A step of a component can have the same `actionId` as a step of the project: `kdeps validate` accepts it. Two steps of the project with one `actionId` are an error (`duplicate actionID`).
 
 ## Installing from the registry
 
@@ -332,7 +330,7 @@ The component's `interface.inputs` become the tool's parameter schema. Rules:
 
 | Priority | Source |
 |---|---|
-| 1 (highest) | Explicit `tools:` in the resource YAML |
+| 1 (highest) | The entries of `tools.list` |
 | 2 | `tools.components` allowlist |
 
 ## Packaging (.komponent)
@@ -340,7 +338,7 @@ The component's `interface.inputs` become the tool's parameter schema. Rules:
 Create a portable `.komponent` archive:
 
 ```bash
-kdeps bundle package ./my-component
+kdeps build --to package ./my-component
 # Output: my-component-1.0.0.komponent
 ```
 

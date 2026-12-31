@@ -142,3 +142,29 @@ func TestFillDocument_OtherFiles(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(types), "document.main+xml", "Word does not open a .docx that says it is a .dotx")
 }
+
+func TestFillText(t *testing.T) {
+	values := map[string]any{
+		"Name": "Ann", "First name": "Anna", "Amount": 80, "Note": nil, "client": map[string]any{"city": "Delft"},
+		"items": []any{map[string]any{"name": "Bike", "price": 100}, map[string]any{"name": "Lock", "price": 20.5}},
+		"none":  []any{},
+	}
+	for text, want := range map[string]string{
+		"Dear {{Name}},\n\n{{ Amount }} from {{client.city}}.\n":             "Dear Ann,\n\n80 from Delft.\n",
+		"Hello {{First name}}{{Note}}!":                                      "Hello Anna!",
+		"| Item |\n|---|\n| {{items.name}}: {{items.price}} |\nEnd {{Name}}": "| Item |\n|---|\n| Bike: 100 |\n| Lock: 20.5 |\nEnd Ann",
+		"A\n- {{none.name}}\nB":                                              "A\nB",
+		"No places":                                                          "No places",
+		"":                                                                   "",
+	} {
+		got, err := FillText(text, values)
+		require.NoError(t, err, text)
+		assert.Equal(t, want, got)
+	}
+	_, err := FillText(
+		"Dear {{Nam}}, {{Nam}} of {{client.street}}",
+		map[string]any{"Name": "Ann", "client": map[string]any{}},
+	)
+	require.EqualError(t, err,
+		"the text has {{Nam}}, {{client.street}}, and there is no value for it: the values are Name, client")
+}

@@ -39,6 +39,10 @@ func setupDevMode(httpServer *http.Server, workflowPath string) {
 		httpServer.SetParser(yamlParser)
 	}
 
+	httpServer.Warnings = func(workflow *domain.Workflow) []string {
+		return devWarnings(workflow, workflowPath, false)
+	}
+
 	watcher, watcherErr := http.NewFileWatcher()
 	if watcherErr == nil {
 		httpServer.SetWatcher(watcher)
@@ -66,7 +70,7 @@ func StartWebServer(workflow *domain.Workflow, workflowPath string, _ bool) erro
 			fmt.Fprintf(os.Stdout, "    (proxying to port %d)\n", route.AppPort)
 		}
 	}
-	fmt.Fprintln(os.Stdout, "\nServer ready!")
+	printServerReady(os.Stdout)
 	fmt.Fprint(os.Stdout, webPages(workflow, addr))
 
 	// Create web server with pretty logging

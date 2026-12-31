@@ -50,7 +50,7 @@ func TestRootEntry_NoWorkflowPrintsHelp(t *testing.T) {
 	root.SetErr(&out)
 	root.SetArgs(nil)
 	require.NoError(t, root.Execute())
-	assert.Contains(t, out.String(), "Example usage:")
+	assert.Contains(t, out.String(), "Start here:")
 	assert.NotContains(t, out.String(), "--agent-loop")
 }
 
@@ -76,15 +76,16 @@ func TestRootEntry_UnknownCommandIsNamed(t *testing.T) {
 		{[]string{"nosuchcommand"}, `"nosuchcommand" is not a kdeps command or a file` +
 			"\nRun kdeps --help to see the commands"},
 		{[]string{"package", "my-agent"}, `"package" is not a kdeps command or a file. ` +
-			"Did you mean kdeps bundle package?\nRun kdeps --help to see the commands"},
-		{[]string{"llamafile", "nosuch"}, `"nosuch" is not a kdeps llamafile command` +
-			"\nRun kdeps llamafile --help to see the commands"},
+			"To ship a project: kdeps build (a Docker image), or kdeps build --to with package, binary, iso or k8s\nRun kdeps --help to see the commands"},
+		{[]string{"store", "nosuch"}, `"nosuch" is not a kdeps store command` +
+			"\nRun kdeps store --help to see the commands"},
+		{[]string{"llamafile", "list"}, "kdeps llamafile list is now kdeps model --list"},
 		{[]string{"help", "nosuch"}, `"nosuch" is not a kdeps command or a file` +
 			"\nRun kdeps --help to see the commands"},
-		{[]string{"doctor", "a", "b"}, "kdeps doctor got the wrong number of arguments (2)" +
+		{[]string{"doctor", "a", "b"}, "kdeps doctor does not use \"b\"" +
 			"\nUsage: kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]" +
 			"\nRun kdeps doctor --help for more"},
-		{[]string{"verify", "a", "b"}, "kdeps verify got the wrong number of arguments (2)" +
+		{[]string{"verify", "a", "b"}, "kdeps verify does not use \"b\"" +
 			"\nUsage: kdeps verify [path] [flags]\nRun kdeps verify --help for more"},
 		{[]string{"run", "--port", "abc", "workflow.yaml"}, `--port needs a whole number, not "abc"` +
 			"\nRun kdeps run --help to see the flags"},
@@ -110,13 +111,13 @@ func TestRootEntry_MissingWorkflowIsNamed(t *testing.T) {
 	require.EqualError(t, root.Execute(), "nosuch.yaml does not exist: give a workflow.yaml or its folder")
 }
 
-// Offline with no registry copy, kdeps info and kdeps update say the
+// Offline with no registry copy, kdeps info and kdeps upgrade --check say the
 // registry cannot be downloaded, not that the formula does not exist.
 func TestRootEntry_OfflineRegistryIsNamed(t *testing.T) {
 	orig := formulas.ArchiveURL
 	formulas.ArchiveURL = func(string) string { return "http://127.0.0.1:1/x" }
 	t.Cleanup(func() { formulas.ArchiveURL = orig })
-	for _, args := range [][]string{{"info", "llama3.2"}, {"update"}, {"search", "llama"}} {
+	for _, args := range [][]string{{"info", "llama3.2"}, {"upgrade", "--check"}, {"search", "llama"}} {
 		rootEntryEnv(t)
 		root := cmd.NewRootCmd()
 		root.SetOut(&bytes.Buffer{})
@@ -125,5 +126,27 @@ func TestRootEntry_OfflineRegistryIsNamed(t *testing.T) {
 		err := root.Execute()
 		require.ErrorContains(t, err, "cannot download registry kdeps/registry (", args)
 		require.ErrorContains(t, err, "): connect to the internet and try again", args)
+	}
+}
+
+// A command of another tool, a mistyped flag and a folder with no project each
+// name the kdeps command to run.
+func TestRootEntry_ErrorsNameTheCommandToRun(t *testing.T) {
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"init"}, "To make a project: kdeps new my-agent"},
+		{[]string{"deploy"}, "kdeps build"},
+		{[]string{"run", "--prot", "3"}, "Did you mean --port?"},
+		{[]string{"run"}, "To make a project: kdeps new my-agent"},
+	} {
+		rootEntryEnv(t)
+		root := cmd.NewRootCmd()
+		var out bytes.Buffer
+		root.SetOut(&out)
+		root.SetErr(&out)
+		root.SetArgs(tt.args)
+		require.ErrorContains(t, root.Execute(), tt.want, tt.args)
 	}
 }

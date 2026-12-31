@@ -38,7 +38,7 @@ apiResponse:
 
 `rows` is a list of rows, such as the rows of `fromCSV`, of a SQL step or of `sheet_read`. `x` names the column of the labels, and `y` names the columns of the numbers. With no `y`, the chart shows every other column that has numbers. A number can be text, such as `"1,200"`, `"$5"` or `"40%"`.
 
-A browser that opens the route shows the chart. A run in the terminal prints it, so this writes the chart to a file:
+A browser that opens the route shows the chart. In a project with no `apiServer`, `kdeps run` runs the step one time and prints the chart, so this writes the chart to a file:
 
 ```bash
 kdeps run workflow.yaml > sales.svg

@@ -46,6 +46,7 @@ import (
 	executorVectorStore "github.com/kdeps/kdeps/v3/pkg/executor/vectorstore"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
+	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -250,11 +251,40 @@ func tryItFields(v *domain.ValidationsConfig, fields []string, samples map[strin
 		}
 	}
 	for _, rule := range v.Rules {
-		if _, seen := samples[rule.Field]; !seen && len(rule.Enum) > 0 {
+		if _, seen := samples[rule.Field]; seen {
+			continue
+		}
+		if len(rule.Enum) > 0 {
 			samples[rule.Field] = rule.Enum[0]
+		} else if sample, typed := tryItTyped(rule.Type); typed {
+			samples[rule.Field] = sample
 		}
 	}
 	return fields
+}
+
+// tryItTyped is the sample value of a field whose rule has a type that is not
+// text, so that the printed command passes the type check.
+func tryItTyped(t domain.FieldType) (any, bool) {
+	switch t {
+	case domain.FieldTypeInteger, domain.FieldTypeNumber:
+		return 1, true
+	case domain.FieldTypeBoolean:
+		return true, true
+	case domain.FieldTypeEmail:
+		return "you@example.com", true
+	case domain.FieldTypeURL:
+		return "https://example.com", true
+	case domain.FieldTypeArray:
+		return []any{}, true
+	case domain.FieldTypeObject:
+		return map[string]any{}, true
+	case domain.FieldTypeString, domain.FieldTypeUUID, domain.FieldTypeDate,
+		domain.FieldTypePhone, domain.FieldTypeIBAN:
+		return nil, false // text: the sample of tryItSample
+	default:
+		return nil, false
+	}
 }
 
 // tryItToken is the token text of the printed curl command. A token from
@@ -287,6 +317,8 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 	logger := logging.NewLoggerAt(level, debugMode)
 	engine := executor.NewEngine(serverRunsRoot(), logger)
 	engine.SetDebugMode(debugMode)
+	// One log line for each run. --verbose has the lines of each step.
+	engine.SetQuietSteps(!kdepslog.Detailed(serverRunsRoot()))
 	engine.SetRegistry(newExecutorRegistry(serverRunsRoot()))
 	engine.SetAgentMemoryStore(NewMemoryStoreAdapter(nil))
 	giveAgents(engine)
@@ -308,6 +340,7 @@ func setupEngineAt(level slog.Level, debugMode bool) *executor.Engine {
 func newLoopEngine(logger *slog.Logger, debugMode bool) *executor.Engine {
 	engine := executor.NewEngine(serverRunsRoot(), logger)
 	engine.SetDebugMode(debugMode)
+	engine.SetQuietSteps(!kdepslog.Detailed(serverRunsRoot()))
 	engine.SetRegistry(newExecutorRegistry(serverRunsRoot()))
 	engine.SetAgentMemoryStore(NewMemoryStoreAdapter(nil))
 	giveAgents(engine)
@@ -340,7 +373,7 @@ func newExecutorRegistry(ctx context.Context) *executor.Registry {
 
 // localModelAlreadyCached reports whether a file/gguf model is fully on disk
 // and ready to serve without a network download.
-func localModelAlreadyCached(backend, model string) bool {
+func localModelAlreadyCached(model string) bool {
 	if cached := executorLLM.DownloadedModelAliases(); cached[model] {
 		return true
 	}
@@ -348,8 +381,9 @@ func localModelAlreadyCached(backend, model string) bool {
 		info, err := os.Stat(model)
 		return err == nil && !info.IsDir()
 	}
-	if backend != agentBackendFile {
-		return false
+	if executorLLM.IsPybotModel(model) {
+		dir, err := executorLLM.DefaultModelsDir()
+		return err == nil && executorLLM.PybotInstalled(dir)
 	}
 	// Known alias with a complete cache file under models dir.
 	if executorLLM.NeedsLlamafileDownload(model) {

@@ -35,16 +35,17 @@ The [function list](/reference/function-list) has one line and an example for ea
 The four functions used in almost every resource: read data, write data, access uploaded files, and read request metadata.
 
 ### Get(key, typeHint?)
-Retrieves data from any source.
+Retrieves data from any source. With no `typeHint`, it looks in this order: the current item, values that `set()` stored, the session, the outputs of steps, and then the request (query, body, headers). For a step that can be skipped, use [`output()`](#output-resourceid), which reads step outputs only. For a value that a step that can be skipped stores with `set()`, use `get('name', 'memory')`. A default, as in `get('limit', 10)`, comes only after the request: see [get() reads a step that can be skipped](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped).
 
 - **key**: The key to look up.
-- **typeHint** (optional): Force a specific source (`param`, `header`, `session`, `saved`, `memory`, `item`, `file`, `filepath`, `filetype`).
+- **typeHint** (optional): Force a specific source (`param`, `query`, `body`, `header`, `session`, `saved`, `memory`, `output`, `item`, `file`, `filepath`, `filetype`).
 
 **Examples:**
 ```yaml
 get('q')                     # Auto-detect source
 get('Authorization', 'header') # Get from headers
 get('user_id', 'session')    # Get from session
+get('code', 'memory')        # Only what set() stored in this run
 get('last', 'saved', 0)      # What an earlier run saved, or 0
 get('limit', 10)             # 10 when there is no limit: a default of any type
 get('limit', 'param', 10)    # The source, and then the default
@@ -65,10 +66,10 @@ set('last', 20, 'saved')     # Store until the workflow changes it
 set('last', nil, 'saved')    # Remove it
 ```
 
-Another storage name, or a value that kdeps cannot save, stops the run. See [Keep a value for the next run](/reference/workflow/data-access#keep-a-value-for-the-next-run).
+Another storage name stops the run, and so does a value that kdeps cannot store, such as the result of a division by zero: test the divisor first, as in `total > 0 ? part / total : 0`. See [Keep a value for the next run](/reference/workflow/data-access#keep-a-value-for-the-next-run).
 
 ### File(pattern, selector?)
-Accesses uploaded files or local files.
+Gives the text of an uploaded file, or of a file of the project by its path: `file('templates/letter.md')`.
 
 - **pattern**: Glob pattern or file name.
 - **selector** (optional): `first`, `last`, `count`, `all`, `mime:<type>`.
@@ -169,15 +170,17 @@ input()                      # The same: the whole body, or the whole event of a
 ```
 
 ### Output(resourceId)
-Reads the output of a completed resource, the same as `get(resourceId)`. The guides use `get()`.
+Reads the output of a step, and nothing else. For a step that did not run, the result is `nil`.
 
 - **resourceId**: The actionId of the resource.
 
 **Examples:**
 ```yaml
-output('llmResource')     # the output of the step llmResource
-get('llmResource')        # the same
+output('llmResource')     # the output of the step llmResource, or nil
+get('llmResource')        # the same when the step ran
 ```
+
+`get('llmResource')` looks in more places. When the step did not run, it gives a query value, a body field or a header named `llmResource`, so a caller can set the value. Use `output()` for a step with `skip:`, or with `methods:` or `routes:` that leave out some requests. `kdeps validate` [warns](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped) about a `get()` of such a step.
 
 ### Usage(actionId?)
 Gives the tokens that the model calls of this run took so far: of one step, or of all steps.
@@ -350,7 +353,7 @@ before:
   - memory_save('last_query', get('q'))
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: |
       Previous questions: {{ map(memory_search('last_query'), .value) }}
@@ -409,6 +412,7 @@ map(get('orders'), {name: .customer, total: .price * .qty, row: #index + 1})
 | Function | Result |
 |---|---|
 | `sortBy(orders, 'total')`, `sortBy(orders, 'total', 'desc')` | The rows in the order of a field. `sort(orders, 'total')` does the same |
+| `sortBy(orders, ['city', 'total'])` | The rows by city, and the rows of one city by total |
 | `sortBy(orders, .price * .qty)` | The rows in the order of a calculation |
 | `sort(list)`, `sort(list, 'desc')`, `reverse(list)` | A list of values in order, or the other way round |
 | `sortText(list)`, `sortText(rows, {by: 'name', language: 'sv'})` | Texts in the order of a dictionary. See [SortText](#sorttext-list-options) |
@@ -425,7 +429,8 @@ map(get('orders'), {name: .customer, total: .price * .qty, row: #index + 1})
 | `uniq(list)`, `concat(a, b)`, `flatten(lists)` | Each value one time, two lists as one, lists in a list as one |
 
 A field name in quotes can have dots: `groupBy(orders, 'customer.country')`. A field that is a number
-in a text, as in a CSV file, sorts as a number.
+in a text, as in a CSV file, sorts as a number. A row without a value in the field comes last, also
+with `'desc'`.
 
 The total for each city. In `before:` and `after:`, put an expression with `: ` or ` #` in it on the
 line below `- |`, because YAML gives these a meaning of their own:
@@ -456,7 +461,7 @@ mean(get('orders'), 'customer.age')
 ```
 
 A number in a text counts as a number, so the column of a CSV file or the fields of a form add up:
-`sum(['1', '2.5'])` is 3.5. A text that holds no number stops the run with an error that names it.
+`sum(['1', '2.5'])` is 3.5. An empty cell and `null` do not count. A text that holds no number stops the run with an error that names it.
 
 ### First(array) / last(array)
 Returns the first or last element of an array. With a number, they return that many elements as a
@@ -490,7 +495,7 @@ Reads CSV into a list of objects. The first row has the names. A column becomes 
 ```yaml
 fromCSV(input('fileContent'))
 fromCSV(get('text'), {delimiter: ';', numbers: false})
-sum(filter(fromCSV(get('text')), .qty != nil), .qty)      # leave out the empty cells
+sum(fromCSV(get('text')), 'qty')      # an empty cell does not count
 ```
 
 ### ToCSV(rows, columns?, options?)
@@ -1202,6 +1207,35 @@ sin(radians(30))        # 0.5
 degrees(atan2(1, 1))    # 45
 ```
 
+## Tables
+
+Functions for lists of records that belong together. See [Combine and clean tables](/workflow/tables) for a guide.
+
+| Function | Result |
+|---|---|
+| `joinTables(orders, customers, 'customer_id')`, `joinTables(orders, customers, {customer_id: 'id'})` | Each order with the fields of its customer. The settings are `keep` (`'left'`, `'matched'`, `'unmatched'`, `'all'`), `fields`, `prefix`, `first` and `ignore_case` |
+| `duplicates(list)`, `duplicates(people, 'email')` | The values that are there more than one time, or the groups of records with the same value. The settings are `ignore_case` and `similar` |
+| `totals(orders, 'city', 'amount')`, `totals(orders, 'city', {best: 'max amount'})` | A row for each city, with the count of its rows and the totals |
+| `pivot(orders, 'product', 'month', 'amount')` | A row for each product and a column for each month, with the sum of the amount. The fifth argument is another total, such as `'mean'` |
+| `accuracy(rows, 'label', 'choice')` | How many rows have the right label: `right`, `total`, `share`, `labels`, `mistakes` and `wrong`. The second argument is the field with the right label, the third one the field to check. See [Sort messages into categories](/workflow/categories#how-many-are-right) |
+| `rename(record, {old: 'new'})` | The record with other names for some fields. Also for a list of records |
+
+## Translations
+
+| Function | Result |
+|---|---|
+| `checkTranslation(source, translation)`, `checkTranslation(source, translation, {format: 'json', keep: ['Acme']})` | What a translated file lacks: `ok`, `texts`, `missing`, `broken`, `same` and `extra`. For a `.po` file, give only that file. See [Translate texts and files](/workflow/translations#check-the-result) |
+
+## Transcripts and subtitles
+
+A segment is a record with `start` and `end` in seconds, `text` and sometimes `speaker`. Each function takes a list of segments, or the text of an `.srt` or `.vtt` file. See [Recordings, transcripts and subtitles](/workflow/recordings) for a guide.
+
+| Function | Result |
+|---|---|
+| `transcript(file('meeting.vtt'))` | The list of segments. It also reads the JSON that a speech service gives with times |
+| `transcriptText(segments)`, `transcriptText(segments, {times: false})` | A text to read: `[12:40] Ann: Hello.` |
+| `subtitles(segments)`, `subtitles(segments, 'vtt', {width: 32, lines: 1, shift: -2.5})` | A subtitle file. `width` is the most characters on a line (42), `lines` the most lines at one time (2), and `shift` moves the times by a number of seconds |
+
 ## Lists
 
 Functions for parts of a list, the fields of records, sets and statistics. The name of a field is a text in quotes and can have dots (`'customer.country'`). A list that is not there counts as an empty list. See [Lists of records](/workflow/lists) for a guide.
@@ -1217,10 +1251,10 @@ Functions for parts of a list, the fields of records, sets and statistics. The n
 | `transpose(rows)` | The columns of a list of rows as rows |
 | `pluck(list, 'field')` | The field of each record. `null` for a record without it |
 | `pick(record, 'a', 'b')`, `omit(record, 'a')` | A record with only these fields, or without them. Also for a list of records, and with the fields as one list |
-| `keyBy(list, 'field')` | A record with each item under the value of its field |
+| `keyBy(list, 'field')` | A record with each item under the value of its field. A number finds it too: `byId[order.customer_id]` |
 | `countBy(list)`, `countBy(list, 'field')` | A record: each value with how many times it is there |
 | `minBy(list, 'field')`, `maxBy(list, 'field')` | The record with the lowest or the highest number in the field |
-| `unique(list)`, `uniqBy(list, 'field')` | Each value one time, or the first record for each value of a field |
+| `unique(list)`, `uniqBy(list, 'field')` | Each value one time, or the first record for each value of a field, or of a list of fields |
 | `compact(list)` | The list without `null`, empty texts, empty lists and empty records. `0` and `false` stay |
 | `without(list, value, ...)` | The list without these values |
 | `difference(list, other, ...)` | The items of the first list that no other list has |
@@ -1366,6 +1400,25 @@ before:
 before:
   - set('replaced', replace(get('text'), 'old', 'new'))
 ```
+
+### Fill(text, values)
+Puts values in the places of a text. A place is a name in double braces.
+
+- **text**: The text with the places, often `file('templates/letter.md')`.
+- **values**: A record. A path such as `client.city` reads a value inside a value. A path into a list, such as `items.price`, writes the line again for each item.
+
+A place without a value is an error that lists the names in `values`.
+
+<div v-pre>
+
+```yaml
+fill('Dear {{Name}}, you owe {{Amount}}.', {Name: 'Ann', Amount: 80})   # Dear Ann, you owe 80.
+fill(file('templates/letter.md'), item)                               # a letter for each item
+```
+
+</div>
+
+See [Letters and emails to a list](/workflow/letters).
 
 ### Truncate(text, length)
 Returns the first `length` characters, then `...` when the text was longer.
@@ -1523,7 +1576,7 @@ formatDate(now(), 'long', 'Asia/Tokyo', 'ja')            # 2026年12月25日
 Reads a date, to compare it or to calculate with it.
 
 - **value**: A text such as `2026-12-25`, `2026-12-25 10:30`, `2026-12-25T10:30:00Z`, `25 December 2026` or `Dec 25, 2026`, or a Unix time in seconds or milliseconds.
-- **format**: The format of another text, with the parts above: `date('25/12/2026', 'DD/MM/YYYY')`. A layout of Go (`02/01/2006`) works too.
+- **format**: The format of another text, with the parts above: `date('25/12/2026', 'DD/MM/YYYY')`. A layout of Go (`02/01/2006`) works too. With `''`, kdeps reads the text by itself, in the zone that follows: `date('2026-12-25 10:30', '', 'Asia/Tokyo')`.
 - **zone**: The time zone of a text that names none. Default: the time zone of the workflow.
 - **language**: The language of the month and day names: `date('25 décembre 2026', 'D MMMM YYYY', 'fr')`.
 
@@ -1540,6 +1593,81 @@ Reads a length of time: `90m`, `24h`, `7d` (days), `1w` (weeks) or `1d12h`, and 
 formatDate(now() + duration('7d'))                        # the date one week from now
 filter(get('orders'), date(.date) > now() - duration('30d'))
 ```
+
+### DateAdd(date, amount, unit?)
+The date that is `amount` days later, or another unit: `seconds`, `minutes`, `hours`, `days`, `weeks`, `months`, `quarters`, `years`. An amount below zero gives an earlier date. A month keeps the day of the month, or takes the last day of a month that is too short.
+
+```yaml
+dateAdd(now(), 3)                        # three days from now
+dateAdd('2026-01-31', 1, 'month')        # 2026-02-28
+```
+
+### StartOf(date, unit), EndOf(date, unit)
+The first moment, and the last second, of the `hour`, `day`, `week`, `month`, `quarter` or `year` of a date. A week starts on Monday.
+
+```yaml
+filter(get('orders'), date(.date) >= startOf(now(), 'month'))   # the orders of this month
+endOf(now(), 'quarter')                                         # 2026-12-31T23:59:59
+```
+
+### Weekday(date), WeekNumber(date), Quarter(date)
+The day of the week from 1 (Monday) to 7 (Sunday), the ISO week of the year, and the quarter from 1 to 4.
+
+### AddWorkingDays(date, days, holidays?, weekend?)
+The date that many working days later, at the same time of day. The weekend and the holidays are not working days. `holidays` is a [country](/workflow/deadlines#the-holidays-of-a-country) such as `'NL'` or `'DE-BY'`, a date, or a list of these. `weekend` is a list of days for another weekend: `['fri', 'sat']`.
+
+```yaml
+addWorkingDays('2026-12-30', 3)                      # 2027-01-04
+addWorkingDays('2026-12-30', 3, 'NL')                # 2027-01-05
+addWorkingDays('2026-12-30', 3, ['2027-01-01'])      # 2027-01-05
+```
+
+### WorkingDays(from, to, holidays?, weekend?)
+The working days after the day of `from`, up to and with the day of `to`. Below zero when `to` comes first.
+
+### IsWorkingDay(date, holidays?, weekend?)
+True when the date is not in the weekend and not a holiday.
+
+### IsOpen(hours, date?, zone?, holidays?)
+True when a place with these opening hours is open at the date, or now. The hours are a text such as `'Mon-Fri 09:00-17:00, Sat 10:00-14:00'`. The zone is the time zone of the place. See [Opening hours](/workflow/deadlines#opening-hours) for what the text can have.
+
+```yaml
+isOpen('Mon-Fri 09:00-17:00')
+isOpen(get('hours'), now(), 'Europe/Amsterdam', get('holidays'))
+```
+
+### NextOpen(hours, date?, zone?, holidays?)
+The date itself when the place is open at it, else the next moment that the place opens.
+
+### ClosesAt(hours, date?, zone?, holidays?)
+The moment that the place closes, or nothing when it is closed at the date.
+
+### WorkingHours(from, to, hours, zone?, holidays?)
+How many hours a place with these opening hours is open between two moments. Below zero when `to` comes first.
+
+```yaml
+workingHours('2026-12-30 16:00', '2026-12-31 10:30', 'Mon-Fri 09:00-17:00')   # 2.5
+```
+
+### AddWorkingHours(date, amount, hours, zone?, holidays?)
+The moment at which a place with these opening hours has been open for that many hours.
+
+```yaml
+addWorkingHours('2026-12-31 16:00', 4, 'Mon-Fri 09:00-17:00', '', 'NL')       # 2027-01-04T12:00:00
+```
+
+### PublicHolidays(country, year?)
+The public holidays of a country or region in a year, as a list of records with `date` and `name`. Without a year, those of this year. See [The holidays of a country](/workflow/deadlines#the-holidays-of-a-country).
+
+### HolidayName(date, country)
+The name of the public holiday on a date, or nothing when it is not one.
+
+```yaml
+holidayName('2027-04-27', 'NL')                      # King's Day
+```
+
+### Dates in words
+`date()`, and each function that takes a date, reads `now`, `today`, `tomorrow`, `yesterday`, `friday`, `next friday`, `last friday`, `in 3 days`, `2 weeks ago`, `9:00` and `tomorrow at 5pm`, counted from now. See [Dates in words](/workflow/deadlines#dates-in-words).
 
 ### Time zone
 `deploy.runtime.timezone` in `workflow.yaml` sets the time zone of the workflow. Without it, the workflow has the time zone of the computer. See [Runtime](/reference/workflow/configuration#runtime).

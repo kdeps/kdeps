@@ -134,10 +134,15 @@ func formatDate(value any, options ...string) (string, error) {
 	return b.String(), nil
 }
 
+// dayLayouts are the ways to write a day that date() reads without a format.
+func dayLayouts() []string {
+	return []string{"2006-01-02", "2006/01/02", "2 January 2006", "2 Jan 2006", "January 2, 2006", "Jan 2, 2006"}
+}
+
 // dateLayouts are the ways to write a date that date() reads without a format.
 // 25/12/2026 is not one of them: 03/04/2026 is two dates.
 func dateLayouts() []string {
-	days := []string{"2006-01-02", "2006/01/02", "2 January 2006", "2 Jan 2006", "January 2, 2006", "Jan 2, 2006"}
+	days := dayLayouts()
 	layouts := []string{
 		time.RFC3339, "2006-01-02T15:04:05", "2006-01-02T15:04", "2006-01-02 15:04:05Z07:00",
 		"2006-01-02 15:04:05 -0700 MST", time.RFC1123, time.RFC1123Z, time.RFC822, time.RFC822Z, time.RFC850,
@@ -170,14 +175,24 @@ func toTime(value any) (time.Time, error) {
 
 // ParseTime reads a text as date() does. A text without a zone is in zone.
 func ParseTime(text string, zone *time.Location) (time.Time, error) {
+	return ParseTimeAt(text, zone, time.Now())
+}
+
+// ParseTimeAt is ParseTime with the moment that the words of a date
+// (tomorrow, next friday, in 3 days) count from.
+func ParseTimeAt(text string, zone *time.Location, now time.Time) (time.Time, error) {
 	trimmed := strings.TrimSpace(text)
 	for _, layout := range dateLayouts() {
 		if t, err := time.ParseInLocation(layout, trimmed, zone); err == nil {
 			return t, nil
 		}
 	}
+	if t, ok := wordsTime(trimmed, zone, now); ok {
+		return t, nil
+	}
 	return time.Time{}, fmt.Errorf(
-		"%q is not a date that kdeps can read: add its format, as in date('25/12/2026', 'DD/MM/YYYY')", text)
+		"%q is not a date that kdeps can read: add its format, as in date('25/12/2026', 'DD/MM/YYYY'), "+
+			"or write words such as tomorrow 9:00, friday at 5pm or in 2 hours", text)
 }
 
 // date is date(value), date(text, format) and date(text, format, zone,
@@ -205,6 +220,9 @@ func date(args ...any) (any, error) {
 		return nil, err
 	}
 	zone = cmp.Or(own, zone)
+	if options[0] == "" { // no format: a date that kdeps reads by itself, in the zone
+		return ParseTime(text, zone)
+	}
 	format := namedFormat(options[0], names)
 	layout, english := format, strings.TrimSpace(text)
 	if strings.ContainsAny(format, "YDH") { // a layout of Go has digits there

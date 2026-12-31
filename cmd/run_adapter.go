@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -89,6 +90,14 @@ func (a *RequestContextAdapter) Execute(
 	}
 
 	executorReq := toExecutorRequestContext(httpReq)
+	if executorReq.Ctx != nil {
+		// A run with its own context (a background route) also ends at the
+		// second signal, like the runs that have none.
+		ctx, cancel := context.WithCancelCause(executorReq.Ctx)
+		defer cancel(nil)
+		defer context.AfterFunc(serverRunsRoot(), func() { cancel(domain.ErrServerStopping) })()
+		executorReq.Ctx = ctx
+	}
 	result, err := a.Engine.Execute(workflow, executorReq)
 
 	// Propagate session ID back from executor to HTTP request context

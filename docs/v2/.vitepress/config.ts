@@ -25,7 +25,7 @@ import pkg from '../package.json' with { type: 'json' }
 import { readFileSync } from 'node:fs'
 
 const SITE = 'https://kdeps.com'
-const SITE_DESCRIPTION = 'kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine, with a local model by default.'
+const SITE_DESCRIPTION = 'kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine, with models that run there too.'
 
 // firstSentence returns the first sentence of a page's prose: it skips the
 // frontmatter, code, headings, lists, tables and HTML. Cut to max characters.
@@ -118,10 +118,20 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Ids, hashes, signatures and tokens', '/workflow/ids-and-signatures'],
   ['Workflow basics', 'Web addresses', '/workflow/web-addresses'],
   ['Workflow basics', 'Money, units and durations', '/workflow/amounts'],
+  ['Workflow basics', 'Deadlines, working days and opening hours', '/workflow/deadlines'],
+  ['Workflow basics', 'Letters and emails to a list', '/workflow/letters'],
+  ['Workflow basics', 'Reminders and follow-ups', '/workflow/later'],
+  ['Workflow basics', 'Requests that take minutes: background runs', '/workflow/long-requests'],
   ['Workflow basics', 'Email addresses, phone numbers and names', '/workflow/contact-details'],
   ['Workflow basics', 'Places, distances and addresses', '/workflow/places'],
   ['Workflow basics', 'Slugs, file names and tidy text', '/workflow/text-forms'],
   ['Workflow basics', 'Lists of records', '/workflow/lists'],
+  ['Workflow basics', 'Combine and clean tables', '/workflow/tables'],
+  ['Workflow basics', 'Sort messages into categories', '/workflow/categories'],
+  ['Workflow basics', 'Translate texts and files', '/workflow/translations'],
+  ['Workflow basics', 'Read a whole website', '/workflow/websites'],
+  ['Workflow basics', 'Recordings, transcripts and subtitles', '/workflow/recordings'],
+  ['Workflow basics', 'Files on a server', '/workflow/file-servers'],
   ['Workflow basics', 'Pictures and photos', '/workflow/pictures'],
   ['Workflow basics', 'Calendars and appointments', '/workflow/calendar'],
   ['Workflow basics', 'Work in any language', '/workflow/languages'],
@@ -455,7 +465,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             { text: 'kdeps LLM server', link: '/reference/llm-server/' },
-            { text: 'LLM commands', link: '/reference/llm-server/cli' },
+            { text: 'Model server commands', link: '/reference/llm-server/cli' },
             { text: 'LLM provider', link: '/reference/llm-server/providers' },
           ]
         },
@@ -468,7 +478,7 @@ export default defineConfig({
             { text: 'kdeps deploy', link: '/reference/deploy/' },
             { text: 'Kubernetes deployment', link: '/reference/deploy/kubernetes' },
             { text: 'Packaging commands', link: '/reference/deploy/cli' },
-            { text: 'Prepackage - standalone executables', link: '/reference/deploy/binaries' },
+            { text: 'Standalone binaries', link: '/reference/deploy/binaries' },
             { text: 'TLS and HTTPS (custom domains)', link: '/reference/deploy/tls-https' },
             { text: 'WebServer mode', link: '/reference/deploy/webserver' },
           ]
@@ -503,6 +513,7 @@ export default defineConfig({
           items: [
             { text: 'Advanced config', link: '/reference/advanced-config' },
             { text: 'Stability policy', link: '/reference/stability' },
+            { text: 'Upgrade notes', link: '/reference/upgrade-notes' },
             { text: 'Reliability', link: '/reference/reliability' },
             { text: 'Safety', link: '/reference/safety' },
             { text: 'Traceability', link: '/reference/traceability' },
@@ -533,7 +544,7 @@ export default defineConfig({
           text: 'Build an agent that...',
           items: [
             { text: 'Answers in a chat app', link: '/workflow/chat-bots' },
-            { text: 'Watches for changes', link: '/workflow/watch' },
+            { text: 'Watches for changes or runs on a schedule', link: '/workflow/watch' },
             { text: 'Stores data', link: '/workflow/databases' },
             { text: 'Makes a report', link: '/workflow/reports' },
             { text: 'Reads Excel, Word and PowerPoint', link: '/workflow/office-files' },
@@ -548,10 +559,18 @@ export default defineConfig({
             { text: 'Makes ids, checks signatures, signs tokens', link: '/workflow/ids-and-signatures' },
             { text: 'Reads and builds web addresses', link: '/workflow/web-addresses' },
             { text: 'Writes money, units and durations', link: '/workflow/amounts' },
+            { text: 'Counts working days and opening hours', link: '/workflow/deadlines' },
+            { text: 'Writes a letter or an email to each person in a list', link: '/workflow/letters' },
             { text: 'Checks email addresses and phone numbers', link: '/workflow/contact-details' },
             { text: 'Works with places, distances and addresses', link: '/workflow/places' },
             { text: 'Makes slugs, file names and tidy text', link: '/workflow/text-forms' },
             { text: 'Works with lists of records', link: '/workflow/lists' },
+            { text: 'Combines two tables, finds duplicates, adds up groups', link: '/workflow/tables' },
+            { text: 'Sorts tickets, emails and reviews into categories', link: '/workflow/categories' },
+            { text: 'Translates texts, app language files and Word files', link: '/workflow/translations' },
+            { text: 'Answers from a whole website, finds broken links', link: '/workflow/websites' },
+            { text: 'Writes down recordings, makes subtitles', link: '/workflow/recordings' },
+            { text: 'Fetches and sends files on SFTP, FTP, S3 or Nextcloud', link: '/workflow/file-servers' },
             { text: 'Reads and changes pictures', link: '/workflow/pictures' },
             { text: 'Knows your calendar', link: '/workflow/calendar' },
             { text: 'Works in any language', link: '/workflow/languages' },
@@ -562,6 +581,8 @@ export default defineConfig({
           items: [
             { text: 'Input sources', link: '/workflow/input-sources' },
             { text: 'Call your agent from a program', link: '/workflow/call-your-agent' },
+            { text: 'Reminders and follow-ups', link: '/workflow/later' },
+            { text: 'Requests that take minutes', link: '/workflow/long-requests' },
             { text: 'Use in Claude and Cursor', link: '/workflow/use-in-apps' },
           ]
         },

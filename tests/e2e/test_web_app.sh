@@ -178,7 +178,7 @@ else
 fi
 wa_stop
 wa_check "a project with no resources folder can be packaged" "web-app-pages-1.0.0.kdeps" \
-    "$(cd "$WA_DIR" && "$KDEPS_BIN" bundle package pages 2>&1)"
+    "$(cd "$WA_DIR" && "$KDEPS_BIN" build --to package pages 2>&1)"
 
 # Path parameters, and a private route beside a public one that also matches
 # ("command curl": the curl of common.sh sends the API token).

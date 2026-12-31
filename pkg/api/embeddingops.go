@@ -18,7 +18,12 @@
 
 package api
 
-import "context"
+import (
+	"context"
+	"errors"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+)
 
 const (
 	toolEmbedding  = "embedding"
@@ -28,6 +33,7 @@ const (
 	argRerankQuery = "rerankQuery"
 	argRerankDocs  = "rerankDocuments"
 	argRerankTopN  = "rerankTopN"
+	argKeep        = "keep"
 )
 
 // EmbeddingOps runs one resolved embedding operation for the embedding
@@ -37,4 +43,34 @@ func EmbeddingOps(ctx context.Context, args map[string]any) (string, error) {
 		return "", err
 	}
 	return RunEmbedding(ctx, nil, stringArg(args, argOperation), args)
+}
+
+// documentsArg reads the documents of load_document and site_read: a list of
+// texts, or of maps with content and metadata. A component sends a list, and
+// a step can have it as JSON text.
+func documentsArg(args map[string]any) ([]domain.VectorStoreDocument, error) {
+	value, err := jsonArg(args, argDocuments)
+	if err != nil {
+		return nil, err
+	}
+	if whole, isMap := value.(map[string]any); isMap && whole[argDocuments] != nil {
+		value = whole[argDocuments] // the whole answer of load_document
+	}
+	var out []domain.VectorStoreDocument
+	for _, item := range listArg(map[string]any{argDocuments: value}, argDocuments) {
+		switch one := item.(type) {
+		case string:
+			out = append(out, domain.VectorStoreDocument{Content: one})
+		case map[string]any:
+			doc := domain.VectorStoreDocument{Content: stringArg(one, argContent)}
+			doc.Metadata, _ = one["metadata"].(map[string]any)
+			if doc.Metadata == nil && one[argSource] != nil {
+				doc.Metadata = map[string]any{argSource: one[argSource]}
+			}
+			out = append(out, doc)
+		default:
+			return nil, errors.New("documents: each one is a text, or a map with content and metadata")
+		}
+	}
+	return out, nil
 }

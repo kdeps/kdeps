@@ -71,6 +71,15 @@ func SavedDir() string {
 
 // NewSaved is the store of the workflow with this name.
 func NewSaved(workflow string) *Saved {
+	s := &Saved{workflow: workflow}
+	if dir := SavedDir(); dir != "" {
+		s.path = filepath.Join(dir, FileName(workflow)+SavedExt)
+	}
+	return s
+}
+
+// FileName is the name of a workflow as the name of a file, with no extension.
+func FileName(workflow string) string {
 	name := strings.Map(func(r rune) rune {
 		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' || r == '_' {
 			return r
@@ -78,13 +87,9 @@ func NewSaved(workflow string) *Saved {
 		return '_'
 	}, workflow)
 	if name == "" {
-		name = "workflow"
+		return "workflow"
 	}
-	s := &Saved{workflow: workflow}
-	if dir := SavedDir(); dir != "" {
-		s.path = filepath.Join(dir, name+SavedExt)
-	}
-	return s
+	return name
 }
 
 // OpenSaved is the store in the file at path.

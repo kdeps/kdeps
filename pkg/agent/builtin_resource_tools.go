@@ -35,6 +35,9 @@ func registerResourceTools(ctx context.Context, reg *kdepstools.Registry) {
 	registerSearchLocalTool(ctx, reg)
 	registerLoaderTool(ctx, reg)
 	registerCalendarTools(ctx, reg)
+	registerFileServerTools(ctx, reg)
+	registerSiteTools(ctx, reg)
+	registerLaterTools(ctx, reg)
 	registerEmbeddingTools(ctx, reg)
 }
 
@@ -82,13 +85,15 @@ func registerSearchLocalTool(ctx context.Context, reg *kdepstools.Registry) {
 
 // registerLoaderTool registers the tools for documents (load_document, sheet_read,
 // sheet_write, word_write, pdf_write, the ones for PDF forms, for archives, for
-// data files, for pictures, for web pages and for charts).
+// data files, for pictures, for web pages, for charts and for
+// questions over tables).
 // The handler is the kdeps API.
 func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "load_document", api.LoadDocument)
 	registerAPITool(ctx, reg, "sheet_read", api.SheetRead)
 	registerAPITool(ctx, reg, "sheet_write", api.SheetWrite)
 	registerAPITool(ctx, reg, "word_write", api.WordWrite)
+	registerAPITool(ctx, reg, "office_texts", api.OfficeTexts)
 	registerAPITool(ctx, reg, "pdf_write", api.PDFWrite)
 	registerAPITool(ctx, reg, "pdf_form_read", api.PDFFormRead)
 	registerAPITool(ctx, reg, "pdf_form_fill", api.PDFFormFill)
@@ -104,6 +109,39 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "qr_write", api.QRWrite)
 	registerAPITool(ctx, reg, "qr_read", api.QRRead)
 	registerAPITool(ctx, reg, "compare_files", api.CompareFiles)
+	registerAPITool(ctx, reg, "table_query", api.TableQuery)
+}
+
+// registerFileServerTools registers the tools for files on another computer.
+// The handler is the kdeps API.
+func registerFileServerTools(ctx context.Context, reg *kdepstools.Registry) {
+	registerAPITool(ctx, reg, "file_server_list", api.FileServerList)
+	registerAPITool(ctx, reg, "file_server_get", api.FileServerGet)
+	registerAPITool(ctx, reg, "file_server_put", api.FileServerPut)
+	registerAPITool(ctx, reg, "file_server_move", api.FileServerMove)
+	registerAPITool(ctx, reg, "file_server_delete", api.FileServerDelete)
+}
+
+// registerLaterTools registers the tools for reminders, for a workflow with a
+// listener that runs them.
+func registerLaterTools(ctx context.Context, reg *kdepstools.Registry) {
+	if api.HasLater(ctx) {
+		addLaterTools(ctx, reg)
+	}
+}
+
+func addLaterTools(ctx context.Context, reg *kdepstools.Registry) {
+	registerAPITool(ctx, reg, "later_add", api.LaterAdd)
+	registerAPITool(ctx, reg, "later_list", api.LaterList)
+	registerAPITool(ctx, reg, "later_cancel", api.LaterCancel)
+}
+
+// registerSiteTools registers the tools for whole websites. The handler is the
+// kdeps API.
+func registerSiteTools(ctx context.Context, reg *kdepstools.Registry) {
+	registerAPITool(ctx, reg, "site_read", api.SiteRead)
+	registerAPITool(ctx, reg, "site_pages", api.SitePages)
+	registerAPITool(ctx, reg, "site_check", api.SiteCheck)
 }
 
 // registerCalendarTools registers the tools for calendars. The handler is the

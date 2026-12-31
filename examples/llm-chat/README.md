@@ -47,7 +47,7 @@ The typed text is `input('message')`, and the session id is `get('session')`:
 ```yaml
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     role: assistant
     prompt: "{{ input('message') }}"

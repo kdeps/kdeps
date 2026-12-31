@@ -96,8 +96,12 @@ func (e docsExample) check(t *testing.T) ([]validator.AnalysisIssue, error) {
 	if e.workflow {
 		write("workflow.yaml", e.text)
 	} else {
-		write("workflow.yaml", "apiVersion: kdeps.io/v1\nkind: Workflow\n"+
-			"metadata: {name: demo, version: 1.0.0, targetActionId: "+docsActionID.FindStringSubmatch(e.text)[1]+"}\n")
+		text := "apiVersion: kdeps.io/v1\nkind: Workflow\n" +
+			"metadata: {name: demo, version: 1.0.0, targetActionId: " + docsActionID.FindStringSubmatch(e.text)[1] + "}\n"
+		if strings.Contains(e.text, "name: later_") { // its page shows the listener first
+			text += "deploy: {input: {listen: [{id: reminders, later: {}}]}}\n"
+		}
+		write("workflow.yaml", text)
 		for i, doc := range strings.Split(e.text, "\n---\n") {
 			write(fmt.Sprintf("resources/%d.yaml", i), doc)
 		}
@@ -137,6 +141,10 @@ func TestDocsExamplesValidate(t *testing.T) {
 		for _, w := range warnings {
 			// A block that shows several steps can leave out the last one.
 			if strings.Contains(w.Message, "is unreachable from targetActionId") {
+				continue
+			}
+			// A page shows the step, not the data file that the step reads.
+			if strings.Contains(w.Message, "reads a file that is not in the project") {
 				continue
 			}
 			t.Errorf("docs/v2/%s: warning: %s: %s", e.where, w.ActionID, w.Message)

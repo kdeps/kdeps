@@ -112,9 +112,10 @@ tier that takes a token in ~/.kdeps/policy/permission.yaml:
 	}
 
 	revoke := &cobra.Command{
-		Use:   "revoke <id>",
-		Short: "Delete a token",
-		Args:  cobra.ExactArgs(1),
+		Use:     "revoke <id>",
+		Example: `  kdeps token revoke 3f2a9c1e   # kdeps token list shows the ids`,
+		Short:   "Delete a token",
+		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := agent.RevokeCapabilityToken(args[0]); err != nil {
 				return err

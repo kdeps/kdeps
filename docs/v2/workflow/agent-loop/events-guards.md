@@ -25,9 +25,9 @@ run: force_answer
 | `subagent-max-rounds` | one [subagent](/workflow/agent-loop/subagent) task spends this many tool rounds (20) | ends the subagent and forces its report |
 | `judge-iterations` | the judges read an answer this many times at most (2); after the last rejection the chat revises one more time | accepts the last response regardless of outcome -- a judge panel must never block a turn indefinitely |
 
-## A sensible floor of 1
+## A value of 0 {#a-sensible-floor-of-1}
 
-Each has a built-in floor of 1. An override with no `rounds:`, or a corrupted override, never becomes 0. A value of 0 starts the event on the first round.
+A value of 0 is never used. An override with no `rounds:`, with `rounds: 0`, or with text that kdeps cannot read gets the shipped value of a limit (`agent-max-rounds` 200, `chat-max-rounds` 25, `subagent-max-rounds` 20, `judge-max-rounds` 15, `judge-iterations` 2), 3 for `identical-tool-calls`, and 1 for each other event. To turn an event off, use [`disabled: true`](/workflow/agent-loop/events-presets#enabling-and-disabling).
 
 ## Truncation events
 

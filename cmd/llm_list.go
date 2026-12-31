@@ -33,8 +33,9 @@ func newLLMListCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newLLMListCmd")
 	return &cobra.Command{
 		Use:   "list",
-		Short: "List available LLM server recipes",
-		Long: `List stock and user/project LLM server recipes.
+		Short: "List the engines that can serve a model, such as ollama and vllm",
+		Long: `List the engines that can serve a model: the names that --engine takes. An
+engine comes from a recipe. For the models, see kdeps model --list.
 
 Stock recipes ship with kdeps. Override or add recipes in:
   ~/.kdeps/llm-servers/*.yaml

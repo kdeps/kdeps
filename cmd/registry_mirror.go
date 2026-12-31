@@ -35,6 +35,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
+	"github.com/kdeps/kdeps/v3/pkg/license"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -61,7 +62,9 @@ func newRegistryMirrorCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryMirrorCmd")
 	var skipAssets bool
 	c := &cobra.Command{
-		Use:   "mirror DIR",
+		Use: "mirror DIR",
+		Example: `  kdeps mirror ./kdeps-mirror
+  kdeps mirror ./kdeps-mirror --skip-assets`,
 		Short: "Copy the registries, their packages and the kdeps assets into a folder for offline installs",
 		Long: `Copy everything kdeps installs into DIR: the index of every registry
 (kdeps/registry and the registries: list in ~/.kdeps/config.yaml), every
@@ -76,7 +79,7 @@ On a machine without the internet, point kdeps at the copy, as a folder or
 served by any web server:
 
   export KDEPS_REGISTRY_MIRROR=/mnt/kdeps-mirror      # or https://mirror.internal/kdeps
-  kdeps update
+  kdeps upgrade --check
   kdeps install invoice-extractor
 
 Package archives are checked against the sha256 in their formula, from the
@@ -208,6 +211,8 @@ func mirrorPackage(f formulas.Formula, dst string) error {
 	}
 	part := dst + ".part"
 	defer os.Remove(part)
+	// A mirror holds the archive the seller uploaded, with no buyer's mark.
+	defer os.Remove(license.MarkPath(part))
 	if err := downloadArchiveFunc(f.Tarball, part); err != nil {
 		return err
 	}

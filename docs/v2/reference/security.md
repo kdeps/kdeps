@@ -6,7 +6,7 @@ Each request goes through a chain of gates before it gets to the workflow DAG. E
 direction: down
 
 A: incoming request {shape: oval}
-B: "rate limit\n429 if over requestsPerMinute + burst"
+B: "rate limit\n429 when the client has no request left"
 C: "auth check\n401 if Bearer / X-Api-Key wrong or missing"
 D: "body size check\n413 if body exceeds maxBodyBytes"
 E: "concurrency cap\n503 if over maxConcurrent in-flight requests"
@@ -138,7 +138,7 @@ When you configure only `webServer` (no `apiServer`), kdeps does not enforce bea
 
 ## Rate limiting
 
-Limit requests per client using a token-bucket algorithm. A client is a name under [`api_clients`](#a-token-for-each-client), or else an IP address. `requestsPerMinute` is the sustained rate. `burst` is the number of requests that a client can send above that rate in one burst. Clients that exceed the limit receive a `429` response. Its `Retry-After` header has the seconds until the next request passes. Requests with a wrong token count too, so nobody can try tokens without a limit.
+Limit requests per client using a token-bucket algorithm. A client is a name under [`api_clients`](#a-token-for-each-client), or else an IP address. `requestsPerMinute` is the rate at which a client gets requests back: with 30, one more request every 2 seconds. `burst` is the most requests that a client can send at once, after a time with no requests. With no `burst`, it is the value of `requestsPerMinute`. So a client that starts with a full `burst` of 30 and then goes on at the rate can send about 60 requests in the first minute. For a lower peak, set a smaller `burst`. Clients that exceed the limit receive a `429` response. Its `Retry-After` header has the seconds until the next request passes. Requests with a wrong token count too, so nobody can try tokens without a limit.
 
 The limit is on by default: a server with no `rateLimit` block allows 600 requests a minute per IP, with a burst of 120. Set `requestsPerMinute: 0` to turn it off, for example behind a gateway that already limits requests.
 
@@ -284,7 +284,7 @@ stringData:
 ```
 
 ```yaml
-# fragment from kdeps export k8s output
+# fragment from kdeps build --to k8s output
 env:
   - name: OPENAI_API_KEY
     valueFrom:

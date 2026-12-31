@@ -369,9 +369,10 @@ func printFindings(w io.Writer, root string, findings []knowledge.Finding) {
 
 func newKnowledgeRecallCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "recall <query>",
-		Short: "Show the notes recall would give a chat for a prompt",
-		Args:  cobra.MinimumNArgs(1),
+		Use:     "recall <query>",
+		Example: `  kdeps knowledge recall "refund window"`,
+		Short:   "Show the notes recall would give a chat for a prompt",
+		Args:    cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			v, kc, err := knowledgeTarget(cmd)
 			if err != nil {
@@ -452,9 +453,10 @@ into the vault, and never over a file of yours.`,
 
 func newKnowledgeExplainCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "explain <query>",
-		Short: "Show matching edges with the file and line each one came from",
-		Args:  cobra.MinimumNArgs(1),
+		Use:     "explain <query>",
+		Example: `  kdeps knowledge explain "refund window"`,
+		Short:   "Show matching edges with the file and line each one came from",
+		Args:    cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			v, _, err := knowledgeTarget(cmd)
 			if err != nil {

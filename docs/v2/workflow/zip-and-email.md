@@ -33,7 +33,7 @@ chat:
 </div>
 
 ```bash
-curl -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" -F question="Which invoice is the largest?" -F file=@invoices.zip http://localhost:16395/ask
+curl -H "Authorization: Bearer $(kdeps config --token)" -F question="Which invoice is the largest?" -F file=@invoices.zip http://localhost:16395/ask
 ```
 
 The model gets the text of each file under a heading with its name:

@@ -2,7 +2,7 @@ name: Harvest OpenRouter
 
 # Refreshes assets/models/openrouter.yaml from the public models API.
 # A changed catalog carries a version bump (harvest.py), so the push runs
-# Publish Assets and `kdeps update models/openrouter` picks it up.
+# Publish Assets and `kdeps upgrade models/openrouter` picks it up.
 # No API key. Stdlib Python only.
 #
 # Checkout uses RELEASE_TOKEN. A GITHUB_TOKEN push does not start other

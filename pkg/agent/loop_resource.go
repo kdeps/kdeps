@@ -317,6 +317,16 @@ func registerConnectors(ctx context.Context, reg *kdepstools.Registry, wf *domai
 	}
 }
 
+// addWorkflowTools adds the connectors of wf to reg, and the tools for
+// reminders when the loop names one: kdeps validate has its own message for a
+// workflow with no listener that runs them.
+func addWorkflowTools(ctx context.Context, reg *kdepstools.Registry, wf *domain.Workflow, names []string) {
+	registerConnectors(ctx, reg, wf)
+	if slices.ContainsFunc(names, func(name string) bool { return strings.HasPrefix(name, "later_") }) {
+		addLaterTools(ctx, reg)
+	}
+}
+
 // installLoopTools adds the connectors of wf to all, and returns it once it
 // holds every name. A tool asset that
 // is not on this computer yet (tools/sql_query) is installed on first use,
@@ -325,7 +335,7 @@ func registerConnectors(ctx context.Context, reg *kdepstools.Registry, wf *domai
 func installLoopTools(
 	ctx context.Context, wf *domain.Workflow, all *kdepstools.Registry, names []string,
 ) (*kdepstools.Registry, error) {
-	registerConnectors(ctx, all, wf)
+	addWorkflowTools(ctx, all, wf, names)
 	names = slices.DeleteFunc(slices.Clone(names), func(name string) bool {
 		return executorLLM.IsOwnComponent(wf, name) // the chat brings it, see withOwnTools
 	})
@@ -341,7 +351,7 @@ func installLoopTools(
 	}
 	if installed {
 		all = builtinToolRegistry(ctx)
-		registerConnectors(ctx, all, wf)
+		addWorkflowTools(ctx, all, wf, names)
 		unknown = unknownTools(all, names)
 	}
 	if len(unknown) == 0 {

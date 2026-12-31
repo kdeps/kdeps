@@ -93,7 +93,7 @@ chat:
 apiResponse:
   success: true
   response:
-    reply: "{{ get('chat').message.content }}"
+    reply: "{{ output('chat').message.content }}"
 ```
 
 </div>

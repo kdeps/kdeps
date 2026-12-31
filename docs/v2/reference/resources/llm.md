@@ -75,7 +75,7 @@ Model selection goes in the resource file. Backend and API keys go in `~/.kdeps/
 # resources/my-resource.yaml
 chat:
   model:
-    name: llama3.2:1b    # which model to call
+    name: llama3.2    # which model to call
   context:
     role: user
     prompt: "{{ get('q') }}"
@@ -134,14 +134,14 @@ resource model:  ->  config router (llm.models + strategy)  ->  first llm.models
 # resources/example.yaml
 chat:
   model:
-    name: llama3.2:1b    # model name, or "router" to delegate to config
+    name: llama3.2    # model name, or "router" to delegate to config
     temperature: 0.7      # 0.0 = deterministic, 2.0 = very random
     maxTokens: 1000       # hard cap on generated tokens
     topP: 0.9             # nucleus sampling threshold (0.0 to 1.0)
     frequencyPenalty: 0.0 # penalises tokens that have appeared frequently (-2.0 to 2.0)
     presencePenalty: 0.0  # penalises any token that has appeared at all (-2.0 to 2.0)
     subagent: qwen3       # the model of this chat's subagents (default: this chat's model)
-    timeout: 60s          # the step fails if the model has not answered in 60s
+    timeout: 60s          # one call fails if the model has not answered in 60s; with retries the step takes longer
   context:
     role: user            # role for this message: user, assistant, system
 
@@ -188,7 +188,68 @@ With `json: true` or a `schema`, the output of the step is the JSON object or li
 
 A key from `keys` that the answer does not have is a warning in the log. If the answer has none of the keys, the output is the whole answer.
 
-`schema` works with every provider. OpenAI also limits the model to the schema itself. For that, list all `properties` under `required`.
+`schema` works with every provider. OpenAI and the local models also limit the model to the schema itself. For OpenAI, list all `properties` under `required`.
+
+### One of your labels
+
+`choices` makes the model choose from labels, for example to sort a message. The output of the step is `{"choice": "bug"}`:
+
+```yaml
+# resources/sort.yaml
+chat:
+  context:
+    prompt: "{{ get('message') }}"
+  harness:
+    output:
+      choices:                  # label: what it means
+        billing: a payment, an invoice or a refund
+        bug: something does not work
+        question: the customer asks how something works
+      votes: 3                  # ask 3 times; adds confidence and votes to the output
+```
+
+| Key | Meaning |
+|---|---|
+| `choices` | A map of label to meaning, a list of labels, or an expression that gives one of them or a list of records with `label` and `meaning`. It needs two or more labels. |
+| `many` | `true`: every label that fits. The output is `{"choices": ["billing", "bug"]}`, and the list can be empty. |
+| `votes` | From 1 to 25 calls, each with the labels in another order. The label with the most votes wins. The output also has `confidence`, its share of the votes from 0 to 1, and `votes`, the number for each label. With a tie, the label that comes first in the file wins. Not with `many`. |
+
+An answer that names one of the labels in other words around it counts. If the answer names none, or more than one, kdeps asks one more time, then the step fails. `choices` does not go with `schema`, `keys`, `parser` or `rag.chunk`. See [Sort messages into categories](/workflow/categories) for a guide.
+
+### A translation
+
+`translate` makes the answer a translation of the prompt. The prompt is only the text or the file, and the file keeps its form:
+
+<div v-pre>
+
+```yaml
+# resources/translate.yaml
+chat:
+  context:
+    prompt: "{{ file('locales/en.json') }}"
+  harness:
+    output:
+      translate:
+        to: nl
+        have: "{{ file('locales/nl.json') }}"
+```
+
+</div>
+
+The output of the step is `{"translation": "...", "language": "nl", "translated": 3, "reused": 40, "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `to` | The language: a code such as `nl` or `pt-BR`, or a name. `translate: nl` is the short form. |
+| `from` | The language of the prompt. The model sees it by itself. |
+| `format` | `text`, `markdown`, `html`, `json`, `yaml`, `po`, `properties`, `strings`, `android`, `srt` or `vtt`. kdeps sees it by itself. |
+| `have` | The translated file that is there already. Only the texts that it lacks go to the model. |
+| `haveFrom` | The source at the time of `have`. Texts that changed since then get a new translation. |
+| `glossary` | A map of words to their translation, or a list of records with `term` and `translation`. |
+| `keep` | Names that stay as they are. |
+| `note` | What the translator must know. |
+
+A text with no good translation after a second try stays as it is and is in `check`. `translate` does not go with `choices`, `schema`, `keys` or `parser`. See [Translate texts and files](/workflow/translations) for a guide.
 
 ## Reasoning, few-shot, and extra sampling
 
@@ -307,7 +368,7 @@ actionId: answer
 name: Answer
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: "{{ get('q') }}"
   rag:
@@ -469,7 +530,7 @@ The first request always sends the full sections. A summary line is the section'
 # resources/assistant.yaml
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: "{{ get('q') }}"
   loop:
@@ -493,7 +554,7 @@ chat:
 ```yaml
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: "{{ get('q') }}"
   loop: true
@@ -506,7 +567,7 @@ chat:
 ```yaml
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: "{{ get('message') }}"
     scenario:
@@ -521,7 +582,7 @@ chat:
 
 `session` keeps one conversation, in `~/.kdeps/sessions`. A chat with no `session` is not saved. `keep: 30d` deletes a conversation 30 days after its last message. When the chats of a workflow have different times, kdeps uses the longest one for conversations that nobody opens again. When one of them has `session` and no `keep`, it keeps those. `memory: true` keeps facts across all sessions of the project, as notes in `~/.kdeps/notes`. All callers share those facts, so do not turn it on for a public chat. See [Persistent memory](/workflow/agent-loop/memory).
 
-The loop is off unless you ask for it: with `loop: true` and no `tools:` list, the model can call every built-in tool, including `bash_exec` and `edit_file`. List the tools a chat needs when its prompt carries text you do not control. `kdeps validate` and `kdeps run` warn when a `public: true` route reaches a loop with no `tools:` list.
+The loop is off unless you ask for it: with `loop: true` and no `tools:` list, the model can call every built-in tool, including `bash_exec` and `edit_file`. The exceptions are the memory tools, which need `memory: true`, and `knowledge_recall`, which the list must name. List the tools a chat needs when its prompt carries text you do not control. `kdeps validate` and `kdeps run` warn when a `public: true` route reaches a loop with no `tools:` list.
 
 ```text
 request -> chat (loop) -> tool rounds -> reply -> next resource
@@ -529,6 +590,7 @@ request -> chat (loop) -> tool rounds -> reply -> next resource
                  +-- session -----+   stored under the workflow name + session id
 ```
 
+- `session` is the only key to a conversation. With `session: "{{ get('session') }}"`, a caller who sends the id of another caller continues that conversation and gets answers from its history. Give callers ids that cannot be guessed, or take the id from a value that the caller cannot set, such as `info('sessionId')`.
 - `tools` can also name a [connector of the project](/reference/resources/connectors#your-own-connector) (`components/NAME/tool.yaml`). A loop with no `tools:` list does not offer it.
 - The loop uses the rest of the chat too: the system prompt in `context.scenario`, `context.messages`, `context.files`, `skills`, the settings under `model`, and `harness.output`. kdeps adds the system prompt to its own instructions for the loop. On each request, `context.messages` goes before the stored conversation of `session`, so set one or the other for history.
 - `model.timeout` limits each model call, not the full turn.
@@ -596,7 +658,7 @@ With `model.streaming: true`, a caller can read the reply while the model writes
 actionId: chat
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
     streaming: true
   context:
     prompt: "{{ get('message') }}"
@@ -627,11 +689,13 @@ data: {"success":true,"data":{"reply":"Hi there."},"meta":{...}}
 | `text` | The next piece of the reply of the step `actionId` |
 | `restart` | Remove the text of this `actionId`: the model answers again, after a tool call or a failed attempt |
 | `done` | The full answer: the same JSON that a caller without a stream gets. The last event |
-| `error` | The full error answer, when the request fails after the first `text`. The last event |
+| `error` | The full error answer, when the request fails after the first event. The last event |
+| `ping` | An empty `text`: kdeps works on the answer. Skip it |
 
 The `text` events are a preview. Show the answer of `done` when it comes.
 
 - A request that fails before the first event gets the usual error status and JSON, not a stream.
+- When nothing comes for 15 seconds, kdeps sends a `ping` event, so that a proxy does not close the stream. The stream has then begun, so a later failure is an `error` event.
 - Every chat with `streaming: true` sends its text, also one that is not the last step. Set it only on the chat whose text the caller may see.
 - kdeps sends no `text` events for a chat with judges, `harness.output` as JSON, an output parser or `streamThinking`: the text is not final or not text. The caller gets `done`.
 - While a chat offers tools, its text stops at the first `{`, `[`, `<` or backtick, because a tool call can start there. `done` has the full reply.
@@ -790,6 +854,23 @@ chat:
           prompt: What color is grass?
         - role: assistant
           prompt: green
+```
+
+</div>
+
+### Examples from a file
+
+`fewShot.from` takes an expression that gives records with the fields `prompt` and `answer`, such as the rows of a CSV file. They come after the ones under `examples`:
+
+<div v-pre>
+
+```yaml
+# resources/classifier.yaml
+chat:
+  context:
+    prompt: "{{ get('q') }}"
+    fewShot:
+      from: "{{ fromCSV(file('examples.csv')) }}"
 ```
 
 </div>
@@ -971,7 +1052,7 @@ With `goTemplate: true`, the prompt is a [Go template](https://pkg.go.dev/text/t
 | `simple` | The text without spaces around it |
 | `boolean` | `true` or `false` |
 | `csv` | A JSON list of the values |
-| `enum:red,blue` | One of the listed values |
+| `enum:red,blue` | One of the listed values. For labels with a meaning, use [`choices`](#one-of-your-labels) |
 | `regex:(?P<year>\d{4})` | A JSON object with the named groups |
 | `regex_dict:city=City,year=Year` | A JSON object with one field for each label in the text |
 | `structured` | The JSON object of a fenced `json` block. Each value must be text: an object with a number stays as the model wrote it |

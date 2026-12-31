@@ -1,18 +1,31 @@
-version: 1.0.2
-description: 'Transcribe an audio file to text offline with whisper.cpp (whisper-cli): no API key, no network. Supports flac, mp3, ogg, wav. Uses the GGML model at modelPath, or ggml-base.en.bin in the kdeps models dir. The model is not downloaded: place the GGML file there first. Returns the transcribed text.'
-outputFormat: 'the words that were said, as plain text'
+version: 1.1.0
+kdeps: ">=3.48.0"
+description: 'Transcribe a recording to text offline with whisper.cpp (whisper-cli): no API key, no network. Reads flac, mp3, ogg and wav, and with ffmpeg on this computer any other sound or video file. Uses the GGML model at modelPath, or the one that model and language name in the kdeps models dir. The model is not downloaded: place the GGML file there first. Returns the transcribed text, or the text with times as segments, srt or vtt.'
+outputFormat: 'the words that were said, as plain text. With responseFormat segments: [{"start", "end", "text"}] in seconds, a part for each sentence. With srt or vtt: a subtitle file'
 parameters:
   file:
     type: string
-    description: Absolute path to the audio file to transcribe
+    description: Absolute path to the sound or video file to transcribe
     required: true
   language:
     type: string
-    description: 'ISO-639-1 code. Default: en'
+    description: 'ISO-639-1 code of the language that is spoken, or auto. Default: en'
     default: en
+  model:
+    type: string
+    description: 'Size of the model: tiny, base (default), small, medium or large-v3-turbo. A larger model makes fewer mistakes and takes more time'
+    default: base
   modelPath:
     type: string
-    description: 'Absolute path to a GGML model file. Default: <models dir>/ggml-base.en.bin'
+    description: 'Absolute path to a GGML model file, in place of model. Default: <models dir>/ggml-<model>.en.bin for English, <models dir>/ggml-<model>.bin for other languages'
+  prompt:
+    type: string
+    description: 'Spelling hints for names and terms'
+  responseFormat:
+    type: string
+    description: 'text (default), segments (a list with the start and the end of each sentence in seconds), srt or vtt (subtitles)'
+    enum: [text, segments, srt, vtt]
+    default: text
 exec:
   env:
     MODELS: [KDEPS_MODELS_DIR, ""]        # optional: overrides ~/.kdeps/models
@@ -20,13 +33,38 @@ exec:
   command: whisper-cli
   install: whisper-cpp
   paths: [file, modelPath]
+  audio:
+    param: file
+    reads: [flac, mp3, ogg, wav]
+    noOpus: true        # the voice messages of chat apps
+    format: wav
+    output: '{{.args.responseFormat}}'
   args:
     - "-m"
-    - '{{or .args.modelPath (printf "%s/ggml-base.en.bin" (or .env.MODELS (printf "%s/.kdeps/models" .env.HOME)))}}'
+    # A model with .en in its name knows only English. The one without it knows about 100 languages.
+    - '{{$dir := or .env.MODELS (printf "%s/.kdeps/models" .env.HOME)}}{{$all := printf "%s/ggml-%s.bin" $dir .args.model}}{{if .args.modelPath}}{{.args.modelPath}}{{else if eq .args.language "en"}}{{firstFile (printf "%s/ggml-%s.en.bin" $dir .args.model) $all}}{{else}}{{$all}}{{end}}'
     - "-f"
     - "{{.args.file}}"
     - "-l"
     - "{{.args.language}}"
-    - "-nt"
+    - '{{if .args.prompt}}--prompt{{end}}'
+    - "{{.args.prompt}}"
+    # Text without times, or each word with its time: kdeps makes the sentences and the subtitles.
+    - '{{if eq .args.responseFormat "text"}}-nt{{else}}-ml{{end}}'
+    - '{{if ne .args.responseFormat "text"}}1{{end}}'
+    - '{{if ne .args.responseFormat "text"}}-sow{{end}}'
     - "-np"
-  timeout: 600s
+  help:
+    - match: failed to initialize whisper context
+      replace: true
+      text: '{{$name := printf "ggml-%s%s.bin" .args.model (or (and (eq .args.language "en") (not (contains .args.model "large")) ".en") "")}}{{if .args.modelPath}}the model file {{.args.modelPath}} is not there, or it is not a GGML model{{else}}the model {{$name}} is not on this computer. Download it one time: curl -L --create-dirs -o "{{or .env.MODELS (printf "%s/.kdeps/models" .env.HOME)}}/{{$name}}" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/{{$name}}{{end}}'
+    # whisper-cli goes on in English after this, and says nothing about a file that it cannot read in its exit code.
+    - match: model is not multilingual
+      fail: true
+      replace: true
+      text: 'the model {{.args.modelPath}} knows only English, and language is {{.args.language}}. Take a model without .en in its name'
+    - match: failed to read audio
+      fail: true
+      replace: true
+      text: 'the sound of the file cannot be read'
+  timeout: 7200s

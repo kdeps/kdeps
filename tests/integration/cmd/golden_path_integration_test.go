@@ -57,7 +57,7 @@ func TestGoldenPath_NewValidateRunWithoutToken(t *testing.T) {
 	assert.Contains(t, err.Error(), "KDEPS_API_AUTH_TOKEN", "a bare kdeps run reaches the same token check")
 	err = runRoot(t, "run", "a", "b")
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "wrong number of arguments (2)")
+	assert.Contains(t, err.Error(), "kdeps run does not use \"b\"")
 
 	// Outside a project, the bare command names the folder with no workflow.
 	t.Chdir(t.TempDir())

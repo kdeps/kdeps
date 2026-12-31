@@ -145,7 +145,7 @@ func ResolveDirectoryPath(absPath string) (string, func(), error) {
 	kdeps_debug.Log("enter: ResolveDirectoryPath")
 	path, kind := manifest.ResolveDirectory(absPath)
 	if path == "" {
-		return "", nil, fmt.Errorf("workflow.yaml not found in directory: %s%s", absPath, pklNote(absPath))
+		return "", nil, fmt.Errorf("workflow.yaml not found in directory: %s%s", absPath, noProjectNote(absPath))
 	}
 
 	switch kind {

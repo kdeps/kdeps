@@ -11,13 +11,14 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
 | Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
-| Find the function for a task | [`kdeps functions duplicates`](#kdeps-functions) |
+| Find the function for a task | [`kdeps functions distinct`](#kdeps-functions) |
 | See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
 | Record a run for a model to debug | [`kdeps run --instrument=NAME`](#kdeps-instrument) |
 | Answer a step that waits for a person | [`kdeps approve`](#kdeps-approve) |
+| See or cancel the reminders that wait | [`kdeps later`](#kdeps-later) |
 | Change a setting, store a key, free disk space, upgrade | [Machine commands](/reference/cli-machine) |
 
 ## `kdeps run`
@@ -25,13 +26,14 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 Run a workflow locally (default execution mode).
 
 ```bash
-kdeps run [workflow.yaml | directory | package.kdeps] [flags]
+kdeps run [workflow.yaml | directory | package.kdeps | installed agent] [flags]
 ```
 
 **Arguments:**
 - `workflow.yaml` - Path to a workflow file
 - `directory` - Path to a directory containing `workflow.yaml`
 - `package.kdeps` - Path to packaged workflow file
+- `installed agent` - Name of an agent that `kdeps install` put on this computer. A file or a folder of that name comes first
 
 With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current folder.
 
@@ -39,8 +41,9 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 
 | Flag | Description | Default |
 |---|---|---|
-| `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: kdeps run prints `Reload failed:` with the file and the error (a mistyped key gets a did-you-mean), the last good workflow keeps answering, and each answer carries the error in a `Kdeps-Reload-Error` header until a save loads again. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
-| `--port` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. `kdeps exec` has the same flag. | The port in `workflow.yaml` |
+| `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: kdeps run prints `Reload failed:` with the file and the error (a mistyped key gets a did-you-mean), the last good workflow keeps answering, and each answer carries the error in a `Kdeps-Reload-Error` header until a save loads again. A save that loads can have warnings, such as `get('lm')` where the step is `llm`: kdeps run prints `Reloaded, with warnings:` and the warnings of `kdeps validate`, each with its file and line. It prints the same list when it starts. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
+| `--port, -p` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. | The port in `workflow.yaml` |
+| `--verbose` | Show each step of the start (load, validation, environment, models) and the log lines of each step of a request. Without it, `kdeps run` prints the workflow, warnings, the models that it starts and the address, and then one log entry for each request | `false` |
 | `--debug` | Enable debug logging | `false` |
 | `--interactive` | Open an [interactive prompt](/reference/workflow/input-sources#interactive-source) alongside the running workflow | `false` |
 | `--file` | File path to process (file input source only). Takes priority over stdin, `KDEPS_FILE_PATH`, and `input.file.path` config | |
@@ -48,7 +51,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | `--mcp` | Serve each POST route of `apiServer` as an MCP tool on stdin and stdout, for an MCP client that starts kdeps. Other output goes to stderr. Set one of `--mcp` and `--a2a`. | `false` |
 | `--a2a` | Serve each POST route of `apiServer` as an A2A skill on stdin and stdout, for an A2A client that starts kdeps. Other output goes to stderr. It opens no port and needs no auth token. Set one of `--mcp` and `--a2a`. | `false` |
 | `--memory` | Turn the [long-term memory](/workflow/agent-loop/memory) on for each chat with `loop:` that does not set `loop.memory` | `false` |
-| `--tick` | Run one tick of this [schedule, poll or folder listener](/reference/workflow/listeners#try-a-schedule) now, print the result, and stop. `--plan` shows the listener names. | |
+| `--tick` | Run one tick of this [schedule, poll, folder or later listener](/reference/workflow/listeners#try-a-schedule) now, print the result, and stop. `--plan` shows the listener names. | |
 | `--event` | Run the workflow once with this event of a [listener](/reference/workflow/listeners#try-an-event), print the result, and stop. The value is a JSON object, or `@` and the name of a file that contains one. | |
 | `--listener` | The listener that `--event` is for. You need it only when the workflow has more than one listener. | |
 | `--plan` | Show what `kdeps run` does, and start nothing. See [Plan a run](#plan-a-run). | `false` |
@@ -113,9 +116,23 @@ A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port
 
 `kdeps` with no command runs a workflow, as `kdeps run` does: the one at `path`, or `./workflow.yaml` in the current folder. With neither, it prints help.
 
-A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"package" is not a kdeps command or a file. Did you mean kdeps bundle package?`. An unknown subcommand of a group, such as `kdeps llamafile nosuch`, also fails with exit 1.
+A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"instal" is not a kdeps command or a file. Did you mean kdeps install?`. An unknown subcommand of a group, such as `kdeps model-server nosuch`, also fails with exit 1.
 
-A wrong argument count, a bad flag value and an unknown help topic also fail with exit 1. The message names the problem and the correct usage, for example `--port needs a whole number, not "abc"`.
+A command with a missing argument says what it needs, shows examples, and names what fits on this computer when the list is short. Type the command alone when you do not know its arguments:
+
+```text
+$ kdeps add
+Error: kdeps add needs COMPONENT, chat or agent
+For example:
+  kdeps add http_request fetch     # call an HTTP API
+  kdeps add web_search search      # search the web (DuckDuckGo, no key)
+  kdeps add python transform       # run a Python script
+Run kdeps add --help for more
+```
+
+A command with one argument too many names it: `kdeps doctor does not use "b"`.
+
+A bad flag value and an unknown help topic also fail with exit 1. The message names the problem and the correct usage, for example `--port needs a whole number, not "abc"`.
 
 ```bash
 kdeps                    # runs ./workflow.yaml
@@ -139,7 +156,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 | `--format text` | For a person (default) |
 | `--format json` | For an editor, a coding agent or a script |
 | `--format github` | For GitHub Actions: the mistakes show on the lines of a pull request |
-| `--skip-env` | Check only the files: a variable, key or secret that is not set here is a warning, not a mistake |
+| `--skip-env` | Check only the files: a variable, key or secret that is not set here, or a model name that this computer does not know, is a warning, not a mistake |
 | `--fix` | First change what the files have in the format of an older kdeps. See [Update an old project](/workflow/update-project) |
 | `--dry-run` | With `--fix`: show the changes and write nothing |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project |
@@ -155,6 +172,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 - Answer quality settings of each `chat`: the names in `judgePreset`, `harness.sections` and `tools.skills`, and the pattern of each judge grader
 - The `events/`, `harness/`, `actions/` and `presets/` files of the project: a file that does not parse is an error. An unknown key, or an event that kdeps does not have, is a warning
 - Runtime configuration: each named connection (`sql`, `http` and others) and each cloud LLM API key that the workflow uses
+- Local model names: the model of each `chat` step that runs as a file on this computer is a model name of kdeps (`kdeps model --list`), an address, a path, or a file in the models folder (`~/.kdeps/models`)
 - Environment variables: each `env('NAME')` with no fallback in a workflow resource, and each value that a called tool declares in its `env:` list (for example `WHATSAPP_ACCESS_TOKEN` or the vault secret `whatsapp_access_token`)
 
 `kdeps validate` exits non-zero when one of these values is not set. Use `env('NAME', 'default')` for a value that may stay unset. It prints the variables to export, the same block that `kdeps run` prints:
@@ -168,6 +186,16 @@ export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"
 
 Error: missing runtime configuration: sql connection "main"
 ```
+
+A typing mistake in a local model name is a mistake with its file and line. Without this check, `kdeps run` starts and every chat request fails:
+
+```text
+Error: resources/llm.yaml:22:11: model "lama3.2" is no model name of kdeps and no file in ~/.kdeps/models; did you mean "llama3.2"? Set a model that kdeps knows with: kdeps model NAME (the names: kdeps model --list)
+```
+
+kdeps does not check the name of a model that another server answers: a cloud model, a model of Ollama or of another backend, or a model of `llm.models` in `config.yaml`. With `--skip-env` the mistake is a warning, because the models folder is that of this computer.
+
+A warning does not change the exit code. The last line counts the warnings: `Validation successful, with 2 warnings: read them above.`
 
 `kdeps validate` does not test the API token. `kdeps run` makes one when it is not set.
 
@@ -289,7 +317,7 @@ kdeps functions [NAME | WORD...] [flags]
 |---|---|
 | `kdeps functions` | The name of every function, group by group |
 | `kdeps functions formatMoney` | The arguments of one function, what it gives, and an example with its result. An argument with `?` can be left out |
-| `kdeps functions duplicates`, `kdeps functions list sort` | The functions that have every word in their name or description |
+| `kdeps functions distinct`, `kdeps functions list sort` | The functions that have every word in their name or description |
 | `kdeps functions "web addresses"` | The functions of one group |
 
 ```text
@@ -350,7 +378,7 @@ Keys below it (9):
   fallback    any value      Fallback value to use when error occurs and action is 'continue'
   jitter      true or false  Wait a random time between half the delay and the delay
   maxDelay    text           Cap for the delay that backoff grows
-  maxRetries  number         Maximum number of retry attempts (only for action: retry)
+  maxRetries  number         Total number of attempts, the first one included, so 3 is 2 retries (only for action: retry)
   retryDelay  text           Delay between retry attempts (e.g., '1s', '500ms')
   when        list           Conditions for when to apply this error handler (has access to...
 
@@ -471,6 +499,20 @@ kdeps new my-tool --template component       # component; in a workflow: compone
 kdeps new my-agent --force                   # Overwrite existing
 ```
 
+`kdeps new` prints the folder, the commands to run next and the files to read:
+
+```text
+Created my-agent/
+
+Next steps:
+  cd my-agent
+  kdeps run --dev
+
+More: my-agent/README.md (for a coding agent: my-agent/AGENTS.md)
+```
+
+A template that needs a variable before its first run prints it between the two commands. With `--verbose`, `kdeps new` also lists the files that it wrote, and says how to build on the project with a coding agent or with `kdeps add`.
+
 The first line of each YAML file names its schema, for completion and checks in an [editor](/reference/editors).
 
 **Generated structure:**
@@ -488,7 +530,7 @@ my-agent/
 └── .gitignore
 ```
 
-`.env.example` lists the variables that the template reads. Copy it to `.env` and put your values in it. `.gitignore` keeps `.env`, the databases of the project and the output of `kdeps bundle` out of git.
+`.env.example` lists the variables that the template reads. Copy it to `.env` and put your values in it. `.gitignore` keeps `.env`, the databases of the project and the output of `kdeps build` out of git.
 
 `public/index.html` is a web page on the port of the API (`webServer` in `workflow.yaml`). It asks for the API token once and keeps it in the browser: the file has no token, and the API route needs one as before. In a terminal, `kdeps run --dev` also prints a [sign-in link](/reference/security#sign-in-link-of-a-page), so you do not have to enter the token. The page shows the Markdown of an answer: headings, lists, tables, code and links. It makes each element itself, so an answer cannot add a script or a picture of its own (more in [Markdown and web pages](/workflow/markdown-html#show-the-answer-in-the-web-page-of-your-project)). If you do not want a page, delete the `webServer` block and the folder.
 
@@ -504,6 +546,7 @@ Add a step to a project. Run it in the project folder.
 kdeps add http_request fetch     # call an HTTP API
 kdeps add web_search search      # search the web (DuckDuckGo, no key)
 kdeps add python transform       # run a Python script
+kdeps add http_request fetch --with url=https://example.com   # with its url set
 kdeps add chat summarize         # another model step
 kdeps add ../mycomp ask          # a component you wrote, from its folder
 kdeps add connector crm          # a new connector to a web service of your own
@@ -519,12 +562,21 @@ Next:
   kdeps validate
 ```
 
+**Flags:**
+
+| Flag | Description | Default |
+|---|---|---|
+| `--with NAME=VALUE` | Set an input of the component. Give the flag again for each input | none |
+| `--dir` | The project folder | `.` |
+
+- `--with` writes the value into the new file, so the step is ready with no edit: `kdeps add http_request fetch --with url=https://example.com` gives a project that `kdeps validate` accepts, and an open `kdeps run --dev` loads it at once. The next steps then have no "fill in" line. A text input gets the value as text. An input of a different type gets the value as YAML: `--with failOnError=true`, `--with 'query={q: kdeps}'`. A name that is not an input of the component is an error that names the closest input and lists them all, and kdeps writes no file. A `chat` step has no inputs: edit its file.
+- In a terminal, `kdeps add` asks for each required input that no `--with` sets: `url (URL to request; Enter to set it later):`. Type the value, or press Enter to fill it in later. A script, a pipe or a coding agent gets no question.
 - For `chat`, the next steps say `get('NAME').message.content`: the text of the answer is in `message.content`.
 - The first argument is a component (one in `components/`, or a kdeps component) or `chat`. `kdeps info components` lists the kdeps components, each with its purpose and with `not installed` for one that kdeps downloads on its first use, and `kdeps info components/NAME` shows the inputs of one.
 - A name that no component has gives an error with the closest name, also for a component that is not on this computer yet: `no component named "htp_request" (did you mean "http_request"?)`. A word that is part of other names gives those names: `kdeps add email` answers `with "email" in the name: email_read, email_send`. `kdeps validate` gives the same help for a `component:` name in a resource file. A correct name needs no install: kdeps downloads the component the first time a project uses it.
 - The first argument can also be the folder of a component you wrote (`kdeps new NAME --template component`): a path with a `/`, or starting with `.` or `~`. kdeps copies it into `components/NAME/` (leaving out `.git`) and adds a step that calls it. When `components/NAME/` is already there, kdeps uses it as it is: delete it to copy the folder again.
 - `kdeps add connector NAME` writes `components/NAME/tool.yaml`, a call of a web service with a token, and a step that calls it. Edit the address, the token and the inputs in that file. See [Your own connector](/reference/resources/connectors#your-own-connector).
-- The file calls the component with each required input set to an empty value to fill in. `kdeps validate` fails until each one is set. Each optional input is a comment with its description. When no input is required, the first one is written.
+- A required input that has no value is written with an empty value to fill in. `kdeps validate` fails until each one is set, and an open `kdeps run --dev` serves the last version that loaded until then. Each optional input is a comment with its description. When no input is required, the first one is written.
 - The second argument is the step's `actionId` and file name. It defaults to the component name (`chat`, `chat2`, ... for chat steps).
 - kdeps adds the step to the `requires:` of the workflow's `targetActionId` step, in that list's own style, and keeps the other lines of that file.
 - A name that is not a component is an error that names the closest one.
@@ -543,6 +595,8 @@ Show or switch the model of each chat step in a project. Run it in the project f
 
 ```bash
 kdeps model                          # show the model of each chat step in resources/
+kdeps model --list                   # the local models that kdeps knows; needs no project
+kdeps model --list qwen              # those with qwen in the name
 kdeps model llama3.2                 # local llamafile: 1B, 1.1 GB, offline
 kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
 kdeps model claude-sonnet-5-5        # cloud model from the catalog: also writes backend: anthropic
@@ -565,7 +619,7 @@ Next: kdeps validate, then kdeps run --dev
 - A local model removes a cloud `backend:` line and `backend: gguf`. The local backends `ollama` and `file` stay, and kdeps says so.
 - When `llm.backend` in `~/.kdeps/config.yaml` is Ollama or [your own server](/llm-server/), a local name goes to that server, and any name is accepted. For the copy that kdeps runs itself, add `--backend file`.
 - A cloud model with no key prints the key variable. `kdeps validate` then fails with the missing key.
-- An unknown name with no `--backend` is an error. kdeps suggests a close name. Run `kdeps llm models` for the local names.
+- An unknown name with no `--backend` is an error. kdeps suggests a close name. Run `kdeps model --list` for the local names.
 - For a local model with a size in the catalog, kdeps checks this computer. If the model needs a download, it compares the free disk of the models folder with the download size plus 1 GiB. It also compares the RAM with the model size plus 2 GiB. The RAM check is an estimate, not a measurement for each model.
 - A model that does not fit gives a warning. kdeps does not refuse the model. If kdeps cannot read a value, the line says "not checked".
 - `--plan` shows the same lines and the change to each file, and writes nothing.
@@ -575,9 +629,22 @@ Next: kdeps validate, then kdeps run --dev
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 | `--backend` | Backend for a model that is not in the catalog | |
 | `--plan` | Show the change and the disk and RAM check, and write nothing | `false` |
+| `--list` | List the local models that kdeps knows by name; with a name, those that contain it | `false` |
+| `--type` | With `--list`: only `llamafile` or `gguf` models | |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 ---
+
+## `kdeps later`
+
+Show, cancel or start the jobs that a step or a chat made with `later_add`: [Reminders and follow-ups](/workflow/later).
+
+```bash
+kdeps later                    # the jobs of this project, the next one first; elsewhere those of every workflow
+kdeps later --all              # those of every workflow, also in a project folder
+kdeps later cancel order-12    # it does not run
+kdeps later run order-12       # it runs now, when kdeps run is on; also a job that failed
+```
 
 ## `kdeps approve`
 
@@ -593,7 +660,7 @@ When a step starts to wait, `kdeps run` prints a `Waiting for approval` line wit
 
 ## `kdeps edit`
 
-Open a formula in the local copy of its registry (`~/.kdeps/registries/<owner>/<repo>/formulas/<name>.yaml`). `kdeps install` reads the changed file at once, so you can test the change. `kdeps update` replaces the copy, so publish the change on GitHub: kdeps prints the link.
+Open a formula in the local copy of its registry (`~/.kdeps/registries/<owner>/<repo>/formulas/<name>.yaml`). `kdeps install` reads the changed file at once, so you can test the change. `kdeps upgrade --check` replaces the copy, so publish the change on GitHub: kdeps prints the link.
 
 ```bash
 kdeps edit invoice-bot                       # a formula by name

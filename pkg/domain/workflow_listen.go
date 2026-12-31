@@ -68,25 +68,42 @@ type ListenSpec struct {
 	Poll   *ListenPollSpec   `yaml:"poll,omitempty"   json:"poll,omitempty"`
 	// Schedule starts a run on a timer: a cron expression or a fixed interval.
 	Schedule *ListenScheduleSpec `yaml:"schedule,omitempty" json:"schedule,omitempty"`
+	// Later starts a run for each job that a step or a chat made with
+	// later_add, at its time.
+	Later *ListenLaterSpec `yaml:"later,omitempty" json:"later,omitempty"`
 	// Webhook takes HTTP POSTs on its own address.
 	Webhook *ListenWebhookSpec `yaml:"webhook,omitempty" json:"webhook,omitempty"`
 	// Websocket keeps a websocket connection open and reconnects it.
 	Websocket *ListenWebsocketSpec `yaml:"websocket,omitempty" json:"websocket,omitempty"`
 }
 
-// ListenScheduleSpec starts one run at each tick. Exactly one of Cron and
+// ListenScheduleSpec starts one run at each tick. Exactly one of At, Cron and
 // Every is set. The run input is {"time": <RFC 3339 tick time>} plus Event.
 type ListenScheduleSpec struct {
+	// At is a time of the day ("9:00", "5pm") or a date with a time that comes
+	// one time ("2027-01-05 09:00"), or a list of them.
+	At StringList `yaml:"at,omitempty" json:"at,omitempty"`
+	// Days are the days for a time in At: monday, mon-fri, weekdays, weekend,
+	// a day of the month (1, 15), or last. Empty: each day.
+	Days StringList `yaml:"days,omitempty" json:"days,omitempty"`
 	// Cron is a five-field cron expression: minute hour day-of-month month
 	// day-of-week ("0 9 * * 1"), or a descriptor ("@daily", "@hourly").
 	Cron string `yaml:"cron,omitempty" json:"cron,omitempty"`
 	// Every is a fixed interval, a Go duration of 1s or more ("15m").
 	Every string `yaml:"every,omitempty" json:"every,omitempty"`
-	// Timezone is an IANA zone ("Europe/Amsterdam") for Cron. Empty: the
+	// Timezone is an IANA zone ("Europe/Amsterdam") for At and Cron. Empty: the
 	// machine's local time.
 	Timezone string `yaml:"timezone,omitempty" json:"timezone,omitempty"`
 	// Event is merged into each run input.
 	Event map[string]any `yaml:"event,omitempty" json:"event,omitempty"`
+}
+
+// ListenLaterSpec runs the jobs of later_add. The run input is the text and the
+// event of the job, time (its moment), job (id, made, repeat, try and late) and
+// from (the input of the run that made it).
+type ListenLaterSpec struct {
+	// Tries is how often a job runs that fails (default 3).
+	Tries int `yaml:"tries,omitempty" json:"tries,omitempty"`
 }
 
 // minScheduleEvery is the shortest schedule.every.
@@ -95,16 +112,29 @@ const minScheduleEvery = time.Second
 // Parse checks the schedule and returns it. The returned schedule gives the
 // next tick after a time.
 func (s *ListenScheduleSpec) Parse() (cron.Schedule, error) {
+	set := 0
+	for _, has := range []bool{len(s.At) > 0, s.Cron != "", s.Every != ""} {
+		if has {
+			set++
+		}
+	}
 	switch {
-	case (s.Cron == "") == (s.Every == ""):
-		return nil, errors.New("set exactly one of schedule.cron and schedule.every")
+	case set == 0 && len(s.Days) > 0:
+		return nil, errors.New("schedule.days needs a time: write schedule.at, such as at: \"9:00\"")
+	case set != 1:
+		return nil, errors.New("set exactly one of schedule.at, schedule.cron and schedule.every")
+	case len(s.At) > 0:
+		return s.parseAt()
+	case len(s.Days) > 0:
+		return nil, errors.New("schedule.days goes with schedule.at only")
 	case s.Every != "":
 		if s.Timezone != "" {
-			return nil, errors.New("schedule.timezone applies to schedule.cron only")
+			return nil, errors.New("schedule.timezone applies to schedule.at and schedule.cron only")
 		}
 		d, err := time.ParseDuration(s.Every)
 		if err != nil || d < minScheduleEvery {
-			return nil, fmt.Errorf("schedule.every %q: use a duration of 1s or more", s.Every)
+			return nil, fmt.Errorf("schedule.every %q: use a duration of 1s or more, such as 15m or 24h. "+
+				"For a time of the day, write schedule.at, such as at: \"9:00\"", s.Every)
 		}
 		return cron.Every(d), nil
 	}
@@ -120,7 +150,8 @@ func (s *ListenScheduleSpec) Parse() (cron.Schedule, error) {
 	}
 	sched, err := cron.ParseStandard(expr)
 	if err != nil {
-		return nil, fmt.Errorf("schedule.cron %q: %w", s.Cron, err)
+		return nil, fmt.Errorf("schedule.cron %q: %w. "+
+			"For a time of the day, write schedule.at, such as at: \"9:00\"", s.Cron, err)
 	}
 	return sched, nil
 }
@@ -324,4 +355,25 @@ type ListenWebsocketRule struct {
 	Emit string `yaml:"emit,omitempty" json:"emit,omitempty"`
 	// Reconnect closes the connection and opens a new one.
 	Reconnect bool `yaml:"reconnect,omitempty" json:"reconnect,omitempty"`
+}
+
+// ListenerOfEvent is the index of the listener that an event with no listener
+// name is for, or -1 when several can be meant. An event with the field job is
+// for the later listener, and another event is not.
+func ListenerOfEvent(specs []ListenSpec, event map[string]any) int {
+	if len(specs) == 1 {
+		return 0
+	}
+	_, isJob := event["job"]
+	found := -1
+	for i, spec := range specs {
+		if (spec.Later != nil) != isJob {
+			continue
+		}
+		if found >= 0 {
+			return -1
+		}
+		found = i
+	}
+	return found
 }

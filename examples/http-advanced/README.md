@@ -33,7 +33,7 @@ This example demonstrates advanced HTTP client capabilities in kdeps:
 Start the example:
 
 ```bash
-kdeps run examples/http-advanced
+kdeps run examples/http-advanced --dev
 ```
 
 ### GET /api/v1/http-demo
@@ -180,13 +180,12 @@ Change a URL in `resources/` to an address that does not answer, start the examp
 - **Proxy Support**: Enterprise proxy compatibility
 - **Header Sanitization**: Safe header value handling
 
-## 📊 Monitoring & Debugging
+## 📊 What a call returns
 
-Each HTTP response includes:
-- Status code and headers
-- Request URL and method
-- Response body (JSON parsed or raw)
-- Timing information
-- Retry attempt counts
+Each `http_request` step gives these fields to the next step:
 
-This enables comprehensive monitoring of API interactions and debugging of integration issues.
+- `statusCode` and `status`
+- `headers` of the answer
+- `body` (the text) and `data` (the same answer as JSON, when it is JSON)
+
+The log of `kdeps run` has one line for each step with the time that it took.

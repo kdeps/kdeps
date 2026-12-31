@@ -26,6 +26,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/bodylimit"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -39,6 +40,20 @@ func (e *Executor) Execute(
 	config *domain.ChatConfig,
 ) (interface{}, error) {
 	kdeps_debug.Log("enter: Execute")
+	if !config.Choices.IsZero() {
+		return e.executeChoices(ctx, config)
+	}
+	if config.Translate != nil {
+		return e.executeTranslation(ctx, config)
+	}
+	return e.executeOnce(ctx, config)
+}
+
+// executeOnce asks for one answer, and lets the judges of the chat review it.
+func (e *Executor) executeOnce(
+	ctx *executor.ExecutionContext,
+	config *domain.ChatConfig,
+) (interface{}, error) {
 	config = withJSONSchemaOutput(config)
 	if len(config.MockCalls) > 0 || config.MockReply != nil {
 		e.logMockPrompt(ctx, config)
@@ -313,9 +328,13 @@ func (e *Executor) mockLoopCalls(ctx *executor.ExecutionContext, config *domain.
 	if err != nil {
 		return nil, err
 	}
+	session, err := e.loopSession(evaluator, ctx, resolved)
+	if err != nil {
+		return nil, err
+	}
 	var failed error
 	reply, err := run(LoopRequest{
-		Ctx: ctx.Ctx, Workflow: ctx.Workflow, Prompt: prompt, Model: "mock",
+		Ctx: api.WithChat(api.WithWorkflow(ctx), session), Workflow: ctx.Workflow, Prompt: prompt, Model: "mock",
 		Tools: resolved.Loop.Tools, Own: e.ownTools(ctx, resolved),
 		MaxRounds: max(resolved.Loop.MaxRounds, len(config.MockCalls)+1),
 		Memory:    resolved.Loop.Memory,

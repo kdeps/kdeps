@@ -8,7 +8,7 @@ Send a list of GitHub repositories and get the star count of each in one answer.
 
 ```bash
 kdeps install batch-processing
-kdeps exec batch-processing --dev
+kdeps run batch-processing --dev
 ```
 
 ## Try it

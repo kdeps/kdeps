@@ -1,10 +1,14 @@
 # While-loop iteration
 
-The [`loop`](/reference/glossary#loop) block gives conditional iteration with no fixed limit. This makes kdeps workflows Turing complete.
+The [`loop`](/reference/glossary#loop) block gives conditional iteration. The limit is `maxIterations`, 1000 by default. This makes kdeps workflows Turing complete.
 
 Set on a resource.
 
-`items` iterates over a fixed list. `loop` repeats a resource body when an expression is true. Without `while:`, it repeats a fixed number of times. It has full `set()`/`get()` state. To pause for a fixed duration between iterations, add `every:`. This makes the loop a scheduled task.
+`items` iterates over a fixed list. `loop` repeats a resource body when an expression is true. It has full `set()`/`get()` state. To pause for a fixed duration between iterations, add `every:`. This makes the loop a scheduled task.
+
+::: warning A loop with no `while:`
+Without `while:`, the loop repeats `maxIterations` times: 1000 when you do not set it, which is 1000 model calls for a `chat` body.
+:::
 
 ## Basic usage
 
@@ -97,7 +101,7 @@ before:
 
 </div>
 
-The loop runs until it has 3 results, with no limit on the number of iterations. This is an important pattern for mu-recursion and unbounded search.
+The loop runs until it has 3 results, or until `maxIterations`. This is an important pattern for mu-recursion and unbounded search.
 
 ## Streaming response
 
@@ -186,7 +190,7 @@ component:
   with:
     command: "poll-service.sh"
 after:
-  - set('done', get('poll').stdout contains 'ready')   # get('poll') is what this iteration returned
+  - set('done', output('poll').stdout contains 'ready')   # output('poll') is what this iteration returned
 ```
 
 </div>
@@ -240,7 +244,7 @@ apiResponse:
 | Date only | `"2026-03-15"` | Midnight (00:00:00) of that date, local time |
 
 The loop fires one time for each entry, then it ends. To run a workflow every day, use a
-[`schedule` listener](/reference/workflow/listeners) with a `cron`.
+[`schedule` listener](/reference/workflow/listeners) with an `at` time.
 
 If a time entry is already in the past the engine fires immediately (no sleep).  
 An invalid entry (e.g. `"not-a-date"`) causes an error before any iterations run.
@@ -341,7 +345,7 @@ component:
   with:
     command: "check-condition.sh"
 after:
-  - set('done', get('check').stdout contains 'ok')
+  - set('done', output('check').stdout contains 'ok')
 apiResponse:
   success: true
   response:
@@ -368,7 +372,7 @@ chat:
 apiResponse:
   success: true
   response:
-    item: "{{ get('generate').message.content }}"
+    item: "{{ output('generate').message.content }}"
 ```
 
 </div>

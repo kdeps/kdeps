@@ -1,24 +1,24 @@
-# Prepackage - standalone executables reference
+# Standalone binaries reference
 
 This page lists every field and option. The [overview](/deploy/binaries) shows what it does and a first example.
 
 
-`kdeps bundle prepackage` embeds a `.kdeps` workflow archive directly into the kdeps binary, producing a single self-contained executable per architecture. Copy it to the target machine and run it - no kdeps installation required.
+`kdeps build --to binary` embeds a `.kdeps` workflow archive directly into the kdeps binary, producing a single self-contained executable per architecture. Copy it to the target machine and run it - no kdeps installation required.
 
 ## Overview
 
 ```bash
 # Bundle for all architectures
-kdeps bundle prepackage myagent-1.0.0.kdeps
+kdeps build --to binary myagent-1.0.0.kdeps
 
 # Bundle for a single target
-kdeps bundle prepackage myagent-1.0.0.kdeps --arch linux-amd64
+kdeps build --to binary myagent-1.0.0.kdeps --arch linux-amd64
 
 # Write to a custom directory
-kdeps bundle prepackage myagent-1.0.0.kdeps --output dist/
+kdeps build --to binary myagent-1.0.0.kdeps --output dist/
 
 # Pin a specific kdeps runtime version
-kdeps bundle prepackage myagent-1.0.0.kdeps --kdeps-version 2.0.1
+kdeps build --to binary myagent-1.0.0.kdeps --kdeps-version 2.0.1
 ```
 
 ## How it works
@@ -45,10 +45,10 @@ kdeps new my-agent
 kdeps run my-agent/
 
 # 3. Package the workflow
-kdeps bundle package my-agent/ --output dist/
+kdeps build --to package my-agent/ --output dist/
 
 # 4. Prepackage as standalone binaries
-kdeps bundle prepackage dist/my-agent-1.0.0.kdeps --output dist/
+kdeps build --to binary dist/my-agent-1.0.0.kdeps --output dist/
 
 # 5. Distribute and run
 ./dist/my-agent-1.0.0-linux-amd64
@@ -84,10 +84,10 @@ This means cross-arch builds require:
 
 ```bash
 # Works immediately for the host arch - no download required
-kdeps bundle prepackage myagent.kdeps --arch linux-amd64  # on a Linux/amd64 host
+kdeps build --to binary myagent.kdeps --arch linux-amd64  # on a Linux/amd64 host
 
 # Requires download from GitHub Releases
-kdeps bundle prepackage myagent.kdeps --arch linux-arm64
+kdeps build --to binary myagent.kdeps --arch linux-arm64
 ```
 
 ::: tip Dev builds
@@ -104,10 +104,10 @@ As a result, you can safely prepackage a binary again with an updated workflow:
 
 ```bash
 # First release
-kdeps bundle prepackage myagent-1.0.0.kdeps --output dist/
+kdeps build --to binary myagent-1.0.0.kdeps --output dist/
 
 # Updated workflow - re-prepackage the same output binary
-kdeps bundle prepackage myagent-1.1.0.kdeps --output dist/
+kdeps build --to binary myagent-1.1.0.kdeps --output dist/
 ```
 
 ## Using with CI/CD
@@ -117,12 +117,12 @@ A typical GitHub Actions workflow:
 ```yaml
 # .github/workflows/deploy.yml
 - name: Package workflow
-  run: kdeps bundle package my-agent/ --output dist/
+  run: kdeps build --to package my-agent/ --output dist/
 
 - name: Prepackage for all architectures
   run: |
     VERSION=$(cat my-agent/workflow.yaml | grep 'version:' | head -1 | awk '{print $2}' | tr -d '"')
-    kdeps bundle prepackage dist/my-agent-${VERSION}.kdeps \
+    kdeps build --to binary dist/my-agent-${VERSION}.kdeps \
       --output dist/ \
       --kdeps-version ${{ env.KDEPS_VERSION }}
 
@@ -146,16 +146,16 @@ chmod +x my-agent-1.0.0-linux-amd64
 my-agent-1.0.0-windows-amd64.exe
 ```
 
-The binary listens on `portNum` under `settings:` `apiServer:` in `workflow.yaml` (default 16395). Workflow routes require `KDEPS_API_AUTH_TOKEN` (or `api_auth_token` in `~/.kdeps/config.yaml`):
+The binary listens on `portNum` under `deploy:` `apiServer:` in `workflow.yaml` (default 16395). Workflow routes require `KDEPS_API_AUTH_TOKEN` (or `api_auth_token` in `~/.kdeps/config.yaml`):
 
 ```bash
-export KDEPS_API_AUTH_TOKEN=dev-token
+export KDEPS_API_AUTH_TOKEN="$(openssl rand -hex 32)"
 ./my-agent-1.0.0-linux-amd64
 
-curl -X POST http://localhost:16395/api/chat \
+curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"message":"Hello"}'
+  -d '{"q":"Hello"}'
 ```
 
 It takes the flags of `kdeps run`, such as `--port 8080` or `--plan`. `--help` lists them and the environment it reads, and `--version` prints the kdeps version built in. A command or a path (`./my-agent secret list`) is an error, since the binary runs only its own package. Give each `secret('NAME')` as `KDEPS_SECRET_<NAME>` in the environment (see [Secrets](/reference/workflow/secrets#where-secret-name-looks)).

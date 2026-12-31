@@ -21,6 +21,7 @@ package cmd
 import (
 	"io"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -176,16 +177,9 @@ func TestPrintMissingConnectionEnvVars_DefaultBackend(t *testing.T) {
 // printed it already. A plain run and a Kubernetes pod print it.
 func TestPrintMissingConnectionEnvVars_ScaleWorkerQuiet(t *testing.T) {
 	capture := func() string {
-		oldErr := os.Stderr
-		r, w, err := os.Pipe()
-		require.NoError(t, err)
-		os.Stderr = w
-		printMissingConnectionEnvVars([]connRef{{config.ConnKindSQL, "main"}}, nil, false, false, nil)
-		os.Stderr = oldErr
-		require.NoError(t, w.Close())
-		out, err := io.ReadAll(r)
-		require.NoError(t, err)
-		return string(out)
+		return stderrOf(t, func() {
+			printMissingConnectionEnvVars([]connRef{{config.ConnKindSQL, "main"}}, nil, false, false, nil)
+		})
 	}
 	t.Setenv(scaleDirectEnv, "1")
 	t.Setenv(scaleStopAddrEnv, "")
@@ -329,4 +323,53 @@ func TestEnsureOllamaRunning_AnotherMachineIsNotStarted(t *testing.T) {
 	require.NoError(t, ensureOllamaRunning("http://192.0.2.1:11434/v1"))
 	require.Error(t, ensureOllamaRunning("http://localhost:11434"))
 	require.Error(t, ensureOllamaRunning("0.0.0.0:11434"))
+}
+
+// A missing token is one error with its fix, not a block and then the error.
+func TestEnsureConnections_OnlyTheTokenIsMissing(t *testing.T) {
+	t.Setenv("KDEPS_CONFIG_PATH", t.TempDir()+"/config.yaml")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	t.Setenv("DEEPSEEK_API_KEY", "")
+	wf := &domain.Workflow{Settings: domain.WorkflowSettings{APIServer: &domain.APIServerConfig{}}}
+	ensure := func() { require.NoError(t, ensureConnectionsAndKeys(false, true, []*domain.Workflow{wf})) }
+	assert.Empty(t, stderrOf(t, ensure))
+
+	wf.Resources = []*domain.Resource{{ActionID: "c", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash"}}}
+	out := stderrOf(t, ensure)
+	assert.Contains(t, out, "DEEPSEEK_API_KEY")
+	assert.Contains(t, out, "KDEPS_API_AUTH_TOKEN", "with other missing values, the block has them all")
+}
+
+// kdeps run starts with a key that is not set. "Server ready!" then has a
+// line that says so: the block with the key is many lines above it.
+func TestEnsureConnections_ServerReadyNamesWhatIsNotSet(t *testing.T) {
+	t.Setenv("KDEPS_CONFIG_PATH", t.TempDir()+"/config.yaml")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "t")
+	t.Setenv("DEEPSEEK_API_KEY", "")
+	t.Cleanup(func() { configNotSet = nil })
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "c", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash"}},
+	}}
+	ensure := func() { require.NoError(t, ensureConnectionsAndKeys(false, true, []*domain.Workflow{wf})) }
+	_ = stderrOf(t, ensure)
+	assert.Equal(t, []string{"deepseek API key"}, configNotSet)
+	var ready strings.Builder
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n"+
+		"  The deepseek API key is not set, so the steps that use it fail until it is set (see above).\n",
+		ready.String())
+
+	configNotSet = missingNames([]connRef{{kind: "sql", name: "main"}}, []string{"deepseek"})
+	ready.Reset()
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n"+
+		"  Not set: sql connection \"main\", deepseek API key. "+
+		"The steps that use them fail until they are set (see above).\n", ready.String())
+
+	// With the key set, the next run has the plain line again.
+	t.Setenv("DEEPSEEK_API_KEY", "k")
+	_ = stderrOf(t, ensure)
+	ready.Reset()
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n", ready.String())
 }

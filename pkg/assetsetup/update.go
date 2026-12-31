@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -30,6 +31,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 const (
@@ -53,7 +55,13 @@ type UpdateOptions struct {
 	List   bool     // list every item and its state
 	Shelf  string   // with List, only this shelf (empty lists every shelf)
 	Remove []string // items to remove
+	// Verbose lists each new item. Without it, more than maxNewItems of them
+	// that nobody named are one line.
+	Verbose bool
 }
+
+// maxNewItems is how many new items kdeps upgrade lists by name.
+const maxNewItems = 5
 
 // RunAssetUpdate is kdeps upgrade and /update: it updates, checks, lists or
 // removes assets, prints what changed to w, and reloads the asset sets.
@@ -74,6 +82,9 @@ func RunAssetUpdate(ctx context.Context, w io.Writer, opts UpdateOptions) error 
 			return err
 		}
 		changes = append(changes, up...)
+	}
+	if len(opts.Items) == 0 && !opts.Verbose {
+		changes = printNewItems(w, changes, opts.Check)
 	}
 	printChanges(w, changes, opts.Check)
 	if !opts.Check {
@@ -97,6 +108,45 @@ func watchDownloads(w io.Writer, c *assets.Client, label string) {
 		return
 	}
 	c.OnProgress = downloadProgress(w, fileIsTerminal(w), label)
+}
+
+// watchFirstUse shows the downloads of the parts of kdeps that a command needs.
+// The person did not ask for them, so it prints one line with no names. With
+// an empty text it prints nothing, unless the download is slow.
+func watchFirstUse(w io.Writer, c *assets.Client, text string) {
+	c.OnProgress = firstUseProgress(w, fileIsTerminal(w), text, time.Now)
+}
+
+// slowDownload is how long a download without a terminal prints nothing.
+const slowDownload = 5 * time.Second
+
+func firstUseProgress(w io.Writer, tty bool, text string, now func() time.Time) assets.ProgressFunc {
+	started := false
+	var last time.Time
+	return func(done, total int, _ string) {
+		if total == 0 {
+			return
+		}
+		first := !started
+		if first {
+			started, last = true, now()
+		}
+		count := fmt.Sprintf("%d/%d", done, total)
+		switch {
+		case text == "" && (first || tty):
+			// One small file: nothing to show.
+		case tty:
+			fmt.Fprintf(w, "\r\033[K%s  %s", text, count)
+			if done == total {
+				fmt.Fprintln(w)
+			}
+		case first:
+			fmt.Fprintln(w, text)
+		case now().Sub(last) >= slowDownload:
+			last = now()
+			fmt.Fprintln(w, notices.Text("assets.progress", "count", count))
+		}
+	}
 }
 
 func fileIsTerminal(w io.Writer) bool {
@@ -145,6 +195,28 @@ func progressStep(done, total int) bool {
 	return done*progressSteps/total != (done-1)*progressSteps/total
 }
 
+// printNewItems prints one line for the items that were not on this computer,
+// when there are many, and returns the other changes. A person did not install
+// those parts by name: the names say nothing to them.
+func printNewItems(w io.Writer, changes []assets.Change, check bool) []assets.Change {
+	isNew := func(ch assets.Change) bool { return ch.Action == assets.ActionInstall && ch.From == "" }
+	count := 0
+	for _, ch := range changes {
+		if isNew(ch) {
+			count++
+		}
+	}
+	if count <= maxNewItems {
+		return changes
+	}
+	text := "assets.new_installed"
+	if check {
+		text = "assets.new_available"
+	}
+	fmt.Fprintln(w, notices.Text(text, "count", strconv.Itoa(count)))
+	return slices.DeleteFunc(slices.Clone(changes), isNew)
+}
+
 func printChanges(w io.Writer, changes []assets.Change, check bool) {
 	shown, tokens := 0, 0
 	for _, ch := range changes {
@@ -158,7 +230,7 @@ func printChanges(w io.Writer, changes []assets.Change, check bool) {
 		}
 	}
 	if shown == 0 {
-		fmt.Fprintln(w, "All assets are up to date.")
+		fmt.Fprintln(w, notices.Text("assets.current"))
 	}
 	if tokens > 0 {
 		verb := "add"

@@ -44,6 +44,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
+	"github.com/kdeps/kdeps/v3/pkg/website"
 )
 
 //nolint:gochecknoglobals // afero filesystem abstraction; enables test injection
@@ -216,6 +217,8 @@ var extensionLoaderTypes = map[string]string{
 	".eml":      typeEmail,
 	".msg":      typeEmail,
 	".mbox":     typeEmail,
+	".srt":      typeSubtitles,
+	".vtt":      typeSubtitles,
 	".zip":      typeArchive,
 	".tar":      typeArchive,
 	".tgz":      typeArchive,
@@ -246,15 +249,8 @@ func loadDocumentsNoted(ctx context.Context, cfg *domain.LoaderConfig) ([]Docume
 	var notRead []NotRead
 	var docs []Document
 	var err error
-	if lower := strings.ToLower(
-		cfg.Source,
-	); strings.HasPrefix(lower, "http://") ||
-		strings.HasPrefix(lower, "https://") {
-		return nil, nil, fmt.Errorf(
-			"loader: %s is an address, and load_document reads a file or a folder: "+
-				"get the text of the page with web_scraper, or save the page with http_request (saveTo) and load that file",
-			cfg.Source,
-		)
+	if website.IsAddress(cfg.Source) {
+		return loadAddress(ctx, cfg)
 	}
 	switch {
 	case isEmail(cfg):
@@ -340,6 +336,8 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 		return loadHTML(cfg.Source, cfg.Sections)
 	case typeMarkdown, "md":
 		return loadMarkdown(cfg.Source, cfg.Sections)
+	case typeSubtitles, "srt", "vtt":
+		return loadSubtitles(cfg.Source, cfg.Sections)
 	case "csv":
 		return loadCSV(cfg.Source, cfg.Columns)
 	case "pdf":
@@ -370,7 +368,7 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 		return loadNotionDirectory(cfg.Source)
 	}
 	return nil, fmt.Errorf(
-		"loader: unknown type %q (use text, markdown, html, html_lynx, csv, json, jsonl, xml, yaml, toml, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, archive, email, directory, notion)",
+		"loader: unknown type %q (use text, markdown, html, html_lynx, csv, json, jsonl, xml, yaml, toml, pdf, docx, xlsx, pptx, odt, ods, odp, epub, rtf, pandoc, textutil, archive, email, subtitles, directory, notion)",
 		loaderType,
 	)
 }

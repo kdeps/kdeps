@@ -57,10 +57,7 @@ func langchainChatCall(
 		if err != nil {
 			return nil, fmt.Errorf("build llm: %w", err)
 		}
-		llmMessages := nativeMessagesToLangchain(messages, backend)
-		if (backend == BackendFile || backend == BackendGGUF) && !IsPybotModel(modelStr) {
-			llmMessages = foldSystemLangchainMessages(llmMessages)
-		}
+		llmMessages := fitMessages(nativeMessagesToLangchain(messages, backend), backend, modelStr)
 		opts := buildSamplingOpts(&call)
 		opts = append(opts, buildJSONOpts(&call, backend)...)
 		opts = append(opts, buildThinkingOpts(&call)...)

@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/license"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
@@ -284,8 +285,18 @@ func installFormula(cmd *cobra.Command, info *packageInfo, replaces string) erro
 	manifest.Name = name
 	manifest.Version = version
 	manifest.Source, manifest.Replaces = info.Source, replaces
+	manifest.Paid = license.IsPaidURL(info.TarballURL)
 	if info.Type != "" {
 		manifest.Type = info.Type
 	}
-	return installByManifestType(cmd, manifest, srcDir, version)
+	// The license file of the buyer goes into the installed package.
+	mark, marked, err := license.PlaceMark(archivePath, srcDir)
+	if err != nil {
+		return err
+	}
+	if err = installByManifestType(cmd, manifest, srcDir, version); err != nil {
+		return err
+	}
+	printMark(cmd, mark, marked)
+	return nil
 }

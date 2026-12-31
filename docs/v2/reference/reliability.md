@@ -53,6 +53,12 @@ flow:
     fallback: "The assistant is not available. Try again later."
 ```
 
+## One run of a workflow (`kdeps run` with no server)
+
+| Failure | What kdeps does |
+|---|---|
+| Ctrl+C or SIGTERM | The run stops at once, also when it waits for the answer of a local model. The exit code is `130` for Ctrl+C and `143` for SIGTERM. A model server that the run started stops after `models.linger`, unless another kdeps uses it. |
+
 ## The API server
 
 | Failure | What kdeps does |

@@ -164,7 +164,23 @@ func otherLanguages(name string) string {
 	case "today":
 		return "formatDate(now())"
 	default:
+		if use := fillNames(name); use != "" {
+			return use
+		}
 		return compareNames(name)
+	}
+}
+
+// fillNames is otherLanguages for reading a text and filling its places.
+func fillNames(name string) string {
+	switch strings.ToLower(name) {
+	case "filltemplate", "fill_template", "filltext", "render", "rendertemplate", "render_template", "template",
+		"mustache", "handlebars", "interpolate", "mailmerge", "substitutevars":
+		return "fill(text, record), which fills the {{name}} places of a text"
+	case "readfile", "read_file", "loadfile", "file_get_contents", "opentext", "readtext":
+		return "file('templates/letter.md')"
+	default:
+		return ""
 	}
 }
 
@@ -692,6 +708,42 @@ func listNames(name string) string {
 	case "flat", "flatmap", "array_flatten", "flattendeep", "flatten_deep", "collapse":
 		return "flatten(lists)"
 	default:
+		return tableNames(name)
+	}
+}
+
+// tableNames is otherLanguages for the functions for two tables, groups of
+// rows and the names of columns.
+func tableNames(name string) string {
+	switch strings.ToLower(name) {
+	case "leftjoin", "innerjoin", "outerjoin", "fulljoin", "rightjoin", "left_join", "inner_join", "lookup",
+		"vlookup", "xlookup", "hlookup", "joinby", "jointable", "join_tables", "mergeby", "mergetables", "joinrows",
+		"joinon", "merge_by", "antijoin", "semijoin":
+		return "joinTables(orders, customers, {customer_id: 'id'})"
+	case "pivottable", "pivot_table", "crosstab", "pivotby", "pivot_wider", "unstack":
+		return "pivot(rows, 'product', 'month', 'amount')"
+	case "confusionmatrix", "confusion_matrix", "accuracy_score", "accuracyscore", "classificationreport",
+		"classification_report", "comparelabels", "checklabels", "f1score", "precision", "recall":
+		return "accuracy(rows, 'label', 'choice')"
+	case "groupsum", "groupbysum", "subtotal", "subtotals", "sumgroups", "group_sum", "summarizeby", "sumif", "sumifs",
+		"rollup", "totalby", "totalsby":
+		return "totals(rows, 'city', 'amount')"
+	case "renamekeys", "rename_keys", "renamecolumns", "rename_columns", "renamekey", "renamefield", "renamefields",
+		"mapkeys", "remapkeys", "renamecolumn":
+		return "rename(record, {old_name: 'new_name'})"
+	case "duplicated", "findduplicates", "find_duplicates", "getduplicates", "duplicatesby", "repeated", "doubles",
+		"dupes", "finddupes":
+		return "duplicates(list), or duplicates(list, 'field')"
+	case "translate", "translatetext", "totranslate", "translation", "t", "i18n":
+		return "a chat step with harness.output.translate"
+	case "comparetranslations", "translationcheck", "missingtranslations", "untranslated", "checktranslations",
+		"checklocale", "comparelocales":
+		return "checkTranslation(file('en.json'), file('nl.json'))"
+	case "fromsrt", "fromvtt", "parsesrt", "parsevtt", "parsesubtitles", "fromsubtitles", "parsetranscript":
+		return "transcript(text)"
+	case "tosrt", "tovtt", "tosubtitles", "srt", "vtt", "captions", "makesubtitles":
+		return "subtitles(segments, 'srt'), or 'vtt'"
+	default:
 		return memberNames(name)
 	}
 }
@@ -776,11 +828,12 @@ func setNames(name string) string {
 		"cumulative_sum", "runningtotals":
 		return "runningTotal(list)"
 	case "describe", "summary", "summarize", "statistics", "summarystats", "aggregate", "summarise", "fivenum":
-		return "stats(list) for count, sum, min, max, mean, median and stddev"
+		return "stats(list) for count, sum, min, max, mean, median and stddev, or totals(rows, 'city', 'amount') " +
+			"for each city"
 	case "mostcommon", "most_common", "modes", "mostfrequent", "majority", "commonest":
 		return "mode(list)"
 	default:
-		return ""
+		return dateNames(name)
 	}
 }
 
@@ -816,4 +869,59 @@ func bareExpressions(r *domain.Resource) []string {
 // is not a function of kdeps: the function that is close to it, when one is.
 func UnknownFunctionHint(name string) string {
 	return unknownFunctionMessage(name)
+}
+
+// dateNames is otherLanguages for the functions for deadlines: adding to a
+// date, working days, periods and opening hours.
+func dateNames(name string) string {
+	switch strings.ToLower(name) {
+	case "adddays", "add_days", "addmonths", "add_months", "addweeks", "addyears", "addhours", "addminutes",
+		"dateadd", "date_add", "adddate", "plusdays", "plusmonths", "subdays", "submonths", "subtractdays",
+		"edate", "addtodate", "dateplus", "addtime", "relativedelta":
+		return "dateAdd(date, 3) for days, or dateAdd(date, 1, 'month')"
+	case "addbusinessdays", "add_business_days", "businessdaysadd", "addworkdays", "addweekdays", "workday",
+		"busday_offset", "addbusinessday", "plusbusinessdays", "nextbusinessday", "nextworkingday", "duedate":
+		return "addWorkingDays(date, 3), or addWorkingDays(date, 3, 'NL') with the holidays of a country"
+	case "businessdays", "business_days", "networkdays", "workdays", "businessdaysbetween", "weekdaysbetween",
+		"busday_count", "differenceinbusinessdays", "countworkingdays", "workingdaysbetween", "countbusinessdays":
+		return "workingDays(from, to), or workingDays(from, to, 'NL') with the holidays of a country"
+	case "isbusinessday", "is_business_day", "isweekday", "isworkday", "is_busday":
+		return "isWorkingDay(date), or isWorkingDay(date, 'NL') with the holidays of a country"
+	case "isholiday", "ispublicholiday", "is_public_holiday", "isbankholiday", "getholidayname", "holiday":
+		return "holidayName(date, 'NL')"
+	case "holidays", "getholidays", "bankholidays", "nationalholidays", "holidaysof":
+		return "publicHolidays('NL', 2027)"
+	case "businesshoursbetween", "business_hours_between", "workinghoursbetween",
+		"differenceinbusinesshours", "openhours":
+		return "workingHours(from, to, 'Mon-Fri 09:00-17:00')"
+	case "addbusinesshours", "add_business_hours", "addworkhours", "addofficehours":
+		return "addWorkingHours(date, 8, 'Mon-Fri 09:00-17:00')"
+	case "isweekend", "is_weekend", "weekend":
+		return "weekday(date) > 5, or !isWorkingDay(date)"
+	case "startofday", "startofweek", "startofmonth", "startofquarter", "startofyear", "beginningofmonth",
+		"beginning_of_month", "beginningofday", "beginningofweek", "firstdayofmonth", "datetrunc", "date_trunc",
+		"floordate", "bom", "truncdate", "midnight":
+		return "startOf(date, 'month'), or 'day', 'week', 'quarter', 'year'"
+	case "endofday", "endofweek", "endofmonth", "endofquarter", "endofyear", "end_of_month", "eomonth",
+		"lastdayofmonth", "eom", "ceildate", "monthend":
+		return "endOf(date, 'month'), or 'day', 'week', 'quarter', 'year'"
+	case "dayofweek", "day_of_week", "getday", "isoweekday", "dow", "weekdaynumber", "getdayofweek", "wday":
+		return "weekday(date): 1 is Monday, 7 is Sunday; formatDate(date, 'dddd') for the name"
+	case "week", "isoweek", "weekofyear", "week_of_year", "getweek", "weeknum", "getisoweek", "calendarweek",
+		"yearweek":
+		return "weekNumber(date)"
+	case "getquarter", "quarterofyear", "fiscalquarter", "qtr":
+		return "quarter(date)"
+	case "openinghours", "businesshours", "isbusinesshours", "withinhours", "isopennow", "opennow", "officehours",
+		"duringbusinesshours", "isduringbusinesshours", "inbusinesshours", "isofficehours":
+		return "isOpen('Mon-Fri 09:00-17:00'), or isOpen(hours, date, 'Europe/Amsterdam')"
+	case "nextopening", "nextbusinesshour", "opensat", "nextopentime", "whenopen", "opens":
+		return "nextOpen('Mon-Fri 09:00-17:00')"
+	case "closingtime", "closes", "closesin", "nextclose", "closetime":
+		return "closesAt('Mon-Fri 09:00-17:00')"
+	case "tomorrow", "yesterday":
+		return "date('" + strings.ToLower(name) + "')"
+	default:
+		return ""
+	}
 }

@@ -126,7 +126,7 @@ func defaultCORSConfig() *CORS {
 		},
 		// What a client needs to handle an answer: the id to report, how long
 		// to wait after a 429, and whether the answer is a replay.
-		ExposeHeaders:    []string{"X-Request-Id", "Retry-After", "Idempotent-Replayed"},
+		ExposeHeaders:    []string{"X-Request-Id", "Retry-After", "Idempotent-Replayed", "Location"},
 		AllowCredentials: false,
 	}
 }
@@ -444,9 +444,9 @@ func (w *WorkflowSettings) LocalWake() error {
 		return err
 	}
 	for i, spec := range w.Input.Listen {
-		if spec.Webhook == nil && spec.Schedule == nil && spec.Listener == "" {
+		if spec.Webhook == nil && spec.Schedule == nil && spec.Later == nil && spec.Listener == "" {
 			return fmt.Errorf("deploy.scale: listen[%d] cannot wake kdeps from zero; "+
-				"only a webhook or a schedule can. Set deploy.scale.min and max to 1 or more", i)
+				"only a webhook, a schedule or later can. Set deploy.scale.min and max to 1 or more", i)
 		}
 	}
 	if w.HasDistinctWebPort() {
@@ -583,6 +583,10 @@ type Route struct {
 	// (anything shipped in JS is public), so demo/same-app endpoints opt
 	// out explicitly instead.
 	Public bool `yaml:"public,omitempty"`
+	// Background answers 202 at once with the address of the run, and the
+	// workflow goes on after that: for work that takes longer than a caller
+	// or a proxy waits. GET /_kdeps/runs/<id> has the state and the result.
+	Background bool `yaml:"background,omitempty"`
 }
 
 // CORS represents CORS configuration.

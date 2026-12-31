@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
 // reStepRead matches get('id'), get('id.field') and the same with output: a
@@ -94,10 +95,14 @@ func stepReads(r *domain.Resource) []string {
 
 // expressionTexts returns the parts of s that kdeps runs: the {{ }} blocks
 // when s has one (the text around them, such as python code, is not an
-// expression), else s.
+// expression), else s. A block can hold a } of its own, as a map does:
+// {{ get('a') != nil ? {answer: get('a')} : {} }}.
 func expressionTexts(s string) []string {
 	if !strings.Contains(s, "{{") {
 		return []string{s}
+	}
+	if blocks, err := expression.Blocks(s); err == nil {
+		return blocks
 	}
 	var out []string
 	for _, block := range reTemplateBlock.FindAllStringSubmatch(s, -1) {

@@ -65,15 +65,26 @@ func setupDockerBuilderImpl(flags *BuildFlags) (*docker.Builder, error) {
 	}
 
 	builder.GPUType = flags.GPU
-
-	fmt.Fprintf(os.Stdout, "Using base OS: %s ", selectedOS)
-	if flags.GPU != "" {
-		fmt.Fprintf(os.Stdout, "(GPU: %s)\n", flags.GPU)
-	} else {
-		fmt.Fprintf(os.Stdout, "(CPU-only)\n")
-	}
-
 	return builder, nil
+}
+
+// printBaseOS says which base image the build uses. baseOS in workflow.yaml
+// wins over the default, and a GPU build is always Ubuntu, so the line comes
+// from the same rule that the Dockerfile generator uses.
+func printBaseOS(workflow *domain.Workflow, gpu string) {
+	fmt.Fprintln(os.Stdout, baseOSLine(workflow, gpu))
+}
+
+func baseOSLine(workflow *domain.Workflow, gpu string) string {
+	selectedOS, err := domain.ResolveDockerBaseOS(workflow, gpu, defaultBaseImage)
+	if err != nil {
+		// The generator reports a wrong baseOS; name what the workflow asked for.
+		selectedOS = workflow.Settings.AgentSettings.BaseOS
+	}
+	if gpu != "" {
+		return fmt.Sprintf("Using base OS: %s (GPU: %s)", selectedOS, gpu)
+	}
+	return fmt.Sprintf("Using base OS: %s (CPU-only)", selectedOS)
 }
 
 // handleDockerfileShow shows the generated Dockerfile if requested.

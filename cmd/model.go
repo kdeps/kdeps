@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -48,7 +49,8 @@ const (
 
 func newModelCmd() *cobra.Command {
 	var dir, backend string
-	var plan bool
+	var plan, list bool
+	var kind string
 	c := &cobra.Command{
 		Use:   "model [NAME]",
 		Short: "Show or switch the model of each chat step in a project",
@@ -61,9 +63,14 @@ for every agent; --dir agents/NAME selects one.
 
 For a local model, it checks the free disk (for a download) and the RAM of
 this computer, and warns when the model may not fit. It never refuses one.
-With --plan, it shows the change and the check, and writes nothing.`,
+With --plan, it shows the change and the check, and writes nothing.
+
+--list shows the local models that kdeps knows by name, with their size. It
+needs no project. kdeps upgrade models gets the newest list.`,
 		Example: `  kdeps model                       # show the model of each chat step
+  kdeps model --list                # the local models that kdeps knows
   kdeps model llama3.2              # local 1B llamafile (1.1 GB, offline)
+  kdeps model --list qwen           # the local models with qwen in the name
   kdeps model llama3.2 --plan       # show the change and the disk and RAM check only
   kdeps model ministral3            # local 3B llamafile that calls tools
   kdeps model claude-sonnet-5-5     # a cloud model from the catalog
@@ -71,6 +78,12 @@ With --plan, it shows the change and the check, and writes nothing.`,
   kdeps model my-model --backend groq`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if list {
+				return runLLMModels(kind, strings.Join(args, ""))
+			}
+			if kind != "" {
+				return errors.New("--type works only with --list: kdeps model --list --type " + kind)
+			}
 			if len(args) == 0 {
 				return showModels(cmd.OutOrStdout(), dir)
 			}
@@ -86,6 +99,10 @@ With --plan, it shows the change and the check, and writes nothing.`,
 	c.Flags().StringVar(&dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
 	c.Flags().StringVar(&backend, "backend", "", "Backend for a model that is not in the catalog (for example groq)")
 	c.Flags().BoolVar(&plan, "plan", false, "Show the change and the disk and RAM check, and write nothing")
+	c.Flags().BoolVar(&list, "list", false,
+		"List the local models that kdeps knows; with NAME, those that have it in their name")
+	c.Flags().StringVar(&kind, "type", "", "With --list: only llamafile or gguf models")
+	groupFlags(c, "With --list", "type")
 	return c
 }
 
@@ -127,7 +144,7 @@ func describeModel(name, backend string) (modelChoice, error) {
 		return modelChoice{backend: fileBackend, about: "a model file, kdeps downloads it on the first run"}, nil
 	}
 	return modelChoice{}, fmt.Errorf(
-		"unknown model %q: use a local model (kdeps llm models), a cloud model id, "+
+		"unknown model %q: use a local model (kdeps model --list), a cloud model id, "+
 			"or set the backend (kdeps model %s --backend NAME)%s", name, name, suggest.Hint(name, knownModelNames()))
 }
 
@@ -315,10 +332,8 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 		lines, eol := splitLines(f.raw)
 		old, _ := currentModel(lines)
 		lines = setChatModel(lines, name, choice.backend, replaced)
-		if !plan {
-			if writeErr := writeModelFile(f.path, []byte(strings.Join(lines, eol)), f.perm); writeErr != nil {
-				return writeErr
-			}
+		if err = saveModel(dir, f, lines, eol, name, plan); err != nil {
+			return err
 		}
 		if old == "" {
 			old = "(not set)"
@@ -338,6 +353,19 @@ func switchModel(w io.Writer, dir, name, backend string, plan bool) error {
 	}
 	fmt.Fprintln(w, modelNextLine(dir))
 	return nil
+}
+
+// saveModel writes the changed lines of a file, unless they are not YAML any
+// more. With plan, it only checks them.
+func saveModel(dir string, f chatFile, lines []string, eol, name string, plan bool) error {
+	if yaml.Unmarshal([]byte(strings.Join(lines, "\n")), &yaml.Node{}) != nil {
+		return fmt.Errorf("%s: kdeps cannot change the model here and leaves the file as it is: write name: %s "+
+			"under chat: model: yourself", relPath(dir, f.path), name)
+	}
+	if plan {
+		return nil
+	}
+	return writeModelFile(f.path, []byte(strings.Join(lines, eol)), f.perm)
 }
 
 // keptBackend names the local backend of a step that kdeps model left there.
@@ -449,6 +477,9 @@ func currentModel(lines []string) (string, string) {
 	if model < 0 {
 		return "", ""
 	}
+	if one := oneLineModel(lines[model]); one != nil {
+		return flowValue(one, "name"), flowValue(one, "backend")
+	}
 	var name, backend string
 	if n, _ := childKey(lines, model, indentOf(lines[model]), "name"); n >= 0 {
 		name = scalarValue(lines[n], "name")
@@ -475,6 +506,10 @@ func setChatModel(lines []string, name, backend string, replaced map[string]bool
 		lines = insertLine(lines, chat+1, strings.Repeat(" ", chatChild)+"model:")
 		model = chat + 1
 	}
+	if one := oneLineModel(lines[model]); one != nil {
+		lines[model] = setOneLineModel(lines[model], one, name, backend, replaced)
+		return lines
+	}
 	parent := indentOf(lines[model])
 	n, child := childKey(lines, model, parent, "name")
 	if child < 0 {
@@ -497,6 +532,67 @@ func setChatModel(lines []string, name, backend string, replaced map[string]bool
 		lines = append(lines[:b], lines[b+1:]...)
 	}
 	return lines
+}
+
+// oneLineModel is the mapping of a line such as model: {name: pybot, timeout:
+// 60s}, or nil for a model: that is a block.
+func oneLineModel(line string) *yaml.Node {
+	var doc yaml.Node
+	if yaml.Unmarshal([]byte(strings.TrimSpace(line)), &doc) != nil || len(doc.Content) == 0 {
+		return nil
+	}
+	root := doc.Content[0]
+	if root.Kind != yaml.MappingNode || root.Content[1].Kind != yaml.MappingNode {
+		return nil
+	}
+	return root.Content[1]
+}
+
+// flowKey is the index of the value of key in a mapping, or -1.
+func flowKey(m *yaml.Node, key string) int {
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return i + 1
+		}
+	}
+	return -1
+}
+
+func flowValue(m *yaml.Node, key string) string {
+	if i := flowKey(m, key); i >= 0 {
+		return m.Content[i].Value
+	}
+	return ""
+}
+
+// setOneLineModel is setChatModel for a model on one line, which stays on one
+// line.
+func setOneLineModel(line string, m *yaml.Node, name, backend string, replaced map[string]bool) string {
+	set := func(key, value string) {
+		node := &yaml.Node{}
+		node.SetString(value)
+		if i := flowKey(m, key); i >= 0 {
+			m.Content[i] = node
+			return
+		}
+		k := &yaml.Node{}
+		k.SetString(key)
+		m.Content = append([]*yaml.Node{k, node}, m.Content...)
+	}
+	set("name", name)
+	if backend != "" {
+		set("backend", backend)
+	} else if i := flowKey(m, "backend"); i >= 0 && replaced[m.Content[i].Value] {
+		m.Content = slices.Delete(m.Content, i-1, i+1)
+	}
+	m.Style = yaml.FlowStyle
+	key := &yaml.Node{}
+	key.SetString("model")
+	out, err := yaml.Marshal(&yaml.Node{Kind: yaml.MappingNode, Content: []*yaml.Node{key, m}})
+	if err != nil {
+		return line
+	}
+	return strings.Repeat(" ", indentOf(line)) + strings.TrimSpace(string(out))
 }
 
 // yamlName quotes a model name that YAML would read as something else, such

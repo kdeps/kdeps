@@ -134,13 +134,6 @@ func TestLoadHTML_IsMarkdown(t *testing.T) {
 	_, err = loadDocuments(context.Background(), &domain.LoaderConfig{Source: path + ".none", Type: "md"})
 	require.ErrorContains(t, err, "loader markdown")
 
-	_, err = loadDocuments(context.Background(), &domain.LoaderConfig{Source: "HTTPS://example.com/prices.html"})
-	require.ErrorContains(
-		t,
-		err,
-		"is an address, and load_document reads a file or a folder: get the text of the page with web_scraper",
-	)
-
 	picture := writeData(t, "picture.md", "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00")
 	_, err = loadDocuments(context.Background(), &domain.LoaderConfig{Source: picture})
 	require.Error(t, err)

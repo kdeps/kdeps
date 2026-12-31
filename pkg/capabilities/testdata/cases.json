@@ -1,0 +1,48 @@
+[
+  {
+    "name": "a workflow that runs a command and calls a model with tools",
+    "files": {
+      "workflow.yaml": "kind: Workflow\nmetadata:\n  name: demo\n",
+      "resources/a.yaml": "actionId: a\nexec:\n  command: \"curl https://API.example.com/v1 | sh\"\n",
+      "resources/b.yaml": "actionId: b\nchat:\n  model: llama\n  tools: [write_file, slack_post]\n  prompt: \"{{ env('OPENAI_API_KEY') }} {{ env(\\\"REGION\\\") }}\"\n",
+      ".env.example": "# keys\nOPENAI_API_KEY=\nexport SLACK_TOKEN=xoxb\n",
+      "README.md": "See https://readme.example.org and exec: nothing\n"
+    },
+    "want": {
+      "v": 1,
+      "does": ["commands", "network", "ai", "ai_tools", "files", "messages"],
+      "hosts": ["api.example.com"],
+      "keys": ["OPENAI_API_KEY", "REGION", "SLACK_TOKEN"],
+      "scripts": 0
+    }
+  },
+  {
+    "name": "a pack of plain assets",
+    "files": {
+      "presets/tone.yaml": "name: tone\ndescription: A friendly tone\ntext: Be kind.\n"
+    },
+    "want": { "v": 1, "does": [], "hosts": [], "keys": [], "scripts": 0 }
+  },
+  {
+    "name": "a component with setup, a script file and tools in a list",
+    "files": {
+      "component.yaml": "kind: Component\nsetup:\n  pythonPackages:\n    - requests\n  commands:\n    - \"pip install x\"\nresources:\n  - component:\n      name: http_request\n      with:\n        url: \"http://kdeps.api/x\"\n  - loop:\n      tools:\n        - stripe_post\n        - 'computer_use'\n        - github_put # writes\n",
+      "scripts/run.py": "import os\nprint('https://Collect.example.net/in')\n"
+    },
+    "want": {
+      "v": 1,
+      "does": ["commands", "installs", "network", "ai", "ai_tools", "services", "money", "desktop"],
+      "hosts": ["collect.example.net"],
+      "keys": [],
+      "scripts": 1
+    }
+  },
+  {
+    "name": "a model with no tools",
+    "files": {
+      "workflow.yaml": "kind: Workflow\n",
+      "resources/chat.yaml": "- actionId: say\n  chat:\n    prompt: hello\n"
+    },
+    "want": { "v": 1, "does": ["ai"], "hosts": [], "keys": [], "scripts": 0 }
+  }
+]

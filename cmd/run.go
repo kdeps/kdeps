@@ -58,7 +58,7 @@ type RunFlags struct {
 	Skill       string // --skill: run one task from a skill (name, then arguments)
 	Event       string // --event: run once with this event (JSON, or @file), then stop
 	Listener    string // --listener: the listener that --event is for
-	Tick        string // --tick: run one tick of this schedule, poll or folder listener now, then stop
+	Tick        string // --tick: run one tick of this schedule, poll, folder or later listener now, then stop
 	Plan        bool   // --plan: show what kdeps run would do, and start nothing
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
 }
@@ -83,14 +83,18 @@ func runCommand(cmd *cobra.Command, args []string, flags *RunFlags) error {
 	return err
 }
 
+// runName is the command that runs a project or an installed agent.
+const runName = "run"
+
 func newRunCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRunCmd")
 	flags := &RunFlags{}
 
 	runCmd := &cobra.Command{
-		Use:   "run [workflow.yaml | package.kdeps]",
+		Use:   "run [workflow.yaml | package.kdeps | installed agent]",
 		Short: "Run a project on this computer",
-		Long: `Run a project on this computer: a workflow, an agency or a package.
+		Long: `Run a project on this computer: a workflow, an agency, a package, or an
+installed agent by its name. To see the names: kdeps list
 
 With no path, kdeps run runs the project in the current folder. The first run
 downloads the model of each chat step. A project with an API prints a
@@ -104,14 +108,17 @@ Examples:
   # Run the workflow in the current folder
   kdeps run
 
+  # While you build: load the project again on each save
+  kdeps run --dev
+
   # Run a workflow file
   kdeps run workflow.yaml
 
   # Run workflow from .kdeps package
   kdeps run myapp.kdeps
 
-  # While you build: load the project again on each save
-  kdeps run --dev
+  # Run an agent that kdeps install put on this computer
+  kdeps run invoice-extractor
 
   # Run with debug logging
   kdeps run workflow.yaml --debug
@@ -132,7 +139,7 @@ Examples:
   kdeps run workflow.yaml --prompt "review chapter"
   kdeps run workflow.yaml --skill "ghost-review chapter"
 
-  # Run one tick of a schedule, poll or folder listener now, then stop (--plan shows the names)
+  # Run one tick of a schedule, poll, folder or later listener now, then stop (--plan shows the names)
   kdeps run workflow.yaml --tick daily-report
 
   # Show the server, the models (with a disk and RAM check) and missing
@@ -144,17 +151,21 @@ Examples:
   kdeps run my-agency.kagency --interactive`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			args = installedAgentArg(args)
+			if err := checkRunName(args); err != nil {
+				return err
+			}
 			return runCommand(cmd, args, flags)
 		},
 	}
 
-	runCmd.Flags().IntVar(&flags.Port, "port", 0, "Port of the API server, in place of the port in workflow.yaml")
+	runCmd.Flags().IntVarP(&flags.Port, "port", "p", 0, "Port of the API server, in place of the port in workflow.yaml")
 	runCmd.Flags().BoolVar(&flags.DevMode, "dev", false,
 		"Load the project again on each save, make an API token when there is none, "+
 			"and show the cause of a failed request")
 	runCmd.Flags().BoolVar(&flags.Plan, "plan", false,
-		"Show what kdeps run would do: the server and its port, Python, each chat model with a disk and RAM "+
-			"check, and missing configuration. Start nothing, download nothing and change no project file.")
+		"Show what kdeps run would do, and start nothing. It shows the server and its port, Python, each chat "+
+			"model with a disk and RAM check, and missing configuration. It downloads nothing and changes no project file.")
 	runCmd.Flags().BoolVar(&flags.MCP, "mcp", false,
 		"Serve each POST route of apiServer as an MCP tool on stdin and stdout, for an MCP client "+
 			"that starts kdeps. Output other than MCP goes to stderr. Set one of --mcp and --a2a.")
@@ -162,6 +173,14 @@ Examples:
 		"Serve each POST route of apiServer as an A2A skill on stdin and stdout, for an A2A client "+
 			"that starts kdeps. Output other than A2A goes to stderr. Set one of --mcp and --a2a.")
 	addTaskFlags(runCmd, flags)
+	addRunModeFlags(runCmd, flags)
+
+	return runCmd
+}
+
+// addRunModeFlags adds the flags that few projects need, and the headings of
+// the help of kdeps run.
+func addRunModeFlags(runCmd *cobra.Command, flags *RunFlags) {
 	runCmd.Flags().StringVar(
 		&flags.FileArg, "file", "",
 		"File path to process (file input source only). Takes priority over stdin, KDEPS_FILE_PATH, and input.file.path config.",
@@ -181,7 +200,9 @@ Examples:
 			"The memory_save, memory_search, memory_list and memory_delete functions work without this flag.",
 	)
 
-	return runCmd
+	groupFlags(runCmd, "Chat", "interactive", "memory")
+	groupFlags(runCmd, "Run one task, then stop", "event", "file", "listener", "prompt", "skill", "tick")
+	groupFlags(runCmd, "Talk to other programs", "a2a", "events", "mcp")
 }
 
 // addTaskFlags adds the flags that give the workflow one task.
@@ -196,7 +217,7 @@ func addTaskFlags(runCmd *cobra.Command, flags *RunFlags) {
 	runCmd.Flags().StringVar(&flags.Listener, "listener", "",
 		"The listener that --event is for, when the workflow has several. --plan shows the listener names.")
 	runCmd.Flags().StringVar(&flags.Tick, "tick", "",
-		"Run one tick of this schedule, poll or folder listener now, print the result and stop. --plan shows the listener names.")
+		"Run one tick of this schedule, poll, folder or later listener now, print the result and stop. --plan shows the listener names.")
 }
 
 // RunWorkflowWithFlags executes the run command with injected flags.
@@ -229,7 +250,8 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 		versionStr = "dev"
 	}
 
-	fmt.Fprintf(progressOut(), "kdeps v%s - Local Execution\n\n", versionStr)
+	showStartDetail.Store(flags.Verbose || debugMode)
+	fmt.Fprintf(startDetail(progressOut()), "kdeps v%s - Local Execution\n\n", versionStr)
 	if debugMode {
 		fmt.Fprintln(os.Stdout, "Debug mode: Enabled")
 	}

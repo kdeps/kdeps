@@ -3,7 +3,7 @@
 This page lists every field and option. The [overview](/workflow/resources/loader) shows what it does and a first example.
 
 
-The `load_document` component reads a file or a directory into structured `Document` objects (plain text and metadata). It can also split them into chunks. It is the ingestion step of a RAG pipeline. First load the data. Then give the output to the `vector_store` or `embedding` component, which indexes it.
+The `load_document` component reads a file, a directory or a web address into structured `Document` objects (plain text and metadata). It can also split them into chunks. It is the ingestion step of a RAG pipeline. First load the data. Then give the output to the `vector_store` or `embedding` component, which indexes it.
 
 It is a kdeps component from the `components` asset set. Call it with a `component:` resource. You do not install it. It calls the `load_document` tool of the kdeps API. This tool runs the native loader executor. kdeps rejects a workflow that uses `loader:` directly, as primary or in a `before:`/`after:` step.
 
@@ -64,11 +64,11 @@ component:
 
 | Input | Type | Required | Description |
 |---|---|---|---|
-| `source` | string | yes | Path of a file or a directory. For a page on the web, use [`web_scraper`](/workflow/resources/web-scraper), or save the page with `http_request` (`saveTo`) and load the file |
-| `type` | string | no | One of the [types](#loader-types). Omitted types follow the file extension, and `text` is the type of any other file |
+| `source` | string | yes | Path of a file or a directory, or a [web address](#a-web-address) that begins with `https://` |
+| `type` | string | no | One of the [types](#loader-types). Omitted types follow the file extension, or for an address the type that the site names, and `text` is the type of any other file |
 | `columns` | array | no | CSV and Excel - column filter; empty loads all columns. For a data file: the fields of a record |
 | `records` | string | no | JSON, XML, YAML and TOML - where the records of the file are, such as `orders` or `Invoice.InvoiceLine`. One Document for each record |
-| `sections` | boolean | no | Markdown and HTML - `true` gives one Document for each heading, with the text below it |
+| `sections` | boolean | no | Markdown and HTML - `true` gives one Document for each heading, with the text below it. Subtitles - one Document for each minute |
 | `password` | string | no | PDF only - decryption password for encrypted PDFs |
 | `chunkSize` | number | no | When > 0, splits each loaded document into chunks of this size |
 | `chunkOverlap` | number | no | Characters of overlap between consecutive chunks |
@@ -91,6 +91,7 @@ component:
 | `json`, `xml`, `yaml`, `toml` | A data file, with `records`: one Document per record, as `name: value` lines, with `metadata.row`. Without `records` such a file is `text`: one Document of the file as it is. See [data files](/workflow/data-files#a-document-for-each-record) |
 | `archive` | A zip or tar archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`), or one file that gzip or bzip2 made smaller. Each file in it is read by its own type, and `metadata.filename` has its name in the archive. `notRead` in the output lists the files that gave no Document. See [Zip files and saved emails](/workflow/zip-and-email) |
 | `email` | A saved email (`.eml`, Outlook `.msg`) or a mailbox (`.mbox`). One Document for each email, with who sent it, to whom, when, the subject and the text, and `from`, `to`, `subject`, `date` and `attachments` in `metadata`. Then the Documents of each attachment, with `metadata.filename`. See [Zip files and saved emails](/workflow/zip-and-email#read-a-saved-email-in-a-step) |
+| `subtitles` | A subtitle file or the transcript of a meeting (`.srt`, `.vtt`). One Document with what was said, without the numbers and the times, and with the names of the speakers. `metadata` has `speakers`, `start` and `end` in seconds, and `time` as a clock. With `sections: true`, one Document for each minute. `type: text` gives the file as it is. See [Recordings, transcripts and subtitles](/workflow/recordings#read-the-transcript-of-zoom-or-teams) |
 | `directory` | Every file in a directory and its subfolders. A PDF, Office, OpenDocument, `.epub` or `.rtf` file, a web page, a Markdown file, an archive and a saved email is read by its own type. Any other file gives one Document of its text. A file that is not text (an image) is skipped |
 
 An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails with an error that says so. A file that is not text, such as a picture, fails as `type: text`.
@@ -100,15 +101,32 @@ An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails with an
 ```json
 {
   "documents": [
-    { "content": "...", "metadata": { "source": "/data/handbook.txt", "chunk": 0 } }
+    { "content": "...", "metadata": { "source": "/data/handbook.txt", "title": "Handbook" } }
   ],
   "count": 3
 }
 ```
 
-Every Document's `metadata.source` names the file or URL it came from; a `directory` load also sets `metadata.filename`, the path inside the directory. Pass it to the `embedding` component's `source` input, and a search returns it next to each text.
+Every Document's `metadata.source` names the file it came from; a `directory` load also sets `metadata.filename`, the path inside the directory. Pass it to the `embedding` component's `source` input, and a search returns it next to each text.
 
 `documents` is directly usable as the `documents:` input to the [`vector_store` component](/workflow/resources/vector-store)'s `add_documents` operation - each `content`/`metadata` pair maps onto a `VectorStoreDocument`. The component returns the tool's body as a string, so read it with `fromJSON`.
+
+## A web address
+
+```yaml
+# resources/page.yaml
+actionId: page
+component:
+  name: load_document
+  with:
+    source: https://example.com/returns
+```
+
+- A page gives one Document in Markdown, or with `sections: true` one for each heading. It has the text that the page is about: the `<main>` element, the one `<article>`, or else the body. The menu, the header, the footer, a side bar and a notice about cookies are left out.
+- `metadata.source` is the address after redirects. `metadata.title` and `metadata.description` come from the page.
+- Any other answer is read as a file of the type that the site names, such as a PDF.
+- A page that needs a login, or does not exist, fails the step with the status, such as `404 (Not Found)`. A site that is busy is asked again, two times.
+- A page that a script in the browser writes has no text to read, and the step fails. Use the [`browser`](/workflow/resources/browser) component.
 
 ## Size limit
 

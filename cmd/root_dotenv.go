@@ -33,7 +33,7 @@ import (
 )
 
 // dotEnvCommands read the project's .env: the commands that run, check or
-// configure a project. A nested command of the same name (kdeps llm run) does not.
+// configure a project. A nested command of the same name (kdeps model-server run) does not.
 //
 //nolint:gochecknoglobals // fixed list
 var dotEnvCommands = map[string]bool{
@@ -57,6 +57,9 @@ func loadProjectDotEnv(cmd *cobra.Command, args []string) error {
 			return fmt.Errorf("--env-file: %w", err)
 		}
 		return os.Setenv(config.EnvFileEnv, file)
+	}
+	if cmd.Name() == "run" {
+		args = installedAgentArg(args)
 	}
 	dir := projectDirOf(args)
 	if cmd.Name() == "model" {

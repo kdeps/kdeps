@@ -158,18 +158,22 @@ RUN mkdir -p /app/.kdeps/models && \
 
 {{- if .Pybot }}
 
-# Pre-bake PyBot, the rule-based default model (pinned, sha256-checked)
+# Pre-bake PyBot, the rule-based default model (pinned, sha256-checked).
+# kdeps downloads PyBot again when its folder has no marker file.
 RUN mkdir -p /app/.kdeps/models && \
     curl -fL --retry 3 -o /tmp/pybot.tar.gz "{{ .Pybot.URL }}" && \
     echo "{{ .Pybot.SHA256 }}  /tmp/pybot.tar.gz" | sha256sum -c - && \
     tar -xzf /tmp/pybot.tar.gz -C /app/.kdeps/models && \
+    for d in /app/.kdeps/models/pybot-*/; do touch "$d.kdeps-complete"; done && \
     rm -f /tmp/pybot.tar.gz
 {{- end }}
 
 WORKDIR /app
 
 # Run as non-root (supervisord + kdeps; Ollama models live under /app/.ollama).
-RUN addgroup -S kdeps && adduser -S -G kdeps kdeps && \
+# The ids are the ones that Alpine gave this user before they had a number here,
+# so the files of an older image in a volume keep their owner.
+RUN addgroup -S -g 102 kdeps && adduser -S -u 101 -G kdeps kdeps && \
     {{- if .InstallOllama }}
     mkdir -p /app/.ollama/models && \
     {{- end }}
@@ -177,13 +181,15 @@ RUN addgroup -S kdeps && adduser -S -G kdeps kdeps && \
     mkdir -p "{{ . }}" && chown -R kdeps:kdeps "{{ . }}" && \
     {{- end }}
     chown -R kdeps:kdeps /app /var/log /entrypoint.sh /etc/supervisord.conf
-USER kdeps
+# A number, not a name: Kubernetes starts a runAsNonRoot pod only when it can
+# read from the image that the user is not root.
+USER 101:102
 
 # Expose ports
 {{- if .HasAPIServer }}
 EXPOSE {{ .APIPort }}
 {{- end }}
-{{- if .HasWebServer }}
+{{- if and .HasWebServer (not (and .HasAPIServer (eq .WebServerPort .APIPort))) }}
 EXPOSE {{ .WebServerPort }}
 {{- end }}
 {{- if .InstallOllama }}

@@ -40,6 +40,7 @@ const testSellerToken = "kdeps_seller_test"
 // sellerState is what fakeSellerMarket answers with, and what it received.
 type sellerState struct {
 	payoutsReady bool
+	identity     string
 	listings     string // JSON array
 	uploads      []string
 	signedOut    int
@@ -68,7 +69,7 @@ func fakeSellerMarket(t *testing.T) *sellerState {
 		switch {
 		case route == "GET /api/v1/seller":
 			_, _ = w.Write([]byte(`{"login":"acme","commission_percent":15,"payouts_set_up":` +
-				map[bool]string{true: "true", false: "false"}[st.payoutsReady] + `,"min_payout_cents":5000,` +
+				map[bool]string{true: "true", false: "false"}[st.payoutsReady] + `,"min_payout_cents":5000,"identity_check":"` + st.identity + `",` +
 				`"balance":{"currency":"USD","held_cents":850,"available_cents":8500,"paid_cents":105},` +
 				`"listings":` + st.listings + `,"sales":[{"listing":"pack",` +
 				`"sales":2,"seller_cents":9350}],"payouts":[]}`))
@@ -129,7 +130,7 @@ func TestSellerLogin(t *testing.T) {
 	assert.Contains(t, out, "Signed in as acme")
 	assert.Contains(t, out, "Kdeps gets your public profile only")
 	assert.Contains(t, out, "Kdeps cannot see your private repositories")
-	assert.Contains(t, out, "Set up how you get paid:\n  kdeps seller payouts\n")
+	assert.Contains(t, out, "Set up how you get paid:\n  kdeps store seller payouts\n")
 	assert.Contains(t, out, "Put a package up for sale:\n  kdeps publish --help\n")
 	assert.NotContains(t, out, testSellerToken)
 	data, err := os.ReadFile(filepath.Join(home, ".kdeps", "seller.token"))
@@ -179,7 +180,11 @@ func TestSeller_Status(t *testing.T) {
 	out, err := runLicenseCmd(t, newSellerCmd(), "")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Seller acme (kdeps.io keeps 15%, you get 85%)")
-	assert.Contains(t, out, "Payouts: not set up. Give Stripe your bank details one time:\n  kdeps seller payouts")
+	assert.Contains(
+		t,
+		out,
+		"Payouts: not set up. Give Stripe your bank details one time:\n  kdeps store seller payouts",
+	)
 	assert.Contains(t, out, "Balance: $85.00 available, $8.50 in the 30-day hold, $1.05 paid out")
 	assert.Contains(t, out, "when the available balance is $50.00 or more")
 	assert.Regexp(t, `pack\s+2\s+\$93\.50`, out)
@@ -190,10 +195,28 @@ func TestSeller_Status(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "Payouts: set up")
 	assert.Contains(t, out, "You sell no package yet")
+	assert.NotContains(t, out, "Verified seller", "an older marketplace says nothing about the badge")
+
+	for identity, line := range map[string]string{
+		"verified": "Verified seller: yes. Stripe checked your identity, and buyers see the badge on your packages\n",
+		"test":     "Verified seller: not shown. kdeps.io is in test mode, where Stripe checks no real identity.",
+		"not yet": "Verified seller: not yet. Stripe has not finished the check of your identity, or it wants more " +
+			"details. See what it asks for:\n  kdeps store seller payouts\n",
+		"none": "",
+	} {
+		st.identity = identity
+		out, err = runLicenseCmd(t, newSellerCmd(), "")
+		require.NoError(t, err)
+		if line == "" {
+			assert.NotContains(t, out, "Verified seller")
+			continue
+		}
+		assert.Contains(t, out, line)
+	}
 
 	t.Setenv(license.SellerTokenEnv, "kdeps_seller_wrong")
 	_, err = runLicenseCmd(t, newSellerCmd(), "")
-	require.ErrorContains(t, err, "kdeps seller login")
+	require.ErrorContains(t, err, "kdeps store seller login")
 
 	t.Setenv(license.URLEnv, "http://127.0.0.1:1")
 	_, err = runLicenseCmd(t, newSellerCmd(), "")
@@ -240,13 +263,13 @@ func TestSellerPayouts(t *testing.T) {
 	sellerHome(t)
 	st := fakeSellerMarket(t)
 	_, err := runLicenseCmd(t, newSellerCmd(), "", "payouts")
-	require.ErrorContains(t, err, "kdeps seller login")
+	require.ErrorContains(t, err, "kdeps store seller login")
 
 	t.Setenv(license.SellerTokenEnv, testSellerToken)
 	out, err := runLicenseCmd(t, newSellerCmd(), "", "payouts")
 	require.NoError(t, err)
 	assert.Contains(t, out, "https://connect.stripe.com/setup/x")
-	assert.Contains(t, out, "run this again. It says if payouts are ready:\n  kdeps seller payouts")
+	assert.Contains(t, out, "run this again. It says if payouts are ready:\n  kdeps store seller payouts")
 
 	st.payoutsReady = true
 	out, err = runLicenseCmd(t, newSellerCmd(), "", "payouts")
@@ -353,7 +376,7 @@ func TestPublish_Errors(t *testing.T) {
 		return err
 	}
 
-	require.ErrorContains(t, run(file), "give one price")
+	require.ErrorContains(t, run(file), "add a price: --monthly PRICE or --one-time PRICE")
 	require.ErrorContains(t, run(file, "--monthly", "15", "--one-time", "49"), "give one price")
 	require.ErrorContains(t, run(file, "--monthly", "-5"), "give one price")
 	require.ErrorContains(t, run(file, "--monthly", "2"), "the lowest price is 5 US dollars")
@@ -375,7 +398,7 @@ func TestPublish_Errors(t *testing.T) {
 	require.ErrorContains(t, run(noProject, "--monthly", "15"), "not a kdeps package")
 
 	t.Setenv(license.SellerTokenEnv, "kdeps_seller_wrong")
-	require.ErrorContains(t, run(file, "--monthly", "15"), "kdeps seller login")
+	require.ErrorContains(t, run(file, "--monthly", "15"), "kdeps store seller login")
 }
 
 func TestPublish_TooLarge(t *testing.T) {

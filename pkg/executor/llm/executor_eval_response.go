@@ -66,12 +66,18 @@ func (e *Executor) parseJSONResponse(
 		return nil, errors.New("invalid response format: missing content")
 	}
 
+	if !config.Choices.IsZero() {
+		return chosen(config, content)
+	}
 	answer, err := jsonAnswer(content)
 	if err != nil {
 		return nil, err
 	}
 	if answer == nil {
 		return nil, nil //nolint:nilnil // intentional: nil result signals ExecuteWithItems to skip this item
+	}
+	if config.AnswerForm != "" {
+		return answer, nil // who asks looks at each part of it
 	}
 	if err = matchSchema(config.JSONSchema, answer); err != nil {
 		return nil, err

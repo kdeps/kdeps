@@ -12,7 +12,11 @@ A component puts resources, configuration, and dependencies into one package. Co
 
 ### Components that you do not write
 
-kdeps ships components such as `web_scraper`, `web_search` and `embedding`: `kdeps list components` shows them, and they need no install. kdeps downloads one the first time a workflow calls it. Install the components of other people [from a registry, GitHub or a file](/reference/agencies/component-reference#installing-from-the-registry):
+- **Components that kdeps ships.** More than 100, such as [ocr](/workflow/resources/ocr), [transcribe](/workflow/resources/transcribe), [speech](/workflow/resources/speak), [image](/workflow/resources/image), [git](/workflow/resources/git), [file](/workflow/resources/file), [email](/workflow/resources/email) and [sql](/workflow/resources/sql). `kdeps list components` shows them, and [Find a component](/workflow/components) sorts them by task.
+  - They need no install. They are in the `components` asset set, and kdeps downloads one the first time a workflow calls it.
+  - A shipped component loads only when the workflow has no component of that name itself.
+  - `web_search` and `web_scraper` are components and also tools of a model.
+- **Components of other people.** Install one [from a registry, GitHub or a file](/reference/agencies/component-reference#installing-from-the-registry):
 
 ```bash
 kdeps install acme/translate
@@ -43,13 +47,16 @@ my-workflow/
 
 ## How components work
 
-1. Put a `component.yaml` in `components/<name>/` (`kdeps add PATH` in the project copies a component folder there and adds a step that calls it), or install a component with `kdeps install`. A component that is one call of a web service, a program or a script can be a `tool.yaml` in place of a `component.yaml`: see [Your own connector](/reference/resources/connectors#your-own-connector)
+1. Put a `component.yaml` in `components/<name>/`, or install a component with `kdeps install`
+   - `kdeps add PATH` in the project copies a component folder there and adds a step that calls it
+   - A component that is one call of a web service, a program or a script can be a `tool.yaml` in place of a `component.yaml`: see [Your own connector](/reference/resources/connectors#your-own-connector)
 2. At parse time, kdeps scans `components/` and loads all component manifests
 3. kdeps loads the resources of each component. They run only when a `component:` step calls the component, and then all of them run, for each call
 4. Resources call components with `component:` and typed inputs in `with:`
 5. kdeps validates inputs against the `interface.inputs` declaration of the component
 6. Get the component output with `get('<callerActionId>')`
-7. kdeps ships its own components in the `components` asset set: [ocr](/workflow/resources/ocr), [transcribe](/workflow/resources/transcribe), [speech](/workflow/resources/speak), [image](/workflow/resources/image), [git](/workflow/resources/git), [file](/workflow/resources/file), [email](/workflow/resources/email), [sql](/workflow/resources/sql) and more than 100 others (`web_search` and `web_scraper` are components and also tools of a model). One loads only when a workflow calls it and has no component of that name itself
+
+### Select resources from the inputs
 
 A component's resources run in order. kdeps skips a resource if its `skip:` condition (under `validations:`) is true. As a result, a component can select resources from its inputs. A false `check:` condition fails the call with its `error.message`:
 
@@ -68,6 +75,8 @@ resources:
     exec: {command: curl, args: ["-s", "{{ get('fetch.url') }}"]}
 ```
 
+### An input that names a connection
+
 An input whose value names a connection in `~/.kdeps/config.yaml` declares its kind with `connection:` (`search`, `sql`, `http`). `kdeps run` then asks for a missing connection before the workflow starts, as it does for a resource's `connectionName`:
 
 ```yaml
@@ -79,7 +88,12 @@ interface:
       connection: search   # with: {connectionName: brave} -> search_connections.brave must exist
 ```
 
-The component's output is the output of the resource that `metadata.targetActionId` names, or of the last resource that ran when it names none. `interface.output` shapes it, and has priority. kdeps evaluates `output` after the resources run. Strings are expressions. kdeps goes through maps and lists. As a result, the caller always gets fixed field names, for all step results:
+### The output of a component
+
+- **With no `interface.output`,** the output is that of the resource that `metadata.targetActionId` names, or of the last resource that ran when it names none.
+- **`interface.output` shapes it, and has priority.** kdeps evaluates it after the resources run. Strings are expressions, and kdeps goes through maps and lists.
+
+As a result, the caller always gets fixed field names, for all step results:
 
 <div v-pre>
 
@@ -89,13 +103,15 @@ interface:
   inputs:
     - {name: url, type: string, required: true}
   output:                                   # what get('<caller>') returns
-    text: "{{ htmlText(get('viaAPI').body, 'article') }}"
-    status: "{{ get('viaAPI').statusCode }}"
+    text: "{{ htmlText(output('viaAPI').body, 'article') }}"
+    status: "{{ output('viaAPI').statusCode }}"
 ```
 
 </div>
 
-`kdeps bundle build` installs the `osPackages` listed under `setup:` into the image. At run time the machine's package manager (apk, apt-get, brew) installs them. List the programs they provide under `provides:`. When all are already on `PATH`, no package manager runs.
+### Programs that a component needs
+
+`kdeps build` installs the `osPackages` listed under `setup:` into the image. At run time the machine's package manager (apk, apt-get, brew) installs them. List the programs they provide under `provides:`. When all are already on `PATH`, no package manager runs.
 
 ```yaml
 # components/my-tool/component.yaml
@@ -104,7 +120,13 @@ setup:
   provides: [tesseract]         # on PATH already: skip the install
 ```
 
-A shipped component lists what it needs from other asset sets under `requires:` in its asset header (`template.yaml`, next to `component.yaml`). As a result, `kdeps upgrade components/<name>` installs those first. (A component that you installed from a registry is a package: upgrade it with its name alone, `kdeps upgrade <name>`.) Every shipped component calls kdeps API tools, so it requires each tool asset it calls:
+### What a shipped component requires
+
+A shipped component lists what it needs from other asset sets under `requires:` in its asset header (`template.yaml`, next to `component.yaml`).
+
+- `kdeps upgrade components/<name>` installs those first.
+- Every shipped component calls kdeps API tools, so it requires each tool asset it calls.
+- A component that you installed from a registry is a package: upgrade it with its name alone, `kdeps upgrade <name>`.
 
 ```yaml
 # components/my-search/template.yaml

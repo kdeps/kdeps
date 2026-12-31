@@ -82,6 +82,21 @@ func (e *Engine) SetDebugMode(enabled bool) {
 	e.debugMode = enabled
 }
 
+// SetQuietSteps moves the log lines of each step (it started, its model, it
+// completed) to the debug level. The log then has one line for each run, the
+// one at its end, and a line for each warning and error.
+func (e *Engine) SetQuietSteps(quiet bool) {
+	e.quietSteps = quiet
+}
+
+// stepLog writes a log line about one step of a run.
+func (e *Engine) stepLog() func(msg string, args ...any) {
+	if e.quietSteps {
+		return e.logger.Debug
+	}
+	return e.logger.Info
+}
+
 // SetNewExecutionContextForAgency overrides the execution-context factory so
 // every context created by this engine carries the provided agentPaths map.
 // This allows resources using the `agent` type to call sibling agents by name.

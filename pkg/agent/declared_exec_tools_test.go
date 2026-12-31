@@ -47,12 +47,18 @@ func TestValidateToolDefinition_ExecBlock(t *testing.T) {
 
 func fakeWhisper(t *testing.T) {
 	t.Helper()
+	whisperSays(t, `echo "args: $*"`)
+}
+
+// whisperSays puts a whisper-cli that runs a shell script first on PATH.
+func whisperSays(t *testing.T, script string) {
+	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("shell stand-in")
 	}
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "whisper-cli"),
-		[]byte("#!/bin/sh\necho \"args: $*\"\n"), 0o700)) //nolint:gosec // test stand-in must be executable
+		[]byte("#!/bin/sh\n"+script+"\n"), 0o700)) //nolint:gosec // test stand-in must be executable
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
@@ -65,6 +71,7 @@ func TestTranscribeAudioOffline_Declared(t *testing.T) {
 	tool := reg.Get("transcribe_audio_offline")
 	require.NotNil(t, tool)
 	audio := filepath.Join(t.TempDir(), "a.wav")
+	require.NoError(t, os.WriteFile(audio, []byte("RIFF"), 0o600))
 
 	out, err := tool.Execute(map[string]any{"file": audio})
 	require.NoError(t, err)
@@ -81,6 +88,47 @@ func TestTranscribeAudioOffline_Declared(t *testing.T) {
 	out, err = reg.Get("transcribe_audio_offline").Execute(map[string]any{"file": audio})
 	require.NoError(t, err)
 	assert.Contains(t, out, "-m /home/u/.kdeps/models/ggml-base.en.bin")
+}
+
+// The model follows the language, and what whisper-cli says without an exit
+// code is an error too.
+func TestTranscribeAudioOffline_ModelTimesAndErrors(t *testing.T) {
+	fakeWhisper(t)
+	models := t.TempDir()
+	t.Setenv("KDEPS_MODELS_DIR", models)
+	reg := kdepstools.NewRegistry()
+	registerDeclaredTools(context.Background(), reg)
+	tool := reg.Get("transcribe_audio_offline")
+	audio := filepath.Join(t.TempDir(), "a.wav")
+	require.NoError(t, os.WriteFile(audio, []byte("RIFF"), 0o600))
+	call := func(args map[string]any) (string, error) {
+		args["file"] = audio
+		return tool.Execute(args)
+	}
+
+	out, err := call(map[string]any{"language": "nl", "prompt": "Utrecht"})
+	require.NoError(t, err)
+	assert.Equal(t, "args: -m "+models+"/ggml-base.bin -f "+audio+" -l nl --prompt Utrecht -nt -np", out)
+	require.NoError(t, os.WriteFile(filepath.Join(models, "ggml-small.bin"), []byte("x"), 0o600))
+	out, err = call(map[string]any{"model": "small"})
+	require.NoError(t, err)
+	assert.Contains(t, out, "/ggml-small.bin", "the model for all languages also knows English")
+	_, err = call(map[string]any{"responseFormat": "srt"})
+	require.ErrorContains(t, err, "the answer has no times")
+
+	whisperSays(t, `echo "[00:00:00.000 --> 00:00:01.000]   Hello"; echo "[00:00:01.000 --> 00:00:02.000]   there."`)
+	out, err = call(map[string]any{"responseFormat": "segments"})
+	require.NoError(t, err)
+	assert.JSONEq(t, `[{"start":0,"end":2,"text":"Hello there."}]`, out)
+	for script, want := range map[string]string{
+		`echo "error: failed to read audio file 'x'" >&2`:                               "the sound of the file cannot be read",
+		`echo "main: WARNING: model is not multilingual, ignoring" >&2; echo Guten Tag`: "knows only English, and language is de",
+		`echo "error: failed to initialize whisper context" >&2; exit 3`:                "the model ggml-large-v3-turbo.bin is not on this computer. Download it one time: curl -L",
+	} {
+		whisperSays(t, script)
+		_, err = call(map[string]any{"language": "de", "model": "large-v3-turbo"})
+		require.ErrorContains(t, err, want)
+	}
 }
 
 func TestTranscribeAudioOffline_RealWhisper(t *testing.T) {

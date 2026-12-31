@@ -263,7 +263,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `office_texts`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `table_query`, `file_server_list`, `file_server_get`, `file_server_put`, `file_server_move`, `file_server_delete`, `site_read`, `site_pages`, `site_check`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. The `later_*` tools register in a workflow with a [`later` listener](/workflow/later). Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -324,17 +324,18 @@ These always-on tools invoke the corresponding kdeps executor directly:
 |------|-------------|
 | `http_request` | Make an HTTP request (GET/POST/PUT/DELETE/PATCH) |
 | `search_local` | Search files in a folder (`path`), or, with no `path`, the working directory. Dot-directories, vendor/build folders (`node_modules`, `vendor`, `target`, caches), and files over 1 MiB are skipped. Key and credential files are never returned |
-| `transcribe_audio` | Transcribe an audio file through a Whisper API (OpenAI, Groq, or a local HTTP server); a declared HTTP tool |
-| `transcribe_audio_offline` | Transcribe offline with whisper.cpp (`whisper-cli`), no API key; a declared exec tool |
+| `transcribe_audio` | Transcribe a sound or video file through a Whisper API (OpenAI, Groq, or a local HTTP server), as text, segments with times, or subtitles; a declared HTTP tool |
+| `transcribe_audio_offline` | Transcribe offline with whisper.cpp (`whisper-cli`), no API key, as text, segments with times, or subtitles; a declared exec tool |
 | `speak_text` | Turn text into a sound file with ElevenLabs, Groq or a local HTTP server; a declared HTTP tool |
 | `speak_text_offline` | Turn text into a WAV file with `espeak-ng`, no API key; a declared exec tool |
 | `generate_image` | Make a picture from a text with OpenAI or a local HTTP server; a declared HTTP tool |
 | `ocr_image` | Extract text from an image via tesseract (local, no API key); a [declared exec tool](/reference/agent-loop/tools#declared-exec-tools) |
 | `ocr_pdf` | Extract text from a scanned PDF via tesseract, page by page (local, no API key); a [declared python tool](/reference/agent-loop/tools#declared-python-tools) |
-| `load_document` | Read the text of a PDF, Word, Excel, PowerPoint or OpenDocument file, a web page, a CSV file, a directory, the files in a zip or tar archive, or a saved email (`.eml`, `.msg`, `.mbox`) with its attachments. With `records`, one document for each record of a JSON, XML, YAML or TOML file. A web page comes back as Markdown; with `sections`, one document for each heading of a Markdown or HTML file |
+| `load_document` | Read the text of a PDF, Word, Excel, PowerPoint or OpenDocument file, a web page (a file or an address), a CSV file, a directory, the files in a zip or tar archive, or a saved email (`.eml`, `.msg`, `.mbox`) with its attachments. With `records`, one document for each record of a JSON, XML, YAML or TOML file. A web page comes back as Markdown; with `sections`, one document for each heading of a Markdown or HTML file |
 | `sheet_read` | Read the rows of a sheet of an Excel or OpenDocument file |
 | `sheet_write` | Write rows or cells to a sheet of an Excel file, or make the file |
 | `word_write` | Make a Word file from Markdown, or fill in a Word template |
+| `office_texts` | Read the texts of a Word, PowerPoint or Excel file, or make a copy with other texts and the same look |
 | `pdf_write` | Make a PDF from Markdown, with a logo, a header and page numbers |
 | `pdf_form_read` | List the fields of a PDF form, with their values and options |
 | `pdf_form_fill` | Fill in a PDF form |
@@ -349,6 +350,18 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `chart_write` | Draw a bar, line, area, pie or scatter chart from numbers, as a `.png` or `.svg` file |
 | `qr_write` | Make a QR code or a barcode, as a `.png` or `.svg` file: a link, a Wi-Fi network, a contact, a product number |
 | `qr_read` | Read the QR codes and the barcode in a picture, with what each text is for |
+| `table_query` | Answer a question over tables in CSV, Excel and data files with one SQL query, also over two files together |
+| `site_read` | Read the pages of a whole website as Markdown, or in parts for a search index. See [Read a whole website](/workflow/websites) |
+| `site_pages` | List the addresses of the pages of a website, from its sitemap or its links |
+| `site_check` | Find the broken links and pictures of a website, with the pages that they are on |
+| `file_server_list` | List the files on an SFTP, FTP or WebDAV server or in an S3 bucket, with their size and time |
+| `file_server_get` | Fetch files from the server into a folder on this computer |
+| `file_server_put` | Send files of this computer to the server |
+| `file_server_move` | Move files on the server to another folder, or give one a new name |
+| `file_server_delete` | Delete files on the server |
+| `later_add` | Start the workflow again at a later time: a reminder, a follow-up. The three `later_*` tools are for a workflow with a [`later` listener](/workflow/later) |
+| `later_list` | Show the runs that wait for their time |
+| `later_cancel` | Cancel a run that waits |
 | `compare_files` | Say what changed between two versions of a file: the lines of a document, the rows of a table, the fields of a data file |
 | `calendar_read` | Read the events of a calendar (`.ics` file or address) in a period |
 | `calendar_write` | Add, change or cancel an event in a calendar (`.ics` file or CalDAV server), and make the invitation |

@@ -22,6 +22,8 @@ get('q') search order:
   9. uploaded files
 ```
 
+When a step did not run (a `skip` rule held), it has no output, and `get('step')` goes on to the request: a caller who sends a field or a query value with the name of the step sets what `get('step')` gives. To test that a step has an output, use `output('step')`, which reads only step outputs: `output('order') != nil`. A `validations.params` list on the step that reads also stops it: `get()` then reads only the listed request fields.
+
 To skip the chain and read from a specific source:
 
 ```yaml
@@ -73,7 +75,7 @@ before:
 - `set('price', nil, 'saved')` removes it.
 - All callers share the values. For a value of one visitor, use `'session'`.
 - `'session'` does not work for this in a schedule, a poll or a file listener, because each of their runs is a new visitor. `kdeps validate` tells you.
-- The values are in one JSON file, `~/.kdeps/saved/NAME.json`, where NAME is `metadata.name`. You can read and change it. In a container, keep that folder on a volume.
+- The values are in one JSON file, `~/.kdeps/saved/NAME.json`, where NAME is `metadata.name`. Two projects with the same `metadata.name` on one computer share this file and replace the values of each other, so give each project its own name. You can read and change the file. In a container, keep that folder on a volume.
 - Each value is saved in one step. When two runs do "read, add 1, save" at the same moment, one of them can be lost: use a [database](/workflow/databases) for that, and for many records.
 
 ## file() - read uploaded files

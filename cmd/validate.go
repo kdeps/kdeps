@@ -79,12 +79,20 @@ A variable, key or secret that the project needs and this computer does not
 have is a mistake too. With --skip-env it is a warning: use it where only the
 files matter, such as the check of a pull request.
 
+The model name of a chat step that runs on this computer must be a model name
+of kdeps (kdeps model --list), an address, a path or a file in the models
+folder. A typing mistake in it is a mistake here, and not a chat that fails
+after kdeps run. With --skip-env it is a warning.
+
 --fix changes a project that was made for an older kdeps, such as kdeps v2, to
 the format of this one, and then validates it. It moves lines and keeps your
 comments. What it cannot decide, it lists for you to change. A file that is not
 in a git repository keeps a copy, NAME.bak.
 
 Examples:
+  # Check the project in the current folder
+  kdeps validate
+
   # Validate workflow file
   kdeps validate workflow.yaml
 
@@ -276,7 +284,7 @@ func (v *validation) directory(inputPath string) error {
 	if workflowPath == "" {
 		return fmt.Errorf(
 			"no agency.yaml, component.yaml, or workflow.yaml found in %s%s",
-			inputPath, pklNote(inputPath),
+			inputPath, noProjectNote(inputPath),
 		)
 	}
 	return v.workflowFile(workflowPath)
@@ -320,7 +328,14 @@ func (v *validation) printParsed() {
 
 func (v *validation) printDone() {
 	fmt.Fprintln(v.out)
-	fmt.Fprintln(v.out, "Validation successful!")
+	switch n := len(v.warnings); n {
+	case 0:
+		fmt.Fprintln(v.out, "Validation successful!")
+	case 1:
+		fmt.Fprintln(v.out, "Validation successful, with 1 warning: read it above.")
+	default:
+		fmt.Fprintf(v.out, "Validation successful, with %d warnings: read them above.\n", n)
+	}
 }
 
 func (v *validation) withParser(label, path string, parse func(*yaml.Parser) error) error {
@@ -407,6 +422,9 @@ func (v *validation) workflowFile(workflowPath string) error {
 
 	if rcErr := v.runtimeConfig(workflow); rcErr != nil {
 		return rcErr
+	}
+	if modelErr := v.localModels(filepath.Dir(workflowPath), workflow); modelErr != nil {
+		return modelErr
 	}
 	v.printDone()
 	if !v.packed {

@@ -42,6 +42,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/judge"
+	"github.com/kdeps/kdeps/v3/pkg/later"
 	"github.com/kdeps/kdeps/v3/pkg/textfind"
 )
 
@@ -151,6 +152,7 @@ func runOne(ctx context.Context, handler stdhttp.Handler, tc domain.TestCase, op
 		return Result{Name: tc.Name, Err: err}
 	}
 	defer storage.SavedInMemory(opts.Workflow, tc.Saved)()
+	defer later.InMemory()()
 	cookies := map[string]*stdhttp.Cookie{}
 	var res Result
 	for i, one := range tc.Requests() {

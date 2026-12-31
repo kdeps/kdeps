@@ -70,7 +70,7 @@ func TestLLMModelFile(t *testing.T) {
 		"./none.gguf":    "model file not found",
 		"none.gguf":      "model file not found",
 		name + "x":       "unknown model",
-		"no-such-model1": "kdeps llm models --type gguf",
+		"no-such-model1": "kdeps model --list --type gguf",
 	} {
 		if _, err = llmModelFile(gguf, model); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: want an error with %q, got %v", model, want, err)
@@ -146,7 +146,7 @@ func fakeDocker(t *testing.T, script string) string {
 func runLLM(t *testing.T, args ...string) (string, error) {
 	t.Helper()
 	var out bytes.Buffer
-	c := newLLMCmd()
+	c := newModelServerCmd()
 	c.SetOut(&out)
 	c.SetErr(&out)
 	c.SetArgs(args)
@@ -183,9 +183,9 @@ func TestLLMRunWithDocker(t *testing.T) {
 func TestLLMRunErrorsBeforeDocker(t *testing.T) {
 	log := fakeDocker(t, "")
 	for want, args := range map[string][]string{
-		`recipe "llama-server" needs --model`: {"run", "--engine", "llama-server"},
-		`recipe "vllm" needs --model`:         {"run", "--engine", "vllm", "--gpu", "cuda"},
-		"requires GPU: pass --gpu cuda|rocm":  {"run", "--engine", "vllm", "--model", "m"},
+		"the engine llama-server needs --model": {"run", "--engine", "llama-server"},
+		"the engine vllm needs --model":         {"run", "--engine", "vllm", "--gpu", "cuda"},
+		"requires GPU: pass --gpu cuda|rocm":    {"run", "--engine", "vllm", "--model", "m"},
 	} {
 		if out, err := runLLM(t, args...); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("want an error with %q, got %v: %s", want, err, out)

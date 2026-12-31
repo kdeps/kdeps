@@ -12,7 +12,7 @@ A ChatGPT-like page in your browser. It remembers each conversation, and nothing
 
 ```bash
 kdeps install chatgpt-clone
-kdeps exec chatgpt-clone --dev
+kdeps run chatgpt-clone --dev
 ```
 
 Then open http://localhost:16395.
@@ -36,7 +36,7 @@ The page answers on your computer only (`hostIp: "127.0.0.1"` in
 another computer, start it like this:
 
 ```bash
-KDEPS_BIND_HOST=0.0.0.0 kdeps exec chatgpt-clone --dev
+KDEPS_BIND_HOST=0.0.0.0 kdeps run chatgpt-clone --dev
 ```
 
 Then open `http://<address of your computer>:16395` there. Everyone on the same
@@ -135,7 +135,7 @@ Get list of available models.
 Model ids are llamafile registry aliases. List all known aliases (or install
 the newest registry):
 ```bash
-kdeps llamafile list
+kdeps model --list
 kdeps upgrade models
 ```
 
@@ -148,7 +148,7 @@ route is public, so it refuses a model that is not in the `enum` list.
 Build a Docker image:
 
 ```bash
-kdeps bundle build workflow.yaml
+kdeps build workflow.yaml
 ```
 
 The resulting image will include:
@@ -188,14 +188,14 @@ Edit `public/styles.css` to customize colors, fonts, and layout.
 
 ### "Unable to connect to the server"
 
-1. Check if KDeps is running: `kdeps run workflow.yaml`
+1. Check that kdeps is running: `kdeps run chatgpt-clone --dev`
 2. Verify the API: `curl http://localhost:16395/api/v1/models`
 
 ### "Model not found"
 
 Check the model id is a known llamafile alias:
 ```bash
-kdeps llamafile list
+kdeps model --list
 ```
 
 ### Slow responses

@@ -20,7 +20,7 @@ Commands for this computer and your kdeps install: settings, secrets, disk space
 | Free disk space | [`kdeps clean`](#kdeps-clean) |
 | Move kdeps to another computer | [`kdeps backup`](#kdeps-backup) |
 | Delete what kdeps keeps about a person | [`kdeps forget`](#kdeps-forget) |
-| Get a newer kdeps | [`kdeps --upgrade`](#kdeps-upgrade) |
+| Get a newer kdeps | [`kdeps upgrade --self`](#kdeps-upgrade) |
 | Update prompts, tools and templates | [`kdeps upgrade`](#assets-kdeps-install-update-upgrade-uninstall-list-profile) |
 | Write and search notes for a chat | [`kdeps knowledge`](#kdeps-knowledge) |
 | Make Tab complete the commands | [`kdeps completion bash`](#kdeps-completion) |
@@ -152,7 +152,7 @@ kdeps secret edit            # decrypt into your editor, encrypt again on exit
 
 ## `kdeps commands`
 
-List every command with its one-line summary. `kdeps`, `kdeps help` and `kdeps --help` print the short help; `kdeps help COMMAND` prints the full help of one command.
+List every command with its one-line summary, by task. `kdeps`, `kdeps help` and `kdeps --help` print the short help: the five commands to start with, and where to find the others. `kdeps help COMMAND` and `kdeps COMMAND -h` print the short help of one command: what it does, a few examples and the flags that you need most. `kdeps COMMAND --help` prints every flag and example.
 
 ```bash
 kdeps commands
@@ -165,8 +165,11 @@ kdeps commands
 Print the script that makes the Tab key complete kdeps commands in your shell: `bash`, `zsh`, `fish` or `powershell`. [Installation](/reference/start/installation#tab-completion) has the line for each shell.
 
 ```bash
-source <(kdeps completion bash)   # this terminal only
+eval "$(kdeps completion bash)"   # this terminal only
+kdeps completion bash --help      # how to load it in every new terminal
 ```
+
+The bash script works without the `bash-completion` package: without it, a file name with a space in it is not completed. In fish, Tab offers only folders and project files where a command takes them, as in bash and zsh.
 
 `--no-descriptions` gives a script that shows the names only, with no summary next to each name.
 
@@ -174,15 +177,18 @@ Tab completes the names that a command takes:
 
 | Command | Tab offers |
 |---|---|
-| `kdeps add` | `chat`, `connector`, the components of the project and the installed ones |
+| `kdeps add` | `chat`, `connector`, the components of the project, the installed ones, and the ones that kdeps downloads on their first use (from the list that kdeps last downloaded) |
 | `kdeps model` | Model names; the sizes of a local model (`qwen3:4b`) after you type its name |
 | `kdeps explain` | The keys of a workflow file, one part of the path at a time: `ch` gives `chat`, and `chat.` gives `chat.loop`, `chat.model` and the other keys below it. Also the components and their inputs |
 | `kdeps functions` | The functions of expressions, each with what it gives |
-| `kdeps eval` | A function for a name that you started: `upp` gives `upper(` |
-| `kdeps info`, `kdeps uninstall`, `kdeps update` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
-| `kdeps install`, `kdeps buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps update` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
-| `kdeps run`, `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
+| `kdeps eval` | A function for a name that you started: `upp` gives `upper(`, and `'1 + upp` gives `'1 + upper(` |
+| `kdeps info`, `kdeps uninstall`, `kdeps upgrade` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
+| `kdeps install`, `kdeps store buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
+| `kdeps trust` | The installed packages that you bought |
+| `kdeps run` | The installed agents (`kdeps run shop`), with the folders and the project files of this folder. After `./` or another path, files only |
+| `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
 | `kdeps approve`, `kdeps reject` | The runs that wait for a person |
+| `kdeps later cancel`, `kdeps later run` | The jobs that wait for their time |
 | `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
 | `kdeps instrument show`, `kdeps instrument rm` | Recorded sessions |
 | `--template`, `--format`, `--gpu`, `--engine`, `--backend`, `--for`, `--type` | The values of the flag |
@@ -217,6 +223,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 | Port | The default port 16395 is free |
 | PyBot | `python3` is on PATH, and PyBot is downloaded or not yet |
 | Network | kdeps can reach `codeload.github.com:443`. Skipped when `KDEPS_OFFLINE_MODE` is `true`. With `KDEPS_REGISTRY_MIRROR`, kdeps can read the mirror |
+| Model downloads | kdeps can reach `huggingface.co:443`, the host that local language models download from. Not there when `KDEPS_OFFLINE_MODE` is `true` or `KDEPS_REGISTRY_MIRROR` is set |
 | Knowledge vault | The [knowledge vault](/workflow/agent-loop/knowledge) folder, when there is one |
 | Tool policy | The tool policy in use: the built-in one, or your file |
 | Variables | Only with a workflow: each variable that the steps read is set |
@@ -224,7 +231,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 
 Exits with code 1 when any check has FAIL status.
 
-A check that does not pass prints one command that fixes it:
+`kdeps doctor` prints the checks that need your attention and how many passed. `--verbose` lists those too. A check that does not pass prints one command that fixes it:
 
 ```text
   [FAIL] PyBot: needs python3 on PATH: a new project runs on PyBot
@@ -233,6 +240,13 @@ A check that does not pass prints one command that fixes it:
          fix: kdeps run --port 16396
 
 Run each fix line above, then run kdeps doctor again.
+```
+
+A network can let `codeload.github.com` through and refuse `huggingface.co`. PyBot and cloud models then work, and a local language model does not download. `kdeps doctor` says so with the `Model downloads` check:
+
+```text
+  [WARN] Model downloads: cannot reach huggingface.co:443: ... A local language model (kdeps model NAME) cannot download. PyBot and cloud models do not need this host
+         fix: The proxy proxy.example.com:8080 does not allow this address. Ask your IT department to allow it (https://kdeps.com/workflow/company-network)
 ```
 
 On Windows, a fix command is for PowerShell (for example
@@ -283,17 +297,17 @@ be evaluated without one: that server is WARN, "not checked".
 
 ---
 
-## `kdeps --upgrade`
+## `kdeps upgrade --self` {#kdeps-upgrade}
 
 Check for a newer kdeps release and, for a standalone install, download, verify and install it. `--nightly` checks the nightly channel. `--target-version <v>` installs that exact version, also an older one.
 
 ```bash
-kdeps --upgrade
+kdeps upgrade --self
 ```
 
 What happens next depends on how you installed kdeps:
 
-| Installed with | `kdeps --upgrade` |
+| Installed with | `kdeps upgrade --self` |
 |---|---|
 | `install.sh`, `install.ps1` or a downloaded archive | asks, then replaces the binary |
 | Homebrew, Scoop, winget or `go install` | prints the command of that tool |
@@ -302,33 +316,35 @@ What happens next depends on how you installed kdeps:
 With no terminal, it installs nothing. To install without a question, set `KDEPS_YES=1`:
 
 ```bash
-KDEPS_YES=1 kdeps --upgrade
+KDEPS_YES=1 kdeps upgrade --self
 ```
 
 A nightly build has the code after the stable release whose number it has: `v3.40.0-nightly202612250200` is newer than `v3.40.0`. kdeps does not offer an older build as an update.
 
-`kdeps --upgrade` changes the binary only. To update the prompts, tools and templates, run [`kdeps upgrade`](#assets-kdeps-install-update-upgrade-uninstall-list-profile).
+`kdeps upgrade --self` changes the binary only. To update the prompts, tools and templates, run [`kdeps upgrade`](#assets-kdeps-install-update-upgrade-uninstall-list-profile).
 
 **Flags:**
 
 | Flag | Description | Default |
 |---|---|---|
+| `--self` | Upgrade the kdeps program, not the packages and the assets | `false` |
+| `--check` | Only say what is newer, and install nothing. It also works without `--self` | `false` |
 | `--nightly` | Check the nightly channel instead of the latest stable release | `false` |
 | `--target-version` | Install this exact version instead of the latest, skipping the update check - can be older than the running build (a downgrade); takes priority over `--nightly` | `""` |
 
 ```bash
-kdeps --upgrade --nightly
-kdeps --upgrade --target-version 2.35.0
+kdeps upgrade --self --nightly
+kdeps upgrade --self --target-version 2.35.0
 ```
 
 ---
 
-## Assets: `kdeps install`, `update`, `upgrade`, `uninstall`, `list`, `profile`
+## Assets: `kdeps install`, `upgrade`, `uninstall`, `list`, `profile` {#assets-kdeps-install-update-upgrade-uninstall-list-profile}
 
 `kdeps install`, `kdeps upgrade`, and `kdeps uninstall` manage registry packages and the versioned assets of kdeps. The assets are harness, events, actions, presets, tool definitions, LLM server recipes, model registries, templates, schemas, and components. An argument that names an asset set (`tools`) or item (`tools/bash_exec`) is an asset. All other arguments are packages.
 
 ```bash
-kdeps update                          # newest registries; list what kdeps upgrade would change, install nothing
+kdeps upgrade --check                 # newest registries; list what kdeps upgrade would change, install nothing
 kdeps upgrade                         # the chosen profile and everything installed since, to their newest versions
 kdeps upgrade harness                 # every item in one set
 kdeps install harness/safety          # one item at its newest version (unpins it), with what it requires
@@ -343,7 +359,7 @@ kdeps profile                         # choose the profile again, or tick sets a
 | Command | Assets |
 |---|---|
 | `kdeps install <ref>...` | Install sets or items (`@version` pins), and what they require; `--group` installs one group of an [asset pack](/reference/registry/formula-spec#asset-pack); each line shows the item's estimated LLM context tokens, and the total is printed last |
-| `kdeps update` | Download every registry again and list the installed packages and assets that have a newer version; installs nothing |
+| `kdeps upgrade --check` | Download every registry again and list the installed packages and assets that have a newer version; installs nothing. Parts of kdeps that are not on this computer yet are one line; `--verbose` names them |
 | `kdeps upgrade [ref]...` | No args: every installed asset and the profile; a package: the version its formula names. See [Upgrading a package](/reference/registry/cli#upgrading-a-package) |
 | `kdeps uninstall <ref>...` | Remove items (comma-separated or several args); required items cannot be removed |
 | `kdeps list --assets` | Every asset with its version, state (`source`, `downloaded`, `pinned`, `removed`), shelf and estimated LLM context tokens, with the installed total |
@@ -352,20 +368,20 @@ kdeps profile                         # choose the profile again, or tick sets a
 
 [Installation](/start/installation) lists the profiles and what each profile installs.
 
-## `kdeps llamafile`
+## Local model list {#kdeps-llamafile}
 
-Manage the local model registry. Covers llamafile, GGUF (llama.cpp), and Ollama models. Aliases like `llama3.2:1b` resolve to cached model files in `~/.kdeps/models/`. kdeps downloads models on first use with aria2c (fast parallel downloads with resume) or built-in HTTP. Ctrl+C cancels a download immediately.
+The list of the local models that kdeps knows by name. Covers llamafile, GGUF (llama.cpp), and Ollama models. Aliases like `llama3.2:1b` resolve to cached model files in `~/.kdeps/models/`. kdeps downloads models on first use with aria2c (fast parallel downloads with resume) or built-in HTTP. Ctrl+C cancels a download immediately.
 
 An interrupted aria2c download stops. It does not start again through the HTTP fallback. kdeps keeps the partial file, so the next attempt continues from it.
 
 A download that stops halfway fails the chat step with the cause, for example `model llama3.2: the download stopped: ... unexpected EOF`. `kdeps run` prints the same cause at startup. The next chat request downloads the model again.
 
 ```bash
-kdeps llamafile list      # all known aliases (LF + GGUF + Ollama) with size, quant, and URL
+kdeps model --list         # all known names (LF + GGUF) with size, quant and source
 kdeps upgrade models       # refresh the registries (llamafile + GGUF) from kdeps.io
 ```
 
-`list` shows a TYPE column (LF, GGUF, or model name) for each entry. The registries are the `models/llamafile` and `models/gguf` assets. A job collects them each night from HuggingFace and publishes them as new versions. Install them with `kdeps upgrade models`. Models that you register yourself (HuggingFace search or a custom URL) are in `~/.kdeps/llamafile_versions.yaml` and `~/.kdeps/gguf_versions.yaml`. kdeps adds them on top. kdeps compares each download with the `sha256` of its catalog entry, and records it in `~/.kdeps/models/downloads.jsonl`. See [Download check](/reference/start/local-models#download-check).
+The TYPE column is LF (llamafile) or GGUF. The registries are the `models/llamafile` and `models/gguf` assets. A job collects them each night from HuggingFace and publishes them as new versions. Install them with `kdeps upgrade models`. Models that you register yourself (HuggingFace search or a custom URL) are in `~/.kdeps/llamafile_versions.yaml` and `~/.kdeps/gguf_versions.yaml`. kdeps adds them on top. kdeps compares each download with the `sha256` of its catalog entry, and records it in `~/.kdeps/models/downloads.jsonl`. See [Download check](/reference/start/local-models#download-check).
 
 kdeps finds Ollama models in the local `ollama list` output.
 

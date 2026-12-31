@@ -122,14 +122,17 @@ func configureRateLimit(
 // request except a health check. A busy agent is not an unhealthy one: a 429
 // or a 503 on /health makes Docker or Kubernetes restart it in the middle of
 // its work.
-func exemptHealth(router *Router, add func(*Router)) {
+func exemptHealth(router *Router, add func(*Router)) { exemptFrom(router, nil, add) }
+
+// exemptFrom is exemptHealth that also exempts the requests that exempt names.
+func exemptFrom(router *Router, exempt func(*stdhttp.Request) bool, add func(*Router)) {
 	limits := NewRouter()
 	add(limits)
 	for _, middleware := range limits.Middleware {
 		router.Use(func(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 			limited := middleware(next)
 			return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-				if IsHealthCheck(r) {
+				if IsHealthCheck(r) || exempt != nil && exempt(r) {
 					next(w, r)
 					return
 				}

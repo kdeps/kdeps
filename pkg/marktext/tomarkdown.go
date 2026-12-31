@@ -266,6 +266,9 @@ func codeBlock(n *html.Node) string {
 	if child := firstElement(n); child != nil && tag(child) == "code" {
 		classes += " " + attr(child, "class")
 	}
+	if n.Parent != nil && !codeLang.MatchString(classes) {
+		classes = attr(n.Parent, "class") // <div class="language-yaml"><pre>
+	}
 	if match := codeLang.FindStringSubmatch(classes); match != nil {
 		language = match[1]
 	}

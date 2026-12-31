@@ -40,7 +40,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
-// newRegistryUpdateCmd is kdeps update: download every registry again and
+// newRegistryUpdateCmd is kdeps upgrade --check: download every registry again and
 // list what kdeps upgrade would change. It installs nothing.
 func newRegistryUpdateCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryUpdateCmd")
@@ -51,22 +51,36 @@ func newRegistryUpdateCmd() *cobra.Command {
 ~/.kdeps/config.yaml), then list the installed agents, components and assets
 that have a newer version. It installs nothing; kdeps upgrade installs the newer versions.`,
 		Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			if err := refreshRegistries(cmd); err != nil {
-				return err
-			}
-			if err := printNewerPackages(cmd); err != nil {
-				return err
-			}
-			return runAssets(cmd, assetsetup.UpdateOptions{Check: true})
-		},
+		RunE: func(cmd *cobra.Command, _ []string) error { return runUpgradeCheck(cmd) },
 	}
+}
+
+// runUpgradeCheck downloads the registries again and lists what is newer.
+func runUpgradeCheck(cmd *cobra.Command) error {
+	if err := refreshRegistries(cmd); err != nil {
+		return err
+	}
+	if err := printNewerPackages(cmd); err != nil {
+		return err
+	}
+	if err := runAssets(cmd, assetsetup.UpdateOptions{Check: true}); err != nil {
+		return err
+	}
+	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("upgrade.program"))
+	return nil
+}
+
+// upgradeOptions are the flags of kdeps upgrade.
+type upgradeOptions struct {
+	check, self, nightly bool
+	version              string
 }
 
 // newRegistryUpgradeCmd is kdeps upgrade: install newer assets and packages.
 func newRegistryUpgradeCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryUpgradeCmd")
-	return &cobra.Command{
+	var o upgradeOptions
+	c := &cobra.Command{
 		Use:   "upgrade [asset | package[@version]]...",
 		Short: "Upgrade kdeps assets, or an installed agent or component, to a newer version",
 		Long: `Upgrade kdeps assets, or download and reinstall a package from its formula.
@@ -79,18 +93,59 @@ formula names. The files that you added (.env) stay. When the new version has
 another version of a file that you changed, your copy is kept as FILE.bak. If
 anything fails, the installed version stays.
 
-This command does not change kdeps itself. For a newer kdeps, run
-kdeps --upgrade.
+--check downloads the registries again and lists what is newer. It installs
+nothing.
+
+--self upgrades the kdeps program, and nothing else. With --check it only says
+if there is a newer one.
 
 Examples:
   kdeps upgrade                            # every asset to its newest version
+  kdeps upgrade --check                    # what is newer; install nothing
+  kdeps upgrade --self                     # the kdeps program
   kdeps upgrade tools                      # every item in one set
   kdeps upgrade harness/safety@1.2.0       # exactly that version, pinned
   kdeps upgrade invoice-extractor          # a package, to the formula's version
   kdeps upgrade acme/invoice-bot@v1.1.0    # a package, to a tag on GitHub
   kdeps upgrade ./bot-1.1.0.kdeps          # a package, to the version in the file`,
-		RunE: runRegistryUpgrade,
+		RunE: func(cmd *cobra.Command, args []string) error { return runUpgrade(cmd, args, o) },
 	}
+	c.Flags().BoolVar(&o.check, "check", false, "List what is newer, and install nothing")
+	c.Flags().BoolVar(&o.self, "self", false, "Upgrade the kdeps program itself")
+	c.Flags().BoolVar(&o.nightly, "nightly", false, "With --self: the newest nightly build, not the newest release")
+	c.Flags().StringVar(&o.version, "target-version", "",
+		"With --self: install this version of kdeps, which can be an older one; it wins over --nightly")
+	return c
+}
+
+// runUpgrade is kdeps upgrade: kdeps itself with --self, else the assets and
+// the packages.
+func runUpgrade(cmd *cobra.Command, args []string, o upgradeOptions) error {
+	if o.self {
+		return runUpgradeSelf(cmd, args, o)
+	}
+	for _, name := range []string{"nightly", "target-version"} {
+		if cmd.Flags().Changed(name) {
+			return errors.New(notices.Text("upgrade.needs_self", "flag", name))
+		}
+	}
+	if !o.check {
+		return runRegistryUpgrade(cmd, args)
+	}
+	if len(args) > 0 {
+		return errors.New(notices.Text("upgrade.check_all"))
+	}
+	return runUpgradeCheck(cmd)
+}
+
+func runUpgradeSelf(cmd *cobra.Command, args []string, o upgradeOptions) error {
+	if len(args) > 0 {
+		return errors.New(notices.Text("upgrade.self_only"))
+	}
+	if o.check {
+		return checkKdeps(processParent(cmd.Context()), cmd.OutOrStdout(), o.nightly)
+	}
+	return runUpgradeCmd(cmd.OutOrStdout(), o.nightly, o.version)
 }
 
 // isRegistryRef reports whether kdeps finds ref in a registry, not on GitHub,
@@ -118,6 +173,9 @@ func runRegistryUpgrade(cmd *cobra.Command, args []string) error {
 		if err := doRegistryUpdate(cmd, ref); err != nil {
 			return kdepsItself(ref, err)
 		}
+	}
+	if len(args) == 0 {
+		fmt.Fprintln(cmd.OutOrStdout(), notices.Text("upgrade.program"))
 	}
 	return nil
 }

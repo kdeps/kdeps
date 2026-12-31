@@ -1,0 +1,77 @@
+---
+title: Upgrade notes
+description: For each release of kdeps, what changed for a project that already runs, which new warnings you meet, and what you must do.
+searchWords: upgrade notes what changed changelog release notes breaking changes new warnings after upgrade migrate migration 3.47 3.46 update kdeps what must I do
+---
+
+# Upgrade notes
+
+This page is for a person who already runs an agent and moves to a newer kdeps. For each release it says what you must do, which new warnings `kdeps validate` gives, and what stays as it was. The newest release is first.
+
+The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list every change of a release. This page has only the changes that an existing project can meet.
+
+## Each upgrade
+
+1. Upgrade kdeps. See [Update or uninstall kdeps](/start/installation#update-or-remove).
+2. Upgrade the parts that kdeps downloaded (tools, components, templates): `kdeps upgrade`.
+3. In each project: `kdeps validate`, then `kdeps test`.
+4. Read the section of each release between your old version and the new one.
+
+A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the old version again: `kdeps upgrade --self --target-version 3.46.0`.
+
+## After 3.47.0 (in the nightly build, not in a release yet)
+
+**You must do:** nothing.
+
+**New warnings:**
+
+| Command | Warning | What to do |
+|---|---|---|
+| `kdeps validate` | `file('faq.txt') reads a file that is not in the project` | Add the file or correct the path. See [Troubleshooting](/reference/troubleshooting#file-reads-a-file-that-is-not-in-the-project). |
+| `kdeps verify` | `the only model of this package is pybot` | Name a language model before you share the package, or say in the README that it answers with PyBot. |
+
+**Good to know:**
+
+- `kdeps upgrade NAME` finds a new version of a package that you installed as `OWNER/REPO/NAME`, also when that registry is not under `registries:` in `~/.kdeps/config.yaml`.
+- A chat `prompt` that is only a list or a record, such as <span v-pre>`"{{ get('rows') }}"`</span>, goes to the model as JSON. Before, it was text such as `map[id:1 name:Ann]`.
+- `flow.onError.maxRetries` did not change, but its description did: it is the total of attempts, the first one included.
+
+## 3.47.0
+
+We built projects with kdeps 3.46.0, upgraded, and ran them again with 3.47.0: a new project of each of the 7 templates, the 5 tutorials, the 44 projects of `examples/` and 4 installed packages. Each project validated as before, and each `kdeps test` gave the same result. No project file needs a change.
+
+**You must do:**
+
+- **On kdeps 3.46.0 or older, upgrade with `kdeps --upgrade`.** The command `kdeps upgrade --self` is new in 3.47.0. An older kdeps answers `unknown flag: --self`.
+- **Change the old command names in your scripts, CI files and service files.** 3.47.0 has new names for some commands, and the old names do not run. An old name fails with one line that gives the new one, such as `kdeps bundle build is now kdeps build`. The most used:
+
+  | Old | New |
+  |---|---|
+  | `kdeps bundle build` | `kdeps build` |
+  | `kdeps bundle package` | `kdeps build --to package` |
+  | `kdeps export k8s` | `kdeps build --to k8s` |
+  | `kdeps update` | `kdeps upgrade --check` |
+  | `kdeps --upgrade` | `kdeps upgrade --self` |
+
+  The whole list is in [Names that changed](/reference/cli#names-that-changed).
+
+**New warnings of `kdeps validate`:** three, all about a `get()` that a caller of your API can answer in place of your step. They show a real weakness in the project, so correct each one. `kdeps run --dev` now prints the same warnings when it starts.
+
+| Warning starts with | What to do |
+|---|---|
+| `get('order') reads the output of step order, which has skip:` or `which runs only for some routes or methods` | Write `output('order')` |
+| `get('code') reads a value that set() stores, but each step that stores it can be skipped` | Write `get('code', 'memory')` |
+| `get() reads the result of this step. When the action gives no result` | Write `output('ID')` with the id of the step |
+
+A project that you made from a tutorial or an example of 3.46.0 or older gets these warnings, because those pages used `get()` then. The reason and every form of the fix are in [get() reads a step that can be skipped](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped).
+
+**Good to know:**
+
+- An expression can use `||` and `or` for a fallback value, as in `get('name') || 'guest'`. In 3.46.0 this was an error.
+- New commands to look things up without a project: `kdeps eval "EXPRESSION"`, `kdeps explain KEY`, `kdeps functions WORD`.
+- `set()` stops the run when it cannot store the value. Before, the run went on without the value.
+- The first run of a command prints less. `kdeps` alone downloads nothing.
+
+## Older releases
+
+For a project of kdeps v2 or an early v3, with keys such as `settings:` or `run:`, see [Update an old project](/workflow/update-project).

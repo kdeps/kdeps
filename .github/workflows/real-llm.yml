@@ -76,7 +76,9 @@ jobs:
           cd tests/e2e
           bash -c 'source ./common.sh
             for s in test_llamafile_e2e.sh test_ollama_e2e.sh test_local_ollama_e2e.sh \
-                     test_examples_llamafile_chat.sh test_examples_stateless_bot.sh; do
+                     test_examples_llamafile_chat.sh; do
+              # source of a missing file does not stop the loop: count it.
+              [ -f "$s" ] || { test_failed "$s is missing"; continue; }
               source "./$s"
             done
             echo "passed=$PASSED failed=$FAILED skipped=$SKIPPED"

@@ -200,6 +200,48 @@ else
   test_failed "validate - --fix changes an old project" "Status: $STATUS Output: $OUTPUT"
 fi
 
+# A typing mistake in a local model name: validate fails and names the file,
+# the line and the near name. kdeps run starts with it, and then every chat
+# request fails. With --skip-env it is a warning (the models folder is that of
+# this computer).
+TYPO_MODEL="$TMP/typo-model"
+mkdir -p "$TYPO_MODEL/resources" "$TMP/models"
+sed 's/targetActionId: respond/targetActionId: llm/' "$TMP/workflow.yaml" >"$TYPO_MODEL/workflow.yaml"
+cat >"$TYPO_MODEL/resources/llm.yaml" <<'YAML'
+actionId: llm
+chat:
+  model:
+    name: lama3.2
+  context:
+    prompt: hi
+YAML
+OUTPUT=$(cd "$TYPO_MODEL" && env -u KDEPS_LLM_OVERRIDE_URL -u KDEPS_DEFAULT_BACKEND KDEPS_MODELS_DIR="$TMP/models" \
+  KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate . 2>&1)
+STATUS=$?
+if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -qE 'resources.llm\.yaml:4:11: model "lama3\.2" is no model name of kdeps' &&
+  echo "$OUTPUT" | grep -qF 'did you mean "llama3.2"?' && echo "$OUTPUT" | grep -qF 'kdeps model --list'; then
+  test_passed "validate - a mistyped local model name fails with its place"
+else
+  test_failed "validate - a mistyped local model name fails with its place" "Status: $STATUS Output: $OUTPUT"
+fi
+OUTPUT=$(cd "$TYPO_MODEL" && env -u KDEPS_LLM_OVERRIDE_URL -u KDEPS_DEFAULT_BACKEND KDEPS_MODELS_DIR="$TMP/models" \
+  KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate --skip-env . 2>&1)
+STATUS=$?
+if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -qF 'warning: ' && echo "$OUTPUT" | grep -qF 'is no model name of kdeps'; then
+  test_passed "validate - --skip-env makes the model name a warning"
+else
+  test_failed "validate - --skip-env makes the model name a warning" "Status: $STATUS Output: $OUTPUT"
+fi
+sed -i.bak 's/name: lama3.2/name: llama3.2/' "$TYPO_MODEL/resources/llm.yaml"
+OUTPUT=$(cd "$TYPO_MODEL" && env -u KDEPS_LLM_OVERRIDE_URL -u KDEPS_DEFAULT_BACKEND KDEPS_MODELS_DIR="$TMP/models" \
+  KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate . 2>&1)
+STATUS=$?
+if [ "$STATUS" -eq 0 ]; then
+  test_passed "validate - a model name of kdeps passes"
+else
+  test_failed "validate - a model name of kdeps passes" "Status: $STATUS Output: $OUTPUT"
+fi
+
 OUTPUT=$("$KDEPS_BIN" doctor --help 2>&1 || true)
 if echo "$OUTPUT" | grep -qiE 'doctor|health|environment|check'; then
   test_passed "doctor - help"
@@ -213,4 +255,20 @@ if echo "$OUTPUT" | grep -qiE 'kdeps|docker|python|ollama|ok|warn|check|✓|✗|
   test_passed "doctor - runs"
 else
   test_failed "doctor - runs" "empty output"
+fi
+
+# doctor also asks the host that local language models download from, so a
+# network that refuses only that host is no plain "healthy". Offline mode
+# makes no download, so the check is not there.
+OUTPUT=$(env -u KDEPS_OFFLINE_MODE -u KDEPS_REGISTRY_MIRROR "$KDEPS_BIN" doctor --verbose 2>&1 || true)
+if echo "$OUTPUT" | grep -qE '\[(PASS|WARN)\] Model downloads: (reached|cannot reach) huggingface\.co:443'; then
+  test_passed "doctor - checks the host of the local language models"
+else
+  test_failed "doctor - checks the host of the local language models" "Output: $OUTPUT"
+fi
+OUTPUT=$(KDEPS_OFFLINE_MODE=true "$KDEPS_BIN" doctor --verbose 2>&1 || true)
+if ! echo "$OUTPUT" | grep -q 'Model downloads'; then
+  test_passed "doctor - offline mode does not ask the model host"
+else
+  test_failed "doctor - offline mode does not ask the model host" "Output: $OUTPUT"
 fi

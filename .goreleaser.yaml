@@ -59,6 +59,10 @@ builds:
 release:
   make_latest: true
   prerelease: false
+  # The first lines of the release notes: the list below them has every
+  # commit, and a person who upgrades needs only what changes for a project.
+  header: |
+    Do you upgrade a project that already runs? The [Upgrade notes](https://kdeps.com/reference/upgrade-notes) say what you must do and which new warnings you meet.
 
 # SPDX SBOM per archive (syft). Consumers can audit exactly which modules
 # ship in each release artifact.

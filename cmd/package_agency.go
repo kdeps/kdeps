@@ -47,8 +47,8 @@ func printAgencyPackageSuccess(archivePath string) {
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintln(os.Stdout, "Next steps:")
 	fmt.Fprintf(os.Stdout, "  kdeps run %s\n", shellPath(archivePath))
-	fmt.Fprintf(os.Stdout, "  kdeps bundle build %s\n", archivePath)
-	fmt.Fprintf(os.Stdout, "  kdeps export iso %s\n", archivePath)
+	fmt.Fprintf(os.Stdout, "  kdeps build %s\n", archivePath)
+	fmt.Fprintf(os.Stdout, "  kdeps build --to iso %s\n", archivePath)
 }
 
 // PackageAgencyWithFlags packages an agency directory into a .kagency archive.
@@ -82,7 +82,9 @@ func PackageAgencyWithFlags(_ *cobra.Command, args []string, flags *PackageFlags
 		return fmt.Errorf("failed to create agency archive: %w", archiveErr)
 	}
 
-	printAgencyPackageSuccess(archivePath)
+	if !flags.Quiet {
+		printAgencyPackageSuccess(archivePath)
+	}
 	return nil
 }
 

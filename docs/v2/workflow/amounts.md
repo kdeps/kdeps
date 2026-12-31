@@ -226,6 +226,7 @@ To find every number or amount in a longer text, use [`extract(text, 'amount')`]
 
 ## See also
 
+- [Deadlines, working days and opening hours](/workflow/deadlines): a date that is later, working days, is the shop open
 - [Make a report](/workflow/reports): tables, CSV and dates
 - [Work in any language](/workflow/languages): sorting, dates and numbers in 81 languages
 - [Expression functions reference](/reference/expression-functions#amounts)

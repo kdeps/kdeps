@@ -80,7 +80,7 @@ Credentials and named connections (HTTP auth, search API keys) belong in `~/.kde
 
 ## The kdeps version a project needs
 
-`kdeps:` names the oldest kdeps that can run the project. An older one stops before it reads the rest, and says which version to get: `this project needs kdeps >=3.43.0, and this is kdeps 3.42.0: run kdeps --upgrade`. Without it, a person with an old kdeps sees errors about keys that it does not know. The only form is `>=` and a version. `agency.yaml` and `component.yaml` take it too. A kdeps before 3.43.0 ignores the key and warns about it.
+`kdeps:` names the oldest kdeps that can run the project. An older one stops before it reads the rest, and says which version to get: `this project needs kdeps >=3.43.0, and this is kdeps 3.42.0: run kdeps upgrade --self`. Without it, a person with an old kdeps sees errors about keys that it does not know. The only form is `>=` and a version. `agency.yaml` and `component.yaml` take it too. A kdeps before 3.43.0 ignores the key and warns about it.
 
 ## Metadata and config profiles
 
@@ -142,10 +142,14 @@ deploy:
         public: true           # opt out of API auth for this route - use for endpoints
                                # called by a browser frontend (it cannot hold a bearer
                                # token; anything shipped in JS is public anyway)
+      - path: /api/v1/report
+        methods: [POST]
+        background: true       # answer 202 at once, and run after that: for work that takes
+                               # minutes (see /workflow/long-requests)
     cors:
       allowOrigins:
         - http://localhost:16395
-    # auth token (required): KDEPS_API_AUTH_TOKEN env var or api_auth_token in ~/.kdeps/config.yaml
+    # auth token (required, the server does not start with none): KDEPS_API_AUTH_TOKEN env var or api_auth_token in ~/.kdeps/config.yaml
     # routes without public: true require: Authorization: Bearer <token>
     rateLimit:
       requestsPerMinute: 60    # sustained per-IP rate; default 600, 0 = off
@@ -193,13 +197,13 @@ deploy:
 | `tokens` | no limit | The most tokens that model calls may take: `run`, `day`, `month`, `clientDay`. See [Usage and cost](/workflow/usage#limits). |
 | `cost` | no limit | The most USD that model calls may cost, with the same keys. Each cloud model needs a [price](/workflow/usage#prices). |
 
-Set `drain` to more than your slowest answer. A second Ctrl+C ends the runs at once. `kdeps bundle package` and `kdeps export k8s` write a stop time that fits `drain` in `docker-compose.yml` and in the manifests.
+Set `drain` to more than your slowest answer. A second Ctrl+C ends the runs at once. `kdeps build --to package` and `kdeps build --to k8s` write a stop time that fits `drain` in `docker-compose.yml` and in the manifests.
 
 `apiServer.maxConcurrent` is a different control. It answers `503` at once when too many HTTP requests are open. `limits.concurrency` makes runs wait in a queue. Together, they bound the queue: at most `maxConcurrent` minus `concurrency` runs wait. A local model works on `models.parallel` requests at once (see [Parallel requests](/reference/start/local-models#parallel-requests)).
 
 ## Allowed hosts
 
-`allowedHosts` names the only hosts that a workflow connects to. Use it for an agent that handles personal data: a prompt from a stranger, or a mistake in a step, then cannot send the data to another place.
+`allowedHosts` names the only hosts that a workflow connects to. Use it for an agent that handles personal data: a prompt from a stranger, or a mistake in a step, then cannot make kdeps send the data to another place. The list does not limit code that a step or a tool runs, such as `python`, `exec` and `bash_exec`: see [what the list does not limit](#what-the-list-does-not-limit).
 
 ```yaml
 # workflow.yaml
@@ -230,7 +234,7 @@ kdeps refuses the connection and the step fails:
 kdeps does not connect to example.com: it is not in deploy.allowedHosts of shop (allowed: this computer, api.openai.com). Add the host there to allow it
 ```
 
-**What the list does not limit**
+**What the list does not limit** {#what-the-list-does-not-limit}
 
 - **Code.** `python` and `exec` steps, `bash` tools, browser tools, tools that are Python scripts (such as `web_search`), and MCP or A2A servers that a command starts make their own connections. kdeps checks the URLs that it gives to a tool, not what the tool does with them. `kdeps validate` and `kdeps run` name these steps. To limit them too, use the firewall or the network rules of the container.
 - **Downloads of kdeps itself**: models, packages and assets. No data of the agent goes with them. `defaults.offline_mode` stops the download of models.
@@ -239,7 +243,7 @@ To see where the data of a workflow goes, with or without a list, use [`kdeps ru
 
 ## Scale
 
-`scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps export k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up. A workflow with a webhook or schedule listener scales to zero on one machine only when you set `min: 0`.
+`scale` sets how many copies of the workflow run: one machine (`kdeps run`) or a cluster (`kdeps build --to k8s`). With no `scale`, a workflow that one HTTP port can wake scales to zero. Any other workflow keeps one copy up. A workflow with a webhook, schedule or later listener scales to zero on one machine only when you set `min: 0`.
 
 ```yaml
 # workflow.yaml
@@ -330,11 +334,11 @@ deploy:
     baseOS: alpine               # alpine (default) or ubuntu
     installOllama: true          # opt-in: bake the ollama server into Docker images (default backend is llamafile, no server)
     env:
-      API_KEY: "value"           # environment variables available to all resources
+      APP_MODE: production       # environment variables available to all resources; no keys or passwords here
 ```
 
 `runtime.timezone` is the time zone of the run: of `now()`, `date()` and
-`formatDate()`, of commands and Python scripts, of `loop.at` and of a `schedule.cron` that
+`formatDate()`, of commands and Python scripts, of `loop.at` and of a `schedule.at` or `schedule.cron` that
 names no zone. Write a name such as `Europe/Amsterdam`. Without it, the run has
 `defaults.timezone` of `~/.kdeps/config.yaml`, or else the time zone of the computer. A `TZ`
 variable of the shell or `.env` wins. In an agency, the time zone of the entry agent is the
@@ -343,7 +347,7 @@ one of the run.
 `runtime.env` applies everywhere the workflow runs: local `kdeps run`,
 Docker images (as `ENV` directives), ISO services, and Kubernetes manifests.
 On local runs an already-set process variable always wins, so you can override
-per invocation: `API_KEY=other kdeps run workflow.yaml`. This is also how an
+per invocation: `APP_MODE=test kdeps run workflow.yaml`. This is also how an
 example pins a backend, e.g. `KDEPS_DEFAULT_BACKEND: ollama`.
 
 Model selection goes in `model:` under each resource's `chat:`. Backend and API keys go in `~/.kdeps/config.yaml`.
@@ -363,7 +367,7 @@ export SEARCH_URL="https://example.com"   # export and quotes are fine
 
 A variable set in the shell wins over `.env`, and `.env` wins over
 `~/.kdeps/config.yaml`. `kdeps run` lists the names it took from `.env` (never
-the values) under `[3/5] Setting up environment`. `kdeps bundle package`
+the values) when it starts. `kdeps build --to package`
 leaves `.env` (and every other dot file) out of the package, so a deployed
 agent gets its values from its own environment. See [LLM backends](/workflow/resources/llm-backends) for routing.
 

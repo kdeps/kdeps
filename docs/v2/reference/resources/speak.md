@@ -68,7 +68,7 @@ Both components return the path of the sound file:
 "/tmp/kdeps-media/speak_text-1234.mp3"
 ```
 
-Without `outputFile`, kdeps writes a new file in the folder `kdeps-media` of the temporary folder. kdeps removes files there that are older than one day. To keep a file, set `outputFile`. If a workspace root is set, `outputFile` must be in it.
+Without `outputFile`, kdeps writes a new file in the folder `kdeps-media` of the temporary folder. Each time kdeps saves a file there, it removes the files that are older than one day. `kdeps clean` removes them too. To keep a file, set `outputFile`. If a workspace root is set, `outputFile` must be in it.
 
 ## Answer with the sound
 

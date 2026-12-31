@@ -1,6 +1,6 @@
 # Advanced configuration
 
-This reference covers security, rate limiting, trusted proxies, resource output caps, and other server-level settings that live in `workflow.yaml` under `settings:`.
+This reference covers security, rate limiting, trusted proxies, resource output caps, and other server-level settings that live in `workflow.yaml` under `deploy:`.
 
 ## Find it on this page
 
@@ -235,7 +235,7 @@ deploy:
 
 ### In `workflow.yaml`
 
-`deploy.runtime.env` sets default values. kdeps does not expand `${...}` in them, and `kdeps bundle build` rejects a value that contains `$`, `"`, `\` or a backtick.
+`deploy.runtime.env` sets default values. kdeps does not expand `${...}` in them, and `kdeps build` rejects a value that contains `$`, `"`, `\` or a backtick.
 
 ```yaml
 # workflow.yaml
@@ -480,7 +480,7 @@ knowledge:
 ```yaml
 # ~/.kdeps/config.yaml
 registries:
-  - acme/tools   # github.com/acme/tools; downloaded on first use, again on kdeps update
+  - acme/tools   # github.com/acme/tools; downloaded on first use, again on kdeps upgrade --check
 registry_keys:   # SSH keys trusted to sign each registry's formulas
   acme/tools:
     - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... alice

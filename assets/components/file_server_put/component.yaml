@@ -1,0 +1,38 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: file_server_put
+  description: 'Send files to a server (upload): SFTP, FTP, WebDAV (Nextcloud) or an S3 bucket'
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: files
+      type: array
+      required: true
+      description: 'The files to send: paths, patterns such as out/*.csv, or folders, which go with their name and all their files'
+    - name: to
+      type: string
+      description: 'The folder on the server, such as in/. For one file it can be its new name: in/orders-today.csv. Leave it out for the folder in the address of the server'
+    - name: overwrite
+      type: boolean
+      description: 'true: replace a file that is on the server already. Without it, that is an error and nothing changes'
+    - name: server
+      type: string
+      description: 'The name of the server, when more than one is set: supplier is the one in FILE_SERVER_SUPPLIER_URL. Leave it out for the one in FILE_SERVER_URL'
+  # The answer of the tool, parsed from JSON
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call file_server_put
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/file_server_put/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 3600s
+      data:
+        files: "{{ get('file_server_put.files') }}"
+        to: "{{ get('file_server_put.to') }}"
+        overwrite: "{{ get('file_server_put.overwrite') }}"
+        server: "{{ get('file_server_put.server') }}"

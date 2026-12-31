@@ -19,7 +19,7 @@ setup:
   osPackages:
     - coreutils   # has wc; already present on most systems
   commands:
-    - "mkdir -p /tmp/word-counter"   # a shell command: it does not see the Python packages above
+    - "mkdir -p /tmp/word-counter"   # a shell command; python3 here has the Python packages above
 
 # teardown runs after every invocation.
 # Use it for per-run cleanup (temp files, locks, etc.).

@@ -421,6 +421,14 @@ div[class*='language-'] > span.lang,
   white-space: nowrap;
 }
 
+/* In the other columns a long code span, such as a path or a list of test
+   names, breaks. Without this a wide table is wider than the page. */
+.vp-doc td:not(:first-child) code,
+.vp-doc th code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* Phones: a table fits the screen where it can. Cells are tighter, and a
    code span wraps between its words, so that most tables do not scroll. */
 @media (max-width: 640px) {
@@ -983,3 +991,24 @@ html {
 .vp-doc .cast figcaption { font-size: 13.5px; color: var(--vp-c-text-2); }
 .vp-doc .doc-shot figcaption { margin-top: 8px; }
 .vp-doc .cast { margin: 20px 0; }
+
+/* =====================================================
+   ONE-LINE TEXT BLOCKS
+   A flow such as "event -> steps -> answer" is one line of a text block.
+   It wraps on a narrow screen and has no line number: there is one line.
+   ===================================================== */
+.vp-doc div.language-text:not(:has(code .line:nth-child(2))) pre,
+.vp-doc div.language-text:not(:has(code .line:nth-child(2))) code {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.vp-doc div.language-text:not(:has(code .line:nth-child(2))) .line-numbers-wrapper {
+  display: none;
+}
+.vp-doc div.language-text.line-numbers-mode:not(:has(code .line:nth-child(2))) pre {
+  padding-left: 0;
+  margin-left: 0;
+}
+.vp-doc div.language-text.line-numbers-mode:not(:has(code .line:nth-child(2))) code {
+  padding-left: 24px;
+}

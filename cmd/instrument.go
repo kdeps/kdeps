@@ -71,7 +71,9 @@ time). It is kept in ~/.kdeps/instrument/<name>/:
 		},
 	})
 	show := &cobra.Command{
-		Use:   "show <name>",
+		Use: "show <name>",
+		Example: `  kdeps run --instrument slow-start    # record a run
+  kdeps instrument show slow-start`,
 		Short: "Print a session for a model to read: session.md and events.ndjson",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -88,9 +90,10 @@ time). It is kept in ~/.kdeps/instrument/<name>/:
 	}
 	show.Flags().Bool("trace", false, "also print trace.log (every log line and call-chain trace)")
 	c.AddCommand(show, &cobra.Command{
-		Use:   "path <name>",
-		Short: "Print a session's folder",
-		Args:  cobra.ExactArgs(1),
+		Use:     "path <name>",
+		Example: `  kdeps instrument path slow-start`,
+		Short:   "Print a session's folder",
+		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir, err := instrument.Dir(args[0])
 			if err != nil {
@@ -100,9 +103,10 @@ time). It is kept in ~/.kdeps/instrument/<name>/:
 			return nil
 		},
 	}, &cobra.Command{
-		Use:   "rm <name>",
-		Short: "Delete a saved session",
-		Args:  cobra.ExactArgs(1),
+		Use:     "rm <name>",
+		Example: `  kdeps instrument rm slow-start`,
+		Short:   "Delete a saved session",
+		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := instrument.Remove(args[0]); err != nil {
 				return err

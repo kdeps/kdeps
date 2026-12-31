@@ -14,7 +14,11 @@ ram:
   # Below this, a local language model is slow or does not start.
   min_total_mb: 4096
 network:
-  # The host PyBot and local models download from. Skipped when
+  # The host PyBot and the parts of kdeps download from. Skipped when
   # KDEPS_OFFLINE_MODE is true.
   host: codeload.github.com:443
+  # The host local language models (llama3.2, ministral3 and the others of
+  # kdeps model --list) download from. Skipped as the host above, and when
+  # KDEPS_REGISTRY_MIRROR is set.
+  model_host: huggingface.co:443
   timeout: 3s

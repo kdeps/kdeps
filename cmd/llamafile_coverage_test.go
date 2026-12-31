@@ -21,6 +21,7 @@ package cmd
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -157,6 +158,7 @@ func TestEnsureLLMBackendStep_OverrideURLStartsNoLocalModel(t *testing.T) {
 // model that did not start without failing the run.
 func TestWarmupLlamafiles_StartsEachModel(t *testing.T) {
 	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir()) // PyBot is not installed yet
 	orig := warmLocalModelFunc
 	t.Cleanup(func() { warmLocalModelFunc = orig })
 	var started []string
@@ -176,7 +178,84 @@ func TestWarmupLlamafiles_StartsEachModel(t *testing.T) {
 	assert.Equal(t, []string{"pybot", "broken.llamafile"}, started)
 	assert.Contains(t, out, "Starting pybot (the first start downloads it)...")
 	assert.Contains(t, out, "  pybot is running\n"+
-		"    PyBot is a rule-based chatbot. For a language model, run: kdeps model ministral3\n")
-	assert.Equal(t, 1, strings.Count(out, "kdeps model ministral3"), "only PyBot gets the hint")
-	assert.Contains(t, out, "broken.llamafile did not start: no python3. The first chat request tries again.")
+		"    PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2 (1.1 GB)\n")
+	assert.Equal(t, 1, strings.Count(out, "kdeps model llama3.2"), "only PyBot gets the hint")
+	assert.Contains(t, out, "  - broken.llamafile did not start: no python3\n"+
+		"    To check this computer and get a fix command for each problem, run: kdeps doctor\n"+
+		"    The server starts without it. The first chat request tries again.\n")
+
+	// "Server ready!" does not end the output as if all is well.
+	var ready strings.Builder
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n"+
+		"  broken.llamafile is not running, so chat requests fail until it starts (see above).\n", ready.String())
+}
+
+// A failed download prints the host one time and its own next step, and not
+// kdeps doctor, which does not check the host of the model.
+func TestWarmupLlamafiles_FailedDownload(t *testing.T) {
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	t.Setenv("HTTPS_PROXY", "")
+	t.Setenv("https_proxy", "")
+	orig := warmLocalModelFunc
+	t.Cleanup(func() { warmLocalModelFunc, modelsNotRunning = orig, nil })
+	const address = "https://models.example.com/a/b/one.llamafile"
+	warmLocalModelFunc = func(_ context.Context, model string) error {
+		return fmt.Errorf("model %s: %w", model, &llm.DownloadError{URL: address, Err: errors.New("no such host")})
+	}
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{Chat: &domain.ChatConfig{Model: "one.llamafile", Backend: "file"}},
+		{Chat: &domain.ChatConfig{Model: "two.llamafile", Backend: "file"}},
+	}}
+	out := captureStdout(t, func() { warmupLlamafiles(wf) })
+	assert.Contains(t, out, "  - one.llamafile did not start: "+
+		"failed to download model from models.example.com: no such host\n"+
+		"    Check the internet connection to models.example.com. Behind a proxy: "+
+		"kdeps config --set network.proxy=http://HOST:PORT\n"+
+		"    The server starts without it. The first chat request tries again.\n")
+	assert.NotContains(t, out, address)
+	assert.NotContains(t, out, "kdeps doctor")
+
+	var ready strings.Builder
+	printServerReady(&ready)
+	assert.Contains(t, ready.String(),
+		"  one.llamafile, two.llamafile are not running, so chat requests fail until they start (see above).\n")
+
+	// A later start with no failure prints the plain line again.
+	warmLocalModelFunc = func(context.Context, string) error { return nil }
+	_ = captureStdout(t, func() { warmupLlamafiles(wf) })
+	ready.Reset()
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n", ready.String())
+}
+
+// Without --dev the workflow starts in a process of its own, and the front
+// prints "Server ready!". The worker writes the models that did not start to
+// a file, and the front reads it.
+func TestWarmupLlamafiles_TellsTheFrontWhatDidNotStart(t *testing.T) {
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	file := filepath.Join(t.TempDir(), "not-running")
+	t.Setenv(scaleNotRunningEnv, file)
+	orig := warmLocalModelFunc
+	t.Cleanup(func() { warmLocalModelFunc, modelsNotRunning = orig, nil })
+	warmLocalModelFunc = func(context.Context, string) error { return errors.New("no") }
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{Chat: &domain.ChatConfig{Model: "one.llamafile", Backend: "file"}},
+		{Chat: &domain.ChatConfig{Model: "two.llamafile", Backend: "file"}},
+	}}
+	_ = captureStdout(t, func() { warmupLlamafiles(wf) })
+	assert.Equal(t, []string{"one.llamafile", "two.llamafile"}, readModelsNotRunning(file))
+
+	// The next worker starts them: the file is empty again.
+	warmLocalModelFunc = func(context.Context, string) error { return nil }
+	_ = captureStdout(t, func() { warmupLlamafiles(wf) })
+	assert.Empty(t, readModelsNotRunning(file))
+
+	assert.Empty(t, readModelsNotRunning(""))
+	assert.Empty(t, readModelsNotRunning(filepath.Join(t.TempDir(), "none")))
+
+	// A file that cannot be written is reported, and the start goes on.
+	t.Setenv(scaleNotRunningEnv, filepath.Join(t.TempDir(), "no-folder", "f"))
+	errOut := stderrOf(t, func() { _ = captureStdout(t, func() { warmupLlamafiles(wf) }) })
+	assert.Contains(t, errOut, "no-folder")
 }

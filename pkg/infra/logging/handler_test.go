@@ -892,3 +892,20 @@ func TestPrettyHandler_FormatAny_JSONMarshalIndentError(t *testing.T) {
 	// Should still format (may use different path)
 	assert.NotEmpty(t, builder.String())
 }
+
+// A text of more than one line is printed as its lines: an error that shows
+// the place of a mistake in an expression stays readable.
+func TestPrettyHandler_TextOfManyLines(t *testing.T) {
+	var buf bytes.Buffer
+	handler := logging.NewPrettyHandler(&buf, &logging.PrettyHandlerOptions{DisableColors: true, Indent: "  "})
+	slog.New(handler).Error("workflow execution failed",
+		"error", "cannot fetch content from <nil> (1:19)\n | get('llm').mesage\n | ..........^",
+		"path", "/api/v1/chat")
+
+	out := buf.String()
+	assert.Contains(t, out,
+		"  error:\n    cannot fetch content from <nil> (1:19)\n     | get('llm').mesage\n     | ..........^\n")
+	assert.Contains(t, out, "\n  path: \"/api/v1/chat\"")
+	assert.NotContains(t, out, `\n`)
+	assert.True(t, strings.HasSuffix(out, "\"\n") && !strings.HasSuffix(out, "\n\n"), out)
+}

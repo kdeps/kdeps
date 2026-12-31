@@ -64,6 +64,24 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', toFixed(get('t')))":                  "write formatNumber(number, digits)",
 		"set('a', strftime(get('t')))":                 "write formatDate(date, 'YYYY-MM-DD')",
 		"set('a', today())":                            "write formatDate(now())",
+		"set('a', addDays(now(), 3))":                  "write dateAdd(date, 3) for days",
+		"set('a', addBusinessDays(now(), 3))":          "write addWorkingDays(date, 3)",
+		"set('a', networkDays(now(), now()))":          "write workingDays(from, to)",
+		"set('a', isBusinessDay(now()))":               "write isWorkingDay(date)",
+		"set('a', isHoliday(now()))":                   "write holidayName(date, 'NL')",
+		"set('a', bankHolidays(2027))":                 "write publicHolidays('NL', 2027)",
+		"set('a', businessHoursBetween(now(), now()))": "write workingHours(from, to, 'Mon-Fri 09:00-17:00')",
+		"set('a', addBusinessHours(now(), 8))":         "write addWorkingHours(date, 8, 'Mon-Fri 09:00-17:00')",
+		"set('a', isWeekend(now()))":                   "write weekday(date) > 5",
+		"set('a', startOfMonth(now()))":                "write startOf(date, 'month')",
+		"set('a', eomonth(now()))":                     "write endOf(date, 'month')",
+		"set('a', dayOfWeek(now()))":                   "write weekday(date): 1 is Monday",
+		"set('a', isoWeek(now()))":                     "write weekNumber(date)",
+		"set('a', getQuarter(now()))":                  "write quarter(date)",
+		"set('a', isBusinessHours(now()))":             "write isOpen('Mon-Fri 09:00-17:00')",
+		"set('a', nextOpening(now()))":                 "write nextOpen('Mon-Fri 09:00-17:00')",
+		"set('a', closingTime(now()))":                 "write closesAt('Mon-Fri 09:00-17:00')",
+		"set('a', tomorrow())":                         "write date('tomorrow')",
 		"set('a', parseJSON(get('t')))":                "write fromJSON(text)",
 		"set('a', stringify(get('t')))":                "write json(value)",
 		"set('a', parseXML(get('t')))":                 "write fromXML(text)",
@@ -185,6 +203,11 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', distinct(get('t')))":                 "write unique(list)",
 		"set('a', uniqueby(get('t')))":                 "write uniqBy(list, 'field')",
 		"set('a', frequencies(get('t')))":              "write countBy(list), or countBy(list, 'field')",
+		"set('a', vlookup(get('t')))":                  "write joinTables(orders, customers, {customer_id: 'id'})",
+		"set('a', pivot_table(get('t')))":              "write pivot(rows, 'product', 'month', 'amount')",
+		"set('a', sumif(get('t')))":                    "write totals(rows, 'city', 'amount')",
+		"set('a', renamekeys(get('t')))":               "write rename(record, {old_name: 'new_name'})",
+		"set('a', finddupes(get('t')))":                "write duplicates(list), or duplicates(list, 'field')",
 		"set('a', indexby(get('t')))":                  "write keyBy(list, 'field')",
 		"set('a', column(get('t')))":                   "write pluck(list, 'field')",
 		"set('a', slice(get('t')))":                    "write list[1:3] for the items 1 and 2, drop(list, 2) or first(list, 2)",
@@ -371,6 +394,8 @@ func TestUnknownFunctionHint(t *testing.T) {
 
 func TestFunctionHint(t *testing.T) {
 	assert.Equal(t, "write formatNumber(number, digits)", validator.FunctionHint("toFixed"))
+	assert.Contains(t, validator.FunctionHint("renderTemplate"), "write fill(text, record)")
+	assert.Contains(t, validator.FunctionHint("readFile"), "write file(")
 	assert.Equal(t, "did you mean slug()?", validator.FunctionHint("slugg"))
 	assert.Empty(t, validator.FunctionHint("frobnicate"))
 }

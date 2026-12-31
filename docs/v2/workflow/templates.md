@@ -69,7 +69,7 @@ A variable that is not set gives an empty text. `kdeps validate` and `kdeps run`
 
 ## Docker and Kubernetes
 
-A template runs again in the container, with the variables of the container. `kdeps bundle package` and `kdeps export k8s` list them for you:
+A template runs again in the container, with the variables of the container. `kdeps build --to package` and `kdeps build --to k8s` list them for you:
 
 | In the template | `docker-compose.yml` | Kubernetes |
 |---|---|---|
@@ -138,7 +138,7 @@ Each other `.j2` file becomes a file without `.j2` when kdeps runs. For example,
 
 - kdeps writes the file again when the template or a variable changes.
 - If you edit `index.html`, kdeps keeps your file and prints a warning. Delete the file to get a new one.
-- `kdeps bundle` packs only the template, because the file has the values of your computer. The package makes the file again where it runs.
+- `kdeps build` packs only the template, because the file has the values of your computer. The package makes the file again where it runs.
 - `.kdeps-rendered` in the same folder lists the files that kdeps wrote. Keep it and those files out of git.
 
 In these files, a <code v-pre>{{ }}</code> that starts with a kdeps function, such as <code v-pre>{{ get('q') }}</code>, stays as it is. Use <code v-pre>{% raw %}</code> for the <code v-pre>{{ }}</code> of another template system.

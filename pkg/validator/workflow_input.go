@@ -138,7 +138,7 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 	set := 0
 	for _, ok := range []bool{
 		spec.Listener != "", spec.Fifo != nil, spec.File != nil, spec.Folder != nil, spec.Poll != nil,
-		spec.Schedule != nil, spec.Webhook != nil, spec.Websocket != nil,
+		spec.Schedule != nil, spec.Later != nil, spec.Webhook != nil, spec.Websocket != nil,
 	} {
 		if ok {
 			set++
@@ -147,7 +147,9 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 	if set != 1 {
 		return listenError(
 			fmt.Sprintf(
-				"listen %s: set exactly one of listener, fifo, file, folder, poll, schedule, webhook and websocket", id,
+				"listen %s: set exactly one of listener, fifo, file, folder, poll, schedule, later, webhook and websocket"+
+					" (a key with nothing after it is not set: write later: {})",
+				id,
 			),
 		)
 	}
@@ -167,6 +169,8 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 		return validateWebhook(id, spec.Webhook)
 	case spec.Websocket != nil:
 		return validateWebsocket(id, spec.Websocket)
+	case spec.Later != nil:
+		return validateLater(id, spec)
 	case spec.Schedule != nil:
 		if _, err := spec.Schedule.Parse(); err != nil {
 			return listenError(fmt.Sprintf("listen %s: %v", id, err))
@@ -178,6 +182,17 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 	}
 	if err := validateEvery("poll", spec.Poll.Every); err != nil {
 		return listenError(fmt.Sprintf("listen %s: %v", id, err))
+	}
+	return nil
+}
+
+func validateLater(id string, spec domain.ListenSpec) error {
+	if spec.Later.Tries < 0 {
+		return listenError(fmt.Sprintf("listen %s: later.tries is 1 or more", id))
+	}
+	if spec.Delay != "" || spec.Debounce != "" || spec.Idempotency != nil {
+		return listenError(fmt.Sprintf(
+			"listen %s: delay, debounce and idempotency do not go with later: each job has its own time", id))
 	}
 	return nil
 }

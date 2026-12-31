@@ -55,8 +55,10 @@ func resolveDefaultWorkflowPath() string {
 	return defaultWorkflowFile
 }
 
+// logHotReloadFailure is a debug line: runHotReload prints "Reload failed"
+// with the same error where kdeps run prints, and one of the two is enough.
 func (s *Server) logHotReloadFailure(err error) {
-	s.logger.Error("failed to reload workflow", logKeyError, err)
+	s.logger.Debug("failed to reload workflow", logKeyError, err)
 }
 
 func (s *Server) logHotReloadSuccess() {
@@ -77,14 +79,34 @@ func (s *Server) runHotReload(changeMsg string) {
 	s.mu.Unlock()
 	if reloadErr != nil {
 		s.logHotReloadFailure(reloadErr)
-		// The log line is easy to miss among the request logs, and the last
-		// good workflow keeps answering: say so where kdeps run prints.
+		// The last good workflow keeps answering: say so where kdeps run prints.
 		fmt.Fprintln(s.noticeWriter(), notices.Text("run.reload_failed", "error", reloadErrorText(reloadErr)))
 		return
 	}
 	s.logHotReloadSuccess()
 	if wasBroken {
 		fmt.Fprintln(s.noticeWriter(), notices.Text("run.reload_fixed"))
+	}
+	s.printReloadWarnings()
+}
+
+// printReloadWarnings says what kdeps validate warns about in the workflow
+// that the save loaded. The save loads, so no error says it: a step that
+// reads a name no step has would fail only at the next request.
+func (s *Server) printReloadWarnings() {
+	if s.Warnings == nil {
+		return
+	}
+	s.mu.RLock()
+	workflow := s.Workflow
+	s.mu.RUnlock()
+	warnings := s.Warnings(workflow)
+	if len(warnings) == 0 {
+		return
+	}
+	fmt.Fprintln(s.noticeWriter(), notices.Text("run.reload_warnings"))
+	for _, w := range warnings {
+		fmt.Fprintln(s.noticeWriter(), "    "+w)
 	}
 }
 

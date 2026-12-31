@@ -6,18 +6,18 @@ Ask a question in your browser and hear the answer.
 
 ## You need
 
-[espeak-ng](https://github.com/espeak-ng/espeak-ng), which kdeps tries to install for you.
-
-To install it yourself: `apt install espeak-ng`, `brew install espeak-ng` or `winget install eSpeak-NG.eSpeak-NG`.
+- [espeak-ng](https://github.com/espeak-ng/espeak-ng), the program that makes the voice. Install it before the first question: `sudo apt install espeak-ng`, `brew install espeak-ng` or `winget install eSpeak-NG.eSpeak-NG`. Without it, kdeps tries to install it at the first question, which works only as root or with a terminal where it can ask for your password. Else the answer is the error `espeak-ng not found in PATH`.
+- 1.1 GB of disk space for the model, which downloads on the first question.
+- Speakers or headphones. It needs no microphone, no account and no key: you type the question.
 
 ## Run
 
 ```bash
 kdeps install voice-assistant
-kdeps exec voice-assistant --dev
+kdeps run voice-assistant --dev
 ```
 
-Then open http://localhost:16405. The model (about 1.1 GB) downloads on the first question.
+Then open http://localhost:16405. The first answer waits for the download of the model.
 
 ## Use it from a program
 
@@ -28,7 +28,7 @@ curl -s http://localhost:16405/api/v1/ask \
   -o answer.wav
 ```
 
-The answer is a WAV file. The page cannot hold a token, so `/api/v1/ask` has `public: true` in `workflow.yaml`: anyone who can reach the port can use it. `hostIp: "127.0.0.1"` keeps it on your computer. In a container, set `KDEPS_BIND_HOST=0.0.0.0`.
+The answer is a WAV file (`Content-Type: audio/wav`) with a robot voice. The page cannot hold a token, so `/api/v1/ask` has `public: true` in `workflow.yaml`: anyone who can reach the port can use it. `hostIp: "127.0.0.1"` keeps it on your computer. In a container, set `KDEPS_BIND_HOST=0.0.0.0`.
 
 ## Test
 

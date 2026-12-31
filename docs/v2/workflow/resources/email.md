@@ -57,7 +57,13 @@ component:
 
 </div>
 
-An email that is sent cannot be taken back. While you try the project, send to your own address.
+An email that is sent cannot be taken back. While you try the project, send to your own address, or let kdeps write the emails to a folder and send nothing:
+
+```bash
+EMAIL_SAVE_TO=out/emails kdeps run
+```
+
+Each email is an `.eml` file that a mail program opens. To send an email to each person in a list, see [Letters and emails to a list](/workflow/letters).
 
 ## Read the result
 
@@ -99,6 +105,10 @@ deploy:
           with: { unread: true, mark_read: true }   # each email one time
           every: 60s
 ```
+
+::: warning A failed run does not get the email again
+kdeps marks an email as read when the listener reads it, before the run starts. If the run then fails, for example because the mail server refuses the answer, the email stays read and no later run gets it. The terminal shows the failed run: answer that email by hand, or mark it as unread in the mailbox.
+:::
 
 ```yaml
 # resources/answer.yaml

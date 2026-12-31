@@ -1,6 +1,6 @@
 # Kubernetes deployment
 
-`kdeps export k8s` writes Kubernetes manifests from your `workflow.yaml`. An agent with an API scales to zero by default: a request starts a pod, and the pod stops when it is idle.
+`kdeps build --to k8s` writes Kubernetes manifests from your `workflow.yaml`. An agent with an API scales to zero by default: a request starts a pod, and the pod stops when it is idle.
 
 ```yaml
 # workflow.yaml
@@ -15,7 +15,7 @@ deploy:
 
 ```bash
 cd my-agent
-kdeps export k8s . --output k8s.yaml
+kdeps build --to k8s . --output k8s.yaml
 ```
 
 The command writes the file and prints the next three steps for your project:
@@ -23,7 +23,7 @@ The command writes the file and prints the next three steps for your project:
 ```text
 Kubernetes manifests written to k8s.yaml
 Next:
-  kdeps bundle build .   # builds my-agent:1.0.0: push it to your registry (--image names it)
+  kdeps build .   # builds my-agent:1.0.0: push it to your registry (--image names it)
   kubectl create secret generic my-agent-auth --from-literal=api-token="$(kdeps config --token)"
   kubectl apply -f k8s.yaml   # a Knative Service: the cluster needs Knative Serving
 ```
@@ -32,10 +32,12 @@ Next:
 2. **Make the secret.** The pod reads the API token from it.
 3. **Apply the file.**
 
+`kdeps config --token` prints the token that `kdeps run` made. If it says `no api auth token yet`, use a token of your own, for example `"$(openssl rand -hex 32)"`.
+
 Give the address of the pushed image with `--image`:
 
 ```bash
-kdeps export k8s . --image myregistry/my-agent:1.0.0 --output k8s.yaml
+kdeps build --to k8s . --image myregistry/my-agent:1.0.0 --output k8s.yaml
 ```
 
 ## What the file has
@@ -48,11 +50,34 @@ kdeps export k8s . --image myregistry/my-agent:1.0.0 --output k8s.yaml
 | `min: 0` and `engine: keda` | A Deployment, a Service and a KEDA `HTTPScaledObject` | KEDA and its HTTP add-on |
 | `min` equal to `max` | A Deployment with that number of pods, and a Service | Nothing more |
 
-With scale to zero, the first request waits while a pod starts. If your cluster has no Knative and no KEDA, set `min` and `max` to the same number.
+- With scale to zero, the first request waits while a pod starts.
+- A Deployment gets a `ClusterIP` Service, which only the cluster can reach.
+- If your cluster has no Knative and no KEDA, set `min` and `max` to the same number.
+
+::: warning A Knative Service can be public
+A Knative Service gets an address from the Knative of your cluster. The address is public when the cluster has a public domain: the API token is then the only guard. The manifest sets no highest number of pods unless you set `max`.
+:::
+
+## Try it on your computer
+
+A throwaway cluster from [kind](https://kind.sigs.k8s.io/) needs no registry. kind has no Knative, so set `min` and `max` of `deploy.scale` to `1` first. For scale to zero on kind, install Knative or KEDA as the [reference](/reference/deploy/kubernetes#scale-to-zero) says:
+
+```bash
+kdeps build .
+kdeps build --to k8s . --output k8s.yaml
+kind create cluster
+kind load docker-image my-agent:1.0.0      # puts the image into the cluster
+kubectl create secret generic my-agent-auth --from-literal=api-token="$KDEPS_API_AUTH_TOKEN"
+kubectl apply -f k8s.yaml
+kubectl rollout status deployment/my-agent
+kubectl port-forward service/my-agent 16395:16395
+```
+
+The agent then answers on `http://localhost:16395`, as it does with `kdeps run`. `kind delete cluster` removes the cluster.
 
 ## Data
 
-A pod keeps no files. When the agent stores data in a [database of its own](/workflow/databases), give it a database server: `kdeps export k8s` prints how.
+A pod keeps no files. When the agent stores data in a [database of its own](/workflow/databases), give it a database server: `kdeps build --to k8s` prints how.
 
 ## Read next
 

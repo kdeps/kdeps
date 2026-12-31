@@ -57,4 +57,6 @@ type ChatRequestConfig struct {
 	ToolChoice string
 	// Live gets the reply's text while the model writes it. Nil: nobody reads it.
 	Live *LiveReply
+	// Vote is which of harness.output.votes this request is.
+	Vote int
 }

@@ -317,7 +317,7 @@ else
     test_failed "own connector - kdeps add connector" "$OUT"
 fi
 sed -i.bak 's/path: ""/path: contacts/' "$OWN/resources/crm.yaml" && rm -f "$OWN/resources/crm.yaml.bak"
-OUT=$(CRM_TOKEN="" own bundle package . 2>&1)
+OUT=$(CRM_TOKEN="" own build --to package . 2>&1)
 if grep -q 'CRM_TOKEN=${CRM_TOKEN:?set CRM_TOKEN}' "$OWN/docker-compose.yml"; then
     test_passed "own connector - docker-compose.yml asks for its token"
 else

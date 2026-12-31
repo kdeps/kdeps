@@ -98,7 +98,9 @@ gp_run() {
     # No token and no terminal: one clear error, no worker started.
     out=$("$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
     rc=$?
-    if [ "$rc" -ne 0 ] && grep -q "export KDEPS_API_AUTH_TOKEN" <<<"$out" &&
+    if [ "$rc" -ne 0 ] && [ "$(grep -c "requires KDEPS_API_AUTH_TOKEN" <<<"$out")" = 1 ] &&
+        grep -q "kdeps run --dev makes a token.*set KDEPS_API_AUTH_TOKEN" <<<"$out" &&
+        ! grep -q "Missing runtime configuration" <<<"$out" &&
         ! grep -q "scale to zero" <<<"$out"; then
         test_passed "golden path - no token gives one clear error"
     else
@@ -391,7 +393,7 @@ gp_real_pybot() {
     ready=$(grep -n "Server ready!" "$GP_DIR/pybot.log" | head -1 | cut -d: -f1)
     if [ -n "$start" ] && [ -n "$ready" ] && [ "$start" -lt "$ready" ] &&
         grep -q "pybot is running" "$GP_DIR/pybot.log" &&
-        grep -qF "PyBot is a rule-based chatbot. For a language model, run: kdeps model ministral3" "$GP_DIR/pybot.log"; then
+        grep -qF "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2 (1.1 GB)" "$GP_DIR/pybot.log"; then
         t_ready=$(($(gp_now) - t0))
         test_passed "golden path - PyBot starts before Server ready (${t_ready}s)"
     else
@@ -518,26 +520,26 @@ gp_host_arch() {
 gp_deploy_binary() {
     local out bin data url body code t0
     t0=$(gp_now)
-    if ! out=$("$KDEPS_BIN" bundle package . --output "$GP_DIR/dist" </dev/null 2>&1); then
-        test_failed "golden path deploy - kdeps bundle package" "$(tail -5 <<<"$out")"
+    if ! out=$("$KDEPS_BIN" build --to package . --output "$GP_DIR/dist" </dev/null 2>&1); then
+        test_failed "golden path deploy - kdeps build --to package" "$(tail -5 <<<"$out")"
         return 0
     fi
-    if grep -q "kdeps bundle build .*my-agent-1.0.0.kdeps" <<<"$out" &&
-        grep -q "kdeps bundle prepackage .*my-agent-1.0.0.kdeps" <<<"$out" &&
-        ! grep -qE "^  kdeps build " <<<"$out"; then
+    if grep -q "kdeps build .*my-agent-1.0.0.kdeps" <<<"$out" &&
+        grep -q "kdeps build --to binary .*my-agent-1.0.0.kdeps" <<<"$out" &&
+        ! grep -q "kdeps bundle" <<<"$out"; then
         test_passed "golden path deploy - package prints the bundle next steps"
     else
         test_failed "golden path deploy - package prints the bundle next steps" "$(tail -4 <<<"$out")"
     fi
 
-    if ! out=$("$KDEPS_BIN" bundle prepackage "$GP_DIR/dist/my-agent-1.0.0.kdeps" \
+    if ! out=$("$KDEPS_BIN" build --to binary "$GP_DIR/dist/my-agent-1.0.0.kdeps" \
         --arch "$(gp_host_arch)" --output "$GP_DIR/bin" </dev/null 2>&1); then
-        test_failed "golden path deploy - kdeps bundle prepackage" "$(tail -5 <<<"$out")"
+        test_failed "golden path deploy - kdeps build --to binary" "$(tail -5 <<<"$out")"
         return 0
     fi
     bin=$(find "$GP_DIR/bin" -type f -name 'my-agent-1.0.0-*' | head -1)
     if [ -z "$bin" ]; then
-        test_failed "golden path deploy - kdeps bundle prepackage" "no binary: $(tail -3 <<<"$out")"
+        test_failed "golden path deploy - kdeps build --to binary" "no binary: $(tail -3 <<<"$out")"
         return 0
     fi
     test_passed "golden path deploy - one binary ($(($(gp_now) - t0))s)"
@@ -580,9 +582,9 @@ gp_deploy_docker() {
     fi
     [ -f "$GP_DIR/dist/my-agent-1.0.0.kdeps" ] || return 0
     # A new user has no global components: the E2E test components add OS packages.
-    if ! out=$(env -u KDEPS_COMPONENT_DIR "$KDEPS_BIN" bundle build "$GP_DIR/dist/my-agent-1.0.0.kdeps" \
+    if ! out=$(env -u KDEPS_COMPONENT_DIR "$KDEPS_BIN" build "$GP_DIR/dist/my-agent-1.0.0.kdeps" \
         </dev/null 2>&1); then
-        test_failed "golden path deploy - kdeps bundle build" "$(tail -8 <<<"$out")"
+        test_failed "golden path deploy - kdeps build" "$(tail -8 <<<"$out")"
         return 0
     fi
     cmd=$(grep -E '^  docker run ' <<<"$out" | head -1 | sed 's/^  //')
@@ -595,7 +597,9 @@ gp_deploy_docker() {
     fi
 
     # No token: kdeps does not start. The container stops with exit 1, and
-    # docker logs names the variable to set.
+    # docker logs names the variable to set. The image holds the latest
+    # release of kdeps: an old one prints an export line, a new one prints
+    # "set KDEPS_API_AUTH_TOKEN". The name of the variable is in the two.
     docker rm -f "$GP_CTR" >/dev/null 2>&1
     (unset KDEPS_API_AUTH_TOKEN; docker run -d --name "$GP_CTR" -p 16395:16395 my-agent:1.0.0 >/dev/null)
     status=""
@@ -605,7 +609,7 @@ gp_deploy_docker() {
         sleep 1
     done
     out=$(docker logs "$GP_CTR" 2>&1)
-    if [ "$status" = "exited 1" ] && grep -q "export KDEPS_API_AUTH_TOKEN" <<<"$out"; then
+    if [ "$status" = "exited 1" ] && grep -q "KDEPS_API_AUTH_TOKEN" <<<"$out"; then
         test_passed "golden path deploy - no token: the container exits 1 and docker logs names the token"
     else
         test_failed "golden path deploy - no token: the container exits 1 and docker logs names the token" \
@@ -783,7 +787,13 @@ gp_model_download() {
         kill -0 "$GP_PID" 2>/dev/null || break
         sleep 0.5
     done
-    if [ -n "$ready" ] && grep -q "fake.llamafile did not start: .*the download stopped" "$log"; then
+    # The cause is there one time, with the next step and the line that the
+    # server starts all the same; no log entry repeats it.
+    if [ -n "$ready" ] && grep -q "fake.llamafile did not start: the download stopped" "$log" &&
+        grep -q "Check the internet connection to 127.0.0.1:$srv" "$log" &&
+        grep -q "The server starts without it. The first chat request tries again." "$log" &&
+        grep -q "fake.llamafile is not running, so chat requests fail until it starts" "$log" &&
+        ! grep -q "model download failed or skipped" "$log"; then
         test_passed "golden path - a download that stops halfway is named at startup"
     else
         test_failed "golden path - a download that stops halfway is named at startup" \
@@ -826,11 +836,11 @@ gp_bad_input() {
     gp_expect_error "a mistyped command is named" "\"nosuchcommand\" is not a kdeps command or a file" nosuchcommand
     gp_expect_error "a missing workflow file is named" "nosuch.yaml does not exist: give a workflow.yaml or its folder" \
         run nosuch.yaml
-    gp_expect_error "kdeps package points to kdeps bundle package" \
-        "\"package\" is not a kdeps command or a file. Did you mean kdeps bundle package?" package my-agent
-    gp_expect_error "an unknown subcommand fails" "\"nosuch\" is not a kdeps llamafile command" llamafile nosuch
+    gp_expect_error "kdeps package points to kdeps build --to" \
+        "\"package\" is not a kdeps command or a file. To ship a project: kdeps build (a Docker image)" package my-agent
+    gp_expect_error "an unknown subcommand fails" "\"nosuch\" is not a kdeps store command" store nosuch
     gp_expect_error "an unknown help topic fails" "\"nosuch\" is not a kdeps command or a file" help nosuch
-    gp_expect_error "an extra argument is named" "kdeps doctor got the wrong number of arguments (2)" doctor a b
+    gp_expect_error "an extra argument is named" "kdeps doctor does not use \"b\"" doctor a b
     gp_expect_error "a bad flag value is named" "--port needs a whole number, not \"abc\"" run --port abc workflow.yaml
 }
 

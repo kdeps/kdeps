@@ -1,3 +1,7 @@
+---
+searchWords: status code error message wrong input bad request 400 422 reject
+---
+
 # Validation and control flow
 
 The `validations:` block of a resource decides if the step runs and what input it accepts. kdeps does these checks before the action, so a bad request costs no model call.
@@ -74,7 +78,31 @@ validations:
     - get('mode') == 'dry-run'     # one true line skips the step
 ```
 
-A step that reads the output of a skipped step gets `nil`.
+Read the output of a step that can be skipped with `output('id')`, not with `get('id')`:
+
+- `output('id')` gives `nil` when the step did not run.
+- `get('id')` then looks in the request. It gives a query value, a body field or a header named `id`, so a caller can set the result of the step.
+
+`kdeps validate` warns about such a `get()`. See [get() reads a step that can be skipped](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped).
+
+## Read a field that the rules checked
+
+`required` and `rules` check the query and the body of the request. They do not look at headers. `get('priority')` looks in more places: when the query and the body have no `priority`, it gives a header named `priority`, and no rule checked that value.
+
+When a `skip:` line or a later step decides by a request field, read the field with `get('priority', 'param')`. It reads the query and the body only, the same places that the rules check.
+
+<div v-pre>
+
+```yaml
+validations:
+  rules:
+    - field: priority
+      enum: [low, normal, high]
+  skip:
+    - get('priority', 'param') != nil    # not get('priority'): a header could set it
+```
+
+</div>
 
 ## Read next
 
