@@ -71,4 +71,4 @@ An agency is a folder of agents that work together and start with one command. E
 
 ## Limits to know
 
-A small model misses problems, and can report one that is not there. Read the review as a first look, not as a security audit.
+The picture above is a real run with `llama3.2:3b`. A small model misses problems, and can report one that is not there. Security covers only the five risks above, one line for each. Read the review as a first look, not as a security audit.
