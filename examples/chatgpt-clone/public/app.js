@@ -7,6 +7,7 @@ let messages = [];
 let selectedModel = 'llama3.2:1b';
 let chatId = newChatId();
 let isLoading = false;
+let waitTimer;
 
 // DOM Elements
 const chatContainer = document.getElementById('chat-container');
@@ -295,15 +296,29 @@ function showLoading() {
                     <div class="loading-dot"></div>
                     <div class="loading-dot"></div>
                 </div>
+                <div class="message-meta" id="wait-note"></div>
             </div>
         </div>
     `;
     messagesContainer.insertAdjacentHTML('beforeend', loadingHTML);
     scrollToBottom();
+
+    // Say why it takes long. The note goes away with the first words of the reply.
+    const start = Date.now();
+    waitTimer = setInterval(() => {
+        const seconds = Math.round((Date.now() - start) / 1000);
+        const note = document.getElementById('wait-note');
+        if (note && seconds >= 3) {
+            note.textContent = `${seconds} s. The first message to a model takes longer: the model downloads first ` +
+                '(1.1 GB or more). The terminal that runs kdeps shows the progress.';
+            if (seconds === 3) scrollToBottom();
+        }
+    }, 1000);
 }
 
 // Hide loading indicator
 function hideLoading() {
+    clearInterval(waitTimer);
     const loadingMessage = document.getElementById('loading-message');
     if (loadingMessage) {
         loadingMessage.remove();

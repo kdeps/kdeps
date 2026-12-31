@@ -23,6 +23,7 @@ import (
 	"errors"
 	"io"
 	stdhttp "net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -425,4 +426,57 @@ func TestDownloadModelFile_StoppedDownloadSaysSo(t *testing.T) {
 	require.ErrorContains(t, err, "the download stopped: download write failed: unexpected EOF")
 	_, statErr := os.Stat(filepath.Join(dir, "m.llamafile"))
 	assert.True(t, os.IsNotExist(statErr), "no partial model file is served later")
+}
+
+// TestDownloadModelFile_SecondCallWaits verifies that two requests for a model
+// that is not there yet make one download: the second waits, and gets the file.
+func TestDownloadModelFile_SecondCallWaits(t *testing.T) {
+	origResume, origFS := downloadWithResumeFunc, AppFS
+	t.Cleanup(func() { downloadWithResumeFunc, AppFS = origResume, origFS })
+	downloadWithResumeFunc = func(_ context.Context, _, _ string) error {
+		return errors.New("aria2c not found")
+	}
+	AppFS = afero.NewOsFs()
+
+	want := strings.Repeat("model", 1000)
+	started, release := make(chan struct{}), make(chan struct{})
+	var downloads atomic.Int32
+	srv := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		if downloads.Add(1) == 1 {
+			close(started)
+		}
+		<-release
+		_, _ = io.WriteString(w, want)
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	type result struct {
+		path string
+		err  error
+	}
+	results := make(chan result, 2)
+	get := func() {
+		path, err := downloadModelFile(context.Background(), srv.URL+"/two.gguf", "m.gguf", dir, nil, AppFS)
+		results <- result{path, err}
+	}
+	go get()
+	<-started
+	go get()
+
+	// A caller that gives up while it waits gets the interrupt, not a download.
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	_, err := downloadModelFile(ctx, srv.URL+"/two.gguf", "m.gguf", dir, nil, AppFS)
+	require.ErrorIs(t, err, ErrDownloadInterrupted)
+
+	close(release)
+	for range 2 {
+		r := <-results
+		require.NoError(t, r.err)
+		got, readErr := os.ReadFile(r.path)
+		require.NoError(t, readErr)
+		assert.Equal(t, want, string(got))
+	}
+	assert.Equal(t, int32(1), downloads.Load())
 }
