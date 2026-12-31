@@ -124,3 +124,43 @@ func BenchmarkGroups_Similar(b *testing.B) {
 		_, _ = tables.Groups(list, []string{"n"}, tables.Same{Similar: 0.95})
 	}
 }
+
+func TestTotals_EveryKind(t *testing.T) {
+	list := rows(map[string]any{"v": 4}, map[string]any{"v": ""}, map[string]any{"v": 1}, map[string]any{"v": 2})
+	for how, want := range map[string]any{
+		"sum": 7, "median": 2, "min": 1, "max": 4, "count": 3, "first": 4, "last": 2, "list": []any{4, 1, 2},
+	} {
+		got, err := tables.Totals(list, nil, []tables.Total{{Name: "x", How: how, Field: "v"}})
+		require.NoError(t, err, how)
+		assert.Equal(t, rows(map[string]any{"x": want}), got, how)
+	}
+	got, err := tables.Totals(list, nil, []tables.Total{{Name: "x", How: "count"}})
+	require.NoError(t, err)
+	assert.Equal(t, rows(map[string]any{"x": 4}), got)
+}
+
+func TestErrors(t *testing.T) {
+	list, notRows := rows(map[string]any{"a": "x", "b": "a", "v": "word"}), []any{5}
+	sum := []tables.Total{{Name: "v", How: "sum", Field: "v"}}
+	on := func(left, right string) []tables.Pair { return []tables.Pair{{Left: left, Right: right}} }
+	problem := func(_ []any, err error) error { return err }
+	for want, err := range map[string]error{
+		`row 1 of the first table is not`:                  problem(tables.Join(notRows, list, on("a", "a"), tables.JoinOptions{})),
+		`row 1 of the second table is not`:                 problem(tables.Join(list, notRows, on("a", "a"), tables.JoinOptions{})),
+		`no row of the first table has the field "z"`:      problem(tables.Join(list, list, on("z", "a"), tables.JoinOptions{})),
+		`write {z: 'its name in the second table'}`:        problem(tables.Join(rows(map[string]any{"z": 1}), list, on("z", "z"), tables.JoinOptions{})),
+		`no row of the second table has the field "q"`:     problem(tables.Join(list, list, on("a", "a"), tables.JoinOptions{Fields: []string{"q"}})),
+		`row 1 of the table is not`:                        problem(tables.Totals(notRows, nil, sum)),
+		`no row of the table has the field "z"`:            problem(tables.Totals(list, []string{"z"}, sum)),
+		`two columns of the result have the name "v"`:      problem(tables.Totals(list, []string{"v"}, sum)),
+		`the field "v": "word" is not a number`:            problem(tables.Totals(list, []string{"a"}, sum)),
+		`are the same`:                                     problem(tables.Pivot(list, "a", "a", sum[0])),
+		`no row of the table has the field "y"`:            problem(tables.Pivot(list, "a", "y", sum[0])),
+		`which is also the name of the first column`:       problem(tables.Pivot(list, "a", "b", sum[0])),
+		`the field "v": "word" is not a number; parseNumb`: problem(tables.Pivot(list, "b", "a", sum[0])),
+	} {
+		require.ErrorContains(t, err, want)
+	}
+	_, err := tables.Groups(make([]any, 2001), []string{"n"}, tables.Same{Similar: 0.9})
+	require.ErrorContains(t, err, "similar is for up to 2000 rows, and the list has 2001")
+}
