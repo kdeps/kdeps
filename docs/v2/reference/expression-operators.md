@@ -54,6 +54,12 @@ work as a number:
 | `\|\|` / `or` | Logical OR | `get('role') == 'admin' \|\| get('role') == 'mod'` |
 | `!` / `not` | Logical NOT | `!get('isBanned')` |
 
+A side can be any value. No value, an empty text, `0` and `false` count as false:
+
+- With a comparison on one side, the result is `true` or `false`: `get('amount') > 1000 || get('isNewUser')`.
+- With no comparison, the result is one of the sides, as in Python and JavaScript. `get('lang') || 'en'` is the language, or `'en'` when there is none. `get('user') && get('user').city` is the city, or nothing when there is no user.
+- `0` and `false` give the other side too. To keep them, write [`??`](#membership-null) or [`default()`](/reference/expression-functions#default-value-fallback).
+
 ## Membership & null
 
 | Operator | Description | Example |

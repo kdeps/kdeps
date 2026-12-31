@@ -51,6 +51,7 @@ func (e *Evaluator) evaluateDirect(
 		expr.Patch(listJoin{}),
 		expr.Function(listJoinFunc, joinLists),
 		expr.Patch(conditionTruth{}),
+		expr.Patch(&eitherValue{}),
 		expr.Patch(wordEdge{}),
 		truthOption(),
 	}
