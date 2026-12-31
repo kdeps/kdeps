@@ -1,0 +1,41 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: file_server_list
+  description: 'List the files on a server: SFTP, FTP, WebDAV (Nextcloud) or an S3 bucket'
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: path
+      type: string
+      description: 'A folder (out), one file, or a pattern for the names of files (out/*.csv). Leave it out for the folder in the address of the server'
+    - name: recursive
+      type: boolean
+      description: 'true: also the folders below'
+    - name: min_age
+      type: string
+      description: 'Leave out files that changed less than this time ago, such as 60s, 5m or 30d: somebody can still be sending them'
+    - name: limit
+      type: integer
+      description: 'The most files in the answer. Default: 1000'
+    - name: server
+      type: string
+      description: 'The name of the server, when more than one is set: supplier is the one in FILE_SERVER_SUPPLIER_URL. Leave it out for the one in FILE_SERVER_URL'
+  # The answer of the tool, parsed from JSON
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call file_server_list
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/file_server_list/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 300s
+      data:
+        path: "{{ get('file_server_list.path') }}"
+        recursive: "{{ get('file_server_list.recursive') }}"
+        min_age: "{{ get('file_server_list.min_age') }}"
+        limit: "{{ get('file_server_list.limit') }}"
+        server: "{{ get('file_server_list.server') }}"

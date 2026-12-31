@@ -263,7 +263,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `table_query`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `table_query`, `file_server_list`, `file_server_get`, `file_server_put`, `file_server_move`, `file_server_delete`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -350,6 +350,11 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `qr_write` | Make a QR code or a barcode, as a `.png` or `.svg` file: a link, a Wi-Fi network, a contact, a product number |
 | `qr_read` | Read the QR codes and the barcode in a picture, with what each text is for |
 | `table_query` | Answer a question over tables in CSV, Excel and data files with one SQL query, also over two files together |
+| `file_server_list` | List the files on an SFTP, FTP or WebDAV server or in an S3 bucket, with their size and time |
+| `file_server_get` | Fetch files from the server into a folder on this computer |
+| `file_server_put` | Send files of this computer to the server |
+| `file_server_move` | Move files on the server to another folder, or give one a new name |
+| `file_server_delete` | Delete files on the server |
 | `compare_files` | Say what changed between two versions of a file: the lines of a document, the rows of a table, the fields of a data file |
 | `calendar_read` | Read the events of a calendar (`.ics` file or address) in a period |
 | `calendar_write` | Add, change or cancel an event in a calendar (`.ics` file or CalDAV server), and make the invitation |

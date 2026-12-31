@@ -145,6 +145,7 @@ Some packages on kdeps.io have a price. `kdeps store buy <name>` prints the page
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
 | A limit on the tokens and the cost of your agents | [Usage and cost](https://kdeps.com/workflow/usage) |
 | An agent that reads and writes files: PDF, Excel, Word, PowerPoint, zip, saved emails, JSON, XML, YAML, Markdown | [PDF](https://kdeps.com/workflow/pdf), [Office files](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [data files](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
+| An agent that fetches and sends files on SFTP, FTP, S3 or Nextcloud | [Files on a server](https://kdeps.com/workflow/file-servers) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
 | A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |
 | A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |

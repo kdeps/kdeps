@@ -35,6 +35,7 @@ func registerResourceTools(ctx context.Context, reg *kdepstools.Registry) {
 	registerSearchLocalTool(ctx, reg)
 	registerLoaderTool(ctx, reg)
 	registerCalendarTools(ctx, reg)
+	registerFileServerTools(ctx, reg)
 	registerEmbeddingTools(ctx, reg)
 }
 
@@ -106,6 +107,16 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "qr_read", api.QRRead)
 	registerAPITool(ctx, reg, "compare_files", api.CompareFiles)
 	registerAPITool(ctx, reg, "table_query", api.TableQuery)
+}
+
+// registerFileServerTools registers the tools for files on another computer.
+// The handler is the kdeps API.
+func registerFileServerTools(ctx context.Context, reg *kdepstools.Registry) {
+	registerAPITool(ctx, reg, "file_server_list", api.FileServerList)
+	registerAPITool(ctx, reg, "file_server_get", api.FileServerGet)
+	registerAPITool(ctx, reg, "file_server_put", api.FileServerPut)
+	registerAPITool(ctx, reg, "file_server_move", api.FileServerMove)
+	registerAPITool(ctx, reg, "file_server_delete", api.FileServerDelete)
 }
 
 // registerCalendarTools registers the tools for calendars. The handler is the

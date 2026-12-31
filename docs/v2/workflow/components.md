@@ -24,7 +24,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | :--- | :--- |
 | Run a script or a command | [Run code](#run-code) |
 | Call an API, read a page, search the web | [The web](#the-web) |
-| Read, write, search or pack files | [Files](#files) |
+| Read, write, search or pack files, also on a server | [Files](#files) |
 | Read or make JSON, Excel, Word, PDF, HTML, charts | [Data and documents](#data-and-documents) |
 | Work with pictures, sound and scanned text | [Pictures and sound](#pictures-and-sound) |
 | Query a database | [Databases](#databases) |
@@ -65,6 +65,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | Read, write, copy, move or delete a file, with a structured result | `file` | [File](/workflow/resources/file) |
 | Read, write or change a text file, with a text result | `read_file`, `write_file`, `edit_file` | [Built-in tools](/workflow/agent-loop/tools) |
 | List a folder, read the end of a log, get the MD5 of a file | `list_files`, `tail_file`, `md5_file` | [Tool reference](/reference/agent-loop/tool-reference) |
+| List, fetch, send, move or delete files on an SFTP, FTP or WebDAV server or in an S3 bucket | `file_server_list`, `file_server_get`, `file_server_put`, `file_server_move`, `file_server_delete` | [Files on a server](/workflow/file-servers) |
 | Search the files of a folder | `search_local` | [search_local](/workflow/resources/search-local) |
 | See what changed between two versions of a file | `compare_files` | [Compare files](/workflow/compare) |
 | Make or unpack a zip or tar.gz archive | `archive_write`, `archive_read` | [Zip files and saved emails](/workflow/zip-and-email) |
