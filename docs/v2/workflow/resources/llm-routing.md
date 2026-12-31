@@ -110,7 +110,7 @@ Picks the best hardware-fit model among `models` using [`llmfit`](https://github
 llm:
   strategy: auto
   models:
-    - model: llama3.2:1b
+    - model: llama3.2
       backend: file
     - model: qwen2.5:7b
       backend: gguf

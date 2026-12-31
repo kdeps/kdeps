@@ -2,7 +2,7 @@
 searchWords: share send colleague one file standalone executable binary
 ---
 
-# Prepackage - standalone executables
+# Standalone binaries
 
 `kdeps build --to binary` puts a `.kdeps` workflow archive into the kdeps binary. The result is one self-contained executable per architecture: copy it to the target machine and run it.
 
@@ -41,6 +41,6 @@ The binary needs no kdeps installation and no Docker on the target machine. Add 
 
 ## Read next
 
-- [Prepackage - standalone executables reference](/reference/deploy/binaries) - every key, option and detail
+- [Standalone binaries reference](/reference/deploy/binaries) - every key, option and detail
 - [`kdeps build --to package`](/reference/deploy/cli#kdeps-bundle-package) - make the `.kdeps` archive
 - [Docker deployment](/deploy/docker) - Containerized deployment

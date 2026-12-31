@@ -75,7 +75,7 @@ Model selection goes in the resource file. Backend and API keys go in `~/.kdeps/
 # resources/my-resource.yaml
 chat:
   model:
-    name: llama3.2:1b    # which model to call
+    name: llama3.2    # which model to call
   context:
     role: user
     prompt: "{{ get('q') }}"
@@ -134,7 +134,7 @@ resource model:  ->  config router (llm.models + strategy)  ->  first llm.models
 # resources/example.yaml
 chat:
   model:
-    name: llama3.2:1b    # model name, or "router" to delegate to config
+    name: llama3.2    # model name, or "router" to delegate to config
     temperature: 0.7      # 0.0 = deterministic, 2.0 = very random
     maxTokens: 1000       # hard cap on generated tokens
     topP: 0.9             # nucleus sampling threshold (0.0 to 1.0)
@@ -307,7 +307,7 @@ actionId: answer
 name: Answer
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: "{{ get('q') }}"
   rag:
@@ -469,7 +469,7 @@ The first request always sends the full sections. A summary line is the section'
 # resources/assistant.yaml
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: "{{ get('q') }}"
   loop:
@@ -493,7 +493,7 @@ chat:
 ```yaml
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: "{{ get('q') }}"
   loop: true
@@ -506,7 +506,7 @@ chat:
 ```yaml
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: "{{ get('message') }}"
     scenario:
@@ -597,7 +597,7 @@ With `model.streaming: true`, a caller can read the reply while the model writes
 actionId: chat
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
     streaming: true
   context:
     prompt: "{{ get('message') }}"

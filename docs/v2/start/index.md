@@ -1,12 +1,12 @@
 ---
 title: What is kdeps?
-description: kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine, with a local model by default.
+description: kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine, with models that run there too.
 searchWords: getting started introduction intro overview what is kdeps about
 ---
 
 # What is kdeps?
 
-kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own computer or server, with a local model by default, so your data stays on your machine.
+kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own computer or server. The models can run there too, so your data stays on your machine. A new project answers with PyBot, a built-in chatbot with fixed answers, until you pick a model: `kdeps model llama3.2` gives it a real local one.
 
 ```text
 an event starts a run  ->  the steps run  ->  the answer goes out

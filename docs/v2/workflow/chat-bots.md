@@ -28,7 +28,7 @@ kdeps secret set telegram_bot_token     # or: export TELEGRAM_BOT_TOKEN=...
 kdeps run
 ```
 
-The first `kdeps run` downloads the model of the bot, `llama3.2:1b` (1.1 GB), one time. For a different model, run `kdeps model NAME` in the project folder before you start.
+The first `kdeps run` downloads the model of the bot, `llama3.2:1b` (1.1 GB), one time. In kdeps this is the same model as `llama3.2`. For a different model, run `kdeps model NAME` in the project folder before you start.
 
 Now send your bot a message. The bot needs no public URL.
 

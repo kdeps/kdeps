@@ -353,7 +353,7 @@ before:
   - memory_save('last_query', get('q'))
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: |
       Previous questions: {{ map(memory_search('last_query'), .value) }}

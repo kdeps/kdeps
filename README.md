@@ -9,7 +9,9 @@
 <p align="center">
   kdeps is an open-source runtime for AI workflows and agents.<br>
   You write the steps as YAML files, and one binary runs them on your own machine,<br>
-  with a local model by default: no account, no API bill, and no network necessary.
+  and the models can run there too: no account, no API bill, and no network necessary.<br>
+  A new project answers with PyBot, a built-in chatbot with fixed answers.<br>
+  One command, <code>kdeps model llama3.2</code>, gives it a real local model.
 </p>
 
 <p align="center">

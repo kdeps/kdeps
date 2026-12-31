@@ -53,7 +53,7 @@ chat:
 ```yaml
 chat:
   model:
-    name: llama3.2:1b    # ~1.1 GB; llama3.2:3b is 2.2 GB, llama3.1:8b is 5.2 GB
+    name: llama3.2    # ~1.1 GB; llama3.2:3b is 2.2 GB, llama3.1:8b is 5.2 GB
 ```
 
 **See all available aliases:**
@@ -73,6 +73,8 @@ Known aliases and their sizes:
 | `llama3.2:3b` | Llama 3.2 3B Instruct | ~2.2 GB |
 | `llama3.1:8b` | Llama 3.1 8B Instruct | ~5.2 GB |
 
+In kdeps, `llama3.2` and `llama3.2:1b` are one model. In Ollama, `llama3.2` is the larger 3B model, so an example for Ollama says `llama3.2:1b`.
+
 A chat with `loop:` needs a model that calls tools. A 1B model does not. Use `ministral3` or larger.
 
 The registry has 100+ aliases. Use `kdeps model --list` to see the full list.
@@ -89,7 +91,7 @@ llm:
 # resources/llm.yaml
 chat:
   model:
-    name: llama3.2:1b    # kdeps downloads this if not already cached
+    name: llama3.2    # kdeps downloads this if not already cached
   context:
     role: user
     prompt: "{{ get('q') }}"
