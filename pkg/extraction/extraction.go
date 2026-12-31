@@ -377,13 +377,9 @@ func (j *Job) takeRows(result *Result, f *domain.ExtractField, answer any, part 
 		if err != nil {
 			return fmt.Errorf("fields.%s: %w", f.Name, err)
 		}
-		// A small model that does not know when to stop writes a row again.
 		key := fmt.Sprint(cells...)
-		if seen[key]++; part != "" && (seen[key] > max(1, times(part, cells)) || j.mixed(f, part, cells)) {
+		if seen[key]++; part != "" && j.extra(f, part, cells, seen[key]) {
 			continue
-		}
-		if part != "" && key == j.example && times(part, cells) == 0 {
-			continue // the row of the first part, above this one
 		}
 		row := make(map[string]any, len(f.Fields))
 		filled := 0
@@ -430,6 +426,14 @@ func times(part string, cells []any) int {
 
 // rePercent is a percentage at the start of the words: 21% VAT.
 var rePercent = regexp.MustCompile(`^[\d.,]+\s*%`)
+
+// extra reports whether a row is not one of this part. A small model that does
+// not know when to stop writes a row again, and the question shows a row of the
+// first part above the others.
+func (j *Job) extra(f *domain.ExtractField, part string, cells []any, nth int) bool {
+	inPart := times(part, cells)
+	return nth > max(1, inPart) || inPart == 0 && fmt.Sprint(cells...) == j.example || j.mixed(f, part, cells)
+}
 
 // mixed reports whether a row has the numbers of a line of the document and a
 // text that is not near that line: a small model starts a table with the name
