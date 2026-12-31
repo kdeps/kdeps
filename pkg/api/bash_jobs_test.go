@@ -193,18 +193,10 @@ func TestStopBashJobs(t *testing.T) {
 	stopStart := time.Now()
 	StopBashJobs()
 	if job.running() { // TMP diagnostics
-		out, _ := exec.Command("tasklist", "/V", "/FO", "CSV").CombinedOutput()
-		for _, line := range strings.Split(string(out), "\n") {
-			if strings.Contains(line, "bash") || strings.Contains(line, "sleep") || strings.Contains(line, "date") {
-				t.Log(strings.TrimSpace(line))
-			}
-		}
-		wm, _ := exec.Command("wmic", "process", "get", "ProcessId,ParentProcessId,Name").CombinedOutput()
-		for _, line := range strings.Split(string(wm), "\n") {
-			if strings.Contains(line, "bash") || strings.Contains(line, "sleep") || strings.Contains(line, "date") {
-				t.Log(strings.TrimSpace(line))
-			}
-		}
+		ps, _ := exec.Command("powershell", "-NoProfile", "-Command",
+			"Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CreationDate | Format-Table -AutoSize | Out-String -Width 200").CombinedOutput()
+		t.Log(string(ps))
+		t.Log(tmpGroupState(job.run.cmd))
 		t.Logf("stop took %s; shell pid %d", time.Since(stopStart), job.run.cmd.Process.Pid)
 		select {
 		case <-job.run.drained:
