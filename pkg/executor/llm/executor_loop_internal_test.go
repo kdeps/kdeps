@@ -209,3 +209,44 @@ func TestExecuteLoop_BadChatInputFails(t *testing.T) {
 		require.ErrorContains(t, err, "chat loop: ", name)
 	}
 }
+
+func TestExecuteLoop_Compact(t *testing.T) {
+	var got []bool
+	withLoopRunner(t, func(req LoopRequest) (string, error) {
+		got = append(got, req.Compact)
+		return "the summary", nil
+	})
+	ex := NewExecutor("")
+	ctx := loopExecCtx(t)
+	// An expression with no value, such as get('compact') of a request
+	// without it, is a turn. So is every word that is not true, 1, yes or on.
+	for _, compact := range []string{"", "{{ get('compact') }}", "false", "0", "true", "{{ 1 == 1 }}", " Yes ", "on", "1"} {
+		out, err := ex.Execute(ctx, &domain.ChatConfig{
+			Model: "m", Prompt: "p", Loop: &domain.ChatLoopConfig{Session: "one", Compact: compact},
+		})
+		require.NoError(t, err, compact)
+		assert.Equal(t, "the summary", resultText(out))
+	}
+	assert.Equal(t, []bool{false, false, false, false, true, true, true, true, true}, got)
+}
+
+func TestExecuteLoop_CompactNeedsASession(t *testing.T) {
+	withLoopRunner(t, func(LoopRequest) (string, error) { return "", nil })
+	_, err := NewExecutor("").Execute(loopExecCtx(t), &domain.ChatConfig{
+		Model: "m", Prompt: "p", Loop: &domain.ChatLoopConfig{Compact: "true"},
+	})
+	require.ErrorContains(t, err, "compact needs loop.session")
+	// Without the request for it, a chat with no session runs its turn.
+	_, err = NewExecutor("").Execute(loopExecCtx(t), &domain.ChatConfig{
+		Model: "m", Prompt: "p", Loop: &domain.ChatLoopConfig{Compact: "false"},
+	})
+	require.NoError(t, err)
+}
+
+func TestExecuteLoop_CompactExpressionError(t *testing.T) {
+	withLoopRunner(t, func(LoopRequest) (string, error) { return "", nil })
+	_, err := NewExecutor("").Execute(loopExecCtx(t), &domain.ChatConfig{
+		Model: "m", Prompt: "p", Loop: &domain.ChatLoopConfig{Session: "one", Compact: "{{ nope( }}"},
+	})
+	require.ErrorContains(t, err, "chat loop: compact:")
+}
