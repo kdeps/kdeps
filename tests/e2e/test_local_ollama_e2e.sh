@@ -134,7 +134,7 @@ resources:
         role: user
         prompt: "{{ get('q') }}"
         scenario:
-          - role: assistant
+          - role: system
             prompt: You are a helpful AI assistant for testing. Be brief and respond in 1-2 sentences.
       harness:
         output:
@@ -154,9 +154,8 @@ resources:
       response:
         data: get('llmResource')
         query: get('q')
-      meta:
-        headers:
-          Content-Type: application/json
+      headers:
+        Content-Type: application/json
 EOF
 
     # Run kdeps with the workflow
