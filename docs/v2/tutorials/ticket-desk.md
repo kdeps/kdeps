@@ -198,7 +198,7 @@ apiResponse:
 
 </div>
 
-Use `output()` here, not `get()`. `output('save')` reads only the output of the step `save`. `get('save')` reads a field `save` of the request too when the step did not run, so a caller can set it.
+Use `output()` here. `output('save')` reads only the output of the step `save`, and gives `nil` when the step did not run.
 
 Check the files and start the project again. `kdeps validate` also tries the SQL of the setup files and of the steps:
 

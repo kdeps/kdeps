@@ -140,7 +140,7 @@ flow:
   requires: [findOrder]
 validations:
   check:
-    - output('findOrder') != nil   # output() reads only step outputs; get() also reads a request field named findOrder
+    - output('findOrder') != nil   # nil when the step did not run
   error:
     code: 404
     message: No such order

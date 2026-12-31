@@ -19,6 +19,7 @@
 package executor
 
 import (
+	"slices"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -32,6 +33,31 @@ func isParamFilteringBlocked(err error, allowedParams []string) bool {
 
 func isBodyFilteringUnavailable(err error) bool {
 	return err != nil && strings.Contains(err.Error(), "not available for filtering")
+}
+
+// isStepNotRequestField reports whether name is the actionId of a step of
+// the workflow, and no validation of a step declares it as a part of the
+// request (required, rules, params, headers). For such a name get() reads
+// items, stored values and step outputs only.
+func (ctx *ExecutionContext) isStepNotRequestField(name string) bool {
+	if _, isStep := ctx.Resources[name]; !isStep {
+		return false
+	}
+	for _, r := range ctx.Resources {
+		if r == nil || r.Validations == nil {
+			continue
+		}
+		v := r.Validations
+		if slices.Contains(v.Required, name) || slices.Contains(v.Params, name) || slices.Contains(v.Headers, name) {
+			return false
+		}
+		for _, rule := range v.Rules {
+			if rule.Field == name {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // getWithAutoDetection performs auto-detection lookup in priority order.
@@ -60,6 +86,16 @@ func (ctx *ExecutionContext) getWithAutoDetection(name string) (interface{}, err
 	// 4.5. Input processor results — accessible as get("inputTranscript") / get("inputMedia")
 	if val, ok := ctx.getInputProcessorValue(name); ok {
 		return val, nil
+	}
+
+	// A step that has no output gives nothing: the request of the caller is
+	// not a source for its name, or the caller could set the result of a step
+	// that was skipped.
+	if ctx.isStepNotRequestField(name) {
+		if ctx.IsMetadataField(name) {
+			return ctx.Info(name)
+		}
+		return nil, ctx.createNotFoundError(name)
 	}
 
 	// 5. Query parameters (with filtering)

@@ -19,7 +19,6 @@
 package validator
 
 import (
-	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -58,100 +57,6 @@ func readWords(name string, form int) (string, string) {
 		return "The name " + name + " alone, the same read as " + get + ",", "it"
 	default:
 		return get, get
-	}
-}
-
-// detectSkippedStepReads warns about get('id') where id is a step that does
-// not run on every request: it has skip:, or it runs only for some routes or
-// methods. A step that did not run has no output, and get('id') then reads a
-// query value, a body field or a header named id. The caller of the API sets
-// those, so the caller can give the step a result. output('id') reads step
-// outputs only.
-//
-// There is no warning when the name is meant to come from the request (a
-// validation declares it, or a set() stores it), when the reading step lists
-// the query values it takes with validations.params (get refuses a name that
-// is not in the list), or when the reading step runs only when the step it
-// reads runs: it has the same skip: lines, and each route and method it runs
-// for is one of the other step.
-func detectSkippedStepReads(workflow *domain.Workflow) []AnalysisIssue {
-	steps := make(map[string]*domain.Resource, len(workflow.Resources))
-	for _, r := range workflow.Resources {
-		if r != nil {
-			steps[r.ActionID] = r
-		}
-	}
-	notSteps := namesThatAreNotSteps(workflow)
-	var issues []AnalysisIssue
-	for _, r := range workflow.Resources {
-		if r == nil || r.Installed || (r.Validations != nil && len(r.Validations.Params) > 0) {
-			continue
-		}
-		if own := ownResultRead(r, notSteps); own != nil {
-			issues = append(issues, *own)
-		}
-		isStep := func(id string) bool { return steps[id] != nil && !notSteps[id] }
-		names, forms := getReads(r, isStep)
-		for _, id := range names {
-			other := steps[id]
-			if other == nil || other.Installed || id == r.ActionID || notSteps[id] {
-				continue
-			}
-			why := whyNotEveryRun(workflow, other, r)
-			if why == "" {
-				continue
-			}
-			first, again := readWords(id, forms[id])
-			issues = append(issues, AnalysisIssue{
-				ActionID: r.ActionID,
-				Severity: severityWarning,
-				Message: fmt.Sprintf(
-					"%s reads the output of step %s, which %s. When %s does not run, %s reads "+
-						"a query value, body field or header named %s from the request, so a caller can set "+
-						"the result of the step. Write output('%s'), which reads only the output of a step",
-					first, id, why, id, again, id, id),
-			})
-		}
-	}
-	return issues
-}
-
-// ownResultRead warns about a step that reads its own result with
-// get('id') in its after: lines or in its response. When the action gives no
-// result, as a query that finds no row does, the step has no output at that
-// time, and get('id') reads the request.
-func ownResultRead(r *domain.Resource, notSteps map[string]bool) *AnalysisIssue {
-	if notSteps[r.ActionID] || !domain.HasPrimaryResourceType(r) {
-		return nil
-	}
-	var texts []string
-	for _, ac := range r.After {
-		texts = append(texts, ac.Expr)
-		if ac.Component != nil {
-			texts = appendStrings(texts, ac.Component.With)
-		}
-		if ac.APIResponse != nil {
-			texts = appendStrings(texts, ac.APIResponse.Response)
-		}
-	}
-	if r.APIResponse != nil {
-		texts = appendStrings(texts, r.APIResponse.Response)
-		texts = appendStrings(texts, r.APIResponse.Success)
-	}
-	names, forms := readsOf(texts, nil, nil)
-	if !slices.Contains(names, r.ActionID) {
-		return nil
-	}
-	first, again := readWords(r.ActionID, forms[r.ActionID])
-	return &AnalysisIssue{
-		ActionID: r.ActionID,
-		Severity: severityWarning,
-		Message: fmt.Sprintf(
-			"%s reads the result of this step. When the action gives no result, as a query that "+
-				"finds no row does, %s reads a query value, body field or header named %s from the "+
-				"request, so a caller can set the result of the step. Write output('%s'), which reads only "+
-				"the output of a step",
-			first, again, r.ActionID, r.ActionID),
 	}
 }
 

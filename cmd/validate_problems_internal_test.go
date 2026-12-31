@@ -149,12 +149,10 @@ func TestValidate_WarnsAboutAnswersThatAreText(t *testing.T) {
 		answer + `:8:8: the value "gett('fetch').x" is sent as text, because kdeps has no function gett(); did you mean get()?`,
 		answer + `:5:3: apiResponse.success: "maybe" counts as false`,
 		filepath.Join("resources", "fetch.yaml") + `:7:3: validations.routes: "/apj" is not a path of deploy.apiServer.routes`,
-		// d: reads fetch, which does not run for the route of the server.
-		answer + `:10:8: get('fetch') reads the output of step fetch, which runs only for some routes or methods`,
 	} {
 		assert.Contains(t, out, "  warning: "+want)
 	}
-	assert.Equal(t, 5, strings.Count(out, "warning:"), out)
+	assert.Equal(t, 4, strings.Count(out, "warning:"), out)
 }
 
 func TestValidate_WarnsAboutACallWithoutBraces(t *testing.T) {
