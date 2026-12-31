@@ -235,7 +235,7 @@ chat:
 ```
 
 ```bash
-kdeps new helper --template assistant && cd helper && kdeps
+kdeps new helper --template assistant && cd helper && kdeps run
 ```
 
 See the [agent docs](https://kdeps.com/workflow/agent-loop/).

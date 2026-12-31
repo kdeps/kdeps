@@ -69,11 +69,11 @@ func checkToolEnv(workflows []*domain.Workflow) error {
 		return nil
 	}
 	if !isScaleWorker() {
-		fmt.Fprint(os.Stderr, "\n--- Missing runtime configuration ---\n")
+		fmt.Fprintln(os.Stderr, "\n"+notices.Text("run.missing_config"))
 		for _, t := range toolErrs {
-			fmt.Fprintf(os.Stderr, "# %s\n", t)
+			fmt.Fprintf(os.Stderr, "  %s\n", t)
 		}
-		fmt.Fprint(os.Stderr, "Set it in the shell or .env, or keep a vault secret: kdeps secret set NAME\n\n")
+		fmt.Fprintln(os.Stderr)
 	}
 	return fmt.Errorf("missing runtime configuration: %s", strings.Join(toolErrs, "; "))
 }
@@ -105,6 +105,7 @@ func ensureConnectionsAndKeys(dev, opensPort bool, workflows []*domain.Workflow)
 	}
 	if !config.CanPromptForConnections() {
 		printMissingConnectionEnvVars(missingConns, missingKeys, setBackend, missingToken, modelBackends)
+		fmt.Fprintln(os.Stderr)
 		configNotSet = missingNames(missingConns, missingKeys)
 		return nil
 	}
@@ -160,14 +161,15 @@ func runtimeConfigError(quiet bool, workflows []*domain.Workflow) error {
 	}
 	printMissingConnectionEnvVars(missingConns, missingKeys, false, false, modelBackends)
 	if len(missingConns) == 0 && len(missingKeys) == 0 {
-		fmt.Fprint(os.Stderr, "\n--- Missing runtime configuration ---\n")
+		fmt.Fprintln(os.Stderr, "\n"+notices.Text("run.missing_config"))
 	}
 	for _, e := range missingEnvs {
-		fmt.Fprintf(os.Stderr, "# read with env('%s')\n%s\n\n", e, shellSet(e, ""))
+		printMissingLine(shellSet(e, ""), fmt.Sprintf("read with env('%s')", e))
 	}
 	for _, t := range toolErrs {
-		fmt.Fprintf(os.Stderr, "# %s\n\n", t)
+		fmt.Fprintf(os.Stderr, "  %s\n", t)
 	}
+	fmt.Fprintln(os.Stderr)
 	return missingConfig(missingConns, missingKeys, missingEnvs, toolErrs)
 }
 
@@ -483,23 +485,17 @@ func printMissingConnectionEnvVars(
 		return
 	}
 
-	fmt.Fprint(os.Stderr, "\n--- Missing runtime configuration ---\n")
-	fmt.Fprint(os.Stderr, "Set these environment variables or run 'kdeps env' to generate them:\n\n")
+	fmt.Fprintln(os.Stderr, "\n"+notices.Text("run.missing_config"))
 
 	for _, r := range missingConns {
-		fields := config.ConnectionEnvFields(nil, r.kind, r.name)
-		if len(fields) == 0 {
-			continue
-		}
-		fmt.Fprintf(os.Stderr, "# %s connection %q\n", r.kind, r.name)
-		for _, f := range fields {
+		what := fmt.Sprintf("%s connection %q", r.kind, r.name)
+		for _, f := range config.ConnectionEnvFields(nil, r.kind, r.name) {
+			value := f.Default
 			if f.Secret {
-				fmt.Fprintln(os.Stderr, shellSet(f.Name, "<secret>"))
-			} else {
-				fmt.Fprintln(os.Stderr, shellSet(f.Name, f.Default))
+				value = "<secret>"
 			}
+			printMissingLine(shellSet(f.Name, value), what)
 		}
-		fmt.Fprintln(os.Stderr)
 	}
 
 	for _, b := range missingKeys {
@@ -511,30 +507,27 @@ func printMissingConnectionEnvVars(
 	}
 
 	if setBackend && len(modelBackends) == 1 {
-		fmt.Fprintf(os.Stderr, "# default model backend\n")
-		fmt.Fprintf(os.Stderr, "%s\n\n", shellSet("KDEPS_DEFAULT_BACKEND", modelBackends[0]))
+		printMissingLine(shellSet("KDEPS_DEFAULT_BACKEND", modelBackends[0]), "default model backend")
 	}
 
 	if missingToken {
-		fmt.Fprint(os.Stderr, "# api server auth token\n")
-		fmt.Fprintf(os.Stderr, "%s\n\n", shellSet("KDEPS_API_AUTH_TOKEN", "<token>"))
+		printMissingLine(shellSet("KDEPS_API_AUTH_TOKEN", "<token>"), "API server auth token")
 	}
-
-	fmt.Fprintln(os.Stderr, "---")
 }
 
-// printMissingKey prints the ways to set a cloud API key: the shell, .env,
-// and config.yaml, and says so when config.yaml has the key at the wrong level.
+// printMissingLine prints one line of the block of values that are not set:
+// the shell line that sets the value, and what the value is for.
+func printMissingLine(set, what string) {
+	fmt.Fprintf(os.Stderr, "  %s   # %s\n", set, what)
+}
+
+// printMissingKey prints the shell line that sets a cloud API key, and says
+// so when config.yaml has the key at the wrong level.
 func printMissingKey(backend, envVar string) {
-	fmt.Fprintf(os.Stderr, "# %s API key\n", backend)
-	fmt.Fprintf(os.Stderr, "%s\n", shellSet(envVar, "<api-key>"))
-	if p, ok := config.LookupProvider(backend); ok && p.YAMLKey != "" {
-		fmt.Fprintln(os.Stderr, notices.Text("run.missing_key.where", "env", envVar, "key", p.YAMLKey))
-		if config.MisplacedLLMKey(p.YAMLKey) {
-			fmt.Fprintln(os.Stderr, notices.Text("run.missing_key.misplaced", "key", p.YAMLKey))
-		}
+	printMissingLine(shellSet(envVar, "<api-key>"), backend+" API key")
+	if p, ok := config.LookupProvider(backend); ok && p.YAMLKey != "" && config.MisplacedLLMKey(p.YAMLKey) {
+		fmt.Fprintln(os.Stderr, notices.Text("run.missing_key.misplaced", "key", p.YAMLKey))
 	}
-	fmt.Fprintln(os.Stderr)
 }
 
 // connCollector accumulates deduplicated connection references, cloud LLM
