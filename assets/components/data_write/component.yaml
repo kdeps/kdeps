@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: data_write
   description: Write a value as a JSON, JSON lines, XML, YAML or TOML file
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -29,6 +29,7 @@ interface:
       type: array
       description: "Only for XML: the names of the elements that come first in their parent"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [file_path, format, bytes, appended]
 resources:
   - actionId: call
     name: Call data_write

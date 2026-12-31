@@ -293,10 +293,16 @@ For the reply of a chat step, `kdeps validate` finds the mistake before a run:
 Error: resources/response.yaml:13:10: get('llm').message.contnt: message of the chat step llm has no field contnt; did you mean get('llm').message.content?
 ```
 
-For the result of `http_request`, `exec`, `sheet_read`, `table_query`, `feed_read` and `calendar_read`, and of each component that names its fields with `interface.outputFields`, it finds a wrong first field:
+For the result of a component that names its fields with `interface.outputFields`, it finds a wrong first field. `http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, the calendar tools and the write tools such as `sheet_write` and `pdf_write` name their fields:
 
 ```text
 Error: resources/response.yaml:14:12: get('fetch').boddy: the output of the step fetch (http_request) has no field boddy; did you mean get('fetch').body?
+```
+
+The result of some components is a text, such as the result of `read_file`, `list_files`, `sql_query` and `web_scraper`. A read of a field on it fails at a run with `cannot fetch content from string`. `kdeps validate` finds that read too (this needs a kdeps release after 3.47.0):
+
+```text
+Error: resources/response.yaml:15:12: get('page').content: the output of the step page (read_file) is text, which has no field content. Read get('page')
 ```
 
 If the step got an answer such as 404 and has no `failOnError`, the note says so: `the step fetch got HTTP 404 and the run went on`. The result is then the error page of the server, not your data. See [HTTP client](/reference/resources/http-client).
