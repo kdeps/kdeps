@@ -147,12 +147,16 @@ weekNumber(date) :: The week of the year, as ISO 8601 counts it :: weekNumber('2
 quarter(date) :: The quarter of the year, 1 to 4 :: quarter('2026-12-30') => 4
 
 == Deadlines and opening hours
-addWorkingDays(date, days, holidays?, weekend?) :: The date that many working days later, at the same time of day. Saturday, Sunday and the holidays that you give are not working days :: addWorkingDays('2026-12-30', 3, ['2027-01-01']) => 2027-01-05T00:00:00Z :: business days due date deadline sla
-workingDays(from, to, holidays?, weekend?) :: The working days from one date to another :: workingDays('2026-12-30', '2027-01-08') => 7 :: business days between count networkdays
+addWorkingDays(date, days, holidays?, weekend?) :: The date that many working days later, at the same time of day. The weekend and the holidays are not working days. The holidays are a country such as 'NL', or a list of dates :: addWorkingDays('2026-12-30', 3, 'NL') => 2027-01-05T00:00:00Z :: business days due date deadline sla
+workingDays(from, to, holidays?, weekend?) :: The working days from one date to another. The holidays are a country such as 'NL', or a list of dates :: workingDays('2026-12-30', '2027-01-08') => 7 :: business days between count networkdays
 isWorkingDay(date, holidays?, weekend?) :: True when the date is not in the weekend and not a holiday :: isWorkingDay('2027-01-02') => false :: business day weekend holiday
 isOpen(hours, date?, zone?, holidays?) :: True when a place with these opening hours is open at the date, or now :: isOpen('Mon-Fri 09:00-17:00, Sat 10-14', '2026-12-30 16:59') => true :: opening hours business hours office open closed
-nextOpen(hours, date?, zone?, holidays?) :: The date when the place is open at it, else the next moment that the place opens :: nextOpen('Mon-Fri 09:00-17:00', '2026-12-31 18:00', '', ['2027-01-01']) => 2027-01-04T09:00:00Z :: opening hours next business hour
+nextOpen(hours, date?, zone?, holidays?) :: The date when the place is open at it, else the next moment that the place opens :: nextOpen('Mon-Fri 09:00-17:00', '2026-12-31 18:00', '', 'NL') => 2027-01-04T09:00:00Z :: opening hours next business hour
 closesAt(hours, date?, zone?, holidays?) :: The moment that the place closes, or nothing when it is closed at the date :: closesAt('Mon-Fri 09:00-12:00 13:00-17:00', '2026-12-30 10:00') => 2026-12-30T12:00:00Z :: opening hours closing time
+workingHours(from, to, hours, zone?, holidays?) :: How many hours a place with these opening hours is open between two moments :: workingHours('2026-12-30 16:00', '2026-12-31 10:30', 'Mon-Fri 09:00-17:00') => 2.5 :: business hours sla response time elapsed
+addWorkingHours(date, amount, hours, zone?, holidays?) :: The moment at which a place with these opening hours has been open for that many hours :: addWorkingHours('2026-12-31 16:00', 4, 'Mon-Fri 09:00-17:00', '', 'NL') => 2027-01-04T12:00:00Z :: business hours sla deadline due
+publicHolidays(country, year?) :: The public holidays of a country or region in a year, each with its date and name :: publicHolidays('NL', 2027)[0] => {"date":"2027-01-01","name":"New Year's Day"} :: bank holidays national
+holidayName(date, country) :: The name of the public holiday on a date, or nothing :: holidayName('2027-04-27', 'NL') => King's Day :: bank holiday national
 
 == Lists
 len(value) :: The number of items in a list, of fields in a record, or of characters in a text :: len([5, 6, 7]) => 3 :: length size count

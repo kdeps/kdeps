@@ -19,7 +19,7 @@
 // Package workdays does the arithmetic of deadlines: working days, months
 // that keep the day of the month, the start and the end of a period, and
 // opening hours. It reads no clock and no network: holidays are the days
-// that the caller gives.
+// that the caller gives, or the public holidays of a country.
 package workdays
 
 import (
@@ -46,6 +46,11 @@ type Calendar struct {
 	Weekend map[time.Weekday]bool
 	// Holidays has the days without work, as 2006-01-02.
 	Holidays map[string]bool
+	// Workdays has the days of a weekend that are working days all the same,
+	// as 2006-01-02. A day that is also in Holidays is a holiday.
+	Workdays map[string]bool
+	// countries are the countries whose holidays are in the calendar.
+	countries []Country
 }
 
 // NewCalendar makes a calendar from holidays and the names of the weekend
@@ -82,7 +87,8 @@ func (c Calendar) weekend(day time.Weekday) bool {
 // IsWorkingDay reports whether the day of t is not in the weekend and not a
 // holiday.
 func (c Calendar) IsWorkingDay(t time.Time) bool {
-	return !c.weekend(t.Weekday()) && !c.Holidays[t.Format(dayKey)]
+	key := t.Format(dayKey)
+	return !c.Holidays[key] && (c.Workdays[key] || !c.weekend(t.Weekday()))
 }
 
 // Add gives the time of t on the working day that is days working days after
@@ -130,6 +136,12 @@ func (c Calendar) Between(from, to time.Time) int {
 	for rest.Before(b) {
 		rest = rest.AddDate(0, 0, 1)
 		if !c.weekend(rest.Weekday()) {
+			count++
+		}
+	}
+	for key := range c.Workdays {
+		day, err := time.Parse(dayKey, key)
+		if err == nil && day.After(a) && !day.After(b) && c.weekend(day.Weekday()) && !c.Holidays[key] {
 			count++
 		}
 	}
