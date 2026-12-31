@@ -1,0 +1,32 @@
+name: Components on a runner
+
+# Calls catalog components for real with the released kdeps from the install
+# script: the ones that the development session cannot run, because they need
+# a host on the internet, a browser or a system package. It prints each answer
+# for a person to read. It runs only by hand (Actions, Run workflow). Not a
+# check of a pull request.
+
+on:
+  workflow_dispatch:
+  pull_request:  # TMP, taken out before the merge
+    paths:
+      - 'tests/e2e/components/**'
+      - '.github/workflows/components-run.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  components-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the released kdeps, as the Quickstart says
+        run: |
+          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Call each component
+        run: |
+          kdeps --version
+          python3 tests/e2e/components/run.py "$RUNNER_TEMP/components"

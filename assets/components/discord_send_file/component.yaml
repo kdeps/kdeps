@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: discord_send_file
-  description: Send a picture or another file to a Discord channel
-  version: "1.0.0"
+  description: Send a picture or another file to a Discord channel. Needs the token of a Discord bot in DISCORD_BOT_TOKEN
+  version: "1.0.1"
 interface:
   inputs:
     - name: channel_id

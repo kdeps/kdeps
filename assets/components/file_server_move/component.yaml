@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: file_server_move
-  description: 'Move or rename files on a server: SFTP, FTP, WebDAV (Nextcloud) or an S3 bucket'
-  version: "1.0.0"
+  description: "Move or rename files on a server: SFTP, FTP, WebDAV (Nextcloud) or an S3 bucket. Needs the address and sign-in of your server in FILE_SERVER_URL"
+  version: "1.0.1"
 interface:
   inputs:
     - name: path

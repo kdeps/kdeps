@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: github_delete
-  description: Delete a comment, a branch, a label or a file on GitHub through the kdeps API
-  version: "1.0.0"
+  description: Delete a comment, a branch, a label or a file on GitHub. Needs a GitHub token in GITHUB_TOKEN
+  version: "1.0.1"
 interface:
   inputs:
     - name: path

@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: transcribe_audio
-  description: Transcribe audio or video through a Whisper API with the kdeps API
-  version: "1.3.0"
+  description: "Transcribe audio or video through a Whisper API. Needs a key of OpenAI (OPENAI_API_KEY) or Groq (GROQ_API_KEY), or a server of your own"
+  version: "1.3.1"
 interface:
   inputs:
     - name: file
