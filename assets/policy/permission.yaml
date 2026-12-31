@@ -1,4 +1,4 @@
-version: 1.34.0
+version: 1.35.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -94,6 +94,9 @@ tools:
   chart_write: T1
   qr_write: T1
   qr_read: T1
+  later_add: T1           # makes a run of the workflow for later
+  later_list: T0
+  later_cancel: T1
   file_server_get: T1     # writes the files that it fetches
   file_server_put: T1     # sends files to a server
   file_server_move: T1    # moves files on a server

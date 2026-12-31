@@ -186,6 +186,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 
 	// 6b. set() with a storage that does not exist, or that the next run does not have.
 	wa.Issues = append(wa.Issues, detectStorageMistakes(workflow)...)
+	wa.Issues = append(wa.Issues, detectLaterMistakes(workflow)...)
 
 	// 7. chat keys that a chat with loop: does not use.
 	wa.Issues = append(wa.Issues, detectLoopIgnoredKeys(workflow)...)

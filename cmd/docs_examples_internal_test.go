@@ -96,8 +96,12 @@ func (e docsExample) check(t *testing.T) ([]validator.AnalysisIssue, error) {
 	if e.workflow {
 		write("workflow.yaml", e.text)
 	} else {
-		write("workflow.yaml", "apiVersion: kdeps.io/v1\nkind: Workflow\n"+
-			"metadata: {name: demo, version: 1.0.0, targetActionId: "+docsActionID.FindStringSubmatch(e.text)[1]+"}\n")
+		text := "apiVersion: kdeps.io/v1\nkind: Workflow\n" +
+			"metadata: {name: demo, version: 1.0.0, targetActionId: " + docsActionID.FindStringSubmatch(e.text)[1] + "}\n"
+		if strings.Contains(e.text, "name: later_") { // its page shows the listener first
+			text += "deploy: {input: {listen: [{id: reminders, later: {}}]}}\n"
+		}
+		write("workflow.yaml", text)
 		for i, doc := range strings.Split(e.text, "\n---\n") {
 			write(fmt.Sprintf("resources/%d.yaml", i), doc)
 		}

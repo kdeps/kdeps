@@ -1,0 +1,57 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: later_add
+  description: "Run the workflow again at a later time: a reminder, a follow-up"
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: at
+      type: string
+      required: true
+      description: "When: tomorrow 9:00, friday at 17:30, in 2 hours, 17:30, or 2027-01-05T09:00"
+    - name: text
+      type: string
+      description: "What the run is about, such as the text of the reminder. The run reads it with input('text')"
+    - name: event
+      type: object
+      description: "More values for the run, such as {order: 12}. The run reads them with input('order')"
+    - name: repeat
+      type: string
+      description: "To run again and again, from that time on: hourly, daily, weekdays, weekly, monthly, yearly, or a length such as 2 hours or 3 days"
+    - name: until
+      type: string
+      description: "The last day or time of a job that repeats"
+    - name: id
+      type: string
+      description: "A name of your own, such as order-12, to change or cancel the job later. A second call with the same id replaces the job. Without it, kdeps makes one"
+    - name: timezone
+      type: string
+      description: "The time zone, such as Europe/Amsterdam. Without it, the time zone of the workflow"
+    - name: listener
+      type: string
+      description: "The id of the later listener, when workflow.yaml has more than one"
+    - name: owner
+      type: string
+      description: "Whose job it is, such as the id of a chat. later_list and later_cancel with the same owner find it"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call later_add
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/later_add/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 60s
+      data:
+        at: "{{ get('later_add.at') }}"
+        text: "{{ get('later_add.text') }}"
+        event: "{{ get('later_add.event') }}"
+        repeat: "{{ get('later_add.repeat') }}"
+        until: "{{ get('later_add.until') }}"
+        id: "{{ get('later_add.id') }}"
+        timezone: "{{ get('later_add.timezone') }}"
+        listener: "{{ get('later_add.listener') }}"
+        owner: "{{ get('later_add.owner') }}"

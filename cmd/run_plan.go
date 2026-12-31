@@ -24,6 +24,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
@@ -31,6 +32,7 @@ import (
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
+	"github.com/kdeps/kdeps/v3/pkg/later"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 )
@@ -244,11 +246,29 @@ func planListeners(w io.Writer, workflow *domain.Workflow) {
 		if l.Tool != "" {
 			about += fmt.Sprintf(" of %s every %s (try it now: --tick %s)", l.Tool, l.Every, l.ID)
 		}
+		if l.Kind == "later" {
+			about += planJobs(workflow, l.ID)
+		}
 		if l.Folder != "" {
 			about += fmt.Sprintf(" %s (try it now: --tick %s)", l.Folder, l.ID)
 		}
 		fmt.Fprintf(w, "    %s: %s\n", l.ID, about)
 	}
+}
+
+// planJobs says how many jobs wait for a later listener, and when the next one
+// runs.
+func planJobs(workflow *domain.Workflow, id string) string {
+	all, err := later.Open(workflow.Metadata.Name).Jobs()
+	if err != nil {
+		return ", " + err.Error()
+	}
+	all = slices.DeleteFunc(all, func(j later.Job) bool { return j.Listener != id || j.State == later.Failed })
+	if len(all) == 0 {
+		return ", no jobs yet: a step or a chat makes them with later_add"
+	}
+	return fmt.Sprintf(", %d waiting, the next one %s (show them: kdeps later; run the next one now: --tick %s)",
+		len(all), all[0].At.Local().Format("Mon 2006-01-02 15:04:05"), id)
 }
 
 func planAddress(host string, port int) string {

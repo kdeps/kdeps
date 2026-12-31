@@ -62,7 +62,7 @@ func TestPlanListeners(t *testing.T) {
 func TestRunTick_Refused(t *testing.T) {
 	for want, flags := range map[string]*RunFlags{
 		"must not be set with": {Tick: "daily", Prompt: "x"},
-		`no schedule, poll or folder listener "weekly"; the workflow has: daily`: {Tick: "weekly"},
+		`no schedule, poll, folder or later listener "weekly"; the workflow has: daily`: {Tick: "weekly"},
 	} {
 		wf := tickWorkflow()
 		wf.Settings.Input.Listen = wf.Settings.Input.Listen[:2]

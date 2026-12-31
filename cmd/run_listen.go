@@ -58,6 +58,7 @@ func listenOptions(
 ) listen.Options {
 	return listen.Options{
 		ProjectDir: datadir.Origin(filepath.Dir(workflowPath)),
+		Workflow:   workflow.Metadata.Name,
 		Logger:     logging.NewLogger(debugMode),
 		Drain:      config.DrainDuration(workflow),
 		Exec: func(ctx context.Context, id string, ev listen.Event) (any, error) {

@@ -380,6 +380,16 @@
                       }
                     ]
                   },
+                  "later": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "tries": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
                   "webhook": {
                     "type": "object",
                     "required": [
@@ -588,6 +598,11 @@
                   {
                     "required": [
                       "schedule"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "later"
                     ]
                   },
                   {

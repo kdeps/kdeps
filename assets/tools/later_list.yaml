@@ -1,0 +1,11 @@
+version: 1.0.0
+kdeps: ">=3.47.0"
+category: data
+description: "Show the reminders and other jobs that wait for their time, the next one first."
+constraints: 'It changes nothing. A job that ran is not in the list any more, unless it repeats. A job with the state failed did not work, and error says why.'
+outputFormat: '{"jobs": [{"id", "at": time, "when": the time in words, "in": how long from now, "text", "repeat", "event", "state": waiting, running or failed, "error"}], "count", "now": the time now in words}'
+seeAlso: later_add, later_cancel
+parameters:
+  timezone:
+    type: string
+    description: "The time zone, such as Europe/Amsterdam. Without it, the time zone of the workflow"

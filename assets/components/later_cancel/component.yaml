@@ -1,0 +1,29 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: later_cancel
+  description: "Cancel a reminder or a job that waits"
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: id
+      type: string
+      required: true
+      description: "The id of the job"
+    - name: owner
+      type: string
+      description: "The owner that later_add got, when it got one"
+  output: "{{ fromJSON(output('call').body) }}"
+resources:
+  - actionId: call
+    name: Call later_cancel
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/later_cancel/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 60s
+      data:
+        id: "{{ get('later_cancel.id') }}"
+        owner: "{{ get('later_cancel.owner') }}"

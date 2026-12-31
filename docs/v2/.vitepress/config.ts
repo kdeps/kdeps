@@ -120,6 +120,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Money, units and durations', '/workflow/amounts'],
   ['Workflow basics', 'Deadlines, working days and opening hours', '/workflow/deadlines'],
   ['Workflow basics', 'Letters and emails to a list', '/workflow/letters'],
+  ['Workflow basics', 'Reminders and follow-ups', '/workflow/later'],
   ['Workflow basics', 'Requests that take minutes: background runs', '/workflow/long-requests'],
   ['Workflow basics', 'Email addresses, phone numbers and names', '/workflow/contact-details'],
   ['Workflow basics', 'Places, distances and addresses', '/workflow/places'],
@@ -571,6 +572,7 @@ export default defineConfig({
           items: [
             { text: 'Input sources', link: '/workflow/input-sources' },
             { text: 'Call your agent from a program', link: '/workflow/call-your-agent' },
+            { text: 'Reminders and follow-ups', link: '/workflow/later' },
             { text: 'Requests that take minutes', link: '/workflow/long-requests' },
             { text: 'Use in Claude and Cursor', link: '/workflow/use-in-apps' },
           ]

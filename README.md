@@ -141,6 +141,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 |---|---|
 | A chat bot on Telegram, Slack, Discord or WhatsApp | [Chat bots](https://kdeps.com/workflow/chat-bots) |
 | An agent that tells you when a price, a page, a feed or a folder changes | [Watch for changes](https://kdeps.com/workflow/watch) |
+| A bot that takes reminders, or a follow-up some days after an order | [Reminders and follow-ups](https://kdeps.com/workflow/later) |
 | Answers over your own documents (RAG), offline | [`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files) |
 | Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
 | An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |

@@ -228,11 +228,11 @@ func TestFolder_RunWaitsForTheFolder(t *testing.T) {
 func TestTickNow_Folder(t *testing.T) {
 	dir := t.TempDir()
 	specs := []domain.ListenSpec{{ID: "in", Folder: &domain.ListenFolderSpec{Path: dir}}}
-	tick, err := TickNow(t.Context(), specs, "in")
+	tick, err := TickNow(t.Context(), specs, "in", "")
 	require.NoError(t, err)
 	assert.Nil(t, tick.Event)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("x"), 0o600))
-	tick, err = TickNow(t.Context(), specs, "in")
+	tick, err = TickNow(t.Context(), specs, "in", "")
 	require.NoError(t, err)
 	assert.Equal(t, 1, tick.Found)
 	assert.Equal(t, "a.txt", tick.Event["name"])
@@ -240,6 +240,6 @@ func TestTickNow_Folder(t *testing.T) {
 	assert.Equal(t, "folder", info.Kind)
 	assert.Equal(t, dir, info.Folder)
 	specs[0].Folder.Path = ""
-	_, err = TickNow(t.Context(), specs, "in")
+	_, err = TickNow(t.Context(), specs, "in", "")
 	require.ErrorContains(t, err, "folder.path is required")
 }

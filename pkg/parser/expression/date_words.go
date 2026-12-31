@@ -19,6 +19,7 @@
 package expression
 
 import (
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -271,4 +272,14 @@ func (l lengthOfTime) add(t time.Time, sign float64) (time.Time, error) {
 		}
 	}
 	return t, nil
+}
+
+// AddLength adds a length of time in words, such as 2 hours or 3 days, n times
+// to t.
+func AddLength(t time.Time, text string, n int) (time.Time, error) {
+	parts, ok := lengthParts(text)
+	if !ok {
+		return t, fmt.Errorf("%q is not a length of time: write for example 2 hours or 3 days", text)
+	}
+	return parts.add(t, float64(n))
 }

@@ -18,6 +18,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
 | Record a run for a model to debug | [`kdeps run --instrument=NAME`](#kdeps-instrument) |
 | Answer a step that waits for a person | [`kdeps approve`](#kdeps-approve) |
+| See or cancel the reminders that wait | [`kdeps later`](#kdeps-later) |
 | Change a setting, store a key, free disk space, upgrade | [Machine commands](/reference/cli-machine) |
 
 ## `kdeps run`
@@ -50,7 +51,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | `--mcp` | Serve each POST route of `apiServer` as an MCP tool on stdin and stdout, for an MCP client that starts kdeps. Other output goes to stderr. Set one of `--mcp` and `--a2a`. | `false` |
 | `--a2a` | Serve each POST route of `apiServer` as an A2A skill on stdin and stdout, for an A2A client that starts kdeps. Other output goes to stderr. It opens no port and needs no auth token. Set one of `--mcp` and `--a2a`. | `false` |
 | `--memory` | Turn the [long-term memory](/workflow/agent-loop/memory) on for each chat with `loop:` that does not set `loop.memory` | `false` |
-| `--tick` | Run one tick of this [schedule, poll or folder listener](/reference/workflow/listeners#try-a-schedule) now, print the result, and stop. `--plan` shows the listener names. | |
+| `--tick` | Run one tick of this [schedule, poll, folder or later listener](/reference/workflow/listeners#try-a-schedule) now, print the result, and stop. `--plan` shows the listener names. | |
 | `--event` | Run the workflow once with this event of a [listener](/reference/workflow/listeners#try-an-event), print the result, and stop. The value is a JSON object, or `@` and the name of a file that contains one. | |
 | `--listener` | The listener that `--event` is for. You need it only when the workflow has more than one listener. | |
 | `--plan` | Show what `kdeps run` does, and start nothing. See [Plan a run](#plan-a-run). | `false` |
@@ -600,6 +601,17 @@ Next: kdeps validate, then kdeps run --dev
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 ---
+
+## `kdeps later`
+
+Show, cancel or start the jobs that a step or a chat made with `later_add`: [Reminders and follow-ups](/workflow/later).
+
+```bash
+kdeps later                    # the jobs of this project, the next one first; elsewhere those of every workflow
+kdeps later --all              # those of every workflow, also in a project folder
+kdeps later cancel order-12    # it does not run
+kdeps later run order-12       # it runs now, when kdeps run is on; also a job that failed
+```
 
 ## `kdeps approve`
 

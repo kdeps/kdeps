@@ -42,11 +42,13 @@ const (
 	processSessionDBPrefix = "kdeps-session-"
 )
 
-//nolint:gochecknoglobals // overridden in tests for fast cleanup
-var defaultCleanupInterval = 5 * time.Minute
-
-//nolint:gochecknoglobals // monotonic disambiguator for newSessionID
-var sessionIDCounter atomic.Int64
+//nolint:gochecknoglobals // one is for tests, the other counts for the process
+var (
+	// defaultCleanupInterval is shorter in tests.
+	defaultCleanupInterval = 5 * time.Minute
+	// sessionIDCounter tells apart the ids that newSessionID makes in one tick.
+	sessionIDCounter atomic.Int64
+)
 
 // newSessionID returns a unique session id. time.Now().UnixNano() alone can
 // collide on platforms with coarse wall-clock resolution (Windows ticks in
