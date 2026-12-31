@@ -539,7 +539,7 @@ export default defineConfig({
           text: 'Build an agent that...',
           items: [
             { text: 'Answers in a chat app', link: '/workflow/chat-bots' },
-            { text: 'Watches for changes', link: '/workflow/watch' },
+            { text: 'Watches for changes or runs on a schedule', link: '/workflow/watch' },
             { text: 'Stores data', link: '/workflow/databases' },
             { text: 'Makes a report', link: '/workflow/reports' },
             { text: 'Reads Excel, Word and PowerPoint', link: '/workflow/office-files' },

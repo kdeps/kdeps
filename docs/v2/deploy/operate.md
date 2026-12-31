@@ -57,7 +57,7 @@ kdeps run workflow.yaml --instrument=night     # then send the request that fail
 kdeps instrument show night                    # after Ctrl+C
 ```
 
-`events.ndjson` in `~/.kdeps/instrument/night/` has one line for each event: `step_output` (what a step returned), `model_request` and `model_response` (what the model got and answered), and the error of a step that failed.
+`events.ndjson` in `~/.kdeps/instrument/night/` has one line for each event: `step_input` (what a component step received), `step_output` (what a step returned), `model_request` and `model_response` (what the model got and answered), and the error of a step that failed.
 
 - A recorded session holds request data. Remove it when you are done: `kdeps instrument rm night`.
 - kdeps does not record a run that you did not start with `--instrument`. For a failure of last night, you have the log only. Send the same request again with the recording on.

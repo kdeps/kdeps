@@ -316,7 +316,7 @@ If kdeps cannot connect to Ollama:
 ### API key issues
 
 If you get authentication errors:
-1. Make sure that the key is in `~/.kdeps/config.yaml`
+1. Make sure that `~/.kdeps/config.yaml` has the key, or the [name of its secret in the vault](/workflow/secrets#the-key-of-a-hosted-model)
 2. Or export the env var: `export OPENAI_API_KEY=sk-...`
 3. Check the key has the correct permissions
 

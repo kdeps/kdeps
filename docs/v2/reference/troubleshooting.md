@@ -1,5 +1,5 @@
 ---
-searchWords: error errors problem fix not working fails failed debug help
+searchWords: error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned
 ---
 
 # Troubleshooting
@@ -536,7 +536,7 @@ At the end of each run, the log has the time of the run and its slowest steps:
 - Is the slow step a list? Run its [items at the same time](/workflow/items#items-at-the-same-time).
 - Does the model get the same question again and again? Keep its answer with [`model.cache`](/reference/resources/llm#keep-answers).
 
-### Record a session for a model to debug
+### See what each step received and returned {#record-a-session-for-a-model-to-debug}
 
 `--instrument=<name>` records any kdeps run into a folder a model can read and fix from. Bare `--instrument` names it by its start time. Put the name after `=`. With a space, kdeps uses the next word as the name, also when that word is the workflow path.
 

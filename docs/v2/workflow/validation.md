@@ -1,3 +1,7 @@
+---
+searchWords: status code error message wrong input bad request 400 422 reject
+---
+
 # Validation and control flow
 
 The `validations:` block of a resource decides if the step runs and what input it accepts. kdeps does these checks before the action, so a bad request costs no model call.

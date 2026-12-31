@@ -1,3 +1,7 @@
+---
+searchWords: restart reboot crash boot always running service systemd daemon background
+---
+
 # Keep an agent running
 
 `kdeps run` runs in the foreground. On a server, give it to a process manager: that starts the agent at boot, starts it again after a failure, and stops it cleanly.
