@@ -122,6 +122,15 @@ func renamedCommands() map[string]string {
 // oldGroups are the groups whose commands all have a new name.
 func oldGroups() []string { return []string{"bundle", "llamafile", oldServerGroup} }
 
+// newName is the new name of the command old, or "" when it has none.
+func newName(old string) string {
+	if rest, inGroup := strings.CutPrefix(old, oldServerGroup); inGroup && renamedCommands()[old] == "" &&
+		(rest == "" || rest[0] == ' ') {
+		return serverGroup + rest
+	}
+	return renamedCommands()[old]
+}
+
 // renameHelp is the first lines of the help of an old name: its new name, or
 // the new name of each command of an old group.
 func renameHelp(old, name string) string {
@@ -141,21 +150,14 @@ func renameHelp(old, name string) string {
 // markRenamedCommands takes the old names out of the help and the completion,
 // and makes each say its new name on stderr, where no script reads a result.
 func markRenamedCommands(root *cobra.Command) {
-	names := renamedCommands()
 	var visit func(c *cobra.Command)
 	visit = func(c *cobra.Command) {
 		for _, sub := range c.Commands() {
 			visit(sub)
 		}
 		old := strings.TrimPrefix(c.CommandPath(), root.Name()+" ")
-		name, renamed := names[old]
-		if rest, inGroup := strings.CutPrefix(
-			old,
-			oldServerGroup,
-		); !renamed && inGroup &&
-			(rest == "" || rest[0] == ' ') {
-			name, renamed = serverGroup+rest, true
-		}
+		name := newName(old)
+		renamed := name != ""
 		if slices.Contains(oldGroups(), old) || renamed {
 			c.Hidden = true
 			c.Long = renameHelp(old, name) + "\n\n" + cmp.Or(c.Long, c.Short)

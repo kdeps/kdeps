@@ -56,6 +56,8 @@ mkdir -p "$NAMES_DIR/home"
 names_expect "build --to package writes the package" 0 "shop-1.0.0.kdeps" build --to package -o dist
 names_expect "bundle package names build --to package" 0 "kdeps bundle package is now kdeps build --to package." bundle package --output dist
 names_expect "build --to k8s prints the files" 0 "kind: Service" build --to k8s
+names_expect "a command with no argument shows an example" 1 "  kdeps add http_request fetch" add
+names_expect "a command names an argument that it does not use" 1 "kdeps doctor does not use \"b\"" doctor a b
 names_expect "a wrong target is named" 1 "did you mean \"docker\"?" build --to dockre
 names_expect "a flag of another target is an error" 1 "--gpu does nothing with --to package" build --to package --gpu cuda
 names_expect "model-server engines lists the engines" 0 "llama-server" model-server engines

@@ -72,7 +72,7 @@ else
 fi
 
 OUTPUT=$(run_license buy)
-if [ $? -ne 0 ] && output_grep_i "accepts 1 arg|usage" "$OUTPUT"; then
+if [ $? -ne 0 ] && output_grep_i "buy needs NAME" "$OUTPUT"; then
     test_passed "buy - needs a package name"
 else
     test_failed "buy - needs a package name" "Output: $OUTPUT"

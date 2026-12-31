@@ -41,7 +41,9 @@ const deleteDataFlag = "delete-data"
 func newRegistryUninstallCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryUninstallCmd")
 	cmd := &cobra.Command{
-		Use:   "uninstall <asset | package>...",
+		Use: "uninstall <asset | package>...",
+		Example: `  kdeps uninstall invoice-extractor   # a package: kdeps list shows them
+  kdeps uninstall presets/frugal      # an asset of kdeps`,
 		Short: "Remove kdeps assets, or an agent or component installed from the registry.",
 		Long: `Remove kdeps assets, or a package that was installed via "kdeps install".
 
