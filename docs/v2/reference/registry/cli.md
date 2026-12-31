@@ -291,6 +291,8 @@ kdeps publish ledger.tar.gz --name finance-pack --version 1.0.0 --group ledger -
 
 `kdeps store seller` shows your packages, their sales and your balance. Your share of a payment is in a hold for 30 days, because a buyer can get a refund in the first 14 days. After the hold it is available. kdeps.io pays the available balance out each month when it is 50 US dollars or more.
 
+It also shows two states that need you. An upload that the scan of kdeps.io holds is under `Held`, with what the scan found: it is not for sale until a person at Kdeps lets it pass. A package that Kdeps took off kdeps.io is `off the shop`: nobody can buy or install it, buyers who paid too. `kdeps install` then says so. Kdeps can stop the subscriptions of such a package and refund its buyers of the last 14 days, and your balance is smaller by each refund.
+
 `kdeps store seller login` writes a seller token to `~/.kdeps/seller.token`. In CI, set `KDEPS_SELLER_TOKEN` as an alternative.
 
 ## LLM context tokens
