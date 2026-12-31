@@ -11,6 +11,7 @@ A chat bot is a workflow with a listener and a connector. The listener starts on
 | A Telegram bot | [Make a Telegram bot](#make-a-telegram-bot) |
 | A bot on a different service | Make the Telegram project first, then change it: [Slack](#slack), [Discord](#discord), [WhatsApp](#whatsapp) |
 | A bot that takes reminders | [A bot that reminds you](/workflow/later#a-bot-that-reminds-you) |
+| A bot that asks for the details of a booking or a request | [Collect details in a chat](/workflow/collect-details#in-a-chat-bot) |
 | To read a photo, or to answer with a file | [A photo that a user sends](#a-photo-that-a-user-sends), [Answer with a picture or a file](#answer-with-a-picture-or-a-file) |
 
 ## Make a Telegram bot

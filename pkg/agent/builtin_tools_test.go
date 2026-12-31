@@ -1329,6 +1329,17 @@ func TestWriteFile_CreateNewFile(t *testing.T) {
 	assert.Equal(t, "hello world\n", string(data))
 }
 
+func TestWriteFile_MakesTheFolders(t *testing.T) {
+	reg := kdepstools.NewRegistry()
+	RegisterBuiltinTools(context.Background(), reg)
+	path := filepath.Join(t.TempDir(), "bookings", "2027", "1.json")
+	_, err := reg.Get("write_file").Execute(map[string]any{"file_path": path, "content": "{}"})
+	require.NoError(t, err)
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, "{}", string(data))
+}
+
 func TestWriteFile_OverwriteExistingFile(t *testing.T) {
 	reg := kdepstools.NewRegistry()
 	RegisterBuiltinTools(context.Background(), reg)

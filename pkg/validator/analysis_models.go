@@ -25,6 +25,7 @@ import (
 
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/intake"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 	"github.com/kdeps/kdeps/v3/pkg/translation"
 )
@@ -86,7 +87,8 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 		}
 	}
 	problems = append(problems, choiceProblems(chat)...)
-	return append(problems, translateProblems(chat)...)
+	problems = append(problems, translateProblems(chat)...)
+	return append(problems, collectProblems(chat)...)
 }
 
 // maxVotes is the most calls for one answer.
@@ -166,6 +168,49 @@ func translateProblems(chat *domain.ChatConfig) []string {
 		if other.set {
 			problems = append(problems, fmt.Sprintf(
 				"%s does not go with %s.translate, which sets the form of the answer: use a chat step for each",
+				other.name, key))
+		}
+	}
+	return problems
+}
+
+// collectProblems reports the settings that do not go with
+// harness.output.collect.
+func collectProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output"
+	if chat.Collect == nil {
+		return nil
+	}
+	var problems []string
+	if problem := chat.Collect.Problem(); problem != "" {
+		problems = append(problems, key+".collect: "+problem)
+	}
+	for i := range chat.Collect.Fields {
+		field := &chat.Collect.Fields[i]
+		for _, limit := range []struct {
+			name  string
+			value any
+		}{{"min", field.Min}, {"max", field.Max}} {
+			if problem := intake.LimitProblem(field, limit.value); problem != "" {
+				problems = append(problems, fmt.Sprintf("%s.collect: fields.%s: %s: %s", key, field.Name, limit.name, problem))
+			}
+		}
+	}
+	for _, other := range []struct {
+		name string
+		set  bool
+	}{
+		{key + ".choices", !chat.Choices.IsZero()},
+		{key + ".translate", chat.Translate != nil},
+		{key + ".schema", len(chat.JSONSchema) > 0},
+		{key + ".keys", len(chat.JSONResponseKeys) > 0},
+		{key + ".parser", chat.OutputParser != ""},
+		{"chat.rag.chunk", chat.InParts()},
+		{"chat.loop", chat.Loop != nil},
+	} {
+		if other.set {
+			problems = append(problems, fmt.Sprintf(
+				"%s does not go with %s.collect, which sets the form of the answer: use a chat step for each",
 				other.name, key))
 		}
 	}

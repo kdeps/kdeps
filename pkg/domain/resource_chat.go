@@ -145,6 +145,8 @@ type ChatConfig struct {
 	Votes       int      `yaml:"votes,omitempty"`
 	// Translate makes the answer a translation of the prompt.
 	Translate *Translate `yaml:"translate,omitempty"`
+	// Collect makes the answer the details that the messages of a person give.
+	Collect *Collect `yaml:"collect,omitempty"`
 	// AnswerForm tells the model what to do and the form of its JSON answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`
