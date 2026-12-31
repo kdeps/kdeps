@@ -52,7 +52,7 @@ Each is a top-level `kdeps` command.
 | `kdeps store deactivate` | Remove the saved license key |
 | `kdeps trust [NAME]` | Let a package that you bought run without questions, after kdeps shows what its files say it can do; with no `NAME`, list the trusted packages; `--remove` makes a package ask again. See [What a paid package can do](#what-a-paid-package-can-do) |
 | `kdeps publish FILE` | Sell a package: upload its archive to kdeps.io with a price (`--monthly` or `--one-time`), and print the formula. See [Selling a package](#selling-a-package) |
-| `kdeps store seller` | Show your paid packages, their sales and your balance; `kdeps store seller login`, `kdeps store seller payouts` and `kdeps store seller logout` |
+| `kdeps store seller` | Show your paid packages, their sales and your balance; `kdeps store seller login`, `kdeps store seller payouts`, `kdeps store seller trace` and `kdeps store seller logout` |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
 
 ## Offline mirror
@@ -158,6 +158,22 @@ $ kdeps install invoice-agency
 - An [asset pack](/reference/registry/formula-spec#asset-pack) can have groups: parts that you can buy one at a time. `kdeps info` lists each group with its price and its items. `kdeps install finance-pack --group ledger` installs one group. With no `--group`, kdeps installs the whole pack, or the groups that your key covers.
 - `kdeps profile custom` lists the paid asset packs below the asset sets, with their prices. The ones that your key covers are ticked. Type `p1` to tick or untick the first one.
 - If you lose the key, get a new one at `https://kdeps.io/license/lost`. The old key continues to work.
+- A package that you buy is for you or your own organization. You may not share or resell it: see [Your copy is marked](#your-copy-is-marked).
+
+### Your copy is marked
+
+kdeps.io marks each copy that you download with your email and your order number. The mark is a file, `KDEPS-LICENSE.txt`, in the installed package. It also has the terms in short: you may install, run and change the package for yourself or inside your own organization, and you may not share, publish or resell it. The full terms are at `https://kdeps.io/terms/paid`.
+
+```text
+$ kdeps install invoice-agency
+...
+Licensed to dana@example.com, order KD-7. This copy names them in KDEPS-LICENSE.txt, and it may not be shared or resold.
+```
+
+- When a copy is found where it should not be, its seller can ask kdeps.io whose copy it is. kdeps.io then tells the seller the email and the order number of that copy.
+- kdeps still checks that the package is the file that the seller uploaded. kdeps.io puts the mark in front of that file and does not change the file. kdeps takes the mark off, accepts it only when it is that one license file, checks the `sha256` of the formula against the rest, and writes the license file into the installed package.
+- An asset pack has no folder of its own, so kdeps prints the line and writes no file.
+- A kdeps from before the mark cannot install a paid package when kdeps.io takes real payments: kdeps.io asks it to update.
 
 ### What a paid package can do
 
@@ -241,6 +257,26 @@ $ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
 kdeps.io pays you one time each month, when your balance out of the 30-day hold is 50 US dollars or more. When a buyer gets a refund after you were paid for that sale, you owe that share back: `kdeps store seller` shows the amount, and the next payouts are smaller by it.
 
 kdeps.io checks each archive when you upload it. It refuses an archive that is not a gzip tar file (the `.kdeps`, `.kagency` and `.komponent` files of `kdeps build --to package` are), that is larger than 50 MB, that has a path out of its folder or a link, or that has a file that can hold your own keys (`.env`, a private key). A `.env.example` is fine. A version does not change after you publish it: give a new archive a new version.
+
+kdeps.io also refuses an archive with a file named `KDEPS-LICENSE.txt` at the top. kdeps.io writes that file itself into the copy of each buyer.
+
+### When a copy is shared {#when-a-copy-is-shared}
+
+A package is a gzip tar file, so a buyer can unpack it and pass it on. kdeps.io does two things about that. Each buyer accepts terms that forbid sharing and reselling (`https://kdeps.io/terms/paid`). And each copy that a buyer downloads has the file `KDEPS-LICENSE.txt`, with the email of the buyer, the order number, and a code on its `Mark` line.
+
+When you find a copy of your package where it should not be, ask kdeps.io whose copy it is. Give the code, the license file, the folder of the copy, or its archive:
+
+```text
+$ kdeps store seller trace ./found/invoice-agency.kdeps
+This copy of invoice-agency 1.2.0 was sold to dana@example.com
+Order:      KD-7 (active)
+Downloaded: 3 times, first on 2026-12-31, last on 2027-01-02
+```
+
+- The answer is what kdeps.io recorded for the code. A person can edit the email in the file, so trust the answer and not the file. kdeps says so when the two are not the same.
+- You get an answer only for your own packages.
+- The mark is not copy protection. A person can delete the file before they share a copy, and then kdeps.io cannot tell whose copy it is. The mark finds a copy that was passed on as it is, and the terms let you act on it.
+- To end the license of a buyer who shared your package, write to Kdeps with the order number.
 
 For an asset pack, give `--name`, `--version` and `--type asset-group`, because the archive has no project file. To sell a part of the pack on its own, upload the archive of that part with `--group`: kdeps prints the lines to add under `groups:` in the formula.
 

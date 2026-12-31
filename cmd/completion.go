@@ -104,6 +104,8 @@ func fileKinds() map[string][]string {
 		"export openapi": project, "bundle export ci": project, "bundle export iso": project,
 		"bundle export k8s": project, "bundle export mcp": project, "bundle export openapi": project,
 		"mirror": nil, "knowledge init": nil,
+		// The copy that was found: its archive, its license file, or its folder.
+		"seller trace": {"kdeps", "kagency", "komponent", "gz", "tgz", "txt"},
 	}
 }
 

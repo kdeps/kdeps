@@ -64,7 +64,7 @@ package or to buy one.`,
 			return printSeller(cmd, account)
 		},
 	}
-	c.AddCommand(newSellerLoginCmd(), newSellerLogoutCmd(), newSellerPayoutsCmd())
+	c.AddCommand(newSellerLoginCmd(), newSellerLogoutCmd(), newSellerPayoutsCmd(), newSellerTraceCmd())
 	return c
 }
 
