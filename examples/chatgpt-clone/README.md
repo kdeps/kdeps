@@ -188,7 +188,7 @@ Edit `public/styles.css` to customize colors, fonts, and layout.
 
 ### "Unable to connect to the server"
 
-1. Check that kdeps is running: `kdeps exec chatgpt-clone --dev`
+1. Check that kdeps is running: `kdeps run chatgpt-clone --dev`
 2. Verify the API: `curl http://localhost:16395/api/v1/models`
 
 ### "Model not found"
