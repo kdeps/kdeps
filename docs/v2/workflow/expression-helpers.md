@@ -29,6 +29,7 @@ Expression helpers are small functions for the values in a workflow: make JSON t
 | Cut a list into batches, get one field of each record, count how many of each, or get statistics | `chunk(list, 10)`, `range(5)`, `pluck(orders, 'total')`, `countBy(orders, 'city')`, `keyBy(orders, 'id')`, `unique(list)`, `compact(list)`, `difference(a, b)`, `stddev(list)`, `percentile(list, 90)`, `stats(list)`: see [Lists of records](/workflow/lists) |
 | Put two tables together, find rows that are there twice, add up the rows of each group | `joinTables(orders, customers, {customer_id: 'id'})`, `duplicates(people, 'email')`, `totals(orders, 'city', 'amount')`, `pivot(orders, 'product', 'month', 'amount')`, `rename(rows, {old: 'new'})`: see [Combine and clean tables](/workflow/tables) |
 | See how many labels of a model are right | `accuracy(rows, 'label', 'choice')`: see [Sort messages into categories](/workflow/categories) |
+| Find what a translated file lacks | `checkTranslation(source, translation)`: see [Translate texts and files](/workflow/translations) |
 | Read a transcript or a subtitle file, write subtitles | `transcript(file('meeting.vtt'))`, `transcriptText(segments)`, `subtitles(segments, 'srt')`: see [Recordings, transcripts and subtitles](/workflow/recordings) |
 | Make a new id, a random code, a hash, a signature or a token | `uuid()`, `randomText(6, 'digits')`, `hash(text)`, `hmac(key, data)`, `jwt(claims, key)`, `jwtVerify(token, key)`: see [Ids, hashes, signatures and tokens](/workflow/ids-and-signatures) |
 

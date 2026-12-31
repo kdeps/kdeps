@@ -161,6 +161,10 @@ The value gets the font of its place. Places in the header and the footer work t
 
 To fill a template for each person in a list, see [Letters and emails to a list](/workflow/letters). If a place has no value, the step stops and names the place, so you do not send a letter with an empty name. To leave a place empty, give it the value `""`. `get('invoice').unused` lists the values that have no place in the document.
 
+## Change the texts of a file
+
+`office_texts` gives the texts of a Word, PowerPoint or Excel file as a list, and makes a copy with other texts in the same places. The look stays. [Translate texts and files](/workflow/translations#word-powerpoint-and-excel) uses it to translate a contract.
+
 ## Let a chat work on your files
 
 Give a chat with a `loop:` the tools:

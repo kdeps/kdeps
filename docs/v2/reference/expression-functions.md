@@ -1220,6 +1220,12 @@ Functions for lists of records that belong together. See [Combine and clean tabl
 | `accuracy(rows, 'label', 'choice')` | How many rows have the right label: `right`, `total`, `share`, `labels`, `mistakes` and `wrong`. The second argument is the field with the right label, the third one the field to check. See [Sort messages into categories](/workflow/categories#how-many-are-right) |
 | `rename(record, {old: 'new'})` | The record with other names for some fields. Also for a list of records |
 
+## Translations
+
+| Function | Result |
+|---|---|
+| `checkTranslation(source, translation)`, `checkTranslation(source, translation, {format: 'json', keep: ['Acme']})` | What a translated file lacks: `ok`, `texts`, `missing`, `broken`, `same` and `extra`. For a `.po` file, give only that file. See [Translate texts and files](/workflow/translations#check-the-result) |
+
 ## Transcripts and subtitles
 
 A segment is a record with `start` and `end` in seconds, `text` and sometimes `speaker`. Each function takes a list of segments, or the text of an `.srt` or `.vtt` file. See [Recordings, transcripts and subtitles](/workflow/recordings) for a guide.

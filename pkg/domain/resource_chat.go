@@ -143,6 +143,11 @@ type ChatConfig struct {
 	Choices     *Choices `yaml:"choices,omitempty"`
 	ManyChoices bool     `yaml:"manyChoices,omitempty"`
 	Votes       int      `yaml:"votes,omitempty"`
+	// Translate makes the answer a translation of the prompt.
+	Translate *Translate `yaml:"translate,omitempty"`
+	// AnswerForm tells the model what to do and the form of its JSON answer,
+	// in place of the text for JSONSchema. Runtime-only.
+	AnswerForm string `yaml:"-" json:"-"`
 	// Vote is which of the votes this call is, so that model.cache keeps an
 	// answer for each. Runtime-only.
 	Vote int `yaml:"-" json:"-"`

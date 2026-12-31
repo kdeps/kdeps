@@ -83,6 +83,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | Make a PDF from Markdown | `pdf_write` | [PDF files](/workflow/pdf) |
 | Join, split or protect PDF files | `pdf_pages` | [PDF files](/workflow/pdf) |
 | Read or fill in a PDF form | `pdf_form_read`, `pdf_form_fill` | [PDF files](/workflow/pdf) |
+| Put other texts in a Word, PowerPoint or Excel file, such as a translation | `office_texts` | [Translate texts and files](/workflow/translations#word-powerpoint-and-excel) |
 | Make a web page from Markdown | `html_write` | [Markdown and HTML](/workflow/markdown-html) |
 | Draw a chart | `chart_write` | [Charts](/workflow/charts) |
 | Get the text of a PDF, Word, CSV or other document, or of a web page | `load_document` | [Loader](/workflow/resources/loader) |

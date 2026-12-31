@@ -700,6 +700,63 @@
                 "parser": {
                   "type": "string"
                 },
+                "translate": {
+                  "description": "Translates the prompt, a text or a file: Markdown, HTML, JSON, YAML, .po, .properties, .strings, strings.xml of Android, subtitles. Only the texts go to the model. Write the language, or a mapping with more settings. The output is {translation, language, translated, reused, check}.",
+                  "type": [
+                    "string",
+                    "object"
+                  ],
+                  "minLength": 1,
+                  "required": [
+                    "to"
+                  ],
+                  "properties": {
+                    "to": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The language of the translation: a code such as nl or pt-BR, or a name."
+                    },
+                    "from": {
+                      "type": "string",
+                      "description": "The language of the prompt. The model sees it by itself."
+                    },
+                    "format": {
+                      "type": "string",
+                      "description": "The format of the prompt, when kdeps does not see it: text, markdown, html, json, yaml, po, properties, strings, android, srt or vtt."
+                    },
+                    "have": {
+                      "type": "string",
+                      "description": "The translated file that is there already. Only the texts that it lacks go to the model."
+                    },
+                    "haveFrom": {
+                      "type": "string",
+                      "description": "The source at the time of have. A text that changed since then gets a new translation."
+                    },
+                    "glossary": {
+                      "type": [
+                        "object",
+                        "array",
+                        "string"
+                      ],
+                      "description": "Words with the translation that they must get, or rows with the fields term and translation."
+                    },
+                    "keep": {
+                      "type": [
+                        "array",
+                        "string"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names that stay as they are."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "What the translator must know, such as what the app is and how formal the texts are."
+                    }
+                  },
+                  "additionalProperties": false
+                },
                 "choices": {
                   "description": "The labels that the answer must be one of, such as the categories of a message: label: what it means. Also a list of labels, or an expression that gives them. The output is {choice: LABEL}.",
                   "oneOf": [

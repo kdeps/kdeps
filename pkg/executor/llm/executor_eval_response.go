@@ -76,6 +76,9 @@ func (e *Executor) parseJSONResponse(
 	if answer == nil {
 		return nil, nil //nolint:nilnil // intentional: nil result signals ExecuteWithItems to skip this item
 	}
+	if config.AnswerForm != "" {
+		return answer, nil // who asks looks at each part of it
+	}
 	if err = matchSchema(config.JSONSchema, answer); err != nil {
 		return nil, err
 	}

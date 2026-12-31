@@ -248,3 +248,6 @@ func fill(words []string, goal, most int) []string {
 	}
 	return append(out, strings.TrimSpace(line))
 }
+
+// Wrap breaks a text into the lines of a subtitle.
+func Wrap(text string) string { return wrap(text, Style{}.or().Width) }

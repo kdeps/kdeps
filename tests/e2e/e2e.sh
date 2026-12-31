@@ -335,6 +335,7 @@ scenario test_file_servers.sh
 scenario test_websites.sh
 scenario test_recordings.sh
 scenario test_categories.sh
+scenario test_translations.sh
 scenario test_later.sh
 scenario test_long_requests.sh
 
