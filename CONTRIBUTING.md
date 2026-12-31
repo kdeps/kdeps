@@ -2,9 +2,10 @@
 
 Thank you for considering a contribution to kdeps.
 
-kdeps is an AI appliance builder: you define what an agent does in YAML and run
-it locally or deploy it anywhere. Contributions that make AI workflow
-orchestration simpler, faster, or more reliable are welcome.
+kdeps is an open-source runtime for AI workflows and agents: you write the
+steps as YAML files, and one binary runs them on your own machine. Contributions
+that make AI workflow orchestration simpler, faster, or more reliable are
+welcome.
 
 By contributing, you agree that your contributions are licensed under the
 project's [Apache 2.0 License](LICENSE), and you agree to follow the
