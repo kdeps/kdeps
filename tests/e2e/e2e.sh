@@ -295,6 +295,7 @@ scenario test_reliability_faults.sh
 scenario test_listen_ttl.sh
 scenario test_otel_traces.sh
 scenario test_usage.sh
+scenario test_telemetry.sh
 scenario test_run_leftovers.sh
 scenario test_exec_approve.sh
 scenario test_backup.sh

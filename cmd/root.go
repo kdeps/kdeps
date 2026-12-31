@@ -110,6 +110,7 @@ func Execute(v, c string) error {
 	if usageErr := usage.KeepHistory(); usageErr != nil {
 		fmt.Fprintf(os.Stderr, "kdeps: the token usage is not saved: %v\n", usageErr)
 	}
+	sendReport := processTelemetryHost().start(processRoot(), rootCmd, os.Args[1:])
 	ran, err := rootCmd.ExecuteC()
 	err = requiredFlagError(ran, err)
 	api.StopBashJobs() // the servers and jobs that an agent started
@@ -119,6 +120,7 @@ func Execute(v, c string) error {
 		fmt.Fprintf(os.Stderr, "kdeps: traces not sent to %s: %v\n", telemetry.Endpoint(), flushErr)
 	}
 	cancel()
+	sendReport(ran, err)
 	kdeps_debug.Flush()
 	endInstrumentation(os.Stderr, err)
 	return err
@@ -462,6 +464,7 @@ var commandSets = map[string][]string{
 	"add":       assets.BaseSets,
 	"env":       assets.BaseSets,
 	"doctor":    nil,
+	"telemetry": nil,
 	"edit":      nil,
 	"new":       append(slices.Clone(assets.BaseSets), "templates"),
 	"export":    append(slices.Clone(assets.BaseSets), "docker", "k8s"),
@@ -677,6 +680,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newRejectCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEnvCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newDoctorCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newTelemetryCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newKnowledgeCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newInstrumentCmd())
 }

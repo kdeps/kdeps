@@ -31,6 +31,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
+	"github.com/kdeps/kdeps/v3/pkg/phonehome"
 	"github.com/kdeps/kdeps/v3/pkg/runstate"
 	"github.com/kdeps/kdeps/v3/pkg/telemetry"
 	"github.com/kdeps/kdeps/v3/pkg/usage"
@@ -125,12 +126,30 @@ func (e *Engine) executeRun(
 		defer func() { reqCtx.SessionID = ctx.Session.ID() }()
 	}
 	if !telemetry.Enabled() {
-		return e.runWorkflow(ctx, workflow, reqCtx)
+		out, runErr := e.runWorkflow(ctx, workflow, reqCtx)
+		phonehome.From(ctx.Ctx).NoteRun(stepTypes(workflow), runErr)
+		return out, runErr
 	}
 	end := traceRun(ctx, workflow)
 	out, err := e.runWorkflow(ctx, workflow, reqCtx)
 	end(err)
+	phonehome.From(ctx.Ctx).NoteRun(stepTypes(workflow), err)
 	return out, err
+}
+
+// stepTypes counts the steps of workflow by type (chat, httpClient), for the
+// usage report. It reads no name and no value of a step.
+func stepTypes(workflow *domain.Workflow) map[string]int {
+	counts := map[string]int{}
+	types := domain.PrimaryResourceTypes()
+	for _, resource := range workflow.Resources {
+		for _, t := range types {
+			if t.Present(resource) {
+				counts[t.Name]++
+			}
+		}
+	}
+	return counts
 }
 
 // runWorkflow runs the resources of workflow in the prepared ctx.

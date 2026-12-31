@@ -624,6 +624,19 @@ upgrade.check_all: "--check looks at everything that is installed: give no names
 upgrade.self_only: "--self is for kdeps itself: give no package names with it"
 upgrade.needs_self: "--{flag} is for kdeps itself: kdeps upgrade --self --{flag}"
 
+# The question about the usage reports, once, before kdeps new or kdeps run in
+# a terminal. An empty answer is no.
+telemetry.ask: |-
+  May kdeps send anonymous usage reports to kdeps.io? They help us to decide what to improve.
+  A report holds the kdeps version, the operating system, the command name, the time it took,
+  how it ended and the types of the steps. It holds no workflow name, prompt, answer or path.
+  See one in full: kdeps telemetry
+  Send the reports? [y/N]
+telemetry.thanks: "Thank you. The reports are on. Turn them off: kdeps telemetry off"
+telemetry.declined: "The reports stay off. kdeps does not ask again. Turn them on: kdeps telemetry on"
+# The last line of kdeps telemetry.
+telemetry.change: "Change it: kdeps telemetry on, or kdeps telemetry off"
+
 # A chat with harness.output.collect: the questions when the workflow has none.
 collect.ask: "Please tell me: {what}"
 collect.change: "What do you want to change?"

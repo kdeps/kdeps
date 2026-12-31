@@ -16,6 +16,7 @@ Commands for this computer and your kdeps install: settings, secrets, disk space
 | Print the API token for a `curl` command | [`kdeps config --token`](#kdeps-config) |
 | Store an API key | [`kdeps secret set NAME`](#kdeps-secret) |
 | See the tokens and the cost of the model calls | [`kdeps usage`](#kdeps-usage) |
+| See or change if kdeps sends usage reports | [`kdeps telemetry`](#kdeps-telemetry) |
 | Check this computer when a run does not start | [`kdeps doctor`](#kdeps-doctor) |
 | Free disk space | [`kdeps clean`](#kdeps-clean) |
 | Move kdeps to another computer | [`kdeps backup`](#kdeps-backup) |
@@ -198,6 +199,29 @@ Tab completes the names that a command takes:
 | `--dir`, `--vault` | Folders |
 
 Where a command takes a file, Tab completes files. Where it takes nothing, or a value of your own such as a port or a text to search for, Tab offers nothing: the files of the folder are not what the command wants. Tab does not ask a question and does not download anything.
+
+## `kdeps telemetry`
+
+Show or change whether kdeps sends anonymous usage reports to kdeps.io. The reports are off until you turn them on.
+
+```bash
+kdeps telemetry       # the state, the reason for it, and an example of a report
+kdeps telemetry on    # send the reports
+kdeps telemetry off   # send none, and delete the install number
+```
+
+The first time that you run `kdeps new` or `kdeps run` in a terminal, kdeps asks one time if it can send the reports. The answer `n`, or only Enter, keeps them off. kdeps keeps the answer in `~/.kdeps/telemetry.json` and does not ask again.
+
+kdeps does not ask and sends nothing in these cases:
+
+- There is no terminal: a script, a pipe, a container or a service.
+- The `CI` variable is set. On a CI server, only `KDEPS_TELEMETRY=on` sends reports.
+- `DO_NOT_TRACK=1`, `KDEPS_TELEMETRY=off` or `KDEPS_OFFLINE_MODE=true` is set.
+- The program is one that `kdeps build --to binary` made. The users of your agent get no question and send no report.
+
+A report goes out when a command ends. kdeps waits for the answer for 1.5 seconds at most, and a report that does not arrive is lost: it never makes a command fail. [Privacy policy](/privacy#usage-reports) lists each field of a report.
+
+These reports are not the OpenTelemetry traces. The traces go to the endpoint that you set in `OTEL_EXPORTER_OTLP_ENDPOINT`, and never to kdeps.io.
 
 ## `kdeps doctor`
 

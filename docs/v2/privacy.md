@@ -1,19 +1,19 @@
 ---
 title: Privacy policy
-description: What kdeps.com and the kdeps software collect about you. The short answer is nothing.
+description: What kdeps.com and the kdeps software collect about you. The short answer is nothing, unless you turn the usage reports on.
 ---
 
 # Privacy policy
 
-Last updated: 25 December 2026
+Last updated: 31 December 2026
 
 This page covers the kdeps.com website and the open source kdeps software. Both are run by Kdeps (KvK 94834768).
 
 ## The short version
 
 - kdeps.com sets no cookies and runs no analytics or ads.
-- The kdeps software reports nothing to us.
-- We do not sell, share or collect personal data.
+- The kdeps software reports nothing to us, unless you turn the anonymous usage reports on. They are off until you say yes.
+- We do not sell or share data, and we collect no names, addresses or content.
 
 ## The website
 
@@ -45,7 +45,7 @@ The fonts are served from kdeps.com itself. Search on this site runs in your bro
 
 ## The kdeps software
 
-The kdeps binary does not report usage, crashes or anything else to us.
+The kdeps binary does not report usage, crashes or anything else to us, unless you turn the [usage reports](#usage-reports) on.
 
 It connects to the network only when you ask it to, for example:
 
@@ -61,9 +61,36 @@ kdeps keeps the text of a conversation only when the workflow asks for it: `loop
 
 Your workflows, prompts and data stay on the machines you run kdeps on. See [data sovereignty](/start/data-sovereignty).
 
+### Usage reports
+
+kdeps can send an anonymous report to kdeps.io when a command ends. The reports show us which versions, systems, commands and step types people use, and where commands fail.
+
+The reports are **off** until you turn them on. The first time that you run `kdeps new` or `kdeps run` in a terminal, kdeps asks one time. Only the answer `y` turns them on. kdeps does not ask, and sends nothing, in a script, in a container, on a CI server, or in a program that `kdeps build` made.
+
+A report holds these fields and no others:
+
+| Field | Example | What it is |
+|---|---|---|
+| `schema` | `1` | The version of this list |
+| `install` | `0123456789abcdef0123456789abcdef` | A random number that kdeps makes when you say yes. It is not made from your computer, your name or your network |
+| `version` | `3.2.0` | The kdeps version |
+| `os`, `arch` | `linux`, `amd64` | The operating system and the CPU type |
+| `command` | `run` | The name of the command, without what you typed after it |
+| `duration_ms` | `5210` | How long the command took |
+| `outcome` | `ok` | `ok`, `error` or `cancelled` |
+| `failure` | `provider` | For an error, its class from a fixed list. Never the text of the error |
+| `runs`, `failed_runs` | `1`, `0` | How many workflow runs the command made, and how many failed |
+| `steps` | `{"chat": 1}` | How many steps of each type the workflow has |
+
+A report holds no workflow name, step name, prompt, answer, model name, file, path, host name or environment variable. `kdeps telemetry` prints an example of a report and the address it goes to.
+
+On kdeps.io, we store the fields of the report and the day it arrived. We do not store the IP address that sent it. We delete a report after 400 days. Only Kdeps can read the reports.
+
+To stop the reports, run `kdeps telemetry off`. It also deletes the install number from your computer. `DO_NOT_TRACK=1` or `KDEPS_TELEMETRY=off` stops them for one process. To have us delete the reports of your install, send us the install number that `kdeps telemetry` prints, before you turn the reports off.
+
 ## Your rights
 
-Under the GDPR you can ask what personal data we hold about you, and ask us to correct or delete it. We hold none from the website or the software. If you have contacted us, for example in a GitHub issue or by email, that conversation is kept where you sent it.
+Under the GDPR you can ask what personal data we hold about you, and ask us to correct or delete it. We hold none from the website. From the software we hold only the usage reports of the installs that turned them on, and a report does not say who you are. If you have contacted us, for example in a GitHub issue or by email, that conversation is kept where you sent it.
 
 ## Contact
 

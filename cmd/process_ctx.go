@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/phonehome"
 )
 
 // processRootCtx is the process's one root context; context.Background is
@@ -12,7 +13,7 @@ import (
 //
 //nolint:gochecknoglobals // the single process root and the runs under it
 var (
-	processRootCtx = context.Background()
+	processRootCtx = phonehome.NewContext(context.Background())
 	serverRuns     = newRunGroup(processRootCtx)
 )
 
