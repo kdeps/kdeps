@@ -52,6 +52,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
       already_tested: ${{ steps.tested.outputs.already_tested }}
@@ -128,6 +129,14 @@ jobs:
         run: |
           set -uo pipefail
           light=false
+          # The labels of the event are those at the time of the push. A re-run
+          # must see a label that came later (Queue Removal adds full-ci and
+          # re-runs), so ask for the labels of the pull request now.
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "$FULL_CI_LABEL" != "true" ]; then
+            now=$(timeout 30 gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" \
+              --jq 'any(.labels[]; .name == "full-ci")' 2>/dev/null) || now=false
+            [ "$now" = "true" ] && FULL_CI_LABEL=true
+          fi
           if [ "${{ github.event_name }}" = "pull_request" ] && [ "$FULL_CI_LABEL" != "true" ]; then
             queue=$(timeout 30 gh api "repos/${{ github.repository }}/rules/branches/main" \
               --jq 'any(.[]; .type == "merge_queue")' 2>/dev/null) || queue=false
