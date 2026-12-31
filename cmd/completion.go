@@ -184,6 +184,8 @@ func addCompletions(root *cobra.Command) {
 		switch offer := arguments[path]; {
 		case offer != nil:
 			cmd.ValidArgsFunction = completeArguments(offer, takesMany(path))
+		case path == "run":
+			cmd.ValidArgsFunction = completeRun(endings)
 		case takesFile:
 			cmd.ValidArgsFunction = completeFiles(endings)
 		case path == "explain":
@@ -241,6 +243,44 @@ func completeFiles(endings []string) cobra.CompletionFunc {
 			return nil, cobra.ShellCompDirectiveFilterDirs
 		}
 		return endings, cobra.ShellCompDirectiveFilterFileExt
+	}
+}
+
+// completeRun offers the installed agents with the project files and the
+// folders of this folder, for kdeps run NAME. The shell completes the files
+// itself when no agent starts with the typed text, or when it is a path.
+func completeRun(endings []string) cobra.CompletionFunc {
+	files := completeFiles(endings)
+	return func(cmd *cobra.Command, args []string, typed string) ([]string, cobra.ShellCompDirective) {
+		if len(args) > 0 || strings.HasPrefix(typed, ".") || strings.ContainsAny(typed, `/~\`) {
+			return files(cmd, args, typed)
+		}
+		var out []string
+		for _, name := range agentNames(cmd, typed) {
+			if strings.HasPrefix(name, typed) {
+				out = append(out, described(name, "an installed agent"))
+			}
+		}
+		if len(out) == 0 {
+			return files(cmd, args, typed)
+		}
+		slices.Sort(out)
+		// The shell offers either names or files: give it the files as names.
+		entries, _ := os.ReadDir(".")
+		for _, entry := range entries {
+			name := entry.Name()
+			if !strings.HasPrefix(name, typed) || strings.HasPrefix(name, ".") {
+				continue
+			}
+			switch info, err := os.Stat(name); { // Stat follows a link to a folder
+			case err != nil:
+			case info.IsDir():
+				out = append(out, name+"/")
+			case slices.Contains(endings, strings.TrimPrefix(filepath.Ext(name), ".")):
+				out = append(out, name)
+			}
+		}
+		return out, cobra.ShellCompDirectiveNoFileComp
 	}
 }
 

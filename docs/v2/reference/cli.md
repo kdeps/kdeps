@@ -8,7 +8,7 @@ All commands support these global flags:
 
 | Flag | Description |
 |---|---|
-| `--verbose` | Show the INFO lines of kdeps itself (default: WARN), and each step of the start of `kdeps run`. The run log of `kdeps run` shows its INFO lines (steps, requests) without this flag |
+| `--verbose` | Show the INFO lines of kdeps itself (default: WARN), each step of the start of `kdeps run`, and the log lines of each step of a request. Without this flag, the run log of `kdeps run` has one entry for each request, and the warnings and errors |
 | `--debug` | Enable DEBUG-level log output with source locations |
 | `--instrument[=<name>]` | Record the run as a named session in `~/.kdeps/instrument/<name>/` (prompts, model and tool calls, workflow events, every log line) for a model to debug; bare `--instrument` (or `--instrument=auto`) names it by time. See [Record a session](/reference/troubleshooting#record-a-session-for-a-model-to-debug) and `kdeps instrument` |
 
@@ -18,8 +18,8 @@ kdeps writes its log to stderr through the Go package `log/slog`, as lines for a
 
 | Flag / Env | Level | Output |
 |---|---|---|
-| (none) | WARN | Warnings and errors of kdeps itself. The run log (steps, requests, model servers) also shows INFO |
-| `--verbose` | INFO | Informational messages + above |
+| (none) | WARN | Warnings and errors of kdeps itself. The run log also shows INFO: one entry for each request (`Run completed` or `Request refused`), and the model servers |
+| `--verbose` | INFO | Informational messages + above, and the run log entries of each step of a request (`Executing resource`, `Resource completed`) |
 | `--debug` or `KDEPS_DEBUG=true` | DEBUG | Debug details + above |
 | `KDEPS_LOG_FORMAT=json` | (any) | Structured JSON output on stderr, one object per line: kdeps's own lines and the run server's (steps, requests, model servers) |
 
@@ -29,7 +29,7 @@ kdeps writes its log to stderr through the Go package `log/slog`, as lines for a
 export KDEPS_LOG_FORMAT=json
 kdeps run workflow.yaml
 # Output: {"time":"...","level":"WARN","msg":"experimental software",...}
-#         {"time":"...","level":"INFO","msg":"Resource completed","actionID":"fetch","output":"object (5 keys)","duration_ms":3,"request_id":"..."}
+#         {"time":"...","level":"INFO","msg":"Run completed","route":"POST /api/v1/chat","duration_ms":3,"request_id":"..."}
 ```
 
 The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; the log lines on stderr are JSON.

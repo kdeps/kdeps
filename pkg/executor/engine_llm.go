@@ -67,7 +67,7 @@ func (e *Engine) executeLLM(resource *domain.Resource, ctx *ExecutionContext) (i
 		}
 	}
 
-	e.logger.Info("LLM resource configuration", withLLMEndpoint(withRequestID(ctx,
+	e.stepLog()("LLM resource configuration", withLLMEndpoint(withRequestID(ctx,
 		"actionID", resource.ActionID,
 		"model", modelStr,
 		"timeout", timeoutDurationStr,

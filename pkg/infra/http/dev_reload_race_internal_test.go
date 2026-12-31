@@ -174,8 +174,9 @@ func TestDevReload_FailedSaveNoticeAndHeader(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "workflow.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(devWorkflowYAML("/a")), 0o644))
 	s, h := devServer(t, path)
-	var out strings.Builder
+	var out, logs strings.Builder
 	s.noticeOut = &out
+	s.logger = slog.New(slog.NewTextHandler(&logs, nil))
 
 	resource := filepath.Join(filepath.Dir(path), "resources", "main.yaml")
 	good, err := os.ReadFile(resource)
@@ -187,6 +188,7 @@ func TestDevReload_FailedSaveNoticeAndHeader(t *testing.T) {
 	assert.Contains(t, out.String(), filepath.Join("resources", "main.yaml")+":4:3: flow: ")
 	assert.Contains(t, out.String(), `did you mean "requires"?`)
 	assert.Contains(t, out.String(), "Still serving the last version that loaded")
+	assert.NotContains(t, logs.String(), "ERROR", "the notice says it: no second report in the log")
 
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(stdhttp.MethodPost, "/a", strings.NewReader(`{}`))

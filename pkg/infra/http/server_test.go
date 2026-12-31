@@ -273,6 +273,47 @@ func TestServer_HandleRequest_ErrorLogNamesTheRequestID(t *testing.T) {
 	assert.Contains(t, logs.String(), "run again with --instrument", "the log says how to see each step's values")
 }
 
+// refusedError is the error of a step whose validations: check said no.
+type refusedError struct{ status int }
+
+func (e refusedError) Error() string                  { return "preflight check failed for llm" }
+func (e refusedError) PreflightStatus() (int, string) { return e.status, "'q' is required" }
+
+// A check of a step that refuses the request is the workflow at work: the
+// log has one info line for it, and no hint to look into the steps.
+func TestServer_HandleRequest_RefusedRequestIsNoError(t *testing.T) {
+	refused := refusedError{status: stdhttp.StatusBadRequest}
+	executor := &MockWorkflowExecutor{
+		executeFunc: func(*domain.Workflow, interface{}) (interface{}, error) {
+			return nil, fmt.Errorf("run: %w", refused)
+		},
+	}
+	var logs strings.Builder
+	server, err := httppkg.NewServer(&domain.Workflow{}, executor, slog.New(slog.NewTextHandler(&logs, nil)))
+	require.NoError(t, err)
+	handler := httppkg.RequestIDMiddleware()(httppkg.DebugModeMiddleware(false)(server.HandleRequest))
+
+	w := httptest.NewRecorder()
+	handler(w, httptest.NewRequest(stdhttp.MethodPost, "/api/v1/chat", nil))
+
+	require.Equal(t, stdhttp.StatusBadRequest, w.Code)
+	assert.Contains(t, logs.String(), `level=INFO msg="Request refused" route="POST /api/v1/chat" status=400`)
+	assert.Contains(t, logs.String(), `error="'q' is required"`)
+	assert.Contains(t, logs.String(), "request_id="+w.Header().Get("X-Request-ID"))
+	assert.NotContains(t, logs.String(), "workflow execution failed")
+	assert.NotContains(t, logs.String(), "--instrument")
+	assert.Equal(t, 1, strings.Count(logs.String(), "\n"))
+
+	// A check that answers with a server status is a failure, as before.
+	logs.Reset()
+	refused.status = stdhttp.StatusServiceUnavailable
+	w = httptest.NewRecorder()
+	handler(w, httptest.NewRequest(stdhttp.MethodPost, "/api/v1/chat", nil))
+	require.Equal(t, stdhttp.StatusServiceUnavailable, w.Code)
+	assert.Contains(t, logs.String(), "level=ERROR")
+	assert.Contains(t, logs.String(), "workflow execution failed")
+}
+
 func TestServer_ParseRequest_GET(t *testing.T) {
 	server, err := httppkg.NewServer(nil, nil, nil)
 	require.NoError(t, err)

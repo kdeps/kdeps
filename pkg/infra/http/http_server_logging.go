@@ -20,6 +20,7 @@ package http
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	stdhttp "net/http"
 	"strings"
@@ -90,6 +91,20 @@ func (s *Server) logRegularResult(r *stdhttp.Request) {
 }
 
 func (s *Server) logWorkflowExecutionFailure(r *stdhttp.Request, err error) {
+	// A check of a step said no to the request (validations: or a preflight
+	// check): the workflow did what its author wrote, so this is no error of
+	// the server and there is no step to look into.
+	var refused preflightStatusError
+	if errors.As(err, &refused) {
+		if appErr := preflightAppError(refused); appErr.StatusCode < stdhttp.StatusInternalServerError {
+			s.logger.InfoContext(r.Context(), "Request refused",
+				"route", r.Method+" "+requestPath(r),
+				"status", appErr.StatusCode,
+				logKeyError, appErr.Message,
+				logKeyRequestID, GetRequestID(r.Context()))
+			return
+		}
+	}
 	args := []any{
 		logKeyError,
 		redactCredentials(err.Error(), r.Header),
