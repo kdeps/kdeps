@@ -278,6 +278,9 @@ func tryItTyped(t domain.FieldType) (any, bool) {
 		return []any{}, true
 	case domain.FieldTypeObject:
 		return map[string]any{}, true
+	case domain.FieldTypeString, domain.FieldTypeUUID, domain.FieldTypeDate,
+		domain.FieldTypePhone, domain.FieldTypeIBAN:
+		return nil, false // text: the sample of tryItSample
 	default:
 		return nil, false
 	}
