@@ -160,12 +160,22 @@ def chrome(work):
     """A Chrome that listens on port 9222, for browser_cdp_open."""
     for name in ("google-chrome", "chromium", "chromium-browser"):
         path = shutil.which(name)
-        if path:
-            return subprocess.Popen(
-                [path, "--headless=new", "--no-sandbox", "--remote-debugging-port=9222",
-                 f"--user-data-dir={work / 'chrome-profile'}", "about:blank"],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
-            )
+        if not path:
+            continue
+        log = open(work / "chrome.log", "w")
+        started = subprocess.Popen(
+            [path, "--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=9222",
+             f"--user-data-dir={work / 'chrome-profile'}", "about:blank"],
+            stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
+        )
+        for _ in range(40):
+            try:
+                urllib.request.urlopen("http://127.0.0.1:9222/json/version", timeout=2).read()
+                return started
+            except OSError:
+                time.sleep(0.5)
+        print("Chrome did not listen on port 9222:", (work / "chrome.log").read_text(errors="replace")[-600:])
+        return started
     print("no Chrome on this computer")
     return None
 
