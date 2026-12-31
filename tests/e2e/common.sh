@@ -114,14 +114,9 @@ case "$(uname -s)" in
                 esac
                 args+=("$a")
             done
-            if [ "$check" = 0 ] && command -v taskkill >/dev/null 2>&1; then
-                for a in "${args[@]}"; do
-                    case "$a" in
-                        -* | %*) ;;
-                        *[!0-9]*) ;;
-                        *) _e2e_kill_tree "$a" ;;
-                    esac
-                done
+            if [ "$check" = 1 ] || ! command -v taskkill >/dev/null 2>&1; then
+                builtin kill "${args[@]}"
+                return $?
             fi
             # The builtin goes only to a target that taskkill left running.
             # In Git for Windows, a signal to a Windows program that bash
@@ -130,32 +125,37 @@ case "$(uname -s)" in
             # each MSYS process group leader that it finds there, and the only
             # one is the shell of the suite. Windows gives the id of a dead
             # process to the next one, so that walk can reach processes that
-            # the program never started. A program that is gone gets no signal.
-            if [ "$check" = 1 ]; then
-                builtin kill "${args[@]}"
-                return $?
-            fi
-            local left=() gone=0 n
+            # the program never started. A program that taskkill stopped gets
+            # no signal.
+            local left=() stopped=0 only_options=1 n
             for a in "${args[@]}"; do
                 case "$a" in
-                    -* | %* | *[!0-9]* | "") left+=("$a") ;;
+                    -*) left+=("$a") ;;
+                    %* | *[!0-9]* | "") left+=("$a"); only_options=0 ;;
                     *)
+                        # A number that names no process goes to the builtin,
+                        # which says so.
+                        if [ ! -e "/proc/$a" ]; then
+                            left+=("$a"); only_options=0
+                            continue
+                        fi
+                        _e2e_kill_tree "$a"
                         n=0
                         while [ -e "/proc/$a" ] && [ "$n" -lt 20 ]; do
                             sleep 0.05
                             n=$((n + 1))
                         done
-                        if [ -e "/proc/$a" ]; then left+=("$a"); else gone=$((gone + 1)); fi
+                        if [ -e "/proc/$a" ]; then
+                            left+=("$a"); only_options=0
+                        else
+                            stopped=$((stopped + 1))
+                        fi
                         ;;
                 esac
             done
-            if [ "$gone" -gt 0 ]; then
-                # Nothing but options is left: every target is stopped.
-                local only_options=1
-                for a in "${left[@]}"; do
-                    case "$a" in -*) ;; *) only_options=0 ;; esac
-                done
-                [ "$only_options" = 1 ] && { _e2e_kill_note="done $* at $EPOCHREALTIME"; return 0; }
+            if [ "$stopped" -gt 0 ] && [ "$only_options" = 1 ]; then
+                _e2e_kill_note="done $* at $EPOCHREALTIME"
+                return 0
             fi
             _e2e_kill_note="builtin kill ${left[*]} (asked: $*) at $EPOCHREALTIME"
             builtin kill "${left[@]}"

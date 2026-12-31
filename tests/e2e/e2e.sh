@@ -79,7 +79,7 @@ _e2e_on_term() {
     case "$(uname -s)" in
         MINGW* | MSYS* | CYGWIN*)
             /usr/bin/timeout -k 5 30 powershell -NoProfile -Command \
-                "Get-CimInstance Win32_Process | Sort-Object CreationDate | ForEach-Object { '{0} parent={1} started={2:HH:mm:ss.fff} {3}' -f \$_.ProcessId, \$_.ParentProcessId, \$_.CreationDate, \$_.Name }" 2>&1 | tail -n 150
+                "Get-CimInstance Win32_Process | Sort-Object CreationDate | ForEach-Object { '{0} parent={1} started={2:HH:mm:ss.fff} {3}' -f \$_.ProcessId, \$_.ParentProcessId, \$_.CreationDate, \$_.Name }" 2>&1 | tail -n 80
             ;;
     esac
 }
