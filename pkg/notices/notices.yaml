@@ -305,6 +305,7 @@ llm.run.detached: |-
     docker stop {id}      # stop the server
 # kdeps model-server export k8s --api-key-secret and --hf-token-secret.
 llm.k8s.secret: "Make the secret first: kubectl create secret generic {secret} --from-literal={key}=VALUE"
+build.no_docker: "kdeps cannot reach Docker. Start Docker (Docker Desktop, or the docker service), then run the command again. To build with no Docker: kdeps build --to binary"
 llm.k8s.no_storage: "A pod that starts again downloads the model again. Add --storage 50Gi to keep it, or build the image with --pull-at-build."
 llm.k8s.no_storage_many: "Each pod downloads the model when it starts. To put the model in the image, build it with --pull-at-build."
 # kdeps model-server export k8s --router llm-d: {manifests} and {values} are files,
