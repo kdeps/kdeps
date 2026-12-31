@@ -7,7 +7,7 @@ This example demonstrates how to use `kdeps` to generate Kubernetes manifests fo
 The `workflow.yaml` file includes several Kubernetes-specific settings:
 
 - **Scale:** `scale` (`min: 0`, `max: 3`, `idle: 5m`) writes a Knative Service. The agent scales to zero, and the first request starts a pod. Set `engine: keda` for KEDA, or `min` equal to `max` for a fixed count.
-- **Resource Limits:** `resources` block specifies CPU and Memory limits and requests.
+- **Resource Limits:** `resources` block specifies CPU and Memory limits and requests. The model runs in the pod, so the pod gets 2 CPUs and 2Gi: with 1 CPU and 1Gi, the model did not answer in time in a test.
 - **Environment Variables:** `env` block is automatically mapped to Kubernetes container environment variables.
 - **Ports:** `portNum` sets the port of the Kubernetes Service.
 - **Health Checks:** `kdeps` automatically generates readiness and liveness probes based on your API port.
@@ -37,7 +37,7 @@ This needs no cluster and no Docker. From this folder:
 kdeps build --to k8s .
 ```
 
-It prints a Knative Service with the settings above: `min-scale: "0"`, `max-scale: "3"`, the CPU and memory limits, and the two `env` values. After the manifest, it prints the commands for the next steps.
+It prints a Knative Service with the settings above: `min-scale: "0"`, `max-scale: "3"`, the CPU and memory limits, and the two `env` values. A node of the cluster needs 1 free CPU and 1Gi of free memory for a pod. After the manifest, it prints the commands for the next steps.
 
 - **Another image name:** `--image` sets the image in the manifest.
   ```bash

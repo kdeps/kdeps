@@ -6,7 +6,7 @@ Ask a question in your browser and hear the answer.
 
 ## You need
 
-- [espeak-ng](https://github.com/espeak-ng/espeak-ng), the program that makes the voice. kdeps tries to install it at the first question. To install it yourself: `apt install espeak-ng`, `brew install espeak-ng` or `winget install eSpeak-NG.eSpeak-NG`.
+- [espeak-ng](https://github.com/espeak-ng/espeak-ng), the program that makes the voice. Install it before the first question: `sudo apt install espeak-ng`, `brew install espeak-ng` or `winget install eSpeak-NG.eSpeak-NG`. Without it, kdeps tries to install it at the first question, which works only as root or with a terminal where it can ask for your password. Else the answer is the error `espeak-ng not found in PATH`.
 - 1.1 GB of disk space for the model, which downloads on the first question.
 - Speakers or headphones. It needs no microphone, no account and no key: you type the question.
 
