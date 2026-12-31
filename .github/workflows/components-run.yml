@@ -38,3 +38,7 @@ jobs:
         run: |
           kdeps --version
           xvfb-run -a python3 tests/e2e/components/run.py "$RUNNER_TEMP/components"
+      - name: TMP clipboard_copy with the tool of this branch
+        if: always()
+        run: |
+          KDEPS_ASSETS_SRC="$GITHUB_WORKSPACE/assets" xvfb-run -a python3 tests/e2e/components/run.py "$RUNNER_TEMP/components2" clipboard_copy
