@@ -47,20 +47,7 @@ func detectMissingFileReads(workflow *domain.Workflow) []AnalysisIssue {
 		if r == nil || r.Installed {
 			continue
 		}
-		var seen []string
-		for _, s := range append(resourceExpressionStrings(r), stepStrings(r)...) {
-			if proseText(s) {
-				continue
-			}
-			for _, text := range expressionTexts(s) {
-				for _, m := range reFileRead.FindAllStringSubmatch(text, -1) {
-					path := m[1] + m[2]
-					if !slices.Contains(seen, path) && fixedMissingFile(workflow, path, all) {
-						seen = append(seen, path)
-					}
-				}
-			}
-		}
+		seen := missingFileReads(workflow, r, all)
 		slices.Sort(seen)
 		for _, path := range seen {
 			issues = append(issues, AnalysisIssue{
@@ -74,6 +61,26 @@ func detectMissingFileReads(workflow *domain.Workflow) []AnalysisIssue {
 		}
 	}
 	return issues
+}
+
+// missingFileReads lists the fixed paths that r reads with file() and that
+// are not there, once each.
+func missingFileReads(workflow *domain.Workflow, r *domain.Resource, all []string) []string {
+	var seen []string
+	for _, s := range append(resourceExpressionStrings(r), stepStrings(r)...) {
+		if proseText(s) {
+			continue
+		}
+		for _, text := range expressionTexts(s) {
+			for _, m := range reFileRead.FindAllStringSubmatch(text, -1) {
+				path := m[1] + m[2]
+				if !slices.Contains(seen, path) && fixedMissingFile(workflow, path, all) {
+					seen = append(seen, path)
+				}
+			}
+		}
+	}
+	return seen
 }
 
 // fixedMissingFile reports whether path is a fixed relative path that no
