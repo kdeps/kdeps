@@ -5691,7 +5691,7 @@ func TestEngine_executeAPIResponse_NotesEmptyRead(t *testing.T) {
 	assert.Nil(t, data["answer"])
 	assert.Equal(t, "pybot", data["model"])
 	assert.Equal(t, []string{
-		"get('llm').message.contnt is empty: get('llm').message has no field contnt; " +
+		"get('llm').message.contnt is empty: get(\"llm\").message has no field contnt; " +
 			"did you mean content? (it has content, role)",
 	}, steps.Notes())
 }

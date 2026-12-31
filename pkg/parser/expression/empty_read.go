@@ -51,7 +51,7 @@ func EmptyRead(exprStr string, output func(string) (any, error)) string {
 		return ""
 	}
 	fields := strings.Split(strings.TrimPrefix(m[3], "."), ".")
-	path := fmt.Sprintf("%s('%s')", m[1], m[2])
+	path := fmt.Sprintf("%s(%q)", m[1], m[2])
 	for i, field := range fields {
 		record, isRecord := value.(map[string]any)
 		if !isRecord {

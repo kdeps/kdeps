@@ -272,14 +272,14 @@ The request has no error, but a field has no value. The usual cause is a wrong f
   FAIL  answers a question: jsonPath "$.data.answer": expected "Hi there!", got null
         status: 200
         body: {"data":{"answer":null,"model":"pybot"},"success":true}
-        note: get('llm').message.contnt is empty: get('llm').message has no field contnt; did you mean content? (it has content, role)
+        note: get('llm').message.contnt is empty: get("llm").message has no field contnt; did you mean content? (it has content, role)
 ```
 
 The terminal of `kdeps run` shows the same text as a warning, one time for each request:
 
 ```text
 [ WARN] An expression gave no value
-  expression: "get('llm').message.contnt"  cause: "get('llm').message has no field contnt; did you mean content? (it has content, role)"
+  expression: "get('llm').message.contnt"  cause: "get(\"llm\").message has no field contnt; did you mean content? (it has content, role)"
 ```
 
 Fix: use one of the fields that the note lists.

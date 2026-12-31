@@ -52,16 +52,16 @@ func TestEmptyRead(t *testing.T) {
 	tests := []struct{ name, expr, want string }{
 		{
 			"a near miss names the field", "get('llm').message.contnt",
-			"get('llm').message has no field contnt; did you mean content? (it has content, role)",
+			"get(\"llm\").message has no field contnt; did you mean content? (it has content, role)",
 		},
 		{
 			"a far miss lists the fields", " output(\"llm\").zzzzzz ",
-			"output('llm') has no field zzzzzz (it has blank, message, model, nothing)",
+			"output(\"llm\") has no field zzzzzz (it has blank, message, model, nothing)",
 		},
-		{"an empty record", "get('llm').blank.title", "get('llm').blank has no field title: it is empty"},
+		{"an empty record", "get('llm').blank.title", "get(\"llm\").blank has no field title: it is empty"},
 		{
 			"many fields are cut", "get('wide').zz",
-			"get('wide') has no field zz (it has a, b, c, d, e, f, g, h, i, j, k, l and 2 more)",
+			"get(\"wide\") has no field zz (it has a, b, c, d, e, f, g, h, i, j, k, l and 2 more)",
 		},
 		{"a field that is there with no value", "get('llm').nothing", ""},
 		{"a field that has a value", "get('llm').message.content", ""},
@@ -98,8 +98,8 @@ func TestNoteEmptyRead(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, "Say: ", v)
 	assert.Equal(t, []string{
-		"get('llm').modl | get('llm') has no field modl; did you mean model? (it has blank, message, model, nothing)",
-		"get('llm').message.contnt | get('llm').message has no field contnt; did you mean content? (it has content, role)",
+		"get('llm').modl | get(\"llm\") has no field modl; did you mean model? (it has blank, message, model, nothing)",
+		"get('llm').message.contnt | get(\"llm\").message has no field contnt; did you mean content? (it has content, role)",
 	}, got)
 
 	got = nil
