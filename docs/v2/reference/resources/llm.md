@@ -141,7 +141,7 @@ chat:
     frequencyPenalty: 0.0 # penalises tokens that have appeared frequently (-2.0 to 2.0)
     presencePenalty: 0.0  # penalises any token that has appeared at all (-2.0 to 2.0)
     subagent: qwen3       # the model of this chat's subagents (default: this chat's model)
-    timeout: 60s          # the step fails if the model has not answered in 60s
+    timeout: 60s          # one call fails if the model has not answered in 60s; with retries the step takes longer
   context:
     role: user            # role for this message: user, assistant, system
 
@@ -529,6 +529,7 @@ request -> chat (loop) -> tool rounds -> reply -> next resource
                  +-- session -----+   stored under the workflow name + session id
 ```
 
+- `session` is the only key to a conversation. With `session: "{{ get('session') }}"`, a caller who sends the id of another caller continues that conversation and gets answers from its history. Give callers ids that cannot be guessed, or take the id from a value that the caller cannot set, such as `info('sessionId')`.
 - `tools` can also name a [connector of the project](/reference/resources/connectors#your-own-connector) (`components/NAME/tool.yaml`). A loop with no `tools:` list does not offer it.
 - The loop uses the rest of the chat too: the system prompt in `context.scenario`, `context.messages`, `context.files`, `skills`, the settings under `model`, and `harness.output`. kdeps adds the system prompt to its own instructions for the loop. On each request, `context.messages` goes before the stored conversation of `session`, so set one or the other for history.
 - `model.timeout` limits each model call, not the full turn.

@@ -1,6 +1,6 @@
 # Advanced configuration
 
-This reference covers security, rate limiting, trusted proxies, resource output caps, and other server-level settings that live in `workflow.yaml` under `settings:`.
+This reference covers security, rate limiting, trusted proxies, resource output caps, and other server-level settings that live in `workflow.yaml` under `deploy:`.
 
 ## Find it on this page
 

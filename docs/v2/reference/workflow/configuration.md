@@ -145,7 +145,7 @@ deploy:
     cors:
       allowOrigins:
         - http://localhost:16395
-    # auth token (required): KDEPS_API_AUTH_TOKEN env var or api_auth_token in ~/.kdeps/config.yaml
+    # auth token (required, the server does not start with none): KDEPS_API_AUTH_TOKEN env var or api_auth_token in ~/.kdeps/config.yaml
     # routes without public: true require: Authorization: Bearer <token>
     rateLimit:
       requestsPerMinute: 60    # sustained per-IP rate; default 600, 0 = off
