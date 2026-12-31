@@ -83,7 +83,8 @@ type Job struct {
 	// text can be in a picture.
 	Unseen bool
 
-	doc *document
+	doc     *document
+	example string // the row that the next parts see
 }
 
 // Result is what a document gives.
@@ -380,6 +381,9 @@ func (j *Job) takeRows(result *Result, f *domain.ExtractField, answer any, part 
 		key := fmt.Sprint(cells...)
 		if seen[key]++; part != "" && (seen[key] > max(1, times(part, cells)) || j.mixed(f, part, cells)) {
 			continue
+		}
+		if part != "" && key == j.example && times(part, cells) == 0 {
+			continue // the row of the first part, above this one
 		}
 		row := make(map[string]any, len(f.Fields))
 		filled := 0

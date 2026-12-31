@@ -268,7 +268,7 @@ func TestRun_LongTable(t *testing.T) {
 	parts, _ := result.Values["parts"].([]any)
 	require.Len(t, parts, 200)
 	assert.Equal(t, map[string]any{"item": "Part-199", "quantity": 200}, parts[199])
-	assert.Contains(t, strings.Join((*prompts)[3:], ""), "The heading of the table was:\nItem Quantity\n")
+	assert.Contains(t, strings.Join((*prompts)[3:], ""), "<document>\nItem Quantity\nPart-000  1\nPart-")
 }
 
 func TestRun_RowsThatAreMixedUp(t *testing.T) {

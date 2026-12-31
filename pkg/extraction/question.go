@@ -20,6 +20,7 @@ package extraction
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -44,31 +45,50 @@ func answerLimit(fields domain.ExtractFields, part string) int {
 	return limit
 }
 
-// heading is the line above the first row that the model found.
+// heading is what goes above the next parts of a table, so that the model knows
+// the columns: the line above the rows, and a row that it read well.
 func (j *Job) heading(answers []partAnswer) string {
-	const atLeast = 2 // words that show the row
 	for _, one := range answers {
 		for _, field := range j.lists() {
 			rows, _ := one.answer[field.Name].([]any)
-			if len(rows) == 0 || len(field.Fields) == 0 {
-				continue
-			}
-			cells, _ := cellsOf(&field, rows[0])
-			first := wordsOf(strings.Join(cellTexts(cells), " "))
-			above := ""
-			for line := range strings.Lines(one.part) {
-				words := wordsOf(line)
-				if len(first) > 0 && len(words) > 0 && slices.Contains(words, first[0]) &&
-					strings.Contains(strings.Join(words, " "), strings.Join(first[:min(atLeast, len(first))], " ")) {
-					return above
+			for _, row := range rows {
+				cells, err := cellsOf(&field, row)
+				if err != nil || len(cells) == 0 {
+					break
 				}
-				if len(words) > 1 {
-					above = strings.TrimSpace(line)
+				above, line := lineOf(one.part, cellTexts(cells))
+				if line == "" {
+					continue
 				}
+				j.example = fmt.Sprint(cells...)
+				return strings.TrimSpace(above + "\n" + line)
 			}
 		}
 	}
 	return ""
+}
+
+// lineOf finds the line that has all the cells of a row, and the last line
+// above it that can be a heading.
+func lineOf(part string, cells []string) (string, string) {
+	const atLeast = 2 // cells that show the row, and words of a heading
+	cells = slices.DeleteFunc(slices.Clone(cells), func(cell string) bool { return len(wordsOf(cell)) == 0 })
+	if len(cells) < atLeast {
+		return "", ""
+	}
+	above := ""
+	for line := range strings.Lines(part) {
+		words := " " + strings.Join(wordsOf(line), " ") + " "
+		if !slices.ContainsFunc(cells, func(cell string) bool {
+			return !strings.Contains(words, " "+strings.Join(wordsOf(cell), " ")+" ")
+		}) {
+			return above, strings.TrimSpace(line)
+		}
+		if len(strings.Fields(words)) >= atLeast && !hasDigit(line) {
+			above = strings.TrimSpace(line)
+		}
+	}
+	return "", ""
 }
 
 // strict and loose say what to do with a value that is not there. A small model
@@ -82,10 +102,9 @@ const (
 
 func (j *Job) prompt(fields domain.ExtractFields, part, heading string) string {
 	var b strings.Builder
-	b.WriteString("The document:\n<document>\n" + strings.TrimSpace(part) + "\n</document>\n")
-	if heading != "" {
-		b.WriteString("This is a part of a longer document. The heading of the table was:\n" + heading + "\n")
-	}
+	b.WriteString(
+		"The document:\n<document>\n" + strings.TrimSpace(heading+"\n"+strings.TrimSpace(part)) + "\n</document>\n",
+	)
 	if j.Note != "" {
 		b.WriteString("About the document: " + j.Note + "\n")
 	}
