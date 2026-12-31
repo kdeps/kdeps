@@ -148,7 +148,7 @@ kdeps gets the ports from your workflow settings:
 |---------|-----------------------|-------------|
 | `apiServer:` with `portNum` | `api` | REST API server |
 | `webServer:` with `portNum` | `web` | Web server |
-| `installOllama: true` (or `KDEPS_DEFAULT_BACKEND=ollama` with chat resources) | `backend` | Ollama LLM backend (11434) |
+| `installOllama: true` (or `KDEPS_DEFAULT_BACKEND=ollama` with chat resources) | `backend` | Ollama LLM backend (11434). The Service names the port, but Ollama listens on `127.0.0.1` in the pod, so other pods get no answer |
 
 Chat resources on the default `file` backend need no backend port: the
 llamafile self-serves on localhost inside the pod.
@@ -359,7 +359,10 @@ kdeps build --to k8s examples/chatbot \
   --image registry.example.com/chatbot:v1.0.0 \
   --output k8s.yaml
 
-# 4. Apply to your cluster
+# 4. Make the Secret with the API token (the pod does not start without it)
+kubectl create secret generic chatbot-auth --from-literal=api-token="$(openssl rand -hex 32)"
+
+# 5. Apply to your cluster
 kubectl apply -f k8s.yaml
 
 # 5. Verify (Knative, the default)

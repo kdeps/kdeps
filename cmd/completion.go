@@ -300,6 +300,22 @@ func componentNames(dir string) []string {
 			out = append(out, described(name, comp.Metadata.Description))
 		}
 	}
+	// kdeps downloads a component on its first use: offer the published ones
+	// that are not here yet, from the list that kdeps last downloaded.
+	known := map[string]bool{} // installed, or removed by the user
+	if items, err := assets.Items("components", assets.Root()); err == nil {
+		for _, item := range items {
+			known[item.Name] = true
+		}
+	}
+	if saved, err := assets.SavedIndex(); err == nil {
+		for id, item := range saved.Items {
+			set, name, splitErr := assets.SplitID(id)
+			if splitErr == nil && set == "components" && name != "" && !known[name] {
+				out = append(out, described(name, item.Description))
+			}
+		}
+	}
 	for _, name := range listLocalComponents(filepath.Join(dir, "components")) {
 		out = append(out, described(name, "a component of this project"))
 	}

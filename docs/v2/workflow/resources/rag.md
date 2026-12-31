@@ -9,7 +9,7 @@ load_document (load + chunk)  ->  embedding or vector_store component (index)  -
 
 | Resource | Role | Reference |
 | :--- | :--- | :--- |
-| `component: load_document` | Read files, URLs, or a directory into text chunks | [Loader](/workflow/resources/loader) |
+| `component: load_document` | Read files or a directory into text chunks (for a web page, use `web_scraper`) | [Loader](/workflow/resources/loader) |
 | `component: embedding` | Local SQLite keyword store - index and search, no API key | [Embedding](/workflow/resources/embedding) |
 | `component: vector_store` | External vector database - Qdrant, Chroma, pgvector, ... | [Vector store](/workflow/resources/vector-store) |
 

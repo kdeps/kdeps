@@ -28,7 +28,7 @@ chat:
 </div>
 
 ```bash
-curl -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" -F question="When does the contract end?" -F file=@contract.docx http://localhost:16395/ask
+curl -H "Authorization: Bearer $(kdeps config --token)" -F question="When does the contract end?" -F file=@contract.docx http://localhost:16395/ask
 ```
 
 The full text goes to the model. For a long document, [use only the parts that you need](/workflow/resources/embedding).

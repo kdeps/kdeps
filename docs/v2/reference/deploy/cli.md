@@ -284,7 +284,7 @@ kdeps build --to k8s examples/chatbot \
 - `env` - container environment variables
 - `networkPolicy: true` - appends a NetworkPolicy restricting ingress to the configured ports
 - `portNum` inside `apiServer:`/`webServer:` - exposed ports
-- `installOllama: true` - adds Ollama backend port (11434)
+- `installOllama: true` - adds Ollama backend port (11434) to the manifest; Ollama listens on `127.0.0.1` in the pod only
 
 See [Kubernetes deployment](/deploy/kubernetes) for full details.
 

@@ -384,7 +384,7 @@ flow:
 apiResponse:
   success: true
   response:
-    answer: "{{ (get('fallbackLLM') ?? get('primaryLLM')).message.content }}"
+    answer: "{{ (output('fallbackLLM') ?? output('primaryLLM')).message.content }}"
 ```
 
 </div>

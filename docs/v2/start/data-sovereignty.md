@@ -96,7 +96,7 @@ kdeps itself contains no usage telemetry.
 ## Compliance checklist
 
 - Keep `backend:` under `llm:` on a local engine or on `openai` with a `base_url` you control.
-- Set `defaults.allowed_hosts` in `config.yaml` to the hosts that you control. kdeps refuses the others. Code in `python` and `exec` steps needs a firewall rule too.
+- Set `defaults.allowed_hosts` in `config.yaml` to the hosts that you control. kdeps refuses the others. This list is for all agents of the computer, and `allowedHosts` in `workflow.yaml` is the same list for one agent: see [Allowed hosts](/reference/workflow/configuration#allowed-hosts). Code in `python` and `exec` steps needs a firewall rule too.
 - Never set a hosted-provider API key on a machine that handles regulated data.
 - Pin the model inside the image with `kdeps build` so a rebuild never re-downloads weights.
 - Host the LLM server in the region your data-residency rules require, and put the kdeps hosts in the same region.

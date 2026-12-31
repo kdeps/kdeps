@@ -652,6 +652,7 @@ func addSubcommands(rootCmd *cobra.Command) {
 	addPackageCommands(rootCmd)
 	addDistributeCommands(rootCmd)
 	addDeployCommands(rootCmd)
+	rootCmd.AddCommand(newCompletionCmd())
 	rootCmd.AddCommand(newModelGuardCmd()) // hidden: kdeps starts it for each local model server
 }
 

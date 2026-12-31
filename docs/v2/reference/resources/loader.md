@@ -106,7 +106,7 @@ An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails with an
 }
 ```
 
-Every Document's `metadata.source` names the file or URL it came from; a `directory` load also sets `metadata.filename`, the path inside the directory. Pass it to the `embedding` component's `source` input, and a search returns it next to each text.
+Every Document's `metadata.source` names the file it came from; a `directory` load also sets `metadata.filename`, the path inside the directory. Pass it to the `embedding` component's `source` input, and a search returns it next to each text.
 
 `documents` is directly usable as the `documents:` input to the [`vector_store` component](/workflow/resources/vector-store)'s `add_documents` operation - each `content`/`metadata` pair maps onto a `VectorStoreDocument`. The component returns the tool's body as a string, so read it with `fromJSON`.
 
