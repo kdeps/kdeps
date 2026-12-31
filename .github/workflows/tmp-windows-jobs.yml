@@ -1,0 +1,50 @@
+name: tmp windows bash jobs
+
+# One-off: how often a stopped background job stays "running" on Windows.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/tmp-windows-jobs.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  stop-jobs:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2]
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Put the Go caches on the temporary drive
+        id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          cache: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.gocache.outputs.dir }}
+          key: go-windows-${{ hashFiles('go.sum') }}-
+          restore-keys: |
+            go-windows-${{ hashFiles('go.sum') }}-
+            go-windows-
+      - name: Add MSYS2 mingw64 (gcc) to PATH
+        shell: bash
+        run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+      - name: Stop a job 150 times
+        shell: bash
+        run: |
+          which bash sh
+          go test ./pkg/api -run 'TestStopBashJobs' -count=150 -v 2>&1 | grep -v "^=== RUN\|^--- PASS" | tail -80
+          exit 0

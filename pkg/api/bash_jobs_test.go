@@ -190,7 +190,29 @@ func TestStopBashJobs(t *testing.T) {
 	mark := filepath.ToSlash(filepath.Join(t.TempDir(), "alive"))
 	id, _ := startJob(t, "trap '' TERM; while true; do date +%N > '"+mark+"'; sleep 0.2; done")
 	job := bashJobs.get(id)
+	stopStart := time.Now()
 	StopBashJobs()
+	if job.running() { // TMP diagnostics
+		out, _ := exec.Command("tasklist", "/V", "/FO", "CSV").CombinedOutput()
+		for _, line := range strings.Split(string(out), "\n") {
+			if strings.Contains(line, "bash") || strings.Contains(line, "sleep") || strings.Contains(line, "date") {
+				t.Log(strings.TrimSpace(line))
+			}
+		}
+		wm, _ := exec.Command("wmic", "process", "get", "ProcessId,ParentProcessId,Name").CombinedOutput()
+		for _, line := range strings.Split(string(wm), "\n") {
+			if strings.Contains(line, "bash") || strings.Contains(line, "sleep") || strings.Contains(line, "date") {
+				t.Log(strings.TrimSpace(line))
+			}
+		}
+		t.Logf("stop took %s; shell pid %d", time.Since(stopStart), job.run.cmd.Process.Pid)
+		select {
+		case <-job.run.drained:
+			t.Log("output drained")
+		default:
+			t.Log("output NOT drained")
+		}
+	}
 	assert.False(t, job.running())
 	assert.Equal(t, "failed", job.status())
 	before, err := os.ReadFile(mark)
