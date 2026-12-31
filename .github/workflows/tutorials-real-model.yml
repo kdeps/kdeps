@@ -8,10 +8,6 @@ name: Tutorials with a real model
 # workflow). Not a check of a pull request.
 
 on:
-  pull_request:
-    paths:
-      - 'tests/e2e/realmodel/**'
-      - '.github/workflows/tutorials-real-model.yml'
   workflow_dispatch:
 
 permissions:
@@ -21,11 +17,6 @@ jobs:
   tutorials-real-model:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [x-restart]
-    name: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps, as the Quickstart says
@@ -33,4 +24,4 @@ jobs:
           curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Follow the Quickstart and the tutorials
-        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE" ${{ matrix.part }}
+        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE"
