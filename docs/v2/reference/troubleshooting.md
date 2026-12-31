@@ -405,14 +405,12 @@ Fix:
 ### The model did not answer in time
 
 ```json
-{"success":false,"error":{"code":"MODEL_TIMEOUT","message":"Model llama3.2 failed (timed out): request timeout: API call exceeded deadline. Retry, raise the chat timeout of the resource, or pick a faster model with: kdeps model OTHER_MODEL_ID"}}
+{"success":false,"error":{"code":"MODEL_TIMEOUT","message":"Model llama3.2 failed (timed out): request timeout: API call exceeded deadline. The local model was too slow for the time limit of the step. Give the step more time (chat.model.timeout, such as 5m), send less text, or pick a smaller model with: kdeps model --list (https://kdeps.com/reference/troubleshooting#the-model-did-not-answer-in-time)"}}
 ```
 
-The model call took longer than its time limit, which is 60 seconds when the step sets none. kdeps tries 4 times, so the error comes after about 4 minutes, with status `504`.
+The model call took longer than its time limit, which is 60 seconds when the step sets none. The status is `504`. The terminal of `kdeps run` has the same advice in the `next:` field of the error line.
 
 With a local model on a computer with no graphics card, the cause is almost always a long prompt. The model reads the whole prompt before it writes a word. On 4 processor cores, `llama3.2` reads about 80 tokens in a second and `qwen3.5:4b` about 19. A web page of 5,000 words is 7,000 tokens or more.
-
-**The next request can be slow too.** When kdeps gives up, the local model server still reads the prompt to its end, and a new request waits for that. In a test with a prompt of 7,500 tokens, a small request that takes 0.2 seconds was answered 70 to 96 seconds after the caller of the long one gave up. So the same request, sent again at once, waits behind the first one and reaches the time limit again.
 
 Fix:
 
@@ -427,9 +425,12 @@ Fix:
 
 - Send less text. In the prompt, `truncateWords(get('fetch').body, 800)` keeps the first 800 words of a fetched page.
 - Use a smaller local model or a cloud model: `kdeps model --list`.
-- After the error, wait a minute or two before the next request to a local model.
 
 The log of `kdeps run --dev` has `input_tokens` for each model call that finished. This is the size of its prompt.
+
+**How many times kdeps tries.** For a chat step with no `loop:` on a llamafile or a GGUF model, kdeps makes one call and then gives the error. The local model server answers one call at a time and does not stop a call when kdeps gives up, so a second try waits behind the first one. For a hosted model, Ollama or an agent loop, kdeps tries 3 more times. A step that sets `model.retries` gets that count for every model.
+
+**kdeps 3.47.0 and older** try 4 times with a local model too. In a test with the 60 second limit and a prompt that the model reads in 100 seconds, the error came after 4 minutes, and the next request, a small one, failed after 4 more minutes, because the model server still worked on the calls that kdeps gave up. To free the model server at once, stop `kdeps run`, wait 15 seconds and start it again: the model server stops 10 seconds after the last kdeps that uses it. In the test, the first request after such a restart was answered in 0.4 seconds.
 
 ### llamafile will not start (exec format / run-detectors errors)
 

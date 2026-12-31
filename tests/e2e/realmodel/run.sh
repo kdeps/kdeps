@@ -224,59 +224,6 @@ notes_helper() {
 
 }
 
-# x_slow: what a newcomer goes through when a local model is too slow (one-off).
-slow_project() { # DIR TIMEOUT
-    mkdir -p "$WORK/$1/resources"
-    cd "$WORK/$1" || exit 1
-    cat > workflow.yaml <<'YAML'
-apiVersion: kdeps.io/v1
-kind: Workflow
-metadata:
-  name: slow
-  version: "1.0.0"
-  targetActionId: answer
-deploy:
-  apiServer:
-    portNum: 16395
-    routes:
-      - path: /ask
-        methods: [POST]
-YAML
-    printf 'actionId: answer\nchat:\n  model:\n    name: llama3.2\n%s  context:\n    prompt: "{{ get('"'q'"') }}"\n' "$2" > resources/answer.yaml
-    cat resources/answer.yaml
-}
-long_q() { # SEED N
-    python3 -c "
-import json, sys
-print(json.dumps({'q': 'Summarize in 3 sentences: ' + ' '.join('%s%d went to the market and bought item %d.' % (sys.argv[1], i, i * 7) for i in range(int(sys.argv[2])))}))" "$1" "$2"
-}
-x_slow() {
-    title "Release: the default limit, then a restart of kdeps"
-    kdeps --version
-    slow_project s60 ''
-    start_server .
-    ask POST /ask "$(long_q Dee 1500)" | cut -c1-700
-    stop_server
-    sleep 12
-    ps -eo pid,etimes,args | grep "llamafile --server" | grep -v grep | cut -c1-120
-    start_server .
-    ask POST /ask '{"q":"Say hi."}' | head -8
-    stop_server
-    sleep 200
-
-    title "This branch: the default limit, then the next request"
-    export PATH="$ROOT/bin:$PATH"
-    kdeps --version
-    slow_project s60b ''
-    start_server .
-    ask POST /ask "$(long_q Eve 1500)" | cut -c1-900
-    server_log_since | grep -v "went to the market" | cut -c1-500 | tail -12
-    ask POST /ask '{"q":"Say hi."}' | cut -c1-600 | head -12
-    ask POST /ask '{"q":"Say hi."}' | cut -c1-600 | head -12
-    ask POST /ask '{"q":"Say hi."}' | cut -c1-600 | head -12
-    stop_server
-}
-
 telegram_bot() {
     title "Tutorial: Telegram bot (the Telegram servers are a stand-in)"
     project telegram-bot 3
@@ -313,7 +260,6 @@ for part in $PARTS; do
         news-digest) news_digest ;;
         notes-helper) notes_helper ;;
         telegram-bot) telegram_bot ;;
-        x-slow) x_slow ;;
         *) echo "unknown part: $part" ;;
     esac
     stop_server
