@@ -284,7 +284,7 @@ stringData:
 ```
 
 ```yaml
-# fragment from kdeps export k8s output
+# fragment from kdeps build --to k8s output
 env:
   - name: OPENAI_API_KEY
     valueFrom:

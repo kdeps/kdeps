@@ -17,18 +17,18 @@ The `workflow.yaml` file includes several Kubernetes-specific settings:
 Generate the Kubernetes manifests:
 
 ```bash
-kdeps export k8s .
+kdeps build --to k8s .
 ```
 
 ### Options
 
 - **Specify Image:** Use `--image` to set the container image to use in the manifest.
   ```bash
-  kdeps export k8s . --image my-registry/k8s-example:1.0.0
+  kdeps build --to k8s . --image my-registry/k8s-example:1.0.0
   ```
 - **Save to File:** Use `--output` to save the manifests to a file.
   ```bash
-  kdeps export k8s . --output deployment.yaml
+  kdeps build --to k8s . --output deployment.yaml
   ```
 
 ## Deploying to Kubernetes
@@ -36,6 +36,6 @@ kdeps export k8s .
 Once you have the YAML, you can deploy it using `kubectl`:
 
 ```bash
-kdeps export k8s . --output deployment.yaml
+kdeps build --to k8s . --output deployment.yaml
 kubectl apply -f deployment.yaml
 ```

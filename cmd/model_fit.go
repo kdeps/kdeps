@@ -107,7 +107,7 @@ func fitNotes(size int64, download bool, m machineInfo, modelsDir string) []stri
 	case m.totalRAM < need+fitRAMHeadroom:
 		notes = append(notes, fmt.Sprintf(
 			"Memory: warning, this computer has %s of RAM. A %s model can run slowly or not start. "+
-				"Pick a smaller one: kdeps llm models.",
+				"Pick a smaller one: kdeps model --list.",
 			gb(m.totalRAM), gb(need)))
 	default:
 		notes = append(notes, fmt.Sprintf("Memory: %s of RAM, enough for a %s model (estimate: the file plus %s)",

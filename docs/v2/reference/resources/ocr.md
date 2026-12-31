@@ -16,7 +16,7 @@ The workflow runs these components as steps. In a chat loop, the same tools are 
 
 ## Requirements
 
-The `tesseract` binary on `PATH` (`apt install tesseract-ocr`, `brew install tesseract`). When it is missing, the component installs it with the package manager of the system (apt-get, apk or brew), and `kdeps bundle build` puts it in the image. On Windows, and in a chat loop, install it yourself: the error names the package.
+The `tesseract` binary on `PATH` (`apt install tesseract-ocr`, `brew install tesseract`). When it is missing, the component installs it with the package manager of the system (apt-get, apk or brew), and `kdeps build` puts it in the image. On Windows, and in a chat loop, install it yourself: the error names the package.
 
 The package has the data for English. For a different language, install its data: `apt install tesseract-ocr-deu`, `apk add tesseract-ocr-data-deu`, or `brew install tesseract-lang` (all languages). For an image, add the package to [`osPackages`](/reference/advanced-config).
 

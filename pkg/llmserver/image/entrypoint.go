@@ -141,7 +141,7 @@ func RenderEntrypoint(req BuildRequest) (string, error) {
 	r := req.Recipe
 
 	var b strings.Builder
-	b.WriteString("#!/bin/sh\nset -e\n# kdeps llm entrypoint\n\n")
+	b.WriteString("#!/bin/sh\nset -e\n# kdeps model-server entrypoint\n\n")
 	fmt.Fprintf(&b, keyScript, req.apiKeyEnv())
 	if r.Engine.APIKey == "" {
 		b.WriteString(noKeyCheckScript)

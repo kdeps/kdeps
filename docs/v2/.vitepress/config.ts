@@ -118,6 +118,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Ids, hashes, signatures and tokens', '/workflow/ids-and-signatures'],
   ['Workflow basics', 'Web addresses', '/workflow/web-addresses'],
   ['Workflow basics', 'Money, units and durations', '/workflow/amounts'],
+  ['Workflow basics', 'Deadlines, working days and opening hours', '/workflow/deadlines'],
   ['Workflow basics', 'Email addresses, phone numbers and names', '/workflow/contact-details'],
   ['Workflow basics', 'Places, distances and addresses', '/workflow/places'],
   ['Workflow basics', 'Slugs, file names and tidy text', '/workflow/text-forms'],
@@ -455,7 +456,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             { text: 'kdeps LLM server', link: '/reference/llm-server/' },
-            { text: 'LLM commands', link: '/reference/llm-server/cli' },
+            { text: 'Model server commands', link: '/reference/llm-server/cli' },
             { text: 'LLM provider', link: '/reference/llm-server/providers' },
           ]
         },
@@ -548,6 +549,7 @@ export default defineConfig({
             { text: 'Makes ids, checks signatures, signs tokens', link: '/workflow/ids-and-signatures' },
             { text: 'Reads and builds web addresses', link: '/workflow/web-addresses' },
             { text: 'Writes money, units and durations', link: '/workflow/amounts' },
+            { text: 'Counts working days and opening hours', link: '/workflow/deadlines' },
             { text: 'Checks email addresses and phone numbers', link: '/workflow/contact-details' },
             { text: 'Works with places, distances and addresses', link: '/workflow/places' },
             { text: 'Makes slugs, file names and tidy text', link: '/workflow/text-forms' },

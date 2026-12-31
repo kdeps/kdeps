@@ -85,7 +85,7 @@ KDEPS_CA_FILE=/etc/ssl/example-root-ca.pem
 
 ## Docker images
 
-`kdeps bundle build` and `kdeps llm build` use both settings:
+`kdeps build` and `kdeps model-server build` use both settings:
 
 - The steps of the build use the proxy. The image does not keep its address or its password.
 - The image has your certificate, and trusts it.

@@ -70,7 +70,7 @@ func TestLLMModelFile(t *testing.T) {
 		"./none.gguf":    "model file not found",
 		"none.gguf":      "model file not found",
 		name + "x":       "unknown model",
-		"no-such-model1": "kdeps llm models --type gguf",
+		"no-such-model1": "kdeps model --list --type gguf",
 	} {
 		if _, err = llmModelFile(gguf, model); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: want an error with %q, got %v", model, want, err)

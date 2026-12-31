@@ -23,7 +23,7 @@
 #   - kdeps uninstall removes an installed agent
 #   - kdeps uninstall errors on unknown package
 #   - kdeps upgrade errors when package not installed
-#   - kdeps update --help displays usage
+#   - kdeps upgrade --check --help displays usage
 #   - kdeps uninstall --help displays usage
 #   - kdeps --help lists install, uninstall and update
 
@@ -45,7 +45,7 @@ fi
 
 # --- Test: kdeps itself is not a package; --upgrade updates it ---
 OUTPUT=$("$KDEPS_BIN" uninstall kdeps 2>&1) && RC=0 || RC=$?
-if [ "$RC" -ne 0 ] && output_grep_fixed "To update it: kdeps --upgrade" "$OUTPUT"; then
+if [ "$RC" -ne 0 ] && output_grep_fixed "To update it: kdeps upgrade --self" "$OUTPUT"; then
     test_passed "uninstall kdeps says how to update and remove kdeps itself"
 else
     test_failed "uninstall kdeps says how to update and remove kdeps itself" "rc=$RC output: $OUTPUT"
@@ -65,12 +65,12 @@ else
     test_failed "update --help shows usage" "output: $OUTPUT"
 fi
 
-# --- Test: kdeps --help lists the uninstall, update and upgrade commands ---
-OUTPUT=$("$KDEPS_BIN" --help 2>&1) || true
-if output_grep_fixed "uninstall" "$OUTPUT" && output_grep_fixed "update" "$OUTPUT" && output_grep_fixed "upgrade" "$OUTPUT"; then
-    test_passed "kdeps --help lists uninstall, update and upgrade"
+# --- Test: kdeps commands lists the install, uninstall and upgrade commands ---
+OUTPUT=$("$KDEPS_BIN" commands 2>&1) || true
+if output_grep_fixed "uninstall" "$OUTPUT" && output_grep_fixed "install " "$OUTPUT" && output_grep_fixed "upgrade" "$OUTPUT"; then
+    test_passed "kdeps commands lists install, uninstall and upgrade"
 else
-    test_failed "kdeps --help lists uninstall, update and upgrade" "output: $OUTPUT"
+    test_failed "kdeps commands lists install, uninstall and upgrade" "output: $OUTPUT"
 fi
 
 # --- Test: uninstall a locally installed agent ---

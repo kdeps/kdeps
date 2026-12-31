@@ -58,16 +58,16 @@ deploy.scale in workflow.yaml selects the output:
 
 Examples:
   # Export manifests to stdout
-  kdeps export k8s examples/chatbot
+  kdeps build --to k8s examples/chatbot
 
   # Export manifests with a specific image
-  kdeps export k8s examples/chatbot --image my-registry/chatbot:1.0.0
+  kdeps build --to k8s examples/chatbot --image my-registry/chatbot:1.0.0
 
   # Export to a file
-  kdeps export k8s examples/chatbot --output k8s-manifest.yaml
+  kdeps build --to k8s examples/chatbot --output k8s-manifest.yaml
 
   # Include a NetworkPolicy restricting ingress to the configured ports
-  kdeps export k8s examples/chatbot --network-policy`,
+  kdeps build --to k8s examples/chatbot --network-policy`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: RunExportK8sCmd,
 	}

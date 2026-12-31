@@ -3,17 +3,27 @@
 Overview: [kdeps deploy](/deploy/).
 
 
-Package workflows for distribution and generate deployment artifacts.
+`kdeps build` makes what you need to run a project on another computer. `--to` picks it:
 
-## `kdeps bundle package`
+| Command | Makes |
+|---|---|
+| [`kdeps build`](#kdeps-bundle-build) | A Docker image (`--to docker`, the default) |
+| [`kdeps build --to package`](#kdeps-bundle-package) | One file that `kdeps run` starts |
+| [`kdeps build --to binary`](#kdeps-bundle-prepackage) | A program that runs with no kdeps installed |
+| [`kdeps build --to iso`](#kdeps-export-iso) | An image that starts on bare metal or in a virtual machine |
+| [`kdeps build --to k8s`](#kdeps-export-k8s) | The files for Kubernetes |
+
+Each flag belongs to some of these. `kdeps build --help` names them, and a flag that does nothing is an error. The old names (`kdeps bundle`, `kdeps export iso`, `kdeps export k8s`) still work: see [Current deprecations](/reference/stability#current-deprecations).
+
+## `kdeps build --to package` {#kdeps-bundle-package}
 
 Package workflow or component into an archive for distribution.
 
 ```bash
-kdeps bundle package [directory] [flags]
+kdeps build --to package [directory] [flags]
 ```
 
-With no directory, it packages the current folder, like `kdeps run`. `kdeps bundle build`, `kdeps export iso` and `kdeps export k8s` do the same.
+With no directory, it packages the current folder, like `kdeps run`. `kdeps build`, `kdeps build --to iso` and `kdeps build --to k8s` do the same.
 
 **Output by detected manifest:**
 
@@ -36,33 +46,33 @@ With no directory, it packages the current folder, like `kdeps run`. `kdeps bund
 - Python requirements (`requirements.txt`)
 - Data files and scripts
 - HTML/CSS/JS assets (for components)
-- Respects `.kdepsignore` exclusions, and leaves out hidden files (`.env`, `.git`), earlier `.kdeps`/`.kagency`/`.komponent` packages and `prepackage` binaries
+- Respects `.kdepsignore` exclusions, and leaves out hidden files (`.env`, `.git`), earlier `.kdeps`/`.kagency`/`.komponent` packages and binaries from `--to binary`
 
 **Examples:**
 
 ```bash
-kdeps bundle package my-agent/                # Creates my-agent-1.0.0.kdeps
-kdeps bundle package my-agency/               # Creates my-agency-1.0.0.kagency
-kdeps bundle package my-component/            # Creates greeter-1.0.0.komponent
-kdeps bundle package my-agent/ --output dist/
-kdeps bundle package my-agent/ --name custom-agent
+kdeps build --to package my-agent/                # Creates my-agent-1.0.0.kdeps
+kdeps build --to package my-agency/               # Creates my-agency-1.0.0.kagency
+kdeps build --to package my-component/            # Creates greeter-1.0.0.komponent
+kdeps build --to package my-agent/ --output dist/
+kdeps build --to package my-agent/ --name custom-agent
 ```
 
 ---
 
-## `kdeps bundle prepackage`
+## `kdeps build --to binary` {#kdeps-bundle-prepackage}
 
-Bundle a `.kdeps` or `.kagency` package with the kdeps runtime into a single
+Put a project, or a `.kdeps` or `.kagency` package, with the kdeps runtime into a single
 self-contained executable per architecture. The produced binary needs no kdeps
 installation: running it executes the embedded package directly, on the kdeps
 assets (harness, tool definitions, model registries, ...) of the machine that
 packaged it.
 
 ```bash
-kdeps bundle prepackage [package.kdeps|package.kagency] [flags]
+kdeps build --to binary [directory|package.kdeps|package.kagency] [flags]
 ```
 
-With no package, in a project folder it uses the one `kdeps bundle package` wrote there (`NAME-VERSION.kdeps` from `workflow.yaml`), and elsewhere the only `.kdeps` or `.kagency` file in the folder.
+With no path, it takes the project in the current folder. It packs a project first, so you do not run `kdeps build --to package` before.
 
 **Flags:**
 
@@ -85,7 +95,7 @@ PyBot, the default chat model of a new project, is not a model file. kdeps
 does not bundle it. Run `kdeps model llama3.2` first to use a local model.
 
 ```text
-prepackage --include-models          run the binary
+--to binary --include-models         run the binary
         |                                  |
         v                                  v
 [kdeps runtime][workflow][model]  -->  model served from the
@@ -96,23 +106,23 @@ prepackage --include-models          run the binary
 
 ```bash
 # All architectures
-kdeps bundle prepackage my-agent-1.0.0.kdeps
+kdeps build --to binary my-agent-1.0.0.kdeps
 
 # One target, fully offline (model embedded)
-kdeps bundle prepackage my-agent-1.0.0.kdeps --arch linux-amd64 --include-models
+kdeps build --to binary my-agent-1.0.0.kdeps --arch linux-amd64 --include-models
 
 # Agencies work the same way
-kdeps bundle prepackage my-agency-1.0.0.kagency --include-models
+kdeps build --to binary my-agency-1.0.0.kagency --include-models
 ```
 
 ---
 
-## `kdeps bundle build`
+## `kdeps build` {#kdeps-bundle-build}
 
 Build Docker image from workflow.
 
 ```bash
-kdeps bundle build [path] [flags]
+kdeps build [path] [flags]
 ```
 
 **Accepts:** directory, workflow file, or `.kdeps` package.
@@ -128,21 +138,21 @@ kdeps bundle build [path] [flags]
 **Examples:**
 
 ```bash
-kdeps bundle build examples/chatbot                            # CPU, Alpine
-kdeps bundle build examples/chatbot --gpu cuda                 # NVIDIA GPU
-kdeps bundle build examples/chatbot --gpu rocm                 # AMD GPU
-kdeps bundle build examples/chatbot --tag my-agent:v1.0.0
-kdeps bundle build myapp-1.0.0.kdeps                          # From package
+kdeps build examples/chatbot                            # CPU, Alpine
+kdeps build examples/chatbot --gpu cuda                 # NVIDIA GPU
+kdeps build examples/chatbot --gpu rocm                 # AMD GPU
+kdeps build examples/chatbot --tag my-agent:v1.0.0
+kdeps build myapp-1.0.0.kdeps                          # From package
 ```
 
 ---
 
-## `kdeps export iso`
+## `kdeps build --to iso` {#kdeps-export-iso}
 
 Export a workflow as a bootable image (ISO, raw disk, or qcow2) using LinuxKit.
 
 ```bash
-kdeps export iso [path] [flags]
+kdeps build --to iso [path] [flags]
 ```
 
 The ISO boots offline. It has no login console and installs no packages at boot.
@@ -151,9 +161,9 @@ An ISO cannot take env at boot. For a workflow with an `apiServer`, kdeps writes
 
 ```bash
 export KDEPS_API_AUTH_TOKEN="$(openssl rand -hex 32)"
-kdeps export iso .                               # reads KDEPS_API_AUTH_TOKEN
+kdeps build --to iso .                               # reads KDEPS_API_AUTH_TOKEN
 
-ISO_TOKEN=... kdeps export iso . --api-token-env ISO_TOKEN   # read another env var
+ISO_TOKEN=... kdeps build --to iso . --api-token-env ISO_TOKEN   # read another env var
 ```
 
 | Flag | Default | Purpose |
@@ -162,7 +172,7 @@ ISO_TOKEN=... kdeps export iso . --api-token-env ISO_TOKEN   # read another env 
 
 The token is inside the image. Store the ISO as a secret.
 
-See `kdeps export iso --help` for the full list of formats and flags.
+See `kdeps build --to iso --help` for the full list of formats and flags.
 
 ---
 
@@ -240,12 +250,12 @@ The path is a project, or a folder with several, in a git repository.
 
 ---
 
-## `kdeps export k8s`
+## `kdeps build --to k8s` {#kdeps-export-k8s}
 
 Generate Kubernetes Deployment and Service manifests from a workflow.
 
 ```bash
-kdeps export k8s [path] [flags]
+kdeps build --to k8s [path] [flags]
 ```
 
 **Arguments:** directory, workflow file, or `.kdeps` package.
@@ -261,8 +271,8 @@ kdeps export k8s [path] [flags]
 **Examples:**
 
 ```bash
-kdeps export k8s examples/chatbot              # Print to stdout
-kdeps export k8s examples/chatbot \
+kdeps build --to k8s examples/chatbot              # Print to stdout
+kdeps build --to k8s examples/chatbot \
   --image my-registry/chatbot:v1.0.0 \
   --output k8s.yaml                            # Save to file
 ```

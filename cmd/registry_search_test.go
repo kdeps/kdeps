@@ -98,7 +98,7 @@ func TestTruncatePackageDescription(t *testing.T) {
 	assert.Len(t, truncatePackageDescription(long), registrySearchDescMaxLen)
 }
 
-// kdeps update downloads every registry again before anything else.
+// kdeps upgrade --check downloads every registry again before anything else.
 func TestRefreshRegistries_RealSource(t *testing.T) {
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)

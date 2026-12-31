@@ -12,7 +12,7 @@
 #   models           a new GGUF registry entry is listed
 #   templates        kdeps new renders the changed template
 #   docker           the Dockerfile carries the changed template
-#   k8s              kdeps export k8s carries the changed template
+#   k8s              kdeps build --to k8s carries the changed template
 #   schemas          the published schema's stricter rule rejects a workflow
 #   components       a workflow runs a new published component
 #   providers        a provider that exists only as an asset serves workflow
@@ -348,7 +348,7 @@ else
 fi
 OUT=$(sa "$KDEPS_BIN" export k8s "$SA_WF")
 if output_grep_fixed "E2E-K8S-MARKER" "$OUT" && output_grep "kind: Deployment" "$OUT"; then
-    test_passed "asset sets - k8s: kdeps export k8s renders the published template"
+    test_passed "asset sets - k8s: kdeps build --to k8s renders the published template"
 else
     test_failed "asset sets - k8s" "$(printf '%s' "$OUT" | head -30)"
 fi

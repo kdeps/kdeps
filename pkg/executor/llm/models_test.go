@@ -92,7 +92,7 @@ func TestCloudCatalog_Validate(t *testing.T) {
 		[]byte("version: 1.0.0\nmodels: []\n"), openrouterRegistryItem), "no entries")
 }
 
-// A newer downloaded catalog (`kdeps update models/cloud`) replaces the
+// A newer downloaded catalog (`kdeps upgrade --check models/cloud`) replaces the
 // source one on reload.
 func TestCloudCatalog_DownloadedVersionWins(t *testing.T) {
 	root := t.TempDir()

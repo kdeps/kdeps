@@ -179,7 +179,7 @@ type PybotArchive struct {
 	Dir    string
 }
 
-// ImageName is the image kdeps bundle build tags for workflow: its name in
+// ImageName is the image kdeps build tags for workflow: its name in
 // lowercase with no spaces (Docker requires that), and its version.
 func ImageName(workflow *domain.Workflow) string {
 	name := strings.ToLower(strings.ReplaceAll(workflow.Metadata.Name, " ", "-"))

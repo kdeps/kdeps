@@ -50,8 +50,8 @@ func runLicenseRoot(t *testing.T, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// TestLoginLicenseLogout saves a key with kdeps login, lists what it covers
-// with kdeps license, and removes it with kdeps logout, against a
+// TestLoginLicenseLogout saves a key with kdeps store activate, lists what it covers
+// with kdeps store license, and removes it with kdeps store deactivate, against a
 // marketplace that knows one key.
 func TestLoginLicenseLogout(t *testing.T) {
 	const key = "kdeps_integration"
@@ -164,7 +164,7 @@ func TestInstallAssetPackGroup(t *testing.T) {
 	assert.Equal(t, "finance-pack", lock.Items["harness/ledger"].Source)
 }
 
-// TestSellerLoginPublishStatus signs a seller in with kdeps seller login,
+// TestSellerLoginPublishStatus signs a seller in with kdeps store seller login,
 // uploads a package with kdeps publish, and reads the account with kdeps
 // seller, against a marketplace that knows one seller.
 func TestSellerLoginPublishStatus(t *testing.T) {
@@ -232,7 +232,7 @@ func TestSellerLoginPublishStatus(t *testing.T) {
 	require.NoError(t, os.WriteFile(file, archive.Bytes(), 0o600))
 
 	_, err := runLicenseRoot(t, "publish", file, "--monthly", "15")
-	require.ErrorContains(t, err, "kdeps seller login")
+	require.ErrorContains(t, err, "kdeps store seller login")
 
 	out, err := runLicenseRoot(t, "seller", "login")
 	require.NoError(t, err)
@@ -268,5 +268,5 @@ func TestSellerLoginPublishStatus(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "Signed out")
 	_, err = runLicenseRoot(t, "seller")
-	require.ErrorContains(t, err, "kdeps seller login")
+	require.ErrorContains(t, err, "kdeps store seller login")
 }

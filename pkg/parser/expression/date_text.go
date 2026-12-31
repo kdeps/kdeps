@@ -170,11 +170,20 @@ func toTime(value any) (time.Time, error) {
 
 // ParseTime reads a text as date() does. A text without a zone is in zone.
 func ParseTime(text string, zone *time.Location) (time.Time, error) {
+	return ParseTimeAt(text, zone, time.Now())
+}
+
+// ParseTimeAt is ParseTime with the moment that the words of a date
+// (tomorrow, next friday, in 3 days) count from.
+func ParseTimeAt(text string, zone *time.Location, now time.Time) (time.Time, error) {
 	trimmed := strings.TrimSpace(text)
 	for _, layout := range dateLayouts() {
 		if t, err := time.ParseInLocation(layout, trimmed, zone); err == nil {
 			return t, nil
 		}
+	}
+	if t, ok := wordsTime(trimmed, zone, now); ok {
+		return t, nil
 	}
 	return time.Time{}, fmt.Errorf(
 		"%q is not a date that kdeps can read: add its format, as in date('25/12/2026', 'DD/MM/YYYY')", text)
@@ -205,6 +214,9 @@ func date(args ...any) (any, error) {
 		return nil, err
 	}
 	zone = cmp.Or(own, zone)
+	if options[0] == "" { // no format: a date that kdeps reads by itself, in the zone
+		return ParseTime(text, zone)
+	}
 	format := namedFormat(options[0], names)
 	layout, english := format, strings.TrimSpace(text)
 	if strings.ContainsAny(format, "YDH") { // a layout of Go has digits there
