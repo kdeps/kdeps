@@ -203,7 +203,7 @@ func TestPrintMissingConnectionEnvVars_OneLineEach(t *testing.T) {
 	})
 	assert.Equal(t, "\n"+notices.Text("run.missing_config")+"\n"+
 		`  export ANTHROPIC_API_KEY="<api-key>"   # anthropic API key`+"\n"+
-		`  export KDEPS_API_AUTH_TOKEN="<token>"   # API server auth token`+"\n", out)
+		`  export KDEPS_API_AUTH_TOKEN="<token>"   # API server auth token`+"\n\n", out)
 }
 
 // kdeps validate fails on a missing connection or API key, and names it.
