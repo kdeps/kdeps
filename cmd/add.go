@@ -51,6 +51,7 @@ const (
 
 func newAddCmd() *cobra.Command {
 	var dir string
+	var with []string
 	c := &cobra.Command{
 		Use:   "add COMPONENT|chat|agent [ID]",
 		Short: "Add a step to a project: a component call or a chat",
@@ -65,6 +66,9 @@ COMPONENT is a component in components/ or a kdeps component (kdeps info
 components lists them; kdeps explain NAME shows one's inputs). ID
 defaults to the component's name.
 
+--with NAME=VALUE sets an input, so the step is ready with no edit. In a
+terminal, kdeps add asks for each required input that you did not set.
+
 COMPONENT can also be the folder of a component you wrote (kdeps new NAME
 --template component): kdeps add copies it into components/NAME/ first.
 Edit that copy afterwards, or delete it and run kdeps add again.
@@ -78,6 +82,7 @@ agent with --dir agents/NAME.`,
 		Example: `  kdeps add http_request fetch     # call an HTTP API
   kdeps add web_search search      # search the web (DuckDuckGo, no key)
   kdeps add python transform       # run a Python script
+  kdeps add http_request fetch --with url=https://example.com   # with its url set
   kdeps add chat summarize         # another model step
   kdeps add ../mycomp ask          # a component you wrote
   kdeps add connector crm          # your own component for an HTTP API
@@ -88,21 +93,34 @@ agent with --dir agents/NAME.`,
 			if len(args) > 1 {
 				id = args[1]
 			}
-			if args[0] == connectorKind {
+			isConnector := args[0] == connectorKind
+			isAgent := args[0] == agentKind && isAgencyDir(dir)
+			if (isConnector || isAgent) && len(with) > 0 {
+				return fmt.Errorf("--with sets an input of a component step: kdeps add %s takes none", args[0])
+			}
+			if isConnector {
 				return addConnector(cmd.OutOrStdout(), dir, id)
 			}
-			if args[0] == agentKind && isAgencyDir(dir) {
+			if isAgent {
 				return addAgent(cmd.OutOrStdout(), dir, id)
 			}
-			return addStep(cmd.OutOrStdout(), dir, args[0], id)
+			return addStepWith(cmd.OutOrStdout(), dir, args[0], id, addInputs{pairs: with, ask: addAsker(cmd)})
 		},
 	}
+	c.Flags().StringArrayVar(&with, "with", nil,
+		"Set an input of the component: NAME=VALUE (give it again for each input)")
 	c.Flags().StringVar(&dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
 	return c
 }
 
-// addStep writes the new step and wires it into the target's requires.
+// addStep is addStepWith with no input values and no questions.
 func addStep(w io.Writer, dir, kind, id string) error {
+	return addStepWith(w, dir, kind, id, addInputs{})
+}
+
+// addStepWith writes the new step, with the input values of in, and wires
+// it into the target's requires.
+func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	wfPath := manifest.Workflow(dir)
 	wf, err := os.ReadFile(wfPath)
 	if err != nil {
@@ -117,9 +135,11 @@ func addStep(w io.Writer, dir, kind, id string) error {
 	if err != nil {
 		return err
 	}
-	body, comp, err := addStepBody(dir, kind)
-	if err != nil {
-		return err
+	var comp *domain.Component // nil for a chat step
+	if kind != chatKind && kind != "llm" {
+		if comp, err = findComponent(dir, kind); err != nil {
+			return err
+		}
 	}
 	if id == "" {
 		id = freeActionID(kind, steps)
@@ -134,10 +154,18 @@ func addStep(w io.Writer, dir, kind, id string) error {
 	if _, statErr := os.Stat(file); statErr == nil {
 		return fmt.Errorf("%s already exists", relPath(dir, file))
 	}
+	values, err := in.values(comp)
+	if err != nil {
+		return err
+	}
 	if mkErr := os.MkdirAll(resDir, 0o750); mkErr != nil {
 		return mkErr
 	}
-	step := editorschema.Modeline(domain.FileResource) + body(id)
+	body := chatStepYAML(id)
+	if comp != nil {
+		body = comp.CallYAMLWith(id, values)
+	}
+	step := editorschema.Modeline(domain.FileResource) + body
 	if writeErr := os.WriteFile(file, []byte(step), 0o600); writeErr != nil {
 		return writeErr
 	}
@@ -155,17 +183,17 @@ func addStep(w io.Writer, dir, kind, id string) error {
 	if wired {
 		fmt.Fprintln(w, notices.Text("add.wired", "id", id, "target", target, "file", relPath(dir, targetFile)))
 	}
-	printAddNext(w, comp, relPath(dir, file), target, id)
+	printAddNext(w, comp, values, relPath(dir, file), target, id)
 	return nil
 }
 
 // printAddNext prints the next steps after kdeps add wrote file.
-func printAddNext(w io.Writer, comp *domain.Component, file, target, id string) {
+func printAddNext(w io.Writer, comp *domain.Component, values map[string]string, file, target, id string) {
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, notices.Text("add.next_title"))
-	if missing := requiredInputs(comp); len(missing) > 0 {
+	if missing := missingInputs(comp, values); len(missing) > 0 {
 		fmt.Fprintln(w, notices.Text("add.fill", "file", file, "inputs", strings.Join(missing, ", ")))
-	} else {
+	} else if len(values) == 0 {
 		fmt.Fprintln(w, notices.Text("add.edit", "file", file))
 	}
 	if target == "" {
@@ -212,19 +240,6 @@ func componentToolNeeds(comp *domain.Component) []string {
 
 // actionIDPattern is what kdeps add accepts as an actionId.
 var actionIDPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]*$`)
-
-// addStepBody returns the writer of the new step's YAML, and the component
-// it calls (nil for a chat).
-func addStepBody(dir, kind string) (func(id string) string, *domain.Component, error) {
-	if kind == chatKind || kind == "llm" {
-		return chatStepYAML, nil, nil
-	}
-	comp, err := findComponent(dir, kind)
-	if err != nil {
-		return nil, nil, err
-	}
-	return comp.CallYAML, comp, nil
-}
 
 // findComponent reads the component kind from components/ in dir, else from
 // the kdeps components.
@@ -287,20 +302,6 @@ chat:
     # get('q') is the request field q; get('STEP') is another step's output.
     prompt: "{{ get('q') }}"
 `
-}
-
-// requiredInputs are the inputs of comp a call must set.
-func requiredInputs(comp *domain.Component) []string {
-	if comp == nil || comp.Interface == nil {
-		return nil
-	}
-	var out []string
-	for _, in := range comp.Interface.Inputs {
-		if in.Required && in.Default == nil {
-			out = append(out, in.Name)
-		}
-	}
-	return append(out, comp.Interface.UnmetOneOf(nil)...)
 }
 
 // freeActionID is kind, or kind2, kind3... when a step has that name.

@@ -20,8 +20,19 @@ new.next.component: |-
   kdeps test {dir}
   To use it, run this in a project folder (it copies the component into components/):
     kdeps add {path}
+# After the next steps: where to read more ({readme} the README of the
+# project, {guide} its AGENTS.md). A component has no README.
+new.more: "More: {readme} (for a coding agent: {guide})"
+new.more.component: "For a coding agent: {guide}"
+# kdeps new --verbose: how to build on the project ({skill} the command that
+# installs the kdeps skill).
+new.build: |-
+  Build on it with a coding agent (Claude Code, Cursor, Codex, ...):
+    {skill}
+    then ask it, for example: "add a resource that summarizes the request"
+  Or by hand: {guide} has the rules.
 # After the coding-agent lines of a new workflow.
-new.next.add: "Add a step: kdeps add http_request fetch (list the components: kdeps info components)"
+new.next.add: "Add a step: kdeps add http_request fetch --with url=https://example.com (list the components: kdeps info components)"
 # Before the variables a template needs (its template.yaml setup: list).
 new.next.setup: "# Set these first (kdeps validate names any that are missing):"
 
