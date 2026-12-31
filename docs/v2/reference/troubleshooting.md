@@ -582,6 +582,30 @@ Fix: read the last line of the traceback. Common causes:
 - Syntax error in inline script
 - Python version incompatibility
 
+### uv is not installed
+
+```text
+failed to ensure venv: failed to create venv: uv is not installed, and kdeps builds the Python environment of this step with it. ...
+```
+
+Releases up to 3.47.0 print `exec: "uv": executable file not found in $PATH` for the same cause.
+
+A step that needs Python packages uses [uv](https://docs.astral.sh/uv/) to install them: a `python` step with `packages`, and components such as `browser` and `ocr_pdf`. kdeps does not install uv. PyBot and the local language models do not need it.
+
+Fix: install uv, open a new terminal and start kdeps again.
+
+::: code-group
+
+```bash [macOS and Linux]
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+```powershell [Windows PowerShell]
+irm https://astral.sh/uv/install.ps1 | iex
+```
+
+:::
+
 ## Exec errors
 
 ### A command of an exec step is not found

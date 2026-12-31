@@ -113,7 +113,7 @@ Without `stdin`, the script reads an empty stdin.
 
 ## Packages and virtualenvs
 
-kdeps manages Python with [uv](https://github.com/astral-sh/uv). Packages that one script needs go in the call:
+kdeps manages Python with [uv](https://github.com/astral-sh/uv). kdeps does not install uv: [install it](/reference/troubleshooting#uv-is-not-installed) one time. Packages that one script needs go in the call:
 
 <div v-pre>
 
@@ -253,7 +253,7 @@ debug = os.environ.get('DEBUG') == 'true'
 | `python: script or scriptFile is required` | Neither `script` nor `scriptFile` was given |
 | `python execution failed: ..., stderr: ...` | The script exited non-zero; stderr is quoted in the message |
 | `python stdout exceeds output limit of N bytes` | Output crossed `KDEPS_PYTHON_MAX_OUTPUT_BYTES` |
-| `failed to ensure venv: ...` | uv could not build the virtualenv (bad version, network, package resolution) |
+| `failed to ensure venv: ...` | uv could not build the virtualenv (bad version, network, package resolution), or [uv is not installed](/reference/troubleshooting#uv-is-not-installed) |
 
 To handle a script that fails and not stop the workflow, use `onError:`:
 
