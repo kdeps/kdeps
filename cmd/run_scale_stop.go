@@ -90,6 +90,7 @@ func notifySignals(c chan<- os.Signal, sig ...os.Signal) {
 	if openPrompt.ownsInterrupt.Load() {
 		sig = slices.DeleteFunc(slices.Clone(sig), func(s os.Signal) bool { return s == os.Interrupt })
 	}
+	llm.OwnSignals()
 	signal.Notify(c, sig...)
 	stopSignals.add(c)
 }
