@@ -22,13 +22,32 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-func printBuildResult(outputPath, format, arch string, workflow *domain.Workflow) {
+// archARM64 is the --arch value of an ARM image.
+const archARM64 = "arm64"
+
+// isoStartDocs is the page with the steps for a USB drive and for each
+// virtual machine program.
+const isoStartDocs = "https://kdeps.com/reference/deploy/cli#start-the-image"
+
+// printBuildResult prints the file, one command that starts it in QEMU on
+// this computer, and where the other ways are. With verbose it prints the
+// other ways too.
+func printBuildResult(outputPath, format, arch string, workflow *domain.Workflow, verbose bool) {
 	kdeps_debug.Log("enter: printBuildResult")
+	printBuildResultWith(outputPath, format, arch, workflow, verbose, isoEFIFirmware(arch))
+}
+
+// printBuildResultWith is printBuildResult with the EFI firmware file of
+// QEMU given: "" when this computer has none.
+func printBuildResultWith(
+	outputPath, format, arch string, workflow *domain.Workflow, verbose bool, firmware string,
+) {
 	info, statErr := os.Stat(outputPath)
 	sizeStr := ""
 	if statErr == nil {
@@ -41,225 +60,227 @@ func printBuildResult(outputPath, format, arch string, workflow *domain.Workflow
 	fmt.Fprintf(os.Stdout, "  File: %s%s\n", outputPath, sizeStr)
 
 	fileName := filepath.Base(outputPath)
-	qemu := qemuSystem(arch)
 	hostfwd, portList := workflowPorts(workflow)
+	if portList != "" {
+		fmt.Fprintf(os.Stdout, "  Ports: %s\n", portList)
+	}
+	if workflow != nil && workflow.Settings.APIServer != nil {
+		fmt.Fprintln(os.Stdout, "  The API token is in the file: keep the file as you keep a secret")
+	}
 
 	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "=== Deployment Instructions ===")
-	fmt.Fprintf(os.Stdout, "  Exposed ports: %s\n", portList)
+	fmt.Fprintln(os.Stdout, "Try it in QEMU:")
+	for _, line := range qemuStartLines(format, arch, outputPath, hostfwd, firmware) {
+		fmt.Fprintln(os.Stdout, "  "+line)
+	}
+	if ports := getWorkflowPorts(workflow); len(ports) > 0 {
+		fmt.Fprintf(os.Stdout, "Then, when it has started: curl http://localhost:%d/health\n", ports[0])
+	}
 
+	fmt.Fprintln(os.Stdout)
+	if !verbose {
+		fmt.Fprintf(os.Stdout, "%s: %s\n", otherWays(format), isoStartDocs)
+		return
+	}
 	switch format {
 	case "iso-efi":
-		printISOInstructions(qemu, outputPath, fileName, hostfwd)
+		printISOInstructions(outputPath, fileName)
 	case "raw-bios":
-		printRawInstructions(qemu, outputPath, fileName, hostfwd)
+		printRawInstructions(outputPath, fileName)
 	case "raw-efi":
-		printRawEFIInstructions(qemu, outputPath, fileName, hostfwd)
+		printRawEFIInstructions(outputPath, fileName)
 	case "qcow2-bios":
-		printQcow2Instructions(qemu, outputPath, fileName, hostfwd)
-	default:
-		fmt.Fprintln(os.Stdout)
-		fmt.Fprintln(os.Stdout, "QEMU:")
-		fmt.Fprintf(os.Stdout, "  %s -cdrom %s -m 2048 %s\n", qemu, outputPath, hostfwd)
+		printQcow2Instructions(outputPath, fileName)
 	}
 }
 
-func printISOInstructions(qemu, outputPath, fileName, hostfwd string) {
+// otherWays names what the docs page has for format, other than QEMU.
+func otherWays(format string) string {
+	switch format {
+	case "iso-efi":
+		return "A USB drive, VMware, VirtualBox, Proxmox, Hyper-V"
+	case "qcow2-bios":
+		return "Proxmox, VMware, VirtualBox"
+	default:
+		return "A disk of a computer, VMware, VirtualBox, Proxmox"
+	}
+}
+
+// isoEFIFirmware returns the EFI firmware file that QEMU needs to start an
+// EFI image for arch, or "" when this computer has none of the known files.
+func isoEFIFirmware(arch string) string {
+	files := []string{
+		"/usr/share/OVMF/OVMF_CODE_4M.fd", // Ubuntu 24.04 and later, Debian 12 and later
+		"/usr/share/OVMF/OVMF_CODE.fd",
+		"/usr/share/edk2/ovmf/OVMF_CODE.fd",   // Fedora, RHEL
+		"/usr/share/edk2/x64/OVMF_CODE.4m.fd", // Arch
+		"/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+		"/usr/local/share/qemu/edk2-x86_64-code.fd",
+	}
+	if arch == archARM64 {
+		files = []string{
+			"/usr/share/AAVMF/AAVMF_CODE.fd",
+			"/usr/share/edk2/aarch64/QEMU_EFI-pflash.raw",
+			"/opt/homebrew/share/qemu/edk2-aarch64-code.fd",
+			"/usr/local/share/qemu/edk2-aarch64-code.fd",
+		}
+	}
+	for _, f := range files {
+		if _, err := os.Stat(f); err == nil {
+			return f
+		}
+	}
+	return ""
+}
+
+// qemuStartLines is the QEMU command that starts the image, as lines to copy
+// in one piece. No line has a comment after its backslash: a shell would end
+// the command there. firmware is the EFI firmware file, or "" for none found.
+func qemuStartLines(format, arch, outputPath, hostfwd, firmware string) []string {
+	var lines []string
+	efi := format == "iso-efi" || format == "raw-efi"
+	if efi && firmware == "" {
+		firmware = "OVMF_CODE.fd"
+		lines = append(lines,
+			"# Put the path of the EFI firmware after file= (it comes with: brew install qemu,",
+			"# sudo apt install ovmf, sudo dnf install edk2-ovmf)",
+		)
+	}
+
+	cmd := []string{qemuSystem(arch) + " " + qemuMachine(arch) + " -m 4096 -smp 2 \\"}
+	if efi {
+		cmd = append(cmd, "-drive if=pflash,format=raw,readonly=on,file="+firmware+" \\")
+	}
+	switch format {
+	case "raw-bios", "raw-efi":
+		cmd = append(cmd, "-drive file="+outputPath+",format=raw,if=virtio \\")
+	case "qcow2-bios":
+		cmd = append(cmd, "-drive file="+outputPath+",format=qcow2,if=virtio \\")
+	default:
+		cmd = append(cmd, "-cdrom "+outputPath+" \\")
+	}
+	cmd = append(cmd, hostfwd)
+	for i, part := range cmd {
+		if i > 0 {
+			part = "  " + part
+		}
+		lines = append(lines, part)
+	}
+	return lines
+}
+
+// qemuMachine is the machine and processor part of the QEMU command: the
+// processor of this computer when it can run the image itself (fast), and an
+// emulated one when it cannot (slow, but it starts).
+func qemuMachine(arch string) string {
+	machine := ""
+	if arch == archARM64 {
+		machine = "-M virt "
+	}
+	sameArch := runtime.GOARCH == arch
+	switch {
+	case sameArch && runtime.GOOS == "linux" && fileExists("/dev/kvm"):
+		return machine + "-accel kvm -cpu host"
+	case sameArch && runtime.GOOS == "darwin":
+		return machine + "-accel hvf -cpu host"
+	default:
+		return machine + "-cpu max"
+	}
+}
+
+func printLines(lines ...string) {
+	for _, line := range lines {
+		fmt.Fprintln(os.Stdout, line)
+	}
+}
+
+func printISOInstructions(outputPath, fileName string) {
 	kdeps_debug.Log("enter: printISOInstructions")
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- Bare Metal ---")
-	fmt.Fprintln(os.Stdout, "  1. Write to USB drive:")
-	fmt.Fprintf(os.Stdout, "       sudo dd if=%s of=/dev/sdX bs=4M status=progress\n", outputPath)
-	fmt.Fprintln(os.Stdout, "  2. Boot from USB in UEFI mode (disable Secure Boot)")
-	fmt.Fprintln(os.Stdout, "  3. The agent starts automatically on boot")
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- QEMU/KVM ---")
-	fmt.Fprintln(os.Stdout, "  Install OVMF (EFI firmware) first:")
-	fmt.Fprintln(os.Stdout, "    macOS:         brew install qemu  (includes OVMF)")
-	fmt.Fprintln(os.Stdout, "    Ubuntu/Debian:  sudo apt install ovmf")
-	fmt.Fprintln(os.Stdout, "    Fedora/RHEL:    sudo dnf install edk2-ovmf")
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "  Then run (adjust OVMF path and accel for your platform):")
-	fmt.Fprintf(os.Stdout, "    %s -cpu host \\\n", qemu)
-	fmt.Fprintln(os.Stdout, "      -accel kvm \\  # Linux (use -accel hvf on macOS)")
-	fmt.Fprintln(os.Stdout, "      -drive if=pflash,format=raw,readonly=on,file=OVMF_CODE \\")
-	fmt.Fprintf(os.Stdout, "      -cdrom %s -m 4096 -smp 2 %s\n", outputPath, hostfwd)
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "  OVMF_CODE path by platform:")
-	fmt.Fprintln(
-		os.Stdout,
-		"    macOS (Apple Silicon): /opt/homebrew/share/qemu/edk2-x86_64-code.fd",
+	printLines(
+		"--- Bare Metal ---",
+		"  1. Write to USB drive:",
+		"       sudo dd if="+outputPath+" of=/dev/sdX bs=4M status=progress",
+		"  2. Boot from USB in UEFI mode (disable Secure Boot)",
+		"  3. The agent starts automatically on boot",
+		"",
+		"--- VMware (ESXi / Workstation / Fusion) ---",
+		"  1. Create a new VM: Guest OS = Other Linux (64-bit), firmware = EFI",
+		"  2. Attach "+fileName+" as CD/DVD ISO image",
+		"  3. Allocate at least 2 GB RAM, then power on",
+		"  Tip: For ESXi, upload the ISO to a datastore first",
+		"",
+		"--- VirtualBox ---",
+		"  1. New VM > Type: Linux, Version: Other Linux (64-bit)",
+		"  2. Settings > System > Enable EFI",
+		"  3. Settings > Storage > Add optical drive > Choose "+fileName,
+		"  4. Allocate at least 2 GB RAM, then Start",
+		"",
+		"--- Proxmox VE ---",
+		"  1. Upload "+fileName+" to local storage (Datacenter > Storage > ISO Images)",
+		"  2. Create VM: OS type = Linux, BIOS = OVMF (UEFI), Machine = q35",
+		"  3. Add CD/DVD drive with the uploaded ISO",
+		"  4. Set 2+ GB RAM, 2+ CPU cores, then Start",
+		"",
+		"--- Hyper-V ---",
+		"  1. New VM > Generation 2 (UEFI)",
+		"  2. Disable Secure Boot: Settings > Security > uncheck Secure Boot",
+		"  3. Add "+fileName+" as DVD drive, set boot order to DVD first",
+		"  4. Allocate at least 2 GB RAM, then Start",
 	)
-	fmt.Fprintln(os.Stdout, "    macOS (Intel):         /usr/local/share/qemu/edk2-x86_64-code.fd")
-	fmt.Fprintln(os.Stdout, "    Ubuntu/Debian:         /usr/share/OVMF/OVMF_CODE.fd")
-	fmt.Fprintln(os.Stdout, "    Fedora/RHEL:           /usr/share/edk2/ovmf/OVMF_CODE.fd")
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- VMware (ESXi / Workstation / Fusion) ---")
-	fmt.Fprintln(os.Stdout, "  1. Create a new VM: Guest OS = Other Linux (64-bit), firmware = EFI")
-	fmt.Fprintf(os.Stdout, "  2. Attach %s as CD/DVD ISO image\n", fileName)
-	fmt.Fprintln(os.Stdout, "  3. Allocate at least 2 GB RAM, then power on")
-	fmt.Fprintln(os.Stdout, "  Tip: For ESXi, upload the ISO to a datastore first")
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- VirtualBox ---")
-	fmt.Fprintln(os.Stdout, "  1. New VM > Type: Linux, Version: Other Linux (64-bit)")
-	fmt.Fprintln(os.Stdout, "  2. Settings > System > Enable EFI")
-	fmt.Fprintf(os.Stdout, "  3. Settings > Storage > Add optical drive > Choose %s\n", fileName)
-	fmt.Fprintln(os.Stdout, "  4. Allocate at least 2 GB RAM, then Start")
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- Proxmox VE ---")
-	fmt.Fprintf(
-		os.Stdout,
-		"  1. Upload %s to local storage (Datacenter > Storage > ISO Images)\n",
-		fileName,
-	)
-	fmt.Fprintln(os.Stdout, "  2. Create VM: OS type = Linux, BIOS = OVMF (UEFI), Machine = q35")
-	fmt.Fprintln(os.Stdout, "  3. Add CD/DVD drive with the uploaded ISO")
-	fmt.Fprintln(os.Stdout, "  4. Set 2+ GB RAM, 2+ CPU cores, then Start")
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- Hyper-V ---")
-	fmt.Fprintln(os.Stdout, "  1. New VM > Generation 2 (UEFI)")
-	fmt.Fprintln(os.Stdout, "  2. Disable Secure Boot: Settings > Security > uncheck Secure Boot")
-	fmt.Fprintf(os.Stdout, "  3. Add %s as DVD drive, set boot order to DVD first\n", fileName)
-	fmt.Fprintln(os.Stdout, "  4. Allocate at least 2 GB RAM, then Start")
 }
 
-func printRawInstructions(qemu, outputPath, fileName, hostfwd string) {
+func printRawInstructions(outputPath, fileName string) {
 	kdeps_debug.Log("enter: printRawInstructions")
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- Bare Metal ---")
-	fmt.Fprintln(os.Stdout, "  Write directly to disk:")
-	fmt.Fprintf(os.Stdout, "    sudo dd if=%s of=/dev/sdX bs=4M status=progress\n", outputPath)
-	fmt.Fprintln(os.Stdout, "  Boot in BIOS/Legacy mode")
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- QEMU/KVM ---")
-	fmt.Fprintf(
-		os.Stdout,
-		"  %s -cpu host -drive file=%s,format=raw,if=virtio \\\n",
-		qemu,
-		outputPath,
-	)
-	fmt.Fprintf(os.Stdout, "    -m 4096 -smp 2 %s\n", hostfwd)
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(
-		os.Stdout,
-		"  Tip: If you see 'initrd error' or 'kernel failed', try adjusting RAM (-m).",
-	)
-	fmt.Fprintln(
-		os.Stdout,
-		"  Note: On Apple Silicon, you must build for arm64 and use qemu-system-aarch64.",
-	)
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- VMware ---")
-	fmt.Fprintln(os.Stdout, "  Convert to VMDK first:")
-	fmt.Fprintf(os.Stdout, "    qemu-img convert -f raw -O vmdk %s %s.vmdk\n", outputPath, fileName)
-	fmt.Fprintf(os.Stdout, "  Then attach %s.vmdk as the VM disk (firmware = BIOS)\n", fileName)
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- VirtualBox ---")
-	fmt.Fprintln(os.Stdout, "  Convert to VDI first:")
-	fmt.Fprintf(
-		os.Stdout,
-		"    VBoxManage convertfromraw %s %s.vdi --format VDI\n",
-		outputPath,
-		fileName,
-	)
-	fmt.Fprintf(os.Stdout, "  Then attach %s.vdi as the VM disk\n", fileName)
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- Proxmox VE ---")
-	fmt.Fprintln(os.Stdout, "  Import as disk:")
-	fmt.Fprintf(os.Stdout, "    qm importdisk <vmid> %s local-lvm\n", outputPath)
-	fmt.Fprintln(os.Stdout, "  Then attach the imported disk to the VM (BIOS mode)")
+	printRawDisk(outputPath, fileName, "BIOS/Legacy", "BIOS")
 }
 
-func printRawEFIInstructions(qemu, outputPath, fileName, hostfwd string) {
+func printRawEFIInstructions(outputPath, fileName string) {
 	kdeps_debug.Log("enter: printRawEFIInstructions")
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- Bare Metal ---")
-	fmt.Fprintln(os.Stdout, "  Write directly to disk:")
-	fmt.Fprintf(os.Stdout, "    sudo dd if=%s of=/dev/sdX bs=4M status=progress\n", outputPath)
-	fmt.Fprintln(os.Stdout, "  Boot in UEFI mode")
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- QEMU/KVM ---")
-	fmt.Fprintln(os.Stdout, "  Run with OVMF (UEFI firmware):")
-	fmt.Fprintf(os.Stdout, "    %s -cpu host \\\n", qemu)
-	fmt.Fprintln(os.Stdout, "      -drive if=pflash,format=raw,readonly=on,file=OVMF_CODE \\")
-	fmt.Fprintf(os.Stdout, "      -drive file=%s,format=raw,if=virtio \\\n", outputPath)
-	fmt.Fprintf(os.Stdout, "      -m 4096 -smp 2 %s\n", hostfwd)
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "  OVMF_CODE path by platform:")
-	fmt.Fprintln(
-		os.Stdout,
-		"    macOS (Apple Silicon): /opt/homebrew/share/qemu/edk2-x86_64-code.fd",
-	)
-	fmt.Fprintln(os.Stdout, "    macOS (Intel):         /usr/local/share/qemu/edk2-x86_64-code.fd")
-	fmt.Fprintln(os.Stdout, "    Ubuntu/Debian:         /usr/share/OVMF/OVMF_CODE.fd")
-	fmt.Fprintln(os.Stdout, "    Fedora/RHEL:           /usr/share/edk2/ovmf/OVMF_CODE.fd")
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- VMware ---")
-	fmt.Fprintln(os.Stdout, "  Convert to VMDK first:")
-	fmt.Fprintf(os.Stdout, "    qemu-img convert -f raw -O vmdk %s %s.vmdk\n", outputPath, fileName)
-	fmt.Fprintf(os.Stdout, "  Then attach %s.vmdk as the VM disk (firmware = EFI)\n", fileName)
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- VirtualBox ---")
-	fmt.Fprintln(os.Stdout, "  Convert to VDI first:")
-	fmt.Fprintf(
-		os.Stdout,
-		"    VBoxManage convertfromraw %s %s.vdi --format VDI\n",
-		outputPath,
-		fileName,
-	)
-	fmt.Fprintf(os.Stdout, "  Then attach %s.vdi as the VM disk (System > Enable EFI)\n", fileName)
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- Proxmox VE ---")
-	fmt.Fprintln(os.Stdout, "  Import as disk:")
-	fmt.Fprintf(os.Stdout, "    qm importdisk <vmid> %s local-lvm\n", outputPath)
-	fmt.Fprintln(os.Stdout, "  Then attach the imported disk to the VM (BIOS = OVMF/UEFI)")
+	printRawDisk(outputPath, fileName, "UEFI", "EFI")
 }
 
-func printQcow2Instructions(qemu, outputPath, fileName, hostfwd string) {
+// printRawDisk prints the other ways to start a raw disk image. mode is what
+// the computer starts in, and firmware is the same setting in a VM program.
+func printRawDisk(outputPath, fileName, mode, firmware string) {
+	printLines(
+		"--- Bare Metal ---",
+		"  Write directly to disk:",
+		"    sudo dd if="+outputPath+" of=/dev/sdX bs=4M status=progress",
+		"  Boot in "+mode+" mode",
+		"",
+		"--- VMware ---",
+		"  Convert to VMDK first:",
+		"    qemu-img convert -f raw -O vmdk "+outputPath+" "+fileName+".vmdk",
+		"  Then attach "+fileName+".vmdk as the VM disk (firmware = "+firmware+")",
+		"",
+		"--- VirtualBox ---",
+		"  Convert to VDI first:",
+		"    VBoxManage convertfromraw "+outputPath+" "+fileName+".vdi --format VDI",
+		"  Then attach "+fileName+".vdi as the VM disk (firmware = "+firmware+")",
+		"",
+		"--- Proxmox VE ---",
+		"  Import as disk:",
+		"    qm importdisk <vmid> "+outputPath+" local-lvm",
+		"  Then attach the imported disk to the VM (firmware = "+firmware+")",
+	)
+}
+
+func printQcow2Instructions(outputPath, fileName string) {
 	kdeps_debug.Log("enter: printQcow2Instructions")
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- QEMU/KVM ---")
-	fmt.Fprintf(
-		os.Stdout,
-		"  %s -cpu host -drive file=%s,format=qcow2,if=virtio \\\n",
-		qemu,
-		outputPath,
+	printLines(
+		"--- Proxmox VE ---",
+		"  Import as disk:",
+		"    qm importdisk <vmid> "+outputPath+" local-lvm",
+		"  Then attach the imported disk to the VM",
+		"",
+		"--- VMware ---",
+		"  Convert to VMDK first:",
+		"    qemu-img convert -f qcow2 -O vmdk "+outputPath+" "+fileName+".vmdk",
+		"  Then attach "+fileName+".vmdk as the VM disk",
+		"",
+		"--- VirtualBox ---",
+		"  Convert to VDI first:",
+		"    qemu-img convert -f qcow2 -O vdi "+outputPath+" "+fileName+".vdi",
+		"  Then attach "+fileName+".vdi as the VM disk",
 	)
-	fmt.Fprintf(os.Stdout, "    -m 4096 -smp 2 %s\n", hostfwd)
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- Proxmox VE ---")
-	fmt.Fprintln(os.Stdout, "  Import as disk:")
-	fmt.Fprintf(os.Stdout, "    qm importdisk <vmid> %s local-lvm\n", outputPath)
-	fmt.Fprintln(os.Stdout, "  Then attach the imported disk to the VM")
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- VMware ---")
-	fmt.Fprintln(os.Stdout, "  Convert to VMDK first:")
-	fmt.Fprintf(
-		os.Stdout,
-		"    qemu-img convert -f qcow2 -O vmdk %s %s.vmdk\n",
-		outputPath,
-		fileName,
-	)
-	fmt.Fprintf(os.Stdout, "  Then attach %s.vmdk as the VM disk\n", fileName)
-
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "--- VirtualBox ---")
-	fmt.Fprintln(os.Stdout, "  Convert to VDI first:")
-	fmt.Fprintf(os.Stdout, "    qemu-img convert -f qcow2 -O vdi %s %s.vdi\n", outputPath, fileName)
-	fmt.Fprintf(os.Stdout, "  Then attach %s.vdi as the VM disk\n", fileName)
 }

@@ -82,7 +82,7 @@ Build a Docker image for an appliance.
 
 | Flag | Description |
 |------|-------------|
-| `--engine` | Recipe id (required) |
+| `--engine` | The engine that serves the model, such as `ollama` (required). `kdeps model-server engines` lists them. |
 | `--model` | The model to serve. See [Which model](#which-model) |
 | `--tag` | Image tag (default `kdeps-llm-<engine>:latest`) |
 | `--gpu` | `cuda` \| `rocm` \| `intel` \| `vulkan`. A recipe takes only the values that it has an image for: `kdeps model-server show ENGINE` lists them. Required when the recipe has `resources.gpu: required` |
@@ -117,7 +117,7 @@ Build (optional) and run the appliance with Docker on the local daemon.
 
 | Flag | Description |
 |------|-------------|
-| `--engine` | Recipe id (required) |
+| `--engine` | The engine that serves the model, such as `ollama` (required). `kdeps model-server engines` lists them. |
 | `--model` | The model to serve. See [Which model](#which-model) |
 | `--tag` | Image tag |
 | `--host` | Address to listen on. The default is all addresses, so other computers can connect (the coordinator below has the opposite default). `127.0.0.1` lets in only this computer |
@@ -202,7 +202,7 @@ Generate Deployment + Service YAML for a pre-built appliance image (for a projec
 
 | Flag | Description |
 |------|-------------|
-| `--engine` | Recipe id (required) |
+| `--engine` | The engine that serves the model, such as `ollama` (required). `kdeps model-server engines` lists them. |
 | `--image` | Container image (required) |
 | `--model` | Model to download on the pod. Leave it out when the model is in the image |
 | `--name` | Resource name (default `kdeps-llm-<engine>`) |
@@ -239,7 +239,7 @@ Build (optional) Docker image and assemble LinuxKit config / bootable image.
 
 | Flag | Description |
 |------|-------------|
-| `--engine` | Recipe id (required) |
+| `--engine` | The engine that serves the model, such as `ollama` (required). `kdeps model-server engines` lists them. |
 | `--model` | Model name |
 | `--tag` | Docker image tag |
 | `-o` / `--output` | Output path for `.iso` / `.qcow2` or YAML when `--config-only` |

@@ -23,11 +23,13 @@ kdeps build myagent-1.0.0.kdeps --gpu cuda --tag myregistry/myagent:latest-gpu
 `kdeps build` prints the command to run the image:
 
 ```bash
+export KDEPS_API_AUTH_TOKEN=$(openssl rand -hex 32)   # the token that callers send
 docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN myagent:1.0.0
 docker logs <container>   # kdeps output: Server ready!, the Try it command, errors
 ```
 
-- An `apiServer` does not start without `KDEPS_API_AUTH_TOKEN`. The container then stops with exit code 1, and `docker logs` names the variable to set.
+- An `apiServer` does not start without `KDEPS_API_AUTH_TOKEN`. The container then stops with exit code 1, and `docker logs` names the variable to set. `kdeps build` prints the `export` line only when your shell has no token.
+- An image of a project that runs on PyBot has PyBot in it, so the container needs no download when it starts.
 - `docker stop` stops the container with exit code 0.
 
 ## Packaging

@@ -94,7 +94,9 @@ func argExamples(c *cobra.Command) []string {
 	for _, line := range strings.Split(c.Example+"\n"+c.Long, "\n") {
 		call := strings.TrimSpace(line)
 		for _, prefix := range calls {
-			if line != call && strings.HasPrefix(call, prefix) && len(out) < maxArgExamples {
+			// A call that goes on in the next line is not one to copy.
+			if line != call && strings.HasPrefix(call, prefix) && !strings.HasSuffix(call, `\`) &&
+				len(out) < maxArgExamples {
 				out = append(out, "  "+call)
 			}
 		}
@@ -118,4 +120,29 @@ func argNames(c *cobra.Command, args []string) []string {
 		out = append(out, value)
 	}
 	return out
+}
+
+// requiredFlagError replaces the cobra text for a required flag that the call
+// of c did not give. It names the flag and what it takes, and shows a call.
+func requiredFlagError(c *cobra.Command, err error) error {
+	const start, end = "required flag(s) ", " not set"
+	if err == nil || c == nil || !strings.HasPrefix(err.Error(), start) || !strings.HasSuffix(err.Error(), end) {
+		return err
+	}
+	var flags, about []string
+	for _, name := range strings.Split(strings.TrimSuffix(strings.TrimPrefix(err.Error(), start), end), ", ") {
+		name = strings.Trim(name, `"`)
+		flags = append(flags, "--"+name)
+		if f := c.Flags().Lookup(name); f != nil && f.Usage != "" {
+			about = append(about, "  --"+name+": "+f.Usage)
+		}
+	}
+	path := c.CommandPath()
+	lines := []string{notices.Text("args.missing", "command", path, "needs", strings.Join(flags, " and "))}
+	lines = append(lines, about...)
+	if examples := argExamples(c); len(examples) > 0 {
+		lines = append(lines, notices.Text("args.examples"))
+		lines = append(lines, examples...)
+	}
+	return errors.New(strings.Join(append(lines, notices.Text("args.help", "command", path)), "\n"))
 }

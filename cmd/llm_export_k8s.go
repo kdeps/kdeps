@@ -60,7 +60,7 @@ func newLLMExportCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newLLMExportCmd")
 	cmd := &cobra.Command{
 		Use:   "export",
-		Short: "Export LLM appliance to ISO or Kubernetes",
+		Short: "Make an ISO or the files for Kubernetes of a model server",
 		Long: `Export a standalone LLM server appliance.
 
 No workflow path is required.`,
@@ -76,7 +76,7 @@ func newLLMExportK8sCmd() *cobra.Command {
 	f := &llmExportK8sFlags{}
 	cmd := &cobra.Command{
 		Use:   "k8s",
-		Short: "Generate Kubernetes manifests for an LLM appliance",
+		Short: "Write the files that run a model server on Kubernetes",
 		Long: `Generate Deployment + Service YAML for a pre-built LLM appliance image.
 
 Build and push the image first:
@@ -106,8 +106,9 @@ No workflow path is required.`,
 			return runLLMExportK8s(cmd, f)
 		},
 	}
-	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id")
-	cmd.Flags().StringVar(&f.Image, "image", "", "Container image reference (required)")
+	cmd.Flags().StringVar(&f.Engine, "engine", "", llmEngineUsage)
+	cmd.Flags().StringVar(&f.Image, "image", "",
+		"The image to run, such as registry.example.com/llm:1 (kdeps model-server build makes one)")
 	cmd.Flags().StringVar(&f.Model, "model", "", "Model name (env on pod)")
 	cmd.Flags().StringVar(&f.Name, "name", "", "Kubernetes resource name (default kdeps-llm-<engine>)")
 	cmd.Flags().IntVar(&f.Replicas, "replicas", 1, "Number of pods, or of groups of machines with --nodes")

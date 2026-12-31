@@ -96,7 +96,7 @@ func PackageWorkflowWithFlags(_ *cobra.Command, args []string, flags *PackageFla
 
 	workflow, err := parser.ParseWorkflow(workflowPath)
 	if err != nil {
-		return fmt.Errorf("failed to parse workflow: %w", err)
+		return parseWorkflowError(err)
 	}
 
 	outputDir, pkgName := resolvePackageOutputDir(
