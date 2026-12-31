@@ -243,8 +243,8 @@ func loadDocuments(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, e
 	return docs, err
 }
 
-// loadDocumentsNoted is loadDocuments, and the files of an archive that gave
-// no document.
+// loadDocumentsNoted is loadDocuments, and the files of an archive or a folder
+// that gave no document.
 func loadDocumentsNoted(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, []NotRead, error) {
 	var notRead []NotRead
 	var docs []Document
@@ -253,6 +253,8 @@ func loadDocumentsNoted(ctx context.Context, cfg *domain.LoaderConfig) ([]Docume
 		return loadAddress(ctx, cfg)
 	}
 	switch {
+	case isFolder(cfg):
+		docs, notRead, err = loadFolder(ctx, cfg.Source, cfg.Sections)
 	case isEmail(cfg):
 		docs, notRead, err = loadMail(ctx, cfg.Source, cfg.Columns)
 	case isArchive(cfg):
@@ -362,7 +364,7 @@ func loadDocumentsOfType(ctx context.Context, cfg *domain.LoaderConfig) ([]Docum
 		return docs, err
 	case typeJSON, typeJSONL, "ndjson", typeXML, typeYAML, "yml", typeTOML:
 		return loadData(cfg.Source, dataTypeOf(loaderType, cfg.Source, cfg.Records), cfg.Records, cfg.Columns)
-	case "directory":
+	case typeDirectory:
 		return loadDirectory(ctx, cfg.Source)
 	case "notion":
 		return loadNotionDirectory(cfg.Source)
@@ -424,37 +426,65 @@ func hasText(docs []Document) bool {
 	return slices.ContainsFunc(docs, func(d Document) bool { return strings.TrimSpace(d.Content) != "" })
 }
 
+// typeDirectory is the loader type of a folder.
+const typeDirectory = "directory"
+
+// isFolder reports a source to read as a folder: its type says so, or it has
+// no type and is one.
+func isFolder(cfg *domain.LoaderConfig) bool {
+	if cfg.Type != "" {
+		return strings.EqualFold(cfg.Type, typeDirectory)
+	}
+	info, err := AppFS.Stat(cfg.Source)
+	return err == nil && info.IsDir()
+}
+
 func loadDirectory(ctx context.Context, source string) ([]Document, error) {
+	docs, _, err := loadFolder(ctx, source, false)
+	return docs, err
+}
+
+// loadFolder reads the files of a folder and its subfolders. A file that it
+// cannot read is in the second list, and does not stop the others.
+func loadFolder(ctx context.Context, source string, sections bool) ([]Document, []NotRead, error) {
 	var docs []Document
+	var notRead []NotRead
 	walkErr := filepath.WalkDir(source, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil //nolint:nilerr // skip unreadable dirs/files; continue walk
+		switch {
+		case err != nil && path == source:
+			return err // there is no such folder
+		case err == nil && d.IsDir():
+			return nil
 		}
-		// An oversized file is skipped the same way an unreadable one is --
-		// this is a best-effort batch load, not a single explicit document
-		// the caller asked for by name (contrast loadText/loadPDF, which
-		// hard-error): one huge file in a directory of thousands must not
-		// abort ingesting the rest, but must also not be the one file that
-		// silently OOMs the whole load.
-		if sizeErr := checkFileSizeLimit(path); sizeErr != nil {
-			return nil //nolint:nilerr // skip oversized files; continue walk
+		name, _ := filepath.Rel(source, path)
+		var found []Document
+		if err == nil {
+			found, err = loadDirectoryFile(ctx, path, sections)
 		}
-		rel, _ := filepath.Rel(source, path)
-		for _, doc := range loadDirectoryFile(ctx, path) {
-			doc.Metadata["source"] = path
-			name := rel
-			if inside, _ := doc.Metadata[metaFile].(string); inside != "" {
-				name = filepath.ToSlash(rel) + "/" + inside // a file of an archive
-			}
-			doc.Metadata[metaFile] = name
-			docs = append(docs, doc)
+		if err != nil && !strings.HasPrefix(d.Name(), ".") { // not for .DS_Store
+			notRead = append(notRead, NotRead{Name: filepath.ToSlash(name), Why: err.Error()})
 		}
+		docs = append(docs, inFolder(path, name, found)...)
 		return nil
 	})
 	if walkErr != nil {
-		return nil, fmt.Errorf("loader directory: walk %s: %w", source, walkErr)
+		return nil, nil, fmt.Errorf("loader directory: %w", walkErr)
 	}
-	return docs, nil
+	return docs, notRead, nil
+}
+
+// inFolder gives the documents of a file the path of the file, and its name in
+// the folder.
+func inFolder(path, name string, docs []Document) []Document {
+	for _, doc := range docs {
+		doc.Metadata["source"] = path
+		inside, _ := doc.Metadata[metaFile].(string)
+		doc.Metadata[metaFile] = name
+		if inside != "" {
+			doc.Metadata[metaFile] = filepath.ToSlash(name) + "/" + inside // a file of an archive
+		}
+	}
+	return docs
 }
 
 // extractsText reports whether a directory load reads a file of loader type
@@ -471,29 +501,29 @@ func extractsText(t string) bool {
 // loadDirectoryFile is the documents of one file of a directory load. A PDF
 // or office document is read by its own loader (a PDF gives one document a
 // page), any other file as text. A file that cannot be read, or holds bytes
-// that are not text (an image), gives none.
-func loadDirectoryFile(ctx context.Context, path string) []Document {
+// that are not text (an image), is an error.
+func loadDirectoryFile(ctx context.Context, path string, sections bool) ([]Document, error) {
 	if t := DetectTypeFromExtension(path); extractsText(t) {
-		docs, err := loadDocumentsOfType(ctx, &domain.LoaderConfig{Type: t, Source: path})
+		docs, err := loadDocumentsOfType(ctx, &domain.LoaderConfig{Type: t, Source: path, Sections: sections})
 		if err != nil {
-			return nil
+			return nil, err
 		}
 		for i := range docs {
 			if docs[i].Metadata == nil {
 				docs[i].Metadata = map[string]interface{}{}
 			}
 		}
-		return docs
+		return docs, nil
 	}
-	data, err := afero.ReadFile(AppFS, path)
+	data, err := readSourceBytes(path)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	text, isText := textenc.Read(data, "")
 	if !isText {
-		return nil
+		return nil, notText(path, data)
 	}
-	return []Document{{Content: text, Metadata: map[string]interface{}{}}}
+	return []Document{{Content: text, Metadata: map[string]interface{}{}}}, nil
 }
 
 // loadNotionDirectory loads all Notion-exported .md files from a directory.

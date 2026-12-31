@@ -323,6 +323,36 @@ The output of the step is `{"complete": true, "values": {"number": "A-1", ...}, 
 
 If the answer of the model is not JSON, kdeps asks for each half of the document, and what is not found is in `missing`. `extract` does not go with `choices`, `translate`, `collect`, `schema`, `keys`, `parser`, `rag.chunk` or `loop`. See [Take data out of documents](/workflow/extract-data) for a guide.
 
+### An answer with its source
+
+`cite` answers the question in the prompt from your own texts, and gives the sentence that the answer comes from:
+
+<div v-pre>
+
+```yaml
+# resources/reply.yaml
+chat:
+  context:
+    prompt: "{{ get('question') }}"
+  harness:
+    output:
+      cite:
+        from: "{{ get('find') }}"
+        notFound: I cannot find this in our documents.
+```
+
+</div>
+
+The output of the step is `{"found": true, "answer": "Up to 210 euros a night.", "sources": [{"source": "docs/travel.md", "place": "Travel policy > Hotels", "quote": "In Paris the limit is 210 euros a night.", "passage": 1}], "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `from` | The texts: the output of `embedding`, `vector_store`, `search_local`, `load_document` or `site_read`, or a list of texts or of records with `content` and `source`. Without it, the files of the chat. |
+| `notFound` | The `answer` when the texts do not have one. The default is empty. |
+| `note` | More about the texts or the answer, for the model. |
+
+<code v-pre>cite: "{{ get('find') }}"</code> is short for a map with only `from`. A local model gets at most 6000 characters of the texts: the pieces with the most words of the question. `cite` does not go with `tools`, `rag.retriever`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Answer from your own documents](/workflow/answer-from-documents) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml

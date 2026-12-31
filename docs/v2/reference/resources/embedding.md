@@ -87,6 +87,7 @@ component:
   "results": ["Go is a statically typed, compiled programming language."],
   "scores": [0.82],
   "sources": ["docs/languages.md"],
+  "places": ["Languages > Go"],
   "count": 1,
   "json": "{\"collection\":\"docs\",...}"
 }
@@ -101,6 +102,7 @@ Read fields with `get('store').results`, `get('store').count`, and so on.
 | `success` | bool | `true` on success |
 | `results` | []string | Matching texts, best first (search only) |
 | `sources` | []string | The file or URL each text came from; `sources[i]` belongs to `results[i]`, `""` when none was given (search only) |
+| `places` | []string | Where in the file each text is: its headings, page, sheet and row, or `""` (search only). The search also finds words of these headings |
 | `scores` | []number | How well each text matches, 0 to 1; `scores[i]` belongs to `results[i]` (search only) |
 | `count` | integer | Number of results (search), or of texts (a call with `documents`; for `replace`, all the texts of the collection) |
 | `added`, `removed` | integer | Texts that a `replace` added and removed |

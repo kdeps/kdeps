@@ -130,21 +130,21 @@ resources:
       routes: [/ask]
     chat:
       model:
-        name: llama3.2
+        name: ministral3
       context:
-        prompt: |
-          Answer the question from these parts of our website. If the answer is not in them, say so.
-
-          {{ join(get('find').results, "\n\n") }}
-
-          Question: {{ get('question') }}
+        prompt: "{{ get('question') }}"
+      harness:
+        output:
+          cite:                          # an answer from these texts, with its source
+            from: "{{ get('find') }}"
+            notFound: I cannot find this on our website.
   - actionId: answer
     flow:
       requires: [fill, reply]
     apiResponse:
       response:
-        answer: "{{ output('reply')?.message.content }}"
-        pages: "{{ uniq(output('find')?.sources ?? []) }}"
+        answer: "{{ output('reply')?.answer }}"
+        sources: "{{ output('reply')?.sources }}"
         texts: "{{ output('fill')?.count }}"
 ```
 
@@ -158,6 +158,7 @@ curl -X POST localhost:16395/ask -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" -d '{"question": "How long can I return a bike?"}'
 ```
 
+- `sources` has the address of the page and the sentence that the answer comes from: see [Answer from your own documents](/workflow/answer-from-documents).
 - `replace` keeps the index the same as the site. A page that changed gives its new text, and a page that is gone leaves the index.
 - `keep` leaves the texts of the pages that were busy this time.
 - If the site does not answer at all, the step fails and the index stays as it is.
