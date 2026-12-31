@@ -1,6 +1,7 @@
-version: 1.1.1
-description: 'Run one embedding operation: index, search, upsert or delete in the local SQLite embedding database, vectorize or embed_query through an embedding backend, or rerank documents with Cohere. Call it through the embedding component. Requires: operation. Optional: text, source, collection, dbPath, limit, inputs, model, backend, baseURL, rerankQuery, rerankDocuments, rerankTopN.'
-outputFormat: 'JSON by operation. search: {"results": [the texts, best first], "scores": [0 to 1 for each text], "sources": [the file or URL of each text], "count", "collection", "query"}. index, upsert: {"success": true, "collection", "text"}. delete: {"affected", "success", "collection"}. vectorize: {"model", "count", "vectors"}. embed_query: {"model", "vector"}; vectors and vector are JSON text. rerank: {"model", "results": [{"index", "relevance_score", "document"}]}'
+version: 1.2.0
+kdeps: ">=3.47.0"
+description: 'Run one embedding operation: index, upsert, replace, search or delete texts in the local SQLite embedding database, vectorize or embed_query through an embedding backend, or rerank documents with Cohere. Call it through the embedding component. Requires: operation. Optional: text, documents, keep, source, collection, dbPath, limit, inputs, model, backend, baseURL, rerankQuery, rerankDocuments, rerankTopN.'
+outputFormat: 'JSON by operation. search: {"results": [the texts, best first], "scores": [0 to 1 for each text], "sources": [the file or URL of each text], "count", "collection", "query"}. index, upsert: {"success": true, "collection", "text"}. With documents: {"success", "collection", "count"}; replace also has "added" and "removed". delete: {"affected", "success", "collection"}. vectorize: {"model", "count", "vectors"}. embed_query: {"model", "vector"}; vectors and vector are JSON text. rerank: {"model", "results": [{"index", "relevance_score", "document"}]}'
 parameters:
   backend:
     type: string
@@ -14,9 +15,15 @@ parameters:
   dbPath:
     type: string
     description: Path to the SQLite embedding database. Default comes from the embedding defaults.
+  documents:
+    type: array
+    description: 'More texts in one call, for index, upsert and replace: the documents of load_document or site_read, each with content and metadata.source.'
   inputs:
     type: array
     description: Texts to embed for vectorize and embed_query.
+  keep:
+    type: array
+    description: 'For replace: sources whose texts stay as they are, such as pages that a site did not send this time.'
   limit:
     type: number
     description: Maximum number of search results.
@@ -25,7 +32,7 @@ parameters:
     description: Embedding model for vectorize and embed_query, e.g. text-embedding-3-small.
   operation:
     type: string
-    description: 'index, search, upsert, delete, vectorize, embed_query or rerank.'
+    description: 'index, search, upsert, replace, delete, vectorize, embed_query or rerank. replace makes the collection hold only the documents of this call.'
     required: true
   rerankDocuments:
     type: array

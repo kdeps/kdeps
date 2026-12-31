@@ -291,7 +291,7 @@ Each document has the heading and the headings above it:
 
 A heading with no text below it gives no document. A folder (`type: directory`) and a zip file read their `.html` and `.md` files in the same way, one document for each file.
 
-`load_document` reads files. For a page on the web, use [`web_scraper`](/workflow/resources/web-scraper), or `http_request` with `toMarkdown`.
+`source` can also be the address of a page on the web, such as `https://example.com/returns`. See [Read a web page](/workflow/resources/loader#read-a-web-page).
 
 ## Tools for a model
 
@@ -300,7 +300,7 @@ A model in a [loop](/workflow/agent-loop/) has these tools by itself. Each one i
 | Tool | What it does |
 |---|---|
 | `html_write` | Makes a web page from Markdown: one `.html` file with a title and a style. The picture files that the text names are inside the page |
-| `load_document` | Reads a saved web page as Markdown, and a Markdown file with its front matter. See [above](#markdown-and-html-files-for-a-search) |
+| `load_document` | Reads a web page as Markdown, from a file or an address, and a Markdown file with its front matter. See [above](#markdown-and-html-files-for-a-search) |
 | `web_scraper` | Gets the text of a page on the web |
 
 A page from `html_write` is one file. It opens in any browser, also with no internet, and can go as the attachment of an email. In a step:

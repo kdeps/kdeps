@@ -84,7 +84,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | Read or fill in a PDF form | `pdf_form_read`, `pdf_form_fill` | [PDF files](/workflow/pdf) |
 | Make a web page from Markdown | `html_write` | [Markdown and HTML](/workflow/markdown-html) |
 | Draw a chart | `chart_write` | [Charts](/workflow/charts) |
-| Get the text of a PDF, Word, CSV or other document | `load_document` | [Loader](/workflow/resources/loader) |
+| Get the text of a PDF, Word, CSV or other document, or of a web page | `load_document` | [Loader](/workflow/resources/loader) |
 
 ## Pictures and sound
 
