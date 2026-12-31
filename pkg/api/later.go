@@ -186,7 +186,8 @@ func laterTarget(caller Caller, name string) (string, error) {
 
 // laterTime reads the moment of a job. A time with no day is the next one.
 func laterTime(name, text string, zone *time.Location, now time.Time) (time.Time, error) {
-	const help = "write a time such as tomorrow 9:00, friday at 17:30, in 2 hours or 2027-01-05 09:00"
+	const help = "write the time in words, such as tomorrow 9:00, friday at 17:30 or in 2 hours, " +
+		"or a date that exists, such as 2027-01-05 09:00"
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return time.Time{}, fmt.Errorf("%s is empty: %s", name, help)
