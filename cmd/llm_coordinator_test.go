@@ -79,8 +79,9 @@ func TestLLMCoordinatorAsk(t *testing.T) {
 	if _, err = runLLM(t, "coordinator", "-f", file, "--ask", ""); err == nil {
 		t.Error("an empty question must be an error")
 	}
-	if _, err = runLLM(t, "coordinator", "-f", file+".none"); err == nil {
-		t.Error("a file that is not there must be an error")
+	if _, err = runLLM(t, "coordinator", "-f", file+".none"); err == nil ||
+		!strings.Contains(err.Error(), "is not here: it is the file with the pool of models") {
+		t.Errorf("a file that is not there must be an error that says what the file is: %v", err)
 	}
 	dead := filepath.Join(t.TempDir(), "dead.yaml")
 	const noServer = "merge: {base_url: http://127.0.0.1:1, model: m}\npool: [{base_url: http://127.0.0.1:1, model: m}]"

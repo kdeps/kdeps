@@ -84,6 +84,11 @@ func TestPackage_Findings(t *testing.T) {
 			"resources/a.yaml": "chat:\n  model:\n    name: gpt-5\n",
 			"resources/b.yaml": "chat:\n  model:\n    name: pybot\n",
 		}, []string{`model "gpt-5" is fixed`}},
+		{"the model that answered, in a response", map[string]string{
+			"workflow.yaml":    goodProject,
+			"resources/a.yaml": "apiResponse:\n  response:\n    model: get('llm').model\n",
+			"resources/b.yaml": "chat:\n  model: get('pick').name\n",
+		}, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

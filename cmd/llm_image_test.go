@@ -183,9 +183,9 @@ func TestLLMRunWithDocker(t *testing.T) {
 func TestLLMRunErrorsBeforeDocker(t *testing.T) {
 	log := fakeDocker(t, "")
 	for want, args := range map[string][]string{
-		`recipe "llama-server" needs --model`: {"run", "--engine", "llama-server"},
-		`recipe "vllm" needs --model`:         {"run", "--engine", "vllm", "--gpu", "cuda"},
-		"requires GPU: pass --gpu cuda|rocm":  {"run", "--engine", "vllm", "--model", "m"},
+		"the engine llama-server needs --model": {"run", "--engine", "llama-server"},
+		"the engine vllm needs --model":         {"run", "--engine", "vllm", "--gpu", "cuda"},
+		"requires GPU: pass --gpu cuda|rocm":    {"run", "--engine", "vllm", "--model", "m"},
 	} {
 		if out, err := runLLM(t, args...); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("want an error with %q, got %v: %s", want, err, out)

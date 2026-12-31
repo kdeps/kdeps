@@ -46,7 +46,7 @@ func newLLMClientConfigCmd() *cobra.Command {
 	f := &llmClientConfigFlags{}
 	cmd := &cobra.Command{
 		Use:   "client-config",
-		Short: "Print kdeps client config for an LLM appliance",
+		Short: "Print the settings that point kdeps at a model server",
 		Long: `Print the ~/.kdeps/config.yaml lines (or env exports) that point kdeps at a
 model server with an OpenAI-compatible /v1.
 
@@ -71,8 +71,8 @@ No workflow path is required.`,
 			return runLLMClientConfig(f)
 		},
 	}
-	cmd.Flags().StringVar(&f.URL, "url", "", "OpenAI-compat base URL (e.g. http://host:8000/v1)")
-	cmd.Flags().StringVar(&f.APIKey, "api-key", "", "Optional bearer API key for the appliance")
+	cmd.Flags().StringVar(&f.URL, "url", "", "The address of the model server, such as http://192.168.1.50:8000/v1")
+	cmd.Flags().StringVar(&f.APIKey, "api-key", "", "The API key of the model server, when it asks for one")
 	cmd.Flags().StringVar(&f.Model, "model", "", "Optional model allowlist entry for yaml output")
 	cmd.Flags().StringVar(&f.Format, "format", "yaml", "Output format: yaml | env | export")
 	cmd.Flags().BoolVar(&f.Save, "save", false, "Write the settings to ~/.kdeps/config.yaml")

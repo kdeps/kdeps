@@ -52,7 +52,7 @@ func newLLMRunCmd() *cobra.Command {
 	f := &llmRunFlags{}
 	cmd := &cobra.Command{
 		Use:   "run",
-		Short: "Build (optional) and run an LLM appliance locally with Docker",
+		Short: "Run a model server on this computer, in Docker",
 		Long: `Run a standalone LLM appliance on the local Docker daemon.
 
 No workflow path is required.
@@ -70,7 +70,7 @@ Examples:
 			return runLLMRun(cmd, f)
 		},
 	}
-	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id (see: kdeps model-server engines)")
+	cmd.Flags().StringVar(&f.Engine, "engine", "", llmEngineUsage)
 	cmd.Flags().StringVar(&f.Model, "model", "",
 		"Model to serve: a name of the engine, or for a GGUF or llamafile engine a catalog name, a URL or a file")
 	cmd.Flags().StringVar(&f.Tag, "tag", "", "Image tag (default kdeps-llm-<engine>:latest)")
@@ -143,7 +143,7 @@ func prepareLLMImage(cmd *cobra.Command, f *llmRunFlags, r *recipe.Recipe, tag s
 		return checkDocker(cmd.Context())
 	}
 	if f.Model == "" && r.NeedsModel() {
-		return fmt.Errorf("recipe %q needs --model", r.ID)
+		return fmt.Errorf("the engine %s needs --model: the model to serve", r.ID)
 	}
 	file, err := llmModelFile(r, f.Model)
 	if err != nil {

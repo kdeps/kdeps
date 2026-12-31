@@ -507,6 +507,7 @@ func TestPerformDockerBuild_RunWithPassesTheToken(t *testing.T) {
 		return "my-agent:1.0.0", nil
 	}
 	builder := &docker.Builder{BaseOS: "alpine"}
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "a-token")
 	for name, tc := range map[string]struct {
 		settings domain.WorkflowSettings
 		want     string
@@ -523,4 +524,23 @@ func TestPerformDockerBuild_RunWithPassesTheToken(t *testing.T) {
 		})
 		assert.Contains(t, out, "Run with:\n"+tc.want, name)
 	}
+
+	// With no token in the shell, that docker run starts a container that
+	// stops at once: the line before it makes a token.
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "my-agent"}}
+	wf.Settings.APIServer = &domain.APIServerConfig{PortNum: 16395}
+	out := captureStdout(t, func() {
+		require.NoError(t, performDockerBuild(t.Context(), builder, wf, "/tmp/pkg", &BuildFlags{}))
+	})
+	assert.Contains(t, out, "Run with:\n  export KDEPS_API_AUTH_TOKEN=$(openssl rand -hex 32)")
+	assert.Contains(t, out, "\n  docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN my-agent:1.0.0\n")
+}
+
+// The parser says "failed to parse workflow" itself: the command does not
+// say it a second time.
+func TestParseWorkflowError(t *testing.T) {
+	assert.Equal(t, "failed to parse workflow: line 3: bad",
+		parseWorkflowError(errors.New("failed to parse workflow: line 3: bad")).Error())
+	assert.Equal(t, "failed to parse workflow: bad", parseWorkflowError(errors.New("bad")).Error())
 }

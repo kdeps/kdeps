@@ -231,7 +231,7 @@ func checkField(yamlPath, key string, val *yaml.Node, file string, findings *[]F
 	}
 
 	if isModelName(yamlPath, keyLower) && val.Value != "" && val.Value != defaultModel &&
-		!strings.Contains(val.Value, "{{") {
+		!strings.Contains(val.Value, "{{") && !strings.Contains(val.Value, "(") {
 		*findings = append(*findings, Finding{
 			File:     file,
 			YAMLPath: yamlPath,
@@ -250,6 +250,10 @@ const defaultModel = "pybot"
 // isModelName reports whether the key at yamlPath names a model: model: NAME
 // or, under model:, name: NAME.
 func isModelName(yamlPath, key string) bool {
+	// A key of the body of a response is a name of the author, not a setting.
+	if strings.Contains(strings.ToLower(yamlPath), "apiresponse.response.") {
+		return false
+	}
 	return modelFields[key] || (key == "name" && strings.HasSuffix(strings.ToLower(yamlPath), ".model.name"))
 }
 

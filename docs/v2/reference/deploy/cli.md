@@ -174,6 +174,48 @@ The token is inside the image. Store the ISO as a secret.
 
 See `kdeps build --to iso --help` for the full list of formats and flags.
 
+### Start the image {#start-the-image}
+
+When the build ends, kdeps prints the file and one QEMU command that starts it on your computer:
+
+```text
+Image built successfully!
+  File: /home/me/my-agent/my-agent-1.0.0.iso (988.2 MB)
+  Ports: 16395
+  The API token is in the file: keep the file as you keep a secret
+
+Try it in QEMU:
+  qemu-system-x86_64 -accel kvm -cpu host -m 4096 -smp 2 \
+    -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+    -cdrom /home/me/my-agent/my-agent-1.0.0.iso \
+    -net nic -net user,hostfwd=tcp::16395-:16395
+Then, when it has started: curl http://localhost:16395/health
+```
+
+- An ISO starts with EFI firmware. kdeps looks for the firmware file of QEMU on your computer and puts its path in the command. When it finds none, the command says so: install it with `brew install qemu` (macOS), `sudo apt install ovmf` (Ubuntu, Debian) or `sudo dnf install edk2-ovmf` (Fedora, RHEL).
+- With `-accel kvm` (Linux) or `-accel hvf` (macOS) the image starts in some seconds. On a computer with neither, or with another processor than the image, the command has `-cpu max`: QEMU then emulates the processor, and the first answer of the agent can take more than a minute.
+- `kdeps build --to iso --verbose` also prints the steps below.
+
+**A USB drive** (`--format iso`)
+
+1. Write the file to the drive: `sudo dd if=my-agent-1.0.0.iso of=/dev/sdX bs=4M status=progress`. `/dev/sdX` is the drive: `dd` deletes what is on it.
+2. Start the computer from the drive in UEFI mode, with Secure Boot off. The agent starts by itself.
+
+**A disk of a computer** (`--format raw`)
+
+Write the file to the disk with the same `dd` command, and start the computer in BIOS (Legacy) mode.
+
+**VMware, VirtualBox, Proxmox and Hyper-V**
+
+| Program | `--format iso` | `--format raw` or `qcow2` |
+| :--- | :--- | :--- |
+| VMware | New VM: guest OS Other Linux (64-bit), firmware EFI. Attach the ISO as CD/DVD. For ESXi, upload the ISO to a datastore first. | `qemu-img convert -f raw -O vmdk FILE FILE.vmdk` (`-f qcow2` for qcow2), then attach the `.vmdk` as the disk. |
+| VirtualBox | New VM: type Linux, version Other Linux (64-bit). Settings > System > Enable EFI. Settings > Storage > add the ISO as optical drive. | `VBoxManage convertfromraw FILE FILE.vdi --format VDI` (for qcow2: `qemu-img convert -f qcow2 -O vdi FILE FILE.vdi`), then attach the `.vdi` as the disk. |
+| Proxmox VE | Upload the ISO (Datacenter > Storage > ISO Images). Create a VM: OS type Linux, BIOS OVMF (UEFI), machine q35. Add the ISO as CD/DVD drive. | `qm importdisk <vmid> FILE local-lvm`, then attach the disk to the VM. |
+| Hyper-V | New VM: Generation 2. Settings > Security: Secure Boot off. Add the ISO as DVD drive, first in the boot order. | |
+
+Give the virtual machine 2 GB of memory or more.
+
 ---
 
 ## `kdeps export openapi`
