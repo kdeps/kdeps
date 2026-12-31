@@ -222,7 +222,7 @@ The body is `4`. A missing required argument is a `400`.
 | `qr_read` | `file_path` | |
 | `table_query` | `files` | `query`, `limit` |
 | `site_read` | `url` | `include`, `exclude`, `limit`, `files`, `sections` |
-| `site_pages` | `url` | `include`, `exclude`, `limit` |
+| `site_pages` | `url` | `include`, `exclude`, `limit`, `titles` |
 | `site_check` | `url` | `include`, `exclude`, `limit`, `outside` |
 | `file_server_list` | none | `path`, `recursive`, `min_age`, `limit`, `server` |
 | `file_server_get` | `path`, `save_to` | `recursive`, `min_age`, `server` |

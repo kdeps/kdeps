@@ -50,8 +50,8 @@ component:
 |---|---|
 | `url` | Where to start. With a folder, such as `https://example.com/docs/`, only the pages in that folder count |
 | `limit` | The most pages. The default is 100. `more` is `true` when the site has more |
-| `include` | Only the paths that fit, such as `/docs/*` or `["/help/*", "/faq"]`. A `*` is any text |
-| `exclude` | Leave out the paths that fit, such as `/blog/*` |
+| `include` | Only the paths that fit one of a list, such as `["/help/*", "/faq"]`. A `*` is any text |
+| `exclude` | Leave out the paths that fit one of a list, such as `["/blog/*"]` |
 | `files` | `true` also reads the PDF, Word, Excel, PowerPoint and CSV files that the pages link to. Without it, their addresses are in `files` |
 | `sections` | `true` gives `documents` for a [search](#answer-from-a-website) in place of the `text` of each page |
 
@@ -143,9 +143,9 @@ resources:
       requires: [fill, reply]
     apiResponse:
       response:
-        answer: "{{ get('reply') }}"
-        pages: "{{ uniq(get('find')?.sources ?? []) }}"
-        texts: "{{ get('fill')?.count }}"
+        answer: "{{ output('reply')?.message.content }}"
+        pages: "{{ uniq(output('find')?.sources ?? []) }}"
+        texts: "{{ output('fill')?.count }}"
 ```
 
 </div>
@@ -176,10 +176,10 @@ component:
   name: site_pages
   with:
     url: https://example.com
-    include: /blog/*
+    include: ["/blog/*"]
 ```
 
-`get('list').pages` has the `url` of each page, and `modified` from the sitemap. A site without a sitemap is read by its links, and then each page has its `title`. `from` says which of the two it was.
+`get('list').pages` has the `url` of each page, and `modified` from the sitemap. A site without a sitemap is read by its links, and then each page has its `title` and `description`. With `titles: true` the pages of a sitemap have them too, but kdeps opens each page for it. `from` says which of the two it was.
 
 ## Watch for new pages
 
@@ -194,7 +194,7 @@ deploy:
         poll:
           tool: site_pages
           every: 1h
-          with: {url: "https://example.com", include: "/blog/*"}
+          with: {url: "https://example.com", include: ["/blog/*"]}
           items: pages
           watch: {id: url}       # add value: modified for the pages that change too
 ```

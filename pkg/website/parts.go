@@ -41,7 +41,9 @@ func Parts(page Page) []Part {
 	var above []string
 	for _, section := range marktext.Read(page.Text).Sections {
 		if section.Level > 0 {
-			above = append(above[:min(len(above), section.Level-1)], make([]string, max(0, section.Level-1-len(above)))...)
+			above = append(
+				above[:min(len(above), section.Level-1)],
+				make([]string, max(0, section.Level-1-len(above)))...)
 			above = append(above, section.Title)
 		}
 		heading := joinNames(above)

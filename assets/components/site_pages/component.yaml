@@ -16,9 +16,12 @@ interface:
     - name: exclude
       type: array
       description: 'Leave out the pages whose path fits one of these patterns, such as /blog/*'
+    - name: titles
+      type: boolean
+      description: 'true: also the title and the description of each page. It opens the pages, so it takes longer. Use it when the addresses do not say what the pages are about'
     - name: limit
       type: integer
-      description: 'The most pages in the list. Default: 1000 from a sitemap, 100 from links'
+      description: 'The most pages in the list. Default: 1000 from a sitemap, 100 from links or with titles'
   # The answer of the tool, parsed from JSON
   output: "{{ fromJSON(output('call').body) }}"
 resources:
@@ -35,4 +38,5 @@ resources:
         url: "{{ get('site_pages.url') }}"
         include: "{{ get('site_pages.include') }}"
         exclude: "{{ get('site_pages.exclude') }}"
+        titles: "{{ get('site_pages.titles') }}"
         limit: "{{ get('site_pages.limit') }}"

@@ -192,6 +192,10 @@ func TestList(t *testing.T) {
 	assert.True(t, site.Sitemap)
 	assert.Equal(t, []string{"/", "/hidden"}, paths(server, site.Pages))
 
+	site, err = website.List(context.Background(), website.Options{Start: server.URL, Titles: true})
+	require.NoError(t, err)
+	assert.Equal(t, "Warranty", site.Pages[1].Title)
+
 	server = shop(t, map[string]string{"/robots.txt": ""})
 	site, err = website.List(context.Background(), website.Options{Start: server.URL + "/docs/"})
 	require.NoError(t, err)
@@ -205,10 +209,9 @@ func TestList(t *testing.T) {
 }
 
 func TestCheck(t *testing.T) {
-	server := shop(t, nil)
 	other := httptest.NewServer(http.NotFoundHandler())
 	defer other.Close()
-	server = shop(t, map[string]string{
+	server := shop(t, map[string]string{
 		"/hidden": fmt.Sprintf(`<h1>Warranty</h1><a href="%s/x">Maker</a> <a href="/gone">Old too</a>`, other.URL),
 	})
 	report, err := website.Check(context.Background(), website.Options{Start: server.URL}, true)
@@ -232,8 +235,8 @@ func TestCheck(t *testing.T) {
 
 func TestParts(t *testing.T) {
 	long := strings.Repeat("Many words here. ", 80)
-	parts := website.Parts(website.Page{Title: "Returns | Shop", Text: "Start.\n\n# Returns\n\n## Refunds\n\n5 days.\n\n" +
-		long + "\n\n" + long + "\n\n## Empty"})
+	text := "Start.\n\n# Returns\n\n## Refunds\n\n5 days.\n\n" + long + "\n\n" + long + "\n\n## Empty"
+	parts := website.Parts(website.Page{Title: "Returns | Shop", Text: text})
 	require.Len(t, parts, 3)
 	assert.Equal(t, "# Returns | Shop\n\nStart.", parts[0].Text)
 	assert.Equal(t, "Returns > Refunds", parts[1].Heading)

@@ -39,8 +39,8 @@ const (
 	// maxPageBytes is the size of one page, and maxFileBytes of one file.
 	maxPageBytes = 20 << 20
 	maxFileBytes = 100 << 20
-	// extraTries is how many addresses more than the limit a run may ask for,
-	// for the ones that give no page.
+	// extraTries is how many addresses more than the limit a run may ask for
+	// at least, for the ones that give no page.
 	extraTries = 50
 
 	// UsualPages is the limit for a run that opens each page, and UsualList the
@@ -62,6 +62,8 @@ type Options struct {
 	// the text of one.
 	Files    bool
 	ReadFile func(ctx context.Context, reply *Reply) (string, error)
+	// Titles opens each page of a List, to give its title and description.
+	Titles bool
 	// AllLinks keeps the links to other sites and the pictures too, for Check.
 	AllLinks bool
 }
@@ -142,7 +144,7 @@ func Read(ctx context.Context, options Options) (*Site, error) {
 }
 
 // List gives the addresses of the pages of a site. With a sitemap it opens no
-// page, and the pages have no title.
+// page, and the pages have no title unless Titles asks for them.
 func List(ctx context.Context, options Options) (*Site, error) {
 	r := newReader(options)
 	r.Limit = cmp.Or(max(0, options.Limit), UsualList)
@@ -150,7 +152,7 @@ func List(ctx context.Context, options Options) (*Site, error) {
 	if err != nil {
 		return nil, err
 	}
-	if r.takeSitemap(ctx); len(r.queue) == 0 {
+	if r.takeSitemap(ctx); len(r.queue) == 0 || options.Titles {
 		return Read(ctx, options)
 	}
 	if r.wanted(r.start) {
@@ -320,7 +322,7 @@ type answer struct {
 // some pages at a time and takes the answers in the order of the queue, so
 // that two runs give the same.
 func (r *reader) follow(ctx context.Context) error {
-	tries := 2*r.Limit + extraTries
+	tries := r.Limit + max(r.Limit, extraTries)
 	for len(r.queue) > 0 && len(r.site.Pages) < r.Limit && tries > 0 {
 		size := min(atOnce, len(r.queue), r.Limit-len(r.site.Pages), tries)
 		if r.robots.delay > 0 {

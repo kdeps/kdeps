@@ -119,8 +119,7 @@ func Address(text string) (string, error) {
 	}
 	if !strings.Contains(text, "://") {
 		scheme := "https://"
-		host, _, _ := strings.Cut(text, "/")
-		if name, _, found := strings.Cut(host, ":"); nethosts.ThisComputer(host) || found && nethosts.ThisComputer(name) {
+		if u, err := url.Parse(scheme + text); err == nil && nethosts.ThisComputer(u.Hostname()) {
 			scheme = "http://"
 		}
 		text = scheme + text

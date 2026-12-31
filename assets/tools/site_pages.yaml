@@ -3,7 +3,7 @@ kdeps: ">=3.47.0"
 category: web
 description: 'List the addresses of the pages of a website, from its sitemap, or from its links when it has none.'
 constraints: 'It does not give the text of the pages. It reads only the site of the url and follows its robots.txt.'
-outputFormat: '{"pages": [{"url", "modified" from the sitemap, "title" when the site has no sitemap}], "count", "more": true when there are more than limit, "from": "sitemap" or "links"}'
+outputFormat: '{"pages": [{"url", "modified" from the sitemap, "title" and "description" with titles: true, or when the site has no sitemap}], "count", "more": true when there are more than limit, "from": "sitemap" or "links"}'
 seeAlso: site_read, load_document, web_search
 parameters:
   url:
@@ -16,6 +16,9 @@ parameters:
   exclude:
     type: array
     description: 'Leave out the pages whose path fits one of these patterns, such as /blog/*'
+  titles:
+    type: boolean
+    description: 'true: also the title and the description of each page. It opens the pages, so it takes longer. Use it when the addresses do not say what the pages are about'
   limit:
     type: integer
-    description: 'The most pages in the list. Default: 1000 from a sitemap, 100 from links'
+    description: 'The most pages in the list. Default: 1000 from a sitemap, 100 from links or with titles'

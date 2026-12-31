@@ -62,7 +62,7 @@ func SiteRead(ctx context.Context, args map[string]any) (string, error) {
 		return "", fmt.Errorf("%s: %w", toolSiteRead, err)
 	}
 	if len(site.Pages) == 0 {
-		return "", fmt.Errorf("%s: %s", toolSiteRead, noPages(options, site))
+		return "", fmt.Errorf("%s: %w", toolSiteRead, noPages(options, site))
 	}
 	sections := boolArg(args, argSections)
 	pages, documents := []map[string]any{}, []map[string]any{}
@@ -104,6 +104,7 @@ func SitePages(ctx context.Context, args map[string]any) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", toolSitePages, err)
 	}
+	options.Titles = boolArg(args, "titles")
 	site, err := website.List(ctx, options)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", toolSitePages, err)
