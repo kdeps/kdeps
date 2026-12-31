@@ -70,6 +70,7 @@ chat:
     tools: [read_file]
     maxRounds: 4
     session: "{{ get('s') }}"
+    compact: "{{ get('c') }}"
 YAML
 
 cat > "$TEST_DIR/resources/response.yaml" <<'YAML'
@@ -161,8 +162,51 @@ for q in LOOPE2E-NONE1 LOOPE2E-NONE2; do
     curl -s --max-time 60 -H "Content-Type: application/json" -d "{\"q\": \"$q\", \"s\": \"two\"}" \
         "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" > /dev/null 2>&1
 done
+# loop.compact: a request for which it is true runs no turn. It replaces the
+# older turns of the conversation with a summary and answers with it.
+ask() {
+    curl -s --max-time 60 -H "Content-Type: application/json" -d "$1" "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1
+}
+SHORT=$(ask '{"q": "", "s": "two", "c": true}')
+for n in 1 2 3 4 5 6; do
+    ask "{\"q\": \"LOOPE2E-COMPACT$n\", \"s\": \"three\"}" > /dev/null
+done
+COMPACTED=$(ask '{"q": "", "s": "three", "c": true}')
+ask '{"q": "LOOPE2E-AFTERCOMPACT", "s": "three"}' > /dev/null
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
+
+if echo "$SHORT" | grep -q '"success":true' && ! echo "$SHORT" | grep -q "Ship the thing"; then
+    test_passed "Workflow chat loop - compact leaves a short conversation as it is"
+else
+    test_failed "Workflow chat loop - compact leaves a short conversation as it is" "resp=$SHORT"
+fi
+if echo "$COMPACTED" | grep -q "Ship the thing"; then
+    test_passed "Workflow chat loop - compact answers with the summary"
+else
+    test_failed "Workflow chat loop - compact answers with the summary" "resp=$COMPACTED"
+fi
+# The next turn has the summary and the last turns, not the first ones.
+if python3 - "$E2E_MOCK_LLM_LOG" <<'PY'
+import json, sys
+for line in open(sys.argv[1], encoding="utf-8"):
+    try:
+        req = json.loads(line)
+    except ValueError:
+        continue
+    msgs = req.get("messages", [])
+    body = json.dumps(msgs)
+    if msgs and "LOOPE2E-AFTERCOMPACT" in json.dumps(msgs[-1]):
+        ok = "Ship the thing" in body and "LOOPE2E-COMPACT6" in body and "LOOPE2E-COMPACT1" not in body
+        sys.exit(0 if ok else 1)
+sys.exit(1)
+PY
+then
+    test_passed "Workflow chat loop - the turn after compact has the summary and the last turns"
+else
+    test_failed "Workflow chat loop - the turn after compact has the summary and the last turns" "$(tail -5 "$LOG_FILE")"
+fi
+
 if python3 - "$E2E_MOCK_LLM_LOG" <<'PY'
 import json, sys
 for line in open(sys.argv[1], encoding="utf-8"):
