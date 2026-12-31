@@ -68,6 +68,7 @@ func commandSections() []commandSection {
 		{"Publish a package", []string{"verify", "publish", "edit"}},
 		{"Look after this computer", []string{
 			"doctor", "config", "secret", "token", "profile", "mirror", "clean", "forget", "backup", "restore",
+			"telemetry",
 		}},
 		{"Model servers and notes", []string{serverGroup, "knowledge"}},
 	}
