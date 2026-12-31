@@ -157,7 +157,7 @@ flow:
   requires: [findDocs]
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: |
       Context: {{ get('findDocs').results }}

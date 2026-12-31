@@ -13,7 +13,7 @@ inputs -> prompt -> model (local or cloud) -> reply -> next resource
 actionId: answer
 chat:
   model:
-    name: llama3.2:1b  # leave out: the default model
+    name: llama3.2  # leave out: the default model
     timeout: 60s                  # one call fails with no answer in 60s; 3 retries follow
   context:
     prompt: "{{ get('q') }}"      # the request's q value

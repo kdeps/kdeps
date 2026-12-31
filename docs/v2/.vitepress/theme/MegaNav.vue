@@ -132,8 +132,8 @@ const categories: MenuCategory[] = [
       {
         label: 'LLM server',
         items: [
-          { title: 'Overview', desc: 'Standalone OpenAI-compatible inference appliance', link: '/llm-server/' },
-          { title: 'Providers', desc: 'The backends that it supports', link: '/reference/llm-server/providers' },
+          { title: 'LLM server overview', desc: 'One model server that many computers share', link: '/llm-server/' },
+          { title: 'LLM server providers', desc: 'The backends that it supports', link: '/reference/llm-server/providers' },
         ],
       },
     ],

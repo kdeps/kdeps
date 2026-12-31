@@ -174,7 +174,7 @@ before:
   # Result (formatted with indentation):
   # {
   #   "response": "...",
-  #   "model": "llama3.2:1b",
+  #   "model": "llama3.2",
   #   "tokens": 150
   # }
 ```
@@ -261,7 +261,7 @@ before:
     set('config', {
       "timeout": default(get('timeout'), 30),
       "retries": default(get('retries'), 3),
-      "model": default(get('model'), 'llama3.2:1b')
+      "model": default(get('model'), 'llama3.2')
     })
 ```
 

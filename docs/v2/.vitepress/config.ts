@@ -25,7 +25,7 @@ import pkg from '../package.json' with { type: 'json' }
 import { readFileSync } from 'node:fs'
 
 const SITE = 'https://kdeps.com'
-const SITE_DESCRIPTION = 'kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine, with a local model by default.'
+const SITE_DESCRIPTION = 'kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine, with models that run there too.'
 
 // firstSentence returns the first sentence of a page's prose: it skips the
 // frontmatter, code, headings, lists, tables and HTML. Cut to max characters.
@@ -474,7 +474,7 @@ export default defineConfig({
             { text: 'kdeps deploy', link: '/reference/deploy/' },
             { text: 'Kubernetes deployment', link: '/reference/deploy/kubernetes' },
             { text: 'Packaging commands', link: '/reference/deploy/cli' },
-            { text: 'Prepackage - standalone executables', link: '/reference/deploy/binaries' },
+            { text: 'Standalone binaries', link: '/reference/deploy/binaries' },
             { text: 'TLS and HTTPS (custom domains)', link: '/reference/deploy/tls-https' },
             { text: 'WebServer mode', link: '/reference/deploy/webserver' },
           ]

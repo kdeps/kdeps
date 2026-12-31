@@ -70,6 +70,8 @@ part of the alias so you can trade size for quality:
 | `llama3.2:3b` | Llama 3.2 3B Instruct | Q4_K_M | ~2.2 GB |
 | `llama3.1:8b` | Llama 3.1 8B Instruct | Q4_K_M | ~5.2 GB |
 
+In kdeps, `llama3.2` and `llama3.2:1b` are one model. In Ollama, `llama3.2` is the larger 3B model, so an example for Ollama says `llama3.2:1b`.
+
 ```bash
 kdeps model --list      # all known aliases (the registry has 100+ models)
 kdeps upgrade models       # newest registry (harvested nightly from HuggingFace)
@@ -130,7 +132,7 @@ Set the model per resource, in `model:` under `chat:`:
 # resources/my-resource.yaml
 chat:
   model:
-    name: llama3.2:1b    # which model to call
+    name: llama3.2    # which model to call
   context:
     role: user
     prompt: "{{ get('q') }}"
@@ -215,7 +217,7 @@ Each entry is a plain model name. You can give models as strings (as above) or a
 # ~/.kdeps/config.yaml
 llm:
   models:
-    - model: llama3.2:1b  # object form (equivalent to "llama3.2:1b")
+    - model: llama3.2  # object form (equivalent to "llama3.2")
 ```
 
 A `chat:` without a model uses the first one. The list does not limit the names: a `chat:` can name a model that is not in it. If an entry has a `backend` or a `base_url`, a `chat:` that names its model and no backend uses them. Models listed here are pre-pulled into Docker/ISO artifacts.

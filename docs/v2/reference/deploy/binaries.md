@@ -1,4 +1,4 @@
-# Prepackage - standalone executables reference
+# Standalone binaries reference
 
 This page lists every field and option. The [overview](/deploy/binaries) shows what it does and a first example.
 

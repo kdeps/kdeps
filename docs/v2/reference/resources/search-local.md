@@ -141,7 +141,7 @@ flow:
   requires: [findFiles]
 chat:
   model:
-    name: llama3.2:1b
+    name: llama3.2
   context:
     prompt: "Files found: {{ get('findFiles').results }}. Summarize."
 ```
