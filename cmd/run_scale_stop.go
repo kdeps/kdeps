@@ -39,11 +39,15 @@ const (
 	scaleStopAddrEnv  = "KDEPS_SCALE_STOP_ADDR"
 	scaleStopTokenEnv = http.FrontTokenEnv
 	scaleModelsEnv    = "KDEPS_SCALE_MODELS_FILE"
-	scaleStopKeep     = "keep"
-	scaleStopDrain    = "stop"
-	scaleStateBusy    = "busy" // worker -> front: a run or a queued event is in progress
-	scaleStateIdle    = "idle" // worker -> front: nothing is in progress
-	scaleStopHello    = 5 * time.Second
+	// scaleNotRunningEnv names the file where a worker writes the local models
+	// that did not start, one on each line. The front prints "Server ready!",
+	// so it is the front that names them there.
+	scaleNotRunningEnv = "KDEPS_SCALE_NOT_RUNNING_FILE"
+	scaleStopKeep      = "keep"
+	scaleStopDrain     = "stop"
+	scaleStateBusy     = "busy" // worker -> front: a run or a queued event is in progress
+	scaleStateIdle     = "idle" // worker -> front: nothing is in progress
+	scaleStopHello     = 5 * time.Second
 )
 
 // frontSignal is a stop that the front sends to its worker.

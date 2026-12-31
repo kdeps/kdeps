@@ -300,6 +300,7 @@ scenario test_llm_cli.sh
 scenario test_llm_coordinator.sh
 scenario test_env_cmd.sh
 scenario test_validate_doctor.sh
+scenario test_run_not_set.sh
 scenario test_test_cmd.sh
 scenario test_component_version_pinning.sh
 
@@ -335,6 +336,8 @@ scenario test_file_servers.sh
 scenario test_websites.sh
 scenario test_recordings.sh
 scenario test_categories.sh
+scenario test_translations.sh
+scenario test_collect_details.sh
 scenario test_later.sh
 scenario test_long_requests.sh
 

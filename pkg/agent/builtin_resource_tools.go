@@ -93,6 +93,7 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "sheet_read", api.SheetRead)
 	registerAPITool(ctx, reg, "sheet_write", api.SheetWrite)
 	registerAPITool(ctx, reg, "word_write", api.WordWrite)
+	registerAPITool(ctx, reg, "office_texts", api.OfficeTexts)
 	registerAPITool(ctx, reg, "pdf_write", api.PDFWrite)
 	registerAPITool(ctx, reg, "pdf_form_read", api.PDFFormRead)
 	registerAPITool(ctx, reg, "pdf_form_fill", api.PDFFormFill)

@@ -139,15 +139,43 @@ func (r *DoctorReport) FormatReport() string {
 		fmt.Fprintf(&b, "  %d %s passed (kdeps doctor --verbose lists them)\n", r.Hidden, checksText(r.Hidden))
 	}
 	b.WriteString("\n")
-	if r.Healthy {
-		b.WriteString("Overall: healthy\n")
-	} else {
-		b.WriteString("Overall: issues found — review warnings above\n")
-	}
+	b.WriteString(r.overall())
 	if fixes > 0 {
 		b.WriteString("Run each fix line above, then run kdeps doctor again.\n")
 	}
 	return b.String()
+}
+
+// overall is the last line of the report. A warning is not "healthy" to the
+// person who reads it right below, so the line counts what is above it.
+func (r *DoctorReport) overall() string {
+	fails, warns := 0, 0
+	for _, c := range r.Checks {
+		switch c.Status {
+		case HealthFail:
+			fails++
+		case HealthWarn:
+			warns++
+		case HealthPass:
+		}
+	}
+	switch {
+	case fails == 0 && !r.Healthy:
+		return "Overall: problems to fix (see above)\n"
+	case fails > 0:
+		return fmt.Sprintf("Overall: %s to fix (the [FAIL] lines above)\n", countText(fails, "problem"))
+	case warns > 0:
+		return fmt.Sprintf("Overall: kdeps works, with %s (the [WARN] lines above)\n", countText(warns, "warning"))
+	default:
+		return "Overall: healthy\n"
+	}
+}
+
+func countText(n int, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+	return fmt.Sprintf("%d %ss", n, word)
 }
 
 func (r *doctorRunner) configFile() {

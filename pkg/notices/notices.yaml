@@ -20,8 +20,19 @@ new.next.component: |-
   kdeps test {dir}
   To use it, run this in a project folder (it copies the component into components/):
     kdeps add {path}
+# After the next steps: where to read more ({readme} the README of the
+# project, {guide} its AGENTS.md). A component has no README.
+new.more: "More: {readme} (for a coding agent: {guide})"
+new.more.component: "For a coding agent: {guide}"
+# kdeps new --verbose: how to build on the project ({skill} the command that
+# installs the kdeps skill).
+new.build: |-
+  Build on it with a coding agent (Claude Code, Cursor, Codex, ...):
+    {skill}
+    then ask it, for example: "add a resource that summarizes the request"
+  Or by hand: {guide} has the rules.
 # After the coding-agent lines of a new workflow.
-new.next.add: "Add a step: kdeps add http_request fetch (list the components: kdeps info components)"
+new.next.add: "Add a step: kdeps add http_request fetch --with url=https://example.com (list the components: kdeps info components)"
 # Before the variables a template needs (its template.yaml setup: list).
 new.next.setup: "# Set these first (kdeps validate names any that are missing):"
 
@@ -121,13 +132,12 @@ env.example.optional: "# These have a default: set one to replace it."
 env.example.secrets: "# Secrets. Keep them in a vault (kdeps secret set NAME), or set them here."
 test.unset_env: "Not set here: {names}. Set each in .env, or for one case under env: (kdeps env lists them)."
 
-# Under a missing cloud API key in the missing-configuration block, after the
-# shell line. {env} is the variable, {key} its llm: field in config.yaml.
-run.missing_key.where: |-
-  #   or put {env}=<api-key> in .env next to workflow.yaml,
-  #   or set {key} under llm: in ~/.kdeps/config.yaml (kdeps config --edit)
-# When config.yaml has that field at the top level, where kdeps does not read it.
-run.missing_key.misplaced: "#   ~/.kdeps/config.yaml has {key} at the top level: indent it under llm:"
+# The first line of the block that kdeps run and kdeps validate print when a
+# connection, an API key or a variable is not set. One line for each follows.
+run.missing_config: "Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:"
+# Under a cloud API key of that block, when config.yaml has its field ({key})
+# at the top level, where kdeps does not read it.
+run.missing_key.misplaced: "  ~/.kdeps/config.yaml has {key} at the top level: indent it under llm:"
 # kdeps model: a cloud model whose API key is not set ({env} is the variable).
 model.key_next: "Set {env} in the shell or in .env next to workflow.yaml before kdeps run (kdeps validate reports it)."
 # kdeps model NAME when llm.backend is Ollama or a server of the user's own.
@@ -177,6 +187,23 @@ test.no_routes: "nothing to test. This workflow has no evals: and no apiServer r
 # kdeps run: hints after a model start.
 run.pybot_hint: "PyBot is a rule-based chatbot. For a language model, run: kdeps model llama3.2 (1.1 GB)"
 run.doctor_hint: "To check this computer and get a fix command for each problem, run: kdeps doctor"
+
+# kdeps run: the next step after the download of a local model failed and the
+# network of a company is not the cause. {host} is the download host.
+model.download_no_connection: "Check the internet connection to {host}. Behind a proxy: kdeps config --set network.proxy=http://HOST:PORT"
+model.download_not_found: "No file is at this address. See the model names with: kdeps model --list"
+model.download_refused: "{host} refused the download. Try again later, or pick another model with: kdeps model --list"
+# kdeps run: the model of a chat step is no model name, address or file.
+model.not_found: "Set a model that kdeps knows with: kdeps model NAME (the names: kdeps model --list)"
+# kdeps run: under "Server ready!" when a local model did not start. {models}
+# is the model, or the models with commas.
+run.model_not_running: "{models} is not running, so chat requests fail until it starts (see above)."
+run.models_not_running: "{models} are not running, so chat requests fail until they start (see above)."
+# kdeps run: under "Server ready!" when an API key or a connection that the
+# workflow uses is not set. {names} is its name, or the names with commas.
+run.config_not_set: "The {names} is not set, so the steps that use it fail until it is set (see above)."
+run.configs_not_set: "Not set: {names}. The steps that use them fail until they are set (see above)."
+run.model_retry: "The server starts without it. The first chat request tries again."
 
 # kdeps validate / kdeps run: the secret('NAME') a workflow reads.
 # kdeps secret set NAME VALUE: the value does not go on the command line.
@@ -496,6 +523,10 @@ network.build_proxy: >-
   The proxy {proxy} is on this computer, and the build of an image cannot reach
   it, so the build does not use it. If a download of the build fails, set an
   address that containers can reach, such as http://host.docker.internal:PORT
+# kdeps doctor: the host of the local language models gives no answer.
+doctor.model_host: >-
+  A local language model (kdeps model NAME) cannot download. PyBot and cloud
+  models do not need this host
 # kdeps doctor: nothing answers, and no proxy is set.
 network.no_proxy_set: >-
   connect to the internet, or behind a proxy:
@@ -587,3 +618,8 @@ upgrade.self_next: "To install it: kdeps upgrade --self"
 upgrade.check_all: "--check looks at everything that is installed: give no names with it"
 upgrade.self_only: "--self is for kdeps itself: give no package names with it"
 upgrade.needs_self: "--{flag} is for kdeps itself: kdeps upgrade --self --{flag}"
+
+# A chat with harness.output.collect: the questions when the workflow has none.
+collect.ask: "Please tell me: {what}"
+collect.change: "What do you want to change?"
+collect.confirm: "Is this right?"

@@ -116,8 +116,20 @@ func wordsOf(id string) []string {
 		return []string{"loop"}
 	case "files":
 		return []string{
-			"write_file", "edit_file", "sheet_write", "word_write", "pdf_write", "pdf_form_fill", "pdf_pages",
-			"archive_write", "data_write", "image_write", "html_write", "chart_write", "qr_write",
+			"write_file",
+			"edit_file",
+			"sheet_write",
+			"word_write",
+			"office_texts",
+			"pdf_write",
+			"pdf_form_fill",
+			"pdf_pages",
+			"archive_write",
+			"data_write",
+			"image_write",
+			"html_write",
+			"chart_write",
+			"qr_write",
 		}
 	case "messages":
 		return []string{

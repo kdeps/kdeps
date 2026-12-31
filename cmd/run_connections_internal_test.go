@@ -21,6 +21,8 @@ package cmd
 import (
 	"io"
 	"os"
+	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -28,6 +30,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 func TestReferencedConnectionsAndBackends_CloudModel(t *testing.T) {
@@ -188,6 +191,21 @@ func TestPrintMissingConnectionEnvVars_ScaleWorkerQuiet(t *testing.T) {
 	assert.Contains(t, capture(), `export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"`)
 }
 
+// One value that is not set is one line under the first line of the block:
+// what to type, and what it is for.
+func TestPrintMissingConnectionEnvVars_OneLineEach(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the lines are for PowerShell there")
+	}
+	t.Setenv("KDEPS_CONFIG_PATH", t.TempDir()+"/config.yaml")
+	out := stderrOf(t, func() {
+		printMissingConnectionEnvVars(nil, []string{"anthropic"}, false, true, []string{"anthropic"})
+	})
+	assert.Equal(t, "\n"+notices.Text("run.missing_config")+"\n"+
+		`  export ANTHROPIC_API_KEY="<api-key>"   # anthropic API key`+"\n"+
+		`  export KDEPS_API_AUTH_TOKEN="<token>"   # API server auth token`+"\n\n", out)
+}
+
 // kdeps validate fails on a missing connection or API key, and names it.
 // The API token is made by kdeps run, so it never fails validate.
 func TestCheckRuntimeConfig(t *testing.T) {
@@ -337,4 +355,38 @@ func TestEnsureConnections_OnlyTheTokenIsMissing(t *testing.T) {
 	out := stderrOf(t, ensure)
 	assert.Contains(t, out, "DEEPSEEK_API_KEY")
 	assert.Contains(t, out, "KDEPS_API_AUTH_TOKEN", "with other missing values, the block has them all")
+}
+
+// kdeps run starts with a key that is not set. "Server ready!" then has a
+// line that says so: the block with the key is many lines above it.
+func TestEnsureConnections_ServerReadyNamesWhatIsNotSet(t *testing.T) {
+	t.Setenv("KDEPS_CONFIG_PATH", t.TempDir()+"/config.yaml")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "t")
+	t.Setenv("DEEPSEEK_API_KEY", "")
+	t.Cleanup(func() { configNotSet = nil })
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "c", Chat: &domain.ChatConfig{Model: "deepseek-v4-flash"}},
+	}}
+	ensure := func() { require.NoError(t, ensureConnectionsAndKeys(false, true, []*domain.Workflow{wf})) }
+	_ = stderrOf(t, ensure)
+	assert.Equal(t, []string{"deepseek API key"}, configNotSet)
+	var ready strings.Builder
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n"+
+		"  The deepseek API key is not set, so the steps that use it fail until it is set (see above).\n",
+		ready.String())
+
+	configNotSet = missingNames([]connRef{{kind: "sql", name: "main"}}, []string{"deepseek"})
+	ready.Reset()
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n"+
+		"  Not set: sql connection \"main\", deepseek API key. "+
+		"The steps that use them fail until they are set (see above).\n", ready.String())
+
+	// With the key set, the next run has the plain line again.
+	t.Setenv("DEEPSEEK_API_KEY", "k")
+	_ = stderrOf(t, ensure)
+	ready.Reset()
+	printServerReady(&ready)
+	assert.Equal(t, "\nServer ready!\n", ready.String())
 }

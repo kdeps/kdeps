@@ -7,10 +7,19 @@ GOLANGCI_VERSION := $(shell cat .golangci-lint-version 2>/dev/null | tr -d '[:sp
 COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo "dev")
 LDFLAGS := -ldflags "-X github.com/kdeps/kdeps/v3/pkg/version.Version=$(VERSION) -X github.com/kdeps/kdeps/v3/pkg/version.Commit=$(COMMIT)"
 
+# STATIC=1 links a static Linux binary, as the release build does. `kdeps build`
+# puts the running binary into the Docker image only when it is static (the
+# image is Alpine); a dynamic one makes it download the latest release. The
+# Linux E2E job sets it, so that the image it tests holds the tree under test.
+ifeq ($(STATIC),1)
+BUILD_TAGS := -tags netgo,osusergo
+LDFLAGS := -ldflags "-X github.com/kdeps/kdeps/v3/pkg/version.Version=$(VERSION) -X github.com/kdeps/kdeps/v3/pkg/version.Commit=$(COMMIT) -linkmode external -extldflags '-static'"
+endif
+
 # Build the binary
 build:
 	@echo "Building kdeps v$(VERSION)..."
-	@go build $(LDFLAGS) -o kdeps main.go
+	@go build $(BUILD_TAGS) $(LDFLAGS) -o kdeps main.go
 	@echo "✓ Build complete: ./kdeps"
 
 # Build for Linux (for Docker)

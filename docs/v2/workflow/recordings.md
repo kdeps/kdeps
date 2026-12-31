@@ -163,33 +163,24 @@ apiResponse:
 | Shorter lines, for a phone | `subtitles(segments, 'srt', {width: 30})` |
 | One line at a time | `subtitles(segments, 'srt', {lines: 1})` |
 
-To translate subtitles, let a chat translate each part. Each result has the `start` and the `end` of its part, and the answer in `message.content`:
+To translate subtitles, give the file to a chat with [`translate`](/workflow/translations#subtitles). The times stay:
 
 <div v-pre>
 
 ```yaml
-# resources/translate.yaml
-actionId: translate
-flow:
-  items: ["{{ transcript(file('video.srt')) }}"]
-chat:
-  context:
-    prompt: "Translate this subtitle to Dutch. Give only the translation: {{ item.text }}"
-```
-
-```yaml
 # resources/dutch.yaml
 actionId: dutch
-flow:
-  requires: [translate]
-before:
-  - "set('dutch', map(output('translate'), {start: .start, end: .end, text: .message.content}))"
-apiResponse:
-  response:
-    srt: "{{ subtitles(get('dutch'), 'srt') }}"
+chat:
+  context:
+    prompt: "{{ file('video.srt') }}"
+  harness:
+    output:
+      translate: nl
 ```
 
 </div>
+
+`get('dutch').translation` is the text of the new file.
 
 ## In a chat
 

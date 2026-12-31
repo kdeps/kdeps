@@ -273,6 +273,30 @@ func TestServer_HandleRequest_ErrorLogNamesTheRequestID(t *testing.T) {
 	assert.Contains(t, logs.String(), "run again with --instrument", "the log says how to see each step's values")
 }
 
+// stepError is an error that knows what a person can do about it.
+type stepError struct{}
+
+func (stepError) Error() string    { return "the download failed" }
+func (stepError) NextStep() string { return "check the network" }
+
+// The log line of a failure that has its own next step names that step, and
+// not the hint about the values of the steps.
+func TestServer_HandleRequest_ErrorLogNamesTheNextStepOfTheError(t *testing.T) {
+	executor := &MockWorkflowExecutor{
+		executeFunc: func(*domain.Workflow, interface{}) (interface{}, error) {
+			return nil, fmt.Errorf("resource execution failed for llm: %w", stepError{})
+		},
+	}
+	var logs strings.Builder
+	server, err := httppkg.NewServer(&domain.Workflow{}, executor, slog.New(slog.NewTextHandler(&logs, nil)))
+	require.NoError(t, err)
+	handler := httppkg.RequestIDMiddleware()(httppkg.DebugModeMiddleware(false)(server.HandleRequest))
+
+	handler(httptest.NewRecorder(), httptest.NewRequest(stdhttp.MethodPost, "/api/test", nil))
+	assert.Contains(t, logs.String(), `next="check the network"`)
+	assert.NotContains(t, logs.String(), "--instrument")
+}
+
 // refusedError is the error of a step whose validations: check said no.
 type refusedError struct{ status int }
 

@@ -266,6 +266,15 @@ func withNewNames(text string) string {
 	})
 }
 
+// withInputFlag writes the address of the example step into its kdeps add
+// line. The template tells a person to set the url by hand after the command,
+// because an older kdeps has no --with.
+func withInputFlag(text string) string {
+	return strings.ReplaceAll(text,
+		"kdeps add http_request fetch   # writes resources/fetch.yaml; set its url:",
+		"kdeps add http_request fetch --with url=https://example.com   # writes resources/fetch.yaml")
+}
+
 // useNewNames writes the new names into the files of a new project that name
 // commands. The templates are published for older versions of kdeps too, so
 // they have the old names.
@@ -279,7 +288,7 @@ func useNewNames(dir string) error {
 		if err != nil {
 			return err
 		}
-		if text := withNewNames(string(data)); text != string(data) {
+		if text := withInputFlag(withNewNames(string(data))); text != string(data) {
 			if err = os.WriteFile(path, []byte(text), newProjectFileMode); err != nil {
 				return err
 			}

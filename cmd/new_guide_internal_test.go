@@ -115,7 +115,7 @@ func TestPrintCreated_Kinds(t *testing.T) {
 		kindComponent: "kdeps validate d",
 	} {
 		var buf bytes.Buffer
-		printCreated(&buf, "d", kind, "", nil)
+		printCreated(&buf, "d", kind, "", nil, true)
 		out := buf.String()
 		assert.Contains(t, out, want, kind)
 		assert.Contains(t, out, skillInstallCmd, kind)
@@ -123,6 +123,28 @@ func TestPrintCreated_Kinds(t *testing.T) {
 		assert.Contains(t, out, "Created d/\n", kind)
 		assert.Contains(t, out, "\n  "+agentGuideFile+"\n", kind)
 	}
+}
+
+// Without --verbose, kdeps new prints the folder, the commands to run and
+// one line that names the files to read: no file list, no coding-agent text.
+func TestPrintCreated_ShortByDefault(t *testing.T) {
+	var buf bytes.Buffer
+	printCreated(&buf, "d", kindWorkflow, "", nil, false)
+	assert.Equal(t, "Created d/\n\nNext steps:\n  cd d\n  kdeps run --dev\n\n"+
+		"More: d/README.md (for a coding agent: d/AGENTS.md)\n", buf.String())
+
+	buf.Reset()
+	printCreated(&buf, "d", kindComponent, "", nil, false)
+	out := buf.String()
+	assert.Contains(t, out, "  kdeps validate d\n")
+	assert.Contains(t, out, "\nFor a coding agent: d/AGENTS.md\n")
+	assert.NotContains(t, out, "README.md")
+	assert.NotContains(t, out, skillInstallCmd)
+
+	// The size of the assistant's model needs a decision: it prints both ways.
+	buf.Reset()
+	printCreated(&buf, "d", kindWorkflow, "assistant", nil, false)
+	assert.Contains(t, buf.String(), "ministral3 (3.2 GB")
 }
 
 func TestRunNewWithFlags_Component(t *testing.T) {
@@ -146,7 +168,7 @@ func TestRunNewWithFlags_Component(t *testing.T) {
 }
 
 func TestFinishNew_GuideWriteError(t *testing.T) {
-	err := finishNew(filepath.Join(t.TempDir(), "missing"), kindWorkflow, "x", "", nil)
+	err := finishNew(nil, filepath.Join(t.TempDir(), "missing"), kindWorkflow, "x", "", nil)
 	require.ErrorContains(t, err, "failed to write AGENTS.md")
 }
 
@@ -157,7 +179,7 @@ func TestPrintCreated_TemplateSetup(t *testing.T) {
 	var buf bytes.Buffer
 	printCreated(&buf, "d", kindWorkflow, "", []templateSetup{
 		{Env: "KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", Value: "postgres://x", Note: "the database"},
-	})
+	}, false)
 	out := buf.String()
 	cd := strings.Index(out, "  cd d\n")
 	set := strings.Index(out, "  export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=\"postgres://x\"\n")

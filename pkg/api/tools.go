@@ -111,6 +111,7 @@ func init() {
 	RegisterTool(loadToolSpec(toolSheetRead, "Read rows from an Excel file.", SheetRead))
 	RegisterTool(loadToolSpec(toolSheetWrite, "Write rows to an Excel file.", SheetWrite))
 	RegisterTool(loadToolSpec(toolWordWrite, "Make a Word file.", WordWrite))
+	RegisterTool(loadToolSpec(toolOfficeTexts, "Read or replace the texts of an Office file.", OfficeTexts))
 	RegisterTool(loadToolSpec(toolPDFWrite, "Make a PDF.", PDFWrite))
 	RegisterTool(loadToolSpec(toolPDFFormRead, "List the fields of a PDF form.", PDFFormRead))
 	RegisterTool(loadToolSpec(toolPDFFormFill, "Fill in a PDF form.", PDFFormFill))

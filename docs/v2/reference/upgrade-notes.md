@@ -33,6 +33,8 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 **Good to know:**
 
 - `kdeps upgrade NAME` finds a new version of a package that you installed as `OWNER/REPO/NAME`, also when that registry is not under `registries:` in `~/.kdeps/config.yaml`.
+- A chat `prompt` that is only a list or a record, such as <span v-pre>`"{{ get('rows') }}"`</span>, goes to the model as JSON. Before, it was text such as `map[id:1 name:Ann]`.
+- The `write_file` tool and component make the folders of the path that are missing. Before, the step failed.
 - `flow.onError.maxRetries` did not change, but its description did: it is the total of attempts, the first one included.
 
 ## 3.47.0

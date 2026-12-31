@@ -109,12 +109,19 @@ func TestModelGuard_KilledLeaseHolderStopsTheServer(t *testing.T) {
 		return dialErr == nil
 	}, 5*time.Second, 10*time.Millisecond)
 
+	// The guard stops when it has had no lease for linger (500ms). Starting the
+	// holder process can take longer than that on a loaded Windows runner, and
+	// the holder then finds no guard. Hold a lease here until the holder has one.
+	release, _, ok := modelguard.Lease(t.Context(), port, false)
+	require.True(t, ok, "the test takes a lease")
+
 	holder := exec.CommandContext(t.Context(), exe, "guard-lease-holder", strconv.Itoa(port))
 	out, err := holder.StdoutPipe()
 	require.NoError(t, err)
 	require.NoError(t, holder.Start())
 	buf := make([]byte, len("leased\n"))
 	_, err = io.ReadFull(out, buf)
+	release()
 	require.NoError(t, err, "the holder takes a lease")
 
 	time.Sleep(time.Second)

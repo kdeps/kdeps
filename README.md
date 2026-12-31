@@ -150,6 +150,8 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | A limit on the tokens and the cost of your agents | [Usage and cost](https://kdeps.com/workflow/usage) |
 | An agent that reads and writes files: PDF, Excel, Word, PowerPoint, zip, saved emails, JSON, XML, YAML, Markdown | [PDF](https://kdeps.com/workflow/pdf), [Office files](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [data files](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
 | An agent that sorts tickets, emails or reviews into your categories, and shows how many it got right | [Sort messages into categories](https://kdeps.com/workflow/categories) |
+| An agent that asks for the details of a booking or a request, one question at a time, and checks each answer | [Collect details in a chat](https://kdeps.com/workflow/collect-details) |
+| An agent that translates texts, the language files of an app, subtitles or a Word file | [Translate texts and files](https://kdeps.com/workflow/translations) |
 | An agent that answers from all the pages of a website, or finds its broken links | [Read a whole website](https://kdeps.com/workflow/websites) |
 | The minutes of a recorded meeting, or subtitles for a video | [Recordings, transcripts and subtitles](https://kdeps.com/workflow/recordings) |
 | An agent that fetches and sends files on SFTP, FTP, S3 or Nextcloud | [Files on a server](https://kdeps.com/workflow/file-servers) |
@@ -234,7 +236,7 @@ chat:
 ```
 
 ```bash
-kdeps new helper --template assistant && cd helper && kdeps
+kdeps new helper --template assistant && cd helper && kdeps run
 ```
 
 See the [agent docs](https://kdeps.com/workflow/agent-loop/).

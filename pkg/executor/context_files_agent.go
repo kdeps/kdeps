@@ -102,7 +102,7 @@ func ReadFile(path string) (interface{}, error) {
 	// Check if file exists.
 	info, err := AppFS.Stat(path)
 	if err != nil {
-		return nil, fmt.Errorf("file not found: %s", path)
+		return nil, &missingFileError{path: path}
 	}
 
 	// Don't read directories.
@@ -144,3 +144,10 @@ func (ctx *ExecutionContext) WalkFiles(
 		return fn(path, info)
 	})
 }
+
+// missingFileError is the error of file() for a file that is not there.
+type missingFileError struct{ path string }
+
+func (e *missingFileError) Error() string { return "file not found: " + e.path }
+
+func (e *missingFileError) Is(target error) bool { return target == fs.ErrNotExist }

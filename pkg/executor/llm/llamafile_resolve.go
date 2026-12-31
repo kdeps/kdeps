@@ -75,11 +75,7 @@ func (m *LlamafileManager) resolveCachedModel(model string) (string, error) {
 	}
 	cached := filepath.Join(m.modelsDir, model)
 	if info, err := AppFS.Stat(cached); err != nil || info.IsDir() {
-		known := LlamafileAliasNames()
-		return "", fmt.Errorf(
-			"llamafile %q not found in cache (%s); set model to a URL, full path, or one of: %v",
-			model, m.modelsDir, known,
-		)
+		return "", &ModelNotFoundError{Kind: "llamafile", Model: model, Dir: m.modelsDir, Known: LlamafileAliasNames()}
 	}
 	if isPartialDownload(AppFS, cached) || fileTooSmall(cached, model) {
 		return "", fmt.Errorf(

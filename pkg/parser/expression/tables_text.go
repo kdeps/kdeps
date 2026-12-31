@@ -43,6 +43,8 @@ func tableCalls() map[string]listCall {
 		"pivot": {"pivot(orders, 'product', 'month', 'amount') or pivot(orders, 'product', 'month', 'amount', 'mean')",
 			three, five, pivot},
 		"accuracy": {"accuracy(rows, 'label', 'choice')", three, three, accuracy},
+		"checkTranslation": {"checkTranslation(file('en.json'), file('nl.json')), or checkTranslation(file('nl.po'))",
+			1, three, checkTranslation},
 	}
 }
 
