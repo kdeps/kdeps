@@ -271,6 +271,11 @@ chart(settings) :: A chart as an SVG picture: bars, lines, a pie and more :: cha
 qr(text, settings?) :: A QR code as an SVG picture, or as a PNG data address :: qr('https://kdeps.com') :: qrcode
 barcode(text, settings?) :: A barcode as an SVG picture: Code 128, EAN-13 and more :: barcode('12345670', {type: 'ean8'})
 
+== Transcripts and subtitles
+transcript(text) :: What is said in a subtitle file (.srt, .vtt) or in the JSON of a speech service, as a list of start, end, text and speaker, with the times in seconds :: transcript('1\n00:00:01,000 --> 00:00:02,500\nHello.') => [{"end":2.5,"start":1,"text":"Hello."}] :: srt vtt parse captions meeting
+transcriptText(segments, settings?) :: A transcript to read or to give to a model: a line for each speaker or part, with its time. {times: false} leaves the times out :: transcriptText([{start: 65, end: 70, speaker: 'Ann', text: 'Hello.'}]) => [1:05] Ann: Hello. :: meeting minutes
+subtitles(segments, format?, settings?) :: A subtitle file: 'srt' (default) or 'vtt'. Long parts become more than one subtitle. The settings are width, lines and shift (seconds) :: subtitles([{start: 0, end: 2, text: 'Hello.'}], 'vtt') => WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello. :: srt captions video
+
 == Compare
 diff(old, new, settings?) :: What changed between two texts, as lines with + and - :: diff('a\nb', 'a\nc') :: compare changed
 changes(old, new, settings?) :: What changed between two records, lists or tables, as a list of changes :: changes({a: 1}, {a: 2}).changes => [{"change":"changed","new":2,"old":1,"path":"a"}] :: compare changed

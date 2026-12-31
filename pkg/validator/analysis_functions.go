@@ -731,6 +731,10 @@ func tableNames(name string) string {
 	case "duplicated", "findduplicates", "find_duplicates", "getduplicates", "duplicatesby", "repeated", "doubles",
 		"dupes", "finddupes":
 		return "duplicates(list), or duplicates(list, 'field')"
+	case "fromsrt", "fromvtt", "parsesrt", "parsevtt", "parsesubtitles", "fromsubtitles", "parsetranscript":
+		return "transcript(text)"
+	case "tosrt", "tovtt", "tosubtitles", "srt", "vtt", "captions", "makesubtitles":
+		return "subtitles(segments, 'srt'), or 'vtt'"
 	default:
 		return memberNames(name)
 	}

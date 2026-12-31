@@ -1,6 +1,6 @@
 # Function list
 
-Every function that an expression can call: 284 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
+Every function that an expression can call: 287 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
 In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.
 
@@ -315,6 +315,14 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`chart(settings)`</span> | A chart as an SVG picture: bars, lines, a pie and more | <span v-pre>`chart({type: 'bar', labels: ['tea', 'milk'], values: [3, 2]})`</span> |
 | <span v-pre>`qr(text, settings?)`</span> | A QR code as an SVG picture, or as a PNG data address | <span v-pre>`qr('https://kdeps.com')`</span> |
 | <span v-pre>`barcode(text, settings?)`</span> | A barcode as an SVG picture: Code 128, EAN-13 and more | <span v-pre>`barcode('12345670', {type: 'ean8'})`</span> |
+
+## Transcripts and subtitles
+
+| Function | What it gives | Example |
+| :--- | :--- | :--- |
+| <span v-pre>`transcript(text)`</span> | What is said in a subtitle file (.srt, .vtt) or in the JSON of a speech service, as a list of start, end, text and speaker, with the times in seconds | <span v-pre>`transcript('1\n00:00:01,000 --> 00:00:02,500\nHello.')`</span> gives <span v-pre>`[{"end":2.5,"start":1,"text":"Hello."}]`</span> |
+| <span v-pre>`transcriptText(segments, settings?)`</span> | A transcript to read or to give to a model: a line for each speaker or part, with its time. {times: false} leaves the times out | <span v-pre>`transcriptText([{start: 65, end: 70, speaker: 'Ann', text: 'Hello.'}])`</span> gives <span v-pre>`[1:05] Ann: Hello.`</span> |
+| <span v-pre>`subtitles(segments, format?, settings?)`</span> | A subtitle file: 'srt' (default) or 'vtt'. Long parts become more than one subtitle. The settings are width, lines and shift (seconds) | <span v-pre>`subtitles([{start: 0, end: 2, text: 'Hello.'}], 'vtt')`</span> gives <span v-pre>`WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello.`</span> |
 
 ## Compare
 

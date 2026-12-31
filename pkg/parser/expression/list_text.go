@@ -90,6 +90,7 @@ func listCalls() map[string]listCall {
 		calls[name] = listCall{usage, 1, two, statistic}
 	}
 	maps.Copy(calls, tableCalls())
+	maps.Copy(calls, transcriptCalls())
 	return calls
 }
 

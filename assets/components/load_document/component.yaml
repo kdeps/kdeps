@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: load_document
   description: Load a document or a web page through the kdeps API
-  version: "1.8.0"
+  version: "1.9.0"
 interface:
   inputs:
     - name: source
@@ -12,7 +12,7 @@ interface:
       description: Path of the document, or a web address that begins with https://
     - name: type
       type: string
-      description: Document type, such as pdf, docx, xlsx, pptx, html, markdown, csv, json, jsonl, xml, yaml, toml, archive (zip, tar) or email (eml, msg, mbox). Omitted types follow the file extension
+      description: Document type, such as pdf, docx, xlsx, pptx, html, markdown, csv, json, jsonl, xml, yaml, toml, archive (zip, tar), email (eml, msg, mbox) or subtitles (srt, vtt). Omitted types follow the file extension
     - name: columns
       type: array
       description: CSV and Excel - optional column filter. Empty loads all columns
@@ -21,7 +21,7 @@ interface:
       description: JSON, XML, YAML and TOML - where the records are, such as orders or Invoice.InvoiceLine. Gives one document for each record
     - name: sections
       type: boolean
-      description: Markdown and HTML - true gives one document for each heading with the text below it
+      description: Markdown and HTML - true gives one document for each heading with the text below it. Subtitles - one for each minute
     - name: password
       type: string
       description: PDF only - decryption password for encrypted PDFs

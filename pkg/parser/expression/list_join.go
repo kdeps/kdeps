@@ -64,7 +64,7 @@ func isListNode(n ast.Node) bool {
 func returnsList(builtin string) bool {
 	switch builtin {
 	case "concat", "duplicates", "filter", "flatten", "joinTables", "keys", "map", "pivot", "sort", "sortBy", "split",
-		"totals", "uniq", "values":
+		"totals", "transcript", "uniq", "values":
 		return true
 	default:
 		return false

@@ -21,11 +21,13 @@ transcription and offline speech need no API key and no network.
 | `speak_text_offline` | Nothing: kdeps installs espeak-ng when it is missing |
 | `transcribe_audio_offline` | `whisper-cli` and a model file, which you install |
 | `transcribe_audio` | `OPENAI_API_KEY` or `GROQ_API_KEY` |
+| Both, for a format that they do not read and for a long recording | `ffmpeg`, which you install |
 | `speak_text` | `ELEVENLABS_API_KEY` or `GROQ_API_KEY` |
 | `generate_image` | `OPENAI_API_KEY`, or an image server of your own |
 
 ## See also
 
+- [Recordings, transcripts and subtitles](/workflow/recordings) - minutes of a meeting, and subtitles for a video
 - [Pictures and photos](/workflow/pictures) - the size, the date and the place of a photo, and a smaller or converted copy
 - [LLM resource](/workflow/resources/llm) - vision models can read images directly in a prompt
 - [Image analysis tutorial](/examples/vision) - `files:` on a chat prompt instead of OCR
