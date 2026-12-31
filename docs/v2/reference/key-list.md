@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 792 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 793 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -711,6 +711,7 @@ workflow.yaml.
 | <span v-pre>`deploy.webServer.hostIp`</span> | text | Address to listen on. 127.0.0.1 is this machine only. |
 | <span v-pre>`deploy.webServer.maxBodyBytes`</span> | number | Size of the largest request body, in bytes. Default 10485760 (10 MB). |
 | <span v-pre>`deploy.webServer.maxConcurrent`</span> | number | The most requests at the same time. The next one gets status 503. Default: no limit. |
+| <span v-pre>`deploy.webServer.permissions`</span> | list | Browser features that the pages can use: camera, microphone, geolocation. Default: none, and the browser refuses all three. |
 | <span v-pre>`deploy.webServer.portNum`</span> | number | Port of the web server. |
 | <span v-pre>`deploy.webServer.rateLimit`</span> | group of keys | How many requests each caller can send. Default 600 a minute. |
 | <span v-pre>`deploy.webServer.rateLimit.burst`</span> | number | The most requests that a caller can send at once. Default: the value of requestsPerMinute. |
