@@ -135,6 +135,16 @@ func IsCode(text string) bool {
 	return len(base) >= shortest && len(base) <= longest && strings.Trim(base, "abcdefghijklmnopqrstuvwxyz") == ""
 }
 
+// Codes are the codes of the languages that have a file.
+func Codes() []string {
+	files, _ := languages.ReadDir("languages")
+	codes := make([]string, len(files))
+	for i, file := range files {
+		codes[i] = strings.TrimSuffix(file.Name(), ".json")
+	}
+	return codes
+}
+
 // Find returns the locale for a language code. A region that has no file of
 // its own takes the language: fr-BE is fr.
 func Find(code string) (*Locale, error) {

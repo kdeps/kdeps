@@ -129,6 +129,9 @@ type UnifiedAPI struct {
 	// secrets.age, then ~/.kdeps/secrets.age.
 	Secret func(name string) (string, error)
 
+	// FilePaths gives the files of the project that match a pattern.
+	FilePaths func(pattern string) ([]any, error)
+
 	// ComponentDir is the folder of the component that the step is in.
 	ComponentDir func() (string, error)
 

@@ -338,6 +338,7 @@ scenario test_recordings.sh
 scenario test_categories.sh
 scenario test_translations.sh
 scenario test_collect_details.sh
+scenario test_extract_data.sh
 scenario test_later.sh
 scenario test_long_requests.sh
 

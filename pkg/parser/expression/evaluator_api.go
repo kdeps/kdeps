@@ -139,6 +139,9 @@ func (e *Evaluator) addGetSetWrappers(evalEnv map[string]interface{}) {
 		return err == nil, nil
 	}
 	evalEnv["file"] = e.api.File
+	if e.api.FilePaths != nil {
+		evalEnv["filePaths"] = func(pattern string) ([]any, error) { return e.api.FilePaths(pattern) }
+	}
 }
 
 // cannotStore is the error of set() for a value that JSON cannot hold, or nil.

@@ -1,6 +1,6 @@
 # Get values out of a text
 
-A customer writes "my order #A-10293 never came, write me at ann@example.com". A supplier sends an invoice as plain text. A log line has a time and a code in it. An agent often needs one small value from such a text: the order number, the address, the amount. kdeps finds these values in a step. You need no Python and no model call for this.
+A customer writes "my order #A-10293 never came, write me at ann@example.com". A supplier sends an invoice as plain text. A log line has a time and a code in it. An agent often needs one small value from such a text: the order number, the address, the amount. kdeps finds these values in a step. You need no Python and no model call for this. For documents that each look different, such as the invoices of all your suppliers, let a model find the values: see [Take data out of documents](/workflow/extract-data).
 
 | You want | Write |
 |---|---|
