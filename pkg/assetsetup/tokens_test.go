@@ -83,3 +83,24 @@ func TestPickerShowsTokens(t *testing.T) {
 	assert.Contains(t, out.String(), "web_search  ~150 tok")
 	assert.Contains(t, out.String(), "judge_verdict *  ~50 tok")
 }
+
+func TestPrintNewItems(t *testing.T) {
+	changes := []assets.Change{{ID: "tools/old", From: "1.0.0", To: "1.1.0", Action: assets.ActionInstall}}
+	for _, id := range []string{"a", "b", "c", "d", "e"} {
+		changes = append(changes, assets.Change{ID: "tools/" + id, To: "1.0.0", Action: assets.ActionInstall})
+	}
+	var out bytes.Buffer
+	assert.Equal(t, changes, printNewItems(&out, changes, true), "a few are listed by name")
+	assert.Empty(t, out.String())
+
+	changes = append(changes, assets.Change{ID: "tools/f", To: "1.0.0", Action: assets.ActionInstall},
+		assets.Change{ID: "tools/g", To: "1.0.0", Action: assets.ActionFailed, Note: "boom"})
+	rest := printNewItems(&out, changes, true)
+	assert.Contains(t, out.String(), "6 parts of kdeps are not on this computer yet")
+	assert.Equal(t, []string{"tools/old", "tools/g"}, []string{rest[0].ID, rest[1].ID}, "an update and a failure stay")
+	assert.Len(t, changes, 8, "the caller's list is not changed")
+
+	out.Reset()
+	printNewItems(&out, changes, false)
+	assert.Contains(t, out.String(), "Installed 6 new parts")
+}

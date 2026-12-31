@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -54,7 +55,13 @@ type UpdateOptions struct {
 	List   bool     // list every item and its state
 	Shelf  string   // with List, only this shelf (empty lists every shelf)
 	Remove []string // items to remove
+	// Verbose lists each new item. Without it, more than maxNewItems of them
+	// that nobody named are one line.
+	Verbose bool
 }
+
+// maxNewItems is how many new items kdeps upgrade lists by name.
+const maxNewItems = 5
 
 // RunAssetUpdate is kdeps upgrade and /update: it updates, checks, lists or
 // removes assets, prints what changed to w, and reloads the asset sets.
@@ -75,6 +82,9 @@ func RunAssetUpdate(ctx context.Context, w io.Writer, opts UpdateOptions) error 
 			return err
 		}
 		changes = append(changes, up...)
+	}
+	if len(opts.Items) == 0 && !opts.Verbose {
+		changes = printNewItems(w, changes, opts.Check)
 	}
 	printChanges(w, changes, opts.Check)
 	if !opts.Check {
@@ -185,6 +195,28 @@ func progressStep(done, total int) bool {
 	return done*progressSteps/total != (done-1)*progressSteps/total
 }
 
+// printNewItems prints one line for the items that were not on this computer,
+// when there are many, and returns the other changes. A person did not install
+// those parts by name: the names say nothing to them.
+func printNewItems(w io.Writer, changes []assets.Change, check bool) []assets.Change {
+	isNew := func(ch assets.Change) bool { return ch.Action == assets.ActionInstall && ch.From == "" }
+	count := 0
+	for _, ch := range changes {
+		if isNew(ch) {
+			count++
+		}
+	}
+	if count <= maxNewItems {
+		return changes
+	}
+	text := "assets.new_installed"
+	if check {
+		text = "assets.new_available"
+	}
+	fmt.Fprintln(w, notices.Text(text, "count", strconv.Itoa(count)))
+	return slices.DeleteFunc(slices.Clone(changes), isNew)
+}
+
 func printChanges(w io.Writer, changes []assets.Change, check bool) {
 	shown, tokens := 0, 0
 	for _, ch := range changes {
@@ -198,7 +230,7 @@ func printChanges(w io.Writer, changes []assets.Change, check bool) {
 		}
 	}
 	if shown == 0 {
-		fmt.Fprintln(w, "All assets are up to date.")
+		fmt.Fprintln(w, notices.Text("assets.current"))
 	}
 	if tokens > 0 {
 		verb := "add"

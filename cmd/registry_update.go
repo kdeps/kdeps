@@ -63,7 +63,11 @@ func runUpgradeCheck(cmd *cobra.Command) error {
 	if err := printNewerPackages(cmd); err != nil {
 		return err
 	}
-	return runAssets(cmd, assetsetup.UpdateOptions{Check: true})
+	if err := runAssets(cmd, assetsetup.UpdateOptions{Check: true}); err != nil {
+		return err
+	}
+	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("upgrade.program"))
+	return nil
 }
 
 // upgradeOptions are the flags of kdeps upgrade.
@@ -169,6 +173,9 @@ func runRegistryUpgrade(cmd *cobra.Command, args []string) error {
 		if err := doRegistryUpdate(cmd, ref); err != nil {
 			return kdepsItself(ref, err)
 		}
+	}
+	if len(args) == 0 {
+		fmt.Fprintln(cmd.OutOrStdout(), notices.Text("upgrade.program"))
 	}
 	return nil
 }
