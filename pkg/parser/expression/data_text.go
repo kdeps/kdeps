@@ -59,7 +59,7 @@ const maxJSONIndent = 16
 func toJSONText(data any, indent ...any) (string, error) {
 	cleaned := stripFuncs(data)
 	if len(indent) == 0 {
-		if out, err := json.Marshal(cleaned); err == nil {
+		if out, err := withTextKeys(cleaned, json.Marshal); err == nil {
 			return string(out), nil
 		}
 		// As before: a value that JSON cannot hold is written as text.
@@ -69,11 +69,23 @@ func toJSONText(data any, indent ...any) (string, error) {
 	if len(indent) > 1 || !isNumber || spaces < 0 || spaces > maxJSONIndent {
 		return "", errors.New("invalid argument for json: write json(value) or json(value, 2)")
 	}
-	out, err := json.MarshalIndent(cleaned, "", strings.Repeat(" ", spaces))
+	out, err := withTextKeys(cleaned, func(v any) ([]byte, error) {
+		return json.MarshalIndent(v, "", strings.Repeat(" ", spaces))
+	})
 	if err != nil {
 		return "", fmt.Errorf("json: %w", err)
 	}
 	return string(out), nil
+}
+
+// withTextKeys writes data with marshal. An object with other keys than texts,
+// such as groupBy(orders, 'year'), gets them as texts: JSON has no others.
+func withTextKeys(data any, marshal func(any) ([]byte, error)) ([]byte, error) {
+	out, err := marshal(data)
+	if err != nil {
+		return marshal(placeValues(data))
+	}
+	return out, nil
 }
 
 func wholeNumberOf(v any) (int, bool) {

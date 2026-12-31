@@ -49,7 +49,7 @@ func TestListHelpers(t *testing.T) {
 		"window([1, 2, 3], 2, nil)":                 []any{[]any{1, 2}, []any{2, 3}},
 		"zip([1, 2], ['a', 'b'])":                   []any{[]any{1, "a"}, []any{2, "b"}},
 		"zip([1, 2], ['a'], [true])":                []any{[]any{1, "a", true}, []any{2, nil, nil}},
-		"fromPairs(zip(['a', 'b'], [1, 2]))":        map[any]any{"a": 1, "b": 2},
+		"fromPairs(zip(['a', 'b'], [1, 2]))":        map[string]any{"a": 1, "b": 2},
 		"transpose([[1, 2], [3, 4]])":               []any{[]any{1, 3}, []any{2, 4}},
 		"transpose(zip([1, 2], ['a', 'b']))":        []any{[]any{1, 2}, []any{"a", "b"}},
 		"pluck(get('orders'), 'city')":              []any{"Oslo", "Bergen", "Oslo"},

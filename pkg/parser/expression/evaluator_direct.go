@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -81,6 +82,11 @@ func (e *Evaluator) evaluateDirect(
 
 	if err = notANumber(result); err != nil {
 		return nil, fmt.Errorf("expression execution failed: %w", err)
+	}
+
+	if object := reflect.TypeOf(result); object != nil && object.Kind() == reflect.Map &&
+		object.Key().Kind() == reflect.Interface {
+		result = placeValues(result) // an object with text keys, as a response has it
 	}
 
 	// Debug: Print expression evaluation
