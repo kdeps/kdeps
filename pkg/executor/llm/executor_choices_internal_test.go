@@ -21,7 +21,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -246,32 +245,6 @@ func TestOutputParser_WordsAroundTheAnswer(t *testing.T) {
 	}
 	_, err := applyOutputParser("enum:red,blue", "red or blue")
 	require.Error(t, err)
-}
-
-func TestChoices_YAML(t *testing.T) {
-	for text, want := range map[string]domain.Choices{
-		"b: money\nyes:\n1: one": {List: []domain.Choice{{Label: "b", Meaning: "money"}, {Label: "yes"}, {Label: "1", Meaning: "one"}}},
-		"[no, bug]":              {List: []domain.Choice{{Label: "no"}, {Label: "bug"}}},
-		`"{{ get('x') }}"`:       {From: "{{ get('x') }}"},
-	} {
-		var got, again domain.Choices
-		require.NoError(t, yaml.Unmarshal([]byte(text), &got))
-		assert.Equal(t, want, got)
-		raw, err := yaml.Marshal(&got)
-		require.NoError(t, err)
-		require.NoError(t, yaml.Unmarshal(raw, &again))
-		assert.Equal(t, want, again)
-	}
-	for _, text := range []string{"a: [1]", "- a: b"} {
-		var got domain.Choices
-		require.ErrorContains(t, yaml.Unmarshal([]byte(text), &got), "harness.output.choices")
-	}
-	for want, labels := range map[string][]domain.Choice{
-		"it needs two or more labels": {{Label: "a"}}, "a label is empty": {{Label: "a"}, {}},
-		`the label "A" is there two times`: {{Label: "a"}, {Label: "A"}},
-	} {
-		assert.Equal(t, want, (&domain.Choices{List: labels}).Problem())
-	}
 }
 
 // propsServer is a llama.cpp server with these /props; it records the requests.

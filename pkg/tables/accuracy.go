@@ -54,12 +54,12 @@ type tally struct {
 // with the one that it got (the field given): how many are right, the same for
 // each label, which labels are mixed up, and the rows that are wrong.
 func Accuracy(items []any, expected, given string) (map[string]any, error) {
-	rows, err := records(items, "the list")
+	rows, err := records(items, "list")
 	if err != nil {
 		return nil, err
 	}
 	for _, field := range []string{expected, given} {
-		if err = hasField(rows, field, "the list"); err != nil {
+		if err = hasField(rows, field, "list"); err != nil {
 			return nil, err
 		}
 	}

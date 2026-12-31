@@ -51,6 +51,7 @@ func tableValues() map[string]any {
 
 func TestTableFunctions(t *testing.T) {
 	for text, want := range map[string]string{
+		"accuracy(get('customers'), 'id', 'id') | pick('right', 'share', 'mistakes')": `{"mistakes":[],"right":3,"share":1}`,
 		// Every order with its customer. The id of the order stays.
 		"joinTables(get('orders'), get('customers'), {customer_id: 'id'}) | pick('id', 'name')":                                      `[{"id":"A1","name":"Ann Smith"},{"id":"A2","name":"Ann Smith"},{"id":"A3","name":"Cy Lee"},{"id":"A4","name":null}]`,
 		"joinTables(get('orders'), get('customers'), {customer_id: 'id'}, {keep: 'matched'}) | pluck('id')":                          `["A1","A2","A3"]`,
@@ -115,6 +116,10 @@ func TestTableFunctions(t *testing.T) {
 
 func TestTableFunctions_Errors(t *testing.T) {
 	for text, want := range map[string]string{
+		"accuracy(get('orders'), 'id')":                                                       "invalid arguments for accuracy: write accuracy(rows, 'label', 'choice')",
+		"accuracy(get('orders'), 'id', 3)":                                                    "invalid arguments for accuracy: write accuracy(rows, 'label', 'choice')",
+		"accuracy(get('orders'), 'id', 'nope')":                                               `no row of the list has the field "nope"`,
+		"accuracy('text', 'id', 'id')":                                                        "accuracy",
 		"join(get('orders'), get('customers'), 'id')":                                         "For the rows of two tables that belong together, write joinTables(",
 		"joinTables(get('orders'), get('customers'), 'customer_id')":                          `no row of the second table has the field "customer_id"; its fields are city, id, name; when the two names are not the same, write {customer_id:`,
 		"joinTables(get('orders'), get('customers'), {client: 'id'})":                         `no row of the first table has the field "client"; its fields are amount, customer_id`,
