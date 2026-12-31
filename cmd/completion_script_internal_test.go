@@ -61,6 +61,27 @@ func TestCompletionScript_FishFiltersFiles(t *testing.T) {
 	assert.Contains(t, script, `complete -C"__kdeps_no_such_command "(commandline -ct)`)
 }
 
+// The PowerShell script is of kdeps: it asks for names with or without a
+// summary, and has no place left to fill in.
+func TestCompletionScript_PowerShell(t *testing.T) {
+	with, plain := completionOutput(t, "powershell"), completionOutput(t, "powershell", "--no-descriptions")
+	assert.Contains(t, with, "@('__complete')")
+	assert.Contains(t, plain, "@('__completeNoDesc')")
+	assert.NotContains(t, with, "@COMPLETE@")
+	for _, char := range with {
+		require.Less(t, char, rune(128), "Windows PowerShell 5.1 reads the script in the code page of the computer")
+	}
+}
+
+// Every script says what it does with a word after an open quote.
+func TestCompletionScript_OpenQuote(t *testing.T) {
+	for shell, text := range map[string]string{
+		"bash": "__kdeps_quoted_completions", "zsh": "openQuote", "fish": "__kdeps_word", "powershell": "$Quote",
+	} {
+		assert.Contains(t, completionOutput(t, shell), text, shell)
+	}
+}
+
 func TestCompletionScript_EveryShell(t *testing.T) {
 	for shell, text := range map[string]string{
 		"bash": "__start_kdeps", "zsh": "#compdef kdeps", "fish": "complete -c kdeps",
