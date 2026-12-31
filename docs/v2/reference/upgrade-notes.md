@@ -52,6 +52,8 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - A chat `prompt` that is only a list or a record, such as <span v-pre>`"{{ get('rows') }}"`</span>, goes to the model as JSON. Before, it was text such as `map[id:1 name:Ann]`.
 - The `write_file` tool and component make the folders of the path that are missing. Before, the step failed.
 - `load_document` with a folder: `sections: true` now gives a document for each heading, also without `type: directory`. A folder that does not exist now fails the step. Before, the output was an empty list.
+- kdeps tests that Python starts before it uses it. On Windows, the `python3` that only opens the Microsoft Store no longer hides an installed Python, and kdeps also finds the `py` launcher. When there is no Python, `kdeps run` and `kdeps doctor` give the command that installs it.
+- On a Mac with an Apple chip and no Command Line Tools, a local model gives an error with the command that installs them, and `kdeps doctor` warns.
 - `flow.onError.maxRetries` did not change, but its description did: it is the total of attempts, the first one included.
 
 ## 3.47.0

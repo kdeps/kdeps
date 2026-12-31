@@ -140,7 +140,8 @@ var appleToolsMissing = kdepsconfig.AppleToolsMissing
 type AppleToolsError struct{ Err error }
 
 func (e *AppleToolsError) Error() string {
-	return "a local model on a Mac with an Apple chip needs the Command Line Tools of Apple, and they are not installed"
+	return "a local model on a Mac with an Apple chip needs the Command Line Tools of Apple: run " +
+		kdepsconfig.AppleToolsInstall
 }
 
 func (e *AppleToolsError) Unwrap() error { return e.Err }

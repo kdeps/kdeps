@@ -451,7 +451,7 @@ The log of `kdeps run --dev` has `input_tokens` for each model call that finishe
 ### A local model needs the Command Line Tools of Apple
 
 ```
-a local model on a Mac with an Apple chip needs the Command Line Tools of Apple, and they are not installed
+a local model on a Mac with an Apple chip needs the Command Line Tools of Apple: run xcode-select --install
 ```
 
 A llamafile compiles a small loader the first time it starts on a Mac with an Apple chip (M1 or newer). For that it needs the Command Line Tools. A Mac with Homebrew has them. On kdeps 3.47.0 and older the error has `xcrun: error` or `No developer tools were found` in it.
