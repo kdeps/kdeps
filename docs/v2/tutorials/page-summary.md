@@ -93,12 +93,22 @@ Server ready!
 
 In a second terminal, send the address of a page:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/summary \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"url":"https://kdeps.com/start/why-kdeps"}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{"url":"https://kdeps.com/start/why-kdeps"}' | curl.exe -X POST http://localhost:16395/summary `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 The reply has the text of the page in `data.text`:
 
@@ -204,11 +214,21 @@ With `--dev`, kdeps loads the files again when you save one. Change `three sente
 
 A request with no `url` stops at the step `fetch`, because of `required: [url]`. No request goes out and the model does not run:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/summary \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" -d '{}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{}' | curl.exe -X POST http://localhost:16395/summary `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 ```json
 {

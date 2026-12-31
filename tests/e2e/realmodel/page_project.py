@@ -17,7 +17,7 @@ cut = re.search(r"(?m)^## %d\. " % (last + 1), text)
 if cut:
     text = text[: cut.start()]
 name_re = re.compile(r"^(?:#|--|<!--)\s+([\w./-]*\.\w+)\s*(?:\(([^)]*)\))?\s*(?:-->)?\s*$")
-for m in re.finditer(r"(?ms)^```(\w*)\n(.*?)^```", text):
+for m in re.finditer(r"(?ms)^```(\w*)[^\n]*\n(.*?)^```", text):
     body = m.group(2)
     first, _, rest = body.partition("\n")
     name = name_re.match(first)

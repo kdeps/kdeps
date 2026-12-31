@@ -32,7 +32,7 @@ import (
 )
 
 var (
-	tutorialBlock = regexp.MustCompile("(?ms)^```(\\w*)\n(.*?)^```")
+	tutorialBlock = regexp.MustCompile("(?ms)^```(\\w*)[^\n]*\n(.*?)^```")
 	// The first line of a block names its file: "# resources/a.yaml",
 	// "-- db/001.sql", "<!-- notes/a.md -->", with a note such as "(add to the end)".
 	tutorialFile   = regexp.MustCompile(`^(?:#|--|<!--)\s+([\w./-]*\.\w+)\s*(?:\(([^)]*)\))?\s*(?:-->)?\s*$`)
