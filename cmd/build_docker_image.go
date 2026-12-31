@@ -88,6 +88,7 @@ func buildImageInternal(cmd *cobra.Command, args []string, flags *BuildFlags) er
 		return err
 	}
 	defer builder.Client.Close()
+	printBaseOS(workflow, flags.GPU)
 
 	if flags.ShowDockerfile {
 		return handleDockerfileShow(cmd.Context(), builder, workflow)
