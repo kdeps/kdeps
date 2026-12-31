@@ -461,3 +461,34 @@ func TestAddCmd_WithFlagAndQuestion(t *testing.T) {
 	_, err = run("", "connector", "crm", "--with", "a=b")
 	require.ErrorContains(t, err, "kdeps add connector takes none")
 }
+
+func TestAddStep_BeforeNamesTheReader(t *testing.T) {
+	dir := addProject(t)
+	var out bytes.Buffer
+	require.NoError(t, addStepWith(&out, dir, "greet", "hi", addInputs{before: "llm"}))
+
+	llm, _ := os.ReadFile(filepath.Join(dir, "resources", "llm.yaml"))
+	assert.Contains(t, string(llm), "requires:")
+	assert.Contains(t, string(llm), "- hi\n")
+	resp, _ := os.ReadFile(filepath.Join(dir, "resources", "response.yaml"))
+	assert.NotContains(t, string(resp), "- hi", "the target step does not read it")
+	assert.Contains(t, out.String(), "Added hi to the requires: of llm (resources/llm.yaml)")
+	assert.Contains(t, out.String(), "read its output in llm: get('hi')")
+}
+
+func TestAddStep_BeforeRefusals(t *testing.T) {
+	dir := addProject(t)
+	var out bytes.Buffer
+	err := addStepWith(&out, dir, "greet", "hi", addInputs{before: "lmm"})
+	require.ErrorContains(t, err,
+		"--before lmm: the project has no step of that name (did you mean llm?). Its steps: llm, response")
+	err = addStepWith(&out, dir, "greet", "hi", addInputs{before: "hi"})
+	require.ErrorContains(t, err, "a step cannot read itself")
+	assert.NoFileExists(t, filepath.Join(dir, "resources", "hi.yaml"), "a refused add writes nothing")
+
+	c := newAddCmd()
+	c.SetArgs([]string{"connector", "crm", "--before", "llm", "--dir", dir})
+	c.SetOut(&out)
+	c.SetErr(&out)
+	require.ErrorContains(t, c.Execute(), "kdeps add connector adds no step")
+}

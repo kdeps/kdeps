@@ -36,8 +36,11 @@ import (
 // NAME=VALUE pairs, and ask, which gets the value of a required input that
 // no pair sets (nil when no person can answer).
 type addInputs struct {
-	pairs []string
-	ask   func(in domain.ComponentInput) (string, error)
+	// before is the step that reads the new step (--before), or \"\" for the
+	// target step of the workflow.
+	before string
+	pairs  []string
+	ask    func(in domain.ComponentInput) (string, error)
 }
 
 // addAsker asks for one input on the terminal. It is nil when stdin is not a

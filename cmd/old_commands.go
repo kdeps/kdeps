@@ -75,7 +75,7 @@ func guessedCommand(word string) string {
 		return notices.Text("guess.ship")
 	case "check", "lint":
 		return notices.Text("guess.validate")
-	case "remove", "rm":
+	case "rm", "delete":
 		return notices.Text("guess.uninstall")
 	case "ls":
 		return notices.Text("guess.list")

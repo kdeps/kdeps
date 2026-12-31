@@ -172,6 +172,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 5. get('id').field where id is a near miss of an actionId.
 	wa.Issues = append(wa.Issues, detectGetTypos(workflow, actionIDs, componentNames)...)
 
+	// 5a. get('id').field where id is a chat step with no such field.
+	wa.Issues = append(wa.Issues, detectChatFieldMistakes(workflow)...)
+
 	// 5b. get('id') of a step that this step does not require.
 	wa.Issues = append(wa.Issues, detectUnrequiredReads(workflow)...)
 

@@ -49,6 +49,8 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps test` | [Dev commands](/reference/cli-dev#kdeps-test) | Run the `evals:` of a workflow or a component in-process, no port bound |
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call or a chat |
+| `kdeps rename` | [Dev commands](/reference/cli-dev#kdeps-rename) | Rename a step of a project in every file that names it |
+| `kdeps remove` | [Dev commands](/reference/cli-dev#kdeps-remove) | Remove a step of a project, and list what still reads it |
 | `kdeps model` | [Dev commands](/reference/cli-dev#kdeps-model) | Show or switch the model of each chat step |
 | `kdeps config` | [Machine commands](/reference/cli-machine#kdeps-config) | Print the setup and the settings in use, and change a setting (`--set`) |
 | `kdeps usage` | [Machine commands](/reference/cli-machine#kdeps-usage) | Show the tokens and the cost of the model calls of your agents |

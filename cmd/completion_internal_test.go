@@ -163,7 +163,7 @@ func TestCompletion_KeysOfExplain(t *testing.T) {
 
 	// One part of the path at a time, with what the key does.
 	values, _ := offered(t, "explain", "ch")
-	assert.Equal(t, "Asks a model. output('actionId') has the reply.", values["chat"])
+	assert.Equal(t, "Asks a model. get('STEP').message.content has the reply.", values["chat"])
 	assert.Contains(t, values, "chart_write", "a component by its name")
 	assert.NotContains(t, values, "chat.loop")
 	values, _ = offered(t, "explain", "chat.loop.")

@@ -235,6 +235,66 @@ else
     test_failed "kdeps add - a misspelled component names the closest one" "$ADD_OUT"
 fi
 
+# --- kdeps add --before, kdeps rename and kdeps remove change a project that works ---
+LLM_RES="$AGENT/resources/llm.yaml"
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request lookup --with url=https://example.com --before llm 2>&1 </dev/null)
+if echo "$ADD_OUT" | grep -q "Added lookup to the requires: of llm (resources/llm.yaml)" \
+    && grep -q "    - lookup" "$LLM_RES" && ! grep -q "lookup" "$RESP_RES" \
+    && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
+    test_passed "kdeps add --before - the named step requires the new step, and the last step does not"
+else
+    test_failed "kdeps add --before - the named step requires the new step, and the last step does not" "$ADD_OUT"
+fi
+ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request other --before lmm 2>&1 </dev/null)
+if [ $? -ne 0 ] && echo "$ADD_OUT" | grep -q "did you mean llm?" && [ ! -e "$AGENT/resources/other.yaml" ]; then
+    test_passed "kdeps add --before - a wrong step names the closest one and writes no file"
+else
+    test_failed "kdeps add --before - a wrong step names the closest one and writes no file" "$ADD_OUT"
+fi
+REN_OUT=$(cd "$AGENT" && "$KDEPS_BIN" rename lookup source 2>&1 </dev/null)
+if echo "$REN_OUT" | grep -q "Renamed the step lookup to source in 2 files" \
+    && grep -q "^actionId: source" "$AGENT/resources/source.yaml" && [ ! -e "$AGENT/resources/lookup.yaml" ] \
+    && grep -q "    - source" "$LLM_RES" && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
+    test_passed "kdeps rename - the step has its new name in every file, and the project validates"
+else
+    test_failed "kdeps rename - the step has its new name in every file, and the project validates" "$REN_OUT"
+fi
+REN_OUT=$(cd "$AGENT" && "$KDEPS_BIN" rename llm answer 2>&1 </dev/null)
+if grep -q "get('answer').message.content" "$RESP_RES" && grep -q "      answer: \"Hi there!\"" "$WF" \
+    && grep -q "^actionId: answer" "$AGENT/resources/answer.yaml" && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
+    test_passed "kdeps rename - expressions and the mock of a test follow"
+else
+    test_failed "kdeps rename - expressions and the mock of a test follow" "$REN_OUT"
+fi
+(cd "$AGENT" && "$KDEPS_BIN" rename answer llm >/dev/null 2>&1 </dev/null)
+REM_OUT=$(cd "$AGENT" && "$KDEPS_BIN" remove source 2>&1 </dev/null)
+if echo "$REM_OUT" | grep -q "Removed the step source (resources/source.yaml)" \
+    && echo "$REM_OUT" | grep -q "Took source out of the requires: in resources/llm.yaml" \
+    && [ ! -e "$AGENT/resources/source.yaml" ] && ! grep -q -- "- source" "$LLM_RES" \
+    && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
+    test_passed "kdeps remove - the file and the requires: entry go, and the project validates"
+else
+    test_failed "kdeps remove - the file and the requires: entry go, and the project validates" "$REM_OUT"
+fi
+rm -f "$AGENT/resources/source.yaml.bak"
+REM_OUT=$(cd "$AGENT" && "$KDEPS_BIN" remove response 2>&1 </dev/null)
+if [ $? -ne 0 ] && echo "$REM_OUT" | grep -q "response is the step that gives the answer" && [ -e "$RESP_RES" ]; then
+    test_passed "kdeps remove - the step that gives the answer stays"
+else
+    test_failed "kdeps remove - the step that gives the answer stays" "$REM_OUT"
+fi
+
+# --- kdeps validate finds a wrong field on the reply of a chat step ---
+cp "$RESP_RES" "$RESP_RES.keep"
+sed -i.bak "s|get('llm').message.content|get('llm').message.contnt|" "$RESP_RES" && rm -f "$RESP_RES.bak"
+FIELD_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
+if [ $? -ne 0 ] && echo "$FIELD_OUT" | grep -qF "has no field contnt; did you mean get('llm').message.content?"; then
+    test_passed "kdeps validate - a wrong field on the reply of a chat step names the correct read"
+else
+    test_failed "kdeps validate - a wrong field on the reply of a chat step names the correct read" "$(echo "$FIELD_OUT" | tail -3)"
+fi
+mv "$RESP_RES.keep" "$RESP_RES"
+
 # --- kdeps add python: request data goes in env:, and {{ }} inside the code warns ---
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add python transform 2>&1 </dev/null)
 if echo "$ADD_OUT" | grep -qF "pass request data in env: (Q: \"{{ get('q') }}\") and read os.environ['Q']"; then

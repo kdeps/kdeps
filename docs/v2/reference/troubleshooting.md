@@ -284,6 +284,12 @@ The terminal of `kdeps run` shows the same text as a warning, one time for each 
 
 Fix: use one of the fields that the note lists.
 
+For the reply of a chat step, `kdeps validate` finds the mistake before a run:
+
+```text
+Error: resources/response.yaml:13:10: get('llm').message.contnt: message of the chat step llm has no field contnt; did you mean get('llm').message.content?
+```
+
 - kdeps writes the note for an expression that is only a field read on the output of a step, such as `get('fetch').data.title`. The expression can be in a field of the response or in `{{ }}`, such as in a prompt.
 - If a step can have no such field, give a value for that case: `get('fetch').data.title ?? ''`. Then kdeps writes no note.
 - A wrong name before the last field is an error: see [cannot fetch X from &lt;nil&gt;](#cannot-fetch-x-from-lt-nil-gt).

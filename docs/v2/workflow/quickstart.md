@@ -263,7 +263,8 @@ Save the file and send the `curl` command of step 6 again. The reply has the new
 - **To change the address or set a different input,** edit `resources/fetch.yaml`: each input of the component is there, as a comment with its description. If a required field is empty, `kdeps validate` names the file, the line and the correction.
 - **The other components:** `kdeps info components` lists them, each with one line that says what it does. `kdeps add chat NAME` adds another model step. See [Find a component](/workflow/components) and [`kdeps add`](/reference/cli-dev#kdeps-add).
 - **In `kdeps test`,** the new step makes a real request. To test with no network, give the step a fixed output with `mock:`. See [Evals: test a workflow](/workflow/testing).
-- **A step that reads a different step** must name it in `flow: requires:`, as `response.yaml` does. `kdeps add` writes that line only for the response step. See [Execution flow](/workflow/execution-flow).
+- **A step that reads a different step** must name it in `flow: requires:`, as `response.yaml` does. `kdeps add` writes that line for the response step, or for the step that `--before STEP` names. See [Execution flow](/workflow/execution-flow).
+- **To rename or remove a step,** use `kdeps rename OLD NEW` and `kdeps remove STEP`. See [Rename or remove a resource](/workflow/resources#rename-or-remove-a-resource).
 
 ## 9. Use a language model
 

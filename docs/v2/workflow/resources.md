@@ -63,7 +63,22 @@ kdeps add chat summary          # add a model step
 
 `kdeps add` also makes the last step require the new one. `--with NAME=VALUE` sets an input. In a terminal, `kdeps add` asks for a required input that you did not set. Then run `kdeps validate`: it names each required input that is empty.
 
-`kdeps add` does not know which of your new steps reads another. If `summary` reads `get('fetch')`, put `requires: [fetch]` under `flow:` in `resources/summary.yaml`, as in the example at the top of this page. Without it, `get('fetch')` can be empty when `summary` runs.
+When a step that is not the last one reads the new step, name that step with `--before`:
+
+```bash
+kdeps add http_request fetch --with url=https://example.com --before summary
+```
+
+This puts `fetch` in the `requires:` of `summary`, so `get('fetch')` has a value when `summary` runs. Without `requires:`, `get('fetch')` can be empty there. For a step that is already in the project, write `requires: [fetch]` under `flow:` in `resources/summary.yaml`, as in the example at the top of this page.
+
+## Rename or remove a resource
+
+```bash
+kdeps rename llm answer         # the new name in every file: requires:, get('llm'), the tests
+kdeps remove fetch              # delete the step, and list the lines that still read it
+```
+
+`kdeps rename` changes each place that names the step, and gives `resources/llm.yaml` the new name. `kdeps remove` deletes the file and takes the step out of each `requires:`. It does not change a line that reads the step, such as `get('fetch')` in a prompt: it lists each one for you. Run `kdeps validate` after both. See [`kdeps rename`](/reference/cli-dev#kdeps-rename) and [`kdeps remove`](/reference/cli-dev#kdeps-remove).
 
 ## Read next
 
