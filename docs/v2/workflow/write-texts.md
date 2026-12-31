@@ -4,6 +4,10 @@ searchWords: write text copy copywriting product description post social media l
 
 # Write texts to your rules
 
+::: info Needs a kdeps release after 3.47.0
+`harness.output.write` and `checkText()` are new. Release 3.47.0 does not have them yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
+:::
+
 A product text of at most 160 characters, a post that must have the address, a reply of 60 words, a summary of 2 sentences: a model writes them fast, but it cannot count. It also adds quotes and Markdown, uses the word that you did not want, or makes up a number.
 
 With `harness.output.write`, kdeps tells the model your rules, checks the text, and asks for another one when it breaks a rule. The output says if the text is good.
