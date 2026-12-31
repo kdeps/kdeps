@@ -102,5 +102,6 @@ func (m *modelCalls) build() chatCall {
 	call := freeModelCall(backend, cfg.Model, func(model string) chatCall {
 		return langchainChatCall(callCtx, &cfg, backend, baseURL, model, m.timeout)
 	})
-	return m.usage.count(withRetry(m.ctx, limitBody(backend, call), retries, transportGaveUp))
+	final := finalLocalTimeout(&cfg, backend)
+	return m.usage.count(withRetry(m.ctx, limitBody(backend, call), retries, transportGaveUp, final))
 }

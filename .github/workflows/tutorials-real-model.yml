@@ -27,5 +27,7 @@ jobs:
         run: |
           curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Build this branch
+        run: mkdir -p bin && go build -o bin/kdeps . && bin/kdeps --version
       - name: Follow the Quickstart and the tutorials
         run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE" x-slow

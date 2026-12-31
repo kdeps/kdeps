@@ -117,14 +117,31 @@ func (s *Server) logWorkflowExecutionFailure(r *stdhttp.Request, err error) {
 	}
 	// An error that knows its own next step (a model download that failed)
 	// names it; the values of the steps would not help there.
-	var stepped interface{ NextStep() string }
+	next := failureNextStep(err)
 	switch {
-	case errors.As(err, &stepped):
-		args = append(args, logKeyNext, stepped.NextStep())
+	case next != "":
+		args = append(args, logKeyNext, next)
 	case instrument.Active() == nil:
 		args = append(args, logKeyNext, stepDetailHint())
 	}
 	s.logger.ErrorContext(r.Context(), "workflow execution failed", args...)
+}
+
+// failureNextStep is the next step that err names itself: that of a model
+// download that failed, or of a model call that failed (model_errors.yaml).
+// The terminal then says the same as the reply. Empty when err names none.
+func failureNextStep(err error) string {
+	var stepped interface{ NextStep() string }
+	if errors.As(err, &stepped) {
+		return stepped.NextStep()
+	}
+	var failed modelFailureError
+	if errors.As(err, &failed) {
+		_, _, _, details := failed.ModelFailure()
+		next, _ := details["nextStep"].(string)
+		return next
+	}
+	return ""
 }
 
 // stepDetailHint tells how to see what each step got and returned: the log

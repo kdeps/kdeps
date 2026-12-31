@@ -86,6 +86,7 @@ type modelErrorSpec struct {
 	TooLong         modelErrorRule   `yaml:"too_long"`
 	Unreachable     modelErrorRule   `yaml:"unreachable"`
 	Timeout         modelErrorRule   `yaml:"timeout"`
+	TimeoutLocal    modelErrorRule   `yaml:"timeout_local"`
 	NotStarted      modelErrorRule   `yaml:"not_started"`
 	NotDownloaded   modelErrorRule   `yaml:"not_downloaded"`
 	Default         modelErrorRule   `yaml:"default"`
@@ -98,7 +99,7 @@ func parseModelErrorSpec(data []byte) (modelErrorSpec, error) {
 		return s, fmt.Errorf("model errors: %w", err)
 	}
 	all := append(
-		[]modelErrorRule{s.TooLong, s.Unreachable, s.Timeout, s.NotStarted, s.NotDownloaded, s.Default},
+		[]modelErrorRule{s.TooLong, s.Unreachable, s.Timeout, s.TimeoutLocal, s.NotStarted, s.NotDownloaded, s.Default},
 		s.Rules...)
 	for _, r := range all {
 		if r.Status < 400 || r.Status > 599 || r.Code == "" || r.NextStep == "" {
@@ -127,6 +128,8 @@ func (s *modelErrorSpec) rule(e *ModelError) modelErrorRule {
 		return s.NotDownloaded
 	case e.NotStarted:
 		return s.NotStarted
+	case e.Timeout && isLocalBackend(e.Backend):
+		return s.TimeoutLocal
 	case e.Timeout:
 		return s.Timeout
 	case e.Unreachable:

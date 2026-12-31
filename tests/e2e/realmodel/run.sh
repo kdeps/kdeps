@@ -251,37 +251,29 @@ import json, sys
 print(json.dumps({'q': 'Summarize in 3 sentences: ' + ' '.join('%s%d went to the market and bought item %d.' % (sys.argv[1], i, i * 7) for i in range(int(sys.argv[2])))}))" "$1" "$2"
 }
 x_slow() {
-    title "A local model that is too slow"
-    slow_project s5 '    timeout: 5s
-'
+    title "Release: the default limit, then a restart of kdeps"
+    kdeps --version
+    slow_project s60 ''
     start_server .
-    ask POST /ask '{"q":"Say hi."}'
-    note "A: timeout 5s, then the next request with no restart"
-    ask POST /ask "$(long_q Ann 1500)" | cut -c1-600
-    ask POST /ask '{"q":"Say hi."}' | head -8
-    sleep 100
-    note "B: timeout 5s, then stop kdeps and start it at once"
-    ask POST /ask "$(long_q Ben 1500)" | head -3
-    stop_server
-    start_server .
-    ask POST /ask '{"q":"Say hi."}' | head -8
-    sleep 100
-    note "C: timeout 5s, then stop kdeps, wait 12 s, start it"
-    ask POST /ask "$(long_q Cid 1500)" | head -3
+    ask POST /ask "$(long_q Dee 1500)" | cut -c1-700
     stop_server
     sleep 12
     ps -eo pid,etimes,args | grep "llamafile --server" | grep -v grep | cut -c1-120
     start_server .
     ask POST /ask '{"q":"Say hi."}' | head -8
     stop_server
-    sleep 15
+    sleep 200
 
-    note "D: the default time limit (60 s) and a prompt that needs about 100 s to read"
-    slow_project s60 ''
+    title "This branch: the default limit, then the next request"
+    export PATH="$ROOT/bin:$PATH"
+    kdeps --version
+    slow_project s60b ''
     start_server .
-    ask POST /ask "$(long_q Dee 1500)" | cut -c1-900
-    server_log_since | grep -v "went to the market" | cut -c1-400 | tail -30
-    ask POST /ask '{"q":"Say hi."}' | head -8
+    ask POST /ask "$(long_q Eve 1500)" | cut -c1-900
+    server_log_since | grep -v "went to the market" | cut -c1-500 | tail -12
+    ask POST /ask '{"q":"Say hi."}' | cut -c1-600 | head -12
+    ask POST /ask '{"q":"Say hi."}' | cut -c1-600 | head -12
+    ask POST /ask '{"q":"Say hi."}' | cut -c1-600 | head -12
     stop_server
 }
 
