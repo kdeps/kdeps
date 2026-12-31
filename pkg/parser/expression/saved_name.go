@@ -20,6 +20,7 @@ package expression
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -48,8 +49,19 @@ func (e *Evaluator) addNamedValues(exprStr string, evalEnv map[string]any) ([]ex
 	}
 	v := &usedNames{}
 	ast.Walk(&tree.Node, v)
+	for _, name := range v.declared {
+		// let totals = 5 may take the name of a function that is not called.
+		if isFunction(evalEnv[name]) && !slices.Contains(v.called, name) {
+			delete(evalEnv, name)
+		}
+	}
 	var missing missingNames
+	stored := storedNames{}
 	for _, name := range v.read {
+		if e.addStoredName(name, v.declared, evalEnv) {
+			stored[name] = true
+			continue
+		}
 		if _, known := evalEnv[name]; known || !lookedUp(name) || slices.Contains(v.declared, name) {
 			continue
 		}
@@ -59,13 +71,62 @@ func (e *Evaluator) addNamedValues(exprStr string, evalEnv map[string]any) ([]ex
 			missing = append(missing, name)
 		}
 	}
-	if len(missing) == 0 {
-		return nil, nil
+	var options []expr.Option
+	if len(stored) > 0 {
+		options = append(options, expr.Patch(stored))
 	}
-	return []expr.Option{
-		expr.Patch(missing),
-		expr.Function(missingFunc, func(...any) (any, error) { return nil, nil }),
-	}, missing
+	if len(missing) > 0 {
+		options = append(options, expr.Patch(missing),
+			expr.Function(missingFunc, func(...any) (any, error) {
+				var nothing any
+				return nothing, nil
+			}))
+	}
+	return options, missing
+}
+
+// storedPrefix starts the name in the environment of a stored value that has
+// the name of a function.
+const storedPrefix = "__stored_"
+
+// addStoredName puts a stored value in evalEnv that has the name of a function
+// of kdeps: after set('totals', ...), the totals in sum(totals) is the value and
+// totals(rows, 'city') calls the function. A function that a new release adds
+// then does not change a workflow that uses its name. false means that name is
+// not such a value.
+func (e *Evaluator) addStoredName(name string, declared []string, evalEnv map[string]any) bool {
+	if !isFunction(evalEnv[name]) || !lookedUp(name) || slices.Contains(declared, name) {
+		return false
+	}
+	value, err := e.api.Get(name)
+	if err != nil || value == nil {
+		return false
+	}
+	evalEnv[storedPrefix+name] = value
+	return true
+}
+
+func isFunction(value any) bool {
+	return value != nil && reflect.TypeOf(value).Kind() == reflect.Func
+}
+
+// storedNames makes each of its names the stored value, where the expression
+// does not call it.
+type storedNames map[string]bool
+
+func (s storedNames) Visit(node *ast.Node) {
+	switch n := (*node).(type) {
+	case *ast.IdentifierNode:
+		if s[n.Value] {
+			stored := &ast.IdentifierNode{Value: storedPrefix + n.Value}
+			stored.SetLocation(n.Location())
+			*node = stored
+		}
+	case *ast.CallNode: // its name was visited before
+		if callee, isName := n.Callee.(*ast.IdentifierNode); isName {
+			callee.Value = strings.TrimPrefix(callee.Value, storedPrefix)
+		}
+	}
 }
 
 // explain says, for an error on an empty value, which names of the expression

@@ -31,19 +31,26 @@ import (
 func storedValues() map[string]any {
 	return map[string]any{
 		"land": "DE", "n": 3, "on": true, "items": []any{1, 2, 3},
-		"user": map[string]any{"name": "Ann", "tags": []any{"a", "b"}, "home": map[string]any{"city": "Bonn"}},
-		"len":  "a value with the name of a function",
+		"user":   map[string]any{"name": "Ann", "tags": []any{"a", "b"}, "home": map[string]any{"city": "Bonn"}},
+		"len":    "a value with the name of a function",
+		"totals": []any{3, 4}, "stats": map[string]any{"count": 7},
 	}
 }
 
 func TestStoredValueByItsName(t *testing.T) {
 	for text, want := range map[string]any{
-		"land":                          "DE",
-		"land == 'DE'":                  true,
-		"land != 'DE'":                  false,
-		"n + 1":                         4,
-		"n > 2 && on":                   true,
-		"upper(land)":                   "DE",
+		"land":                              "DE",
+		"land == 'DE'":                      true,
+		"land != 'DE'":                      false,
+		"n + 1":                             4,
+		"n > 2 && on":                       true,
+		"upper(land)":                       "DE",
+		"sum(totals)":                       7,
+		"totals[1] + stats.count":           11,
+		"totals | len":                      2,
+		"stats(totals).count + stats.count": 9,
+		"totals(map(totals, {n: #}), nil, {top: 'max n'})[0].top + len(totals)": 6,
+		"let totals = 5; totals":        5,
 		"land + '!'":                    "DE!",
 		"on ? 'yes' : 'no'":             "yes",
 		"!on":                           false,
