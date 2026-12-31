@@ -41,7 +41,7 @@ llm:
 | `gpt-6.2-sol` | Balanced capability and cost |
 | `gpt-6-luna` | Fast, lowest cost. The default |
 
-Azure and older-compat servers: see [LLM Backends - legacy token param](/workflow/resources/llm-backends#openai-legacy-token-param).
+Azure and older-compat servers: see [LLM Backends - legacy token param](/reference/llm-server/providers#openai-legacy-token-param).
 
 The GPT-5 and GPT-6 models think before they answer. They have these rules:
 
@@ -64,7 +64,7 @@ llm:
 | `claude-haiku-5-5` | Fastest, lowest cost |
 
 Prompt caching, extended 128K output, and custom beta headers: see
-[LLM Backends - Anthropic](/workflow/resources/llm-backends#anthropic-prompt-caching-and-extended-output).
+[LLM Backends - Anthropic](/reference/llm-server/providers#anthropic-prompt-caching-and-extended-output).
 
 Claude Opus 4.7 and later, and the Claude 5 Opus, Sonnet and Fable models, do not
 accept `temperature`, `topP` and `topK`. kdeps leaves them out and writes a warning in
@@ -84,9 +84,9 @@ llm:
 | `gemini-3.8-flash` | Fast, reads images. The default |
 | `gemini-3.5-flash-lite` | Small, lowest cost |
 
-**Vertex AI:** Set `googleCloudProject` and `googleCloudLocation` on the `chat:` resource to route to Vertex AI instead of AI Studio. See [LLM Backends - Vertex AI](/workflow/resources/llm-backends#vertex-ai-google-cloud).
+**Vertex AI:** Set `googleCloudProject` and `googleCloudLocation` on the `chat:` resource to route to Vertex AI instead of AI Studio. See [LLM Backends - Vertex AI](/reference/llm-server/providers#vertex-ai-google-cloud).
 
-CachedContent and safety threshold options (`googleCachedContent`, `googleHarmThreshold`): see [LLM Backends - Google](/workflow/resources/llm-backends#google-cached-content-and-safety-threshold).
+CachedContent and safety threshold options (`googleCachedContent`, `googleHarmThreshold`): see [LLM Backends - Google](/reference/llm-server/providers#google-cached-content-and-safety-threshold).
 
 ## Mistral
 
@@ -251,6 +251,152 @@ llm:
   base_url: "https://my-resource.openai.azure.com/openai/deployments/my-deployment"
   openai_api_key: ...
 ```
+
+## Vertex AI (google cloud)
+
+Target Google's Vertex AI endpoint instead of the standard AI Studio endpoint by setting `googleCloudProject` and `googleCloudLocation` on the `chat:` resource. The backend in `config.yaml` stays `google`. The two resource-level fields route the call to the regional Vertex endpoint.
+
+```yaml
+# ~/.kdeps/config.yaml
+llm:
+  backend: google
+  google_api_key: ...   # or use Application Default Credentials (ADC)
+```
+
+```yaml
+# resources/example.yaml
+chat:
+  model:
+    name: gemini-3.8-flash
+    googleCloudProject: my-gcp-project   # GCP project ID
+    googleCloudLocation: us-central1     # Vertex AI region
+  context:
+    prompt: "{{ get('q') }}"
+```
+
+Vertex AI uses Application Default Credentials when no `google_api_key` is present. Run `gcloud auth application-default login` to authenticate locally.
+
+## Google: cached content and safety threshold
+
+`googleCachedContent` names a Google AI CachedContent resource to attach to the request - pre-cache large context with the `google_cache_create` built-in tool, then reference it here. `googleHarmThreshold` controls how aggressively Google's safety filters block responses.
+
+```yaml
+# resources/example.yaml
+chat:
+  model:
+    name: gemini-3.8-flash
+    googleCachedContent: "cachedContents/my-cached-doc"   # CachedContent resource name
+    googleHarmThreshold: 1   # 0 provider default, 1 block none, 2 few, 3 some, 4 most
+  context:
+    prompt: "{{ get('q') }}"
+```
+
+## OpenAI: legacy token param
+
+Older OpenAI-compatible servers (Azure, some self-hosted) expect `max_tokens` instead of `max_completion_tokens`. Set `openAILegacyMaxTokens: true` to send the old parameter name. For the models that kdeps runs itself (llamafile and GGUF), kdeps always sends `max_tokens`.
+
+```yaml
+# resources/example.yaml
+chat:
+  model:
+    openAILegacyMaxTokens: true   # send max_tokens instead of max_completion_tokens
+    maxTokens: 1000
+  context:
+    prompt: "{{ get('q') }}"
+```
+
+## OpenAI: web search
+
+`openAIWebSearch: true` attaches langchaingo's `llms.WithWebSearch` to each request, so OpenAI runs its server-side web search. Use it with a search-capable model such as `gpt-4o-search-preview`. Other models ignore the option. Only the `openai` backend applies it.
+
+```yaml
+# resources/example.yaml
+chat:
+  model:
+    backend: openai
+    name: gpt-4o-search-preview
+    openAIWebSearch: true   # OpenAI performs web search before answering
+  context:
+    prompt: "{{ get('q') }}"
+```
+
+## Anthropic: prompt caching and extended output
+
+You set Anthropic options on each resource, not in `config.yaml`.
+
+### Prompt caching
+
+`promptCaching: true` adds the `anthropic-beta: prompt-caching-2024-07-31` header. Anthropic caches the first qualifying prefix of the prompt (system + long context). Reduces latency and cost on repeated long system prompts.
+
+```yaml
+# resources/example.yaml
+chat:
+  model:
+    name: claude-sonnet-5-5
+    promptCaching: true
+  context:
+    scenario:
+      - role: system
+        prompt: |
+          You are an expert assistant with access to the following reference material:
+          [... long document ...]
+        cacheControl: "ephemeral"   # mark this message as the cache boundary
+```
+
+### Extended output (128k tokens)
+
+`anthropicExtendedOutput: true` enables 128K output tokens and adds the `interleaved-thinking-2025-05-14` beta header automatically.
+
+```yaml
+# resources/example.yaml
+chat:
+  model:
+    name: claude-sonnet-5-5
+    anthropicExtendedOutput: true
+    maxTokens: 16000
+  context:
+    prompt: "{{ get('q') }}"
+```
+
+### Custom beta headers
+
+Give beta feature strings with `anthropicBetaHeaders`:
+
+```yaml
+# resources/example.yaml
+chat:
+  model:
+    name: claude-sonnet-5-5
+    anthropicBetaHeaders:
+      - output-128k-2025-02-19
+      - interleaved-thinking-2025-05-14
+```
+
+## Ollama: native options
+
+Extra controls for the Ollama backend, set per resource.
+
+```yaml
+# resources/example.yaml
+chat:
+  model:
+    ollamaThink: true          # enable extended thinking (requires a thinking-capable model)
+    ollamaKeepAlive: "5m"      # keep model in memory for 5 min after the request completes
+    ollamaPullModel: true      # pull the model automatically if it is not present
+    ollamaPullTimeout: "10m"   # how long to wait for the pull before failing
+  context:
+    prompt: "{{ get('q') }}"
+```
+
+These options work together with tools, pictures and JSON answers.
+
+A prompt that is longer than the context:
+
+- Ollama's OpenAI endpoint drops the start of such a prompt, with no error. kdeps does not let that happen: it [makes a summary](/reference/workflow/tools#longer-than-the-context-of-the-model) of the older messages, or the call fails.
+- If the default context of your Ollama is smaller than 8192 tokens and a prompt does not fit, kdeps asks for 8192.
+- For a longer prompt, set `contextLength`.
+
+`ollamaKeepAlive` accepts Go duration strings: `"0"` unloads immediately. `"-1"` keeps the model loaded indefinitely. `"5m"`, `"1h"`, and other durations set a timed expiry.
 
 ## See also
 

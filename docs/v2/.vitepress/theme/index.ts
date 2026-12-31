@@ -106,6 +106,12 @@ const MOVED_SECTIONS: Record<string, [string, string[]]> = {
     'ready-made-listeners', 'websocket', 'watch', 'folder', 'try-a-schedule',
     'try-an-event', 'skip-an-event', 'run-status', 'fan-out',
   ]],
+  '/workflow/resources/llm-backends': ['/reference/llm-server/providers', [
+    'vertex-ai-google-cloud', 'google-cached-content-and-safety-threshold',
+    'openai-legacy-token-param', 'openai-web-search',
+    'anthropic-prompt-caching-and-extended-output', 'prompt-caching',
+    'extended-output-128k-tokens', 'custom-beta-headers', 'ollama-native-options',
+  ]],
 }
 
 function followMovedSection() {

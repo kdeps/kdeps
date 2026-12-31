@@ -535,3 +535,51 @@ func TestDownload_WriteSuccess(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, dest, "newmodel.llamafile")
 }
+
+// The command prints "Starting NAME..." and "NAME is running" itself, so the
+// log lines of the same start are debug lines: a start shows each fact once.
+func TestLlamafileManager_Serve_StartLinesAreDebugLines(t *testing.T) {
+	origHome := userHomeDirFunc
+	origStart := startLlamafileServerFunc
+	origTimeout := llamafileStartTimeoutFunc
+	origDo := httpDefaultClientDo
+	t.Cleanup(func() {
+		userHomeDirFunc = origHome
+		startLlamafileServerFunc = origStart
+		llamafileStartTimeoutFunc = origTimeout
+		httpDefaultClientDo = origDo
+	})
+
+	homeDir := t.TempDir()
+	userHomeDirFunc = func() (string, error) { return homeDir, nil }
+	llamafileStartTimeoutFunc = func() time.Duration { return 100 * time.Millisecond }
+	startLlamafileServerFunc = func(_ context.Context, _ string, _ int) (int, error) { return 0, nil }
+	healthCalls := 0
+	httpDefaultClientDo = func(_ *stdhttp.Request) (*stdhttp.Response, error) {
+		healthCalls++
+		if healthCalls == 1 {
+			return nil, errors.New("not yet healthy")
+		}
+		return &stdhttp.Response{StatusCode: stdhttp.StatusOK, Body: io.NopCloser(bytes.NewReader(nil))}, nil
+	}
+
+	for _, tc := range []struct {
+		level slog.Level
+		want  bool
+	}{{slog.LevelInfo, false}, {slog.LevelDebug, true}} {
+		path := "/fake/quiet-" + tc.level.String() + ".llamafile"
+		t.Cleanup(func() {
+			servedLlamafilesMu.Lock()
+			delete(servedLlamafiles, path)
+			servedLlamafilesMu.Unlock()
+		})
+		healthCalls = 0
+		var buf bytes.Buffer
+		logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: tc.level}))
+		m := NewLlamafileManagerWithDir(logger, t.TempDir())
+		_, err := m.Serve(context.Background(), path, 29993)
+		require.NoError(t, err)
+		assert.Equal(t, tc.want, strings.Contains(buf.String(), "starting llamafile"), buf.String())
+		assert.Equal(t, tc.want, strings.Contains(buf.String(), "ready"), buf.String())
+	}
+}

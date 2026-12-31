@@ -381,7 +381,7 @@ func serveLocalProcess(
 		return port, nil
 	}
 
-	logger.InfoContext(ctx, "starting "+cfg.label, "path", path, "port", port)
+	logger.DebugContext(ctx, "starting "+cfg.label, "path", path, "port", port)
 	pid, startErr := cfg.startServer(ctx, path, port)
 	if startErr != nil {
 		return 0, startErr
@@ -396,7 +396,7 @@ func serveLocalProcess(
 	}
 	// Health OK means the process is up but the model may still be loading.
 	WaitForCompletionsReadyFunc(ctx, serverURL)
-	logger.InfoContext(ctx, cfg.label+" ready", "url", serverURL)
+	logger.DebugContext(ctx, cfg.label+" ready", "url", serverURL)
 	cfg.served[key] = port
 	if pid > 0 && cfg.pids != nil {
 		cfg.pids[key] = pid
