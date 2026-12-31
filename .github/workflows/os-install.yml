@@ -1,0 +1,49 @@
+name: Install and Quickstart on macOS and Windows (experiment)
+
+# Temporary: follows the install page and the Quickstart on real macOS and
+# Windows runners. Removed before the pull request is ready.
+
+on:
+  push:
+    branches: [claude/project-thread-6ka035]
+    paths: ['tests/e2e/os-install/**', '.github/workflows/os-install.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-latest, way: brew}
+          - {os: macos-latest, way: script}
+          - {os: macos-15-intel, way: script}
+          - {os: windows-latest, way: script}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash tests/e2e/os-install/run.sh ${{ matrix.way }}
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {shell: pwsh, way: ps}
+          - {shell: powershell, way: ps}
+          - {shell: pwsh, way: scoop}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: ./tests/e2e/os-install/run.ps1 ${{ matrix.way }}
+      - if: matrix.shell == 'powershell'
+        shell: powershell
+        run: ./tests/e2e/os-install/run.ps1 ${{ matrix.way }}
