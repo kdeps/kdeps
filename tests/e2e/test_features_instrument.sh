@@ -127,6 +127,17 @@ else
     test_failed "instrument - show prints session.md and events.ndjson" "$SHOW_OUT"
 fi
 
+# --steps is the short list for a person: the request, its steps and their data.
+STEPS_OUT=$(KDEPS_INSTRUMENT_ROOT="$INST_ROOT" "$KDEPS_BIN" instrument show e2e-session --steps 2>&1 || true)
+if output_grep_fixed "Request 1" "$STEPS_OUT" \
+    && output_grep_fixed "returned" "$STEPS_OUT" \
+    && output_grep_fixed "instrumented" "$STEPS_OUT" \
+    && ! output_grep_fixed '"kind":"workflow"' "$STEPS_OUT"; then
+    test_passed "instrument - show --steps lists each step and what it returned"
+else
+    test_failed "instrument - show --steps lists each step and what it returned" "$STEPS_OUT"
+fi
+
 PATH_OUT=$(KDEPS_INSTRUMENT_ROOT="$INST_ROOT" "$KDEPS_BIN" instrument path e2e-session 2>&1 || true)
 if output_grep_fixed "e2e-session" "$PATH_OUT"; then
     test_passed "instrument - path prints the folder"

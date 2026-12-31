@@ -99,6 +99,11 @@ type UnifiedAPI struct {
 	// Output retrieves resource outputs.
 	Output func(resourceID string) (interface{}, error)
 
+	// EmptyRead is told of an expression that gave no value because a step's
+	// output has no field of that name, with a note that names the fields it
+	// has. Nil when nobody listens.
+	EmptyRead func(expr, note string)
+
 	// Usage is the tokens that the model calls of this run took so far: of
 	// one step, or of all steps for "".
 	Usage func(actionID string) map[string]interface{}

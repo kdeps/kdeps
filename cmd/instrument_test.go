@@ -20,6 +20,9 @@ package cmd
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -73,4 +76,65 @@ func TestInstrumentCmd(t *testing.T) {
 	assert.Contains(t, out, "Removed")
 	_, err = runInstrument(t, "path", "api-500")
 	assert.Error(t, err)
+}
+
+func TestInstrumentShowSteps(t *testing.T) {
+	t.Setenv(instrument.RootEnv, t.TempDir())
+	s, err := instrument.Start("empty", []string{"run"}, time.Now())
+	require.NoError(t, err)
+	require.NoError(t, s.Close(nil))
+	out, err := runInstrument(t, "show", "empty", "--steps")
+	require.NoError(t, err)
+	assert.Contains(t, out, "The session empty has no step yet")
+
+	s, err = instrument.Start("prices", []string{"run", "--dev"}, time.Now())
+	require.NoError(t, err)
+	instrument.Event("workflow", map[string]any{"event": "workflow.started"})
+	instrument.Event("workflow", map[string]any{"event": "resource.started", "actionId": "fetch"})
+	instrument.StepInput("fetch", "http_request", map[string]any{"url": "http://x/prices"})
+	instrument.StepOutput("fetch", map[string]any{"statusCode": 200, "body": "<p>" + strings.Repeat("é", 400)})
+	instrument.Event("workflow", map[string]any{"event": "resource.completed", "actionId": "fetch", "durationMs": 12})
+	instrument.Event("workflow", map[string]any{"event": "resource.started", "actionId": "llm"})
+	instrument.Event("model_request", map[string]any{"model": "pybot", "messages": []map[string]any{
+		{"role": "system", "content": "Be short."}, {"role": "user", "content": "Sum the\nprices"},
+	}})
+	instrument.Event("model_response", map[string]any{"content": "It is 7."})
+	instrument.Event("tool_call", map[string]any{"name": "bash_exec", "arguments": `{"cmd":"ls"}`, "result": "a.txt"})
+	instrument.Event("model_request", map[string]any{"model": "pybot", "prompt": "Again"})
+	instrument.Event("model_response", map[string]any{"error": "the model did not answer"})
+	instrument.Event("model_request", map[string]any{"model": "pybot"})
+	instrument.StepOutput("llm", map[string]any{"usage": map[string]any{"totalTokens": 9}})
+	instrument.Event("workflow", map[string]any{"event": "resource.completed", "actionId": "llm"})
+	instrument.Event("workflow", map[string]any{"event": "resource.started", "actionId": "total"})
+	instrument.Event("workflow", map[string]any{
+		"event": "resource.failed", "actionId": "total", "detail": "KeyError: 'price'",
+	})
+	instrument.Event("workflow", map[string]any{"event": "workflow.started"})
+	require.NoError(t, s.Close(nil))
+	f, err := os.OpenFile(filepath.Join(s.Dir, instrument.EventsFile), os.O_APPEND|os.O_WRONLY, 0)
+	require.NoError(t, err)
+	_, err = f.WriteString("not json\n")
+	require.NoError(t, err)
+	require.NoError(t, f.Close())
+
+	out, err = runInstrument(t, "show", "prices", "--steps")
+	require.NoError(t, err)
+	assert.Regexp(t, `(?m)^Request 1, \d\d:\d\d:\d\d$`, out)
+	for _, want := range []string{
+		"  fetch\n    received  {\"url\":\"http://x/prices\"}\n    returned  {\"body\":\"<p>é",
+		"é...\n    took      12 ms\n  llm\n",
+		"    asked     Sum the prices (model pybot)\n    answered  It is 7.\n",
+		"    tool      bash_exec {\"cmd\":\"ls\"} -> a.txt\n",
+		"    asked     Again (model pybot)\n    failed    the model did not answer\n",
+		"    returned  {\"usage\":{\"totalTokens\":9}}\n  total\n    failed    KeyError: 'price'\n\nRequest 2, ",
+		"  No step ran: the request was refused before the first step, or it did not end yet.\n",
+		"\nLong values are cut. Every value in full: kdeps instrument show prices\n",
+	} {
+		assert.Contains(t, out, want)
+	}
+	assert.NotContains(t, out, "session.md")
+
+	require.NoError(t, os.Remove(filepath.Join(s.Dir, instrument.EventsFile)))
+	_, err = runInstrument(t, "show", "prices", "--steps")
+	require.Error(t, err)
 }

@@ -44,6 +44,7 @@ func (e *Engine) evaluateResponseValue(
 		if err != nil {
 			return nil, fmt.Errorf("failed to evaluate expression: %w", err)
 		}
+		e.evaluator.NoteEmptyRead(str, evaluatedValue)
 
 		return evaluatedValue, nil
 	}

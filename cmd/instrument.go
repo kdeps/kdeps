@@ -46,6 +46,7 @@ time). It is kept in ~/.kdeps/instrument/<name>/:
 
   kdeps instrument list           saved sessions, newest first
   kdeps instrument show <name>    session.md and events.ndjson (--trace adds trace.log)
+  kdeps instrument show <name> --steps   what each step received and returned, in short
   kdeps instrument path <name>    the session's folder
   kdeps instrument rm <name>      delete it`,
 	}
@@ -73,13 +74,17 @@ time). It is kept in ~/.kdeps/instrument/<name>/:
 	show := &cobra.Command{
 		Use: "show <name>",
 		Example: `  kdeps run --instrument slow-start    # record a run
-  kdeps instrument show slow-start`,
-		Short: "Print a session for a model to read: session.md and events.ndjson",
+  kdeps instrument show slow-start
+  kdeps instrument show slow-start --steps   # what each step received and returned`,
+		Short: "Print a session for a model to read, or with --steps the data of each step for a person",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir, err := instrument.Dir(args[0])
 			if err != nil {
 				return err
+			}
+			if steps, _ := cmd.Flags().GetBool("steps"); steps {
+				return printSessionSteps(cmd.OutOrStdout(), args[0], dir)
 			}
 			files := []string{instrument.SessionFile, instrument.EventsFile}
 			if trace, _ := cmd.Flags().GetBool("trace"); trace {
@@ -88,6 +93,8 @@ time). It is kept in ~/.kdeps/instrument/<name>/:
 			return printSessionFiles(cmd.OutOrStdout(), dir, files)
 		},
 	}
+	show.Flags().Bool("steps", false,
+		"print a short list for a person: each step, what it received and what it returned")
 	show.Flags().Bool("trace", false, "also print trace.log (every log line and call-chain trace)")
 	c.AddCommand(show, &cobra.Command{
 		Use:     "path <name>",
