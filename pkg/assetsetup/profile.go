@@ -74,17 +74,13 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 		return notInstalled(need, err)
 	}
 	if len(targets) > 0 {
-		fmt.Fprintf(w, "Installing %s (needed by this command)...\n", strings.Join(targets, ", "))
-		watchDownloads(w, c, assetsLabel)
+		watchFirstUse(w, c, notices.Text("assets.first_use"))
 		if _, err = assets.Update(ctx, root, c, targets, false); err != nil {
 			return notInstalled(need, err)
 		}
 	}
 	if err = recordEmpty(root, empty); err != nil {
 		return err
-	}
-	if firstRun && !profileChosen(root) {
-		fmt.Fprintln(w, notices.Text("assets.first_run"))
 	}
 	_ = assets.MarkInitialized(root)
 	onChange()
@@ -115,8 +111,7 @@ func completeSets(ctx context.Context, w io.Writer, root string, c *assets.Clien
 	}
 	ctx, cancel := context.WithTimeout(ctx, firstRunAssetTimeout)
 	defer cancel()
-	fmt.Fprintf(w, "Installing the rest of %s (needed by this command)...\n", strings.Join(sets, ", "))
-	watchDownloads(w, c, assetsLabel)
+	watchFirstUse(w, c, notices.Text("assets.first_use"))
 	if _, err := assets.Update(ctx, root, c, sets, false); err != nil {
 		fmt.Fprintf(w, "Not installed: %v\nkdeps goes on with what is there. Later: kdeps install %s\n",
 			err, strings.Join(sets, " "))
@@ -763,7 +758,7 @@ func SelectProfileWith(ctx context.Context, w io.Writer, in io.Reader, name stri
 func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) error {
 	return func(id string) error {
 		root, c := assets.Root(), assets.NewClient()
-		watchDownloads(w, c, id)
+		watchFirstUse(w, c, "")
 		changes, err := assets.Update(ctx, root, c, []string{id}, false)
 		if err != nil {
 			if errors.Is(err, assets.ErrNoIndex) {
@@ -773,7 +768,9 @@ func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) 
 		}
 		for _, ch := range changes {
 			if ch.ID == id && ch.Action == assets.ActionInstall {
-				fmt.Fprintf(w, "Installed %s %s (first use).\n", id, ch.To)
+				if namedInProject(id) {
+					fmt.Fprintf(w, "Installed %s %s (first use).\n", id, ch.To)
+				}
 				onChange()
 				return nil
 			}
@@ -785,6 +782,9 @@ func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) 
 	}
 }
 
-// assetsLabel starts each download line of the sets a command needs:
-// "assets  downloaded 3/29 defaults/shell".
-const assetsLabel = "assets"
+// namedInProject reports whether a person writes the name of this item in a
+// project: a component or a tool. The other items are parts of kdeps itself,
+// such as memory/rules, and their names tell a person nothing.
+func namedInProject(id string) bool {
+	return strings.HasPrefix(id, "components/") || strings.HasPrefix(id, "tools/")
+}
