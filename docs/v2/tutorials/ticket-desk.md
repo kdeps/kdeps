@@ -183,7 +183,7 @@ component:
 
 </div>
 
-Change the last step. For a `POST`, the steps `sort` and `save` run and `list` does not. For a `GET`, only `list` runs. `??` takes the first value that is there. `output('save')` reads only the output of the step `save`. `get('save')` reads a field `save` of the request too when the step did not run, so a caller can set it:
+Change the last step. For a `POST`, the steps `sort` and `save` run and `list` does not. For a `GET`, only `list` runs. `??` takes the first value that is there:
 
 <div v-pre>
 
@@ -197,6 +197,8 @@ apiResponse:
 ```
 
 </div>
+
+Use `output()` here, not `get()`. `output('save')` reads only the output of the step `save`. `get('save')` reads a field `save` of the request too when the step did not run, so a caller can set it.
 
 Check the files and start the project again. `kdeps validate` also tries the SQL of the setup files and of the steps:
 

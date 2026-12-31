@@ -52,7 +52,7 @@ chat:
 | Field | What it does |
 | :--- | :--- |
 | `tools` | The tools that the model can call. With no list, the model gets every built-in tool. `none` gives it no tools. |
-| `maxRounds` | The limit of model calls for one request. The answer is one of them. With no `maxRounds`, the limit is 200 (the `agent-max-rounds` event). On a hosted model you pay for each call, so set it for a public agent. |
+| `maxRounds` | The limit of model calls for one request. The answer is one of them. With no `maxRounds`, the limit is 200. |
 | `session` | Keeps one conversation for each id. With no `session`, each request starts a new one. |
 | `subagents` | What the [subagents](/workflow/agent-loop/subagent) can do, and how many run at the same time. |
 | `memory: true` | Keeps facts for later sessions. All callers share them. |
@@ -62,7 +62,8 @@ chat:
 ## Keep it safe
 
 - **List the tools.** With no `tools:` list, the model can call `bash_exec` and `edit_file`. List only what the task needs, most of all when the prompt has text that you do not control.
-- **File tools stay in the workspace.** The workspace is the folder that you run kdeps from. For a path outside it, kdeps asks a person: in a terminal with a question, in a served workflow through `kdeps approve`. With no person to ask, the call is refused. Two places are open with no question: `/tmp` and `~/.kdeps`. The files of `~/.kdeps` that hold keys or settings always ask.
+- **Set `maxRounds`.** Without it, one request can make 200 model calls (the `agent-max-rounds` event). On a hosted model you pay for each call, so set it for a public agent.
+- **File tools stay in the workspace.** The workspace is the folder that you run kdeps from. For a path outside it, kdeps asks a person, and refuses the call when there is no person to ask. `/tmp` and `~/.kdeps` are open with no question, but the files of `~/.kdeps` that hold keys or settings always ask. See [Paths outside the workspace](/workflow/agent-loop/tools#paths-outside-the-workspace).
 - **A person can approve a step.** See [Approval tokens](/workflow/agent-loop/approvals).
 
 ## Read next

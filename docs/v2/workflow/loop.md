@@ -4,7 +4,11 @@ The [`loop`](/reference/glossary#loop) block gives conditional iteration. The li
 
 Set on a resource.
 
-`items` iterates over a fixed list. `loop` repeats a resource body when an expression is true. Without `while:`, it repeats `maxIterations` times: 1000 when you do not set it, which is 1000 model calls for a `chat` body. It has full `set()`/`get()` state. To pause for a fixed duration between iterations, add `every:`. This makes the loop a scheduled task.
+`items` iterates over a fixed list. `loop` repeats a resource body when an expression is true. It has full `set()`/`get()` state. To pause for a fixed duration between iterations, add `every:`. This makes the loop a scheduled task.
+
+::: warning A loop with no `while:`
+Without `while:`, the loop repeats `maxIterations` times: 1000 when you do not set it, which is 1000 model calls for a `chat` body.
+:::
 
 ## Basic usage
 

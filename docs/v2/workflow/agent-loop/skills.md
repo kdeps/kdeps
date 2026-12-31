@@ -1,6 +1,13 @@
 # Skills and instructions
 
-Skills and instructions are markdown files that tell the agent how to work. kdeps puts the instructions files in the system prompt. Of each skill it puts only the name and the description there: the model loads the full text with `load_skill` when a task needs it. So put a rule that must always hold in an instructions file, not in a skill.
+Skills and instructions are markdown files that tell the agent how to work.
+
+| File | What the model gets |
+| :--- | :--- |
+| Instructions | The full text, in the system prompt of each request. |
+| Skill | Only the name and the description. The model loads the full text with `load_skill` when a task needs it. |
+
+So put a rule that must always hold in an instructions file, not in a skill.
 
 A skill is one markdown file with a name and a description:
 
