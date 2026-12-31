@@ -300,6 +300,7 @@ scenario test_llm_cli.sh
 scenario test_llm_coordinator.sh
 scenario test_env_cmd.sh
 scenario test_validate_doctor.sh
+scenario test_run_not_set.sh
 scenario test_test_cmd.sh
 scenario test_component_version_pinning.sh
 

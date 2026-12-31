@@ -385,6 +385,8 @@ Server ready!
 
 Until the model starts, a chat request gets the answer `503` with the code `MODEL_NOT_STARTED`.
 
+`kdeps validate` finds a mistyped local model name before the run, with its file and line. `kdeps doctor` checks that the computer can reach `huggingface.co`, the host that local language models download from (the `Model downloads` check).
+
 Fix:
 - **unknown model**: `kdeps model --list` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
 - **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). When a proxy or a certificate of a company is the cause, the line below the failure says so
@@ -411,6 +413,13 @@ Error: missing runtime configuration: anthropic API key
 
 A chat step uses a cloud model, and its provider's API key is not set.
 `kdeps validate` and `kdeps run` print the variable to set.
+
+`kdeps validate` stops with this error. `kdeps run` prints the variable and starts the server all the same, because other steps can work without the key. The line below `Server ready!` says that the key is not set:
+
+```
+Server ready!
+  The anthropic API key is not set, so the steps that use it fail until it is set (see above).
+```
 
 Fix: set it in one of these places (the first one set wins):
 - the shell: `export ANTHROPIC_API_KEY=...`
