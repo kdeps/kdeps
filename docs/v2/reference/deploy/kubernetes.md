@@ -147,7 +147,7 @@ kdeps gets the ports from your workflow settings:
 | Setting | Port name in manifest | Description |
 |---------|-----------------------|-------------|
 | `apiServer:` with `portNum` | `api` | REST API server |
-| `webServer:` with `portNum` | `web` | Web server |
+| `webServer:` with `portNum` | `web` | Web server. When it has the same port as the API server (the default), the manifest has only the port `api`, and the pages are on it |
 | `installOllama: true` (or `KDEPS_DEFAULT_BACKEND=ollama` with chat resources) | `backend` | Ollama LLM backend (11434). The Service names the port, but Ollama listens on `127.0.0.1` in the pod, so other pods get no answer |
 
 Chat resources on the default `file` backend need no backend port: the
@@ -343,6 +343,8 @@ kubectl create secret generic chatbot-env --from-literal=GITHUB_TOKEN=VALUE --fr
 
 ## Pod securityContext
 
+An image from `kdeps bundle build` runs as a user with a number that is not 0 (`101` on Alpine, `999` on Ubuntu). Kubernetes needs that number to start a pod with `runAsNonRoot`. An older image names its user, and the pod stops with `CreateContainerConfigError` (`image has non-numeric user (kdeps)`): run `kdeps upgrade`, then build the image again.
+
 Pod `securityContext` defaults include `runAsNonRoot: true`, `seccompProfile.type: RuntimeDefault`, and `capabilities.drop: ["ALL"]`. The pod also sets `automountServiceAccountToken: false`, because kdeps workloads never call the Kubernetes API.
 
 ## Typical workflow
@@ -365,7 +367,7 @@ kubectl create secret generic chatbot-auth --from-literal=api-token="$(openssl r
 # 5. Apply to your cluster
 kubectl apply -f k8s.yaml
 
-# 5. Verify (Knative, the default)
+# 6. Verify (Knative, the default)
 kubectl get ksvc chatbot
 ```
 

@@ -137,11 +137,6 @@ health="$(docker inspect -f '{{.State.Health.Status}}' deploy-pages-run)"
 [ "$health" = "healthy" ] && pass "docker reports the container healthy" || fail "docker reports the container '$health'"
 docker rm -f deploy-pages-run >/dev/null
 
-note "PROBE (one run only): the ids of a new system user in the Ubuntu base images"
-for base in ubuntu:latest ollama/ollama:latest; do
-    docker run --rm --entrypoint sh "$base" -c 'apt-get update >/dev/null 2>&1; apt-get install -y supervisor python3-venv >/dev/null 2>&1; groupadd -r kdeps && useradd -r -g kdeps -d /app -s /usr/sbin/nologin kdeps && id kdeps' || true
-done
-
 note "Kubernetes page: the default file is a Knative Service"
 "$KDEPS_BIN" export k8s . --output "$WORK/knative.yaml" 2>&1 | tee "$WORK/export-default.log"
 grep -q 'kind: Service' "$WORK/knative.yaml" && grep -q 'serving.knative.dev' "$WORK/knative.yaml" \
