@@ -15,7 +15,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its action runs: compact, truncate, block, cap or force an answer", Here: true},
 			{Label: "the agent loop continues"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps build", "kdeps run", "kdeps new", "kdeps validate", "kdeps profile", "kdeps install", "kdeps list"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps new", "kdeps validate", "kdeps build", "kdeps install", "kdeps list", "kdeps test"},
 		Code:   []string{"kdeps (agent loop)", "agent.UseProjectAssets", "agent.ActionByName"},
 	},
 	"codegraph": {
@@ -25,7 +25,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its rules are read from the codegraph set at start", Here: true},
 			{Label: "ranking weights, stopwords and limits apply to each query"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps build", "kdeps run", "kdeps validate", "kdeps profile", "kdeps install", "kdeps list"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps build", "kdeps install", "kdeps list", "kdeps uninstall"},
 		Code:   []string{"kdeps (agent loop)", "agent.UseProjectAssets", "codegraph.Configure"},
 	},
 	"components": {
@@ -35,7 +35,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the component's own resources run", Here: true},
 			{Label: "its output goes back to the caller"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps build", "kdeps run", "kdeps validate", "kdeps schema", "kdeps explain", "kdeps add", "kdeps info"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps schema", "kdeps explain", "kdeps add", "kdeps info"},
 		Code:   []string{"kdeps (agent loop)", "yaml.(*Parser).ParseWorkflow", "yaml.(*Parser).loadAssetComponents"},
 	},
 	"defaults": {
@@ -45,18 +45,18 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the executor defaults fill it in", Here: true},
 			{Label: "the executor runs the resource"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps build", "kdeps new", "kdeps run", "kdeps validate", "kdeps export mcp", "kdeps update"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps export mcp", "kdeps build"},
 		Code:   []string{"kdeps (agent loop)", "config.GetDefaults"},
 	},
 	"docker": {
-		Mode: "workflow",
+		Mode: "cli",
 		Flow: []FlowStep{
 			{Label: "kdeps build or kdeps export"},
 			{Label: "the Dockerfile is rendered from the template", Here: true},
 			{Label: "docker builds the image"},
 			{Label: "the workflow runs in it"},
 		},
-		UsedBy: []string{"kdeps build", "kdeps update"},
+		UsedBy: []string{"kdeps build"},
 		Code:   []string{"kdeps build", "docker.(*Builder).GenerateDockerfile", "docker.dockerTemplate"},
 	},
 	"events": {
@@ -68,7 +68,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its action runs"},
 			{Label: "the turn continues"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps build", "kdeps run", "kdeps validate", "kdeps doctor", "kdeps profile", "kdeps install"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps doctor", "kdeps build", "kdeps install", "kdeps list"},
 		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "agent.(*Loop).startSubagents", "agent.eventPatternMatch"},
 	},
 	"harness": {
@@ -80,18 +80,18 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the model answers"},
 			{Label: "the loop runs tools or replies"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps build", "kdeps run", "kdeps validate", "kdeps knowledge build", "kdeps profile", "kdeps doctor"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps knowledge build", "kdeps build", "kdeps doctor", "kdeps install"},
 		Code:   []string{"kdeps (agent loop)", "agent.CheckChatSettings", "agent.harnessText"},
 	},
 	"k8s": {
-		Mode: "workflow",
+		Mode: "cli",
 		Flow: []FlowStep{
 			{Label: "kdeps build --to k8s"},
 			{Label: "the manifests are rendered from the templates", Here: true},
 			{Label: "you apply them with kubectl"},
 			{Label: "the workflow runs in the cluster"},
 		},
-		UsedBy: []string{"kdeps build", "kdeps update"},
+		UsedBy: []string{"kdeps build"},
 		Code:   []string{"kdeps build", "k8s.(*Generator).GenerateManifests", "k8s.(*Generator).renderManifest"},
 	},
 	"knowledge": {
@@ -103,7 +103,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "matching nodes are scored"},
 			{Label: "the best notes fill the budget"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps build", "kdeps run", "kdeps knowledge check", "kdeps knowledge build", "kdeps knowledge explain", "kdeps knowledge move", "kdeps knowledge add"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps build", "kdeps knowledge build", "kdeps knowledge add", "kdeps doctor"},
 		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "llm.(*partsJob).askAll", "knowledge.FormatRecallPlain", "knowledge.recallRules"},
 	},
 	"listeners": {
@@ -114,7 +114,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its transport (poll, websocket, ...) starts"},
 			{Label: "each event runs the workflow once"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps build", "kdeps run", "kdeps update"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps build"},
 		Code:   []string{"kdeps (agent loop)", "listen.WakeAddrs", "listen.readListenerAsset"},
 	},
 	"memory": {
@@ -126,7 +126,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its result is captured"},
 			{Label: "the memory block flags open errors and resumes from unfinished work"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps build", "kdeps run", "kdeps validate", "kdeps profile", "kdeps install", "kdeps list"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps build", "kdeps install", "kdeps list", "kdeps uninstall"},
 		Code:   []string{"kdeps (agent loop)", "agent.UseProjectAssets", "agent.initMemoryRules"},
 	},
 	"models": {
@@ -136,7 +136,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the registry resolves it: download, local server or provider", Here: true},
 			{Label: "the model is called"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps build", "kdeps new", "kdeps run", "kdeps validate", "kdeps profile", "kdeps install", "kdeps list"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps build", "kdeps install", "kdeps list", "kdeps model"},
 		Code:   []string{"kdeps (agent loop)", "agent.UseProjectAssets", "llm.ReloadCloudModels", "llm.readModelRegistry"},
 	},
 	"policy": {
@@ -147,7 +147,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its tool tier names a mode, or the default applies", Here: true},
 			{Label: "the call runs or is refused"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps build", "kdeps run", "kdeps validate", "kdeps doctor", "kdeps token grant"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps doctor", "kdeps token grant"},
 		Code:   []string{"kdeps (agent loop)", "agent.OwnPolicyLine", "agent.loadPermissionPolicy"},
 	},
 	"presets": {
@@ -157,7 +157,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the preset's judge panel loads", Here: true},
 			{Label: "the judges review the answer"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps build", "kdeps run", "kdeps validate", "kdeps profile", "kdeps doctor", "kdeps install"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps build", "kdeps doctor", "kdeps install", "kdeps list"},
 		Code:   []string{"kdeps (agent loop)", "agent.CheckChatSettings", "agent.PresetByName"},
 	},
 	"providers": {
@@ -168,7 +168,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "kdeps sends the request"},
 			{Label: "the reply comes back"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps build", "kdeps run", "kdeps validate", "kdeps config", "kdeps doctor", "kdeps knowledge init", "kdeps env"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps config", "kdeps doctor", "kdeps build", "kdeps env", "kdeps model-server client-config"},
 		Code:   []string{"kdeps (agent loop)", "config.PromptAndSaveLLMKey", "config.assetProviders"},
 	},
 	"recipes": {
@@ -189,7 +189,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the schema checks it", Here: true},
 			{Label: "the workflow is accepted, or each error is named"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps build", "kdeps run", "kdeps validate", "kdeps schema", "kdeps doctor", "kdeps env"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps schema", "kdeps doctor", "kdeps env", "kdeps explain"},
 		Code:   []string{"kdeps (agent loop)", "validator.NewSchemaValidator", "validator.schemaFS"},
 	},
 	"templates": {
@@ -199,7 +199,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the template is rendered", Here: true},
 			{Label: "the project or vault files are written"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps build", "kdeps run", "kdeps knowledge init", "kdeps knowledge add"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps build", "kdeps knowledge add", "kdeps knowledge build"},
 		Code:   []string{"kdeps new", "templates.(*Generator).GenerateProject"},
 	},
 	"tools": {
@@ -211,7 +211,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "kdeps runs it"},
 			{Label: "the result goes back to the model"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps build", "kdeps new", "kdeps run", "kdeps validate", "kdeps profile", "kdeps add", "kdeps doctor"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps add", "kdeps build", "kdeps doctor", "kdeps env"},
 		Code:   []string{"kdeps (agent loop)", "agent.CheckChatSettings", "agent.definedAs"},
 	},
 }

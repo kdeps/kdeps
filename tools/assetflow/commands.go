@@ -36,6 +36,9 @@ func commandEntries(root *cobra.Command) map[string]string {
 	out := map[string]string{}
 	var walk func(c *cobra.Command)
 	walk = func(c *cobra.Command) {
+		if c.Hidden {
+			return // an old name: the new one has the same work
+		}
 		label := "kdeps " + strings.TrimSpace(strings.TrimPrefix(c.CommandPath(), root.Name()))
 		if c == root {
 			label = rootLabel
