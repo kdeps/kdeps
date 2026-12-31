@@ -63,6 +63,12 @@ The file is not correct YAML. The usual causes are a line with wrong indentation
 
 Fix: open the file that the message names. Indent with spaces only, and put quotes around a value that starts with a special character. An [editor](/reference/editors) marks the line while you type.
 
+```
+Error: notes.txt:1: failed to parse YAML: this is not a kdeps file: a kdeps file has keys, such as apiVersion: and kind:, and this file is a text or a list
+```
+
+The file that the command got is not a workflow, a resource or another kdeps file. Give the `workflow.yaml` or its folder.
+
 ### Port in use
 
 ```
