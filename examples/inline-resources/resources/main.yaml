@@ -66,4 +66,4 @@ apiResponse:
   response:
     status: "success"
     message: "Data processed with inline resources"
-    result: "{{ get('main').message.content }}"
+    result: "{{ output('main').message.content }}"

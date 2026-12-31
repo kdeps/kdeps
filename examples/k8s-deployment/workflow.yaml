@@ -3,7 +3,7 @@ kind: Workflow
 metadata:
   name: k8s-example
   description: "A workflow that scales to zero on Kubernetes, with resource limits."
-  version: 1.0.0
+  version: 1.0.1
   targetActionId: main
 
 deploy:
@@ -42,4 +42,4 @@ resources:
     apiResponse:
       success: true
       response:
-        answer: "{{ get('main').message.content }}"
+        answer: "{{ output('main').message.content }}"

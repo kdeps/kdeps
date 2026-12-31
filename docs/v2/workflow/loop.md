@@ -190,7 +190,7 @@ component:
   with:
     command: "poll-service.sh"
 after:
-  - set('done', get('poll').stdout contains 'ready')   # get('poll') is what this iteration returned
+  - set('done', output('poll').stdout contains 'ready')   # output('poll') is what this iteration returned
 ```
 
 </div>
@@ -345,7 +345,7 @@ component:
   with:
     command: "check-condition.sh"
 after:
-  - set('done', get('check').stdout contains 'ok')
+  - set('done', output('check').stdout contains 'ok')
 apiResponse:
   success: true
   response:
@@ -372,7 +372,7 @@ chat:
 apiResponse:
   success: true
   response:
-    item: "{{ get('generate').message.content }}"
+    item: "{{ output('generate').message.content }}"
 ```
 
 </div>
