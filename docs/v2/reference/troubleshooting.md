@@ -284,48 +284,17 @@ The step reads a file by a fixed path, and no file is at that path. The run then
 
 Add the file, or correct the path. A path starts at the folder of `workflow.yaml`; in an agency, at the folder of that agent. kdeps does not warn about a pattern such as `file('*.pdf')`, about a path that an expression gives, or about a path that another step of the project names, because that step can write the file before it is read.
 
-### get() reads a step that can be skipped
+### get() reads a value that a skipped step stores
 
 `kdeps validate` gives this warning:
-
-```text
-warning: resources/response.yaml:8:13: get('order') reads the output of step order, which has skip: and does not run on every request. When order does not run, get('order') reads a query value, body field or header named order from the request, so a caller can set the result of the step. Write output('order'), which reads only the output of a step
-```
-
-The step `order` does not run on every request: it has `skip:`, or its `methods:` or `routes:` leave out some requests. A step that did not run has no output. `get('order')` then looks in the request, and gives a query value, a body field or a header named `order`. Thus a caller who sends `{"order": ...}` sets the result of the step.
-
-Write `output('order')`. It reads only the output of a step, and gives `nil` when the step did not run:
-
-<div v-pre>
-
-```yaml
-apiResponse:
-  response:
-    order: "{{ output('order') }}"                  # as a value, output() needs the braces
-    total: "{{ output('order')?.total ?? 0 }}"      # 0 when the step did not run
-```
-
-</div>
-
-The same warning comes for three other ways to write the read. Each one reads the request when the step has no output:
-
-| You write | Write this |
-|---|---|
-| `get('order', {})` | `output('order') ?? {}` |
-| `order` or `order?.total` | `output('order')` or `output('order')?.total` |
-| `get('find')` in `after:` of the step `find` | `output('find')` |
-
-- **A default.** A second argument that is not a source, such as `get('order', {})`, is a default. `get()` gives it only after it looked in the request.
-- **A name alone.** The name `order` in an expression reads what `get('order')` reads.
-- **The result of the step itself.** In its `after:` lines and in its own `apiResponse:`, a step has an output only when its action gave a result. A query with `format: row` that finds no row gives none.
-
-**A value that `set()` stores.** The warning has a second form:
 
 ```text
 warning: resources/response.yaml:9:18: get('code') reads a value that set() stores, but each step that stores it can be skipped or runs only for some routes or methods. When no step stored it, get('code') reads a query value, body field or header named code from the request, so a caller can set the value. Write get('code', 'memory'), which reads only a stored value
 ```
 
-A step with `skip:`, or a step of another route, has the line `set('code', 404)`. On a request for which that step does not run, nothing is stored, and `get('code')` reads `?code=...` from the request. Write `get('code', 'memory')`. It reads only what `set()` stored in this run, and gives `nil` when there is nothing:
+A step with `skip:`, or a step of another route, has the line `set('code', 404)`. On a request for which that step does not run, nothing is stored. `get('code')` then looks in the request, and gives a query value, a body field or a header named `code`. Thus a caller who sends `?code=...` sets the value.
+
+Write `get('code', 'memory')`. It reads only what `set()` stored in this run, and gives `nil` when there is nothing:
 
 <div v-pre>
 
@@ -336,20 +305,23 @@ apiResponse:
 
 </div>
 
+The same warning comes for `get('code', 200)` and for the name `code` alone in an expression. A second argument that is not a source is a default, and `get()` gives it only after it looked in the request. A name alone reads what `get('code')` reads.
+
+**The name of a step is safe.** `get('order')` of a step `order` that did not run gives `nil`, and not a request field named `order`. Releases after 3.47.0 work in this way, so `kdeps validate` no longer warns about `get('order')`. In 3.47.0 and older, `get('order')` read the request when the step had no output, and only `output('order')` was safe. `output('order')` is still the clear way to read a step. The one exception is a name that a `validations` block declares as a request field (`required`, `rules`, `params`, `headers`): `get()` reads the request for it, also when a step has the same name.
+
 The warning does not come when:
 
 - The name is a request field in `validations` (`required`, `rules`, `params`, `headers`). `get()` is then the correct way to read it.
 - A step that runs on every request for the reading step stores the value with `set()`, or the reading step stores it itself.
-- The read names its source: `get('order', 'output')`, `get('code', 'memory')`, `get('q', 'body')`.
+- The read names its source: `get('code', 'memory')`, `get('q', 'body')`.
 - The step that reads has `validations.params`. `get()` then refuses a name that is not in the list.
-- The step that reads runs only when the other step runs: it has the same `skip:` lines, and the same or fewer routes and methods.
-- The `skip:` line reads `item` in a step with `items:`. It leaves out one item, and the step still has an output.
+- The step that reads runs only when the storing step runs: it has the same `skip:` lines, and the same or fewer routes and methods.
+- The `skip:` line reads `item` in a step with `items:`. It leaves out one item, and the step still runs.
 
 `kdeps validate` cannot see these reads. Examine them yourself:
 
-- **A name that an expression makes**, such as `get('call' + string(n))`. Write `output('call' + string(n))`.
+- **A name that an expression makes**, such as `get('code' + string(n))`. Give the source: `get('code' + string(n), 'memory')`.
 - **A value that `set()` keeps for a later request**: `set('user', id, 'session')` or `set('last', n, 'saved')`. When nothing is kept, `get('user')` reads the request. Write `get('user', 'session')` or `get('last', 'saved')`.
-- **A step of a component** that you installed. `kdeps validate` examines the steps of your project only.
 
 The warning is not an error: `kdeps validate` still ends with code `0`.
 

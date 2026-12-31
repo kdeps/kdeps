@@ -187,8 +187,10 @@ func TestSeller_Status(t *testing.T) {
 	)
 	assert.Contains(t, out, "Balance: $85.00 available, $8.50 in the 30-day hold, $1.05 paid out")
 	assert.Contains(t, out, "when the available balance is $50.00 or more")
-	assert.Regexp(t, `pack\s+2\s+\$93\.50`, out)
-	assert.Regexp(t, `new-pack\s+0\s+\$0\.00`, out)
+	assert.Regexp(t, `pack\s+2\s+\$93\.50\s+on sale`, out)
+	assert.Regexp(t, `new-pack\s+0\s+\$0\.00\s+on sale`, out)
+	assert.NotContains(t, out, "Off the shop")
+	assert.NotContains(t, out, "Held:")
 
 	st.payoutsReady, st.listings = true, `[]`
 	out, err = runLicenseCmd(t, newSellerCmd(), "")
@@ -299,6 +301,37 @@ func TestPrintSeller_Owed(t *testing.T) {
 	a.Balance = license.SellerBalance{Available: 100}
 	require.NoError(t, printSeller(c, a))
 	assert.NotContains(t, out.String(), "You owe")
+}
+
+func TestPrintSeller_HeldAndRemoved(t *testing.T) {
+	var out bytes.Buffer
+	c := &cobra.Command{}
+	c.SetOut(&out)
+	a := license.SellerAccount{Login: "acme", CommissionPercent: 15, Listings: []string{"good", "pack"}}
+	a.Removed = []string{"pack"}
+	a.Held = []license.SellerHeld{
+		{Name: "pack", Version: "1.1.0", Reasons: []string{"setup.sh, line 1: downloads a program and runs it"}},
+		{Name: "assets", Version: "2.0.0", Group: "tools"},
+	}
+	require.NoError(t, printSeller(c, a))
+	assert.Regexp(t, `good\s+0\s+\$0\.00\s+on sale`, out.String())
+	assert.Regexp(t, `pack\s+0\s+\$0\.00\s+off the shop`, out.String())
+	assert.Contains(t, out.String(), "Off the shop: Kdeps took these off kdeps.io while it looks at a problem. "+
+		"Nobody can buy or install them now.")
+	assert.Contains(t, out.String(), "your balance is smaller by each refund\n  pack\n")
+	assert.Contains(t, out.String(), "Held: these uploads wait for a person at Kdeps, and they are not for sale yet.")
+	assert.Contains(
+		t,
+		out.String(),
+		"  pack 1.1.0\n    the archive setup.sh, line 1: downloads a program and runs it\n  assets 2.0.0, group tools\n",
+	)
+
+	// A first upload that is held: the seller sells nothing yet.
+	out.Reset()
+	a.Listings, a.Removed = nil, nil
+	require.NoError(t, printSeller(c, a))
+	assert.Contains(t, out.String(), "You sell no package yet")
+	assert.Contains(t, out.String(), "  pack 1.1.0\n")
 }
 
 // publishArchive writes the archive of a workflow package and returns its path.

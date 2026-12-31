@@ -365,6 +365,28 @@ func TestPaidRefusalError_Group(t *testing.T) {
 	require.ErrorContains(t, err, "kdeps store buy finance-pack")
 }
 
+func TestDownloadArchive_OffTheShop(t *testing.T) {
+	licenseHome(t)
+	srv := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		w.WriteHeader(stdhttp.StatusGone)
+		_, _ = w.Write([]byte(`{"error":"Kdeps took pack off the shop","removed":true,"listing":"pack"}`))
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv(license.URLEnv, srv.URL)
+	err := downloadArchive(srv.URL+"/api/v1/download/pack/1.0.0", filepath.Join(t.TempDir(), "a"))
+	require.ErrorContains(t, err, "Kdeps took pack off kdeps.io while it looks at a problem with it. "+
+		"Nobody can install it now, buyers who paid too.")
+	require.ErrorContains(t, err, "do not run that copy until Kdeps writes to you")
+	assert.NotContains(t, err.Error(), "410")
+
+	// An older kdeps.io does not name the listing. Any other address that
+	// answers 410 is not the marketplace.
+	err = paidRefusalError(license.Refusal{Removed: true})
+	require.ErrorContains(t, err, "Kdeps took this package off kdeps.io")
+	err = downloadArchive(srv.URL+"/other/a.kdeps", filepath.Join(t.TempDir(), "b"))
+	require.ErrorContains(t, err, "download returned status 410")
+}
+
 func TestSearchAndInfoShowPrices(t *testing.T) {
 	free := packageFormula("free-pkg", "1.0.0", "workflow", "https://example.com/f.kdeps")
 	paid := paidFormula("pack", "https://kdeps.io/api/v1/download/pack/1.0.0")

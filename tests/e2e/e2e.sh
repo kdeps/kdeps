@@ -52,14 +52,56 @@ rm -rf "$_warm"
 unset _warm
 echo ""
 
-# E2E_SHARD=k/n runs every n-th scenario starting at the k-th, so CI can
-# split the suite across runners. Unset runs them all.
-# The scenarios in _e2e_heavy take 30 s to 2 min each (the others take a few
-# seconds). They are dealt to the shards on a count of their own, so that two
-# of them do not fall in the same shard by chance.
-_scenario_idx=0
-_heavy_idx=0
-_e2e_heavy=" test_golden_path.sh test_examples.sh test_run_scale.sh test_update.sh test_model_guard.sh "
+# E2E_SHARD=k/n runs one of n parts of the suite, so CI can split it across
+# runners. Unset runs every scenario.
+# The parts are made equal in time, not in count: scenario-times.tsv holds the
+# seconds each scenario took on a Linux and on a Windows runner, and the
+# scenarios are dealt, longest first, each to the part with the least time so
+# far. Every shard reads the same list (the `scenario` lines of this file) and
+# the same times, so each scenario lands in exactly one shard. A scenario that
+# is not in the file counts as 10 s; scripts/ci-e2e-scenario-times.py writes
+# the file again from the logs of CI runs.
+_e2e_shard_of=""
+if [ -n "${E2E_SHARD:-}" ]; then
+    case "$E2E_SHARD" in
+        [1-9]*/[1-9]*) ;;
+        *) echo "E2E_SHARD must be k/n, got: $E2E_SHARD" >&2; builtin exit 2 ;;
+    esac
+    case "$(uname -s)" in
+        MINGW* | MSYS* | CYGWIN*) _col=3 ;;
+        *) _col=2 ;;
+    esac
+    _e2e_shard_of=$(grep -oE '^scenario +[^ ]+' "${BASH_SOURCE[0]}" | tr -d '\r' |
+        awk -v n="${E2E_SHARD#*/}" -v col="$_col" -v times="$SCRIPT_DIR/scenario-times.tsv" '
+            BEGIN {
+                while ((getline line < times) > 0) {
+                    sub(/\r$/, "", line)
+                    if (line ~ /^#/ || line == "") continue
+                    split(line, f, "\t")
+                    if (f[col] + 0 > 0) w[f[1]] = f[col] + 0
+                }
+            }
+            !($2 in seen) { seen[$2] = 1; name[++c] = $2; wt[c] = ($2 in w) ? w[$2] : 10 }
+            END {
+                for (r = 1; r <= c; r++) {
+                    best = 0
+                    for (i = 1; i <= c; i++)
+                        if (!(i in done) && (best == 0 || wt[i] > wt[best])) best = i
+                    done[best] = 1
+                    b = 1
+                    for (k = 2; k <= n; k++) if (load[k] + 0 < load[b] + 0) b = k
+                    load[b] += wt[best]
+                    printf " %s=%d", name[best], b
+                }
+                printf " \n"
+                for (k = 1; k <= n; k++) printf "shard %d/%d: about %d s\n", k, n, load[k] > "/dev/stderr"
+            }')
+    unset _col
+    if [ -z "${_e2e_shard_of// /}" ] || [ "${E2E_SHARD%/*}" -gt "${E2E_SHARD#*/}" ]; then
+        echo "could not deal the scenarios to shards ($E2E_SHARD)" >&2
+        builtin exit 2
+    fi
+fi
 _e2e_scenario=""
 # A TERM to this shell ends the suite with no test failure (exit code 3840 on
 # Windows); name the scenario that was running so the log shows where.
@@ -99,13 +141,17 @@ exit() {
 }
 
 scenario() {
-    local i
-    case "$_e2e_heavy" in
-        *" $1 "*) i=$_heavy_idx; _heavy_idx=$((i + 1)) ;;
-        *) i=$_scenario_idx; _scenario_idx=$((i + 1)) ;;
-    esac
-    if [ -n "${E2E_SHARD:-}" ] && [ $((i % ${E2E_SHARD#*/})) -ne $((${E2E_SHARD%/*} - 1)) ]; then
-        return 0
+    if [ -n "${E2E_SHARD:-}" ]; then
+        case "$_e2e_shard_of" in
+            *" $1=${E2E_SHARD%/*} "*) ;;
+            *" $1="*) return 0 ;;
+            *)
+                # Not in the list the shards were dealt from (a `scenario` line
+                # that does not start its line): the first shard runs it.
+                [ "${E2E_SHARD%/*}" -eq 1 ] || return 0
+                echo "=== $1 is in no shard; shard 1 runs it"
+                ;;
+        esac
     fi
     # A start line per scenario: when a shard stalls and its step times out,
     # the log names the scenario that was running.

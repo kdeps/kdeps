@@ -52,6 +52,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
       already_tested: ${{ steps.tested.outputs.already_tested }}
@@ -128,6 +129,14 @@ jobs:
         run: |
           set -uo pipefail
           light=false
+          # The labels of the event are those at the time of the push. A re-run
+          # must see a label that came later (Queue Removal adds full-ci and
+          # re-runs), so ask for the labels of the pull request now.
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "$FULL_CI_LABEL" != "true" ]; then
+            now=$(timeout 30 gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" \
+              --jq 'any(.labels[]; .name == "full-ci")' 2>/dev/null) || now=false
+            [ "$now" = "true" ] && FULL_CI_LABEL=true
+          fi
           if [ "${{ github.event_name }}" = "pull_request" ] && [ "$FULL_CI_LABEL" != "true" ]; then
             queue=$(timeout 30 gh api "repos/${{ github.repository }}/rules/branches/main" \
               --jq 'any(.[]; .type == "merge_queue")' 2>/dev/null) || queue=false
@@ -659,7 +668,7 @@ jobs:
     - name: Test E2E
       if: matrix.suite == 'e2e'
       env:
-        E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 3rd scenario
+        E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs a third of the suite, by time
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
       run: make test-e2e STATIC=1  # test-e2e builds again: keep the binary static
       timeout-minutes: 25
@@ -825,7 +834,7 @@ jobs:
         timeout-minutes: 20
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
-          E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs every 5th scenario
+          E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs a fifth of the suite, by time
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
         # exec: the step's own bash becomes the e2e shell. A shard twice died
         # with exit code 3840 (SIGTERM) and no line from the e2e shell's TERM

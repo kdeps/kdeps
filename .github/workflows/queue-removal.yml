@@ -1,0 +1,48 @@
+name: Queue Removal
+
+# The merge queue removed a pull request because a check failed there. Before
+# this workflow, a pull request could go back into the queue with no change:
+# its own run was the light one and stayed green. On 2026-12-31, five pull
+# requests failed in the queue three to four times each in this way, and each
+# failure also restarts the runs of the entries behind it.
+#
+# This workflow adds the label full-ci and runs Build and Test again on the
+# pull request. That run has every suite, and the required checks stay pending
+# until it ends. So the pull request can go back into the queue only after a
+# full green run of its own.
+
+on:
+  pull_request:
+    types: [dequeued]
+
+permissions:
+  actions: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: queue-removal-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  full-run:
+    # A merge also removes the pull request from the queue: not that case.
+    # A pull request from a fork has a read-only token: not that case.
+    if: >-
+      github.event.pull_request.merged != true &&
+      github.event.pull_request.state == 'open' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts
+      - name: Full run before the next try
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REASON: ${{ github.event.reason }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/ci-queue-removal.sh

@@ -21,7 +21,12 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 ## After 3.47.0 (in the nightly build, not in a release yet)
 
-**You must do:** nothing.
+**You must do:** nothing, unless your project reads a request field that has the name of one of its steps. See the first line of "Changed".
+
+**Changed:**
+
+- `get('NAME')` no longer reads the request when `NAME` is the `actionId` of a step of the project. Before, when the step had no output (it was skipped, or it was of another route), `get('NAME')` gave a query value, a body field or a header named `NAME`, so a caller could set the result of a step. Now it gives `nil`. A project that sends a request field with the name of a step and reads it with `get('NAME')` gets `nil` for it. To read the field, write `input('NAME')` or `get('NAME', 'body')`, or declare it under `validations` (`required`, `rules`, `params` or `headers`): `get()` reads the request for a declared name. Names that are not steps did not change.
+- For that reason `kdeps validate` no longer gives the warnings `get('order') reads the output of step order, which ...` and `get() reads the result of this step` of 3.47.0. `output('order')` stays correct, and you do not have to change it back. The warning about a value that `set()` stores stays.
 
 **New warnings:**
 
@@ -64,7 +69,7 @@ We built projects with kdeps 3.46.0, upgraded, and ran them again with 3.47.0: a
 | `get('code') reads a value that set() stores, but each step that stores it can be skipped` | Write `get('code', 'memory')` |
 | `get() reads the result of this step. When the action gives no result` | Write `output('ID')` with the id of the step |
 
-A project that you made from a tutorial or an example of 3.46.0 or older gets these warnings, because those pages used `get()` then. The reason and every form of the fix are in [get() reads a step that can be skipped](/reference/troubleshooting#get-reads-a-step-that-can-be-skipped).
+A project that you made from a tutorial or an example of 3.46.0 or older gets these warnings, because those pages used `get()` then. Releases after 3.47.0 give only the second of them: see [get() reads a value that a skipped step stores](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores).
 
 **Good to know:**
 

@@ -17,6 +17,11 @@ Runs lint, the security scans, and the unit, integration and E2E suites on Linux
 
 Two jobs on a push to main only save caches for the pull request runs, once a day or week: `lint-cache` (the Go caches and the golangci-lint results that `lint` reads) and `windows-go-cache`.
 
+### queue-removal.yml
+**Trigger**: The merge queue removes a pull request (`pull_request`, type `dequeued`)
+
+When the cause is a failed check, `scripts/ci-queue-removal.sh` adds the label `full-ci` to the pull request, runs its newest Build and Test run again and writes a comment. Build and Test reads the labels at the time of the run, so the new run has every suite. The required checks stay pending until it ends, so the pull request can go back into the queue only after a full green run of its own. The workflow does nothing for a merge, for a removal by a person and for a pull request from a fork.
+
 ### codeql.yml
 **Trigger**: Pull Requests, daily at 5:30 AM UTC, manual
 

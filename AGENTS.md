@@ -111,5 +111,12 @@ changed. A change to a default, a flag or a resource field can break tests in
   from reading code only, say so.
 - If a test fails, report it with its output. Do not skip, disable or weaken a
   test to make a check pass.
+- If the merge queue removes your pull request for a failed check, do not put
+  it back unchanged. Read the failed job of the queue run. Merge `main` into
+  the branch, correct the cause, and wait for the full run on the pull request
+  (the label `full-ci`, which the Queue Removal workflow adds) to be green.
+  Then turn auto-merge on again. Put it back with no change only when the log
+  shows that the failure is not from your change, and say so in a comment on
+  the pull request.
 - Discuss a large change, a refactor or a change to a default in an issue
   first.
