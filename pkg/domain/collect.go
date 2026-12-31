@@ -104,41 +104,60 @@ type CollectFields []CollectField
 
 // UnmarshalYAML reads name: what it is, and name: {type: ..., ask: ...}.
 func (c *CollectFields) UnmarshalYAML(node *yaml.Node) error {
-	const key = "harness.output.collect.fields"
+	fields := CollectFields{}
+	err := eachField(node, "harness.output.collect.fields", func(name string, value *yaml.Node) error {
+		field := CollectField{}
+		if value != nil {
+			if value.Kind == yaml.ScalarNode {
+				field.Description = value.Value
+			} else if err := value.Decode(&field); err != nil {
+				return err
+			}
+		}
+		field.Name = name
+		fields = append(fields, field)
+		return nil
+	})
+	*c = fields
+	return err
+}
+
+// MarshalYAML writes the form that UnmarshalYAML reads.
+func (c CollectFields) MarshalYAML() (any, error) {
+	return fieldsNode(len(c), func(i int) (string, any) { return c[i].Name, c[i] })
+}
+
+// eachField calls read for each name in node, in the order of the file. The
+// value is nil for a name with nothing behind it.
+func eachField(node *yaml.Node, key string, read func(name string, value *yaml.Node) error) error {
 	for node.Kind == yaml.AliasNode {
 		node = node.Alias
 	}
 	if node.Kind != yaml.MappingNode {
 		return fmt.Errorf("line %d: %s: write name: what it is, one line for each field", node.Line, key)
 	}
-	*c = nil
 	for i := 0; i+1 < len(node.Content); i += 2 {
 		name, value := node.Content[i], node.Content[i+1]
-		field := CollectField{}
-		switch {
-		case value.Kind == yaml.ScalarNode && value.Tag == "!!null":
-		case value.Kind == yaml.ScalarNode:
-			field.Description = value.Value
-		default:
-			if err := value.Decode(&field); err != nil {
-				return fmt.Errorf("%s.%s: %w", key, name.Value, err)
-			}
+		if value.Kind == yaml.ScalarNode && value.Tag == "!!null" {
+			value = nil
 		}
-		field.Name = name.Value
-		*c = append(*c, field)
+		if err := read(name.Value, value); err != nil {
+			return fmt.Errorf("%s.%s: %w", key, name.Value, err)
+		}
 	}
 	return nil
 }
 
-// MarshalYAML writes the form that UnmarshalYAML reads.
-func (c CollectFields) MarshalYAML() (any, error) {
+// fieldsNode is a map with count fields in their order.
+func fieldsNode(count int, field func(i int) (string, any)) (*yaml.Node, error) {
 	out := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
-	for _, field := range c {
-		value := &yaml.Node{}
-		if err := value.Encode(field); err != nil {
+	for i := range count {
+		name, value := field(i)
+		content := &yaml.Node{}
+		if err := content.Encode(value); err != nil {
 			return nil, err
 		}
-		out.Content = append(out.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: field.Name}, value)
+		out.Content = append(out.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: name}, content)
 	}
 	return out, nil
 }
@@ -213,18 +232,27 @@ func (c *Collect) Texts() []string {
 		}
 	}
 	for i := range c.Fields {
-		field := &c.Fields[i]
-		add(field.Min)
-		add(field.Max)
-		out = append(out, field.Ask, field.Message, field.Country, field.CheckText())
+		out = append(out, c.Fields[i].texts()...)
+	}
+	return out
+}
+
+func (f *CollectField) texts() []string {
+	out := []string{f.Ask, f.Message, f.Country, f.CheckText()}
+	for _, limit := range []any{f.Min, f.Max} {
+		if text, ok := limit.(string); ok {
+			out = append(out, text)
+		}
 	}
 	return out
 }
 
 // CheckText is check: in the braces of an expression.
-func (f *CollectField) CheckText() string {
-	if f.Check == "" || strings.Contains(f.Check, "{{") {
-		return f.Check
+func (f *CollectField) CheckText() string { return inBraces(f.Check) }
+
+func inBraces(check string) string {
+	if check == "" || strings.Contains(check, "{{") {
+		return check
 	}
-	return "{{ " + f.Check + " }}"
+	return "{{ " + check + " }}"
 }

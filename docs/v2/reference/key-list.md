@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 735 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 767 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -119,6 +119,38 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.output.collect.have`</span> | names of your own or text | What the agent knows already: a record with names of fields. The person gets no question about these. |
 | <span v-pre>`chat.harness.output.collect.session`</span> | text | Names the conversation, for a bot: the id of the chat. Without it, kdeps uses the HTTP session of the caller. |
 | <span v-pre>`chat.harness.output.collect.stop`</span> | list of text | The messages that end the conversation. The default is cancel and stop. |
+| <span v-pre>`chat.harness.output.extract`</span> | group of keys | Takes data out of the document in the prompt or in files, such as the number, the date, the total and the lines of an invoice. kdeps looks up each value in the document, reads the numbers and dates, and adds up the totals. The output is {complete, values, words, missing, check}. |
+| <span v-pre>`chat.harness.output.extract.dates`</span> | text | How to read 03/04/2027 when nothing in the document shows it: dmy (day first) or mdy (month first). |
+| <span v-pre>`chat.harness.output.extract.fields`</span> | names of your own | Required. The values to take out. Each is name: what it is, or name: with the keys below. |
+| <span v-pre>`chat.harness.output.extract.fields.*.check`</span> | text | An expression that is true for a good value. It can use value, and values.NAME for the other fields. |
+| <span v-pre>`chat.harness.output.extract.fields.*.country`</span> | text | The country of a phone number with no country code, such as NL. |
+| <span v-pre>`chat.harness.output.extract.fields.*.description`</span> | text | What the field is. The model reads it. |
+| <span v-pre>`chat.harness.output.extract.fields.*.enum`</span> | list of text | The only values that are good. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields`</span> | names of your own | The columns of a table: the value is a list with a record for each row. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.check`</span> | text | An expression that is true for a good value. It can use value, and values.NAME for the other fields. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.country`</span> | text | The country of a phone number with no country code, such as NL. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.description`</span> | text | What the field is. The model reads it. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.enum`</span> | list of text | The only values that are good. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.max`</span> | text | The highest number, or the last date or time, such as today. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.message`</span> | text | The reason in check when check: is not true. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.min`</span> | text | The lowest number, or the first date or time. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.optional`</span> | true or false | true: it is no problem when the document does not have it. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.ownWords`</span> | true or false | true: the model writes this value itself, such as a summary. Without it, a value must be in the document. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.pattern`</span> | text | A regular expression that a text must match. |
+| <span v-pre>`chat.harness.output.extract.fields.*.fields.*.type`</span> | text | What the value must be. The default is text. Values: <span v-pre>`text`</span>, <span v-pre>`string`</span>, <span v-pre>`integer`</span>, <span v-pre>`number`</span>, <span v-pre>`boolean`</span>, <span v-pre>`date`</span>, <span v-pre>`time`</span>, <span v-pre>`email`</span>, <span v-pre>`phone`</span>, <span v-pre>`url`</span>, <span v-pre>`iban`</span>. |
+| <span v-pre>`chat.harness.output.extract.fields.*.many`</span> | true or false | true: a list of all the values that the document has. |
+| <span v-pre>`chat.harness.output.extract.fields.*.max`</span> | text | The highest number, or the last date or time, such as today. |
+| <span v-pre>`chat.harness.output.extract.fields.*.message`</span> | text | The reason in check when check: is not true. |
+| <span v-pre>`chat.harness.output.extract.fields.*.min`</span> | text | The lowest number, or the first date or time. |
+| <span v-pre>`chat.harness.output.extract.fields.*.optional`</span> | true or false | true: it is no problem when the document does not have it. |
+| <span v-pre>`chat.harness.output.extract.fields.*.ownWords`</span> | true or false | true: the model writes this value itself, such as a summary. Without it, a value must be in the document. |
+| <span v-pre>`chat.harness.output.extract.fields.*.pattern`</span> | text | A regular expression that a text must match. |
+| <span v-pre>`chat.harness.output.extract.fields.*.type`</span> | text | What the value must be. The default is text. Values: <span v-pre>`text`</span>, <span v-pre>`string`</span>, <span v-pre>`integer`</span>, <span v-pre>`number`</span>, <span v-pre>`boolean`</span>, <span v-pre>`date`</span>, <span v-pre>`time`</span>, <span v-pre>`email`</span>, <span v-pre>`phone`</span>, <span v-pre>`url`</span>, <span v-pre>`iban`</span>. |
+| <span v-pre>`chat.harness.output.extract.note`</span> | text | More about the documents, for the model. |
+| <span v-pre>`chat.harness.output.extract.rules`</span> | list | Expressions that are true for good values, such as values.due >= values.date. |
+| <span v-pre>`chat.harness.output.extract.rules[].check`</span> | text | Required. The expression. It can use values.NAME. |
+| <span v-pre>`chat.harness.output.extract.rules[].message`</span> | text | The reason in check when it is not true. |
+| <span v-pre>`chat.harness.output.extract.totals`</span> | names of your own | Amounts that add up: total: subtotal + vat. For a column of a table: subtotal: lines.amount. |
 | <span v-pre>`chat.harness.output.json`</span> | true or false | true: the answer is JSON. |
 | <span v-pre>`chat.harness.output.keys`</span> | list of text | Keys that the JSON must have. |
 | <span v-pre>`chat.harness.output.many`</span> | true or false | With choices: the answer can have more than one label, or none. The output is {choices: [LABEL, ...]}. |

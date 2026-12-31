@@ -54,7 +54,10 @@ func answerGrammar(cfg *domain.ChatConfig) string {
 
 // withAnswerGrammar sends the JSON answer that cfg asks for as a grammar to a
 // local server that ignores response_format: the llama.cpp of a llamafile
-// before 0.10. It keeps the answer in that form, whatever the model.
+// before 0.10. It keeps the answer in that form, whatever the model. With
+// CompactJSON every llama.cpp server gets it, because the grammar has no room
+// for spaces and new lines. A model that thinks first cannot do that in a
+// grammar.
 func withAnswerGrammar(base http.RoundTripper, cfg *domain.ChatConfig, baseURL string) http.RoundTripper {
 	grammar := answerGrammar(cfg)
 	if grammar == "" {
@@ -68,7 +71,8 @@ func withAnswerGrammar(base http.RoundTripper, cfg *domain.ChatConfig, baseURL s
 		return base
 	}
 	return &grammarTransport{
-		base: base, baseURL: baseURL,
+		always: cfg.CompactJSON && !ModelSupportsThinking(cfg.Model),
+		base:   base, baseURL: baseURL,
 		withGrammar: withBodyEdit(base, func(payload map[string]json.RawMessage) {
 			if len(payload["tools"]) == 0 {
 				delete(payload, "response_format")
@@ -81,10 +85,11 @@ func withAnswerGrammar(base http.RoundTripper, cfg *domain.ChatConfig, baseURL s
 type grammarTransport struct {
 	base, withGrammar http.RoundTripper
 	baseURL           string
+	always            bool
 }
 
 func (t *grammarTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	if readsSchema(req.Context(), t.baseURL) {
+	if !t.always && readsSchema(req.Context(), t.baseURL) {
 		return t.base.RoundTrip(req)
 	}
 	return t.withGrammar.RoundTrip(req)

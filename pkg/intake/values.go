@@ -54,6 +54,17 @@ func (j *Job) Known(f *domain.CollectField, value any) any {
 	return good
 }
 
+// Convert is a value in the form of the field, or what is wrong with it.
+func (j *Job) Convert(f *domain.CollectField, value any) (any, string) {
+	return j.convert(f, "", value)
+}
+
+// Nothing reports whether a model wrote no value as a text, such as n/a.
+func Nothing(text string) bool { return isNothing(text) }
+
+// SmallNumber reads a number from zero to twelve that is written as a word.
+func SmallNumber(word string) (int, bool) { return smallNumber(word) }
+
 // convert gives the value of a field, or says why it is not good. Neither
 // means that the message had no value. words are the words of the person, or
 // empty for a value from somewhere else.

@@ -24,6 +24,8 @@ chat:
 curl -H "Authorization: Bearer $(kdeps config --token)" -F question="What is the total?" -F file=@invoice.pdf http://localhost:16395/ask
 ```
 
+To take the number, the date and the rows out of invoices and forms, see [Take data out of documents](/workflow/extract-data).
+
 The full text goes to the model. For a long PDF, [use only the parts that you need](/workflow/resources/embedding).
 
 ## Read a PDF in a step

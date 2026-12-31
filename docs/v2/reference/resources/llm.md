@@ -286,6 +286,43 @@ The output of the step is `{"status": "asking", "complete": false, "values": {"n
 
 If the answer of the model is not JSON, kdeps asks one more time, then the step fails. `collect` does not go with `choices`, `translate`, `schema`, `keys`, `parser`, `rag.chunk` or `loop`. See [Collect details in a chat](/workflow/collect-details) for a guide.
 
+### Data from a document
+
+`extract` takes values and the rows of a table out of the document in `files` or in the prompt, and looks up each value in it:
+
+<div v-pre>
+
+```yaml
+# resources/read.yaml
+chat:
+  context:
+    files: [invoice.pdf]
+  harness:
+    output:
+      extract:
+        fields:
+          number: the number of the invoice
+          subtotal: {type: number}
+          vat: {type: number}
+          total: {type: number}
+          lines: {fields: {item: what it is, amount: {type: number}}}
+        totals: {total: subtotal + vat, subtotal: lines.amount}
+```
+
+</div>
+
+The output of the step is `{"complete": true, "values": {"number": "A-1", ...}, "words": {"total": "1.927,53", ...}, "missing": [], "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `fields` | The values: `name: what it is`, or a map with `description`, `type`, `enum`, `many`, `fields`, `ownWords`, `optional`, `min`, `max`, `pattern`, `country`, `check` and `message`. |
+| `totals` | Amounts that add up: `total: subtotal + vat`. `lines.amount` is the sum of a column. |
+| `rules` | Expressions that are true for good values: `values.due >= values.date`, or a map with `check` and `message`. |
+| `dates` | `dmy` or `mdy`: how to read `03/04/2027` when the document does not show it. |
+| `note` | More about the documents, for the model. |
+
+If the answer of the model is not JSON, kdeps asks for each half of the document, and what is not found is in `missing`. `extract` does not go with `choices`, `translate`, `collect`, `schema`, `keys`, `parser`, `rag.chunk` or `loop`. See [Take data out of documents](/workflow/extract-data) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml

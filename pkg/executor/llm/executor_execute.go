@@ -49,6 +49,9 @@ func (e *Executor) Execute(
 	if config.Collect != nil {
 		return e.executeCollect(ctx, config)
 	}
+	if config.Extract != nil {
+		return e.executeExtract(ctx, config)
+	}
 	return e.executeOnce(ctx, config)
 }
 

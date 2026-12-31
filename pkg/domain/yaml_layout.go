@@ -245,6 +245,7 @@ var (
 			"votes":                     "harness.output.votes",
 			"translate":                 "harness.output.translate",
 			"collect":                   "harness.output.collect",
+			"extract":                   "harness.output.extract",
 			"tools":                     "tools.list",
 			"componentTools":            "tools.components",
 			"toolChoice":                "tools.choice",
