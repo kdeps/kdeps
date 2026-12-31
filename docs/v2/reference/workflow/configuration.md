@@ -145,7 +145,7 @@ deploy:
     cors:
       allowOrigins:
         - http://localhost:16395
-    # auth token (required): KDEPS_API_AUTH_TOKEN env var or api_auth_token in ~/.kdeps/config.yaml
+    # auth token (required, the server does not start with none): KDEPS_API_AUTH_TOKEN env var or api_auth_token in ~/.kdeps/config.yaml
     # routes without public: true require: Authorization: Bearer <token>
     rateLimit:
       requestsPerMinute: 60    # sustained per-IP rate; default 600, 0 = off
@@ -330,7 +330,7 @@ deploy:
     baseOS: alpine               # alpine (default) or ubuntu
     installOllama: true          # opt-in: bake the ollama server into Docker images (default backend is llamafile, no server)
     env:
-      API_KEY: "value"           # environment variables available to all resources
+      APP_MODE: production       # environment variables available to all resources; no keys or passwords here
 ```
 
 `runtime.timezone` is the time zone of the run: of `now()`, `date()` and
@@ -343,7 +343,7 @@ one of the run.
 `runtime.env` applies everywhere the workflow runs: local `kdeps run`,
 Docker images (as `ENV` directives), ISO services, and Kubernetes manifests.
 On local runs an already-set process variable always wins, so you can override
-per invocation: `API_KEY=other kdeps run workflow.yaml`. This is also how an
+per invocation: `APP_MODE=test kdeps run workflow.yaml`. This is also how an
 example pins a backend, e.g. `KDEPS_DEFAULT_BACKEND: ollama`.
 
 Model selection goes in `model:` under each resource's `chat:`. Backend and API keys go in `~/.kdeps/config.yaml`.

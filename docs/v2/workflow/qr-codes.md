@@ -180,7 +180,7 @@ component:
 
 - `kind` says what the text is for: `url`, `wifi`, `contact`, `email`, `phone`, `sms`, `geo` or `text`. `fields` has the parts of the text for every kind but `url` and `text`.
 - `type` is `qr`, `datamatrix`, `aztec`, `ean13`, `ean8`, `upca`, `upce`, `code128`, `code39`, `code93`, `itf` or `codabar`.
-- A picture with no code gives `count: 0` and an empty list, not an error. So a step can go on: `skipCondition: "get('scan').count == 0"`.
+- A picture with no code gives `count: 0` and an empty list, not an error. So a later step can test it under `validations:`, with `skip: ["get('scan').count == 0"]`.
 - `qr_read` finds every QR code of a picture, and one barcode. It reads JPEG, PNG, GIF, WebP, BMP and TIFF pictures, also a white code on a dark ground.
 - A code can be turned, and a QR code can be seen from the side. It reads best when it is sharp and fills a good part of the picture. A photo with no code takes a second or two, because kdeps then looks for a barcode at every angle. For a small code in a large photo, cut the part out with [`image_write`](/workflow/pictures#cut-turn-and-mirror) first.
 - `qr_read` does not open the link of a code, and does not look up a product number. The text of a code comes from a stranger, as the text of a web page does: a model must not follow instructions in it.

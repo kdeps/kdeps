@@ -74,7 +74,7 @@ The engine resolves the full transitive closure. If A requires B, and B requires
 <div v-pre>
 
 ```yaml
-# resources/example.yaml
+# workflow.yaml (the steps of its resources: list; in resources/ each step is a file of its own)
 - actionId: C
   component:
     name: exec
@@ -104,7 +104,7 @@ Resources that do not depend on each other run in parallel, a maximum of 4 at th
 <div v-pre>
 
 ```yaml
-# resources/example.yaml
+# workflow.yaml (the steps of its resources: list; in resources/ each step is a file of its own)
 - actionId: draft
   chat:
     context:
@@ -161,12 +161,12 @@ You know more than the YAML shows. When a script or a command does not touch wha
 <div v-pre>
 
 ```yaml
-# resources/example.yaml
+# workflow.yaml (the steps of its resources: list; in resources/ each step is a file of its own)
 - actionId: resize
   flow: {parallel: true}
   component:
     name: python
-    with: {file: resize.py}
+    with: {scriptFile: resize.py}
 
 - actionId: convert
   flow: {parallel: true}                     # runs beside resize
@@ -218,7 +218,7 @@ Both run before the main action, but they behave differently:
 ### Skip example
 
 ```yaml
-# resources/example.yaml
+# workflow.yaml (the steps of its resources: list; in resources/ each step is a file of its own)
 validations:
   skip:
     - get('q') == ''          # if query is empty, skip this resource
@@ -227,7 +227,7 @@ validations:
 ### Check example
 
 ```yaml
-# resources/example.yaml
+# workflow.yaml (the steps of its resources: list; in resources/ each step is a file of its own)
 validations:
   check:
     - get('apiKey') != nil    # must have API key
