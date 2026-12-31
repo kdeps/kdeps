@@ -43,6 +43,9 @@ type KdepsPkg struct {
 	// Replaces is the folder of the installed version that this one takes
 	// the place of, or "" (not in the file).
 	Replaces string `yaml:"-" json:"-"`
+	// Paid says that the package came from the marketplace, for money (not
+	// in the file).
+	Paid bool `yaml:"-" json:"-"`
 }
 
 // ParseKdepsPkgFromBytes parses a KdepsPkg manifest from raw YAML bytes.

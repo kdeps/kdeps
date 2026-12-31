@@ -2,6 +2,8 @@
 
 CORS controls which browser origins can call your API. Set it inside the `cors:` block under `apiServer:`. If there is no `cors:` block, kdeps accepts all origins, without credentials. The `allowOrigins` list also names the origins that may open a WebSocket through the [web server](/reference/deploy/webserver#websocket-support).
 
+The [MCP endpoint](/reference/workflow/input-sources#mcp-server) is the exception. Without a `cors:` block, it refuses a request from a web page of another origin with a `403`. To let a web page call it, name the origin of the page in `allowOrigins`.
+
 ## Basic configuration
 
 ```yaml

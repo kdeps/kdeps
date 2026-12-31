@@ -76,6 +76,9 @@ func PermissionSettings() ([]string, error) {
 				AskJudgeEnv, judge, PermissionModeEnv))
 		}
 		if mode == "" {
+			if line := boughtModeLine(); line != "" {
+				lines = append(lines, line)
+			}
 			return lines, nil
 		}
 		return append(lines, "Tool permissions: danger-full-access (every tool call runs)"), nil

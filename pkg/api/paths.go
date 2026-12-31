@@ -159,6 +159,7 @@ func controlPaths() []string {
 	return []string{
 		"config.yaml", "secrets.age", "policy", "tokens", "run", "events", "tools", "bin",
 		"letsencrypt", "http-sessions", "assets/policy", "assets/events", "assets/tools",
+		"trusted-packages.yaml", // the bought packages that run without questions
 	}
 }
 

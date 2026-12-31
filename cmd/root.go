@@ -453,6 +453,7 @@ var assetFreeCommands = []string{
 	"logout",
 	"license",
 	"buy",
+	"trust",
 	"seller",
 	"publish",
 	"store",

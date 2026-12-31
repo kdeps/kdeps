@@ -408,6 +408,7 @@ func runChosenInput(
 // ExecuteWorkflowStepsWithFlags executes the main workflow steps after path resolution with flags.
 func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: ExecuteWorkflowStepsWithFlags")
+	markBoughtRun(workflowPath)
 	if isAgencyFile(workflowPath) {
 		return ExecuteAgencyStepsWithFlags(cmd, workflowPath, flags)
 	}

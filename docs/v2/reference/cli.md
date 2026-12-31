@@ -70,6 +70,7 @@ The startup banner (`[1/5] Parsing workflow...`, `Server ready!`) stays plain te
 | `kdeps store buy` | [Registry commands](/reference/registry/cli#paid-packages) | Show the price of a paid package and the page on kdeps.io to buy it |
 | `kdeps store activate` / `kdeps store deactivate` | [Registry commands](/reference/registry/cli#paid-packages) | Save or remove the license key of your paid packages |
 | `kdeps store license` | [Registry commands](/reference/registry/cli#paid-packages) | Show what your license key covers |
+| `kdeps trust` | [Registry commands](/reference/registry/cli#what-a-paid-package-can-do) | Let a package that you bought run without asking before each step that can change something |
 | `kdeps publish` | [Registry commands](/reference/registry/cli#selling-a-package) | Share a package: free from a GitHub release, or paid with a price |
 | `kdeps store seller` | [Registry commands](/reference/registry/cli#selling-a-package) | Sign in as a seller, and show your sales, balance and payouts |
 | `kdeps run NAME` | [Registry commands](/reference/registry/cli#what-kdeps-installs) | Run an installed agent by name |

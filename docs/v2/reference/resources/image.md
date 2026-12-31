@@ -28,7 +28,7 @@ The path of the picture:
 "/tmp/kdeps-media/generate_image-1234.png"
 ```
 
-Without `outputFile`, kdeps writes a new file in the folder `kdeps-media` of the temporary folder. kdeps removes files there that are older than one day. To keep a picture, set `outputFile`. If a workspace root is set, `outputFile` must be in it.
+Without `outputFile`, kdeps writes a new file in the folder `kdeps-media` of the temporary folder. Each time kdeps saves a file there, it removes the files that are older than one day. `kdeps clean` removes them too. To keep a picture, set `outputFile`. If a workspace root is set, `outputFile` must be in it.
 
 ## A server of your own
 

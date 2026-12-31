@@ -115,10 +115,10 @@ To run a ready-made agent instead, install one of the [examples](https://kdeps.i
 
 ```bash
 kdeps install chatgpt-clone      # a chat page with local models
-kdeps run chatgpt-clone --dev   # then open http://localhost:16395
+kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 ```
 
-Some packages on kdeps.io have a price. `kdeps store buy <name>` prints the page to pay, and `kdeps store activate` saves the license key that kdeps.io sends to your email. See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages). To sell your own, see [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package): `kdeps publish` uploads it with a price, and you get 85% of each payment.
+Some packages on kdeps.io have a price. `kdeps store buy <name>` prints the page to pay, and `kdeps store activate` saves the license key that kdeps.io sends to your email. See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages). Before you buy, kdeps shows what the files of a package can do, and a package that you bought asks before each step that can change something until you run `kdeps trust <name>`. To sell your own, see [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package): `kdeps publish` uploads it with a price, and you get 85% of each payment.
 
 ## Documentation
 

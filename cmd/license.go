@@ -41,7 +41,7 @@ const licenseListPad = 2
 // and buy. A paid package is a formula with a price; kdeps.io serves its
 // archive only to a license key that paid for it.
 func licenseCommands() []*cobra.Command {
-	return []*cobra.Command{newLoginCmd(), newLogoutCmd(), newLicenseCmd(), newBuyCmd()}
+	return []*cobra.Command{newLoginCmd(), newLogoutCmd(), newLicenseCmd(), newBuyCmd(), newTrustCmd()}
 }
 
 func newLoginCmd() *cobra.Command {
@@ -230,7 +230,9 @@ sends a key to the email you pay with: give it to kdeps store activate.`,
 			}
 			address := license.BuyURL(f.Name, claim)
 			w := cmd.OutOrStdout()
-			fmt.Fprintf(w, "%s costs %s.\nOpen this address to pay:\n  %s\n\n", f.Name, f.Price(), address)
+			fmt.Fprintf(w, "%s costs %s.\n", f.Name, f.Price())
+			printListingCapabilities(ctx, w, f)
+			fmt.Fprintf(w, "Open this address to pay:\n  %s\n\n", address)
 			if claim == "" {
 				fmt.Fprintln(w, notices.Text("license.after_buy", "name", f.Name))
 			} else {

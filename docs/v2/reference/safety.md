@@ -14,12 +14,17 @@ KDEPS_PERMISSION_MODE=read-only ./kdeps         # reads, searches, and lookups o
 
 [Permission modes](/reference/agent-loop/tools#permission-modes) explains each mode and the policy file.
 
+## Bought packages
+
+A package that you bought on kdeps.io is the one run that does not default to full access. With no `KDEPS_PERMISSION_MODE` set, it runs in ask mode, and in that run each workflow step that can change state asks you too. With no one to answer, kdeps refuses the step. `kdeps trust NAME` ends the questions for the installed version of a package. A mode that you set counts as for any run. [What a paid package can do](/reference/registry/cli#what-a-paid-package-can-do) has the rules.
+
 ## Hazards and controls
 
 | Hazard | Control | Needs a stricter mode | Checked by |
 |---|---|---|---|
 | The agent changes files or runs commands that you did not want | Permission modes and tiers refuse a call above the run mode | Yes | `pkg/agent/permission_test.go` |
 | You do not know that kdeps runs unrestricted | A warning, once per process, when a step or tool that can change state runs with no mode set | No | `pkg/agent/permission_warning_internal_test.go` |
+| A package that you bought runs commands that you did not expect | With no mode set, each of its steps and tool calls that can change state asks a person, and is refused with no one to answer. kdeps shows what the files of the package can do before you buy it and when you install it | No | `pkg/agent/permission_bought_internal_test.go`, `pkg/capabilities/capabilities_test.go` |
 | A workflow stage (`exec`, `python`, `sql`, ...) runs with more access than the run allows | The stage gate checks each step by its component before it runs, and stops the workflow. `kdeps validate` names the steps that the mode refuses | Yes | `pkg/agent/permission_stage_test.go` |
 | The agent reads or writes outside the project folder | In a chat with `loop:`, the path boundary asks before any path outside the working directory (or `KDEPS_WORKSPACE_ROOT`). When no one can answer, kdeps refuses. It checks each parameter that names a file | No, in every mode | `pkg/agent/tool_approval_test.go` |
 | The agent reads your keys, or changes its own limits | kdeps asks before each file tool call on `config.yaml`, `secrets.age`, `policy/`, `tokens/`, `run/`, `events/`, `tools/` and other settings in `~/.kdeps`, also when the working directory contains them | No, in every mode | `pkg/api/tool_paths_internal_test.go` |
@@ -35,6 +40,7 @@ KDEPS_PERMISSION_MODE=read-only ./kdeps         # reads, searches, and lookups o
 ## Not covered
 
 - kdeps does not sandbox `bash_exec`, `exec`, or `python`. In `workspace-write` and above, a command runs with the same rights as the kdeps process. Run kdeps in a container or as a user with limited rights when the agent can run commands.
+- The questions of a bought package are not a sandbox, and the list of what it can do is not a review. A step that you let run, and each step of a package that you trust, has the rights of kdeps. The list is a reading of the files: a script can do what the list does not show.
 - An `approve` from the JEV judge runs a call without asking you. JEV never refuses a call, and a tool on the `ask` tier always asks.
 - The path boundary checks the parameters of a tool that name files. A shell command, a script or a step of `browser` can still touch any path that the process can reach, also your keys in `~/.kdeps`. Refuse `bash_exec` and `python` when that matters.
 - A chat with `tools:` and no `loop:` has the path boundary only when `KDEPS_WORKSPACE_ROOT` is set. Its calls to the settings and keys in `~/.kdeps` always ask.

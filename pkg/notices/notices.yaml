@@ -495,6 +495,32 @@ license.buy_hint: "kdeps store buy {name}"
 license.after_buy: "After you pay, kdeps.io sends a license key to your email.\nGive the key to kdeps:\n  kdeps store activate\nThen install the package:\n  kdeps install {name}"
 license.after_buy_key: "The purchase joins your license key. After you pay, install the package:\n  kdeps install {name}"
 
+# A package bought on the marketplace asks before the steps that can change
+# state, until the person trusts it. {name} is the package, {subject} the step
+# or tool, such as: the step fetch (exec).
+bought.ask: "The bought package {name} wants to run {subject}:"
+bought.ask.keys: "  [y] run it  [a] always: stop asking about {name} (kdeps trust {name})  [N] refuse:"
+bought.ask.trust: "To stop the questions about this package: kdeps trust {name}"
+bought.no_one: "{subject} of the bought package {name} can change something, so it needs your yes, and no one is here to answer. To let {name} run without questions, look at what it can do and trust it: kdeps trust {name}. Or choose a mode with KDEPS_PERMISSION_MODE (https://kdeps.com/reference/safety#bought-packages)"
+bought.mode: "Tool permissions: ask, because {name} is a bought package (kdeps asks you before each step and tool call that can change something; kdeps trust {name} stops the questions)"
+# What a package can do, before a list. {source} says who read it.
+bought.can_do: "What it can do ({source}; the seller did not write it):"
+bought.can_do.limits: "This is a reading of the files, not a safety check: a package can do things that the list does not show, and kdeps does not isolate the commands that a package runs."
+bought.can_do.unknown: "kdeps.io did not say what this package can do. Its page has the list:\n  {address}"
+bought.installed: "kdeps asks you before each step of {name} that can change something. With no one to answer, such a step is refused.\nTo stop the questions when you trust the seller:\n  kdeps trust {name}"
+# kdeps trust
+trust.need_name: "name the package: kdeps trust NAME"
+trust.none: "No bought package is trusted: each one asks before a step that can change something. Trust one with:\n  kdeps trust NAME"
+trust.not_installed: "{name} is not installed. kdeps list shows what is"
+trust.not_bought: "{name} was not bought on kdeps.io, so it does not ask: it runs as your own projects do. KDEPS_PERMISSION_MODE limits any run (https://kdeps.com/reference/safety)"
+trust.not_trusted: "{name} is not trusted: it asks already"
+trust.removed: "{name} asks again before each step that can change something"
+trust.already: "{name} {version} is trusted already. To make it ask again:\n  kdeps trust --remove {name}"
+trust.no_terminal: "no one is here to answer. After you read the list, trust the package with:\n  kdeps trust {name} --yes"
+trust.ask: "Let {name} run without questions? [y/N]"
+trust.refused: "{name} is not trusted: it asks as before"
+trust.done: "{name} {version} runs without questions now. After an upgrade it asks again. To make it ask again now:\n  kdeps trust --remove {name}"
+
 # Asset packs: kdeps install of a formula of type asset-group or profile
 # ({name} is the pack, {group} a group of it, {id} an item as set/name).
 pack.no_group: "{name} has no group {group}. Its groups: {groups}.\nSee them:\n  kdeps info {name}"
