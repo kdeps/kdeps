@@ -68,7 +68,7 @@ func newTestCmd() *cobra.Command {
 
 	testCmd := &cobra.Command{
 		Use:   "test [workflow.yaml | component.yaml | directory...]",
-		Short: "Run the workflow's evals in-process",
+		Short: "Run the tests of a project: the cases under evals: in workflow.yaml",
 		Long: `Run every case under evals: in workflow.yaml (the current folder when no
 path is given).
 
