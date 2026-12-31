@@ -43,6 +43,8 @@ func goToolPaths(tool string) []string {
 		return []string{argFilePath, argSource}
 	case toolCompareFiles:
 		return []string{argOldPath, argNewPath}
+	case toolTableQuery:
+		return []string{argFiles}
 	case toolWordWrite, toolPDFFormFill:
 		return []string{argFilePath, argTemplate}
 	}

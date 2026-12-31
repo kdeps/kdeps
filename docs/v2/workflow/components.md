@@ -75,6 +75,7 @@ kdeps downloads a component the first time that a project uses it. A later step 
 | :--- | :--- | :--- |
 | Read or write JSON, XML, YAML or TOML | `data_read`, `data_write` | [Data files](/workflow/data-files) |
 | Read or write an Excel sheet | `sheet_read`, `sheet_write` | [Office files](/workflow/office-files) |
+| Ask a question over CSV and Excel files with SQL | `table_query` | [Combine and clean tables](/workflow/tables#ask-a-question-with-sql) |
 | Make a Word file | `word_write` | [Office files](/workflow/office-files) |
 | Make a PDF from Markdown | `pdf_write` | [PDF files](/workflow/pdf) |
 | Join, split or protect PDF files | `pdf_pages` | [PDF files](/workflow/pdf) |

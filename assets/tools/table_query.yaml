@@ -1,0 +1,18 @@
+version: 1.0.0
+kdeps: ">=3.47.0"
+category: file
+description: Answer a question over tables in files with one SQL query - the total per customer, the ten largest orders, the rows of one file that are not in another one. Each .csv, .tsv, .xlsx, .ods file, and each .json, .jsonl, .yaml, .toml or .xml file with a list of records, becomes a table, so a query can JOIN two files. Use it in place of reading all rows and counting or adding them up yourself. It needs no database, no Python and no other program.
+constraints: 'It reads the files and changes nothing. Call it without query first, to see the names of the tables and columns and a few rows. The SQL is that of SQLite, and only a SELECT runs. A table has the name of its file and a column the name in the first row, in small letters with _ for spaces and other signs: "Order No." in "Sales 2026.csv" is order_no in sales_2026. The first sheet of a workbook has the name of the file, and each other sheet its own name. An amount such as "1,200.00" is a text: calculate with to_number(amount). An empty cell is NULL. The answer has 100 rows unless limit says more; "more": true says that there are more rows. When the names of the columns are not in the first row with a value, use sheet_read.'
+outputFormat: '{"columns": [names], "rows": [{"column": value}], "count", "more": true or false, "notes"}. Without query: {"tables": [{"name", "file", "sheet", "columns", "count", "sample": [the first 3 rows]}], "notes"}'
+seeAlso: sheet_read, data_read, sql_read, compare_files, chart_write, sheet_write
+parameters:
+  files:
+    type: array
+    description: 'Paths of the files, such as ["data/orders.csv", "data/customers.xlsx"]'
+    required: true
+  query:
+    type: string
+    description: 'One SELECT, such as: SELECT c.name, SUM(o.amount) AS total FROM orders o JOIN customers c ON c.id = o.customer_id GROUP BY c.name ORDER BY total DESC. Leave it out to see the tables, their columns and their first rows'
+  limit:
+    type: integer
+    description: 'The most rows in the answer. Default: 100'

@@ -10,6 +10,7 @@ The orders are in one file and the customers in another one. A list of contacts 
 | Each person one time | [`uniqBy(people, 'email')`](#find-duplicates) |
 | The total of each product | [`totals(orders, 'product', 'amount')`](#totals-of-each-group) |
 | Products down, months across | [`pivot(orders, 'product', 'month', 'amount')`](#a-pivot-table) |
+| An answer over files of many rows, also in a chat | [`table_query`](#ask-a-question-with-sql) |
 | Other names for the columns | [`rename(rows, {old: 'new'})`](#other-names-for-the-columns) |
 
 A table is a list of records. It comes from `fromCSV(file('data/orders.csv'))`, from [`sheet_read`](/workflow/office-files) for an Excel file, from a [database](/workflow/databases) or from an API.
@@ -165,6 +166,55 @@ rename(rows, {'Order No': 'order', 'Cust.': 'customer_id'})
 ```
 
 The other fields stay, and a name that is not there changes nothing. Two fields can change places: `{a: 'b', b: 'a'}`.
+
+## Ask a question with SQL
+
+`table_query` runs one `SELECT` over files. Each file is a table, so a query can join two of them. It needs no database and no Python:
+
+<div v-pre>
+
+```yaml
+# resources/best.yaml
+actionId: best
+component:
+  name: table_query
+  with:
+    files: [data/orders.csv, data/customers.csv]
+    query: |
+      SELECT c.name, SUM(o.amount) AS total
+      FROM orders o JOIN customers c ON c.id = o.customer_id
+      GROUP BY c.name ORDER BY total DESC
+```
+
+</div>
+
+`output('best').rows` is `[{name: 'Ann', total: 12.5}, {name: 'Cy', total: null}]`, and `output('best').columns` has the names in their order, for `toTable(output('best').rows, output('best').columns)`.
+
+- It reads `.csv`, `.tsv`, `.xlsx` and `.ods` files, and `.json`, `.jsonl`, `.yaml`, `.toml` and `.xml` files with a list of records.
+- A table has the name of its file and a column the name in the first row, in small letters and with `_` for other signs: `Order No.` in `Orders 2026.xlsx` is `order_no` in `orders_2026`. The first sheet of a workbook has the name of the file, and each other sheet its own name.
+- Without `query`, the answer shows the tables, their columns and their first three rows.
+- An empty cell is `NULL`. An amount such as `1,200.00` is a text: write `SUM(to_number(amount))`. `notes` in the answer names such columns.
+- The answer has up to 100 rows, or `limit`. `more` is `true` when there are more.
+- Only a `SELECT` runs, in the SQL of SQLite, and the files stay as they are. To keep the rows, give them to [`sheet_write`](/workflow/office-files).
+
+A chat can use it as a tool. The model writes the query, and the rows of the file do not go through the model, so a file of 50,000 rows gives an exact total:
+
+<div v-pre>
+
+```yaml
+# resources/assistant.yaml
+actionId: assistant
+chat:
+  context:
+    prompt: "{{ get('message') }}"
+    scenario:
+      - role: system
+        prompt: The orders are in data/orders.csv and the customers in data/customers.xlsx.
+  loop:
+    tools: [table_query]
+```
+
+</div>
 
 ## Amounts and empty cells
 

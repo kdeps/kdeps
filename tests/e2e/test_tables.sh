@@ -88,6 +88,25 @@ has "Tables - totals of each product, an empty cell does not count" \
 has "Tables - a pivot table" '{\"Feb\":5,\"Jan\":0,\"product\":\"Cup\"}' "$OUTPUT"
 has "Tables - a number finds a record by its id" "Cy of 17.5" "$OUTPUT"
 
+cat > "$WORK_DIR/resources/best.yaml" <<'EOF'
+actionId: best
+component:
+  name: table_query
+  with:
+    files: [data/orders.csv, data/customers.csv]
+    query: |
+      SELECT c.name, SUM(o.amount) AS total
+      FROM orders o JOIN customers c ON c.id = o.customer_id
+      GROUP BY c.name ORDER BY total DESC
+apiResponse:
+  response:
+    best: "{{ toTable(output('best').rows, output('best').columns) }}"
+EOF
+sed 's/targetActionId: report/targetActionId: best/' "$WORK_DIR/workflow.yaml" > "$WORK_DIR/workflow.tmp" &&
+    mv "$WORK_DIR/workflow.tmp" "$WORK_DIR/workflow.yaml"
+OUTPUT=$(cd "$WORK_DIR" && KDEPS_COMPONENT_DIR= "$KDEPS_BIN" run 2>&1)
+has "Tables - table_query joins two CSV files with SQL" "| Ann | 12.5 |" "$OUTPUT"
+
 OUTPUT=$("$KDEPS_BIN" eval "duplicates([{m: 'a@x.nl'}, {m: 'A@x.nl'}, {m: ''}, {m: ''}], 'm', {ignore_case: true})" 2>&1)
 has "Tables - duplicates without the case, and no empty values" 'A@x.nl' "$OUTPUT"
 OUTPUT=$("$KDEPS_BIN" eval "joinTables([{a: 1}], [{b: 1}], 'a')" 2>&1)
