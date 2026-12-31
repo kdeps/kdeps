@@ -42,6 +42,13 @@ my-agency/
       workflow.yaml
 ```
 
+To see a complete one at work, install the [code review agency](https://kdeps.io/packages/codeguard-agency). Four agents review the code that you paste in a web page:
+
+```bash
+kdeps install codeguard-agency
+kdeps run codeguard-agency --dev        # then open http://localhost:16408
+```
+
 ## How one agent calls another
 
 <div v-pre>

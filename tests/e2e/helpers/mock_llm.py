@@ -122,6 +122,16 @@ def reply_for(msgs, model=""):
         # design-review example: a doc marked TBD fails every reviewer.
         ok = "TBD" not in last.split("Design document:", 1)[1]
         return json.dumps({"pass": ok, "findings": [] if ok else ["TBD left in the doc"]})
+    if "You review code for security only" in everything:
+        # codeguard-agency example: its three agents that use a model.
+        bad = "eval(" in last
+        return json.dumps({"severity": "critical" if bad else "none",
+                           "findings": [{"issue": "eval runs input", "fix": "Remove eval"}] if bad else []})
+    if "You review code for quality only" in everything:
+        return json.dumps({"score": 7, "findings": []})
+    if "Two reviewers checked the same code." in everything:
+        bad = "eval runs input" in last
+        return json.dumps({"summary": "Not safe." if bad else "Fine.", "fix_first": ["Remove eval"] if bad else []})
     if "independent reviewer named" in last and "reply with JSON only" in last:
         # workflow chat judges: reject a candidate that is still a DRAFT.
         candidate = last.split("Candidate output to review:", 1)[-1]

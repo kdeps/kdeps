@@ -161,7 +161,11 @@ func TestExamples(t *testing.T) {
 	require.Len(t, ids, len(publish.Examples()))
 	for _, name := range publish.Examples() {
 		f := formulaOf(t, formulas, name)
-		assert.Equal(t, "workflow", f.Type, name)
+		wantType := "workflow"
+		if strings.HasSuffix(name, "-agency") {
+			wantType = "agency"
+		}
+		assert.Equal(t, wantType, f.Type, name)
 		assert.NotEmpty(t, f.Tags, name)
 		file := filepath.Join(out, filepath.FromSlash(strings.TrimPrefix(f.Tarball, base+"/")))
 		data, rErr := os.ReadFile(file)
