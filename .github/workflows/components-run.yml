@@ -26,7 +26,15 @@ jobs:
         run: |
           curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install what the components need
+        # uv: kdeps builds the Python environment of a component with it
+        # (browser, ocr_pdf). tesseract: ocr_pdf. xclip and a screen:
+        # clipboard_copy. kdeps does not install a system package without root.
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr xclip xvfb
       - name: Call each component
         run: |
           kdeps --version
-          python3 tests/e2e/components/run.py "$RUNNER_TEMP/components"
+          xvfb-run -a python3 tests/e2e/components/run.py "$RUNNER_TEMP/components"
