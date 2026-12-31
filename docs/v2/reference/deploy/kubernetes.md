@@ -343,7 +343,7 @@ kubectl create secret generic chatbot-env --from-literal=GITHUB_TOKEN=VALUE --fr
 
 ## Pod securityContext
 
-An image from `kdeps bundle build` runs as a user with a number that is not 0 (`101` on Alpine, `999` on Ubuntu). Kubernetes needs that number to start a pod with `runAsNonRoot`. An older image names its user, and the pod stops with `CreateContainerConfigError` (`image has non-numeric user (kdeps)`): run `kdeps upgrade`, then build the image again.
+An image from `kdeps build` runs as a user with a number that is not 0 (`101` on Alpine, `999` on Ubuntu). Kubernetes needs that number to start a pod with `runAsNonRoot`. An older image names its user, and the pod stops with `CreateContainerConfigError` (`image has non-numeric user (kdeps)`): run `kdeps upgrade`, then build the image again.
 
 Pod `securityContext` defaults include `runAsNonRoot: true`, `seccompProfile.type: RuntimeDefault`, and `capabilities.drop: ["ALL"]`. The pod also sets `automountServiceAccountToken: false`, because kdeps workloads never call the Kubernetes API.
 

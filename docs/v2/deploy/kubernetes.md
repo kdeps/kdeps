@@ -57,8 +57,8 @@ With scale to zero, the first request waits while a pod starts. A Knative Servic
 A throwaway cluster from [kind](https://kind.sigs.k8s.io/) needs no registry. kind has no Knative, so set `min` and `max` of `deploy.scale` to `1` first:
 
 ```bash
-kdeps bundle build .
-kdeps export k8s . --output k8s.yaml
+kdeps build .
+kdeps build --to k8s . --output k8s.yaml
 kind create cluster
 kind load docker-image my-agent:1.0.0      # puts the image into the cluster
 kubectl create secret generic my-agent-auth --from-literal=api-token="$KDEPS_API_AUTH_TOKEN"

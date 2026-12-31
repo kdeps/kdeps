@@ -41,7 +41,7 @@ jobs:
         run: make build
       - name: Follow the Docker and Kubernetes pages
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # kdeps bundle build reads releases/latest
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # kdeps build reads releases/latest
           KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
           KDEPS_BIN: ${{ github.workspace }}/kdeps
         run: bash tests/e2e/deploy_pages.sh

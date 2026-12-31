@@ -18,7 +18,7 @@
 # license notices and attribution when redistributing derived code.
 
 # Follows docs/v2/deploy/docker.md and docs/v2/deploy/kubernetes.md as a reader
-# does: a new project, kdeps bundle build, docker run, a call, kdeps export k8s,
+# does: a new project, kdeps build, docker run, a call, kdeps build --to k8s,
 # and kubectl apply on a throwaway kind cluster. No keys, no registry: the image
 # stays on the runner and goes into the cluster with kind load.
 #
@@ -79,13 +79,13 @@ cp -r "$WORK/scratch/components" .
 ls -a . public components/crm
 "$KDEPS_BIN" validate . >/dev/null && pass "kdeps validate" || fail "kdeps validate"
 
-note "Docker page: kdeps bundle build ."
-"$KDEPS_BIN" bundle build . --show-dockerfile >"$WORK/Dockerfile.txt" 2>&1
+note "Docker page: kdeps build ."
+"$KDEPS_BIN" build . --show-dockerfile >"$WORK/Dockerfile.txt" 2>&1
 grep -nE '^(FROM|COPY|USER|EXPOSE|HEALTHCHECK|  CMD)' "$WORK/Dockerfile.txt"
-if "$KDEPS_BIN" bundle build . 2>&1 | tee "$WORK/build.log" | tail -25; then
+if "$KDEPS_BIN" build . 2>&1 | tee "$WORK/build.log" | tail -25; then
     docker image inspect "$IMAGE" >/dev/null 2>&1 && pass "the image is $IMAGE" || fail "no image $IMAGE"
 else
-    fail "kdeps bundle build"
+    fail "kdeps build"
 fi
 grep -q 'docker run' "$WORK/build.log" && pass "the build prints a docker run line" || fail "no docker run line"
 
@@ -141,7 +141,7 @@ health="$(docker inspect -f '{{.State.Health.Status}}' deploy-pages-run)"
 docker rm -f deploy-pages-run >/dev/null
 
 note "Kubernetes page: the default file is a Knative Service"
-"$KDEPS_BIN" export k8s . --output "$WORK/knative.yaml" 2>&1 | tee "$WORK/export-default.log"
+"$KDEPS_BIN" build --to k8s . --output "$WORK/knative.yaml" 2>&1 | tee "$WORK/export-default.log"
 grep -q 'kind: Service' "$WORK/knative.yaml" && grep -q 'serving.knative.dev' "$WORK/knative.yaml" \
     && pass "the default file is a Knative Service" || fail "the default file is not a Knative Service"
 grep -q "kubectl create secret generic $NAME-auth" "$WORK/export-default.log" \
@@ -149,7 +149,7 @@ grep -q "kubectl create secret generic $NAME-auth" "$WORK/export-default.log" \
 
 note "Kubernetes page: min equal to max gives a Deployment and a Service"
 sed -i '0,/^deploy:/s//deploy:\n  scale:\n    min: 1\n    max: 1/' workflow.yaml
-"$KDEPS_BIN" export k8s . --output "$WORK/k8s.yaml" 2>&1 | tee "$WORK/export.log"
+"$KDEPS_BIN" build --to k8s . --output "$WORK/k8s.yaml" 2>&1 | tee "$WORK/export.log"
 grep -E '^kind:|image:|runAsNonRoot|type: ClusterIP' "$WORK/k8s.yaml"
 grep -q 'kind: Deployment' "$WORK/k8s.yaml" && pass "the file has a Deployment" || fail "the file has no Deployment"
 
