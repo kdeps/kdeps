@@ -95,3 +95,15 @@ func TestCSV_Errors(t *testing.T) {
 		assert.Contains(t, err.Error(), want, text)
 	}
 }
+
+func TestCSVTable(t *testing.T) {
+	names, rows, err := expression.CSVTable("\ufeffName;Amount\nAnn;80\n")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Name", "Amount"}, names)
+	assert.Equal(t, []any{map[string]any{"Name": "Ann", "Amount": 80}}, rows)
+
+	names, rows, err = expression.CSVTable("")
+	require.NoError(t, err)
+	assert.Empty(t, names)
+	assert.Empty(t, rows)
+}

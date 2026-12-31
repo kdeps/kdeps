@@ -389,6 +389,8 @@ func TestUnknownFunctionHint(t *testing.T) {
 
 func TestFunctionHint(t *testing.T) {
 	assert.Equal(t, "write formatNumber(number, digits)", validator.FunctionHint("toFixed"))
+	assert.Contains(t, validator.FunctionHint("renderTemplate"), "write fill(text, record)")
+	assert.Contains(t, validator.FunctionHint("readFile"), "write file(")
 	assert.Equal(t, "did you mean slug()?", validator.FunctionHint("slugg"))
 	assert.Empty(t, validator.FunctionHint("frobnicate"))
 }
