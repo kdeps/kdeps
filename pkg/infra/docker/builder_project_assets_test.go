@@ -45,6 +45,10 @@ func TestBuilder_ProjectAssetFolders(t *testing.T) {
 	write("workflow.yaml", "metadata:\n  name: t\n")
 	write("events/efficiency-reads.yaml", "name: efficiency-reads\non:\n  rounds: 2\nrun: block\n")
 	write("harness/accuracy.yaml", "kind: preamble-section\nbody: x\n")
+	// The page of the web server and a connector of the project: a container
+	// without them answers 404 on / and does not know the connector.
+	write("public/index.html", "<p>hi</p>")
+	write("components/crm/tool.yaml", "version: 1.0.0\n")
 	t.Chdir(dir)
 
 	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", Version: "1.0.0"}}
@@ -53,6 +57,8 @@ func TestBuilder_ProjectAssetFolders(t *testing.T) {
 		require.NoError(t, err, base)
 		assert.Contains(t, dockerfile, "COPY events/ /app/events/", base)
 		assert.Contains(t, dockerfile, "COPY harness/ /app/harness/", base)
+		assert.Contains(t, dockerfile, "COPY public/ /app/public/", base)
+		assert.Contains(t, dockerfile, "COPY components/ /app/components/", base)
 		assert.NotContains(t, dockerfile, "COPY presets/", "%s: only folders that exist", base)
 	}
 
@@ -72,6 +78,8 @@ func TestBuilder_ProjectAssetFolders(t *testing.T) {
 	}
 	assert.Contains(t, names, "events/efficiency-reads.yaml")
 	assert.Contains(t, names, "harness/accuracy.yaml")
+	assert.Contains(t, names, "public/index.html")
+	assert.Contains(t, names, "components/crm/tool.yaml")
 }
 
 // A workflow.yaml.j2 goes into the image as workflow.yaml, with its templates.
