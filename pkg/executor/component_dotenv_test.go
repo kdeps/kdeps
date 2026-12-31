@@ -527,3 +527,21 @@ func TestUpdateComponentFiles_ScaffoldDotEnvError(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "scaffold .env")
 }
+
+func TestComponentEnvIsSet(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("R21_FILE=1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MY_BOT_R21_SCOPED", "1")
+	t.Setenv("R21_PLAIN", "1")
+	for name, want := range map[string]bool{"R21_FILE": true, "R21_SCOPED": true, "R21_PLAIN": true, "R21_NONE": false} {
+		if got := executor.ComponentEnvIsSet("my-bot", dir, name); got != want {
+			t.Errorf("%s: got %v, want %v", name, got, want)
+		}
+	}
+	if executor.ComponentEnvIsSet("my-bot", "", "R21_FILE") ||
+		executor.ComponentEnvIsSet("my-bot", t.TempDir(), "R21_FILE") {
+		t.Error("no folder and no .env file: want false")
+	}
+}

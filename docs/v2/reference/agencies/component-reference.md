@@ -378,7 +378,7 @@ Components auto-load a `.env` file from their directory as a lowest-priority fal
 
 The scoped name works in the shell only. In the `.env` of the component, write the plain name.
 
-`kdeps validate` does not read the `.env` of a component. It reports a variable that is only in that file as missing, although `kdeps run` finds it. Run `kdeps validate --skip-env`, or put the variable in the `.env` of the project.
+`kdeps validate`, `kdeps test` and `kdeps env` look in the same places for a variable that a component reads. With kdeps 3.47.0 and older, they report a variable that is only in the `.env` of the component, or only under the scoped name, as missing, although `kdeps run` finds it. There, run `kdeps validate --skip-env`.
 
 ```
 components/

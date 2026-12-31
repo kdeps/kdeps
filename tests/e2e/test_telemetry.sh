@@ -87,10 +87,13 @@ else
     test_failed "usage reports - off" "reports=$(count) $(tail -5 "$TM_DIR/off.log")"
 fi
 
-if kd "$KDEPS_BIN" telemetry | grep -q "Usage reports: off (nobody turned it on)"; then
+# The output goes to a variable first: with pipefail, grep -q ends at the first
+# match and kdeps then fails on a closed pipe (seen on Windows).
+TM_STATE=$(kd "$KDEPS_BIN" telemetry 2>&1 || true)
+if printf '%s\n' "$TM_STATE" | grep -q "Usage reports: off (nobody turned it on)"; then
     test_passed "usage reports - kdeps telemetry shows that they are off"
 else
-    test_failed "usage reports - state" "$(kd "$KDEPS_BIN" telemetry 2>&1 | head -3)"
+    test_failed "usage reports - state" "$(printf '%s\n' "$TM_STATE" | head -3)"
 fi
 
 kd "$KDEPS_BIN" telemetry on > "$TM_DIR/on.log" 2>&1
