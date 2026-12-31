@@ -1,0 +1,40 @@
+name: Deploy extra (one-off)
+
+# One-off runs of deploy instructions: systemd, HTTPS on 443, Knative, KEDA.
+# This file goes away before the pull request merges.
+
+on:
+  pull_request:
+    paths:
+      - 'tests/e2e/deploy_extra.sh'
+      - '.github/workflows/deploy-extra.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-extra-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-extra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        parts: ['systemd tls', 'knative', 'keda']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build kdeps binary
+        run: make build
+      - name: Run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
+          KDEPS_BIN: ${{ github.workspace }}/kdeps
+          PARTS: ${{ matrix.parts }}
+        run: bash tests/e2e/deploy_extra.sh
