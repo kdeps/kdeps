@@ -66,7 +66,7 @@ func TestOfficeTexts(t *testing.T) {
 		"its name ends with .docx":         {"file_path": source, "save_as": filepath.Join(folder, "b.pdf"), "texts": []any{"a"}},
 		"texts is a list of texts":         {"file_path": source, "save_as": target, "texts": map[string]any{"a": 1}},
 		"the file has 2 texts":             {"file_path": source, "save_as": target, "texts": []any{"a"}},
-		"no such file":                     {"file_path": filepath.Join(folder, "no.docx")},
+		"no.docx: ":                        {"file_path": filepath.Join(folder, "no.docx")},
 		"texts is not a list or an object": {"file_path": source, "save_as": target, "texts": "["},
 	} {
 		_, err = OfficeTexts(t.Context(), args)
