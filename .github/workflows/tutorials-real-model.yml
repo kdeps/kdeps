@@ -30,17 +30,10 @@ jobs:
       matrix:
         include:
           - {part: x-page-summary}
-          - {part: x-ticket-desk}
-          - {part: x-ticket-desk, model: ministral3}
-          - {part: x-news-digest}
-          - {part: x-news-digest, model: ministral3}
-          - {part: x-notes-helper, model: ministral3, prompt: better}
-          - {part: x-notes-helper, model: "qwen3.5:4b", prompt: page}
-          - {part: x-notes-helper, model: "qwen3.5:4b", prompt: better}
-          - {part: x-notes-helper, model: "qwen3.5:2b", prompt: better}
-          - {part: x-notes-helper, model: "llama3.2:3b", prompt: better}
-          - {part: x-notes-helper, model: "llama3.1:8b", prompt: better}
-    name: ${{ matrix.part }} ${{ matrix.model }} ${{ matrix.prompt }}
+          - {part: "page-summary ticket-desk news-digest"}
+          - {part: notes-helper}
+          - {part: notes-helper, again: 2}
+    name: ${{ matrix.part }} ${{ matrix.again }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps, as the Quickstart says

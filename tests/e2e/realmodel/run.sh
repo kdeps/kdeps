@@ -173,7 +173,7 @@ notes_helper() {
     title "Tutorial: notes helper"
     project notes-helper 2
     kdeps validate
-    note "step 2 with ministral3, as the page says"
+    note "step 2, as the page says"
     start_server .
     ask POST /ask '{"question":"What is the wifi password of the office?"}'
     ask POST /ask '{"question":"How much can a hotel night cost?"}'
@@ -207,13 +207,6 @@ notes_helper() {
     server_log_since
     stop_server
 
-    note "the same step 2 with llama3.2: does the small model call the tools?"
-    sed -i 's/name: ministral3/name: llama3.2/' resources/helper.yaml
-    start_server .
-    ask POST /ask '{"user":"cat","question":"What is the wifi password of the office?"}'
-    ask POST /ask '{"user":"dan","question":"How much can a hotel night cost?"}'
-    server_log_since
-    stop_server
 }
 
 telegram_bot() {
@@ -241,17 +234,22 @@ telegram_bot() {
 # ---- One-off experiments: other prompts and other models -------------------
 
 x_page_summary() {
-    title "Experiment: a long page, cut to N words"
+    title "Experiment: a long page, cut to 800 words"
     project page-summary 3
-    for words in 1500 4000; do
-        sed -i "s/{{ .*toMarkdown(get('fetch').body).* }}/{{ truncateWords(toMarkdown(get('fetch').body), $words) }}/" resources/summary.yaml
-        grep -n toMarkdown resources/summary.yaml
-        start_server .
-        ask POST /summary '{"url":"https://en.wikipedia.org/wiki/Tea"}'
-        ask POST /summary '{"url":"https://kdeps.com/workflow/resources/llm"}'
-        server_log_since | grep -i "warn\|error\|tokens" | cut -c1-300 | head -20
-        stop_server
-    done
+    sed -i "s/{{ .*toMarkdown(get('fetch').body).* }}/{{ truncateWords(toMarkdown(get('fetch').body), 800) }}/" resources/summary.yaml
+    start_server .
+    ask POST /summary '{"url":"https://en.wikipedia.org/wiki/Tea"}'
+    server_log_since | grep -i "warn\|error\|tokens" | cut -c1-300 | head -20
+    stop_server
+    title "Experiment: a long page, cut to 3000 words, timeout 5m"
+    sed -i "s/, 800) }}/, 3000) }}/" resources/summary.yaml
+    sed -i "s/^    name: llama3.2$/    name: llama3.2\n    timeout: 5m/" resources/summary.yaml
+    cat resources/summary.yaml
+    kdeps validate | tail -2
+    start_server .
+    ask POST /summary '{"url":"https://en.wikipedia.org/wiki/Tea"}'
+    server_log_since | grep -i "warn\|error\|tokens" | cut -c1-300 | head -20
+    stop_server
 }
 
 tickets() {

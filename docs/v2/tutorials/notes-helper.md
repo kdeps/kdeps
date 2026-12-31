@@ -11,7 +11,9 @@ Build an API that answers questions from a folder of notes. You do not tell the 
 POST /ask {"question": "..."} -> helper (list_files, read_file, ...) -> answer
 ```
 
-**Needs:** kdeps, and 3.2 GB of free disk for the model `ministral3`. A smaller model such as `llama3.2` does not call tools well. Step 5 needs no model.
+**Needs:** kdeps, and 3.9 GB of free disk for the model `qwen3.5:4b`. A smaller model such as `llama3.2` does not call tools. Step 5 needs no model.
+
+**Time:** a model that calls tools is slow on a computer with no graphics card. With 4 processor cores, the first answer needs 3 to 8 minutes and a later one needs 1 to 2 minutes.
 
 ## 1. Make the project and the notes
 
@@ -77,14 +79,15 @@ validations:
   required: [question]
 chat:
   model:
-    name: ministral3
+    name: qwen3.5:4b
   context:
     scenario:
       - role: system
         prompt: |
           You answer questions from the notes in the folder notes/.
-          List the folder first, then read the files that can have the answer.
-          If the notes do not have the answer, say so.
+          Never answer from what you know. The answer is in the notes, or you say that the notes do not have it.
+          First call list_files with the path notes. Then call read_file for each file that can have the answer, with a path such as notes/office.md.
+          To add a note, call write_file with a path such as notes/parking.md.
     prompt: "{{ get('question') }}"
   loop:
     tools: [list_files, read_file]   # the only file tools of the model
@@ -131,7 +134,7 @@ curl -X POST http://localhost:16395/ask \
   -d '{"question":"What is the wifi password of the office?"}'
 ```
 
-The words of the answer come from the model:
+Wait for the answer: the first one needs some minutes. While you wait, the first terminal shows each tool call of the model. The words of the answer come from the model:
 
 ```json
 {
