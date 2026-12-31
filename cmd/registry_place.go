@@ -47,10 +47,13 @@ const (
 // which files it had: any other file, and any file with another checksum, is
 // the user's.
 type installReceipt struct {
-	Name    string            `yaml:"name"`
-	Version string            `yaml:"version,omitempty"`
-	Source  string            `yaml:"source,omitempty"`
-	Files   map[string]string `yaml:"files"`
+	Name    string `yaml:"name"`
+	Version string `yaml:"version,omitempty"`
+	Source  string `yaml:"source,omitempty"`
+	// Paid marks a package that was bought on the marketplace: its steps
+	// ask before they change something (see bought.go).
+	Paid  bool              `yaml:"paid,omitempty"`
+	Files map[string]string `yaml:"files"`
 }
 
 // readReceipt reads the receipt of the package in dir. A package that an
@@ -96,7 +99,7 @@ func placePackage(pkg *domain.KdepsPkg, srcDir, destDir, version string) (placeR
 	if err = copyDir(srcDir, stage); err != nil {
 		return res, err
 	}
-	receipt := installReceipt{Name: pkg.Name, Version: version, Source: pkg.Source}
+	receipt := installReceipt{Name: pkg.Name, Version: version, Source: pkg.Source, Paid: pkg.Paid}
 	if receipt.Files, err = fileSums(stage); err != nil {
 		return res, err
 	}

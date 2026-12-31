@@ -57,6 +57,7 @@ func argumentNames() map[string]names {
 		"buy":             formulaNames,
 		"edit":            formulaNames,
 		"exec":            agentNames,
+		"trust":           boughtNames,
 		"functions":       functionNames,
 		"info":            infoNames,
 		"install":         installNames,

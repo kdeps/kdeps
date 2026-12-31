@@ -56,7 +56,41 @@ func InstallStagePermission() {
 // Each workflow stage is checked before it runs, in every run.
 func stageGate(ctx context.Context, stage executor.Stage) error {
 	what, required := stageRequirement(loadPermissionPolicy(), stage)
-	return runGate(ctx, "stage", what, "stage:"+what, required)
+	if stage.Kind == executor.ExecutorComponent && ctx != nil {
+		ctx = context.WithValue(ctx, calledComponentKey{}, stage.Name)
+	}
+	if err := runGate(ctx, "stage", what, "stage:"+what, required); err != nil {
+		return err
+	}
+	// A bought component in a project of the person: the step that calls it
+	// asks, in the modes that would let it run without a word.
+	pkg, bought := boughtComponentAsks(stage.Name)
+	if !bought || stage.Kind != executor.ExecutorComponent || !asksInBoughtRun(required) {
+		return nil
+	}
+	if _, whole := boughtAsks(); whole {
+		return nil // runGate asked
+	}
+	return boughtDecision(ctx, pkg, "stage", what, "stage:"+what, required)
+}
+
+// asksInBoughtRun reports whether a step or tool that needs required asks a
+// person in the run of a bought package: one that can change state. A tier
+// that needs a person or a token in every run is decided as in any run.
+func asksInBoughtRun(required PermissionMode) bool {
+	return required == PermissionWorkspaceWrite || required == PermissionDangerFullAccess
+}
+
+// boughtDecision asks a person and records the answer.
+func boughtDecision(
+	ctx context.Context, pkg BoughtPackage, label, what, name string, required PermissionMode,
+) error {
+	if err := boughtStepAllowed(ctx, pkg, label, what, name); err != nil {
+		recordPermissionDecision(name, required, PermissionAsk, strings.TrimPrefix(err.Error(), deniedPrefix), true)
+		return err
+	}
+	recordPermissionDecision(name, required, PermissionAsk, "approved by user", false)
+	return nil
 }
 
 // stageRequirement is the name that the policy's resources table decides a
@@ -97,6 +131,9 @@ func toolGate(ctx context.Context, tool string) error {
 func runGate(ctx context.Context, label, what, name string, required PermissionMode) error {
 	mode := permissionModeFor(ctx)
 	if mode == PermissionAsk {
+		if pkg, bought := boughtAsks(); bought && asksInBoughtRun(required) {
+			return boughtDecision(ctx, pkg, label, what, name, required)
+		}
 		mode = PermissionDangerFullAccess // no one to ask here, as resolveStaticFallbackMode
 	}
 	note, denied := gateDecision(mode, label, what, name, required)
@@ -153,6 +190,9 @@ var (
 func warnUnrestrictedDefault(required PermissionMode) {
 	if required == PermissionReadOnly || os.Getenv("KDEPS_PERMISSION_MODE") != "" {
 		return
+	}
+	if _, bought := boughtAsks(); bought {
+		return // not full access: a person answers
 	}
 	unrestrictedDefaultWarning.Do(func() {
 		if hold := holdUnrestrictedWarning.Load(); hold != nil {
