@@ -224,6 +224,67 @@ notes_helper() {
 
 }
 
+# x_slow: what a newcomer goes through when a local model is too slow (one-off).
+slow_project() { # DIR TIMEOUT
+    mkdir -p "$WORK/$1/resources"
+    cd "$WORK/$1" || exit 1
+    cat > workflow.yaml <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: slow
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+      - path: /ask
+        methods: [POST]
+YAML
+    printf 'actionId: answer\nchat:\n  model:\n    name: llama3.2\n%s  context:\n    prompt: "{{ get('"'q'"') }}"\n' "$2" > resources/answer.yaml
+    cat resources/answer.yaml
+}
+long_q() { # SEED N
+    python3 -c "
+import json, sys
+print(json.dumps({'q': 'Summarize in 3 sentences: ' + ' '.join('%s%d went to the market and bought item %d.' % (sys.argv[1], i, i * 7) for i in range(int(sys.argv[2])))}))" "$1" "$2"
+}
+x_slow() {
+    title "A local model that is too slow"
+    slow_project s5 '    timeout: 5s
+'
+    start_server .
+    ask POST /ask '{"q":"Say hi."}'
+    note "A: timeout 5s, then the next request with no restart"
+    ask POST /ask "$(long_q Ann 1500)" | cut -c1-600
+    ask POST /ask '{"q":"Say hi."}' | head -8
+    sleep 100
+    note "B: timeout 5s, then stop kdeps and start it at once"
+    ask POST /ask "$(long_q Ben 1500)" | head -3
+    stop_server
+    start_server .
+    ask POST /ask '{"q":"Say hi."}' | head -8
+    sleep 100
+    note "C: timeout 5s, then stop kdeps, wait 12 s, start it"
+    ask POST /ask "$(long_q Cid 1500)" | head -3
+    stop_server
+    sleep 12
+    ps -eo pid,etimes,args | grep "llamafile --server" | grep -v grep | cut -c1-120
+    start_server .
+    ask POST /ask '{"q":"Say hi."}' | head -8
+    stop_server
+    sleep 15
+
+    note "D: the default time limit (60 s) and a prompt that needs about 100 s to read"
+    slow_project s60 ''
+    start_server .
+    ask POST /ask "$(long_q Dee 1500)" | cut -c1-900
+    server_log_since | grep -v "went to the market" | cut -c1-400 | tail -30
+    ask POST /ask '{"q":"Say hi."}' | head -8
+    stop_server
+}
+
 telegram_bot() {
     title "Tutorial: Telegram bot (the Telegram servers are a stand-in)"
     project telegram-bot 3
@@ -260,6 +321,7 @@ for part in $PARTS; do
         news-digest) news_digest ;;
         notes-helper) notes_helper ;;
         telegram-bot) telegram_bot ;;
+        x-slow) x_slow ;;
         *) echo "unknown part: $part" ;;
     esac
     stop_server
