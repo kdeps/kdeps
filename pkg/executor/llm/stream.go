@@ -837,16 +837,9 @@ func prependToLangchainMessage(msg *llms.MessageContent, text string) {
 }
 
 // buildLangchainMessagesForBackend builds the outgoing messages for backend,
-// folding system-role messages for local GGUF/llamafile backends (see
-// foldSystemLangchainMessages).
+// in the shape that its chat template takes (see fitMessages).
 func buildLangchainMessagesForBackend(cfg *domain.ChatConfig, backend string) []llms.MessageContent {
-	messages := buildLangchainMessages(cfg)
-	// PyBot has no chat template and reads only the user turns, so its system
-	// prompt stays a separate message it can skip.
-	if (backend == BackendFile || backend == BackendGGUF) && !IsPybotModel(cfg.Model) {
-		messages = foldSystemLangchainMessages(messages)
-	}
-	return messages
+	return fitMessages(buildLangchainMessages(cfg), backend, cfg.Model)
 }
 
 // buildUserMessage creates a human MessageContent combining text and any attached files.
