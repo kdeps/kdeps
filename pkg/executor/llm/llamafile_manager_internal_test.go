@@ -23,6 +23,7 @@ import (
 	"errors"
 	"io"
 	stdhttp "net/http"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -105,9 +106,10 @@ func TestDownload_AlreadyCached(t *testing.T) {
 	t.Cleanup(func() { AppFS = origFS })
 	memFS := afero.NewMemMapFs()
 	AppFS = memFS
-	_ = afero.WriteFile(memFS, "model.llamafile", []byte("fake"), 0644)
+	dir := t.TempDir() // the lock file is a real one
+	_ = afero.WriteFile(memFS, filepath.Join(dir, "model.llamafile"), []byte("fake"), 0644)
 
-	m := NewLlamafileManagerWithDir(testLogger(), ".")
+	m := NewLlamafileManagerWithDir(testLogger(), dir)
 
 	dest, err := m.download(context.Background(), "https://example.com/model.llamafile")
 	require.NoError(t, err)

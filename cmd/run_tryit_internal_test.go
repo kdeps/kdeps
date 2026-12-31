@@ -131,6 +131,35 @@ func TestPrintTryIt_RequiredFields(t *testing.T) {
 	assert.NotContains(t, out, "secret")
 }
 
+// A route with no required field gets the body of the first eval that calls it
+// and expects success.
+func TestPrintTryIt_EvalBody(t *testing.T) {
+	tryItHome(t, "")
+	api := &domain.APIServerConfig{Routes: []domain.Route{{Path: "/process", Methods: []string{"POST"}}}}
+	eval := func(method, path string, status int, body any) domain.TestCase {
+		return domain.TestCase{
+			Request: domain.TestRequest{Method: method, Path: path, Body: body},
+			Assert:  domain.TestAssert{Status: status},
+		}
+	}
+	w := tryItWorkflow(api)
+	w.Tests = []domain.TestCase{
+		eval("GET", "/process", 200, map[string]any{"n": 1}),
+		eval("POST", "/other", 200, map[string]any{"n": 2}),
+		eval("POST", "/process", 400, map[string]any{"n": 3}),
+		eval("POST", "/process", 200, nil),
+		eval("POST", "/process", 200, map[string]any{"n": 5}),
+		eval("POST", "/process", 200, map[string]any{"n": 6}),
+	}
+	out := captureStdout(t, func() { printTryIt(w, "127.0.0.1:9") })
+	assert.Contains(t, out, `-d '{"n":5}'`)
+
+	// The required fields of the route come first.
+	w.Resources = []*domain.Resource{{Validations: &domain.ValidationsConfig{Required: []string{"q"}}}}
+	out = captureStdout(t, func() { printTryIt(w, "127.0.0.1:9") })
+	assert.Contains(t, out, `-d '{"q":"Hello!"}'`)
+}
+
 // A required field with an enum rule gets the first enum value, so the
 // printed command passes the rule.
 func TestPrintTryIt_EnumSample(t *testing.T) {

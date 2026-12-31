@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: batch-processing
   description: "Works through a list in parallel: here, the star count of each GitHub repository"
-  version: "1.0.4"
+  version: "1.0.5"
   targetActionId: api-response
 
 deploy:
@@ -67,3 +67,25 @@ resources:
         results: "{{map(get('transform-results'), trim(.stdout))}}"  # one line of text per item
       headers:
         Content-Type: "application/json"
+
+# kdeps test runs this case with no network. kdeps run prints its request as
+# the "Try it" command.
+evals:
+  - name: gives one line for each repository
+    request:
+      method: POST
+      path: /process
+      body:
+        items:
+          - {org: golang, repo: go}
+          - {org: nodejs, repo: node}
+    mock:
+      process-items: [{data: {name: go, stargazers_count: 5}}, {data: {name: node, stargazers_count: 7}}]
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - path: $.data.summary.totalItems
+            equals: 2
+          - path: $.data.results[1]
+            equals: "node has 7 stars"

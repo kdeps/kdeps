@@ -248,6 +248,10 @@ A `/health` case and a case that expects a status of 400 or higher need neither.
 
 A `fail:` entry on a step with `onError: retry` waits the `retryDelay` between the tries, as a real failure does.
 
+## The first case is also the "Try it" command
+
+At the start, `kdeps run` prints a `curl` command for the first route. The body has the [`required`](/reference/workflow/validation) fields of the route. When the route has none, the body is that of the first case that calls the route and expects a status below 300. This last part needs a kdeps release after 3.47.0: before, the body is empty (`{}`).
+
 ## What kdeps test needs from the network
 
 Nothing, when every component that the project names is installed and each case mocks the model. `kdeps test` reads the project as `kdeps run` does. When a step names a component that is not on the computer, kdeps looks for it on kdeps.io one time and installs it. With no network that lookup fails, and kdeps says that the component is unknown. A wrong component name starts the same lookup.
