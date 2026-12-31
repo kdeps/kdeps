@@ -54,7 +54,8 @@ metadata:
   version: "1.0.0"
   description: "A multi-agent pipeline"
   # Entry-point agent - resolved by metadata.name in an agent's workflow.yaml.
-  # If omitted, the first discovered agent is used, with a warning.
+  # If omitted, kdeps run starts the first agent, with a warning: the first
+  # entry of agents:, or with no agents: list the first folder by name.
   targetAgentId: greeter-agent
 
 # Optional: explicit agent list.
@@ -85,7 +86,7 @@ or `.kdeps` archives). kdeps resolves all listed paths relative to the agency di
 | `targetAgentId` names no agent | Error, with the nearest name |
 | Two agents have the same `metadata.name` | Error |
 | The `agents:` list does not have the folder of an agent | Warning. It is an error if a step calls that agent |
-| `targetAgentId` is not set, and there is more than one agent | Warning. `kdeps run` starts the first agent |
+| `targetAgentId` is not set, and there is more than one agent | Warning, with the name of the agent that `kdeps run` starts: the first entry of `agents:`. With no `agents:` list, it is the first folder under `agents/` in the order of the alphabet |
 | Agents call each other in a circle, and no step in it has a condition | Warning |
 | `metadata` or an `agent:` step has an unknown key | Warning. kdeps ignores the key |
 | Two agents set one variable to different values in their `.env` | Warning. Every agent gets the first value |

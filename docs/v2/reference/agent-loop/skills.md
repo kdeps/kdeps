@@ -43,7 +43,7 @@ If the graph of a skill has related skills, `load_skill` adds a hint with their 
 
 ## Skills of a workflow chat
 
-`tools.skills` gives the chat skills. kdeps reads each listed folder of `SKILL.md` files (or one skill file). The skill names and descriptions go into the system prompt. The model reads one skill in full with the `load_skill` tool:
+`tools.skills` gives the chat skills. A chat with no `loop:` gets only these: it does not get the skills of `~/.kdeps/skills` or the instruction files. kdeps reads each listed folder of `SKILL.md` files (or one skill file). The skill names and descriptions go into the system prompt. The model reads one skill in full with the `load_skill` tool:
 
 ```yaml
 chat:
@@ -83,7 +83,7 @@ The skills and the text of a repository go to the model as instructions. Name on
 
 ## One file or a folder
 
-kdeps looks for skills in `~/.kdeps/skills`, `~/.agents/skills` and the `.kdeps/skills` folder of the project. A skill is one of these:
+For a chat with [`loop:`](/reference/resources/llm#your-own-tools-in-a-loop), kdeps looks for skills in `~/.kdeps/skills`, `~/.agents/skills` and the `.kdeps/skills` folder of the project. A skill is one of these:
 
 - a folder with a `SKILL.md`: `skills/review/SKILL.md`. The folder can hold other files that the skill needs
 - one file directly in the skills folder: `skills/review.md`. It must have `name:` or `description:` at the top, so a `README.md` is not a skill
