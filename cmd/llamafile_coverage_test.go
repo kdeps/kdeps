@@ -228,3 +228,34 @@ func TestWarmupLlamafiles_FailedDownload(t *testing.T) {
 	printServerReady(&ready)
 	assert.Equal(t, "\nServer ready!\n", ready.String())
 }
+
+// Without --dev the workflow starts in a process of its own, and the front
+// prints "Server ready!". The worker writes the models that did not start to
+// a file, and the front reads it.
+func TestWarmupLlamafiles_TellsTheFrontWhatDidNotStart(t *testing.T) {
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	file := filepath.Join(t.TempDir(), "not-running")
+	t.Setenv(scaleNotRunningEnv, file)
+	orig := warmLocalModelFunc
+	t.Cleanup(func() { warmLocalModelFunc, modelsNotRunning = orig, nil })
+	warmLocalModelFunc = func(context.Context, string) error { return errors.New("no") }
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{Chat: &domain.ChatConfig{Model: "one.llamafile", Backend: "file"}},
+		{Chat: &domain.ChatConfig{Model: "two.llamafile", Backend: "file"}},
+	}}
+	_ = captureStdout(t, func() { warmupLlamafiles(wf) })
+	assert.Equal(t, []string{"one.llamafile", "two.llamafile"}, readModelsNotRunning(file))
+
+	// The next worker starts them: the file is empty again.
+	warmLocalModelFunc = func(context.Context, string) error { return nil }
+	_ = captureStdout(t, func() { warmupLlamafiles(wf) })
+	assert.Empty(t, readModelsNotRunning(file))
+
+	assert.Empty(t, readModelsNotRunning(""))
+	assert.Empty(t, readModelsNotRunning(filepath.Join(t.TempDir(), "none")))
+
+	// A file that cannot be written is reported, and the start goes on.
+	t.Setenv(scaleNotRunningEnv, filepath.Join(t.TempDir(), "no-folder", "f"))
+	errOut := stderrOf(t, func() { _ = captureStdout(t, func() { warmupLlamafiles(wf) }) })
+	assert.Contains(t, errOut, "no-folder")
+}

@@ -13,11 +13,10 @@ This example demonstrates vision model integration in kdeps, allowing you to ana
 ## Prerequisites
 
 Multimodal chat uses the ollama backend (vision models are not in the
-llamafile registry). Pin ollama and install a vision-capable model:
+llamafile registry). The chat step sets `backend: ollama`. Install a
+vision-capable model:
 
 ```bash
-export KDEPS_DEFAULT_BACKEND=ollama
-
 # Install a vision model (choose one)
 ollama pull moondream:1.8b    # Lightweight, fast
 ollama pull llava:7b          # More capable

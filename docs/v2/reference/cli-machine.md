@@ -223,6 +223,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 | Port | The default port 16395 is free |
 | PyBot | `python3` is on PATH, and PyBot is downloaded or not yet |
 | Network | kdeps can reach `codeload.github.com:443`. Skipped when `KDEPS_OFFLINE_MODE` is `true`. With `KDEPS_REGISTRY_MIRROR`, kdeps can read the mirror |
+| Model downloads | kdeps can reach `huggingface.co:443`, the host that local language models download from. Not there when `KDEPS_OFFLINE_MODE` is `true` or `KDEPS_REGISTRY_MIRROR` is set |
 | Knowledge vault | The [knowledge vault](/workflow/agent-loop/knowledge) folder, when there is one |
 | Tool policy | The tool policy in use: the built-in one, or your file |
 | Variables | Only with a workflow: each variable that the steps read is set |
@@ -239,6 +240,13 @@ Exits with code 1 when any check has FAIL status.
          fix: kdeps run --port 16396
 
 Run each fix line above, then run kdeps doctor again.
+```
+
+A network can let `codeload.github.com` through and refuse `huggingface.co`. PyBot and cloud models then work, and a local language model does not download. `kdeps doctor` says so with the `Model downloads` check:
+
+```text
+  [WARN] Model downloads: cannot reach huggingface.co:443: ... A local language model (kdeps model NAME) cannot download. PyBot and cloud models do not need this host
+         fix: The proxy proxy.example.com:8080 does not allow this address. Ask your IT department to allow it (https://kdeps.com/workflow/company-network)
 ```
 
 On Windows, a fix command is for PowerShell (for example

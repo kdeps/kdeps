@@ -379,11 +379,19 @@ var warmLocalModelFunc = llm.WarmModel
 //nolint:gochecknoglobals // set once at the start of kdeps run
 var modelsNotRunning []string
 
+// configNotSet are the API keys and connections that the workflow uses and
+// that kdeps run found not set (and could not ask for: no terminal). The
+// line under "Server ready!" names them.
+//
+//nolint:gochecknoglobals // one kdeps run in a process
+var configNotSet []string
+
 // warmupLlamafiles downloads and starts each local chat model before the
 // server is ready, so the first chat request gets a fast reply. A model that
 // does not start is reported; the first chat request tries again.
 func warmupLlamafiles(workflow *domain.Workflow) {
 	modelsNotRunning = nil
+	defer reportModelsNotRunning()
 	for _, model := range fileBackendModels(workflow) {
 		if localModelAlreadyCached(model) {
 			fmt.Fprintf(os.Stdout, "  - Starting %s...\n", model)
@@ -417,8 +425,40 @@ func printModelNotStarted(w io.Writer, model string, err error) {
 	fmt.Fprintln(w, "    "+notices.Text("run.model_retry"))
 }
 
+// reportModelsNotRunning tells the scale-to-zero front, when it started this
+// process, which local models did not start: the front prints "Server
+// ready!", not this process. The file is empty when all started.
+func reportModelsNotRunning() {
+	file := os.Getenv(scaleNotRunningEnv)
+	if file == "" {
+		return
+	}
+	text := ""
+	if len(modelsNotRunning) > 0 {
+		text = strings.Join(modelsNotRunning, "\n") + "\n"
+	}
+	if err := os.WriteFile(file, []byte(text), scaleNotRunningPerm); err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+	}
+}
+
+const scaleNotRunningPerm = 0o600
+
+// readModelsNotRunning reads what reportModelsNotRunning wrote.
+func readModelsNotRunning(file string) []string {
+	if file == "" {
+		return nil
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil
+	}
+	return strings.Fields(string(data))
+}
+
 // printServerReady prints "Server ready!", and under it the local models
-// that did not start: without that line the output ends as if all is well.
+// that did not start and the keys and connections that are not set: without
+// those lines the output ends as if all is well.
 func printServerReady(w io.Writer) {
 	fmt.Fprintln(w, "\nServer ready!")
 	switch len(modelsNotRunning) {
@@ -427,6 +467,13 @@ func printServerReady(w io.Writer) {
 		fmt.Fprintln(w, "  "+notices.Text("run.model_not_running", "models", modelsNotRunning[0]))
 	default:
 		fmt.Fprintln(w, "  "+notices.Text("run.models_not_running", "models", strings.Join(modelsNotRunning, ", ")))
+	}
+	switch len(configNotSet) {
+	case 0:
+	case 1:
+		fmt.Fprintln(w, "  "+notices.Text("run.config_not_set", "names", configNotSet[0]))
+	default:
+		fmt.Fprintln(w, "  "+notices.Text("run.configs_not_set", "names", strings.Join(configNotSet, ", ")))
 	}
 }
 

@@ -23,7 +23,10 @@ import (
 	"fmt"
 	stdhttp "net/http"
 	"net/url"
+	"path/filepath"
+	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
@@ -120,4 +123,53 @@ func SetupNextStep(err error) string {
 		return nf.NextStep()
 	}
 	return ""
+}
+
+// UnknownLocalModel returns a *ModelNotFoundError when kdeps run would start
+// the model of config as a file on this computer, and its name is no model
+// name of kdeps, no address, no path and no file in the models folder: the
+// name that kdeps run reports as "did not start". It makes no download and
+// starts nothing, so kdeps validate can ask before a run.
+//
+// It returns nil for a model that another backend or server answers, and for
+// a path: a path is read from the folder that kdeps run starts in.
+func UnknownLocalModel(config *domain.ChatConfig) error {
+	if config == nil || config.Model == "" || OverrideURL() != "" {
+		return nil
+	}
+	chat := *config
+	applyModelEntry(&chat, chat.Model) // a model of llm.models has the backend of its entry
+	model := chat.Model
+	backend := resolveBackend(&chat)
+	if backend != BackendFile || servedElsewhere(&chat, backend, "") {
+		return nil
+	}
+	if IsPybotModel(model) || IsRemoteModel(model) || strings.ContainsAny(model, `/\{`) {
+		return nil
+	}
+	if _, known := ResolveLlamafileAlias(model); known {
+		return nil
+	}
+	dir, _ := modelsDir() // "" with no home folder: kdeps run reports that
+	if dir == "" || fileExists(filepath.Join(dir, model)) {
+		return nil
+	}
+	return &ModelNotFoundError{Kind: "llamafile", Model: model, Dir: dir, Known: LlamafileAliasNames()}
+}
+
+// Problem is the unknown name as kdeps validate reports it, with the next
+// step.
+func (e *ModelNotFoundError) Problem() string {
+	hint := suggest.Hint(e.Model, e.Known) // "" or `; did you mean "NAME"?`
+	end := ". "
+	if strings.HasSuffix(hint, "?") {
+		end = " "
+	}
+	return fmt.Sprintf("model %q is no model name of kdeps and no file in %s%s%s%s",
+		e.Model, e.Dir, hint, end, e.NextStep())
+}
+
+func fileExists(path string) bool {
+	info, err := AppFS.Stat(path)
+	return err == nil && !info.IsDir()
 }

@@ -23,6 +23,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -137,4 +139,56 @@ func TestModelNotFoundError(t *testing.T) {
 		require.ErrorAs(t, ensureErr, &nf, backend)
 		assert.Less(t, len(ensureErr.Error()), 200, "no list of every model name")
 	}
+}
+
+// kdeps validate asks UnknownLocalModel for a name that kdeps run would not
+// start: a typing mistake in a model name of kdeps.
+func TestUnknownLocalModel(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("KDEPS_MODELS_DIR", dir)
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
+	t.Setenv("KDEPS_LLM_ROUTER", "")
+	t.Setenv(OverrideURLEnv, "")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "mine.llamafile"), []byte("x"), 0o600))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "afolder"), 0o750))
+
+	for _, ok := range []*domain.ChatConfig{
+		nil,
+		{},
+		{Model: "pybot"},
+		{Model: "llama3.2"},
+		{Model: "mine.llamafile"},
+		{Model: "https://models.example.com/a.llamafile"},
+		{Model: "./models/a.llamafile"},
+		{Model: "/opt/models/a.llamafile"},
+		{Model: `C:\models\a.llamafile`},
+		{Model: "{{ env('MODEL') }}"},
+		{Model: "gpt-4o-mini"},                                  // a cloud model goes to its provider
+		{Model: "lama3.2", Backend: "ollama"},                   // the Ollama server knows its models
+		{Model: "lama3.2", BaseURL: "http://127.0.0.1:9999/v1"}, // a server that kdeps does not start
+		{Model: "lama3.2", Backend: "file", BaseURL: "http://h/v1"},
+	} {
+		require.NoError(t, UnknownLocalModel(ok), "%+v", ok)
+	}
+
+	for _, model := range []string{"lama3.2", "afolder", "zzqq"} {
+		err := UnknownLocalModel(&domain.ChatConfig{Model: model})
+		var nf *ModelNotFoundError
+		require.ErrorAs(t, err, &nf, model)
+		assert.Equal(t, model, nf.Model)
+		assert.Equal(t, dir, nf.Dir)
+	}
+	var nf *ModelNotFoundError
+	require.ErrorAs(t, UnknownLocalModel(&domain.ChatConfig{Model: "lama3.2", Backend: "file"}), &nf)
+	assert.Equal(t, `model "lama3.2" is no model name of kdeps and no file in `+dir+
+		`; did you mean "llama3.2"? `+nf.NextStep(), nf.Problem())
+	require.ErrorAs(t, UnknownLocalModel(&domain.ChatConfig{Model: "zzqq"}), &nf)
+	assert.Equal(t, `model "zzqq" is no model name of kdeps and no file in `+dir+". "+nf.NextStep(), nf.Problem())
+
+	// Another default backend, or a stub for every chat call: not a local file.
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "ollama")
+	require.NoError(t, UnknownLocalModel(&domain.ChatConfig{Model: "lama3.2"}))
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "")
+	t.Setenv(OverrideURLEnv, "http://127.0.0.1:1")
+	require.NoError(t, UnknownLocalModel(&domain.ChatConfig{Model: "lama3.2"}))
 }
