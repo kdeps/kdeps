@@ -19,7 +19,8 @@ GET  /tickets                    -> list -> answer
 ```bash
 mkdir ticket-desk
 cd ticket-desk
-mkdir resources db
+mkdir resources
+mkdir db
 ```
 
 The workflow file has one route with two methods. The `databases:` block gives the project a SQLite file of its own:
@@ -101,10 +102,19 @@ Routes:
 
 In a second terminal, ask for the list. It is empty:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl http://localhost:16395/tickets \
   -H "Authorization: Bearer $(kdeps config --token)"
 ```
+
+```powershell [Windows (PowerShell)]
+curl.exe http://localhost:16395/tickets `
+  -H "Authorization: Bearer $(kdeps config --token)"
+```
+
+:::
 
 ```json
 {
@@ -209,12 +219,22 @@ kdeps run --dev
 
 Send a message:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/tickets \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"message":"The export button gives an error and I cannot send my invoices."}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{"message":"The export button gives an error and I cannot send my invoices."}' | curl.exe -X POST http://localhost:16395/tickets `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 The reply is the row that the database saved. SQLite keeps `true` as `1`. The words of `summary` come from the model:
 

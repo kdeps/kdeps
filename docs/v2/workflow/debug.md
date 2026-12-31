@@ -51,11 +51,21 @@ Start the agent, and send the request that fails:
 kdeps run --dev
 ```
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" -d '{}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{}' | curl.exe -X POST http://localhost:16395/api/v1/chat `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 The reply names the step and the cause:
 
@@ -117,9 +127,17 @@ Request 1, 18:34:16
 
 The list cuts a value that is longer than 300 characters. The full values are in a file. kdeps writes each event of the run to `~/.kdeps/instrument/prices/events.ndjson`, one JSON object on each line, while the agent runs:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 grep '"kind":"step_' ~/.kdeps/instrument/prices/events.ndjson
 ```
+
+```powershell [Windows (PowerShell)]
+Select-String -Path ~/.kdeps/instrument/prices/events.ndjson -Pattern '"kind":"step_' | ForEach-Object Line
+```
+
+:::
 
 ```json
 {"actionId":"fetch","component":"http_request","inputs":{"failOnError":false,"url":"http://127.0.0.1:8099/prices.json"},"kind":"step_input"}

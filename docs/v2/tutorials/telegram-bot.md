@@ -268,6 +268,12 @@ To run one message again with no Telegram app, give the event to `kdeps run`. Th
 kdeps run . --event '{"message": {"chat": {"id": 42}, "text": "When are you open?"}}'
 ```
 
+In PowerShell on Windows, the quotes of this command do not reach kdeps. Save the text between the two `'` as the file `event.json`, then give the file:
+
+```powershell
+kdeps run . --event "@event.json"
+```
+
 ## What you made
 
 | File | What it does |

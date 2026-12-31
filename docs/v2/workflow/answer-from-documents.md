@@ -99,13 +99,26 @@ resources:
 
 </div>
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 kdeps run --dev
 export TOKEN=$(kdeps config --token)
 curl -X POST localhost:16395/update -H "Authorization: Bearer $TOKEN"
 curl -X POST localhost:16395/ask -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" -d '{"question": "What may a hotel cost in Paris?"}'
 ```
+
+```powershell [Windows (PowerShell)]
+kdeps run --dev
+$TOKEN = kdeps config --token
+curl.exe -X POST localhost:16395/update -H "Authorization: Bearer $TOKEN"
+'{"question": "What may a hotel cost in Paris?"}' | curl.exe -X POST localhost:16395/ask `
+  -H "Authorization: Bearer $TOKEN" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 The output of the step `reply` is:
 

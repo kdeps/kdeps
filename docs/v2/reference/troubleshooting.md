@@ -487,6 +487,8 @@ Fix: send it as a Bearer token. On the machine that runs the server,
 curl -H "Authorization: Bearer $(kdeps config --token)" ...
 ```
 
+In PowerShell on Windows, write `curl.exe`, not `curl`. For a request with a JSON body, use the command that kdeps prints when the agent starts: it sends the body on stdin, because PowerShell changes the quotes of a JSON text that is an argument.
+
 To use your own token, set `KDEPS_API_AUTH_TOKEN` before `kdeps run`. `/health` is exempt. The `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN`. See [Security reference](/reference/security).
 
 ### API answers 400 "the request body is not valid JSON"

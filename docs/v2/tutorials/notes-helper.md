@@ -20,7 +20,8 @@ POST /ask {"question": "..."} -> helper (list_files, read_file, ...) -> answer
 ```bash
 mkdir notes-helper
 cd notes-helper
-mkdir resources notes
+mkdir resources
+mkdir notes
 ```
 
 Write two notes. They are the data of this tutorial:
@@ -127,12 +128,22 @@ kdeps run --dev
 
 In a second terminal, ask a question:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/ask \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"question":"What is the wifi password of the office?"}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{"question":"What is the wifi password of the office?"}' | curl.exe -X POST http://localhost:16395/ask `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 Wait for the answer: the first one needs some minutes. While you wait, the first terminal shows each tool call of the model. The words of the answer come from the model:
 
@@ -174,12 +185,22 @@ Start the project again with `kdeps run --dev`. The mode is still `read-only`, a
 
 Ask the helper to write:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/ask \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"question":"Add a note that visitors park in row C."}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{"question":"Add a note that visitors park in row C."}' | curl.exe -X POST http://localhost:16395/ask `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 kdeps refuses the call. The model gets the error, and its answer says that it has no permission to write. This answer can need 10 minutes, because the model tries more than one time. The folder `notes/` has no new file. The first terminal has a `Tool call failed` line for `write_file` with the cause:
 
@@ -226,7 +247,9 @@ Each request is a new conversation. A second question such as "And the network?"
 
 The line has the same indent as `maxRounds:`. Start the project again and ask two questions as the same user:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/ask \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
@@ -237,6 +260,18 @@ curl -X POST http://localhost:16395/ask \
   -H "Content-Type: application/json" \
   -d '{"user":"ann","question":"And the network?"}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{"user":"ann","question":"What is the wifi password of the office?"}' | curl.exe -X POST http://localhost:16395/ask `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+
+'{"user":"ann","question":"And the network?"}' | curl.exe -X POST http://localhost:16395/ask `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 The model gets the first question and its answer again, so it knows what "the network" is:
 
@@ -319,12 +354,23 @@ With each call of the model, kdeps sends its own instructions for an agent loop:
 
 Turn off the sections that the helper does not need. Each one is a small file in the folder `harness/` of the project:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 mkdir harness
 for name in accuracy autonomy code edit-workflow errors honesty internals narration output safety scope use-kdeps-tools; do
   printf 'name: %s\nkind: preamble-section\ndisabled: true\n' "$name" > "harness/$name.yaml"
 done
 ```
+
+```powershell [Windows (PowerShell)]
+mkdir harness
+foreach ($name in 'accuracy','autonomy','code','edit-workflow','errors','honesty','internals','narration','output','safety','scope','use-kdeps-tools') {
+  Set-Content "harness/$name.yaml" "name: $name`nkind: preamble-section`ndisabled: true"
+}
+```
+
+:::
 
 Stop `kdeps run --dev` and start it again. The answers are the same as before. With 4 processor cores and no graphics card, these were the waits:
 
