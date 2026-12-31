@@ -69,7 +69,7 @@ setup:
 ```
 
 **Behaviour:**
-- `setup` runs one time for each component while `kdeps run` runs, before the first call. When a command fails, the call fails and the next call runs `setup` again.
+- `setup` runs one time for each component while `kdeps run` runs. It runs when the first call of the component comes, not when the server starts, so the first call is slower. When a command fails, the call fails and the next call runs `setup` again.
 - kdeps installs `pythonPackages` with `uv pip install`. It skips packages that are already installed.
 - kdeps installs `osPackages` with the system package manager that it finds (apk on Alpine, apt-get on Debian/Ubuntu, brew on macOS). If kdeps finds no supported package manager, it logs a warning and continues.
 - `commands` run in order after package installs. A non-zero exit terminates setup with an error. They start in the working directory; `$COMPONENT_DIR` is the folder of the component. Expressions do not work in them. When the component has `pythonPackages`, `python`, `python3` and `pip` in a command are the ones of the environment that has those packages, so `python3 -c "import nltk"` works.
@@ -370,7 +370,12 @@ Components auto-load a `.env` file from their directory as a lowest-priority fal
 
 1. `{COMPONENT_PREFIX}_{VAR}` in the process env (scoped override)
 2. Plain `{VAR}` in the process env
-3. Value from the component's `.env` file
+3. Value from the `.env` of the project or the agency
+4. Value from the component's `.env` file
+
+The scoped name works in the shell only. In the `.env` of the component, write the plain name.
+
+`kdeps validate` does not read the `.env` of a component. It reports a variable that is only in that file as missing, although `kdeps run` finds it. Run `kdeps validate --skip-env`, or put the variable in the `.env` of the project.
 
 ```
 components/
@@ -382,7 +387,7 @@ components/
 Example `.env`:
 ```bash
 OPENAI_API_KEY=sk-my-key
-WEB_SCRAPER_TIMEOUT=30
+TIMEOUT=30
 ```
 
 kdeps only reads a component's `.env`. It never creates or writes files in a component folder. The file holds keys, so keep it out of git (`echo '.env' >> .gitignore`).

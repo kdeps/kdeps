@@ -57,7 +57,7 @@ evals:
             equals: "Hi there!"
 ```
 
-You can mock any step: a model call, an HTTP request, a script.
+You can mock any step: a model call, an HTTP request, a script. A step with no `mock:` runs for real in `kdeps test`: a paid model gets a call that you pay for, and an HTTP request goes out.
 
 To test a step with the data of a request that failed, copy the recorded output of the step before it into `mock:`. See [Keep the input as a test](/workflow/debug#keep-the-input-as-a-test).
 
