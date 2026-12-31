@@ -224,6 +224,16 @@ Error: resources/llm.yaml:12:7: an expression calls Get(), which is not a functi
 
 kdeps cannot evaluate an expression of the step that the message names. The text after it gives the expression and the cause.
 
+The terminal of `kdeps run --dev` shows the same error on lines of its own, with a mark below the place of the mistake:
+
+```
+[ERROR] workflow execution failed
+  error:
+    resource execution failed for response: ... cannot fetch content from <nil> (1:19)
+     | get('llm').mesage.content
+     | ..................^ (get("llm") has the keys done, message, model, usage)
+```
+
 Common causes:
 - **Nil access**: the most frequent cause; see [cannot fetch X from &lt;nil&gt;](#cannot-fetch-x-from-lt-nil-gt). `lower(get('name'))` fails when name is nil: use `lower(get('name') ?? '')`
 - **Type mismatch**: `get('age') > 'old'` (comparing number to string)
