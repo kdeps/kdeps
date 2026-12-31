@@ -369,7 +369,7 @@ Keys below it (9):
   fallback    any value      Fallback value to use when error occurs and action is 'continue'
   jitter      true or false  Wait a random time between half the delay and the delay
   maxDelay    text           Cap for the delay that backoff grows
-  maxRetries  number         Maximum number of retry attempts (only for action: retry)
+  maxRetries  number         Total number of attempts, the first one included, so 3 is 2 retries (only for action: retry)
   retryDelay  text           Delay between retry attempts (e.g., '1s', '500ms')
   when        list           Conditions for when to apply this error handler (has access to...
 

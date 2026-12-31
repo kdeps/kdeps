@@ -43,6 +43,10 @@ import (
 // llmAPIKeyEnv is the variable with the API key of a model server.
 const llmAPIKeyEnv = "LLM_API_KEY"
 
+// llmEngineUsage is the help text of --engine.
+const llmEngineUsage = "The engine that serves the model, such as ollama " +
+	"(kdeps model-server engines lists them)"
+
 // llmRecipe returns the recipe of an engine. Problems in the user's own
 // recipes are shown as warnings.
 func llmRecipe(cmd *cobra.Command, id string) (*recipe.Entry, error) {

@@ -158,11 +158,13 @@ RUN mkdir -p /app/.kdeps/models && \
 
 {{- if .Pybot }}
 
-# Pre-bake PyBot, the rule-based default model (pinned, sha256-checked)
+# Pre-bake PyBot, the rule-based default model (pinned, sha256-checked).
+# kdeps downloads PyBot again when its folder has no marker file.
 RUN mkdir -p /app/.kdeps/models && \
     curl -fL --retry 3 -o /tmp/pybot.tar.gz "{{ .Pybot.URL }}" && \
     echo "{{ .Pybot.SHA256 }}  /tmp/pybot.tar.gz" | sha256sum -c - && \
     tar -xzf /tmp/pybot.tar.gz -C /app/.kdeps/models && \
+    for d in /app/.kdeps/models/pybot-*/; do touch "$d.kdeps-complete"; done && \
     rm -f /tmp/pybot.tar.gz
 {{- end }}
 
@@ -187,7 +189,7 @@ USER 101:102
 {{- if .HasAPIServer }}
 EXPOSE {{ .APIPort }}
 {{- end }}
-{{- if .HasWebServer }}
+{{- if and .HasWebServer (not (and .HasAPIServer (eq .WebServerPort .APIPort))) }}
 EXPOSE {{ .WebServerPort }}
 {{- end }}
 {{- if .InstallOllama }}

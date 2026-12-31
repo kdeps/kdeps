@@ -19,12 +19,14 @@
 package docker_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
 )
 
@@ -111,11 +113,33 @@ func TestBuilder_GenerateDockerfile_bakesPybotForChatWithoutModel(t *testing.T) 
 		require.NoError(t, err)
 		assert.Contains(t, dockerfile, "codeload.github.com/huggingface/pybot", base)
 		assert.Contains(t, dockerfile, "sha256sum -c -", base)
+		// With no marker, kdeps in the container deletes the baked PyBot
+		// and downloads it again.
+		assert.Contains(t, dockerfile, `/app/.kdeps/models/pybot-*/; do touch "$d`+llm.PybotComplete+`"`, base)
 		assert.Contains(t, dockerfile, "KDEPS_MODELS_DIR=/app/.kdeps/models", base)
 
 		workflow.Resources[0].Chat.Model = "ministral3"
 		dockerfile, err = builder.GenerateDockerfile(t.Context(), workflow)
 		require.NoError(t, err)
 		assert.NotContains(t, dockerfile, "huggingface/pybot", base)
+	}
+}
+
+// The page and the API of a new project share one port: the image names it once.
+func TestBuilder_GenerateDockerfile_onePortIsExposedOnce(t *testing.T) {
+	for _, base := range []string{"alpine", "ubuntu"} {
+		builder := &docker.Builder{BaseOS: base}
+		workflow := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "test", Version: "1.0.0"}}
+		workflow.Settings.APIServer = &domain.APIServerConfig{PortNum: 16395}
+		workflow.Settings.WebServer = &domain.WebServerConfig{}
+		dockerfile, err := builder.GenerateDockerfile(t.Context(), workflow)
+		require.NoError(t, err)
+		assert.Equal(t, 1, strings.Count(dockerfile, "EXPOSE 16395"), base)
+
+		workflow.Settings.WebServer.PortNum = 8080
+		dockerfile, err = builder.GenerateDockerfile(t.Context(), workflow)
+		require.NoError(t, err)
+		assert.Contains(t, dockerfile, "EXPOSE 16395", base)
+		assert.Contains(t, dockerfile, "EXPOSE 8080", base)
 	}
 }

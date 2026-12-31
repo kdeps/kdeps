@@ -148,6 +148,33 @@ func TestPrintTryIt_EnumSample(t *testing.T) {
 	assert.Contains(t, out, `-d '{"q":"Hello!","status":"active"}'`)
 }
 
+// A required field with a typed rule gets a value of that type: "Hello!" as a
+// number answers 400.
+func TestPrintTryIt_TypedSample(t *testing.T) {
+	tryItHome(t, "")
+	api := &domain.APIServerConfig{Routes: []domain.Route{{Path: "/convert", Methods: []string{"POST"}}}}
+	res := &domain.Resource{Validations: &domain.ValidationsConfig{
+		Required: []string{"value", "from", "ok", "tags", "opts", "site", "mail"},
+		Rules: []domain.FieldRule{
+			{Field: "value", Type: domain.FieldTypeNumber},
+			{Field: "from", Type: domain.FieldTypeString},
+			{Field: "ok", Type: domain.FieldTypeBoolean},
+			{Field: "tags", Type: domain.FieldTypeArray},
+			{Field: "opts", Type: domain.FieldTypeObject},
+			{Field: "site", Type: domain.FieldTypeURL},
+			{Field: "mail", Type: domain.FieldTypeEmail},
+		},
+	}}
+	out := captureStdout(t, func() { printTryIt(tryItWorkflow(api, res), "127.0.0.1:9") })
+	assert.Contains(t, out, `"value":1`)
+	assert.Contains(t, out, `"from":"Hello!"`)
+	assert.Contains(t, out, `"ok":true`)
+	assert.Contains(t, out, `"tags":[]`)
+	assert.Contains(t, out, `"opts":{}`)
+	assert.Contains(t, out, `"site":"https://example.com"`)
+	assert.Contains(t, out, `"mail":"you@example.com"`)
+}
+
 // A required field that names an address gets an address: "Hello!" as a url
 // fails in the step that requests it.
 func TestPrintTryIt_AddressSample(t *testing.T) {

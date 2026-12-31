@@ -52,6 +52,7 @@ func exportISOInternal(cmd *cobra.Command, args []string, flags *ExportFlags) er
 	if flags.ShowConfig {
 		return showLinuxKitConfig(workflow, flags)
 	}
+	flags.Verbose, _ = cmd.Flags().GetBool("verbose")
 	if _, tokenErr := isoTokenEnv(workflow, flags, false); tokenErr != nil {
 		return tokenErr
 	}
@@ -191,7 +192,7 @@ func performISOBuild(
 		return fmt.Errorf("failed to build image: %w", buildErr)
 	}
 
-	printBuildResult(outputPath, linuxkitFormat, isoBuilder.Arch, workflow)
+	printBuildResult(outputPath, linuxkitFormat, isoBuilder.Arch, workflow, flags.Verbose)
 	return nil
 }
 
@@ -216,7 +217,8 @@ func isoTokenEnv(workflow *domain.Workflow, flags *ExportFlags, masked bool) ([]
 	}
 	if token == "" {
 		return nil, fmt.Errorf("the workflow has an apiServer, which needs an API auth token: "+
-			"set %s, or name another env var with --api-token-env (its value is written into the image)", name)
+			"set %s, or name another env var with --api-token-env (its value is written into the image)\n"+
+			"To make a token:\n  export %s=$(openssl rand -hex 32)", name, name)
 	}
 	return []string{"KDEPS_API_AUTH_TOKEN=" + token}, nil
 }

@@ -21,6 +21,7 @@ package cmd
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,76 +30,102 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-func TestPrintBuildResult_ISOEFI(t *testing.T) {
+func isoResult(t *testing.T, path, format, arch, firmware string, verbose bool) string {
+	t.Helper()
 	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", Version: "1.0"}}
-	out := captureStdout(t, func() { printBuildResult("/nonexistent.iso", "iso-efi", "amd64", wf) })
+	wf.Settings.APIServer = &domain.APIServerConfig{}
+	return captureStdout(t, func() { printBuildResultWith(path, format, arch, wf, verbose, firmware) })
+}
+
+// The result is short: the file, one QEMU command, and where the rest is.
+func TestPrintBuildResult_ISOEFI(t *testing.T) {
+	out := isoResult(t, "/nonexistent.iso", "iso-efi", "amd64", "/fw/OVMF_CODE_4M.fd", false)
 	assert.Contains(t, out, "Image built successfully!")
-	assert.Contains(t, out, "UEFI")
+	assert.Contains(t, out, "The API token is in the file")
+	assert.Contains(t, out, "qemu-system-x86_64")
+	assert.Contains(t, out, "file=/fw/OVMF_CODE_4M.fd")
+	assert.Contains(t, out, "-cdrom /nonexistent.iso")
+	assert.Contains(t, out, "curl http://localhost:")
+	assert.Contains(t, out, "A USB drive, VMware, VirtualBox, Proxmox, Hyper-V: "+isoStartDocs)
+	assert.NotContains(t, out, "--- VMware")
+	assert.LessOrEqual(t, strings.Count(out, "\n"), 14)
+}
+
+// A shell ends a command at a comment, so no line of the command has one
+// after its backslash.
+func TestPrintBuildResult_QEMUCommandCopiesInOnePiece(t *testing.T) {
+	for _, format := range []string{"iso-efi", "raw-bios", "raw-efi", "qcow2-bios"} {
+		lines := qemuStartLines(format, "amd64", "/o.img", "-net nic", "/fw.fd")
+		for i, line := range lines {
+			assert.NotContains(t, line, "#", format)
+			assert.Equal(t, i < len(lines)-1, strings.HasSuffix(line, " \\"), "%s: %q", format, line)
+		}
+	}
+}
+
+func TestPrintBuildResult_NoFirmwareFound(t *testing.T) {
+	out := isoResult(t, "/o.iso", "iso-efi", "amd64", "", false)
+	assert.Contains(t, out, "# Put the path of the EFI firmware after file=")
+	assert.Contains(t, out, "file=OVMF_CODE.fd")
+}
+
+func TestPrintBuildResult_Verbose(t *testing.T) {
+	out := isoResult(t, "/o.iso", "iso-efi", "amd64", "/fw.fd", true)
+	for _, want := range []string{"Bare Metal", "VMware", "VirtualBox", "Proxmox", "Hyper-V"} {
+		assert.Contains(t, out, want)
+	}
+	assert.NotContains(t, out, isoStartDocs)
 }
 
 func TestPrintBuildResult_RawBIOS(t *testing.T) {
-	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", Version: "1.0"}}
-	out := captureStdout(
-		t,
-		func() { printBuildResult("/nonexistent.raw", "raw-bios", "amd64", wf) },
-	)
+	out := isoResult(t, "/o.raw", "raw-bios", "amd64", "/fw.fd", true)
 	assert.Contains(t, out, "BIOS/Legacy")
+	assert.Contains(t, out, "-drive file=/o.raw,format=raw,if=virtio")
+	assert.NotContains(t, out, "pflash")
 }
 
 func TestPrintBuildResult_RawEFI(t *testing.T) {
-	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", Version: "1.0"}}
-	out := captureStdout(t, func() { printBuildResult("/nonexistent.raw", "raw-efi", "arm64", wf) })
-	assert.Contains(t, out, "qemu-system-aarch64")
+	out := isoResult(t, "/o.raw", "raw-efi", "arm64", "/fw.fd", true)
+	assert.Contains(t, out, "qemu-system-aarch64 -M virt")
+	assert.Contains(t, out, "pflash")
+	assert.Contains(t, out, "Boot in UEFI mode")
 }
 
 func TestPrintBuildResult_Qcow2(t *testing.T) {
-	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", Version: "1.0"}}
-	out := captureStdout(
-		t,
-		func() { printBuildResult("/nonexistent.qcow2", "qcow2-bios", "amd64", wf) },
-	)
+	out := isoResult(t, "/o.qcow2", "qcow2-bios", "amd64", "", true)
+	assert.Contains(t, out, "format=qcow2")
 	assert.Contains(t, out, "qemu-img convert")
+	assert.NotContains(t, out, "EFI firmware")
 }
 
-func TestPrintBuildResult_DefaultFormat(t *testing.T) {
-	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", Version: "1.0"}}
-	out := captureStdout(t, func() { printBuildResult("/nonexistent.img", "unknown", "amd64", wf) })
-	assert.Contains(t, out, "-cdrom")
+func TestPrintBuildResult_UnknownFormat(t *testing.T) {
+	out := isoResult(t, "/o.img", "unknown", "amd64", "", true)
+	assert.Contains(t, out, "-cdrom /o.img")
 }
 
 func TestPrintBuildResult_WithExistingFile(t *testing.T) {
 	tmp := filepath.Join(t.TempDir(), "output.iso")
 	require.NoError(t, os.WriteFile(tmp, make([]byte, 1024), 0644))
+	assert.Contains(t, isoResult(t, tmp, "iso-efi", "amd64", "/fw.fd", false), "MB)")
+}
+
+func TestISOEFIFirmware(t *testing.T) {
+	for _, arch := range []string{"amd64", "arm64"} {
+		if got := isoEFIFirmware(arch); got != "" {
+			assert.FileExists(t, got)
+		}
+	}
+}
+
+func TestPrintBuildResult_FindsTheFirmwareItself(t *testing.T) {
 	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t", Version: "1.0"}}
-	out := captureStdout(t, func() { printBuildResult(tmp, "iso-efi", "amd64", wf) })
-	assert.Contains(t, out, "MB)")
+	out := captureStdout(t, func() { printBuildResult("/o.iso", "iso-efi", "amd64", wf, false) })
+	assert.Contains(t, out, "pflash")
+	assert.NotContains(t, out, "The API token")
 }
 
-func TestPrintISOInstructions(t *testing.T) {
-	out := captureStdout(t, func() { printISOInstructions("qemu", "/o.iso", "o.iso", "fwd") })
-	assert.Contains(t, out, "Bare Metal")
-	assert.Contains(t, out, "QEMU/KVM")
-	assert.Contains(t, out, "VMware")
-	assert.Contains(t, out, "VirtualBox")
-	assert.Contains(t, out, "Proxmox")
-	assert.Contains(t, out, "Hyper-V")
-}
-
-func TestPrintRawInstructions(t *testing.T) {
-	out := captureStdout(t, func() { printRawInstructions("qemu", "/o.raw", "o.raw", "fwd") })
-	assert.Contains(t, out, "Write directly to disk")
-	assert.Contains(t, out, "qemu-img convert")
-}
-
-func TestPrintRawEFIInstructions(t *testing.T) {
-	out := captureStdout(t, func() { printRawEFIInstructions("qemu", "/o.raw", "o.raw", "fwd") })
-	assert.Contains(t, out, "UEFI")
-	assert.Contains(t, out, "OVMF_CODE")
-}
-
-func TestPrintQcow2Instructions(t *testing.T) {
-	out := captureStdout(t, func() { printQcow2Instructions("qemu", "/o.qcow2", "o.qcow2", "fwd") })
-	assert.Contains(t, out, "Proxmox")
-	assert.Contains(t, out, "VMware")
-	assert.Contains(t, out, "VirtualBox")
+func TestOtherWays(t *testing.T) {
+	assert.Contains(t, otherWays("iso-efi"), "USB")
+	assert.NotContains(t, otherWays("qcow2-bios"), "USB")
+	assert.Contains(t, otherWays("raw-efi"), "disk")
 }

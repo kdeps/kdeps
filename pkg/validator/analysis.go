@@ -182,6 +182,9 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 5c. get('NAME', 'env'), which does not read the environment.
 	wa.Issues = append(wa.Issues, detectGetEnv(workflow)...)
 
+	// 5d. file('PATH') of a fixed path that the project does not have.
+	wa.Issues = append(wa.Issues, detectMissingFileReads(workflow)...)
+
 	// 6. items entries written as an expression without {{ }}.
 	wa.Issues = append(wa.Issues, detectBareItemExpressions(workflow)...)
 

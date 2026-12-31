@@ -112,6 +112,7 @@ func Execute(v, c string) error {
 	}
 	sendReport := startTelemetry(rootCmd, os.Args[1:])
 	ran, err := rootCmd.ExecuteC()
+	err = requiredFlagError(ran, err)
 	api.StopBashJobs() // the servers and jobs that an agent started
 	flushCtx, cancel := context.WithTimeout(processRoot(), traceFlushTimeout)
 	// Send the spans that wait in the batch.

@@ -70,6 +70,10 @@ type Formula struct {
 	Tags        []string `yaml:"tags,omitempty"`
 	License     string   `yaml:"license,omitempty"`
 	Homepage    string   `yaml:"homepage,omitempty"`
+	// Readme is the address of the README of the package itself. A package
+	// in a repository of many packages has one: the README of that
+	// repository is about all of them.
+	Readme string `yaml:"readme,omitempty"`
 	// Pricing makes the formula a paid listing of the marketplace; Seller is
 	// who sells it, and Groups the parts a buyer can choose from.
 	Pricing *Pricing `yaml:"pricing,omitempty"`

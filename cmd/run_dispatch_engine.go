@@ -250,11 +250,40 @@ func tryItFields(v *domain.ValidationsConfig, fields []string, samples map[strin
 		}
 	}
 	for _, rule := range v.Rules {
-		if _, seen := samples[rule.Field]; !seen && len(rule.Enum) > 0 {
+		if _, seen := samples[rule.Field]; seen {
+			continue
+		}
+		if len(rule.Enum) > 0 {
 			samples[rule.Field] = rule.Enum[0]
+		} else if sample, typed := tryItTyped(rule.Type); typed {
+			samples[rule.Field] = sample
 		}
 	}
 	return fields
+}
+
+// tryItTyped is the sample value of a field whose rule has a type that is not
+// text, so that the printed command passes the type check.
+func tryItTyped(t domain.FieldType) (any, bool) {
+	switch t {
+	case domain.FieldTypeInteger, domain.FieldTypeNumber:
+		return 1, true
+	case domain.FieldTypeBoolean:
+		return true, true
+	case domain.FieldTypeEmail:
+		return "you@example.com", true
+	case domain.FieldTypeURL:
+		return "https://example.com", true
+	case domain.FieldTypeArray:
+		return []any{}, true
+	case domain.FieldTypeObject:
+		return map[string]any{}, true
+	case domain.FieldTypeString, domain.FieldTypeUUID, domain.FieldTypeDate,
+		domain.FieldTypePhone, domain.FieldTypeIBAN:
+		return nil, false // text: the sample of tryItSample
+	default:
+		return nil, false
+	}
 }
 
 // tryItToken is the token text of the printed curl command. A token from

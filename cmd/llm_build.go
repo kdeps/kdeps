@@ -48,7 +48,7 @@ func newLLMBuildCmd() *cobra.Command {
 	f := &llmBuildFlags{}
 	cmd := &cobra.Command{
 		Use:   "build",
-		Short: "Build a Docker image for an LLM server appliance",
+		Short: "Make a Docker image of a model server",
 		Long: `Build a standalone LLM inference Docker image from a recipe.
 
 No workflow path is required: pass --engine and --model only.
@@ -70,7 +70,7 @@ Examples:
 			return runLLMBuild(cmd, f)
 		},
 	}
-	cmd.Flags().StringVar(&f.Engine, "engine", "", "Recipe id (see: kdeps model-server engines)")
+	cmd.Flags().StringVar(&f.Engine, "engine", "", llmEngineUsage)
 	cmd.Flags().
 		StringVar(&f.Model, "model", "", "Model to serve: a name of the engine, or for a GGUF or llamafile engine a catalog name, a URL or a file")
 	cmd.Flags().StringVar(&f.Tag, "tag", "", "Docker image tag (default: kdeps-llm-<engine>:latest)")

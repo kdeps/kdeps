@@ -21,6 +21,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -84,7 +85,36 @@ func refreshRegistries(cmd *cobra.Command) error {
 		return fmt.Errorf("update registries: %w", err)
 	}
 	if s, ok := src.(formulas.Source); ok {
-		fmt.Fprintf(cmd.OutOrStdout(), "Updated registries: %s\n", strings.Join(s.Registries, ", "))
+		// A package from owner/repo/name keeps that registry in its receipt:
+		// without a registries: entry, the copy on disk is the one from the
+		// install, and an update would never show.
+		extra := installedRegistries(s.Registries)
+		for _, reg := range extra {
+			if err = formulas.Fetch(processParent(cmd.Context()), s.Root, reg); err != nil {
+				return fmt.Errorf("update registries: %w", err)
+			}
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "Updated registries: %s\n",
+			strings.Join(append(slices.Clone(s.Registries), extra...), ", "))
 	}
 	return nil
+}
+
+// installedRegistries lists the registries that installed packages came from
+// and that known does not hold, once each.
+func installedRegistries(known []string) []string {
+	var out []string
+	for _, dir := range installedPackageDirs() {
+		installed := readReceipt(dir)
+		ref, err := upgradeRef(installed, installed.Name)
+		if err != nil {
+			continue // from a file, an address or GitHub: no registry
+		}
+		reg, _ := formulas.SplitRef(ref)
+		if reg == "" || !formulas.ValidRegistry(reg) || slices.Contains(known, reg) || slices.Contains(out, reg) {
+			continue
+		}
+		out = append(out, reg)
+	}
+	return out
 }

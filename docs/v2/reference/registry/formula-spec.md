@@ -183,7 +183,7 @@ Run `kdeps publish` with the release:
 kdeps publish <owner>/<repo>@v1.2.0
 ```
 
-This downloads the archive, computes the SHA256, and prints the formula YAML. The name, version, description and type come from the project file (`workflow.yaml`, `agency.yaml` or `component.yaml`). An optional [`kdeps.pkg.yaml`](/reference/registry/cli#license-and-tags-kdeps-pkg-yaml) adds the license and tags. The command warns when the tag and the version differ. `--no-fetch` skips the download; fill in `sha256` and `type` yourself. The URL of any archive works too.
+This downloads the archive, computes the SHA256, and prints the formula YAML. The name, version, description and type come from the project file (`workflow.yaml`, `agency.yaml` or `component.yaml`). An optional [`kdeps.pkg.yaml`](/reference/registry/cli#license-and-tags-kdeps-pkg-yaml) adds the license and tags. The command warns when the tag and the version differ. `--no-fetch` skips the download and does not read the project: fill in `sha256`, `type`, `description`, the license and the tags yourself. The URL of any archive works too. That form prints no `github:` line, and does not compare the tag with the version.
 
 ### 3. Submit a PR
 
