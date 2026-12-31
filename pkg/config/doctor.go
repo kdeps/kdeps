@@ -45,12 +45,16 @@ func SetEnvCommand(goos, name, value string) string {
 	return fmt.Sprintf("export %s=%q", name, value)
 }
 
-// PythonInstallCommand is one command that installs Python 3 on goos.
+// PythonInstallCommand is one command that installs Python 3 on goos. A Mac
+// without Homebrew gets it with the developer tools of Apple.
 func PythonInstallCommand(goos string) string {
 	switch goos {
 	case "windows":
 		return "winget install Python.Python.3.12"
 	case "darwin":
+		if _, err := execLookPath("brew"); err != nil {
+			return "xcode-select --install"
+		}
 		return "brew install python"
 	default:
 		return "sudo apt-get install -y python3"
@@ -105,7 +109,7 @@ func RunDoctor(ctx context.Context, cfg *Config) *DoctorReport {
 	r.configFile()
 	r.configValidation(cfg)
 	r.ollama(ctx, cfg)
-	r.python()
+	r.python(ctx)
 	r.backendKey(cfg)
 	r.agents(cfg)
 	r.criticalEnv()
@@ -243,21 +247,12 @@ func (r *doctorRunner) modelsDir(cfg *Config) {
 	r.add("Models dir", HealthPass, fmt.Sprintf("models directory: %s", dir))
 }
 
-func firstInPath(names ...string) (string, bool) {
-	for _, name := range names {
-		if _, err := execLookPath(name); err == nil {
-			return name, true
-		}
-	}
-	return "", false
-}
-
-func (r *doctorRunner) python() {
-	if name, ok := firstInPath("python3", "python"); ok {
-		r.add("Python", HealthPass, name+" available")
+func (r *doctorRunner) python(ctx context.Context) {
+	if path, err := FindPython(ctx, PythonNames()...); err == nil {
+		r.add("Python", HealthPass, path+" available")
 		return
 	}
-	r.addFix("Python", HealthWarn, "python not found in PATH — python resources and PyBot will fail",
+	r.addFix("Python", HealthWarn, "no Python 3 that starts is on PATH — python resources and PyBot will fail",
 		PythonInstallCommand(runtimeGOOS))
 }
 

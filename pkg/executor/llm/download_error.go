@@ -111,12 +111,15 @@ func (e *ModelNotFoundError) NextStep() string {
 	return notices.Text("model.not_found")
 }
 
-// SetupNextStep is the next step of a failed download or an unknown model
-// name in err, or "" when err is neither.
+// SetupNextStep is the next step of a failed download, an unknown model name
+// or a missing Python in err, or "" when err is none of them.
 func SetupNextStep(err error) string {
 	var de *DownloadError
 	var nf *ModelNotFoundError
+	var np *PythonMissingError
 	switch {
+	case errors.As(err, &np):
+		return np.NextStep()
 	case errors.As(err, &de):
 		return de.NextStep()
 	case errors.As(err, &nf):

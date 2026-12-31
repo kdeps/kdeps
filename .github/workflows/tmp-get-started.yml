@@ -5,30 +5,28 @@ on:
 permissions:
   contents: read
 jobs:
-  mac:
+  nopy:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {os: macos-latest, how: brew}
-          - {os: macos-15-intel, how: script}
+        os: [macos-latest, windows-latest]
+        bin: [released, branch]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env: {CGO_ENABLED: "1"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - run: bash tmp-getstarted/mac.sh ${{ matrix.how }}
-  win:
-    strategy:
-      fail-fast: false
-      matrix:
-        shell: [pwsh, powershell]
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - if: matrix.shell == 'pwsh'
+      - if: matrix.bin == 'branch'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with: {go-version-file: go.mod}
+      - if: matrix.bin == 'branch' && runner.os == 'Windows'
+        shell: bash
+        run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+      - if: matrix.bin == 'branch'
+        shell: bash
+        run: mkdir out && go build -ldflags "-s -w" -o out/kdeps.exe .
+      - if: runner.os == 'macOS'
+        run: bash tmp-getstarted/nopy.sh ${{ matrix.bin == 'released' && 'released' || '"$PWD/out/kdeps.exe"' }}
+      - if: runner.os == 'Windows'
         shell: pwsh
-        run: ./tmp-getstarted/win.ps1
-      - if: matrix.shell == 'powershell'
-        shell: powershell
-        run: ./tmp-getstarted/win.ps1
+        run: ./tmp-getstarted/nopy.ps1 ${{ matrix.bin == 'released' && 'released' || '"$PWD\out\kdeps.exe"' }}

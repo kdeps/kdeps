@@ -390,7 +390,7 @@ If `{{ get('missingKey') }}` renders as empty string, the key does not exist in 
 Error: unknown model "llama9": use a local model (kdeps model --list), a cloud model id, or set the backend (kdeps model llama9 --backend NAME)
 - llama3.2 did not start: failed to download model from huggingface.co: dial tcp: lookup huggingface.co: no such host
 - lama3 did not start: llamafile "lama3" not found in cache (~/.kdeps/models); did you mean "llama3"?
-- pybot did not start: pybot: pybot needs python3 on PATH
+- pybot did not start: pybot: pybot needs Python 3, and no Python 3 on PATH starts
 ```
 
 kdeps does not know the model name, or it cannot download or start the model.
@@ -416,7 +416,7 @@ Fix:
 - **download failed (HTTP 404)**: no file is at the address of the model. The message has the full address. Set a model name from `kdeps model --list`
 - **the download stopped**: the connection ended before the whole file came. Run again, or send a chat request: kdeps downloads the model again
 - **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
-- **needs python3 on PATH**: the stand-in model PyBot is a Python program. Install Python 3, or select a different model with `kdeps model`
+- **needs Python 3**: the stand-in model PyBot is a Python program. The line below the failure has the command that installs Python. Open a new terminal after the install. Or select a language model, which needs no Python: `kdeps model llama3.2`. On Windows, a `python3` that only opens the Microsoft Store is not Python; kdeps 3.47.0 and older take it for Python also when Python is installed, so there, turn it off: Settings, Apps, Advanced app settings, App execution aliases
 
 ### The model did not answer in time
 

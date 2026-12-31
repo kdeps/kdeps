@@ -32,6 +32,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
@@ -192,7 +193,7 @@ const defaultPythonToolTimeout = 60 * time.Second
 // in order (test-replaceable).
 //
 //nolint:gochecknoglobals // test-replaceable
-var pythonCandidates = []string{"python3", "python"}
+var pythonCandidates = config.PythonNames()
 
 // runSystemPython runs a script that needs no packages directly on the
 // system python, so a tool like edit_file needs no uv or venv. The script
@@ -210,7 +211,7 @@ func runSystemPython(
 	}
 	var lastErr error
 	for _, bin := range pythonCandidates {
-		path, err := exec.LookPath(bin)
+		path, err := config.FindPython(ctx, bin)
 		if err != nil {
 			lastErr = err
 			continue

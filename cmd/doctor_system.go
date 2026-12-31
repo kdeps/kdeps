@@ -102,8 +102,8 @@ var newDoctorProbe = func() doctorProbe {
 			return true
 		},
 		lookPython: func() bool {
-			_, ok := firstOnPath("python3", "python")
-			return ok
+			_, err := config.FindPython(context.Background(), config.PythonNames()...)
+			return err == nil
 		},
 		dial: func(ctx context.Context, host string, timeout time.Duration) error {
 			// A request, as a download makes it: through the proxy, and with the
@@ -123,15 +123,6 @@ var newDoctorProbe = func() doctorProbe {
 		getenv: os.Getenv,
 		goos:   runtime.GOOS,
 	}
-}
-
-func firstOnPath(names ...string) (string, bool) {
-	for _, n := range names {
-		if p, err := exec.LookPath(n); err == nil {
-			return p, true
-		}
-	}
-	return "", false
 }
 
 // doctorSystemChecks runs the disk, RAM, port, PyBot and network checks.
