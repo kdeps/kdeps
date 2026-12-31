@@ -3,16 +3,29 @@ kind: Workflow
 metadata:
   name: embedding-rag
   description: "Document search: add your texts to a small database, then search them by keyword"
-  version: "1.0.3"
+  version: "1.1.0"
   targetActionId: response
 deploy:
   apiServer:
+    hostIp: "127.0.0.1"  # this computer only: the page needs no token
     portNum: 16403
     routes:
       - path: /index
         methods: [POST]
+        public: true  # the page in public/ cannot hold a token
       - path: /search
         methods: [POST]
+        public: true  # the page in public/ cannot hold a token
+    cors:
+      allowOrigins:
+        - http://localhost:16403  # only this page: other websites cannot read the answers
+
+  webServer:
+    routes:
+      - serverType: static
+        path: /
+        publicPath: ./public
+
   runtime:
     timezone: Etc/UTC
     pythonVersion: "3.12"

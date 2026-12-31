@@ -1,8 +1,8 @@
 # Work through a list
 
-Send a list of GitHub repositories and get the star count of each in one answer. It needs no model.
+Give a list of GitHub repositories in your browser and get the star count of each. It needs no model.
 
-![A list of three repositories goes in, and one answer has the star count of each](./screenshot.png)
+![The page: a list of three repositories, and the star count of each](./screenshot.png)
 
 ## Run
 
@@ -11,18 +11,19 @@ kdeps install batch-processing
 kdeps run batch-processing --dev
 ```
 
-## Try it
+Then open http://localhost:16406.
 
-In another terminal:
+## Use it from a program
 
 ```bash
 curl -s http://localhost:16406/process \
-  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"items": [{"org": "golang", "repo": "go"}, {"org": "nodejs", "repo": "node"}, {"org": "rust-lang", "repo": "rust"}]}'
 ```
 
 The answer has one line for each repository, in the order of the request.
+
+The page cannot hold a token, so `/process` has `public: true` in `workflow.yaml`: anyone who can reach the port can use it. `hostIp: "127.0.0.1"` keeps it on your computer. In a container, set `KDEPS_BIND_HOST=0.0.0.0`.
 
 ## How it works
 

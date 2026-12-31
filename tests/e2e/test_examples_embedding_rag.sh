@@ -112,6 +112,7 @@ trap cleanup EXIT
 mkdir -p "$WORK_DIR/resources"
 sed "s/portNum: ${PORT}/portNum: ${API_PORT}/" "$WF" > "$WORK_DIR/workflow.yaml"
 cp "$EXAMPLE_DIR/resources/"*.yaml "$WORK_DIR/resources/"
+cp -r "$EXAMPLE_DIR/public" "$WORK_DIR/"
 
 KDEPS_COMPONENT_DIR= "$KDEPS_BIN" run "$WORK_DIR/workflow.yaml" >"$LOG_FILE" 2>&1 &
 KDEPS_PID=$!

@@ -1,8 +1,8 @@
 # Chat with MCP tools
 
-A chat that uses the tools of an [MCP](https://modelcontextprotocol.io) server. This one reads the files in `/tmp`.
+A chat that uses the tools of an [MCP](https://modelcontextprotocol.io) server. This one reads the files in `/tmp`: ask about them in your browser.
 
-![The chat reads a file through the MCP server and says what is in it](./screenshot.png)
+![The page: a question about a file, and the answer that the model read through the MCP server](./screenshot.png)
 
 ## You need
 
@@ -15,20 +15,27 @@ kdeps install mcp-tools
 kdeps run mcp-tools --dev
 ```
 
+Then open http://localhost:16407. The model (about 2.3 GB) downloads on the first question.
+
 ## Try it
 
-In another terminal:
+Make a file for the chat to read:
 
 ```bash
 echo "Buy milk and bread" > /tmp/note.txt
+```
 
+Then press **Ask** on the page.
+
+## Use it from a program
+
+```bash
 curl -s http://localhost:16407/chat \
-  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"message": "What does the file /tmp/note.txt say?"}'
 ```
 
-The model (about 2.3 GB) downloads on the first request.
+The page cannot hold a token, so `/chat` has `public: true` in `workflow.yaml`: anyone who can reach the port can use it. `hostIp: "127.0.0.1"` keeps it on your computer. In a container, set `KDEPS_BIND_HOST=0.0.0.0`. Do not open the port to others: a visitor could read the files in `/tmp`.
 
 ## How it works
 

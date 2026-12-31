@@ -4,16 +4,27 @@ kind: Workflow
 metadata:
   name: batch-processing
   description: "Works through a list in parallel: here, the star count of each GitHub repository"
-  version: "1.0.5"
+  version: "1.1.0"
   targetActionId: api-response
 
 deploy:
 
   apiServer:
+    hostIp: "127.0.0.1"  # this computer only: the page needs no token
     portNum: 16406
     routes:
       - path: "/process"
         methods: ["POST"]
+        public: true  # the page in public/ cannot hold a token
+    cors:
+      allowOrigins:
+        - http://localhost:16406  # only this page: other websites cannot read the answers
+
+  webServer:
+    routes:
+      - serverType: static
+        path: /
+        publicPath: ./public
 
   runtime:
     timezone: "UTC"

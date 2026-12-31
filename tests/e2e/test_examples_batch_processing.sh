@@ -46,6 +46,7 @@ EOF
 python3 "$_BATCH_TMP/github.py" "$_GH_PORT" >/dev/null 2>&1 &
 _GH_PID=$!
 sed "s#https://api.github.com#http://127.0.0.1:$_GH_PORT#" "$WORKFLOW_PATH" > "$_BATCH_TMP/workflow.yaml"
+cp -r "$_BATCH_DIR/public" "$_BATCH_TMP/"
 
 PORT=$(grep -E "portNum:\s*[0-9]+" "$WORKFLOW_PATH" | head -1 | sed 's/.*portNum:[[:space:]]*\([0-9]*\).*/\1/' || echo "16395")
 ENDPOINT="/process"
