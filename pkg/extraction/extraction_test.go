@@ -271,6 +271,46 @@ func TestRun_LongTable(t *testing.T) {
 	assert.Contains(t, strings.Join((*prompts)[3:], ""), "The heading of the table was:\nItem Quantity\n")
 }
 
+func TestRun_RowsThatAreMixedUp(t *testing.T) {
+	job, _ := jobOf(
+		t,
+		"fields: {lines: {fields: {item: null, count: {type: integer}, amount: {type: number}}}}",
+		map[string]any{
+			"lines": []any{
+				map[string]any{"item": "De Kade BV", "count": "2", "amount": "7,50"},
+				map[string]any{"item": "Pen blue", "count": "2", "amount": "7,50"},
+				map[string]any{"item": "Ink", "count": "2", "amount": "7,50"},
+				map[string]any{"item": "Ink", "count": "1", "amount": "3,25"},
+			},
+		},
+	)
+	result, err := job.Run("De Kade BV\nDorpsstraat 1\nUtrecht\nItem Count Amount\nPen 2 7,50\nblue\nInk 1 3,25\n")
+	require.NoError(t, err)
+	assert.Equal(t, []any{
+		map[string]any{"item": "Pen blue", "count": 2, "amount": 7.5},
+		map[string]any{"item": "Ink", "count": 1, "amount": 3.25},
+	}, result.Values["lines"])
+}
+
+func TestRun_ManyRowsWithTheSameProblem(t *testing.T) {
+	var text strings.Builder
+	rows := []any{}
+	for i := range 9 {
+		fmt.Fprintf(&text, "Part-%d\n", i)
+		rows = append(rows, map[string]any{"item": fmt.Sprintf("Part-%d", i), "count": "many", "price": ""})
+	}
+	job, _ := jobOf(t, "fields: {lines: {fields: {item: null, count: {type: integer}, price: {type: number}}}}",
+		map[string]any{"lines": rows})
+	result, err := job.Run(text.String())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"lines.price"}, result.Missing)
+	assert.Equal(
+		t,
+		[]Problem{{"lines.count", "many", `"many" is not a number. This is so in 9 rows.`}},
+		result.Problems,
+	)
+}
+
 func TestRun_NoAnswer(t *testing.T) {
 	job, _ := jobOf(t, "fields: {number: the order}")
 	job.Ask = func(string, string, map[string]any, int) (map[string]any, error) { return nil, ErrNoAnswer }

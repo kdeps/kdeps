@@ -21,7 +21,6 @@ package extraction
 import (
 	"encoding/json"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -40,7 +39,7 @@ func answerLimit(fields domain.ExtractFields, part string) int {
 	const base, perField, perCharacter = 100, 40, 2
 	limit := base + perField*len(fields)
 	if slices.ContainsFunc(fields, func(f domain.ExtractField) bool { return f.IsList() }) {
-		limit += len(part) / perCharacter
+		limit += perCharacter * len(part)
 	}
 	return limit
 }
@@ -54,7 +53,8 @@ func (j *Job) heading(answers []partAnswer) string {
 			if len(rows) == 0 || len(field.Fields) == 0 {
 				continue
 			}
-			first := wordsOf(strings.Join(cellTexts(rows[0]), " "))
+			cells, _ := cellsOf(&field, rows[0])
+			first := wordsOf(strings.Join(cellTexts(cells), " "))
 			above := ""
 			for line := range strings.Lines(one.part) {
 				words := wordsOf(line)
@@ -99,9 +99,10 @@ func (j *Job) prompt(fields domain.ExtractFields, part, heading string) string {
 		case len(f.Fields) > 0:
 			names := make([]string, len(f.Fields))
 			for n := range f.Fields {
-				names[n] = f.Fields[n].Name
+				column, _ := json.Marshal(f.Fields[n].Name)
+				names[n] = string(column) + ": text"
 			}
-			form[i] = string(name) + ": [[" + strings.Join(names, ", ") + "], ...]"
+			form[i] = string(name) + ": [{" + strings.Join(names, ", ") + "}, ...]"
 		case f.Many:
 			form[i] = string(name) + ": [text, ...]"
 		default:
@@ -122,8 +123,7 @@ func fieldLine(f *domain.ExtractField) string {
 		for i := range f.Fields {
 			cells[i] = fieldLine(&f.Fields[i])
 		}
-		return line + ". A list with each row of the document. A row is a list of " +
-			strconv.Itoa(len(cells)) + " cells: " + strings.Join(cells, "; ")
+		return line + ". A list with each row of the document. A row has: " + strings.Join(cells, "; ")
 	}
 	line += typeHint(f)
 	if f.Many {
@@ -161,8 +161,8 @@ func typeHint(f *domain.ExtractField) string {
 	return ""
 }
 
-// Schema is the JSON schema of the answer. A row is a list of cells, which is
-// half the words of a record.
+// Schema is the JSON schema of the answer. A row is a record: a list of cells
+// is shorter, but a small model then mixes up the columns.
 func Schema(fields domain.ExtractFields, part string) map[string]any {
 	const wordsLine = 2 // values of a list on one line
 	most := 2           // a line of a letter can have two rows
@@ -177,12 +177,7 @@ func Schema(fields domain.ExtractFields, part string) map[string]any {
 		required[i] = f.Name
 		switch {
 		case len(f.Fields) > 0:
-			properties[f.Name] = map[string]any{"type": "array", "items": map[string]any{
-				"type":     "array",
-				"items":    map[string]any{"type": "string"},
-				"minItems": len(f.Fields),
-				"maxItems": len(f.Fields),
-			}, "maxItems": most}
+			properties[f.Name] = map[string]any{"type": "array", "items": Schema(f.Fields, ""), "maxItems": most}
 		case f.Many:
 			properties[f.Name] = map[string]any{"type": "array", "items": valueSchema(f), "maxItems": wordsLine * most}
 		default:

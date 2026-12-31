@@ -50,7 +50,7 @@ class Model(http.server.BaseHTTPRequestHandler):
         given = {k.lower(): v.strip() for k, v in re.findall(r"^(\w+): (.*)$", text.split("</document>")[0], re.M)}
         answer = {k: given.get(k, "") for k in ("number", "date", "subtotal", "total")}
         answer.update(tax="21%", iban="NL91 ABNA 0417 1643 00")
-        answer["lines"] = [list(m) for m in re.findall(r"^\* (\w+) (\d+) (\S+)$", text, re.M)]
+        answer["lines"] = [dict(zip(("item", "count", "amount"), m)) for m in re.findall(r"^\* (\w+) (\d+) (\S+)$", text, re.M)]
         out = json.dumps({"choices": [{"message": {"role": "assistant", "content": json.dumps(answer)}, "finish_reason": "stop"}]}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

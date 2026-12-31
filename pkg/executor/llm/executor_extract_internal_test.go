@@ -97,7 +97,7 @@ func TestExtract_FromAFileAndAPrompt(t *testing.T) {
 }
 
 func TestExtract_Rows(t *testing.T) {
-	s := newChatServer(t, `{"lines": [["Pen", "2"], ["Ink", "3"]]}`)
+	s := newChatServer(t, `{"lines": [{"item": "Pen", "count": "2"}, {"item": "Ink", "count": "3"}]}`)
 	extract := &domain.Extract{Fields: domain.ExtractFields{{
 		CollectField: domain.CollectField{Name: "lines"},
 		Fields: domain.ExtractFields{
@@ -115,7 +115,7 @@ func TestExtract_Rows(t *testing.T) {
 	assert.Contains(
 		t,
 		string(raw),
-		`"items":{"additionalProperties":false,"items":{"additionalProperties":false,"type":"string"}`,
+		`"required":["item","count"]`,
 	)
 }
 

@@ -116,7 +116,7 @@ A row that the model skipped makes the sum wrong, so you see that too.
 
 | Field | What it has |
 |---|---|
-| `missing` | The fields that the document does not have, such as `["due", "lines[2].amount"]`. A field with `optional: true` is never in it. |
+| `missing` | The fields that the document does not have, such as `["due", "lines[2].amount"]`. A field with `optional: true` is never in it. A column that is missing in many rows is there one time: `lines.amount`. |
 | `check` | What is not good: `field`, `said` (the words of the model) and `reason` |
 
 <div v-pre>

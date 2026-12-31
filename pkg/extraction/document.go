@@ -172,6 +172,17 @@ func (d *document) written(n float64) string {
 	return ""
 }
 
+// lineHas reports whether all the numbers stand in a line.
+func (d *document) lineHas(line string, numbers []float64) bool {
+	inLine := &document{}
+	for _, found := range reNumber.FindAllString(line, -1) {
+		if n, ok := d.number(found); ok {
+			inLine.numbers = append(inLine.numbers, n)
+		}
+	}
+	return !slices.ContainsFunc(numbers, func(n float64) bool { return !inLine.hasNumber(n) })
+}
+
 func (d *document) hasDay(found day) bool {
 	return slices.ContainsFunc(d.days, func(have day) bool { return have.at.Equal(found.at) })
 }

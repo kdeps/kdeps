@@ -23,6 +23,7 @@
 package extraction
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -38,10 +39,12 @@ import (
 
 const (
 	// wholePart is the most characters of a document that the model reads at
-	// one time, and rowsPart the most when it writes down rows: a long answer
-	// takes minutes on a small computer, and a small model skips rows.
+	// one time. A document with rows gets one question up to shortText, and
+	// else one for each rowsPart: a long answer takes minutes on a small
+	// computer, and a small model skips rows.
 	wholePart = 12000
-	rowsPart  = 2500
+	shortText = 2500
+	rowsPart  = 1000
 	// smallestPart is not split again when a call fails.
 	smallestPart = 500
 	half         = 2
@@ -117,15 +120,15 @@ func (j *Job) Run(text string) (*Result, error) {
 	j.doc = newDocument(text, j.Dates)
 	if lists := j.lists(); len(lists) > 0 {
 		parts, fields := split(text, rowsPart), lists
-		if len(parts) == 1 {
-			fields = j.Fields // one question for a short document
+		if len(text) <= shortText {
+			parts, fields = []string{text}, j.Fields
 		}
 		if err := j.readRows(result, fields, parts); err != nil {
 			return nil, err
 		}
 	}
 	parts := split(text, wholePart)
-	if len(text) > rowsPart || len(j.lists()) == 0 {
+	if len(text) > shortText || len(j.lists()) == 0 {
 		if err := j.readSingles(result, j.singles(), parts); err != nil {
 			return nil, err
 		}
@@ -375,7 +378,7 @@ func (j *Job) takeRows(result *Result, f *domain.ExtractField, answer any, part 
 		}
 		// A small model that does not know when to stop writes a row again.
 		key := fmt.Sprint(cells...)
-		if seen[key]++; part != "" && seen[key] > max(1, times(part, cells)) {
+		if seen[key]++; part != "" && (seen[key] > max(1, times(part, cells)) || j.mixed(f, part, cells)) {
 			continue
 		}
 		row := make(map[string]any, len(f.Fields))
@@ -424,6 +427,66 @@ func times(part string, cells []any) int {
 // rePercent is a percentage at the start of the words: 21% VAT.
 var rePercent = regexp.MustCompile(`^[\d.,]+\s*%`)
 
+// mixed reports whether a row has the numbers of a line of the document and a
+// text that is not near that line: a small model starts a table with the name
+// of the company and the numbers of the first row.
+func (j *Job) mixed(f *domain.ExtractField, part string, cells []any) bool {
+	text, numbers := j.textAndNumbers(f, cells)
+	const enough, near = 2, 2
+	if text == "" || len(numbers) < enough {
+		return false
+	}
+	var lines []string
+	for line := range strings.Lines(part) {
+		if strings.TrimSpace(line) != "" {
+			lines = append(lines, line)
+		}
+	}
+	elsewhere := false
+	for i, line := range lines {
+		if !j.doc.lineHas(line, numbers) {
+			continue
+		}
+		if hasWords(line, text) {
+			return false
+		}
+		around := lines[max(i-near, 0):min(i+near+1, len(lines))]
+		ownRow := slices.ContainsFunc(around, func(other string) bool {
+			return hasWords(other, text) && numbersIn(other) >= len(numbers)+numbersIn(text)
+		})
+		if !ownRow && hasWords(strings.Join(around, ""), text) {
+			return false
+		}
+		elsewhere = true
+	}
+	return elsewhere
+}
+
+// textAndNumbers gives the first text of a row that comes from the document,
+// and its numbers.
+func (j *Job) textAndNumbers(f *domain.ExtractField, cells []any) (string, []float64) {
+	var text string
+	var numbers []float64
+	for i := range f.Fields {
+		words, kind := textOf(cells[i]), f.Fields[i].Kind()
+		if kind == domain.CollectNumber || kind == domain.CollectInteger {
+			if n, ok := j.doc.readNumber(words); ok && hasDigit(words) {
+				numbers = append(numbers, n)
+			}
+		}
+		if text == "" && kind == domain.CollectText && !f.Fields[i].OwnWords && len(f.Fields[i].Enum) == 0 {
+			text = words
+		}
+	}
+	return text, numbers
+}
+
+func numbersIn(line string) int { return len(reNumber.FindAllString(line, -1)) }
+
+func hasWords(line, text string) bool {
+	return (&document{words: wordsOf(line)}).has(text)
+}
+
 // cellsOf is a row as a list: the answer of the model, or a record in a test.
 func cellsOf(f *domain.ExtractField, row any) ([]any, error) {
 	cells := make([]any, len(f.Fields))
@@ -440,8 +503,7 @@ func cellsOf(f *domain.ExtractField, row any) ([]any, error) {
 	return cells, nil
 }
 
-func cellTexts(row any) []string {
-	cells, _ := row.([]any)
+func cellTexts(cells []any) []string {
 	texts := make([]string, len(cells))
 	for i, cell := range cells {
 		texts[i] = textOf(cell)
@@ -471,12 +533,54 @@ func (j *Job) finish(result *Result) error {
 		}
 		j.missing(result, f)
 	}
+	result.shorten(j.Fields)
 	for _, total := range slices.Sorted(maps.Keys(j.Totals)) {
 		if err := j.total(result, total, j.Totals[total]); err != nil {
 			return fmt.Errorf("totals.%s: %w", total, err)
 		}
 	}
 	return nil
+}
+
+// shorten says one time that a column is missing or not good in many rows:
+// lines.amount in place of lines[0].amount, lines[1].amount and so on.
+func (r *Result) shorten(fields domain.ExtractFields) {
+	for i := range fields {
+		for n := range fields[i].Fields {
+			r.shortenColumn(fields[i].Name, fields[i].Fields[n].Name)
+		}
+	}
+}
+
+func (r *Result) shortenColumn(list, cell string) {
+	const many = 5
+	column := list + "." + cell
+	ofColumn := func(name string) bool {
+		row, isRow := strings.CutPrefix(name, list+"[")
+		_, inRow, isCell := strings.Cut(row, "].")
+		return isRow && isCell && inRow == cell
+	}
+	kept := slices.DeleteFunc(slices.Clone(r.Missing), ofColumn)
+	if len(r.Missing)-len(kept) > many {
+		kept = append(kept, column)
+		r.Missing = kept
+	}
+	said, times := map[string]string{}, map[string]int{}
+	for _, p := range r.Problems {
+		if ofColumn(p.Field) {
+			said[p.Reason] = cmp.Or(said[p.Reason], p.Said)
+			times[p.Reason]++
+		}
+	}
+	for _, reason := range slices.Sorted(maps.Keys(times)) {
+		if times[reason] <= many {
+			continue
+		}
+		r.Problems = slices.DeleteFunc(r.Problems, func(p Problem) bool {
+			return p.Reason == reason && ofColumn(p.Field)
+		})
+		r.add(column, said[reason], fmt.Sprintf("%s This is so in %d rows.", reason, times[reason]))
+	}
 }
 
 // missing lists the fields and the cells with no value that has no problem of
