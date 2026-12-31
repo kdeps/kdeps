@@ -1,0 +1,21 @@
+actionId: ragAnswer
+flow:
+  requires: [find]
+validations:
+  methods: [POST]
+  routes: [/rag]
+chat:
+  model:
+    name: RAGMODEL
+    timeout: 10m
+  context:
+    scenario:
+      - role: system
+        prompt: |
+          Answer the question from the parts of the handbook below, in one short sentence.
+          Never answer from what you know. If the parts do not have the answer, say that the handbook does not have it.
+    prompt: |
+      Parts of the handbook:
+      {{ join(output('find').results, "\n---\n") }}
+
+      Question: {{ get('question') }}

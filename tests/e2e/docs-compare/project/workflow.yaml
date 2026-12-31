@@ -1,0 +1,16 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: docs-compare
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+      - path: /index
+        methods: [POST]
+      - path: /rag
+        methods: [POST]
+      - path: /loop
+        methods: [POST]

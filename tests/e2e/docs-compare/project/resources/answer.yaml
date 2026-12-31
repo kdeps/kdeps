@@ -1,0 +1,9 @@
+actionId: answer
+flow:
+  requires: [indexDoc, ragAnswer, loopAnswer]
+apiResponse:
+  response:
+    indexed: "{{ output('indexDoc')?.success }}"
+    parts: "{{ output('find')?.results }}"
+    rag: "{{ output('ragAnswer')?.message?.content }}"
+    loop: "{{ output('loopAnswer')?.message?.content }}"
