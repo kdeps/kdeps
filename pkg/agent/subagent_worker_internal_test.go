@@ -498,3 +498,19 @@ func TestIdleTasks(t *testing.T) {
 	assert.Less(t, len(list), 160)
 	assert.Contains(t, idleSubagentsNotice([]string{"one"}), "changed no file")
 }
+
+// A round with no tools was told to answer in text. It is not asked to start
+// a subagent again: its answer ends the turn, with the task under it.
+func TestIdleTasks_RoundWithNoTools(t *testing.T) {
+	l := &Loop{}
+	l.workerCameBack("Change the port in settings.json", worktree.Result{})
+	var shown strings.Builder
+	calls, content, _, stop := l.resolveEmptyToolRound(
+		t.Context(), &domain.ChatConfig{}, "The port is changed.", "The port is changed.", &turnNudges{}, &shown)
+	assert.Empty(t, calls)
+	assert.True(t, stop)
+	for _, out := range []string{content, shown.String()} {
+		assert.True(t, strings.HasPrefix(out, "The port is changed."), out)
+		assert.Contains(t, out, "that task is NOT done:\n- Change the port in settings.json]")
+	}
+}

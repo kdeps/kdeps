@@ -2234,10 +2234,12 @@ func (l *Loop) resolveEmptyToolRound(
 		return nil, notice + res.content, res.chatCfg, true
 	}
 	if idle := l.openIdleTasks(); len(idle) > 0 {
-		if harnessOccurrenceAllowed("nudge-subagent-unchanged", nudges.idleSubagents) {
-			repeat := nudges.idleSubagents > 0
+		// A round with no tools was told to answer in text: it cannot start
+		// a subagent again, so it is not asked to.
+		if len(res.chatCfg.Tools) > 0 &&
+			harnessOccurrenceAllowed("nudge-subagent-unchanged", nudges.idleSubagents) {
 			nudges.idleSubagents++
-			return nil, res.content, nudgeIdleSubagentsConfig(res.chatCfg, idle, repeat), false
+			return nil, res.content, nudgeIdleSubagentsConfig(res.chatCfg, idle), false
 		}
 		// The answer is written already: the notice goes under it.
 		notice := idleSubagentsNotice(idle)

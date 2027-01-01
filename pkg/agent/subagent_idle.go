@@ -103,10 +103,14 @@ func idleTaskList(tasks []string) string {
 }
 
 // nudgeIdleSubagentsConfig fires when the turn is about to end while a
-// subagent that changed no file is not settled.
-func nudgeIdleSubagentsConfig(cfg *domain.ChatConfig, tasks []string, repeat bool) *domain.ChatConfig {
+// subagent that changed no file is not settled. The note stands alone: the
+// wordings that finishNudge adds ask for a tool call only, and here an
+// answer that says "not done" is as good as a call.
+func nudgeIdleSubagentsConfig(cfg *domain.ChatConfig, tasks []string) *domain.ChatConfig {
 	note := harnessRender("nudge-subagent-unchanged", struct{ Tasks string }{idleTaskList(tasks)})
-	return finishNudge(cfg, note, repeat)
+	nudgeCfg := *cfg
+	nudgeCfg.Prompt = strings.TrimSpace(cfg.Prompt + "\n\n" + note)
+	return &nudgeCfg
 }
 
 // idleSubagentsNotice goes under an answer of a turn that ends with such
