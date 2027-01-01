@@ -36,7 +36,8 @@ func bareSchemaFields(schema map[string]any) []string {
 		"additionalProperties", "patternProperties", "definitions",
 	}
 	for name, value := range schema {
-		if _, isMap := value.(map[string]any); !isMap || slices.Contains(keywords, name) || strings.HasPrefix(name, "$") {
+		_, isMap := value.(map[string]any)
+		if !isMap || slices.Contains(keywords, name) || strings.HasPrefix(name, "$") {
 			return nil
 		}
 	}
