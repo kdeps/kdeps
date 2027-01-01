@@ -10,7 +10,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 
 | Function | What it gives | Example |
 | :--- | :--- | :--- |
-| <span v-pre>`get(name, source?, default?)`</span> | A value by its name: what set() stored, a field of the request, or the output of a step | <span v-pre>`get('limit', 10)`</span> gives <span v-pre>`10`</span> |
+| <span v-pre>`get(name, source?, default?)`</span> | A value by its name: what set() stored, a field of the request, or the output of a step. With the source 'filepath', the path of the uploaded file of a form field: get('file', 'filepath') | <span v-pre>`get('limit', 10)`</span> gives <span v-pre>`10`</span> |
 | <span v-pre>`set(name, value, storage?)`</span> | Store a value under a name for the steps after this one. The storage 'session' keeps it for the same visitor, 'saved' for later runs | <span v-pre>`set('count', 1)`</span> gives <span v-pre>`true`</span> |
 | <span v-pre>`default(value, fallback)`</span> | The value, or the fallback when the value is not there or is empty | <span v-pre>`default(get('lang'), 'en')`</span> gives <span v-pre>`en`</span> |
 | <span v-pre>`safe(record, path)`</span> | A field deep in a record by its path, or nothing when a part of the path is not there | <span v-pre>`safe({user: {city: 'Oslo'}}, 'user.city')`</span> gives <span v-pre>`Oslo`</span> |
@@ -20,7 +20,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`filePaths(pattern)`</span> | The paths of the files in a folder of the project, or of the files that match a pattern, sorted by name | <span v-pre>`filePaths('invoices/*.pdf')`</span> |
 | <span v-pre>`fileExists(path)`</span> | True when there is a file at the path | <span v-pre>`fileExists('/no/such/file')`</span> gives <span v-pre>`false`</span> |
 | <span v-pre>`componentDir()`</span> | The folder of the component that the step is in | <span v-pre>`componentDir()`</span> |
-| <span v-pre>`info(field)`</span> | A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client' | <span v-pre>`info('method')`</span> |
+| <span v-pre>`info(field)`</span> | A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client'. 'files' is the paths of the uploaded files, 'filecount' how many | <span v-pre>`info('method')`</span> |
 | <span v-pre>`debug(value)`</span> | The value as a text that shows its structure, for a log or an answer while you build | <span v-pre>`debug([1])`</span> gives <span v-pre>`[\n  1\n]`</span> |
 
 ## Request and steps

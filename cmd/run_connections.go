@@ -537,6 +537,9 @@ func printMissingConnectionEnvVars(
 			}
 			printMissingLine(shellSet(f.Name, value), what)
 		}
+		if r.kind == config.ConnKindSQL {
+			fmt.Fprintln(os.Stderr, notices.Text("run.missing_sql.project", "name", r.name))
+		}
 	}
 
 	for _, b := range missingKeys {

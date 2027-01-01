@@ -3,14 +3,14 @@ kind: Component
 metadata:
   name: sql
   description: Run SQL against PostgreSQL, MySQL/MariaDB, SQLite, SQL Server or Oracle - one query, or several in a transaction
-  version: "1.3.0"
+  version: "1.4.0"
 interface:
   inputs:
     - name: connectionName
       type: string
       required: true
       connection: sql
-      description: Name under sql_connections in ~/.kdeps/config.yaml (postgres://, mysql://, sqlite://, sqlserver://, oracle://)
+      description: 'A name under databases: in workflow.yaml (a SQLite file that kdeps makes in the project), or under sql_connections in ~/.kdeps/config.yaml (postgres://, mysql://, sqlite://, sqlserver://, oracle://)'
     - name: query
       type: string
       description: The statement; placeholders $1, ?, @p1 or :1 all work with every database

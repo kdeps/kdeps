@@ -30,6 +30,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/editorschema"
+	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
@@ -190,7 +191,36 @@ func runExplain(out io.Writer, index *explainIndex, args []string, asJSON bool) 
 		return explainJSON(out, index, found)
 	}
 	printExplainMatches(out, query, found)
+	if line := explainFunctionsLine(query); line != "" {
+		fmt.Fprintln(out, line)
+	}
 	return nil
+}
+
+// explainFunctionNames is how many functions the line of a search names.
+const explainFunctionNames = 6
+
+// explainFunctionsLine names the functions of an expression that a search
+// word finds, and the command that shows them: a key is not the only place
+// for a task such as the path of an uploaded file. It is "" when no function
+// fits.
+func explainFunctionsLine(query string) string {
+	found, err := findFunctions(expression.Catalog(), query)
+	if err != nil || len(found) == 0 {
+		return ""
+	}
+	names := make([]string, 0, explainFunctionNames)
+	for _, doc := range found {
+		if len(names) == explainFunctionNames {
+			break
+		}
+		names = append(names, doc.Name)
+	}
+	list := strings.Join(names, ", ")
+	if more := len(found) - len(names); more > 0 {
+		list += fmt.Sprintf(" and %d more", more)
+	}
+	return fmt.Sprintf("Functions of an expression for %q: %s. Show them:  kdeps functions %s", query, list, query)
 }
 
 // explainJSONKey is a key in the JSON of kdeps explain. The key of a component
@@ -376,6 +406,9 @@ func (x *explainIndex) noMatch(query string) error {
 			return fmt.Errorf("%s has no key %q%s; its keys: %s", parent.Path, query[strings.LastIndex(query, ".")+1:],
 				suggest.Hint(want[i+1:], parent.Keys), strings.Join(parent.Keys, ", "))
 		}
+	}
+	if explainFunctionsLine(query) != "" {
+		return fmt.Errorf("no key matches %q, but a function of an expression does: kdeps functions %s", query, query)
 	}
 	var names []string
 	for _, key := range x.keys {

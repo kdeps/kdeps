@@ -21,6 +21,7 @@ package cmd
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,6 +32,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/editorschema"
+	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
 func runExplainCmd(t *testing.T, args ...string) (string, error) {
@@ -287,6 +289,50 @@ func TestExplainCmd_NothingFound(t *testing.T) {
 	require.EqualError(t, err, `no key matches "http_reqest"; did you mean http_request?`)
 	_, err = runExplainCmd(t, "zzzz", "qqqq")
 	require.EqualError(t, err, `no key matches "zzzz qqqq"; kdeps explain lists the first keys`)
+}
+
+// A word can be the task of a function of an expression, such as the path
+// of an uploaded file: the search names the functions and their command.
+func TestExplainCmd_NamesTheFunctionsOfAWord(t *testing.T) {
+	out, err := runExplainCmd(t, "upload")
+	require.NoError(t, err)
+	assert.Contains(t, out, `found for "upload"`)
+	assert.True(t, strings.HasSuffix(out,
+		"Functions of an expression for \"upload\": get, file, info. Show them:  kdeps functions upload\n"), out)
+
+	// More functions than the line names.
+	names := foundFunctionNames(t, "list")
+	assert.Equal(t, `Functions of an expression for "list": `+
+		strings.Join(names[:explainFunctionNames], ", ")+
+		fmt.Sprintf(" and %d more. Show them:  kdeps functions list", len(names)-explainFunctionNames),
+		explainFunctionsLine("list"))
+
+	// A word of no function adds no line, and JSON stays JSON.
+	out, err = runExplainCmd(t, "maxRounds")
+	require.NoError(t, err)
+	assert.NotContains(t, out, "Functions of an expression")
+	assert.Empty(t, explainFunctionsLine("zzzz"))
+	out, err = runExplainCmd(t, "upload", "--json")
+	require.NoError(t, err)
+	assert.NotContains(t, out, "Functions of an expression")
+
+	// A word of a function alone.
+	_, err = runExplainCmd(t, "distinct")
+	require.EqualError(t, err,
+		`no key matches "distinct", but a function of an expression does: kdeps functions distinct`)
+}
+
+// foundFunctionNames are the names of the functions that kdeps functions finds for a word.
+func foundFunctionNames(t *testing.T, word string) []string {
+	t.Helper()
+	found, err := findFunctions(expression.Catalog(), word)
+	require.NoError(t, err)
+	names := make([]string, 0, len(found))
+	for _, doc := range found {
+		names = append(names, doc.Name)
+	}
+	require.Greater(t, len(names), explainFunctionNames)
+	return names
 }
 
 func TestExplainCmd_JSON(t *testing.T) {

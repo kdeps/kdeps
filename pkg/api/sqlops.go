@@ -113,8 +113,9 @@ func sqlConnectionDSN(ctx context.Context, name string) (string, error) {
 	if strings.TrimSpace(dsn) == "" {
 		env := config.ConnectionEnvFields(nil, config.ConnKindSQL, name)[0].Name
 		return "", fmt.Errorf(
-			"sql connection '%s' is not set: export %s, or add it to sql_connections in ~/.kdeps/config.yaml",
-			name, env)
+			"sql connection '%s' is not set: export %s, or add it to sql_connections in ~/.kdeps/config.yaml. "+
+				"For a SQLite file that kdeps makes in the project, add databases: {%s: {}} to workflow.yaml",
+			name, env, name)
 	}
 	return dsn, nil
 }

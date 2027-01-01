@@ -188,7 +188,20 @@ func TestPrintMissingConnectionEnvVars_ScaleWorkerQuiet(t *testing.T) {
 	assert.Empty(t, capture())
 
 	os.Unsetenv(scaleStopAddrEnv)
-	assert.Contains(t, capture(), `export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"`)
+	out := capture()
+	assert.Contains(t, out, `export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"`)
+	// A project needs no connection string: the block names the database of its own.
+	assert.Contains(t, out, "\n  or, for a SQLite file that kdeps makes in the project, "+
+		"add to workflow.yaml:   databases: {main: {}}\n")
+}
+
+// Only an sql connection can be a database of the project.
+func TestPrintMissingConnectionEnvVars_ProjectDatabaseForSQLOnly(t *testing.T) {
+	out := stderrOf(t, func() {
+		printMissingConnectionEnvVars([]connRef{{config.ConnKindHTTP, "crm"}}, nil, false, false, nil)
+	})
+	assert.NotEmpty(t, out)
+	assert.NotContains(t, out, "databases:")
 }
 
 // One value that is not set is one line under the first line of the block:

@@ -82,7 +82,8 @@ func sqlReadConnection(ctx context.Context, args map[string]any) (string, error)
 	switch len(names) {
 	case 0:
 		return "", errors.New("sql_read: no sql connection is set: export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION, " +
-			"or add one to sql_connections in ~/.kdeps/config.yaml")
+			"or add one to sql_connections in ~/.kdeps/config.yaml. " +
+			"For a SQLite file that kdeps makes in the project, add databases: {main: {}} to workflow.yaml")
 	case 1:
 		return names[0], nil
 	}

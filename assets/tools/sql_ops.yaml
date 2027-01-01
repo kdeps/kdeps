@@ -1,10 +1,10 @@
-version: 1.2.1
+version: 1.2.2
 description: 'Run SQL against a named connection in config.yaml sql_connections and return the rows or a change summary. Databases: PostgreSQL, MySQL/MariaDB, SQLite, SQL Server, Oracle. One statement (query + params), or several in one transaction (transaction + queries). Requires: connectionName.'
 outputFormat: 'A statement that reads: {"data": [{column: value}], "columns": [names], "rowsAffected": the number of rows}, with "truncated": true when maxRows cut the rows. A statement that changes: {"rowsAffected", "lastInsertID"}. format row: the first row as an object, or null. format json: the list of rows. format csv: CSV text with the column names first. A transaction: a list with one result for each statement'
 parameters:
   connectionName:
     type: string
-    description: Name under sql_connections in ~/.kdeps/config.yaml
+    description: 'A name under databases: in workflow.yaml, or under sql_connections in ~/.kdeps/config.yaml'
     required: true
   format:
     type: string
