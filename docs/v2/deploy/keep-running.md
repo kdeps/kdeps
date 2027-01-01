@@ -66,7 +66,7 @@ $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) 
 Register-ScheduledTask -TaskName my-agent -Action $action -Trigger $boot, $minute -Principal $user -Settings $settings
 ```
 
-The agent starts in about a minute. Read its log and check it:
+The agent starts by itself. The first time takes one to two minutes. Read its log and check it:
 
 ```powershell
 Get-Content C:\agents\my-agent\agent.log -Tail 20
@@ -82,7 +82,7 @@ Stop-Process -Name kdeps -Force
 
 Start it again with `Enable-ScheduledTask -TaskName my-agent`. To remove the task, stop the agent, then run `Unregister-ScheduledTask -TaskName my-agent`.
 
-- **`$boot`** starts the agent with the computer, before anyone signs in. We ran all of this on Windows Server 2025, but not a real restart of the computer: restart yours once, and check `/health`.
+- **`$boot`** starts the agent with the computer, before anyone signs in. These commands were run on Windows Server 2025, but without a restart of the computer. Restart yours once and check `/health`.
 - **`$minute`** starts the agent again in about a minute if it stopped. It does nothing while the agent runs. After a change of `workflow.yaml`, `Stop-Process -Name kdeps -Force` is thus the restart.
 - **`S4U`** runs the agent as you, with your `~/.kdeps`, and with no window and no saved password.
 - **Use `Stop-Process`, not `Stop-ScheduledTask`**: that one stops `cmd.exe` and leaves the agent running.
