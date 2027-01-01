@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 809 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 810 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -923,6 +923,7 @@ component.yaml.
 | <span v-pre>`interface.inputs[].type`</span> | text | Required. Type of the value. Values: <span v-pre>`string`</span>, <span v-pre>`integer`</span>, <span v-pre>`number`</span>, <span v-pre>`boolean`</span>, <span v-pre>`array`</span>, <span v-pre>`object`</span>. |
 | <span v-pre>`interface.output`</span> | any value | The component's result, evaluated after its resources run (expressions resolved, maps and lists walked). Without it the result is the last resource's output. |
 | <span v-pre>`interface.outputFields`</span> | list of text | The names of all fields of the result, when the result is an object with the same fields for each call. kdeps validate then finds a read such as get('ID').NAME of a field that is not in the list. Write the field that a step reads most first: kdeps explain, kdeps info and kdeps add show a read of it. |
+| <span v-pre>`interface.outputItemFields`</span> | list of text | For a result that is a list: the names of all fields of an item of it. kdeps validate then finds a read of a field on the list itself, such as get('ID').NAME where get('ID')[0].NAME is meant, and a read of a field that an item does not have. Write the field that a step reads most first. |
 | <span v-pre>`interface.requireOneOf`</span> | list of list of text | Groups of inputs; a call sets at least one input of each group, such as [script, scriptFile]. |
 
 ### metadata (component)

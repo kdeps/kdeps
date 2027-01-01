@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: jev_decide
   description: Make one typed decision with confidence from the whole context, with TypeSafe's JEV model. Needs a TypeSafe key in TYPESAFE_API_KEY
-  version: "1.1.1"
+  version: "1.2.0"
 interface:
   inputs:
     - name: state
@@ -34,6 +34,7 @@ interface:
   # When JEV does not answer: {"choice": null, "confidence": 0, "error": "..."}, or
   # the run fails with on_error: fail. A missing TYPESAFE_API_KEY stops kdeps run before it starts.
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [choice, confidence, probabilities, model]
 resources:
   - actionId: call
     name: JEV decision

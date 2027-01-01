@@ -82,10 +82,10 @@ In an agency folder (it has agency.yaml), kdeps add agent NAME writes
 agents/NAME/workflow.yaml and lists it in agency.yaml. Add steps to an
 agent with --dir agents/NAME.`,
 		Example: `  kdeps add http_request fetch     # call an HTTP API
-  kdeps add web_search search      # search the web (DuckDuckGo, no key)
+  kdeps add chat summarize         # ask a model
   kdeps add python transform       # run a Python script
+  kdeps add web_search search      # search the web (DuckDuckGo, no key)
   kdeps add http_request fetch --with url=https://example.com   # with its url set
-  kdeps add chat summarize         # another model step
   kdeps add http_request fetch --before llm   # the step llm reads it, not the last step
   kdeps add ../mycomp ask          # a component you wrote
   kdeps add connector crm          # your own component for an HTTP API
@@ -264,7 +264,7 @@ func printAddNext(w io.Writer, comp *domain.Component, values map[string]string,
 	result := resultOf(comp)
 	next := "add.next"
 	switch {
-	case len(result.Fields) > 0:
+	case len(result.Fields) > 0, len(result.ItemFields) > 0:
 		next = "add.next_fields"
 	case result.Text:
 		next = "add.next_text"

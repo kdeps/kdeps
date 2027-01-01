@@ -102,6 +102,7 @@ old.pkl: "\nThis is a project of kdeps v1 (workflow.pkl). This kdeps does not re
 args.missing: "{command} needs {needs}"
 args.examples: "For example:"
 args.names: "On this computer: {names}"
+args.names.steps: "The steps of this project: {names}"
 args.help: "Run {command} --help for more"
 
 # kdeps info with a name that nothing has.
@@ -120,6 +121,7 @@ guess.validate: "To check a project: kdeps validate"
 guess.uninstall: "To remove a step of a project: kdeps remove STEP. To remove an installed package: kdeps uninstall NAME"
 guess.list: "To see what is installed: kdeps list"
 guess.version: "To see the version: kdeps --version"
+guess.steps: "To see the steps of a project and what a run starts: kdeps run --plan"
 # kdeps run with nothing to run, and with no API token.
 run.no_project: "\nTo make a project: kdeps new my-agent. If you have a project, go to its folder first, or give the folder to the command"
 run.no_token: "\nOn your own computer: kdeps run --dev makes a token for you. On a server: set KDEPS_API_AUTH_TOKEN"

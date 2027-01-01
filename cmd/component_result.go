@@ -50,11 +50,14 @@ type componentResult struct {
 	Fields []string `yaml:"-"`
 	// Text says that the result is known to be a text, which has no fields.
 	Text bool `yaml:"-"`
+	// ItemFields are the names of all fields of an item, when the result is
+	// a list (interface.outputItemFields), the one that a step reads most first.
+	ItemFields []string `yaml:"-"`
 }
 
 // known reports whether there is something to say about the result.
 func (r componentResult) known() bool {
-	return r.Gives != "" || len(r.Fields) > 0 || r.Text
+	return r.Gives != "" || len(r.Fields) > 0 || len(r.ItemFields) > 0 || r.Text
 }
 
 // resultOf reads what the tool of a component says about its result, and
@@ -71,6 +74,7 @@ func resultOf(comp *domain.Component) componentResult {
 		// for JSON, so it is not in this group.
 		result.Parsed = strings.Contains(output, "fromJSON(") && !strings.Contains(output, ".format')")
 		result.Fields = comp.Interface.OutputFields
+		result.ItemFields = comp.Interface.OutputItemFields
 		result.Text = validator.GivesText(comp.Interface)
 	}
 	return result
@@ -129,11 +133,14 @@ func returnSentences(text string) string {
 const readID = "ID"
 
 // readExample is the expression that reads the result of the step id: its
-// main field when the fields are known, the whole result when it is text or
-// not known.
+// main field when the fields are known, the main field of its first item
+// when it is a list, the whole result when it is text or not known.
 func (r componentResult) readExample(id string) string {
 	if len(r.Fields) > 0 {
 		return fmt.Sprintf("get('%s').%s", id, r.Fields[0])
+	}
+	if len(r.ItemFields) > 0 {
+		return fmt.Sprintf("get('%s')[0].%s", id, r.ItemFields[0])
 	}
 	return fmt.Sprintf("get('%s')", id)
 }
@@ -144,6 +151,9 @@ func (r componentResult) read() string {
 	switch {
 	case len(r.Fields) > 0:
 		return "A later step reads a field of it, such as " + r.readExample(readID) + where
+	case len(r.ItemFields) > 0:
+		return "It is a list. A later step reads an item of it with get('ID')[0], and a field of the item, such as " +
+			r.readExample(readID) + where
 	case r.Text:
 		return "It is text, with no fields. A later step reads it with " + r.readExample(readID) + where
 	case r.Parsed && strings.HasPrefix(r.Gives, "JSON list"):
@@ -158,6 +168,9 @@ func (r componentResult) read() string {
 // fieldList is the line with the names of all fields of the result, "" when
 // they are not known.
 func (r componentResult) fieldList() string {
+	if len(r.ItemFields) > 0 {
+		return "Fields of each item: " + strings.Join(r.ItemFields, ", ")
+	}
 	if len(r.Fields) == 0 {
 		return ""
 	}

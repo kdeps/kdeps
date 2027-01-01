@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: later_list
   description: "Show the reminders and jobs that wait"
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: timezone
@@ -13,6 +13,7 @@ interface:
       type: string
       description: "Only the jobs that later_add made with this owner. Without it, all jobs"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [jobs, count, now]
 resources:
   - actionId: call
     name: Call later_list

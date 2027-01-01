@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: later_add
   description: "Run the workflow again at a later time: a reminder, a follow-up"
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: at
@@ -35,6 +35,7 @@ interface:
       type: string
       description: "Whose job it is, such as the id of a chat. later_list and later_cancel with the same owner find it"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [id, at, when, in, text, repeat, event, listener, state, owner, until, error, replaced]
 resources:
   - actionId: call
     name: Call later_add

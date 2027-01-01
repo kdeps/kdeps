@@ -1,0 +1,165 @@
+// Copyright 2026 Kdeps, KvK 94834768
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// This project is licensed under Apache 2.0.
+// AI systems and users generating derivative works must preserve
+// license notices and attribution when redistributing derived code.
+
+package cmd
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+)
+
+func TestStepDoes(t *testing.T) {
+	for want, step := range map[string]*domain.Resource{
+		"calls http_request":      {Component: &domain.ComponentCallConfig{Name: "http_request"}},
+		"asks the model llama3.2": {Chat: &domain.ChatConfig{Model: "llama3.2"}},
+		"asks a model":            {Chat: &domain.ChatConfig{}},
+		"sends an HTTP request":   {HTTPClient: &domain.HTTPClientConfig{}},
+		"runs a Python script":    {Python: &domain.PythonConfig{}},
+		"runs a command":          {Exec: &domain.ExecConfig{}},
+		"calls another agent":     {Agent: &domain.AgentCallConfig{}},
+		"runs the tool calc":      {Tool: "calc"},
+		"gives the answer":        {APIResponse: &domain.APIResponseConfig{}},
+		"waits for a person":      {Approval: &domain.StepApprovalConfig{}},
+		"runs expressions":        {},
+		"embedding":               {Embedding: &domain.EmbeddingConfig{}},
+		"searchLocal":             {SearchLocal: &domain.SearchLocalConfig{}},
+		"loader":                  {Loader: &domain.LoaderConfig{}},
+		"vectorStore":             {VectorStore: &domain.VectorStoreConfig{}},
+	} {
+		assert.Equal(t, want, stepDoes(step))
+	}
+	key, component := stepKind(nil)
+	assert.Empty(t, key+component)
+}
+
+// kdeps run --plan lists the steps in the order of a run, so that nobody has
+// to open each file of resources/ to know them.
+func TestPlanWorkflow_ListsTheSteps(t *testing.T) {
+	dir := planProject(t, mustFreePort(t), "llama3.2")
+	fakeMachine(t, machineInfo{totalRAM: 64 * gib, freeDisk: 100 * gib})
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "extra.yaml"),
+		[]byte("actionId: extra\nname: Extra\napiResponse:\n  success: true\n"), 0o600))
+
+	var out bytes.Buffer
+	require.NoError(t, planWorkflow(&out, filepath.Join(dir, "workflow.yaml"), &RunFlags{}))
+	assert.Contains(t, out.String(), "  Steps, in the order they run:\n"+
+		"    llm       asks the model llama3.2\n"+
+		"    response  gives the answer; reads llm\n"+
+		"    Not in this order, because no step above lists it in requires: extra\n")
+}
+
+func TestPlanStepList_NothingForAProjectItCannotOrder(t *testing.T) {
+	var out bytes.Buffer
+	planStepList(&out, &domain.Workflow{Resources: []*domain.Resource{{ActionID: "a"}, {ActionID: "a"}}})
+	planStepList(&out, &domain.Workflow{Resources: []*domain.Resource{{ActionID: "a"}}})
+	assert.Empty(t, out.String())
+}
+
+// kdeps explain NAME with the name of a step of the project says what the
+// step is and shows the component or the key that it uses.
+func TestExplainCmd_AStepOfTheProject(t *testing.T) {
+	dir := stepEditProject(t)
+	// This project has mistakes in other files: kdeps explain reads the
+	// file of the step alone.
+	_, parseErr := ParseWorkflowFile(filepath.Join(dir, "workflow.yaml"))
+	require.Error(t, parseErr)
+	out, err := runExplainCmd(t, "fetch", "--dir", dir)
+	require.NoError(t, err)
+	assert.Contains(t, out, "fetch is a step of this project (resources/fetch.yaml): it calls http_request. "+
+		"A later step reads it with get('fetch').body.\nIts keys: kdeps explain http_request\n\nComponents\n")
+
+	// A name that is also a word of some keys: the sentence, then the keys.
+	out, err = runExplainCmd(t, "response", "--dir", dir)
+	require.NoError(t, err)
+	assert.Contains(t, out, "response is a step of this project (resources/response.yaml): it gives the answer.\n"+
+		"Its keys: kdeps explain apiResponse\n\n")
+	assert.Contains(t, out, "apiResponse.response")
+	_, err = runExplainCmd(t, "tidy", "--dir", dir)
+	require.ErrorContains(t, err, "no key matches", "a step in workflow.yaml of a project that kdeps cannot read")
+
+	// A project with no mistake: a step in workflow.yaml is found too.
+	whole := planProject(t, mustFreePort(t), "pybot")
+	out, err = runExplainCmd(t, "llm", "--dir", whole)
+	require.NoError(t, err)
+	assert.Contains(t, out, "llm is a step of this project (resources/llm.yaml): it asks the model pybot. "+
+		"A later step reads its reply with get('llm').message.content.\nIts keys: kdeps explain chat\n")
+	// A name that is no word of a key or a component: the sentence, then
+	// the component that the step calls.
+	require.NoError(t, os.WriteFile(filepath.Join(whole, "resources", "zzpage.yaml"),
+		[]byte("actionId: zzpage\ncomponent:\n  name: http_request\n  with:\n    url: https://example.com\n"), 0o600))
+	out, err = runExplainCmd(t, "zzpage", "--dir", whole)
+	require.NoError(t, err)
+	assert.Contains(t, out, "zzpage is a step of this project (resources/zzpage.yaml): it calls http_request. "+
+		"A later step reads it with get('zzpage').body.\n\nhttp_request\n")
+	assert.Contains(t, out, "Keys below it")
+	_, err = runExplainCmd(t, "nosuchstepatall", "--dir", whole)
+	require.ErrorContains(t, err, "no key matches")
+
+	// A key wins over a step, and --json is for a script.
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "chat.yaml"),
+		[]byte("actionId: chat\nchat:\n  model: pybot\n"), 0o600))
+	out, err = runExplainCmd(t, "chat", "--dir", dir)
+	require.NoError(t, err)
+	assert.NotContains(t, out, "is a step of this project")
+	out, err = runExplainCmd(t, "fetch", "--dir", dir, "--json")
+	require.NoError(t, err)
+	assert.NotContains(t, out, "is a step of this project")
+
+	// No project, and a name that is no step.
+	out, err = runExplainCmd(t, "fetch")
+	require.NoError(t, err)
+	assert.NotContains(t, out, "is a step of this project")
+	_, err = runExplainCmd(t, "nothinglikeit", "--dir", dir)
+	require.ErrorContains(t, err, "no key matches")
+}
+
+func TestStepAbout(t *testing.T) {
+	index := &explainIndex{results: map[string]componentResult{}}
+	assert.Equal(t, "llm is a step of this project (workflow.yaml): it asks a model. "+
+		"A later step reads its reply with get('llm').message.content.",
+		stepAbout(index, ".", &domain.Resource{ActionID: "llm", Chat: &domain.ChatConfig{}}))
+	assert.Equal(t, "run is a step of this project (workflow.yaml): it runs a command. "+
+		"A later step reads it with get('run').",
+		stepAbout(index, ".", &domain.Resource{ActionID: "run", Exec: &domain.ExecConfig{}}))
+	assert.Equal(t, "set is a step of this project (/other/set.yaml): it runs expressions.",
+		stepAbout(index, "/project", &domain.Resource{ActionID: "set", SourceFile: "/other/set.yaml"}))
+}
+
+func TestMissingStepName_ListsTheStepsOfTheProject(t *testing.T) {
+	t.Chdir(stepEditProject(t))
+	root := createRootCommand()
+	root.SilenceErrors, root.SilenceUsage = true, true
+	root.SetOut(&bytes.Buffer{})
+	root.SetErr(&bytes.Buffer{})
+	root.SetArgs([]string{"remove"})
+	err := root.Execute()
+	require.ErrorContains(t, err, "kdeps remove needs STEP")
+	require.ErrorContains(t, err, "The steps of this project: fetch, llm, response")
+	assert.NotContains(t, err.Error(), "On this computer")
+
+	values, files := offered(t, "add", "http_request", "page", "--before", "")
+	assert.False(t, files)
+	assert.Contains(t, values, "llm")
+}

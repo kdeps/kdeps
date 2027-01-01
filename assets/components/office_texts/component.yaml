@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: office_texts
   description: Read the texts of a Word, PowerPoint or Excel file, or put other texts in their places
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -17,6 +17,7 @@ interface:
       type: string
       description: "Path of the new file, for texts. kdeps makes its folder when it is not there"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [texts, count, file_path]
 resources:
   - actionId: call
     name: Call office_texts

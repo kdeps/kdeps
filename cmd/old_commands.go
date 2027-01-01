@@ -81,6 +81,8 @@ func guessedCommand(word string) string {
 		return notices.Text("guess.list")
 	case "version":
 		return notices.Text("guess.version")
+	case "steps", "status", "plan", "graph":
+		return notices.Text("guess.steps")
 	}
 	return ""
 }
