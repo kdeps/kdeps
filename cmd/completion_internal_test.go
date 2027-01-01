@@ -63,7 +63,7 @@ func TestCompletion_Arguments(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(component, "component.yaml"), []byte("kind: Component\n"), 0o600))
 
 	for line, want := range map[string][]string{
-		"add ":                       {"chat", "connector", "http_request", "greeter"},
+		"add ":                       {"chat", "connector", "curl", "openapi", "http_request", "greeter"},
 		"add http_r":                 {"http_request"},
 		"model qw":                   {"qwen3"},
 		"model qwen3:":               {"qwen3:4b"},

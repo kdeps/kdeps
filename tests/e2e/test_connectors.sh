@@ -331,6 +331,46 @@ else
     test_failed "own connector - validate names a misspelled key" "$OUT"
 fi
 rm -rf "$OWN/components/crm" "$OWN/resources/crm.yaml"
+printf '%s\n' 'actionId: response' 'name: Response' 'apiResponse:' '  success: true' '  response: ok' > "$OWN/resources/response.yaml"
+
+# kdeps add curl: a step from the curl command of an API, with the key in .env.
+OUT=$(own add curl -X POST "https://api.acme.example/v1/contacts?notify=1" -H "Authorization: Bearer sk-e2e-123456" \
+    -d '{"name":"Ann"}' 2>&1)
+if grep -q "Bearer {{ env('ACME_TOKEN') }}" "$OWN/resources/contacts.yaml" && grep -q "name: Ann" "$OWN/resources/contacts.yaml" &&
+    ! grep -q "sk-e2e" "$OWN/resources/contacts.yaml" && grep -q "^ACME_TOKEN=sk-e2e-123456" "$OWN/.env"; then
+    test_passed "kdeps add curl - writes a step, and the key goes to .env"
+else
+    test_failed "kdeps add curl" "$OUT $(cat "$OWN/resources/contacts.yaml" 2>/dev/null)"
+fi
+cat > "$OWN/acme.yaml" <<'YAML'
+openapi: 3.0.3
+info: {title: Acme API, version: "1"}
+servers: [{url: https://api.acme.example/v1}]
+security: [{bearer: []}]
+paths:
+  /contacts/{id}:
+    get:
+      operationId: getContact
+      summary: Get a contact
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+components: {securitySchemes: {bearer: {type: http, scheme: bearer}}}
+YAML
+OUT=$(own add openapi acme.yaml 2>&1)
+if output_grep "get_contact  GET" "$OUT"; then
+    test_passed "kdeps add openapi - lists the calls of the file"
+else
+    test_failed "kdeps add openapi - list" "$OUT"
+fi
+OUT=$(own add openapi acme.yaml get_contact 2>&1)
+sed -i.bak 's/id: 0/id: 7/' "$OWN/resources/acme_get_contact.yaml" && rm -f "$OWN/resources/acme_get_contact.yaml.bak"
+VAL=$(own validate 2>&1)
+if [ $? -eq 0 ] && ! output_grep "set ACME_TOKEN" "$OUT" && [ -f "$OWN/components/acme_get_contact/tool.yaml" ]; then
+    test_passed "kdeps add openapi - the component and the step of a call validate, with the key that kdeps add curl saved"
+else
+    test_failed "kdeps add openapi - a call" "$OUT $VAL"
+fi
+rm -rf "$OWN/components/acme_get_contact" "$OWN/resources/acme_get_contact.yaml" "$OWN/resources/contacts.yaml" \
+    "$OWN/acme.yaml" "$OWN/.env"
 printf '%s\n' 'actionId: response' 'name: Response' 'flow: {requires: [adder]}' 'apiResponse:' '  success: true' \
     '  response: {sum: "{{ get('"'"'adder'"'"').sum }}"}' > "$OWN/resources/response.yaml"
 mkdir -p "$OWN/components/adder"

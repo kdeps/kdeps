@@ -1,0 +1,32 @@
+swagger: "2.0"
+info: {title: The Shop service, version: "1"}
+host: shop.example
+basePath: /api
+schemes: [http]
+securityDefinitions:
+  app: {type: oauth2, flow: application, tokenUrl: https://shop.example/token}
+security: [{app: [read, write]}]
+paths:
+  /orders:
+    get:
+      operationId: orders.list
+      parameters:
+        - {name: ids, in: query, type: array, items: {type: string}}
+        - {name: tags, in: query, type: array, collectionFormat: multi, items: {type: string}}
+      responses:
+        200: {schema: {type: array, items: {type: object, properties: {id: {type: string}, lines: {type: array, items: {type: object, properties: {sku: {type: string}}}}}}}}
+    post:
+      operationId: orders.create
+      parameters:
+        - {name: order, in: body, required: true, schema: {type: object, required: [sku], properties: {sku: {type: string}, count: {type: integer}}}}
+  /upload:
+    post:
+      operationId: upload
+      consumes: [multipart/form-data]
+      parameters:
+        - {name: file, in: formData, type: file, required: true}
+        - {name: note, in: formData, type: string}
+  /login:
+    post:
+      operationId: login
+      parameters: [{name: user, in: formData, type: string}]

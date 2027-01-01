@@ -669,6 +669,8 @@ kdeps add http_request fetch --with url=https://example.com   # with its url set
 kdeps add http_request fetch --before llm   # the step llm reads it, not the last step
 kdeps add ../mycomp ask          # a component you wrote, from its folder
 kdeps add connector crm          # a new connector to a web service of your own
+kdeps add curl https://api.example.com/items -H 'Authorization: Bearer KEY'   # a step from a curl command
+kdeps add openapi openapi.json   # the calls of an API from its OpenAPI file
 ```
 
 ```text
@@ -689,6 +691,7 @@ The line `read its output` has an expression that works as it is. For a componen
 |---|---|---|
 | `--with NAME=VALUE` | Set an input of the component. Give the flag again for each input | none |
 | `--before STEP` | The step that reads the new step | the last step (`metadata.targetActionId`) |
+| `--env-file FILE` | Read the variables from this file, to see which keys are not set yet (releases after 3.48.0) | the `.env` of the project |
 | `--dir` | The project folder | `.` |
 
 - kdeps 3.47.0 and older have no `--with`: run the command without it and set the value in the new file.
@@ -701,6 +704,8 @@ The line `read its output` has an expression that works as it is. For a componen
 - A name that no component has gives an error with the closest name, also for a component that is not on this computer yet: `no component named "htp_request" (did you mean "http_request"?)`. A word that is part of other names gives those names: `kdeps add email` answers `with "email" in the name: email_read, email_send`. `kdeps validate` gives the same help for a `component:` name in a resource file. A correct name needs no install: kdeps downloads the component the first time a project uses it.
 - The first argument can also be the folder of a component you wrote (`kdeps new NAME --template component`): a path with a `/`, or starting with `.` or `~`. kdeps copies it into `components/NAME/` (leaving out `.git`) and adds a step that calls it. When `components/NAME/` is already there, kdeps uses it as it is: delete it to copy the folder again.
 - `kdeps add connector NAME` writes `components/NAME/tool.yaml`, a call of a web service with a token, and a step that calls it. Edit the address, the token and the inputs in that file. See [Your own connector](/reference/resources/connectors#your-own-connector).
+- `kdeps add curl` and a curl command write an `http_request` step with the same request, and put the keys in `.env`. Its own options are `--try` (send the request now and show the fields of the answer), `--id NAME`, `--before STEP` and `--dir`; all others are those of curl. With no command, it reads one from the terminal or from stdin. An option of curl that it does not know is an error, and kdeps writes no file. New in the releases after 3.48.0: see [Use an API from its documentation](/workflow/use-an-api).
+- `kdeps add openapi FILE|URL` lists the calls of an OpenAPI 3 or Swagger 2 file. With names of calls, it writes `components/NAME/tool.yaml` and a step for each. `--chat STEP` makes them tools of a chat step in place of steps, `--name` sets the first word of the names, and `--server` the address of the service. New in the releases after 3.48.0.
 - A required input that has no value is written with an empty value to fill in. `kdeps validate` fails until each one is set, and an open `kdeps run --dev` serves the last version that loaded until then. Each optional input is a comment with its description. When no input is required, the first one is written.
 - The second argument is the step's `actionId` and file name. It defaults to the component name (`chat`, `chat2`, ... for chat steps).
 - kdeps adds the step to the `requires:` of the workflow's `targetActionId` step, in that list's own style, and keeps the other lines of that file.

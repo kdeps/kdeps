@@ -1,0 +1,523 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "Acme CRM API v1",
+  "version": "1"
+ },
+ "servers": [
+  {
+   "url": "/v1"
+  }
+ ],
+ "security": [
+  {
+   "bearer": []
+  }
+ ],
+ "paths": {
+  "/contacts": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Trace"
+    }
+   ],
+   "get": {
+    "operationId": "listContacts",
+    "summary": "List contacts",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "description": "How many",
+      "schema": {
+       "type": "integer",
+       "default": 20
+      }
+     },
+     {
+      "name": "page[size]",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "open",
+         "closed"
+        ]
+       }
+      }
+     },
+     {
+      "name": "archived",
+      "in": "query",
+      "schema": {
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Contact"
+           }
+          },
+          "next": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "createContact",
+    "summary": "Create a contact",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewContact"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Contact"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/contacts/{contact-id}": {
+   "get": {
+    "summary": "Get one",
+    "parameters": [
+     {
+      "name": "contact-id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "delete": {
+    "operationId": "deleteContact",
+    "deprecated": true,
+    "security": [
+     {
+      "digest": []
+     }
+    ]
+   }
+  },
+  "/files": {
+   "post": {
+    "operationId": "uploadFile",
+    "security": [
+     {
+      "basic": []
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "file": {
+          "type": "string",
+          "format": "binary"
+         },
+         "note": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/two": {
+   "get": {
+    "operationId": "twoKeys",
+    "security": [
+     {
+      "digest": []
+     },
+     {
+      "key": [],
+      "appid": []
+     }
+    ]
+   }
+  },
+  "/cookie": {
+   "get": {
+    "operationId": "cookieKey",
+    "security": [
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/client": {
+   "get": {
+    "operationId": "client",
+    "security": [
+     {
+      "client": [
+       "read"
+      ]
+     }
+    ]
+   }
+  },
+  "/user": {
+   "get": {
+    "operationId": "userLogin",
+    "security": [
+     {
+      "user": []
+     },
+     {}
+    ]
+   }
+  },
+  "/open": {
+   "get": {
+    "operationId": "open",
+    "security": []
+   }
+  },
+  "/maybe": {
+   "get": {
+    "operationId": "maybe",
+    "security": [
+     {
+      "digest": []
+     },
+     {}
+    ]
+   }
+  },
+  "/form": {
+   "post": {
+    "operationId": "sendForm",
+    "security": [],
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "a": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/text": {
+   "post": {
+    "operationId": "sendText",
+    "security": [],
+    "requestBody": {
+     "content": {
+      "text/plain": {
+       "schema": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/list": {
+   "post": {
+    "operationId": "sendList",
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "n": {
+           "anyOf": [
+            {
+             "type": "integer"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/any": {
+   "post": {
+    "operationId": "sendAny",
+    "security": [],
+    "requestBody": {
+     "content": {
+      "application/json": {}
+     }
+    }
+   }
+  },
+  "/binary": {
+   "post": {
+    "operationId": "sendBinary",
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {}
+     }
+    }
+   }
+  },
+  "/needscookie": {
+   "get": {
+    "operationId": "needsCookie",
+    "parameters": [
+     {
+      "name": "c",
+      "in": "cookie",
+      "required": true
+     }
+    ]
+   }
+  },
+  "/other": {
+   "get": {
+    "operationId": "otherFile",
+    "parameters": [
+     {
+      "$ref": "other.yaml#/x"
+     }
+    ]
+   }
+  },
+  "/gone": {
+   "get": {
+    "operationId": "gone",
+    "parameters": [
+     {
+      "$ref": "#/components/none"
+     }
+    ]
+   }
+  },
+  "/circle": {
+   "get": {
+    "operationId": "circle",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Circle"
+     }
+    ]
+   }
+  },
+  "/versioned": {
+   "get": {
+    "operationId": "versioned",
+    "security": [],
+    "parameters": [
+     {
+      "name": "X-Version",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "default": "2026-01-01"
+      }
+     },
+     {
+      "name": "Accept",
+      "in": "header"
+     },
+     {
+      "name": "ids",
+      "in": "query",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "a",
+        "b",
+        null
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/undescribed/{x}": {
+   "get": {
+    "security": []
+   },
+   "post": {
+    "operationId": "listContacts"
+   }
+  }
+ },
+ "components": {
+  "parameters": {
+   "Trace": {
+    "name": "X-Trace",
+    "in": "header",
+    "schema": {
+     "type": "string"
+    }
+   },
+   "Circle": {
+    "$ref": "#/components/parameters/Circle"
+   }
+  },
+  "securitySchemes": {
+   "bearer": {
+    "type": "http",
+    "scheme": "bearer"
+   },
+   "basic": {
+    "type": "http",
+    "scheme": "basic"
+   },
+   "digest": {
+    "type": "http",
+    "scheme": "digest"
+   },
+   "key": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-Key"
+   },
+   "appid": {
+    "type": "apiKey",
+    "in": "query",
+    "name": "app_id"
+   },
+   "cookie": {
+    "type": "apiKey",
+    "in": "cookie",
+    "name": "sid"
+   },
+   "client": {
+    "type": "oauth2",
+    "flows": {
+     "clientCredentials": {
+      "tokenUrl": "https://a.example/token"
+     }
+    }
+   },
+   "user": {
+    "type": "oauth2",
+    "flows": {
+     "authorizationCode": {}
+    }
+   }
+  },
+  "schemas": {
+   "Contact": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "readOnly": true
+     },
+     "name": {
+      "type": "string"
+     },
+     "parent": {
+      "$ref": "#/components/schemas/Contact"
+     }
+    }
+   },
+   "NewContact": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/Contact"
+     },
+     {
+      "type": "object",
+      "required": [
+       "name"
+      ],
+      "properties": {
+       "tags": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "vip": {
+        "type": "boolean"
+       },
+       "address": {
+        "type": "object",
+        "description": "Where they live",
+        "properties": {
+         "city": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

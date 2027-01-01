@@ -372,7 +372,8 @@ func componentNames(dir string) []string {
 
 func stepNames(cmd *cobra.Command, _ string) []string {
 	dir, _ := cmd.Flags().GetString("dir")
-	out := []string{described(chatKind, "Ask a model"), described(connectorKind, "Your own connector to a service")}
+	out := []string{described(chatKind, "Ask a model"), described(connectorKind, "Your own connector to a service"),
+		described("curl", "A step from a curl command"), described("openapi", "Calls of an API from its OpenAPI file")}
 	if isAgencyDir(dir) {
 		return append(out, described(agentKind, "One more agent of this agency"))
 	}

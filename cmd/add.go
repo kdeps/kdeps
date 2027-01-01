@@ -69,6 +69,11 @@ COMPONENT can also be the folder of a component you wrote (kdeps new NAME
 --template component): kdeps add copies it into components/NAME/ first.
 Edit that copy afterwards, or delete it and run kdeps add again.
 
+For an HTTP API, kdeps add curl takes the curl command that its
+documentation gives: write kdeps add in front of it. kdeps add openapi FILE
+makes a component of each call that you choose from an OpenAPI file (kdeps
+add curl --help and kdeps add openapi --help say more).
+
 kdeps add connector NAME makes a component of your own for an HTTP API: one
 file, components/NAME/tool.yaml, with the address, the token and the inputs.
 
@@ -91,6 +96,8 @@ func newAddCmd() *cobra.Command {
   kdeps add http_request fetch --with url=https://example.com   # with its url set
   kdeps add http_request fetch --before llm   # the step llm reads it, not the last step
   kdeps add ../mycomp ask          # a component you wrote
+  kdeps add curl https://api.example.com/items -H 'Authorization: Bearer KEY'   # a curl command from the docs of an API
+  kdeps add openapi openapi.json   # the calls of an API that has an OpenAPI file
   kdeps add connector crm          # your own component for an HTTP API
   kdeps add agent helper           # in an agency: a new agent`,
 		Args: cobra.RangeArgs(1, addMaxArgs),
@@ -122,6 +129,7 @@ func newAddCmd() *cobra.Command {
 	c.Flags().StringVar(&before, "before", "",
 		"The step that reads the new step (default: the last step, metadata.targetActionId)")
 	c.Flags().StringVar(&dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
+	c.AddCommand(newAddCurlCmd(), newAddOpenAPICmd())
 	return c
 }
 
@@ -133,17 +141,10 @@ func addStep(w io.Writer, dir, kind, id string) error {
 // addStepWith writes the new step, with the input values of in, and wires
 // it into the target's requires.
 func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
-	wfPath := manifest.Workflow(dir)
-	wf, err := os.ReadFile(wfPath)
-	if err != nil {
+	if manifest.Workflow(dir) == "" {
 		return noWorkflowError(dir)
 	}
-	resDir := filepath.Join(dir, "resources")
-	steps, err := projectSteps(resDir)
-	if err != nil {
-		return err
-	}
-	kind, err = resolveAddKind(w, dir, kind)
+	kind, err := resolveAddKind(w, dir, kind)
 	if err != nil {
 		return err
 	}
@@ -153,37 +154,79 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 			return err
 		}
 	}
-	if id, err = newStepID(id, kind, steps); err != nil {
-		return err
-	}
-	target, err := readerStep(string(wf), steps, in.before, id)
+	place, err := planStep(dir, kind, id, in.before)
 	if err != nil {
 		return err
-	}
-	file := filepath.Join(resDir, id+".yaml")
-	if _, statErr := os.Stat(file); statErr == nil {
-		return fmt.Errorf("%s already exists", relPath(dir, file))
 	}
 	values, err := in.values(comp)
 	if err != nil {
 		return err
 	}
-	if mkErr := os.MkdirAll(resDir, 0o750); mkErr != nil {
-		return mkErr
+	body, what := chatStepYAML(place.id), "a chat step"
+	if comp != nil {
+		body, what = comp.CallYAMLWith(place.id, values), "calls the "+comp.Metadata.Name+" component"
 	}
-	if writeErr := writeNewStep(w, dir, file, id, comp, values); writeErr != nil {
-		return writeErr
-	}
-
-	targetFile, wired, err := wireIntoTarget(wfPath, steps, target, id)
+	reader, err := place.write(w, body, what)
 	if err != nil {
 		return err
 	}
-	if wired {
-		fmt.Fprintln(w, notices.Text("add.wired", "id", id, "target", target, "file", relPath(dir, targetFile)))
-	}
-	printAddNext(w, comp, values, relPath(dir, file), newStepReader{target, isChatStep(targetFile)}, id)
+	printAddNext(w, comp, values, relPath(dir, place.file), reader, place.id)
 	return nil
+}
+
+// stepPlace is where a new step goes: its file, and the step that reads it.
+type stepPlace struct {
+	dir, wfPath string
+	steps       map[string]string
+	id          string
+	file        string
+	target      string
+}
+
+// planStep finds the place of a new step with the name id, or a free name for
+// kind when id is "". It writes nothing.
+func planStep(dir, kind, id, before string) (stepPlace, error) {
+	p := stepPlace{dir: dir, wfPath: manifest.Workflow(dir)}
+	wf, err := os.ReadFile(p.wfPath)
+	if err != nil {
+		return p, noWorkflowError(dir)
+	}
+	resDir := filepath.Join(dir, "resources")
+	if p.steps, err = projectSteps(resDir); err != nil {
+		return p, err
+	}
+	if p.id, err = newStepID(id, kind, p.steps); err != nil {
+		return p, err
+	}
+	if p.target, err = readerStep(string(wf), p.steps, before, p.id); err != nil {
+		return p, err
+	}
+	p.file = filepath.Join(resDir, p.id+".yaml")
+	if _, statErr := os.Stat(p.file); statErr == nil {
+		return p, fmt.Errorf("%s already exists", relPath(dir, p.file))
+	}
+	return p, nil
+}
+
+// write writes the file of the step and adds the step to the requires: of its
+// reader. It reports both on w; what says what the step does.
+func (p stepPlace) write(w io.Writer, body, what string) (newStepReader, error) {
+	if err := os.MkdirAll(filepath.Dir(p.file), 0o750); err != nil {
+		return newStepReader{}, err
+	}
+	if err := os.WriteFile(p.file, []byte(editorschema.Modeline(domain.FileResource)+body), 0o600); err != nil {
+		return newStepReader{}, err
+	}
+	fmt.Fprintf(w, "Created %s (%s)\n", relPath(p.dir, p.file), what)
+	targetFile, wired, err := wireIntoTarget(p.wfPath, p.steps, p.target, p.id)
+	if err != nil {
+		return newStepReader{}, err
+	}
+	if wired {
+		fmt.Fprintln(w, notices.Text("add.wired",
+			"id", p.id, "target", p.target, "file", relPath(p.dir, targetFile)))
+	}
+	return newStepReader{p.target, isChatStep(targetFile)}, nil
 }
 
 // newStepReader is the step that reads a new step. In a chat step, the
@@ -234,25 +277,6 @@ func newStepID(id, kind string, steps map[string]string) (string, error) {
 		return "", fmt.Errorf("a step named %s is already in %s", id, steps[id])
 	}
 	return id, nil
-}
-
-// writeNewStep writes the step file: a call of comp with values, or a chat
-// step when comp is nil. It reports the file.
-func writeNewStep(w io.Writer, dir, file, id string, comp *domain.Component, values map[string]string) error {
-	body := chatStepYAML(id)
-	if comp != nil {
-		body = comp.CallYAMLWith(id, values)
-	}
-	step := editorschema.Modeline(domain.FileResource) + body
-	if err := os.WriteFile(file, []byte(step), 0o600); err != nil {
-		return err
-	}
-	what := "a chat step"
-	if comp != nil {
-		what = "calls the " + comp.Metadata.Name + " component"
-	}
-	fmt.Fprintf(w, "Created %s (%s)\n", relPath(dir, file), what)
-	return nil
 }
 
 // readerStep is the step that reads the new step id: the target step of
