@@ -57,9 +57,7 @@ func (l *lexer) next(depth int) (any, bool) {
 		switch {
 		case isSpace(c):
 		case c == '%':
-			for l.at < len(l.data) && l.data[l.at] != '\n' && l.data[l.at] != '\r' {
-				l.at++
-			}
+			l.skipComment()
 		case c == '(':
 			return l.literal(), true
 		case (c == '<' || c == '>') && l.at < len(l.data) && l.data[l.at] == c:
@@ -71,23 +69,40 @@ func (l *lexer) next(depth int) (any, bool) {
 		case c == ']':
 			return operator("]"), true
 		case c == '/':
-			name, err := types.DecodeName(string(l.regular()))
-			if err != nil {
-				name = ""
-			}
-			return nameWord(name), true
+			return l.name(), true
 		case isDelimiter(c):
 		default:
 			l.at--
-			text := string(l.regular())
-			number, err := strconv.ParseFloat(text, 64)
-			if err == nil && !math.IsNaN(number) && !math.IsInf(number, 0) {
-				return number, true
-			}
-			return operator(text), true
+			return l.numberOrOperator(), true
 		}
 	}
 	return nil, false
+}
+
+// skipComment moves past a comment, up to the end of its line.
+func (l *lexer) skipComment() {
+	for l.at < len(l.data) && l.data[l.at] != '\n' && l.data[l.at] != '\r' {
+		l.at++
+	}
+}
+
+// name reads a name after its slash; a malformed name reads as empty.
+func (l *lexer) name() nameWord {
+	name, err := types.DecodeName(string(l.regular()))
+	if err != nil {
+		name = ""
+	}
+	return nameWord(name)
+}
+
+// numberOrOperator reads a regular token as a finite number, else as an operator.
+func (l *lexer) numberOrOperator() any {
+	text := string(l.regular())
+	number, err := strconv.ParseFloat(text, 64)
+	if err == nil && !math.IsNaN(number) && !math.IsInf(number, 0) {
+		return number
+	}
+	return operator(text)
 }
 
 func (l *lexer) regular() []byte {

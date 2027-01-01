@@ -449,17 +449,27 @@ func plan(id string, t target, it Item, pub IndexItem) Change {
 		}
 	}
 	if t.version != "" {
-		v, ok := pub.Find(t.version)
-		switch {
-		case !ok:
-			ch.Action, ch.Note = ActionFailed, "version "+t.version+" is not published"
-		case !Compatible(v.Kdeps):
-			ch.Action, ch.Note = ActionFailed, "version "+t.version+" needs kdeps "+v.Kdeps
-		default:
-			ch.Action, ch.To = ActionPin, v.Version
-		}
-		return ch
+		return planVersion(ch, t.version, pub)
 	}
+	return planNewest(ch, t, it, pub)
+}
+
+// planVersion pins the item to an exact published version.
+func planVersion(ch Change, version string, pub IndexItem) Change {
+	v, ok := pub.Find(version)
+	switch {
+	case !ok:
+		ch.Action, ch.Note = ActionFailed, "version "+version+" is not published"
+	case !Compatible(v.Kdeps):
+		ch.Action, ch.Note = ActionFailed, "version "+version+" needs kdeps "+v.Kdeps
+	default:
+		ch.Action, ch.To = ActionPin, v.Version
+	}
+	return ch
+}
+
+// planNewest moves the item to the newest version this kdeps can run.
+func planNewest(ch Change, t target, it Item, pub IndexItem) Change {
 	best, ok := pub.NewestCompatible()
 	if t.name != "" && (!ok || !Newer(best.Version, it.BaseVersion)) && it.BaseVersion != "" {
 		// Named item with nothing newer than its source version: make sure the
