@@ -29,7 +29,19 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
 )
 
+// asKdepsEnv makes the test binary act as the kdeps command. A command that
+// starts kdeps again (kdeps test on a folder of projects) starts the test
+// binary in a test, so the test covers both processes.
+const asKdepsEnv = "KDEPS_TEST_AS_KDEPS"
+
 func TestMain(m *testing.M) {
+	if os.Getenv(asKdepsEnv) != "" {
+		_ = os.Unsetenv(asKdepsEnv)
+		if err := Execute("test", "test"); err != nil {
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	if os.Getenv("KDEPS_API_AUTH_TOKEN") == "" {
 		_ = os.Setenv("KDEPS_API_AUTH_TOKEN", "test-auth-token")
 	}
