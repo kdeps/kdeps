@@ -88,8 +88,10 @@ cat > "$LOCAL_COMP_DIR/README.md" << 'MD'
 Persistent key-value store.
 MD
 
-(cd "$TMPDIR_INFO" && KDEPS_COMPONENT_DIR="$TMPDIR_INFO/.kdeps/components" HOME="$TMPDIR_INFO" \
-    "$KDEPS_BIN" info memory 2>&1) | grep -q "Memory Component" \
+# The output goes to a variable first: with pipefail, grep -q ends at the first
+# match, and kdeps then fails on a closed pipe when it has more to write.
+INFO_OUT=$(cd "$TMPDIR_INFO" && KDEPS_COMPONENT_DIR="$TMPDIR_INFO/.kdeps/components" HOME="$TMPDIR_INFO" \
+    "$KDEPS_BIN" info memory 2>&1) && grep -q "Memory Component" <<<"$INFO_OUT" \
     && test_passed "kdeps info - local component README displayed" \
     || test_failed "kdeps info - local component README displayed" "Memory README not found"
 
@@ -103,7 +105,7 @@ cat > "$AGENT_DIR/README.md" << 'MD'
 Scrapes web pages.
 MD
 
-(cd "$TMPDIR_AGENT" && "$KDEPS_BIN" info my-scraper 2>&1) | grep -q "My Scraper Agent" \
+INFO_OUT=$(cd "$TMPDIR_AGENT" && "$KDEPS_BIN" info my-scraper 2>&1) && grep -q "My Scraper Agent" <<<"$INFO_OUT" \
     && test_passed "kdeps info - local agent README displayed" \
     || test_failed "kdeps info - local agent README displayed" "Agent README not found"
 
@@ -117,7 +119,7 @@ cat > "$AGENCY_DIR/README.md" << 'MD'
 Orchestrates multiple agents.
 MD
 
-(cd "$TMPDIR_AGENCY" && "$KDEPS_BIN" info my-pipeline 2>&1) | grep -q "My Pipeline Agency" \
+INFO_OUT=$(cd "$TMPDIR_AGENCY" && "$KDEPS_BIN" info my-pipeline 2>&1) && grep -q "My Pipeline Agency" <<<"$INFO_OUT" \
     && test_passed "kdeps info - local agency README displayed" \
     || test_failed "kdeps info - local agency README displayed" "Agency README not found"
 

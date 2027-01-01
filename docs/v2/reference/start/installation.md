@@ -50,7 +50,7 @@ The script installs the latest release into `~/.local/bin`. It checks the downlo
 To install one version, or to use another folder, put the options after `sh -s --`:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.47.0
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.48.0
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sudo sh -s -- -b /usr/local/bin   # all users
 ```
 
@@ -65,7 +65,7 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 Installs `kdeps.exe` into `%USERPROFILE%\.local\bin` and adds it to your user `PATH`. To pin a version or choose a different directory:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.47.0 -BinDir C:\tools\bin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.48.0 -BinDir C:\tools\bin
 ```
 
 ## Windows (wget in WSL or Git Bash)
@@ -122,7 +122,7 @@ kdeps --version
 
 The output is similar to this:
 ```
-kdeps version 3.47.0 (commit: 73080a67b4b74f435fc5bfe4de4a5719d2c94d5d)
+kdeps version 3.48.0 (commit: 245477dad393c0c51e098e15410013263e31a33c)
 ```
 
 ## Tab completion
@@ -170,7 +170,7 @@ kdeps upgrade --self
 This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps upgrade --self`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
 
 - With `--target-version`, kdeps asks before it installs. With an install from Homebrew or Scoop, it installs nothing: it prints the commands that get that version.
-- On Windows, `Access is denied` means that a kdeps program still runs. Stop your servers, run `Stop-Process -Name kdeps`, then run the command again. kdeps keeps the version that you had.
+- On Windows, you can update kdeps while an agent runs, also more than once. A running agent and its local model keep the version that they started with until you start the agent again. This needs a kdeps release after 3.48.0. On 3.48.0 and older, the second update in a row fails with `Access is denied` and keeps the version that you had: stop your agents, wait 10 seconds, then run the command again.
 
 ## Uninstall kdeps {#remove-kdeps}
 
@@ -183,11 +183,18 @@ This installs the newest stable release, or prints the command of your package m
 
    Without `--encrypt`, the backup file holds your API keys as plain text.
 
-2. Stop each server of kdeps with `Ctrl+C`. The program that holds a local model, or PyBot, stays for up to 30 minutes after the last request. On macOS and Linux, that does not stop the next steps. On Windows, it locks `kdeps.exe` and a file in `.kdeps`: you get `Access to the path ... is denied`, or Scoop says that kdeps is still running. Stop it first:
+2. Stop each agent of kdeps with `Ctrl+C`. The program that holds its local model, or PyBot, stays for 10 more seconds. On macOS and Linux, that does not stop the next steps. On Windows, that program keeps `kdeps.exe` and a file in `.kdeps` in use: you get `Access to the path ... is denied`, or Scoop says that kdeps is still running. Stop it at once:
 
-   ```powershell
-   Stop-Process -Name kdeps
+   ```bash
+   kdeps model --stop
    ```
+
+   ```text
+   Stopped: pybot
+   ```
+
+   - `Still runs, a running agent uses it: pybot` means that an agent is still up. The command does not stop a model that an agent uses. Stop that agent, then run the command again.
+   - `kdeps model --stop` needs a kdeps release after 3.48.0. On 3.48.0 and older, wait 10 seconds after the last agent stopped. If a file is still in use, `Stop-Process -Name kdeps` in PowerShell stops every kdeps program.
 
 3. Remove the binary the way you installed it:
 
@@ -204,7 +211,7 @@ This installs the newest stable release, or prints the command of your package m
    | Arch package | `sudo pacman -R kdeps` |
    | `go install` | `rm "$(go env GOPATH)/bin/kdeps"` |
 
-   After an upgrade on Windows, the folder also has the hidden files `.kdeps.exe.old` and, after an upgrade that failed, `.kdeps.exe.new`. Remove them with `Remove-Item -Force "$env:USERPROFILE\.local\bin\.kdeps.exe.*"`.
+   After an upgrade on Windows, the folder can also have hidden files: `.kdeps.exe.old`, `.kdeps.exe.old.1` for a version that still ran at the next upgrade, and, after an upgrade that failed, `.kdeps.exe.new`. kdeps removes the old ones when it starts and no program uses them. Remove them with `Remove-Item -Force "$env:USERPROFILE\.local\bin\.kdeps.exe.*"`.
 
 4. If you used `install.sh`, remove the line that it added to your shell file. The line has `.local/bin` in it. Keep it if other programs are in that folder. `install.ps1` added the folder to the `PATH` of your Windows user. To remove it there:
 

@@ -131,7 +131,7 @@ The Go tests read the pages. The first one gives each whole YAML example to `kde
 
 ### Something that the newest release does not have
 
-The site shows the docs of the `main` branch, and a person installs the newest release. When a page shows a command, a flag, a key or a function that the newest release does not have, the page must say so with the words `after X.Y.Z`, where X.Y.Z is the newest release. For example: "`--steps` needs a kdeps release after 3.47.0." Give the form that works on the release when there is one.
+The site shows the docs of the `main` branch, and a person installs the newest release. When a page shows a command, a flag, a key or a function that the newest release does not have, the page must say so with the words `after X.Y.Z`, where X.Y.Z is the newest release. For example: "`--steps` needs a kdeps release after 3.48.0." Give the form that works on the release when there is one.
 
 ```bash
 scripts/check-docs-against-release.sh    # run from the root of the repository
