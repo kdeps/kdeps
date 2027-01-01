@@ -291,15 +291,19 @@ func TestGenerateDockerCompose_PassesSecrets(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Join(src, "resources"), 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(src, "workflow.yaml"), []byte("kind: Workflow\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(src, "resources", "a.yaml"),
-		[]byte("x: \"{{ secret('shop_key') }}\"\n# y: \"{{ secret('commented') }}\"\n"), 0o600))
+		[]byte("x: \"{{ secret('shop-key') }}\"\n# y: \"{{ secret('commented') }}\"\n"), 0o600))
 	dir := t.TempDir()
 	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "shop", Version: "1.0.0"}}
+	wf.Settings.APIServer = &domain.APIServerConfig{}
 	require.NoError(t, cmd.GenerateDockerCompose(src, dir, "", wf))
 	content, err := os.ReadFile(filepath.Join(dir, "docker-compose.yml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(content), "    environment:\n")
+	// docker stack deploy takes the text after a "-" as the value: the token of
+	// each such agent was "hex 32 makes one)".
+	assert.NotRegexp(t, `:\?[^}]*-`, string(content))
 	assert.Contains(t, string(content),
-		`- "KDEPS_SECRET_SHOP_KEY=${KDEPS_SECRET_SHOP_KEY:?set KDEPS_SECRET_SHOP_KEY, for secret('shop_key')}"`)
+		`- "KDEPS_SECRET_SHOP_KEY=${KDEPS_SECRET_SHOP_KEY:?set KDEPS_SECRET_SHOP_KEY}"`)
 	assert.NotContains(t, string(content), "COMMENTED")
 }
 

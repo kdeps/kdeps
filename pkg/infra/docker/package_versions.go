@@ -26,6 +26,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	gh "github.com/kdeps/kdeps/v3/pkg/infra/github"
+	"github.com/kdeps/kdeps/v3/pkg/version"
 )
 
 const (
@@ -95,6 +96,21 @@ func resolvePackageVersions(
 		Ollama: ollama,
 		UV:     uv,
 	}, nil
+}
+
+// pinToThisKdeps names this kdeps where pins name no version. An image that
+// gets this kdeps for each processor installs no release, so its build needs
+// no GitHub call: on a shared CI runner that call often meets the rate limit.
+func pinToThisKdeps(pins *domain.PackageVersions) *domain.PackageVersions {
+	kdeps_debug.Log("enter: pinToThisKdeps")
+	out := domain.PackageVersions{}
+	if pins != nil {
+		out = *pins
+	}
+	if pin := strings.TrimSpace(out.Kdeps); pin == "" || pin == versionLatest {
+		out.Kdeps = version.Version
+	}
+	return &out
 }
 
 func resolvePackageVersion(ctx context.Context, name, repo, pin string) (string, error) {

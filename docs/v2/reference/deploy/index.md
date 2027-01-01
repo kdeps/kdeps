@@ -82,11 +82,37 @@ See [Kubernetes deployment](/deploy/kubernetes) for the manifest structure, heal
 
 ## CI/CD pipeline example
 
-These examples deploy a tag. For the check of each pull request, `kdeps export ci` writes the file: see [Work on an agent in a team](/workflow/teams).
+These two files deploy each tag that you push, such as `v1.0.0`. For the check of each pull request, `kdeps export ci` writes the file: see [Work on an agent in a team](/workflow/teams).
+
+### Prepare the project and the cluster
+
+Do this once:
+
+1. Put the files of the project in the top folder of the repository.
+2. Set a fixed number of pods, which each cluster can run:
+
+   ```yaml
+   # workflow.yaml
+   deploy:
+     scale: {min: 1, max: 1}
+   ```
+
+3. Give the cluster the API token, and a login that can read your images:
+
+   ```bash
+   kubectl create secret generic my-agent-auth --from-literal=api-token="$(openssl rand -hex 32)"
+   kubectl create secret docker-registry registry \
+     --docker-server=ghcr.io --docker-username=USER --docker-password=TOKEN
+   kubectl patch serviceaccount default -p '{"imagePullSecrets": [{"name": "registry"}]}'
+   ```
+
+   `TOKEN` is a GitHub personal access token (classic) with `read:packages`. For GitLab, it is a deploy token with `read_registry`, and the server is `registry.gitlab.com`.
+
+In the files below, `my-agent` is the `name` in `workflow.yaml`. To scale to zero with Knative, leave out step 2, and make the last line `kubectl wait --for=condition=Ready ksvc/my-agent --timeout=180s`.
 
 ### GitHub Actions
 
-Make these secrets in the settings of the repository: `REGISTRY` (such as `ghcr.io/my-org`), `REGISTRY_HOST` (such as `ghcr.io`), `REGISTRY_USER`, `REGISTRY_PASSWORD`, and `KUBE_CONFIG` (the text of a kubeconfig file).
+Make one secret in the settings of the repository: `KUBE_CONFIG`, the text of a kubeconfig file. The image goes to the registry of GitHub, which needs no secret.
 
 ```yaml
 # .github/workflows/deploy.yml
@@ -94,6 +120,13 @@ name: Deploy
 on:
   push:
     tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write   # to push the image
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}:${{ github.ref_name }}   # write it in lowercase if your name has capitals
 
 jobs:
   deploy:
@@ -109,46 +142,49 @@ jobs:
       - name: Validate
         run: kdeps validate --skip-env --format github
 
-      - name: Package
-        run: kdeps build --to package . --output dist/
-
-      - name: Build and Push
+      - name: Build and push the image
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # kdeps asks GitHub for the newest releases
         run: |
-          echo "${{ secrets.REGISTRY_PASSWORD }}" |
-            docker login ${{ secrets.REGISTRY_HOST }} -u "${{ secrets.REGISTRY_USER }}" --password-stdin
-          kdeps build dist/*.kdeps \
-            --tag ${{ secrets.REGISTRY }}/my-agent:${{ github.ref_name }}
-          docker push ${{ secrets.REGISTRY }}/my-agent:${{ github.ref_name }}
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          kdeps build . --tag "$IMAGE"
+          docker push "$IMAGE"
 
-      - name: Deploy to K8s
+      - name: Deploy
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
         run: |
-          kdeps build --to k8s dist/*.kdeps \
-            --image ${{ secrets.REGISTRY }}/my-agent:${{ github.ref_name }} \
-            --output k8s.yaml
-          echo "${{ secrets.KUBE_CONFIG }}" > "$RUNNER_TEMP/kubeconfig"
-          kubectl --kubeconfig "$RUNNER_TEMP/kubeconfig" apply -f k8s.yaml
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          echo "$KUBE_CONFIG" > "$KUBECONFIG"
+          kdeps build --to k8s . --image "$IMAGE" --output k8s.yaml
+          kubectl apply -f k8s.yaml
+          kubectl rollout status deployment/my-agent --timeout=180s
 ```
 
 ### GitLab CI
 
-The runner needs `curl`, `docker` and `kubectl`, and a [Kubernetes connection](https://docs.gitlab.com/user/clusters/agent/ci_cd_workflow/) for the last line. GitLab sets the `CI_` variables.
+Make one CI/CD variable in the settings of the project: `KUBECONFIG`, of the type **File**, with the text of a kubeconfig file. GitLab sets the `CI_` variables. When the build stops with `API rate limit exceeded`, add the variable `GITHUB_TOKEN`: a GitHub token with no permissions. A runner of your own must permit [Docker-in-Docker](https://docs.gitlab.com/ci/docker/using_docker_build/#use-docker-in-docker).
 
 ```yaml
 # .gitlab-ci.yml
 deploy:
-  stage: deploy
-  only:
-    - tags
+  image: docker:29-cli
+  services: ['docker:29-dind']
+  variables:
+    DOCKER_TLS_CERTDIR: /certs
+    IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
+  rules:
+    - if: $CI_COMMIT_TAG
   script:
-    - curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
-    - export PATH="$HOME/.local/bin:$PATH"
+    - apk add --no-cache curl kubectl
+    - curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- -b /usr/local/bin
+    - kdeps validate --skip-env
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
-    - kdeps validate --skip-env workflow.yaml
-    - kdeps build --to package . --output dist/
-    - kdeps build dist/*.kdeps --tag $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
-    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG
-    - kdeps build --to k8s dist/*.kdeps --image $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG --output k8s.yaml
+    - kdeps build . --tag "$IMAGE"
+    - docker push "$IMAGE"
+    - kdeps build --to k8s . --image "$IMAGE" --output k8s.yaml
     - kubectl apply -f k8s.yaml
+    - kubectl rollout status deployment/my-agent --timeout=180s
 ```
 
 ## See also

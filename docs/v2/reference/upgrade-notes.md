@@ -48,6 +48,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - On SQL Server, a change with `OUTPUT INSERTED.id` or `OUTPUT DELETED.id` gives the rows in `data`, as `RETURNING` does on PostgreSQL. Before, it gave `{rowsAffected, lastInsertID, success}` without the rows. A step that reads `success` of such a statement must read `rowsAffected`.
 
 - If `hostIp` is `127.0.0.1`, the `docker run` line of `kdeps build` and the `docker-compose.yml` of `kdeps build --to package` open the port for that computer only (`-p 127.0.0.1:16395:16395`). Before, they opened it to every computer that can reach the server, also for routes with `public: true`, which need no token. If other computers must reach the container directly, set `hostIp: "0.0.0.0"`. The port of Ollama (11434), which has no token, is also for that computer only.
+- If you deployed the `docker-compose.yml` of `kdeps build --to package` with `docker stack deploy`, run both again. Before, the API token of such an agent was the text `hex 32 makes one)` and not your token. `docker compose up` always used your token. See [Docker Swarm](/reference/deploy/docker-reference#docker-swarm).
 - `kdeps build` and `kdeps build --to k8s` print the routes that need no token.
 - `kdeps run` warns when the API token is an example from this documentation, such as `dev-token`. The agent still starts.
 
