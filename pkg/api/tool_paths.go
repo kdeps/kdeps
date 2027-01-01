@@ -22,6 +22,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/kdeps/kdeps/v3/pkg/homepath"
 	"github.com/kdeps/kdeps/v3/pkg/pdf"
 	"github.com/kdeps/kdeps/v3/pkg/website"
 )
@@ -63,8 +64,18 @@ func goToolPaths(tool string) []string {
 // FilePaths lists the files and folders that a call to the tool names, for the
 // check of the workspace boundary. The path of a connector call (github_get
 // path: /repos/...) is not a file. A tool that kdeps does not know the
-// parameters of, such as a workflow, is checked by the usual names.
+// parameters of, such as a workflow, is checked by the usual names. A path that
+// starts with ~/ is the one in the home folder.
 func FilePaths(tool string, args map[string]any) []string {
+	paths := toolPaths(tool, args)
+	for i := range paths {
+		paths[i] = homepath.Expand(paths[i])
+	}
+	return paths
+}
+
+// toolPaths is FilePaths with each path as the call writes it.
+func toolPaths(tool string, args map[string]any) []string {
 	if isCalendarTool(tool) {
 		return calendarFiles(args)
 	}

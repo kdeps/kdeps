@@ -21,8 +21,10 @@ package api
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -138,4 +140,33 @@ func TestHTTPRequestCannotReachTheProcessAPI(t *testing.T) {
 	client, err := ProcessClient(context.Background()) // a component's own call
 	require.NoError(t, err)
 	assert.IsType(t, &http.Client{}, client)
+}
+
+// The home folder counts for the tool and for the checks of its paths.
+func TestHomePaths(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	in := func(name string) string { return filepath.Join(home, name) }
+
+	args := map[string]any{"file_path": "~/a.txt", "content": "see ~/a.txt", "rows": []any{1}}
+	assert.Equal(t, map[string]any{"file_path": in("a.txt"), "content": "see ~/a.txt", "rows": []any{1}},
+		HomePaths("my_workflow", args))
+	assert.Equal(t, "~/a.txt", args["file_path"], "the map of the caller stays")
+	assert.Equal(t, []string{in("a.txt")}, FilePaths("my_workflow", args))
+
+	list := map[string]any{"files": []any{"~/a.csv", "b.csv"}}
+	assert.Equal(t, map[string]any{"files": []any{in("a.csv"), "b.csv"}}, HomePaths(toolTableQuery, list))
+	form := map[string]any{"files": map[string]any{"cv": "~/cv.pdf"}, "url": "https://example.com/~/x"}
+	assert.Equal(t, map[string]any{"files": map[string]any{"cv": in("cv.pdf")}, "url": "https://example.com/~/x"},
+		HomePaths(toolHTTPRequest, form))
+
+	keys := map[string]any{"source": "~/.kdeps/config.yaml"}
+	assert.True(t, PathControlsKdeps(FilePaths(toolLoadDocument, keys)[0]), "the file with the keys needs a person")
+	require.NoError(t, os.WriteFile(in("a.txt"), []byte("the note"), 0o600))
+	server := httptest.NewRecorder()
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader(`{"source": "~/a.txt"}`))
+	request.SetPathValue("name", toolLoadDocument)
+	handleToolCall(server, request)
+	assert.Contains(t, server.Body.String(), "the note")
 }

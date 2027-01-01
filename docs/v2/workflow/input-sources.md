@@ -60,6 +60,78 @@ A listener does not send the answer. A later step sends it with a connector, suc
 
 Try a schedule or a folder listener now, with no wait: `kdeps run --tick weekly-scan`.
 
+## A webhook
+
+A service such as GitHub, Stripe or a form tool can call your agent when something happens there. This project puts a label on each new issue of a GitHub repository:
+
+<div v-pre>
+
+```yaml
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: issues
+  version: "1.0.0"
+  targetActionId: label
+deploy:
+  input:
+    listen:
+      - id: github
+        webhook:
+          path: /hooks/github                  # on port 16396
+          verify:                              # a call without the signature of GitHub gets 401
+            secret: [GITHUB_WEBHOOK_SECRET]    # the same secret as in the webhook settings on GitHub
+            signature: '{{trimPrefix (index .headers "X-Hub-Signature-256") "sha256="}}'
+evals:
+  - name: a new issue gets a label
+    event: {action: opened, issue: {number: 7, title: Crash, body: It stops}, repository: {full_name: ann/shop}}
+    mock:
+      sort: {choice: bug}
+      label: []
+    assert:
+      steps:
+        label: {with: {path: repos/ann/shop/issues/7/labels, body: {labels: [bug]}}}
+```
+
+```yaml
+# resources/sort.yaml
+actionId: sort
+validations:
+  skip:
+    - input('action') != 'opened'      # GitHub also calls for a closed or changed issue
+chat:
+  model:
+    name: llama3.2
+  context:
+    prompt: "{{ input('issue').title }}: {{ input('issue').body }}"
+  harness:
+    output:
+      choices: [bug, question, enhancement]
+```
+
+```yaml
+# resources/label.yaml
+actionId: label
+flow:
+  requires: [sort]
+validations:
+  skip:
+    - get('sort') == nil               # sort did not run, so there is no label
+component:
+  name: github_post                    # needs GITHUB_TOKEN
+  with:
+    path: "repos/{{ input('repository').full_name }}/issues/{{ input('issue').number }}/labels"
+    body:
+      labels: ["{{ get('sort').choice }}"]
+```
+
+</div>
+
+`kdeps test` tries it with no model, no token and no call to GitHub. `input('NAME')` reads a field of the JSON that the service sends. The service gets its answer at once, and the run goes on after that.
+
+The service must reach your computer: give it a public address of a server or a tunnel. [Listeners](/reference/workflow/listeners) has the signature of other services and every key of `webhook:`.
+
 ## One file, or the terminal
 
 ```yaml
@@ -71,8 +143,11 @@ deploy:
 
 ```bash
 kdeps run . --file notes.txt     # one run, prints the result, stops
+make 2>&1 | kdeps run .          # the same, with the output of a command as the text
 kdeps run .                      # with [interactive]: a prompt, one run for each line
 ```
+
+With `[file]`, a step reads the text with <code v-pre>{{ input('fileContent') }}</code>. The result is JSON on stdout, so a text has quotes around it. `| jq -r .` prints it as plain text.
 
 ## Other agents and apps
 

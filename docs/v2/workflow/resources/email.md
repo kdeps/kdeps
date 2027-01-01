@@ -72,7 +72,7 @@ kdeps run
 
 :::
 
-Each email is an `.eml` file that a mail program opens. To send an email to each person in a list, see [Letters and emails to a list](/workflow/letters).
+Each email is an `.eml` file that a mail program opens. kdeps still asks for the account at the start. While nothing is sent, any address and password are good, such as `EMAIL_ADDRESS=me@example.com` and `EMAIL_PASSWORD=none` in `.env`. To send an email to each person in a list, see [Letters and emails to a list](/workflow/letters).
 
 ## Read the result
 

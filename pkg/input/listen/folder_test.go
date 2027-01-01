@@ -188,8 +188,9 @@ func TestFolder_Errors(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	assert.Equal(t, filepath.Join(home, "inbox"), homePath("~/inbox"))
-	assert.Equal(t, "inbox", homePath("inbox"))
+	s, err := newFolderSource(&domain.ListenFolderSpec{Path: "~/inbox"}, "in", slog.Default())
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(home, "inbox"), s.path)
 }
 
 // A folder that comes later, such as a disk, is no reason to stop.

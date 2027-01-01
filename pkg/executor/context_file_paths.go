@@ -29,6 +29,8 @@ import (
 	"strings"
 
 	"github.com/spf13/afero"
+
+	"github.com/kdeps/kdeps/v3/pkg/homepath"
 )
 
 // FilePaths is filePaths('invoices/*.pdf'): the files of the project that
@@ -38,7 +40,7 @@ import (
 // workflow, then in the folders of the components: the first with a file that
 // matches counts.
 func (ctx *ExecutionContext) FilePaths(pattern string) ([]any, error) {
-	pattern = filepath.ToSlash(strings.TrimSpace(pattern))
+	pattern = filepath.ToSlash(homepath.Expand(strings.TrimSpace(pattern)))
 	if pattern == "" {
 		return nil, errors.New("filePaths: give a folder or a pattern, such as 'invoices/*.pdf'")
 	}

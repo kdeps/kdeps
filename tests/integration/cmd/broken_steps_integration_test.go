@@ -111,7 +111,7 @@ func TestBrokenSteps_TextResultAndWriteToolFields(t *testing.T) {
 	err = runRoot(t, "validate")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), fmt.Sprintf("response.yaml:%d:12: get('page').content: "+
-		"the output of the step page (read_file) is text, which has no field content. Read get('page')", lines+4))
+		"the output of the step page (read_file) is text, which has no field content. Read get('page'), or fromJSON(get('page')) for a field of a text with JSON", lines+4))
 	assert.Contains(t, err.Error(), fmt.Sprintf("response.yaml:%d:", lines+5)+
 		"16: get('rows').path: the output of the step rows (sheet_write) has no field path. "+
 		"Its fields: file_path, sheet, added, changed, note")

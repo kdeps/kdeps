@@ -324,7 +324,7 @@ Common causes:
 ```
 cannot fetch message from <nil> (1:13)
  | get('llmm').message.content
- | ............^ (get("llmm") is empty: no step with that actionId has run and the request has no field llmm. If llmm is a step, add it to flow.requires of this step, so that it runs first)
+ | ............^ (get("llmm") is empty: no step with that actionId has run and the request has no field llmm. If llmm is a step, add it to flow.requires of this step, so that it runs first. If it is there already, its routes, methods or skip left it out of this run: write get("llmm")?.field)
 ```
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
@@ -375,7 +375,7 @@ Error: resources/response.yaml:14:12: get('fetch').boddy: the output of the step
 The result of some components is a text, such as the result of `read_file`, `list_files`, `sql_query` and `web_scraper`. A read of a field on it fails at a run with `cannot fetch content from string`. `kdeps validate` finds that read too:
 
 ```text
-Error: resources/response.yaml:15:12: get('page').content: the output of the step page (read_file) is text, which has no field content. Read get('page')
+Error: resources/response.yaml:15:12: get('page').content: the output of the step page (read_file) is text, which has no field content. Read get('page'), or fromJSON(get('page')) for a field of a text with JSON
 ```
 
 If the step got an answer such as 404 and has no `failOnError`, the note says so: `the step fetch got HTTP 404 and the run went on`. The result is then the error page of the server, not your data. See [HTTP client](/reference/resources/http-client).
