@@ -597,8 +597,7 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 		fmt.Fprintln(os.Stdout, "\nHolding the port (deploy.scale.min is 0)...")
 		return runScaleFrontFn(cmd, workflow, startedFrom(workflowPath), frontPorts)
 	}
-	startScaleStopWatch(processParent(cmd.Context())) // a worker: the front stops it
-	if setupErr := setupEnvironmentStep(cmd.Context(), workflow); setupErr != nil {
+	if setupErr := joinFrontAndSetup(cmd.Context(), workflow); setupErr != nil {
 		return withDoctorHint(setupErr)
 	}
 	if llmErr := ensureLLMBackendStep(workflow); llmErr != nil {
@@ -613,6 +612,15 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 		return startInteractiveMode(eng, workflow, workflowPath, flags, debugMode)
 	}
 	return dispatchExecution(workflow, workflowPath, flags.DevMode, debugMode, flags.FileArg, flags.Events)
+}
+
+// joinFrontAndSetup connects a worker to the front that started it, then sets
+// up what the steps need.
+func joinFrontAndSetup(ctx context.Context, workflow *domain.Workflow) error {
+	if err := startScaleStopWatch(processParent(ctx)); err != nil {
+		return err
+	}
+	return setupEnvironmentStep(ctx, workflow)
 }
 
 // doctorHintError is a start-up error of kdeps run that points to kdeps doctor.

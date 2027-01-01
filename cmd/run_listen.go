@@ -132,7 +132,8 @@ func awaitDrain(done <-chan error, sigChan <-chan os.Signal, drain time.Duration
 }
 
 // startBackgroundListeners runs the listeners next to an API or web server.
-// A listener that fails to start is reported; the server goes on. Call the
+// A listener that fails to start is reported; the server goes on, but a scale
+// worker stops. Call the
 // returned stop after the server stopped: it stops the listeners and
 // finishes their events.
 func startBackgroundListeners(
@@ -168,6 +169,9 @@ func startBackgroundListeners(
 		err := listenRunFunc(ctx, specs, opts)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "listen: %v\n", err)
+			if isScaleWorker() {
+				stopSignals.stop() // the front waits for the webhook port: it starts a worker on new ports
+			}
 		}
 		done <- err
 	}()

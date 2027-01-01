@@ -19,10 +19,30 @@
 package http
 
 import (
+	"net"
 	stdhttp "net/http"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/runstate"
 )
+
+// openAndServe is srv.ListenAndServe, or ListenAndServeTLS with withTLS, that
+// also records the address this process holds.
+func openAndServe(srv *stdhttp.Server, withTLS bool) error {
+	addr, err := net.ResolveTCPAddr("tcp", srv.Addr)
+	if err != nil {
+		return err
+	}
+	ln, err := net.ListenTCP("tcp", addr)
+	if err != nil {
+		return err
+	}
+	runstate.Listening(ln.Addr().String())
+	if withTLS {
+		return srv.ServeTLS(ln, "", "")
+	}
+	return srv.Serve(ln)
+}
 
 func (s *Server) logStartingHTTPS(addr, certFile string) {
 	s.logger.Info("starting HTTPS server", "addr", addr, "cert", certFile)
@@ -40,10 +60,10 @@ func (s *Server) listenAndServe(addr string) error {
 	defer cleanup()
 	if cert != "" {
 		s.logStartingHTTPS(addr, cert)
-		return s.httpServer.ListenAndServeTLS("", "")
+		return openAndServe(s.httpServer, true)
 	}
 	s.logStartingHTTP(addr)
-	return s.httpServer.ListenAndServe()
+	return openAndServe(s.httpServer, false)
 }
 
 func (s *Server) enableHotReloadIfDev(devMode bool) {

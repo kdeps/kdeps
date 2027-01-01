@@ -75,6 +75,25 @@ func TestStopHub_UnknownTokenAndNoWorker(t *testing.T) {
 	}
 }
 
+func TestStopHub_WorkerReportsItsAddresses(t *testing.T) {
+	hub, err := newStopHub(t.Context(), nil)
+	require.NoError(t, err)
+	defer hub.close()
+	token := newStopToken()
+	addr := "127.0.0.1:7/" + token // the process remembers each address
+	connected := hub.expect(token)
+	require.NoError(t, watchScaleStop(t.Context(), hub.addr(), token, func(bool) {}, func() {}))
+	<-connected
+	assert.False(t, hub.isOpen(token, addr))
+	runstate.Listening(addr)
+	require.Eventually(t, func() bool { return hub.isOpen(token, addr) }, 5*time.Second, time.Millisecond)
+	assert.False(t, hub.isOpen("other", addr), "the address belongs to one worker")
+	hub.stop(token, false)
+	hub.end(token)
+	require.Eventually(t, func() bool { return !hub.isOpen(token, addr) }, 5*time.Second, time.Millisecond,
+		"a worker that is gone holds nothing")
+}
+
 func TestWatchScaleStop_NoFront(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -82,7 +101,7 @@ func TestWatchScaleStop_NoFront(t *testing.T) {
 	require.NoError(t, ln.Close())
 	require.ErrorContains(t, watchScaleStop(t.Context(), addr, "x", func(bool) {}, func() {}), "connect to the front")
 	t.Setenv(scaleStopAddrEnv, "")
-	startScaleStopWatch(t.Context()) // not a worker: nothing happens
+	require.NoError(t, startScaleStopWatch(t.Context())) // not a worker: nothing happens
 }
 
 func TestSignalFanout_StopAndStopNow(t *testing.T) {

@@ -47,6 +47,7 @@ const (
 	scaleStopDrain     = "stop"
 	scaleStateBusy     = "busy" // worker -> front: a run or a queued event is in progress
 	scaleStateIdle     = "idle" // worker -> front: nothing is in progress
+	scaleStateOpen     = "open" // worker -> front: "open ADDR", the worker holds ADDR
 	scaleStopHello     = 5 * time.Second
 )
 
@@ -147,6 +148,9 @@ func watchScaleStop(ctx context.Context, addr, token string, stop func(keep bool
 		_ = conn.Close()
 		return fmt.Errorf("scale to zero: connect to the front: %w", err)
 	}
+	runstate.WatchListening(func(addr string) {
+		_, _ = io.WriteString(conn, scaleStateOpen+" "+addr+"\n")
+	})
 	go reportRunState(conn)
 	go func() {
 		defer conn.Close()
@@ -188,11 +192,12 @@ func reportRunState(conn net.Conn) {
 }
 
 // startScaleStopWatch connects this process to its front when the front
-// started it.
-func startScaleStopWatch(ctx context.Context) {
+// started it. Without that connection the front cannot know which ports this
+// worker opens, so the worker must not go on.
+func startScaleStopWatch(ctx context.Context) error {
 	addr := os.Getenv(scaleStopAddrEnv)
 	if addr == "" {
-		return
+		return nil
 	}
 	stop := func(keep bool) {
 		if file := os.Getenv(scaleModelsEnv); keep && file != "" {
@@ -202,9 +207,7 @@ func startScaleStopWatch(ctx context.Context) {
 		}
 		stopSignals.stop()
 	}
-	if err := watchScaleStop(ctx, addr, os.Getenv(scaleStopTokenEnv), stop, stopSignals.stopNow); err != nil {
-		fmt.Fprintf(os.Stderr, "%v\n", err)
-	}
+	return watchScaleStop(ctx, addr, os.Getenv(scaleStopTokenEnv), stop, stopSignals.stopNow)
 }
 
 func newStopToken() string {
@@ -215,12 +218,13 @@ func newStopToken() string {
 
 // stopHub accepts the worker connections and keeps each one by token.
 type stopHub struct {
-	ln    net.Listener
-	mu    sync.Mutex
-	conns map[string]net.Conn
-	asked map[string]net.Conn // the workers that were asked to stop
-	wait  map[string]chan struct{}
-	state func(token string, busy bool) // a worker reported busy or idle; nil = ignore
+	ln     net.Listener
+	mu     sync.Mutex
+	conns  map[string]net.Conn
+	asked  map[string]net.Conn // the workers that were asked to stop
+	wait   map[string]chan struct{}
+	opened map[string]map[string]bool    // the addresses that each connected worker holds
+	state  func(token string, busy bool) // a worker reported busy or idle; nil = ignore
 }
 
 // newStopHub listens for worker connections. state gets each busy or idle
@@ -233,6 +237,7 @@ func newStopHub(ctx context.Context, state func(token string, busy bool)) (*stop
 	h := &stopHub{
 		ln: ln, state: state,
 		conns: map[string]net.Conn{}, asked: map[string]net.Conn{}, wait: map[string]chan struct{}{},
+		opened: map[string]map[string]bool{},
 	}
 	go h.accept()
 	return h, nil
@@ -277,20 +282,41 @@ func (h *stopHub) hello(conn net.Conn) {
 		return
 	}
 	h.conns[token] = conn
+	h.opened[token] = map[string]bool{}
 	delete(h.wait, token)
 	close(ch)
 	go h.readState(token, r)
 }
 
-// readState passes each busy or idle line of one worker to h.state.
+// isOpen reports whether the worker with token said that it holds addr.
+func (h *stopHub) isOpen(token, addr string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.opened[token][addr]
+}
+
+// readState records each address that one worker opens, and passes each busy
+// or idle line to h.state.
 func (h *stopHub) readState(token string, r *bufio.Reader) {
+	defer func() {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		delete(h.opened, token)
+	}()
 	for {
 		line, err := r.ReadString('\n')
 		if err != nil {
 			return
 		}
+		line = strings.TrimSpace(line)
+		if addr, ok := strings.CutPrefix(line, scaleStateOpen+" "); ok {
+			h.mu.Lock()
+			h.opened[token][addr] = true
+			h.mu.Unlock()
+			continue
+		}
 		if h.state != nil {
-			h.state(token, strings.TrimSpace(line) == scaleStateBusy)
+			h.state(token, line == scaleStateBusy)
 		}
 	}
 }

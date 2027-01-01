@@ -99,7 +99,7 @@ func isScaleWorker() bool {
 const (
 	scaleReapTick     = 200 * time.Millisecond
 	scaleStopGrace    = 10 * time.Second
-	scaleDialInterval = 50 * time.Millisecond
+	scaleOpenInterval = 20 * time.Millisecond
 	// scaleCloseDelay is the time between the front's last new request and
 	// the worker's stop: a request that came in just before reaches it.
 	scaleCloseDelay    = 200 * time.Millisecond
@@ -227,7 +227,7 @@ type scaleFront struct {
 	started    atomic.Bool
 	stopGrace  time.Duration    // stop to kill: the drain time and more
 	now        <-chan struct{}  // closed on a second signal: end the runs now
-	stops      *stopHub         // nil: stop the worker with a signal
+	stops      *stopHub         // the connections of the workers
 	models     string           // the file where idle workers record the model servers they leave up
 	notRunning string           // the file where a worker writes the local models that did not start
 	workflow   *domain.Workflow // the routes the front prints a curl command for
@@ -588,12 +588,13 @@ func (f *scaleFront) startWorker(w *scaleWorker) error {
 	if err != nil {
 		return err
 	}
-	if f.stops != nil {
-		w.token = newStopToken()
-		f.stops.expect(w.token)
-		env = append(env, scaleStopAddrEnv+"="+f.stops.addr(), scaleStopTokenEnv+"="+w.token,
-			scaleModelsEnv+"="+f.models, scaleNotRunningEnv+"="+f.notRunning)
-	}
+	token := newStopToken()
+	f.mu.Lock()
+	w.token = token
+	f.mu.Unlock()
+	f.stops.expect(token)
+	env = append(env, scaleStopAddrEnv+"="+f.stops.addr(), scaleStopTokenEnv+"="+token,
+		scaleModelsEnv+"="+f.models, scaleNotRunningEnv+"="+f.notRunning)
 	env = workerEnv(os.Environ(), env...)
 	fmt.Fprintln(os.Stdout, "  Starting the workflow")
 	// os.StartProcess, not os/exec: on Windows os/exec wants a file
@@ -633,7 +634,8 @@ func (f *scaleFront) startWorker(w *scaleWorker) error {
 		timeout = f.firstStart
 	}
 	for _, addr := range w.addrs {
-		if waitErr := waitForPort(f.ctx, addr, timeout, done); waitErr != nil {
+		opened := func() bool { return f.stops.isOpen(token, addr) }
+		if waitErr := waitForPort(f.ctx, addr, opened, timeout, done); waitErr != nil {
 			f.signalWorker(w, false)
 			return waitErr
 		}
@@ -812,18 +814,14 @@ func workerEnv(base []string, set ...string) []string {
 // its model servers up.
 func (f *scaleFront) waitWorker(w *scaleWorker, grace time.Duration, keep bool) {
 	f.signalWorker(w, keep)
-	if f.stops != nil {
-		defer f.stops.end(w.token)
-	}
+	defer f.stops.end(w.token)
 	kill := time.After(grace)
 	select {
 	case <-w.done:
 		return
 	case <-f.now:
 		// The worker ends its runs, with the commands that they started.
-		if f.stops != nil {
-			f.stops.end(w.token)
-		}
+		f.stops.end(w.token)
 		kill = time.After(scaleStopGrace)
 	case <-kill:
 		_ = w.proc.Kill()
@@ -839,7 +837,7 @@ func (f *scaleFront) waitWorker(w *scaleWorker, grace time.Duration, keep bool) 
 // signalWorker asks the worker to stop: it writes to the worker's stop
 // connection, or signals the process when the worker never connected.
 func (f *scaleFront) signalWorker(w *scaleWorker, keep bool) {
-	if f.stops != nil && f.stops.stop(w.token, keep) {
+	if f.stops.stop(w.token, keep) {
 		return
 	}
 	_ = stopProcess(w.proc)
@@ -882,17 +880,15 @@ func freeLocalPorts(ctx context.Context, n int) ([]int, error) {
 	return ports, nil
 }
 
-// waitForPort waits until addr accepts a connection, the process exits, or
-// timeout passes.
-func waitForPort(ctx context.Context, addr string, timeout time.Duration, exited <-chan struct{}) error {
+// waitForPort waits until opened reports that the server holds addr, the
+// process exits, or timeout passes. For a worker, opened must be the word of
+// the worker and not a connection to addr: another process that took the port
+// first would pass for the worker.
+func waitForPort(
+	ctx context.Context, addr string, opened func() bool, timeout time.Duration, exited <-chan struct{},
+) error {
 	deadline := time.Now().Add(timeout)
-	dialer := &net.Dialer{Timeout: time.Second}
-	for {
-		conn, err := dialer.DialContext(ctx, "tcp", addr)
-		if err == nil {
-			_ = conn.Close()
-			return nil
-		}
+	for !opened() {
 		if time.Now().After(deadline) {
 			return fmt.Errorf("the worker did not open %s in %s", addr, timeout)
 		}
@@ -901,7 +897,8 @@ func waitForPort(ctx context.Context, addr string, timeout time.Duration, exited
 			return errWorkerExited
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(scaleDialInterval):
+		case <-time.After(scaleOpenInterval):
 		}
 	}
+	return nil
 }
