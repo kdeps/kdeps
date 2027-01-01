@@ -104,7 +104,7 @@ console.log(await ask('Hello!'));
 
 Everybody who opens a page can read a token in its script. Do one of these:
 
-- Mark the route `public: true`, and set a [rate limit](/reference/security#rate-limiting). Then the page calls it with no token.
+- Mark the route `public: true`, and set a [rate limit](/reference/security#rate-limiting). Then the page calls it with no token. Name the page in [`cors.allowOrigins`](/workflow/cors#public-routes), or every other website can call it too.
 - Call the agent from your own server, which keeps the token.
 - Ask the user for the token, and keep it in their browser. The page of a new project (`public/index.html`) does this.
 

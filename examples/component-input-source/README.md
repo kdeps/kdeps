@@ -1,8 +1,8 @@
 # component-input-source
 
-A sub-workflow designed to be invoked from a parent workflow with a `component:` resource.
+A helper workflow that another agent of the same [agency](../agency/) calls with `agent:`.
 
-It declares `sources: [api]` and has no `settings.apiServer`, so kdeps starts no HTTP server, bot listener, or file reader. All input arrives through the calling resource's `with:` map.
+It declares `sources: [api]` and has no `settings.apiServer`, so kdeps starts no HTTP server, bot listener, or file reader. All input arrives through the `params:` of the calling step.
 
 ## Structure
 
@@ -17,20 +17,22 @@ component-input-source/
 
 Takes a `text` input and an optional `style` (`uppercase` | `lowercase` | `title`) and returns the transformed text as JSON.
 
-## Using It From a Parent Workflow
+## Call it from another agent
+
+Copy this folder to `agents/` of an agency, and list it in `agency.yaml`. A step of another agent calls it:
 
 ```yaml
-# In your parent workflow's resource:
-component:
+actionId: title
+agent:
   name: component-input-source
-  with:
+  params:
     text: "hello world"
     style: title
 ```
 
-Then access the result:
+Then a later step reads the result:
 ```yaml
-"{{ output('myActionId') }}"  # {"original":"hello world","style":"title","result":"Hello World"}
+"{{ output('title') }}"  # {"original":"hello world","style":"title","result":"Hello World"}
 ```
 
 ## Input Settings
@@ -42,8 +44,8 @@ deploy:
 ```
 
 - `sources: [api]` names the input kind; the HTTP server starts only when `settings.apiServer` is set.
-- With no `apiServer`, `webServer`, bot or file source, the workflow does not listen on anything; it runs when a parent calls it.
-- There is no `component` input source and no `component:` block under `settings.input`; a sub-workflow is identified by the parent's `component:` resource.
+- With no `apiServer`, `webServer`, bot or file source, the workflow does not listen on anything; it runs when another agent calls it.
+- `component:` cannot call a workflow: it needs a folder with a `component.yaml`. To make a component, see [Components](../../docs/v2/agencies/components.md).
 
 ## Validate
 

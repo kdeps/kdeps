@@ -22,10 +22,10 @@ automatically if it is not already running.
 
 ```bash
 # From examples/chatbot directory
-kdeps run workflow.yaml
+kdeps run workflow.yaml --dev
 
 # Or from root
-kdeps run examples/chatbot/workflow.yaml
+kdeps run examples/chatbot/workflow.yaml --dev
 ```
 
 ## Test
@@ -41,10 +41,11 @@ curl -X POST http://localhost:16395/api/v1/chat \
 
 ```json
 {
+  "success": true,
   "data": {
-    "answer": "Artificial intelligence (AI) is..."
-  },
-  "query": "What is artificial intelligence?"
+    "data": {"answer": "Artificial intelligence (AI) is..."},
+    "query": "What is artificial intelligence?"
+  }
 }
 ```
 
@@ -72,8 +73,9 @@ prompt: "{{ get('q') }}"
 data: get('llmResource')
 
 # Validation
-guardrails:
-  - get('q') != ''
+validations:
+  check:
+    - get('q') != ''
 ```
 
 ### Auto-Detection

@@ -1,6 +1,6 @@
 # Components
 
-A component is a ready-made step that you call by name. kdeps has two kinds: registry components you install with `kdeps install`, and custom components you build yourself in a `components/` directory.
+A component is a ready-made step that you call by name. Some come with kdeps, some come from other people (`kdeps install`), and you can build your own in a `components/` directory.
 
 A resource calls a component with `component:`.
 
@@ -161,6 +161,8 @@ To give installed components to the LLM as function-calling tools, use `tools.co
 ```yaml
 # resources/example.yaml
 chat:
+  model:
+    name: ministral3         # a model that calls tools
   context:
     prompt: "Research {{ get('q') }} and summarize."
   tools:

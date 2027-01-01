@@ -43,7 +43,7 @@ agent:
 
 ```bash
 # Run the full agency (starts greeter-agent's API server)
-kdeps run examples/agency/agency.yaml
+kdeps run examples/agency/agency.yaml --dev
 
 # Query the greeter endpoint
 curl "http://localhost:17100/api/v1/greet?name=Alice" \
@@ -69,7 +69,7 @@ An agency directory can be packed into a single portable `.kagency` archive
 kdeps build --to package examples/agency/
 
 # Run the packed agency
-kdeps run greeter-agency-1.0.0.kagency
+kdeps run greeter-agency-1.0.0.kagency --dev
 
 # Build a Docker image from the packed agency (uses the entry-point agent)
 kdeps build greeter-agency-1.0.0.kagency

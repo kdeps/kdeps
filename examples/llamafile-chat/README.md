@@ -12,7 +12,7 @@ It runs on Linux (x86_64/ARM64), macOS (ARM64/x86_64), and Windows without any p
 ## Quick Start
 
 ```bash
-kdeps run examples/llamafile-chat/workflow.yaml
+kdeps run examples/llamafile-chat/workflow.yaml --dev
 ```
 
 That's it. The `model: llama3.2` alias resolves to Mozilla's
@@ -32,10 +32,11 @@ curl -X POST http://localhost:16395/api/v1/chat \
 
 ```json
 {
+  "success": true,
   "data": {
-    "answer": "Artificial intelligence (AI) is..."
-  },
-  "query": "What is artificial intelligence?"
+    "data": {"answer": "Artificial intelligence (AI) is..."},
+    "query": "What is artificial intelligence?"
+  }
 }
 ```
 

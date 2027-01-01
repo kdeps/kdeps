@@ -3,7 +3,7 @@ name: LLM with Tools
 
 chat:
   model:
-    name: llama3.2
+    name: ministral3  # a model that calls tools
   context:
     role: "user"
     prompt: "{{ get('q') }}"

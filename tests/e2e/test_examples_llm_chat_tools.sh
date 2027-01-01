@@ -108,8 +108,9 @@ if $all_refs_ok; then
     test_passed "llm-chat-tools - all 10 tool actionIds referenced in chat resource"
 fi
 
-# T11: each tool resource runs Python through the python component
-python_tools=("$RES_DIR/01-calculator.yaml" "$RES_DIR/02-weather.yaml" "$RES_DIR/03-time.yaml" \
+# T11: each tool resource runs Python through the python component. The calculator
+# runs the calculator component: Python's eval() would run any code the model sends.
+python_tools=("$RES_DIR/02-weather.yaml" "$RES_DIR/03-time.yaml" \
     "$RES_DIR/04-unit-converter.yaml" "$RES_DIR/05-text-analyzer.yaml" "$RES_DIR/06-json-formatter.yaml" \
     "$RES_DIR/07-base64.yaml" "$RES_DIR/08-url-parser.yaml" "$RES_DIR/09-hash.yaml" "$RES_DIR/10-random.yaml")
 all_python_ok=true
@@ -120,7 +121,7 @@ for f in "${python_tools[@]}"; do
     fi
 done
 if $all_python_ok; then
-    test_passed "llm-chat-tools - all tool resources call the python component"
+    test_passed "llm-chat-tools - the Python tool resources call the python component"
 fi
 
 # T12: chat resource has 10 tool definitions
@@ -146,11 +147,11 @@ else
     test_failed "llm-chat-tools - README documents tool names" "Tool names not found in README"
 fi
 
-# T15: calculator resource validates tool output (json output)
-if grep -q "json.dumps" "$RES_DIR/01-calculator.yaml"; then
-    test_passed "llm-chat-tools - calculator outputs JSON"
+# T15: the calculator never evaluates the model's text as Python
+if grep -q "name: calculator" "$RES_DIR/01-calculator.yaml" && ! grep -q "script:" "$RES_DIR/01-calculator.yaml"; then
+    test_passed "llm-chat-tools - calculator calls the calculator component"
 else
-    test_failed "llm-chat-tools - calculator outputs JSON" "json.dumps not found in 01-calculator.yaml"
+    test_failed "llm-chat-tools - calculator calls the calculator component" "01-calculator.yaml does not call it, or has a script"
 fi
 
 # T16: workflow targetActionId is chat

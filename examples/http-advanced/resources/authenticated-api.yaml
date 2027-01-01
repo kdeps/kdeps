@@ -25,7 +25,7 @@ component:
       maxBackoff: 5s
       retryOn: [500, 502, 503, 504]
 
-    # Response caching
+    # Response caching. With no key:, the cache key includes the headers, so a
+    # caller never gets the answer that belongs to the token of another caller.
     cache:
       ttl: 5m
-      key: "bearer_auth_test"

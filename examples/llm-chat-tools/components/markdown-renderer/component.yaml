@@ -37,13 +37,13 @@ resources:
         packages:
           - mistune
         script: |
-          import json, re, html as html_mod
+          import json, os, re, html as html_mod
 
           text = os.environ.get("TEXT", "")
           fmt  = os.environ.get("OUTPUT_FORMAT", "").lower().strip() or "plain"
 
           try:
-              import mistune, os
+              import mistune
               if fmt == "html":
                   rendered = mistune.html(text)
                   print(json.dumps({"format": "html", "output": rendered, "length": len(rendered)}))

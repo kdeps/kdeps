@@ -4,25 +4,25 @@ kind: Workflow
 metadata:
   name: component-input-source
   description: |
-    A reusable text-transformation sub-workflow designed to be called via
-    a component: resource from a parent workflow.
+    A reusable text-transformation workflow that another agent of the
+    same agency calls with agent:.
 
     Declares sources: [api] with no apiServer, so no HTTP server, bot
     listener, or file reader is started.  All input arrives through the
-    calling resource's with: map.
+    params: of the calling step.
 
-    Inputs (passed by the parent's component: with: map):
+    Inputs (the params: of the call):
       - text    (required) - the text to transform
       - style   (optional) - "uppercase" | "lowercase" | "title"  (default: uppercase)
 
     Output:
-      component result stored under the calling actionId;
+      result stored under the calling actionId;
       access with output('<callerActionId>') or get('<callerActionId>').
 
-    To invoke from a parent workflow:
-      component:
+    To call it from another agent:
+      agent:
         name: component-input-source
-        with:
+        params:
           text: "hello world"
           style: title
   version: "1.0.0"
@@ -32,4 +32,4 @@ deploy:
   runtime:
     pythonVersion: "3.12"
   input:
-    sources: [api]   # component calls deliver the with: map; no server starts without apiServer
+    sources: [api]   # the caller gives the input; no server starts without apiServer

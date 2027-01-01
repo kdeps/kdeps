@@ -4,7 +4,7 @@ This example demonstrates LLM tool/function calling in kdeps, allowing LLMs to d
 
 ## What it shows
 
-- Two tools on one chat: a calculator (Python) and a product search
+- Two tools on one chat: a calculator and a product search
 - kdeps runs the resource behind the tool that the model calls, gives the result back, and the model writes the answer
 
 ## Run Locally
@@ -64,7 +64,7 @@ Tools are defined in the `tools` field of ChatConfig:
 ```yaml
 chat:
   model:
-    name: "llama3.2"
+    name: ministral3      # a model that calls tools
   context:
     prompt: "{{ get('q') }}"
   tools:
@@ -137,10 +137,10 @@ Tools follow OpenAI Functions format:
 4. The output of the resource goes back to the model.
 5. The model calls another tool or writes the answer. `tools.maxRounds` sets the most rounds.
 
-`calcTool` gets the expression in an environment variable, so the model's text is never part of the Python code. It evaluates the text with only the math functions in its list.
+`calcTool` calls the `calculator` component. It accepts only arithmetic and math functions. Do not give the text of a model to `eval()` of Python: a caller can make the model send text that runs as code on your computer.
 
 ## Notes
 
-- The model must support tool calling.
+- The model must support tool calling. `ministral3` does (3.2 GB, downloads on the first request); `llama3.2` does not.
 - A tool can run any kind of resource: Python, SQL, HTTP, a component.
 - Reference: [Function calling](../../docs/v2/reference/workflow/tools.md)

@@ -27,6 +27,8 @@ Send your bot a message on Telegram. The first answer waits for the download of 
 
 The bot asks Telegram for new messages itself, so it needs no public address and no open port. It answers only while `kdeps run` runs.
 
+Anyone who finds the bot can write to it. To answer only some people, add a `validations.skip` line to `resources/llm.yaml` that compares `input('message').from.id` with their user IDs.
+
 ## Test
 
 This needs no Telegram account and no model, and sends nothing. In a clone of this repository:

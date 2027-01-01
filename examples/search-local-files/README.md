@@ -24,6 +24,8 @@ curl -X POST http://localhost:16404/search \
   -d '{"query": "interface", "path": "/app/src", "glob": "*.go"}'
 ```
 
+**The caller chooses the folder.** Anyone with the token can search every file that kdeps can read. Before you share the API, write a fixed folder in `resources/search.yaml`, such as `path: "/srv/documents"`.
+
 ## How it works
 
 1. **search** - the `search_local` component POSTs to the kdeps API's `search_local` tool, which walks the given path, filters by glob, and returns files containing the keyword

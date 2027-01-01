@@ -103,7 +103,16 @@ curl http://localhost:16395/api/v1/session -b cookies.txt \
 }
 ```
 
-### 3. Access Session Without Login (401 Unauthorized)
+### 3. Log out
+
+```bash
+curl -X POST http://localhost:16395/api/v1/logout -b cookies.txt \
+  -H "Authorization: Bearer $(kdeps config --token)"
+```
+
+This deletes every value of the session. Step 2 then gives HTTP 401.
+
+### 4. Access Session Without Login (401 Unauthorized)
 
 ```bash
 # Without cookie - returns 401
@@ -127,6 +136,7 @@ session-auth/
 └── resources/
     ├── check-login.yaml            # Python checks the username and password
     ├── login-handler.yaml          # 401, or sets the session
+    ├── logout-handler.yaml         # Deletes the session
     ├── session-handler.yaml        # Returns session data (requires login)
     └── session-response.yaml       # API response (target)
 ```
@@ -152,6 +162,7 @@ validations:
     message: "Invalid credentials"
 
 before:                            # runs only when the check passes
+  - "renewSession()"                # a new session ID at each login
   - "set('user_id', get('username'), 'session')"
   - "set('logged_in', 'true', 'session')"
 ```
@@ -166,6 +177,10 @@ validations:
     - "{{ get('logged_in', 'session') == 'true' }}"
 ```
 
+### logoutHandler (logout-handler.yaml)
+
+Deletes every value of the session with `clearSession()`.
+
 ### sessionResponse (session-response.yaml)
 
 The target resource. It puts the outputs of the other resources in one response.
@@ -174,6 +189,8 @@ The target resource. It puts the outputs of the other resources in one response.
 
 - **Username**: `admin`
 - **Password**: `secret`
+
+This login is in `check-login.yaml` and everyone can read it here. Before you use the example for real, replace it with your own: keep the password with `kdeps secret set`, not in the file.
 
 ## Session Storage Details
 
@@ -204,4 +221,3 @@ CREATE TABLE sessions (
 2. **Session Management**: Store and retrieve session data
 3. **Multi-Step Forms**: Store form data across requests
 4. **User Preferences**: Store user settings temporarily
-5. **API Rate Limiting**: Track API usage per session

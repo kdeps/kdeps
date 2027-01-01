@@ -23,13 +23,13 @@ components-advanced/
 ## Components
 
 ### 1. `formatter` (unpacked directory)
-Provides two independent resources:
-- `formatName`: Creates `formattedName = "Hello, <name>! Welcome!"`
+Provides two resources:
+- `formatName`: Requires `setName`, creates `formattedName = "Hello, <name>! Welcome!"`
 - `addTimestamp`: Sets `timestamp = now()`
 
 ### 2. `data-processor` (packed `.komponent`)
 Provides two resources with dependencies:
-- `uppercaseText`: Requires `formatName`, sets `upper = uppercase(formattedName)`
+- `uppercaseText`: Requires `formatName`, sets `upper = upper(formattedName)`
 - `logResult`: Requires `uppercaseText`, logs the processed result
 
 ## Workflow Flow
@@ -62,10 +62,9 @@ kdeps run examples/components-advanced/workflow.yaml
 Expected output:
 ```json
 {
-  "success": true,
   "message": "Hello, Claude! Welcome!",
-  "upper": "HELLO, CLAUDE! WELCOME!",
-  "timestamp": "2025-..."
+  "timestamp": "2026-...",
+  "upper": "HELLO, CLAUDE! WELCOME!"
 }
 ```
 

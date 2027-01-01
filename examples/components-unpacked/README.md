@@ -38,7 +38,6 @@ kdeps run examples/components-unpacked/workflow.yaml
 Expected output:
 ```json
 {
-  "success": true,
   "message": "Hello from unpacked component!"
 }
 ```
@@ -66,12 +65,9 @@ kind: Component
 metadata:
   name: my-component
 resources:
-  - apiVersion: kdeps.io/v1
-    kind: Resource
-    metadata:
-      actionId: myAction
-    expr:
-      - set('result', 'done')
+  - actionId: myAction
+    after:
+      - "set('result', 'done')"
 EOF
 ```
 

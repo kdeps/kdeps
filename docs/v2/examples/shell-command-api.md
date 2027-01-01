@@ -38,9 +38,6 @@ deploy:
     routes:
       - path: /api/v1/exec
         methods: [GET, POST]
-    cors:
-      allowOrigins:
-        - "*"
 ```
 
 ## Step 3: run the command

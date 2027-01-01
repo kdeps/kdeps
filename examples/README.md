@@ -35,7 +35,7 @@ Each folder has a README with its inputs and a `curl` call.
 | [file-processor](./file-processor/) | Summarize a file from `--file`, stdin or `KDEPS_FILE_PATH` |
 | [file-upload](./file-upload/) | Multipart form-data uploads |
 | [input-component](./input-component/) | Named input slots, returned as structured JSON |
-| [component-input-source](./component-input-source/) | A sub-workflow that only a `component:` call starts |
+| [component-input-source](./component-input-source/) | A helper workflow that only another agent starts |
 | [session-auth](./session-auth/) | Login sessions in persistent SQLite storage |
 
 ## Components

@@ -4,8 +4,8 @@ This directory contains examples of different LLM backend configurations.
 
 ## Files
 
-- **llm.yaml** - Basic Ollama configuration (default backend)
-- **llm-backend-example.yaml** - Shows backend selection with context length
+- **llm.yaml** - The chat of this example. It runs on Ollama because `workflow.yaml` sets `KDEPS_DEFAULT_BACKEND: ollama`
+- **llm-backend-example.yaml** - A second chat with a context length. To use it, add the route `/api/v1/chat-backend` to `workflow.yaml` and name `llmWithBackend` in a response step
 - **response.yaml** - API response resource example
 
 ## Docker Build Configuration
@@ -29,12 +29,12 @@ deploy:
 
 ### Local Backend
 
-#### Ollama (Default)
+#### Ollama
 ```yaml
 chat:
-  baseUrl: http://localhost:11434  # Optional
   model:
-    backend: ollama  # or omit for default
+    backend: ollama  # with no backend, kdeps uses its own: file (a llamafile)
+    baseUrl: http://localhost:11434  # optional
   context:
     contextLength: 8192  # The context of the model in tokens (8192 is the default)
 ```
@@ -124,8 +124,8 @@ chat:
 
 ## Context Length Options
 
-- 4096 (4k) - Default
-- 8192 (8k)
+- 4096 (4k)
+- 8192 (8k) - Default
 - 16384 (16k)
 - 32768 (32k)
 - 65536 (64k)

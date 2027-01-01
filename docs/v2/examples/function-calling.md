@@ -58,28 +58,22 @@ Create `resources/calc-tool.yaml`:
 actionId: calcTool
 name: Calculator tool
 component:
-  name: python
+  name: calculator
   with:
-    script: |
-      import json, math, os
-      expression = os.environ.get("EXPRESSION", "")   # the tool argument
-      allowed = {
-          "__builtins__": {},
-          "sqrt": math.sqrt, "sin": math.sin, "cos": math.cos, "log": math.log,
-          "pi": math.pi, "e": math.e, "abs": abs, "round": round, "pow": pow,
-      }
-      try:
-          print(json.dumps({"result": eval(expression, allowed, {})}))
-      except Exception as exc:
-          print(json.dumps({"error": str(exc)}))
-    env:
-      EXPRESSION: "{{ get('expression', 'memory') }}"
+    expression: "{{ get('expression', 'memory') }}"
 ```
 
 </div>
 
 `get('expression', 'memory')` reads the `expression` argument the model
-supplied. The arguments last for this one tool call.
+supplied. The arguments last for this one tool call. The `calculator`
+component accepts only arithmetic and math functions.
+
+::: warning Do not run the text of a model as code
+A tool argument is text from outside. `eval()` in Python runs any code in it,
+also with an empty `__builtins__`. Give arguments to a component that accepts
+only what you expect, or to a script through `env:`.
+:::
 
 ## Step 4: write a mock database tool
 
@@ -115,7 +109,7 @@ actionId: llmWithTools
 name: LLM with tools
 chat:
   model:
-    name: llama3.2:1b
+    name: ministral3                     # a model that calls tools
   context:
     role: user
     prompt: "{{ get('q') }}"

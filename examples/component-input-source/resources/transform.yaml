@@ -1,13 +1,10 @@
 actionId: transform
 name: Transform Text
 
-# The exec component POSTs to the kdeps API's exec tool. The workflow result
-# is the structured map; the transformed text is its stdout field.
 component:
-  name: exec
+  name: python
   with:
-    command: |
-      python3 - <<'PYEOF'
+    script: |
       import sys, json, os
 
       text  = os.environ.get("TEXT", "")
@@ -29,7 +26,6 @@ component:
           result = text.upper()
 
       print(json.dumps({"original": text, "style": style, "result": result}))
-      PYEOF
     env:
       TEXT: "{{ input('text') }}"
       STYLE: "{{ input('style') }}"

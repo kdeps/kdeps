@@ -20,6 +20,7 @@ package http
 
 import (
 	stdhttp "net/http"
+	"net/url"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -42,6 +43,30 @@ func corsOriginAllowed(cors *domain.CORS, origin string) bool {
 		}
 	}
 	return false
+}
+
+// fromOwnPageOrNoPage reports whether r comes from a page of this server, or
+// from a client that is no browser (it sends no Origin). Behind a proxy that
+// changes Host, the browser itself says that the page has the same origin.
+func fromOwnPageOrNoPage(r *stdhttp.Request) bool {
+	origin := requestOrigin(r)
+	if !hasOriginHeader(origin) || r.Header.Get("Sec-Fetch-Site") == "same-origin" {
+		return true
+	}
+	u, err := url.Parse(origin)
+	return err == nil && u.Host != "" && strings.EqualFold(u.Host, r.Host)
+}
+
+// corsRefused reports whether r is a change (POST, PUT, PATCH, DELETE) from a
+// web page that cors.allowOrigins does not name. A browser sends a simple
+// request without asking first and only hides the answer, so the server must
+// not run it. A read needs no refusal: the page cannot see the answer.
+func corsRefused(cors *domain.CORS, r *stdhttp.Request) bool {
+	switch r.Method {
+	case stdhttp.MethodGet, stdhttp.MethodHead, stdhttp.MethodOptions:
+		return false
+	}
+	return !corsOriginAllowed(cors, requestOrigin(r)) && !fromOwnPageOrNoPage(r)
 }
 
 func corsAllowedMethods(cors *domain.CORS) string {

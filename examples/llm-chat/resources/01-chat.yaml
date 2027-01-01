@@ -5,10 +5,9 @@ chat:
   model:
     name: llama3.2
   context:
-    role: assistant
+    role: user
     prompt: "{{ input('message') }}"
     scenario:
       - role: system
         prompt: |
           You are a helpful AI assistant. Answer questions clearly and concisely.
-          The user's message is: {{ input('message') }}

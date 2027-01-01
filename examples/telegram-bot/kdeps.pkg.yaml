@@ -1,5 +1,5 @@
 name: telegram-bot
-version: "2.0.5"
+version: "2.0.6"
 type: workflow
 description: Telegram bot that answers messages with a local LLM
 tags:

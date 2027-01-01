@@ -8,7 +8,8 @@ conversation, and each browser has its own.
 kdeps runs an `apiServer:` and a `webServer:` at the same time. The API server
 handles JSON routes. The web server serves files from a directory. A browser
 frontend has no safe place for an auth token. For this reason, its API route has
-`public: true`, and CORS protects it.
+`public: true`: everybody who can reach the address can use it. Here only your
+computer can (`hostIp`), and only this page (`cors`).
 
 ## Step 1: create the project
 
@@ -34,13 +35,14 @@ metadata:
 
 deploy:
   apiServer:
+    hostIp: "127.0.0.1"           # this computer only
     portNum: 16395
     routes:
       - path: /api/v1/chat
         methods: [POST]
         public: true              # browser calls this without a token
     cors:
-      allowOrigins: ["*"]
+      allowOrigins: [http://localhost:16395]   # this page only, not other websites
       allowMethods: [GET, POST, OPTIONS]
       allowHeaders: [Content-Type]
   webServer:
@@ -201,5 +203,6 @@ The reply text comes from the model and varies. `success: true` with a `reply` s
 - [Static site tutorial](/examples/static-site) - web server mode on its own
 - [Stream the reply](/reference/resources/llm#stream-the-reply) - show the text while the model writes it
 - [LLM resource](/workflow/resources/llm) - `scenario:`, JSON mode
-- [CORS configuration](/workflow/cors) - locking down origins
+- [CORS configuration](/workflow/cors) - which web pages can call the API
+- [Rate limiting](/reference/security#rate-limiting) - set a limit before you open a public route to others
 - [Error handling (onError)](/workflow/error-handling) - retry, fallback, `when`

@@ -49,6 +49,6 @@ chat:
   model:
     name: llama3.2
   context:
-    role: assistant
+    role: user
     prompt: "{{ input('message') }}"
 ```

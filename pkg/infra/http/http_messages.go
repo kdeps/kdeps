@@ -40,6 +40,7 @@ const (
 	managementWorkflowWriteFailedPrefix  = "failed to write workflow file"
 	managementPackageExtractFailedPrefix = "failed to extract package"
 	managementReloadWorkflowFailedPrefix = "failed to reload workflow"
+	corsRefusedMessage                   = "this web page is not in cors.allowOrigins"
 	managementUnauthorizedMessage        = "unauthorized"
 	managementDisabledMessage            = "management API disabled: set " + managementAuthEnvVar + " to enable"
 	proxyReachAppFailedMessage           = "Failed to reach app"
