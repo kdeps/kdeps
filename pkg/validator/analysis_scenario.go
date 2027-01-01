@@ -30,6 +30,11 @@ const (
 	scenarioRoleSystem    = "system"
 )
 
+// detectChatRoles finds the mistakes in the roles of the messages of a chat.
+func detectChatRoles(workflow *domain.Workflow) []AnalysisIssue {
+	return append(detectScenarioInstructions(workflow), detectUnknownChatRole(workflow)...)
+}
+
 // detectScenarioInstructions warns about a scenario that starts with an
 // assistant message: that is text the model said before, so instructions
 // in it are weak. Instructions go in a system message.
