@@ -468,6 +468,49 @@ def read_by_base(path, quant_re):
     return by_base
 
 
+def keep_known(fresh, known, is_there):
+    """Add to fresh the files of the registry as it is now that the harvest did
+    not find, so that a name in a project keeps its model: a search gives only
+    the most downloaded repos, and one that drops out of it is still there.
+    is_there(repo, filename) is asked once for each such file. Returns the
+    names of the files that are kept."""
+    kept = []
+    for base_alias, variants in known.items():
+        mine = fresh.get(base_alias, {})
+        for quant, v in variants.items():
+            if quant not in mine and is_there(v["repo"], v["filename"]):
+                fresh.setdefault(base_alias, OrderedDict())[quant] = v
+                kept.append(v["filename"])
+    return kept
+
+
+def file_is_there(api):
+    """Whether HuggingFace still has a file, as keep_known asks it. Only a repo
+    or a file that is gone for sure is False: a network error keeps the name."""
+    files = {}
+
+    def is_there(repo, filename):
+        if repo not in files:
+            try:
+                files[repo] = {s.rfilename for s in api.model_info(repo).siblings or []}
+            except Exception as ex:  # the hub raises a class for each HTTP status
+                status = getattr(getattr(ex, "response", None), "status_code", None)
+                files[repo] = set() if status in (401, 403, 404) else None
+                print(f"  {repo}: {ex}", file=sys.stderr)
+        return files[repo] is None or filename in files[repo]
+
+    return is_there
+
+
+def keep_registry(fresh, name, quant_re, api):
+    """keep_known for the committed registry file name.yaml."""
+    path = os.path.join(MODELS_DIR, name + ".yaml")
+    if os.path.exists(path):
+        kept = keep_known(fresh, read_by_base(path, quant_re), file_is_there(api))
+        print(f"  {name}: kept {len(kept)} files that the search did not give", file=sys.stderr)
+    return fresh
+
+
 def registry_text(path, title, key, entries):
     """The registry file for entries: same version when the entries are
     unchanged, patch-bumped when they changed, 1.0.0 for a new file."""
@@ -533,8 +576,9 @@ def main():
 
     candidates = primary + secondary
 
-    entries = _build_entries(
-        _harvest_by_extension(candidates, api, args, ".llamafile", QUANT_RE, parse_llamafile_name))
+    entries = _build_entries(keep_registry(
+        _harvest_by_extension(candidates, api, args, ".llamafile", QUANT_RE, parse_llamafile_name),
+        "llamafile", QUANT_RE, api))
 
     # ── GGUF harvesting ──
     ggufs = OrderedDict()  # all searches together, so that an alias is there once
@@ -574,6 +618,8 @@ def main():
                             lab_filtered, api, args, ".gguf", GGUF_QUANT_RE, parse_gguf_name))
                 except Exception as ex:
                     print(f"  {name_filter}: FAILED — {ex}")
+
+        keep_registry(ggufs, "gguf", GGUF_QUANT_RE, api)
 
     write_registries(out_dir, entries, _build_entries(ggufs))
 
