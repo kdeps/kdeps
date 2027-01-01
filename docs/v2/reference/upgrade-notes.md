@@ -30,6 +30,8 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **Good to know:**
 
+- kdeps installs the newest version of a component, tool or template that it can load together with what that version requires. Before, it took the newest version by its own kdeps number, and the install failed with `needs schemas/v1 >=..., which is not published for this kdeps` when that version required schemas of a newer kdeps.
+- A component that kdeps downloads on first use is checked against the schemas that came with it. Before, the first run after an upgrade of kdeps could stop with `component validation failed`. If a component of kdeps still fails this check, the error now ends with `To get the parts of this kdeps, run: kdeps upgrade`.
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
 - `kdeps test` prints the whole full access warning one time in a day for a project, and one short line after that.
 - `filePaths('docs')` also finds the files of the project when you start kdeps in another folder, as with `kdeps run ../my-agent`. Before, it stopped with `filePaths: there is no folder docs in .`. The folder where kdeps runs still comes first.
@@ -40,10 +42,10 @@ We built projects with kdeps 3.47.0, and ran them again with 3.48.0: a new proje
 
 **You must do:**
 
-- **Run `kdeps upgrade` after you upgrade kdeps.** It is step 2 of [Each upgrade](#each-upgrade). kdeps 3.48.0 with the parts that 3.47.0 downloaded stops when a project uses a component for the first time: `component validation failed: interface: Additional property outputFields is not allowed`, with the name of the component before it. `kdeps upgrade` gets the new parts, and the error goes.
+- **Run `kdeps upgrade` after you upgrade kdeps.** It is step 2 of [Each upgrade](#each-upgrade). kdeps 3.48.0 with the parts that 3.47.0 downloaded stops one time when a project uses a component for the first time: `component validation failed: interface: Additional property outputFields is not allowed`, with the name of the component before it. `kdeps upgrade` gets the new parts, and the error goes. A second run of the same command also passes, because the first run downloaded the new schemas. Releases after 3.48.0 do not show this error.
 - Nothing more, unless your project reads a request field that has the name of one of its steps. See the first line of "Changed".
 
-**If you stay on 3.47.0:** kdeps 3.47.0 cannot download a component that changed for 3.48.0, such as `email_send` or `later_add`, when the computer does not have it yet. The error is `component "email_send" not found` or `component "later_add" could not be downloaded: needs schemas/v1 >=2.59.0, which is not published for this kdeps`. Components that the computer already has still work. To use the component, upgrade kdeps.
+**If you stay on 3.47.0:** from 2027-01-01 01:00 UTC to 05:50 UTC, kdeps 3.47.0 could not download a component that changed for 3.48.0, such as `email_send` or `later_add`, when the computer did not have it yet. The error was `component "email_send" not found` or `component "later_add" could not be downloaded: needs schemas/v1 >=2.59.0, which is not published for this kdeps`. This is corrected in the published list, with no change on your computer: kdeps 3.47.0 and older now get the last version of each component that works for them. If you saw the error, run the command again.
 
 **Changed:**
 

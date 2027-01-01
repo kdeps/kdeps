@@ -113,7 +113,7 @@ func Update(ctx context.Context, root string, c *Client, args []string, check bo
 				continue
 			}
 			seen[id] = true
-			changes = append(changes, plan(id, t, local[id], idx.Items[id]))
+			changes = append(changes, plan(id, t, local[id], idx))
 		}
 	}
 	changes = withRequires(changes, local, idx)
@@ -256,7 +256,7 @@ func need(req, rng, parent string, byID map[string]Change, local map[string]Item
 	if pinned && ch.Action != ActionInstall {
 		return false, fmt.Sprintf("needs %s; %s is pinned at %s", want, req, cur)
 	}
-	best, ok := idx.Items[req].NewestIn(rng)
+	best, ok := idx.newestInstallable(req, rng)
 	if !ok {
 		return false, "needs " + want + ", which is not published for this kdeps"
 	}
@@ -435,7 +435,8 @@ func scope(t target, local map[string]Item, idx Index) []string {
 }
 
 // plan decides what to do with one item.
-func plan(id string, t target, it Item, pub IndexItem) Change {
+func plan(id string, t target, it Item, idx Index) Change {
+	pub := idx.Items[id]
 	ch := Change{ID: id, From: it.Version}
 	if it.Removed {
 		ch.From = ""
@@ -451,7 +452,7 @@ func plan(id string, t target, it Item, pub IndexItem) Change {
 	if t.version != "" {
 		return planVersion(ch, t.version, pub)
 	}
-	return planNewest(ch, t, it, pub)
+	return planNewest(ch, id, t, it, idx)
 }
 
 // planVersion pins the item to an exact published version.
@@ -468,9 +469,11 @@ func planVersion(ch Change, version string, pub IndexItem) Change {
 	return ch
 }
 
-// planNewest moves the item to the newest version this kdeps can run.
-func planNewest(ch Change, t target, it Item, pub IndexItem) Change {
-	best, ok := pub.NewestCompatible()
+// planNewest moves the item to the newest version this kdeps can run
+// together with what that version requires.
+func planNewest(ch Change, id string, t target, it Item, idx Index) Change {
+	pub := idx.Items[id]
+	best, ok := idx.newestInstallable(id, "")
 	if t.name != "" && (!ok || !Newer(best.Version, it.BaseVersion)) && it.BaseVersion != "" {
 		// Named item with nothing newer than its source version: make sure the
 		// source is what is in use (drops a pin, removal or old download).
