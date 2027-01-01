@@ -19,6 +19,7 @@
 package llm
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -74,5 +75,27 @@ func TestCorrect_Mock(t *testing.T) {
 			&domain.ChatConfig{Prompt: "We has it.", Correct: &domain.Correct{}, MockReply: &reply}, nil)
 		require.NoError(t, err)
 		assert.Equal(t, want, out)
+	}
+}
+
+// A small model on this computer can write the same words without end.
+func TestKeepShort(t *testing.T) {
+	few, lots := 50, 5000
+	for name, one := range map[string]struct {
+		backend, model string
+		have, want     *int
+	}{
+		"a local model":          {backend: BackendFile, model: "llama3.2", want: new(150)},
+		"a limit that is higher": {backend: BackendFile, model: "llama3.2", have: &lots, want: new(150)},
+		"a limit that is lower":  {backend: BackendFile, model: "llama3.2", have: &few, want: &few},
+		"a model that thinks":    {backend: BackendFile, model: "deepseek-r1"},
+		"a model in the cloud":   {backend: "openai", model: "gpt-4o"},
+	} {
+		chat := domain.ChatConfig{
+			Backend: one.backend, Model: one.model, Prompt: strings.Repeat("a", 100), MaxTokens: one.have,
+		}
+		(&Executor{}).keepShort(&chat)
+		assert.Equal(t, one.want, chat.MaxTokens, name)
+		assert.True(t, chat.CompactJSON, name)
 	}
 }
