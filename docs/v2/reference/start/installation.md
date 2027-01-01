@@ -200,7 +200,7 @@ This installs the newest stable release, or prints the command of your package m
 - [Before you upgrade](/reference/stability#before-you-upgrade) has the steps for an agent that people use.
 - With `--target-version`, kdeps asks before it installs. With an install from Homebrew or Scoop, it installs nothing: it prints the commands that get that version.
 - With Homebrew, the command is `brew update && brew upgrade kdeps`.
-- With Scoop, stop your agents, then run `kdeps model --stop`, `scoop update` and `scoop update kdeps`. Scoop does not update a program that runs, and the program that holds the model of an agent stays for 10 seconds after the agent. Without the first `scoop update`, Scoop can say that your old version is the latest one.
+- With Scoop, stop your agents, then run `kdeps model --stop`, `scoop update` and `scoop update kdeps`. Scoop does not update a program that runs, and the program that holds the model of an agent stays for 10 seconds after the agent. On kdeps 3.48.0 and older, which have no `--stop`, wait these 10 seconds. Without the first `scoop update`, Scoop can say that your old version is the latest one.
 - On Windows with kdeps 3.48.0 or older, update with no agent running: stop your agents and wait 10 seconds. The first update while an agent runs works, but the next one fails with `Access is denied` and keeps the version that you had. Newer releases update any number of times while an agent runs. The agent and its local model keep the version that they started with until you start the agent again.
 
 ## Uninstall kdeps {#remove-kdeps}
