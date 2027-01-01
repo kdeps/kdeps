@@ -99,7 +99,7 @@ Stop the agent with Ctrl+C, and start it again with a name for the recording:
 kdeps run --dev --instrument=prices
 ```
 
-Send the same request. In a second terminal, show the data of the steps. `--steps` needs a kdeps release after 3.47.0; on 3.47.0, use the `grep` command below, which shows the same data.
+Send the same request. In a second terminal, show the data of the steps. On kdeps 3.47.0 and older, which have no `--steps`, use the `grep` command below: it shows the same data.
 
 ```bash
 kdeps instrument show prices --steps

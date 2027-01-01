@@ -23,10 +23,17 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **You must do:** nothing.
 
+<<<<<<< HEAD
 **Changed:**
 
 - On Windows, `kdeps upgrade --self` works more than once while an agent or its model server runs. Before, the second update failed with `rename kdeps.exe .kdeps.exe.old: Access is denied` and kept the version that you had. The running agent keeps its version until you start it again.
-- New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/start/installation#remove-kdeps).
+- New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
+=======
+**Good to know:**
+
+- A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
+- `kdeps test` prints the whole full access warning one time in a day for a project, and one short line after that.
+>>>>>>> origin/main
 
 ## 3.48.0
 
@@ -119,7 +126,7 @@ We built projects with kdeps 3.46.0, upgraded, and ran them again with 3.47.0: a
 | `get('code') reads a value that set() stores, but each step that stores it can be skipped` | Write `get('code', 'memory')` |
 | `get() reads the result of this step. When the action gives no result` | Write `output('ID')` with the id of the step |
 
-A project that you made from a tutorial or an example of 3.46.0 or older gets these warnings, because those pages used `get()` then. Releases after 3.47.0 give only the second of them: see [get() reads a value that a skipped step stores](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores).
+A project that you made from a tutorial or an example of 3.46.0 or older gets these warnings, because those pages used `get()` then. kdeps 3.48.0 and newer give only the second of them: see [get() reads a value that a skipped step stores](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores).
 
 **Good to know:**
 

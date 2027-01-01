@@ -250,7 +250,7 @@ A `fail:` entry on a step with `onError: retry` waits the `retryDelay` between t
 
 ## The first case is also the "Try it" command
 
-At the start, `kdeps run` prints a `curl` command for the first route. The body has the [`required`](/reference/workflow/validation) fields of the route. When the route has none, the body is that of the first case that calls the route and expects a status below 300. This last part needs a kdeps release after 3.47.0: before, the body is empty (`{}`).
+At the start, `kdeps run` prints a `curl` command for the first route. The body has the [`required`](/reference/workflow/validation) fields of the route. When the route has none, the body is that of the first case that calls the route and expects a status below 300. In kdeps 3.47.0 and older, the body is then empty (`{}`).
 
 ## What kdeps test needs from the network
 

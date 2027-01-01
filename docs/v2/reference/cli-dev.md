@@ -111,7 +111,7 @@ Next: kdeps run workflow.yaml without --plan starts it
 - **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule. For a poll, it shows the tool and the interval.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
 - **Connects to** lists the hosts that the steps name, with the steps that use each: where the data of a run goes. A host that [`deploy.allowedHosts`](/reference/workflow/configuration#allowed-hosts) does not allow shows `REFUSED`.
-- **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them. The block `Missing runtime configuration` above the plan has the line to type for each, and the last line is then `Next: set what is listed under "Missing runtime configuration", then kdeps run workflow.yaml without --plan starts it` (a kdeps release after 3.47.0).
+- **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them. The block `Missing runtime configuration` above the plan has the line to type for each, and the last line is then `Next: set what is listed under "Missing runtime configuration", then kdeps run workflow.yaml without --plan starts it` (a kdeps release after 3.48.0).
 - If the project has `.j2` templates of other files, such as `index.html.j2`, the plan counts them. `kdeps run` renders them first.
 - `--plan` reads a workflow. For an agency, run it on the `workflow.yaml` of each agent.
 
@@ -210,9 +210,9 @@ When a project has a mistake, kdeps shows its steps above the error, as [`kdeps 
 - A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, the write tools such as `sheet_write` and `pdf_write`, `email_send`, `compare_files`, `office_texts`, `jev_decide`, the `later_` and `file_server_` tools, `sql` with one statement and the format `table`, which is the default, and a component of your own with `interface.outputFields`; `kdeps explain NAME` shows the fields): `get('fetch').boddy` is an error that names `get('fetch').body`. Below the first field kdeps checks a field that is a list with known items (next point); `get('fetch').data.title` is not checked below `data`
 - A field read on the result of a component that gives a list (`email_read`, and a component of your own with `interface.outputItemFields`): `get('mail').subject` is an error that names `get('mail')[0].subject`, and `get('mail')[0].subjct` is an error that names the field `subject`. At a run the first read fails with `cannot fetch subject from []interface {}`. This check needs a kdeps release after 3.48.0
 - A field of an item of a list that is a field of the result (`items` of `feed_read`, `events` of `calendar_read`, `slots` of `calendar_free`, `jobs` of `later_list`, `files` of `file_server_list`, `codes` of `qr_read`, `pages` of `site_pages`, `broken` of `site_check`, `files` and `notRead` of `archive_read`, `pages`, `documents` and `notRead` of `site_read`, `conflicts` of `calendar_write`, and a component of your own with `interface.outputListFields`): `get('news').items[0].titel` is an error that names `get('news').items[0].title`, and `get('news').items.title` is an error that names the read with `[0]`. At a run the first read is empty with no error. This check needs a kdeps release after 3.48.0
-- A field read on the result of a component that gives a text (`read_file`, `list_files`, `sql_query`, `web_scraper` and each component whose `interface.output` is the answer of its tool as it came): `get('page').content` is an error that names `get('page')`. At a run such a read fails with `cannot fetch content from string`. This check needs a kdeps release after 3.47.0
+- A field read on the result of a component that gives a text (`read_file`, `list_files`, `sql_query`, `web_scraper` and each component whose `interface.output` is the answer of its tool as it came): `get('page').content` is an error that names `get('page')`. At a run such a read fails with `cannot fetch content from string`.
 - A read of a step that the project does not have: `get('summarize').message` gets a warning with the list of the steps, for example after `kdeps remove summarize`. A value of the request can have fields too, so this is a warning. A name under `validations` (`required`, `rules`, `params`, `headers`) gets none
-- A step with the name `llm`, `python`, `exec` or `http` that an expression reads as a name alone: <span v-pre>`{{ llm.message.content }}`</span> gets a warning that names <span v-pre>`{{ get('llm').message.content }}`</span>. `llm` alone is a value of kdeps (`llm.response('ID')`), not the step, so the read is empty. This check needs a kdeps release after 3.47.0
+- A step with the name `llm`, `python`, `exec` or `http` that an expression reads as a name alone: <span v-pre>`{{ llm.message.content }}`</span> gets a warning that names <span v-pre>`{{ get('llm').message.content }}`</span>. `llm` alone is a value of kdeps (`llm.response('ID')`), not the step, so the read is empty.
 - Answer quality settings of each `chat`: the names in `judgePreset`, `harness.sections` and `tools.skills`, and the pattern of each judge grader
 - The `events/`, `harness/`, `actions/` and `presets/` files of the project: a file that does not parse is an error. An unknown key, or an event that kdeps does not have, is a warning
 - Runtime configuration: each named connection (`sql`, `http` and others) and each cloud LLM API key that the workflow uses
@@ -229,7 +229,7 @@ Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env n
 Error: missing runtime configuration: sql connection "main"
 ```
 
-A value that a component needs, such as the key of `exa_search`, is one line of the same block: the first variable that sets it, then the component and the other places that kdeps reads. The error names the variable and the component (a kdeps release after 3.47.0; before it, the block and the error had one long sentence for the component).
+A value that a component needs, such as the key of `exa_search`, is one line of the same block: the first variable that sets it, then the component and the other places that kdeps reads. The error names the variable and the component (a kdeps release after 3.48.0; before it, the block and the error had one long sentence for the component).
 
 ```text
 Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:
@@ -481,7 +481,7 @@ http_request
 
 A key or a component with that name wins: in a project with a step `chat`, `kdeps explain chat` shows the key. When the name is also a word in the text of some keys, kdeps prints the sentence, a line `Its keys: kdeps explain NAME`, and those keys. This needs a kdeps release after 3.48.0.
 
-`kdeps info sheet_read` shows the same text under "Result". Every component of kdeps says what it gives. A component of your own shows its fields when its `component.yaml` names them with [`interface.outputFields`](/reference/agencies/component-reference). The `Fields:` line, the sentence for a text and `get('ID')` in place of `output('ID')` need a kdeps release after 3.47.0.
+`kdeps info sheet_read` shows the same text under "Result". Every component of kdeps says what it gives. A component of your own shows its fields when its `component.yaml` names them with [`interface.outputFields`](/reference/agencies/component-reference).
 
 A few components have the name of a key of a step: `exec`, `python`, `embedding`. `kdeps explain exec` shows the key and names the component in its last lines; `kdeps explain component.exec` shows the component.
 
@@ -546,7 +546,7 @@ Running 2 eval(s) for my-agent
 
 Exits `0` when every case passes and `1` when any case fails or the workflow defines no `evals:`. A failing case prints each check that failed and its status, then the error of an error response (each line indented under it), or else the first 400 bytes of the response.
 
-When a step that can change files or run commands ran and no `KDEPS_PERMISSION_MODE` is set, a warning follows the results: the steps had [full access](/reference/safety#the-default-is-unrestricted). The first `kdeps test` of a project in a day prints the whole warning. The later ones that day print one short line, so that many runs in a row stay easy to read (a kdeps release after 3.47.0; before it, each run printed the whole warning):
+When a step that can change files or run commands ran and no `KDEPS_PERMISSION_MODE` is set, a warning follows the results: the steps had [full access](/reference/safety#the-default-is-unrestricted). The first `kdeps test` of a project in a day prints the whole warning. The later ones that day print one short line, so that many runs in a row stay easy to read (a kdeps release after 3.48.0; before it, each run printed the whole warning):
 
 ```text
 Warning: Running with full access. Limit it: KDEPS_PERMISSION_MODE=workspace-write (https://kdeps.com/reference/safety).
@@ -652,7 +652,7 @@ Next:
   kdeps validate
 ```
 
-The line `read its output` has an expression that works as it is. For a component that names the fields of its result, it reads the field that a step needs most: `get('fetch').body` for `http_request`, `get('sheet').rows` for `sheet_read`. For a component whose result is text, such as `read_file`, the line is `read its output, a text, in response: get('doc')`. For another component it is `get('ID')`. The read with a field needs a kdeps release after 3.47.0.
+The line `read its output` has an expression that works as it is. For a component that names the fields of its result, it reads the field that a step needs most: `get('fetch').body` for `http_request`, `get('sheet').rows` for `sheet_read`. For a component whose result is text, such as `read_file`, the line is `read its output, a text, in response: get('doc')`. For another component it is `get('ID')`.
 
 **Flags:**
 
@@ -662,7 +662,7 @@ The line `read its output` has an expression that works as it is. For a componen
 | `--before STEP` | The step that reads the new step | the last step (`metadata.targetActionId`) |
 | `--dir` | The project folder | `.` |
 
-- `--with` needs a kdeps release after 3.47.0. On 3.47.0, run the command without it and set the value in the new file.
+- kdeps 3.47.0 and older have no `--with`: run the command without it and set the value in the new file.
 - `--with` writes the value into the new file, so the step is ready with no edit: `kdeps add http_request fetch --with url=https://example.com` gives a project that `kdeps validate` accepts, and an open `kdeps run --dev` loads it at once. The next steps then have no "fill in" line. A text input gets the value as text. An input of a different type gets the value as YAML: `--with failOnError=true`, `--with 'query={q: kdeps}'`. A name that is not an input of the component is an error that names the closest input and lists them all, and kdeps writes no file. A `chat` step has no inputs: edit its file.
 - An input that the component gives a value for a new step is written with that value, not as a comment: `kdeps add http_request` writes `failOnError: true`, so an answer such as 404 stops the run at the new step. `--with failOnError=false` writes your value. See [A response that is an error](/reference/resources/http-client#a-response-that-is-an-error).
 - In a terminal, `kdeps add` asks for each required input that no `--with` sets: `url (URL to request; Enter to set it later):`. Type the value, or press Enter to fill it in later. A script, a pipe or a coding agent gets no question.
@@ -704,8 +704,8 @@ Next:
 
 - kdeps changes the `actionId` of the step, the `requires:` lists, `get('llm')` and `output('llm')` in expressions, `metadata.targetActionId`, `script:` of a chat tool, and `mock:`, `fail:`, `assert.steps` and `assert.approvals` of the tests in `workflow.yaml` and `evals/`. Every other line stays as it is.
 - A file `resources/llm.yaml` gets the new name. A file with a different name keeps its name.
-- A <span v-pre>`{{ }}`</span> block can read a step as a name alone: <span v-pre>`{{ fetch.body }}`</span> in place of <span v-pre>`{{ get('fetch').body }}`</span>. kdeps changes that name too. This needs a kdeps release after 3.47.0; 3.47.0 lists each such line and changes none.
-- A value of `apiResponse.response` with no <span v-pre>`{{ }}`</span> is an expression, so kdeps changes the name there too: `answer: fetch.body` becomes `answer: page.body`. This needs a kdeps release after 3.47.0.
+- A <span v-pre>`{{ }}`</span> block can read a step as a name alone: <span v-pre>`{{ fetch.body }}`</span> in place of <span v-pre>`{{ get('fetch').body }}`</span>. kdeps changes that name too. kdeps 3.47.0 and older list each such line and change none.
+- A value of `apiResponse.response` with no <span v-pre>`{{ }}`</span> is an expression, so kdeps changes the name there too: `answer: fetch.body` becomes `answer: page.body`.
 - kdeps lists a line as `FILE:LINE` below `Not changed` when it cannot tell if the name is the step: a value with no <span v-pre>`{{ }}`</span> around it in another place (`file: fetch.txt` can be a file), a block that has a `let fetch = ...` of its own, and a step with the name of a value of kdeps (`llm`, `python`, `exec`, `http`, `request`, `item`). Correct each of those lines yourself.
 - An error names the closest step when OLD is no step of the project. A NEW that a different step has is an error too, and kdeps changes nothing.
 
@@ -837,7 +837,7 @@ kdeps run workflow.yaml --instrument=api-500
 kdeps instrument list                   # saved sessions, newest first
 kdeps instrument show billing-bug       # session.md and events.ndjson
 kdeps instrument show billing-bug --trace   # also trace.log
-kdeps instrument show billing-bug --steps   # releases after 3.47.0: each step, what it received and returned
+kdeps instrument show billing-bug --steps   # each step, what it received and returned
 kdeps instrument path billing-bug       # the folder
 kdeps instrument rm billing-bug
 ```
