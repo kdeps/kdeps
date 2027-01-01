@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
@@ -111,18 +112,40 @@ func (e *ModelNotFoundError) NextStep() string {
 	return notices.Text("model.not_found")
 }
 
-// SetupNextStep is the next step of a failed download or an unknown model
-// name in err, or "" when err is neither.
+// SetupNextStep is the next step of a failed download, an unknown model name,
+// a missing Python or missing Apple tools in err, or "" when err is none of them.
 func SetupNextStep(err error) string {
 	var de *DownloadError
 	var nf *ModelNotFoundError
+	var np *PythonMissingError
+	var at *AppleToolsError
 	switch {
+	case errors.As(err, &at):
+		return at.NextStep()
+	case errors.As(err, &np):
+		return np.NextStep()
 	case errors.As(err, &de):
 		return de.NextStep()
 	case errors.As(err, &nf):
 		return nf.NextStep()
 	}
 	return ""
+}
+
+// AppleToolsError says that a llamafile did not start on a Mac that has no
+// Command Line Tools. Err is what the server said.
+type AppleToolsError struct{ Err error }
+
+func (e *AppleToolsError) Error() string {
+	return "a local model on a Mac with an Apple chip needs the Command Line Tools of Apple: run " +
+		kdepsconfig.AppleToolsInstall
+}
+
+func (e *AppleToolsError) Unwrap() error { return e.Err }
+
+// NextStep is the command that installs the tools.
+func (e *AppleToolsError) NextStep() string {
+	return notices.Text("model.apple_tools_missing", "command", kdepsconfig.AppleToolsInstall)
 }
 
 // UnknownLocalModel returns a *ModelNotFoundError when kdeps run would start

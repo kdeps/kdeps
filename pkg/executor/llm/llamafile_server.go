@@ -42,6 +42,7 @@ import (
 	"github.com/spf13/afero"
 	"github.com/spf13/fileflow"
 
+	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
@@ -469,6 +470,12 @@ func (m *LlamafileManager) Serve(ctx context.Context, path string, port int) (in
 	}
 	remediated := false
 	servedPort, remediated, err = maybeRemediateCrash(ctx, m.logger, cfg, path, port, servedPort, err, remediated)
+	if err != nil && appleToolsMissing(ctx) {
+		// Not the GPU: with no compiler the file cannot start at all. The CPU
+		// fallback would stay on after the person installs the tools.
+		m.logger.WarnContext(ctx, "llamafile server failed to start", "error", err)
+		return 0, &AppleToolsError{Err: err}
+	}
 	if err == nil || alreadyOnCPUFallback || !isRetryableServeErr(err) {
 		return servedPort, err
 	}
@@ -524,11 +531,15 @@ func markLlamafileCPUFallback() {
 // value larger than any real model is a safe "offload everything" sentinel.
 const llamafileGPULayers = "999"
 
-// startLlamafileServerFunc launches the server binary (overridable in tests).
-var startLlamafileServerFunc = startLlamafileServer //nolint:gochecknoglobals // test-replaceable hook
-
-// llamafileShell is the shell used to launch APE binaries (overridable in tests).
-var llamafileShell = "/bin/sh" //nolint:gochecknoglobals // test-replaceable hook
+//nolint:gochecknoglobals // test-replaceable hooks
+var (
+	// startLlamafileServerFunc launches the server binary.
+	startLlamafileServerFunc = startLlamafileServer
+	// llamafileShell is the shell used to launch APE binaries.
+	llamafileShell = "/bin/sh"
+	// appleToolsMissing is true when a Mac has no compiler for the APE loader.
+	appleToolsMissing = kdepsconfig.AppleToolsMissing
+)
 
 // llamafileStartTimeoutFunc returns the health-wait budget (overridable in tests).
 var llamafileStartTimeoutFunc = func() time.Duration { //nolint:gochecknoglobals // test-replaceable hook

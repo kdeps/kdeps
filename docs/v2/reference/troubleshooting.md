@@ -396,7 +396,7 @@ If `{{ get('missingKey') }}` renders as empty string, the key does not exist in 
 Error: unknown model "llama9": use a local model (kdeps model --list), a cloud model id, or set the backend (kdeps model llama9 --backend NAME)
 - llama3.2 did not start: failed to download model from huggingface.co: dial tcp: lookup huggingface.co: no such host
 - lama3 did not start: llamafile "lama3" not found in cache (~/.kdeps/models); did you mean "llama3"?
-- pybot did not start: pybot: pybot needs python3 on PATH
+- pybot did not start: pybot: pybot needs Python 3, and no Python 3 on PATH starts
 ```
 
 kdeps does not know the model name, or it cannot download or start the model.
@@ -422,7 +422,7 @@ Fix:
 - **download failed (HTTP 404)**: no file is at the address of the model. The message has the full address. Set a model name from `kdeps model --list`
 - **the download stopped**: the connection ended before the whole file came. Run again, or send a chat request: kdeps downloads the model again
 - **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
-- **needs python3 on PATH**: the stand-in model PyBot is a Python program. Install Python 3, or select a different model with `kdeps model`
+- **needs Python 3**: the stand-in model PyBot is a Python program. The line below the failure has the command that installs Python. Open a new terminal after the install. Or select a language model, which needs no Python: `kdeps model llama3.2`. On Windows, a `python3` that only opens the Microsoft Store is not Python; kdeps 3.47.0 and older take it for Python also when Python is installed, so there, turn it off: Settings, Apps, Advanced app settings, App execution aliases
 
 ### The model did not answer in time
 
@@ -453,6 +453,18 @@ The log of `kdeps run --dev` has `input_tokens` for each model call that finishe
 **How many times kdeps tries.** For a chat step with no `loop:` on a llamafile or a GGUF model, kdeps makes one call and then gives the error. The local model server answers one call at a time and does not stop a call when kdeps gives up, so a second try waits behind the first one. For a hosted model, Ollama or an agent loop, kdeps tries 3 more times. A step that sets `model.retries` gets that count for every model.
 
 **kdeps 3.47.0 and older** try 4 times with a local model too. In a test with the 60 second limit and a prompt that the model reads in 100 seconds, the error came after 4 minutes, and the next request, a small one, failed after 4 more minutes, because the model server still worked on the calls that kdeps gave up. To free the model server at once, stop `kdeps run`, wait 15 seconds and start it again: the model server stops 10 seconds after the last kdeps that uses it. In the test, the first request after such a restart was answered in 0.4 seconds.
+
+### A local model needs the Command Line Tools of Apple
+
+```
+a local model on a Mac with an Apple chip needs the Command Line Tools of Apple: run xcode-select --install
+```
+
+A llamafile compiles a small loader the first time it starts on a Mac with an Apple chip (M1 or newer). For that it needs the Command Line Tools. A Mac with Homebrew has them. On kdeps 3.47.0 and older the error has `xcrun: error` or `No developer tools were found` in it.
+
+Fix: run `xcode-select --install`, finish the install in the window that opens, and send the message again. The tools also have the `python3` that PyBot needs.
+
+On kdeps 3.47.0 and older, also run `rm ~/.kdeps/bin/.llamafile_cpu_fallback`: after the failure, that version uses only the processor, not the graphics chip, until the file is gone.
 
 ### llamafile will not start (exec format / run-detectors errors)
 

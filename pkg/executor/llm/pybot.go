@@ -30,13 +30,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
 
 	"gopkg.in/yaml.v3"
 
+	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -278,23 +281,23 @@ func writeTarEntry(r io.Reader, target string) error {
 	return copyErr
 }
 
-// pythonForPybot is the interpreter that runs PyBot (test-replaceable).
-//
-//nolint:gochecknoglobals // test hook
-var pythonForPybot = func() (string, error) {
-	for _, name := range []string{"python3", "python"} {
-		if p, err := exec.LookPath(name); err == nil {
-			return p, nil
-		}
-	}
-	return "", errors.New("pybot needs python3 on PATH")
+// PythonMissingError says that PyBot has no Python 3 to run on.
+type PythonMissingError struct{}
+
+func (*PythonMissingError) Error() string {
+	return "pybot needs Python 3, and no Python 3 on PATH starts"
+}
+
+// NextStep is the command that installs Python on this system.
+func (*PythonMissingError) NextStep() string {
+	return notices.Text("model.python_missing", "command", kdepsconfig.PythonInstallCommand(runtime.GOOS))
 }
 
 // startPybotServer starts PyBot's serve script for the folder dir on port.
 func startPybotServer(ctx context.Context, dir string, port int) (int, error) {
-	python, err := pythonForPybot()
+	python, err := kdepsconfig.FindPython(ctx, kdepsconfig.PythonNames()...)
 	if err != nil {
-		return 0, err
+		return 0, &PythonMissingError{}
 	}
 	return startGuarded(ctx, dir, port, "pybot server", func(port int) (*exec.Cmd, error) {
 		//nolint:gosec // G204: python and the PyBot folder kdeps installed
