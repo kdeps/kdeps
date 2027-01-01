@@ -293,11 +293,11 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 		now:          now,
 		workflow:     workflow,
 	}
-	currentAlerts.Store(openAlerts(workflow, logging.NewLogger(false)))
-	stopAlerts := currentAlerts.Load().Serve()
+	watcher := openAlerts(workflow, logging.NewLogger(false))
+	stopAlerts := watcher.Serve()
 	err = front.serve(ctx)
 	stopAlerts()
-	currentAlerts.Load().Close()
+	watcher.Close()
 	if ctx.Err() == nil {
 		return err
 	}

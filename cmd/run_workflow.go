@@ -625,6 +625,7 @@ func runWorkflow(cmd *cobra.Command, workflow *domain.Workflow, workflowPath str
 		eng := setupEngineAt(replLogLevel(flags), debugMode)
 		return startInteractiveMode(eng, workflow, workflowPath, flags, debugMode)
 	}
+	flags.dispatched = true
 	return dispatchExecution(workflow, workflowPath, flags.DevMode, debugMode, flags.FileArg, flags.Events)
 }
 

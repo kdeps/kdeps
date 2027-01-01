@@ -70,7 +70,7 @@ func listenOptions(
 		Workflow:   workflow.Metadata.Name,
 		Logger:     logging.NewLogger(debugMode),
 		Drain:      config.DrainDuration(workflow),
-		Connection: noteConnection,
+		Connection: noteConnection(eng.Alerts()),
 		Exec: func(ctx context.Context, id string, ev listen.Event) (any, error) {
 			ctx, cancel := context.WithCancelCause(ctx)
 			defer cancel(nil)
@@ -179,7 +179,7 @@ func startBackgroundListeners(
 		err := listenRunFunc(ctx, specs, opts)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "listen: %v\n", err)
-			currentAlerts.Load().Failed(alerts.Source{Kind: alerts.KindAgent}, alerts.Failure{
+			eng.Alerts().Failed(alerts.Source{Kind: alerts.KindAgent}, alerts.Failure{
 				What: "The listeners are off. The server goes on.", Error: err.Error(),
 			})
 			if isScaleWorker() {

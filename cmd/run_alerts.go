@@ -27,7 +27,6 @@ import (
 	stdhttp "net/http"
 	"os"
 	"strings"
-	"sync/atomic"
 
 	"golang.org/x/term"
 
@@ -38,17 +37,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 )
 
-// currentAlerts follows the runs of the agent of this kdeps run. It is nil
-// under --dev, and for a run that a person looks at.
-//
-//nolint:gochecknoglobals // set once by the command
-var currentAlerts atomic.Pointer[alerts.Watcher]
-
-// personWatchesFunc reports whether a person sees the errors of this command
-// (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var personWatchesFunc = func() bool { return term.IsTerminal(int(os.Stderr.Fd())) }
+// personWatches reports whether a person sees the errors of this command.
+func personWatches() bool { return term.IsTerminal(int(os.Stderr.Fd())) }
 
 // openAlerts returns the watcher of workflow.
 func openAlerts(workflow *domain.Workflow, logger *slog.Logger) *alerts.Watcher {
@@ -80,11 +70,11 @@ func printAlerts(w io.Writer) {
 // who started it sees the error.
 func followRuns(eng *executor.Engine, workflow *domain.Workflow, devMode, debugMode bool, mode executionMode) func() {
 	stays := isServerMode(mode) || mode == execModeListen
-	if devMode || (!stays && personWatchesFunc()) {
+	if devMode || (!stays && personWatches()) {
 		return func() {}
 	}
 	watcher := openAlerts(workflow, logging.NewLogger(debugMode))
-	currentAlerts.Store(watcher)
+	eng.SetAlerts(watcher)
 	eng.OnRun(func(req *executor.RequestContext, err error) { noteRun(watcher, workflow, req, err) })
 	stop := func() {}
 	if stays && !isScaleWorker() { // a worker stops when it is idle: its front has the sign of life
@@ -185,16 +175,19 @@ func refusal(err error, asked bool) bool {
 	return asked || !errors.As(err, &app) || app.Code == domain.ErrCodeValidation
 }
 
-// noteConnection tells the alerts whether a listener gets its events.
-func noteConnection(id string, err error) {
-	source := alerts.Source{Kind: alerts.KindEvents, Name: id}
-	if err == nil {
-		currentAlerts.Load().Worked(source)
-		return
+// noteConnection returns a func that tells watcher whether a listener gets
+// its events.
+func noteConnection(watcher *alerts.Watcher) func(id string, err error) {
+	return func(id string, err error) {
+		source := alerts.Source{Kind: alerts.KindEvents, Name: id}
+		if err == nil {
+			watcher.Worked(source)
+			return
+		}
+		watcher.Failed(source, alerts.Failure{
+			What: "It cannot read what it listens to. No run starts from it.", Error: err.Error(),
+		})
 	}
-	currentAlerts.Load().Failed(source, alerts.Failure{
-		What: "It cannot read what it listens to. No run starts from it.", Error: err.Error(),
-	})
 }
 
 // noteStop tells the alerts that kdeps run of a server or a listener did not
@@ -202,16 +195,13 @@ func noteConnection(id string, err error) {
 // told before, by noteRun.
 func noteStop(workflow *domain.Workflow, flags *RunFlags, err error) {
 	if err == nil || flags.DevMode || flags.Interactive || flags.Plan || errors.Is(err, context.Canceled) ||
-		personWatchesFunc() {
+		personWatches() {
 		return
 	}
-	watcher := currentAlerts.Load()
-	if mode := executionModeForFunc(workflow); watcher != nil && !isServerMode(mode) && mode != execModeListen {
+	if mode := executionModeForFunc(workflow); flags.dispatched && !isServerMode(mode) && mode != execModeListen {
 		return
 	}
-	if watcher == nil {
-		watcher = openAlerts(workflow, logging.NewLogger(false))
-	}
+	watcher := openAlerts(workflow, logging.NewLogger(false))
 	watcher.Failed(alerts.Source{Kind: alerts.KindAgent}, alerts.Failure{
 		What: "The agent is off, or it starts and stops again and again.", Error: err.Error(),
 	})

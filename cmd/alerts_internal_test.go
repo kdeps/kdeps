@@ -42,10 +42,12 @@ func alertHome(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	t.Setenv(alerts.EnvTo, "")
 	t.Setenv(alerts.EnvPing, "")
-	currentAlerts.Store(nil)
-	watches := personWatchesFunc
-	personWatchesFunc = func() bool { return false }
-	t.Cleanup(func() { personWatchesFunc = watches; currentAlerts.Store(nil) })
+	// Nobody reads the errors: stderr is a file, not a terminal.
+	file, err := os.Create(filepath.Join(home, "stderr"))
+	require.NoError(t, err)
+	stderr := os.Stderr
+	os.Stderr = file
+	t.Cleanup(func() { os.Stderr = stderr; _ = file.Close() })
 }
 
 func alertWorkflow() *domain.Workflow {
@@ -112,12 +114,12 @@ func TestFollowRuns(t *testing.T) {
 	fail := errors.New("boom")
 	eng.SetExecuteFunc(func(*domain.Workflow, any) (any, error) { return nil, fail })
 	followRuns(eng, wf, true, false, execModeAPIServer)()
-	assert.Nil(t, currentAlerts.Load(), "--dev")
+	assert.Nil(t, eng.Alerts(), "--dev")
 	stop := followRuns(eng, wf, false, false, execModeAPIServer)
-	noteRun(currentAlerts.Load(), wf, &executor.RequestContext{Path: "/users/me", Method: "GET", ID: "r1"}, fail)
-	noteRun(currentAlerts.Load(), wf, &executor.RequestContext{Path: "/users/1", Method: "GET"}, nil)
-	noteConnection("inbox", fail)
-	noteConnection("morning", nil)
+	noteRun(eng.Alerts(), wf, &executor.RequestContext{Path: "/users/me", Method: "GET", ID: "r1"}, fail)
+	noteRun(eng.Alerts(), wf, &executor.RequestContext{Path: "/users/1", Method: "GET"}, nil)
+	noteConnection(eng.Alerts())("inbox", fail)
+	noteConnection(eng.Alerts())("morning", nil)
 	stop()
 	noteStop(wf, &RunFlags{}, errors.New("port in use"))
 	noteStop(wf, &RunFlags{DevMode: true}, fail)
@@ -146,8 +148,7 @@ func TestNoteStop_NoServer(t *testing.T) {
 	problems, err := alerts.Problems(alerts.File("once"))
 	require.NoError(t, err)
 	require.Len(t, problems, 1, "it did not start")
-	currentAlerts.Store(alerts.Open(alerts.Options{Agent: "once"}))
-	noteStop(wf, &RunFlags{}, errors.New("step failed"))
+	noteStop(wf, &RunFlags{dispatched: true}, errors.New("step failed"))
 	problems, err = alerts.Problems(alerts.File("once"))
 	require.NoError(t, err)
 	assert.Equal(t, 1, problems[0].Failures, "the run itself was told before")

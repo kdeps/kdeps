@@ -22,6 +22,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/kdeps/kdeps/v3/pkg/alerts"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 
@@ -91,6 +92,13 @@ func (e *Engine) SetQuietSteps(quiet bool) {
 
 // OnRun sets what hears how each run ended. Call it before the first run.
 func (e *Engine) OnRun(fn func(req *RequestContext, err error)) { e.onRun = fn }
+
+// SetAlerts sets what sends the alerts of this agent. Call it before the first
+// run.
+func (e *Engine) SetAlerts(watcher *alerts.Watcher) { e.alerts = watcher }
+
+// Alerts is what SetAlerts set. Nil sends nothing, and its methods still work.
+func (e *Engine) Alerts() *alerts.Watcher { return e.alerts }
 
 // stepLog writes a log line about one step of a run.
 func (e *Engine) stepLog() func(msg string, args ...any) {

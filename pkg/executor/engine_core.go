@@ -25,6 +25,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
+	"github.com/kdeps/kdeps/v3/pkg/alerts"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
@@ -77,6 +78,8 @@ type Engine struct {
 	// onRun hears how each run of this engine ended, with its request (nil for
 	// a run with none). A run of an agent that a step calls is not one of them.
 	onRun func(req *RequestContext, err error)
+	// alerts sends a message when something of this agent fails.
+	alerts *alerts.Watcher
 	// requests keeps the last requests and what their steps returned, for
 	// kdeps replay. Nil keeps none.
 	requests *replay.Store

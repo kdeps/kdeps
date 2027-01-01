@@ -63,6 +63,8 @@ type RunFlags struct {
 	Plan        bool   // --plan: show what kdeps run would do, and start nothing
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
 
+	dispatched bool // the start is over: what fails now is the run, the server or a listener
+
 	replay *replayRun // kdeps replay: the kept request to run again, in place of a server
 }
 
