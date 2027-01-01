@@ -135,6 +135,10 @@ const (
 	// paragraphs: rules go together, and the parts of a letter do not.
 	longestJoin  = 5
 	longestRules = 3
+
+	// The most details between two sentences of a group.
+	paragraphGap = 3
+	ruleGap      = 1
 )
 
 // groups puts the sentences of a paragraph that matter together.
@@ -146,7 +150,8 @@ func groups(all []sentence, least int) []group {
 		}
 		next := group{from: i, to: i + 1}
 		last := len(out) - 1
-		if last >= 0 && all[out[last].to-1].block == one.block && near(all, out[last], next, longestGroup) {
+		if last >= 0 && all[out[last].to-1].block == one.block &&
+			near(all, out[last], next, longestGroup, paragraphGap) {
 			out[last].to = next.to
 			continue
 		}
@@ -155,11 +160,11 @@ func groups(all []sentence, least int) []group {
 	return out
 }
 
-// near is true when two groups can be one, of at most most sentences.
-func near(all []sentence, a, b group, most int) bool {
-	const gap = 2 // one detail between two sentences that matter
+// near is true when two groups can be one, of at most most sentences
+// with at most gap details between them.
+func near(all []sentence, a, b group, most, gap int) bool {
 	last, first := all[a.to-1], all[b.from]
-	return b.from-a.to < gap && b.to-a.from <= most &&
+	return b.from-a.to <= gap && b.to-a.from <= most &&
 		last.passage == first.passage && last.heading == first.heading
 }
 
@@ -173,7 +178,7 @@ func join(all []sentence, found []group, count int) []group {
 	}
 	canJoin := func(a, b group) bool {
 		return size[all[a.from].block] <= longestRules && size[all[b.from].block] <= longestRules &&
-			near(all, a, b, longestJoin)
+			near(all, a, b, longestJoin, ruleGap)
 	}
 	out := slices.Clone(found)
 	for len(out) > count {
@@ -202,22 +207,33 @@ func highest(all []sentence, one group) int {
 	return best
 }
 
+// worthOf says how much a group matters. One sentence that somebody must know
+// can be as good as a whole paragraph.
+func worthOf(all []sentence, one group) int {
+	const must, enough = 3, 4
+	sum := 0
+	for _, s := range all[one.from:one.to] {
+		switch s.level {
+		case levelMust:
+			sum += must
+		case levelGood:
+			sum++
+		}
+	}
+	if sum = min(sum, enough); highest(all, one) == levelMust {
+		sum += enough
+	}
+	return sum
+}
+
 // choose takes the count groups that matter most, in the order of the text. A
-// second point below the same heading counts half, so that the summary is about
-// the whole text.
+// second point below the same heading counts for three quarters, so that the
+// summary is about the whole text.
 func choose(all []sentence, from []group, count int) []group {
-	const must, enough, half, scale = 3, 9, 2, 1 << 10
+	const scale, three, quarters = 1 << 20, 3, 4
 	worth := make([]int, len(from))
 	for i, one := range from {
-		for _, s := range all[one.from:one.to] {
-			switch s.level {
-			case levelMust:
-				worth[i] += must
-			case levelGood:
-				worth[i]++
-			}
-		}
-		worth[i] = min(worth[i], enough) * scale
+		worth[i] = worthOf(all, one) * scale
 	}
 	var out []group
 	taken := make([]bool, len(from))
@@ -232,7 +248,7 @@ func choose(all []sentence, from []group, count int) []group {
 		out = append(out, from[best])
 		for i := range from {
 			if all[from[i].from].heading == all[from[best].from].heading {
-				worth[i] /= half
+				worth[i] = worth[i] * three / quarters
 			}
 		}
 	}

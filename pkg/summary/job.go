@@ -238,7 +238,7 @@ const (
 3 = very bad: it costs money, it ties them for a long time, it takes a right away, it has a last day, or it is a big change, a result or a problem
 2 = bad
 1 = not bad: a detail, or what a word means
-0 = it does not matter: thanks, a greeting, how the document is made`
+0 = it does not matter: thanks, a greeting, or what the document is for and how it is made`
 )
 
 // rate gets a level for each of the sentences.

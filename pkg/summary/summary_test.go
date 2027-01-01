@@ -329,3 +329,37 @@ func TestRun_NumberWords(t *testing.T) {
 		assert.Equal(t, point, out.Points[0].Text)
 	}
 }
+
+func TestRun_WholeText(t *testing.T) {
+	const text = `1. Work
+
+The work in the two blocks is done since November. It took ten weeks more than we planned.
+
+The work cost 7.9 million euros in the end. The budget for it was 7.1 million euros.
+
+2. People
+
+The director leaves on 1 June after fourteen years. We have nine people in the office now.
+
+3. Rent
+
+The rent went up by 3 percent in July of this year. That was the same as the year before it.
+It was in the newsletter of that month too. For next year the board proposes 4.5 percent.
+`
+	j, _ := job(text, func(line string) any {
+		for _, word := range []string{"office", "before", "newsletter"} {
+			if strings.Contains(line, word) {
+				return 0
+			}
+		}
+		return 3
+	}, same)
+	j.Points = 3
+	out, err := j.Run()
+	require.NoError(t, err)
+	require.Len(t, out.Points, 3)
+	assert.Equal(t, "1. Work", out.Points[0].Place)
+	assert.Equal(t, "The director leaves on 1 June after fourteen years.", out.Points[1].Said)
+	assert.Contains(t, out.Points[2].Said, "3 percent")
+	assert.Contains(t, out.Points[2].Said, "4.5 percent", "two sentences of one paragraph, with details between them")
+}
