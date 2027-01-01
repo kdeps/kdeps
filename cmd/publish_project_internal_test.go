@@ -96,6 +96,8 @@ func publishHome(t *testing.T) (string, fakeGitHub) {
 	t.Cleanup(func() { stdhttp.DefaultTransport = old })
 
 	dir := t.TempDir()
+	// The temporary folder of CI is inside the checkout of kdeps.
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(dir))
 	t.Chdir(dir)
 	require.NoError(t, os.WriteFile("workflow.yaml", []byte(botProject), 0o600))
 	return dir, github
