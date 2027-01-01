@@ -2,16 +2,6 @@
 
 You have tickets, emails, reviews or survey answers, and each one must get a label: billing, bug or question. A model reads the message and chooses. This page shows how to get only labels that you know, how to see which answers are not sure, and how to count how many are right.
 
-| You want | Use |
-|---|---|
-| One label for each message | [`harness.output.choices`](#one-label-for-a-message) |
-| Every label that fits | [`many: true`](#more-than-one-label) |
-| To know when the model is not sure | [`votes: 3`](#how-sure-is-the-model) and `confidence` |
-| To show the model how you sort | [Examples from a file](#examples-from-a-file) |
-| To know how good it is | [`accuracy(rows, 'label', 'choice')`](#how-many-are-right) |
-| Labels from a database or a file | [An expression](#labels-from-a-file-or-a-database) |
-| To find the categories first, in a list of comments | [Find the themes in feedback](/workflow/themes) |
-
 ## One label for a message
 
 <div v-pre>
@@ -49,6 +39,17 @@ A later step reads it with `get('sort').choice`. You write no instruction in the
 - Without a label such as `other`, a message that fits nowhere still gets a label.
 
 `choices` works with every model. It sets the form of the answer, so it does not go together with `schema`, `keys` or `parser`. To get a label and other fields in one answer, use a [`schema` with an `enum`](/reference/resources/llm#json-shape-timeout-and-streaming).
+
+The other parts of this page:
+
+| You want | Use |
+|---|---|
+| Every label that fits | [`many: true`](#more-than-one-label) |
+| To know when the model is not sure | [`votes: 3`](#how-sure-is-the-model) and `confidence` |
+| To show the model how you sort | [Examples from a file](#examples-from-a-file) |
+| To know how good it is | [`accuracy(rows, 'label', 'choice')`](#how-many-are-right) |
+| Labels from a database or a file | [An expression](#labels-from-a-file-or-a-database) |
+| To find the categories first, in a list of comments | [Find the themes in feedback](/workflow/themes) |
 
 ## A list of messages
 
@@ -262,7 +263,7 @@ evals:
 
 ## Read next
 
-- [LLM resource](/reference/resources/llm#one-of-your-labels) - every key of `harness.output`
+- [LLM resource](/reference/resources/llm-output#one-of-your-labels) - every key of `harness.output`
 - [Run a step for each item](/workflow/items) - what happens when one message fails
 - [Combine and clean tables](/workflow/tables) - totals for each label
 - [Build a ticket desk](/tutorials/ticket-desk) - save each sorted ticket in a database

@@ -437,6 +437,7 @@ export default defineConfig({
             { text: 'File component', link: '/reference/resources/file' },
             { text: 'http_request component', link: '/reference/resources/http-client' },
             { text: 'LLM resource', link: '/reference/resources/llm' },
+            { text: 'LLM output', link: '/reference/resources/llm-output' },
             { text: 'loader component', link: '/reference/resources/loader' },
             { text: 'OCR component', link: '/reference/resources/ocr' },
             { text: 'python component', link: '/reference/resources/python' },

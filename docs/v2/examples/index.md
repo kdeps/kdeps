@@ -2,39 +2,7 @@
 
 Each example is a complete project. Copy its files and run the command on its page. A local model needs no API key.
 
-To build an agent one step at a time, do a [tutorial](/tutorials/).
-
-## On Windows
-
-The pages write their commands for macOS and Linux. Git Bash and WSL run them as they are. If you are in the Command Prompt (`cmd.exe`), open PowerShell. In PowerShell, change them as follows:
-
-| On the page | In PowerShell |
-| :--- | :--- |
-| `export NAME=value` | `$env:NAME = "value"` |
-| `NAME=value kdeps run .` | `$env:NAME = "value"` on a line of its own, then `kdeps run .` |
-| `$NAME` | `$env:NAME` |
-| `curl` | `curl.exe` |
-| `\` at the end of a line | A backtick |
-| `-d '{"q": "Hello!"}'` | The JSON first, then `--data-binary '@-'` at the end |
-
-::: details The commands of one page in PowerShell
-
-The [Function calling](/examples/function-calling) page:
-
-```powershell
-$env:KDEPS_API_AUTH_TOKEN = "dev-token"
-kdeps run .
-```
-
-```powershell
-'{"q": "What is the square root of 144, and search for blue widgets?"}' | curl.exe -X POST http://localhost:16395/api/v1/tools `
-  -H "Authorization: Bearer $env:KDEPS_API_AUTH_TOKEN" `
-  -H "Content-Type: application/json" --data-binary '@-'
-```
-
-:::
-
-A file upload (`-F "file=@./report.pdf"`) and a call with no body need only `curl.exe` and the backtick. [Call your agent from a program](/workflow/call-your-agent#powershell) gives the reasons.
+To build an agent one step at a time, do a [tutorial](/tutorials/). In PowerShell, write the commands as [On Windows](#on-windows) shows.
 
 ## Start here
 
@@ -90,6 +58,38 @@ A file upload (`-F "file=@./report.pdf"`) and a call with no body need only `cur
 | [Per-component env vars](/examples/component-env) | A different env value for each component |
 
 More projects are in the [`examples/` folder on GitHub](https://github.com/kdeps/kdeps/tree/main/examples).
+
+## On Windows
+
+The pages write their commands for macOS and Linux. Git Bash and WSL run them as they are. If you are in the Command Prompt (`cmd.exe`), open PowerShell. In PowerShell, change them as follows:
+
+| On the page | In PowerShell |
+| :--- | :--- |
+| `export NAME=value` | `$env:NAME = "value"` |
+| `NAME=value kdeps run .` | `$env:NAME = "value"` on a line of its own, then `kdeps run .` |
+| `$NAME` | `$env:NAME` |
+| `curl` | `curl.exe` |
+| `\` at the end of a line | A backtick |
+| `-d '{"q": "Hello!"}'` | The JSON first, then `--data-binary '@-'` at the end |
+
+::: details The commands of one page in PowerShell
+
+The [Function calling](/examples/function-calling) page:
+
+```powershell
+$env:KDEPS_API_AUTH_TOKEN = "dev-token"
+kdeps run .
+```
+
+```powershell
+'{"q": "What is the square root of 144, and search for blue widgets?"}' | curl.exe -X POST http://localhost:16395/api/v1/tools `
+  -H "Authorization: Bearer $env:KDEPS_API_AUTH_TOKEN" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
+
+A file upload (`-F "file=@./report.pdf"`) and a call with no body need only `curl.exe` and the backtick. [Call your agent from a program](/workflow/call-your-agent#powershell) gives the reasons.
 
 ## Read next
 

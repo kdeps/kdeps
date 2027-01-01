@@ -4,18 +4,7 @@ searchWords: invoice receipt order form contract cv resume extraction extract fi
 
 # Take data out of documents
 
-A supplier sends an invoice as a PDF, a customer sends an order in an email, and you need the number, the date, the total and the rows in a table. This page shows how an agent takes them out, and how you know which documents a person must look at.
-
-With only a prompt and a JSON schema, a model gives a value for every field, also when the document has none: a due date that nobody wrote, or a total with a digit less. With `harness.output.extract`, kdeps looks up each value in the document, reads the numbers and dates itself, and adds up the totals.
-
-| You want | Use |
-|---|---|
-| To say which values to take out | [`fields`](#an-invoice) |
-| The rows of a table | [`fields` in a field](#an-invoice) |
-| To know that the amounts are right | [`totals`](#totals-that-add-up) |
-| To see which documents need a person | [`complete`, `missing` and `check`](#what-needs-a-person) |
-| All files of a folder in one Excel file | [`filePaths()`](#a-folder-of-invoices) |
-| A value in the words of the model, such as a summary | [`ownWords: true`](#other-kinds-of-values) |
+An agent can take the number, the date, the total and the rows out of an invoice, an order or another document. kdeps looks up each value in the document and leaves out what the model made up. It reads the numbers and dates itself, adds up the totals, and tells you which documents a person must look at.
 
 ## An invoice
 
@@ -91,6 +80,16 @@ The document is in `files`, in `prompt`, or in both. A file can be a [PDF](/work
 - `words` has the values as the document writes them, so that a person can find them.
 - `1.927,53` and `1,927.53` are both `1927.53`. For `1.150`, kdeps looks at the other numbers of the document.
 - Dates become `2026-12-05`. The name of the month can be in about 70 languages.
+
+The other parts of this page:
+
+| You want | Use |
+|---|---|
+| The rows of a table | [`fields` in a field](#an-invoice) |
+| To know that the amounts are right | [`totals`](#totals-that-add-up) |
+| To see which documents need a person | [`complete`, `missing` and `check`](#what-needs-a-person) |
+| All files of a folder in one Excel file | [`filePaths()`](#a-folder-of-invoices) |
+| A value in the words of the model, such as a summary | [`ownWords: true`](#other-kinds-of-values) |
 
 ## Totals that add up
 
@@ -292,7 +291,7 @@ If the text always has the same form, you may not need a model: see [Get values 
 
 ## Read next
 
-- [LLM resource](/reference/resources/llm#data-from-a-document) - every key of `extract`
+- [LLM resource](/reference/resources/llm-output#data-from-a-document) - every key of `extract`
 - [Get values out of a text](/workflow/extract-text) - email addresses, amounts and patterns, with no model
 - [Combine and clean tables](/workflow/tables) - find an invoice that came two times
 - [Collect details in a chat](/workflow/collect-details) - when a person gives the values one by one

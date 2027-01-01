@@ -4,22 +4,11 @@ searchWords: score scoring rank ranking rate rating points grade grading rubric 
 
 # Score and rank a list
 
+Give each text of a list, such as a lead, an offer or a support answer, a score from 0 to 100 on your own criteria, with the best first and the words that show why. The model only chooses a level for each criterion, such as `no date` or `within 3 months`. kdeps turns the levels into points and applies the weights.
+
 ::: info Needs a kdeps release after 3.48.0
-`harness.output.score` is new. Release 3.48.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
+`harness.output.score` is not in release 3.48.0. Until the next release, take a [nightly build](/reference/start/installation#nightly-builds).
 :::
-
-You have 50 leads, offers or support answers, and you want to know which ones are the best. This page shows how to give each one a score from 0 to 100 on your own criteria, with the words that show why.
-
-A model that must give a score writes a number that you cannot check. In a test, we asked `llama3.2` for a score from 0 to 100 for 12 leads, one by one, and nearly all of them got 20. With `harness.output.score`, the model does a smaller job: for each criterion it chooses a level, such as `no date` or `within 3 months`. kdeps turns the levels into points, applies the weights, and puts the best first.
-
-| You want | Use |
-|---|---|
-| A score for each text, the best first | [`criteria`](#score-a-list) |
-| Your own levels and points | [`levels`](#levels) |
-| One criterion that counts more | [`weight`](#weights-and-musts) |
-| A text without this is out | [`must`](#weights-and-musts) |
-| A price or a distance from your table | [`number`](#numbers-from-your-table) |
-| One label for each text, and no score | [Sort messages into categories](/workflow/categories) |
 
 ## Score a list
 
@@ -93,6 +82,16 @@ Each item has the fields of its record, and these:
 The output of the step also has `total`, the number of items, and `check` for the whole list. It says, for example, that a criterion has the same level for each text.
 
 <span v-pre>`{{ get('rate').items[:5] }}`</span> gives the best five, and <span v-pre>`{{ filter(get('rate').items, .score >= 60) }}`</span> gives all from 60 points.
+
+The other parts of this page:
+
+| You want | Use |
+|---|---|
+| Your own levels and points | [`levels`](#levels) |
+| One criterion that counts more | [`weight`](#weights-and-musts) |
+| A text without this is out | [`must`](#weights-and-musts) |
+| A price or a distance from your table | [`number`](#numbers-from-your-table) |
+| One label for each text, and no score | [Sort messages into categories](/workflow/categories) |
 
 ## Levels
 
@@ -201,7 +200,7 @@ evals:
 
 ## Read next
 
-- [LLM resource](/reference/resources/llm#scores-for-a-list) - every key of `score`
+- [LLM resource](/reference/resources/llm-output#scores-for-a-list) - every key of `score`
 - [Match two lists](/workflow/match-lists) - which entry of another list is the same thing
 - [Lists of records](/workflow/lists) - filter, sort and group the items
 - [Excel, Word and PowerPoint files](/workflow/office-files) - read and save the list as a table
