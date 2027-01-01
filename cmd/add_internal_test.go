@@ -507,5 +507,6 @@ func TestPrintAddNext_ReadsARealField(t *testing.T) {
 
 	out.Reset()
 	printAddNext(&out, assetComponent(t, "email_read"), nil, "resources/mail.yaml", "response", "mail")
-	assert.Contains(t, out.String(), "  read its output in response: get('mail')\n  kdeps validate\n")
+	assert.Contains(t, out.String(),
+		"  read its output in response: get('mail')[0].text (all fields: kdeps explain email_read)\n  kdeps validate\n")
 }

@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: email_send
   description: "Send an email, with text or HTML and attachments. Needs a mailbox: EMAIL_ADDRESS and EMAIL_PASSWORD"
-  version: "1.0.1"
+  version: "1.1.0"
 interface:
   inputs:
     - name: to
@@ -48,6 +48,7 @@ interface:
       description: 'Paths of files to attach'
   # The answer, parsed from JSON. No EMAIL_ADDRESS or EMAIL_PASSWORD (or vault secret) is an error.
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [message_id, to, refused, saved]
 resources:
   - actionId: call
     name: Send an email

@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: compare_files
   description: Say what changed between two versions of a file
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: old_path
@@ -50,6 +50,7 @@ interface:
   # The answer of the tool: kind, same, added, removed, changed, changes, and
   # for text also similarity and diff.
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [same, changes, diff, kind, added, removed, changed, similarity, by, rows, more, notes, old_path, new_path]
 resources:
   - actionId: call
     name: Call compare_files

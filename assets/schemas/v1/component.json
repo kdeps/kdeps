@@ -90,6 +90,11 @@
           "type": "array",
           "description": "The names of all fields of the result, when the result is an object with the same fields for each call. kdeps validate then finds a read such as get('ID').NAME of a field that is not in the list. Write the field that a step reads most first: kdeps explain, kdeps info and kdeps add show a read of it.",
           "items": {"type": "string", "minLength": 1}
+        },
+        "outputItemFields": {
+          "type": "array",
+          "description": "For a result that is a list: the names of all fields of an item of it. kdeps validate then finds a read of a field on the list itself, such as get('ID').NAME where get('ID')[0].NAME is meant, and a read of a field that an item does not have. Write the field that a step reads most first.",
+          "items": {"type": "string", "minLength": 1}
         }
       },
       "additionalProperties": false

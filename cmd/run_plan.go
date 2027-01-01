@@ -100,6 +100,7 @@ func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 			"  Templates: kdeps run renders %d .j2 file(s) first\n", n)
 	}
 	fmt.Fprintf(w, "  Runs: %s\n", planMode(workflow, flags))
+	planStepList(w, workflow)
 	planTools(w, workflow, flags)
 	planWebRoutes(w, workflow)
 	planListeners(w, workflow)

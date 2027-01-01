@@ -121,6 +121,11 @@ type ComponentInterface struct {
 	// a read of a field that the result does not have. The first one is the
 	// field that a step reads most: kdeps explain, info and add show it.
 	OutputFields []string `yaml:"outputFields,omitempty"`
+	// OutputItemFields says that the result is a list, and names every field
+	// of an item of it. kdeps validate then finds a field read on the list
+	// itself (get('ID').subject) and a field that an item does not have.
+	// The first one is the field that a step reads most.
+	OutputItemFields []string `yaml:"outputItemFields,omitempty"`
 }
 
 // DeclaredInputs lists the inputs of the interface; a nil interface has none.

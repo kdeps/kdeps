@@ -49,6 +49,10 @@ func componentFieldWorkflow(fetch *domain.Resource, reads ...string) *domain.Wor
 				Output: "{{ get('mixed.format') == 'json' ? fromJSON(output('call').body) : output('call').body }}",
 			}},
 			"bare": {},
+			"email_read": {Interface: &domain.ComponentInterface{
+				Output:           "{{ fromJSON(output('call').body) }}",
+				OutputItemFields: []string{"text", "subject", "from"},
+			}},
 		},
 		Resources: []*domain.Resource{
 			fetch,
@@ -57,6 +61,8 @@ func componentFieldWorkflow(fetch *domain.Resource, reads ...string) *domain.Wor
 			{ActionID: "read", Component: &domain.ComponentCallConfig{Name: "read_file"}},
 			{ActionID: "lines", Component: &domain.ComponentCallConfig{Name: "read_file"}, Items: []string{"a"}},
 			{ActionID: "search", Component: &domain.ComponentCallConfig{Name: "mixed"}},
+			{ActionID: "mail", Component: &domain.ComponentCallConfig{Name: "email_read"}},
+			{ActionID: "mails", Component: &domain.ComponentCallConfig{Name: "email_read"}, Loop: &domain.LoopConfig{}},
 			{ActionID: "gone", Component: &domain.ComponentCallConfig{Name: "not-installed"}},
 			nil,
 			{ActionID: "response", APIResponse: &domain.APIResponseConfig{Response: response}},
@@ -73,6 +79,14 @@ func TestDetectComponentFieldMistakes(t *testing.T) {
 		"get('fetch').status_code == 200": "did you mean get('fetch').statusCode?",
 		"{{ get('read').content }}": "get('read').content: the output of the step read (read_file) is text, " +
 			"which has no field content. Read get('read')",
+		"{{ get('mail').subject }}": "get('mail').subject: the output of the step mail (email_read) is a list, " +
+			"which has no field subject. Read it from an item: get('mail')[0].subject",
+		"get('mail').count": "get('mail').count: the output of the step mail (email_read) is a list, which has no " +
+			"field count. Read an item with get('mail')[0]; the fields of an item: text, subject, from",
+		"get('mail')[2].subjct": "get('mail')[2].subjct: an item of the output of the step mail (email_read) has no " +
+			"field subjct; did you mean get('mail')[2].subject?",
+		"output('mail')[0]?.size": "output('mail')[0].size: an item of the output of the step mail (email_read) has " +
+			"no field size. Its fields: text, subject, from",
 	} {
 		issues := detectComponentFieldMistakes(componentFieldWorkflow(&domain.Resource{}, read, read))
 		require.Len(t, issues, 1, read)
@@ -89,7 +103,8 @@ func TestDetectComponentFieldMistakes_LeavesTheRest(t *testing.T) {
 		"get('fetch').body", "get('fetch').data.title", "get('fetch')?.statusCode", "get('fetch')",
 		"get('run').anything", "get('plain').anything", "get('gone').anything", "get('q').text",
 		"data.get('fetch').title", "get('read')", "fromJSON(get('read')).rows", "get('lines').first",
-		"get('search').results")))
+		"get('search').results", "get('mail')[0].subject", "get('mail')[1]?.text", "get('mail')", "len(get('mail'))",
+		"get('mails').subject", "get('mails')[0].nope", "get('fetch')[0].nope")))
 
 	// These steps give another value than the result of the component.
 	for name, fetch := range map[string]*domain.Resource{

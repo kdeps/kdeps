@@ -32,17 +32,26 @@ import (
 // tool as it came: "{{ output('call').body }}", with no fromJSON around it.
 var reTextOutput = regexp.MustCompile(`^\{\{\s*output\(\s*['"][A-Za-z0-9_-]+['"]\s*\)\.body\s*\}\}$`)
 
+// reItemField matches a field read on an item of the output of a step:
+// get('mail')[0].subject.
+var reItemField = regexp.MustCompile(
+	`(?:^|[^\w.])(get|output)\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)\s*\[\s*(\d+)\s*\]\s*\??\.([A-Za-z_][A-Za-z0-9_]*)`)
+
 // detectComponentFieldMistakes finds get('ID').FIELD where ID is a step that
 // calls a component whose result has a fixed list of fields
 // (interface.outputFields), and FIELD is not in the list:
 // get('fetch').boddy. At a run such a read is empty with no error. It also
 // finds a field read on a component whose result is text
-// (get('read').content for read_file), which fails at a run.
+// (get('read').content for read_file) or a list (get('mail').subject for
+// email_read), which fails at a run, and a field that an item of such a list
+// does not have (get('mail')[0].subjct).
 func detectComponentFieldMistakes(workflow *domain.Workflow) []AnalysisIssue {
 	known := map[string]stepFields{}
 	for _, r := range workflow.Resources {
 		if fields := componentOutputFields(workflow, r); len(fields) > 0 {
 			known[r.ActionID] = stepFields{component: r.Component.Name, fields: fields}
+		} else if items := componentItemFields(workflow, r); len(items) > 0 {
+			known[r.ActionID] = stepFields{component: r.Component.Name, items: items}
 		} else if componentGivesText(workflow, r) {
 			known[r.ActionID] = stepFields{component: r.Component.Name, text: true}
 		}
@@ -66,7 +75,8 @@ func detectComponentFieldMistakes(workflow *domain.Workflow) []AnalysisIssue {
 type stepFields struct {
 	component string
 	fields    []string
-	text      bool // the result is a text, which has no fields
+	text      bool     // the result is a text, which has no fields
+	items     []string // the result is a list: the fields of an item of it
 }
 
 // componentOutputFields lists the fields of the result of the step r, or nil
@@ -76,6 +86,15 @@ type stepFields struct {
 func componentOutputFields(workflow *domain.Workflow, r *domain.Resource) []string {
 	if face := resultInterface(workflow, r); face != nil {
 		return face.OutputFields
+	}
+	return nil
+}
+
+// componentItemFields lists the fields of an item of the result of the step
+// r, when the result is known to be a list (interface.outputItemFields).
+func componentItemFields(workflow *domain.Workflow, r *domain.Resource) []string {
+	if face := resultInterface(workflow, r); face != nil {
+		return face.OutputItemFields
 	}
 	return nil
 }
@@ -126,8 +145,29 @@ func componentFieldMessages(r *domain.Resource, known map[string]stepFields) []s
 				out = append(out, message)
 			}
 		}
+		for _, m := range reItemField.FindAllStringSubmatch(s, -1) {
+			step := known[m[2]]
+			if len(step.items) == 0 || slices.Contains(step.items, m[4]) {
+				continue
+			}
+			message := itemFieldProblem(fmt.Sprintf("%s('%s')[%s]", m[1], m[2], m[3]), m[2], m[4], step)
+			if !slices.Contains(out, message) {
+				out = append(out, message)
+			}
+		}
 	}
 	return out
+}
+
+// itemFieldProblem says that path.field reads no field of an item of the list that
+// the component step id gives, with the field that is close to it or the list.
+func itemFieldProblem(path, id, field string, step stepFields) string {
+	message := fmt.Sprintf("%s.%s: an item of the output of the step %s (%s) has no field %s",
+		path, field, id, step.component, field)
+	if closest := suggest.Closest(field, step.items); closest != "" {
+		return fmt.Sprintf("%s; did you mean %s.%s?", message, path, closest)
+	}
+	return fmt.Sprintf("%s. Its fields: %s", message, strings.Join(step.items, ", "))
 }
 
 // componentFieldProblem says that read('id').field is no field of the result
@@ -138,6 +178,15 @@ func componentFieldProblem(read, id, field string, step stepFields) string {
 	if step.text {
 		return fmt.Sprintf("%s.%s: the output of the step %s (%s) is text, which has no field %s. Read %s",
 			path, field, id, step.component, field, path)
+	}
+	if len(step.items) > 0 {
+		message := fmt.Sprintf("%s.%s: the output of the step %s (%s) is a list, which has no field %s",
+			path, field, id, step.component, field)
+		if slices.Contains(step.items, field) {
+			return fmt.Sprintf("%s. Read it from an item: %s[0].%s", message, path, field)
+		}
+		return fmt.Sprintf("%s. Read an item with %s[0]; the fields of an item: %s",
+			message, path, strings.Join(step.items, ", "))
 	}
 	message := fmt.Sprintf("%s.%s: the output of the step %s (%s) has no field %s",
 		path, field, id, step.component, field)
