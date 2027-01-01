@@ -31,6 +31,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - kdeps reads a `.env` file that Windows PowerShell wrote: UTF-16 text from `echo "KEY=value" > .env`, and UTF-8 text with a byte order mark. Before, the first gave the warning `could not read .env`, and the second lost its first variable with no message.
 - On Windows, an agent that Task Scheduler starts with `kdeps.exe` as the program, with no window, now serves requests. Before, it ran but never answered. See [Keep an agent running](/deploy/keep-running#windows-task-scheduler).
 - New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
+- On SQL Server, a change with `OUTPUT INSERTED.id` or `OUTPUT DELETED.id` gives the rows in `data`, as `RETURNING` does on PostgreSQL. Before, it gave `{rowsAffected, lastInsertID, success}` without the rows. A step that reads `success` of such a statement must read `rowsAffected`.
 
 **Good to know:**
 
@@ -42,6 +43,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - A short answer of a chat with `loop:` does not end with the line `OK: everything is done`. A turn with 8 tool rounds or more keeps it.
 - `kdeps test` prints the whole full access warning one time in a day for a project, and one short line after that.
 - When kdeps cannot read `~/.kdeps/config.yaml` (wrong permissions, for example), adding a connection now stops with the reason. Before, it replaced the file with only the new connection.
+- An `ftps://` address with port 990 works with servers such as vsftpd. Before, each file stopped with `Data connections must be encrypted`.
 - A MySQL statement that takes longer than `timeout` ends with an error that says so. Before, the error was `invalid connection`.
 - `cite: from:` evaluates the expressions in a list of `{text, source}` records. Before, the text went to the check as it was written, with its braces.
 - `kdeps add`, `kdeps rename` and `kdeps remove` also keep a `flow:` on one line correct, such as `flow: {requires: [first]}`.

@@ -428,7 +428,7 @@ func TestTranscribeAudio_ModelOfTheFormat(t *testing.T) {
 			out: "hello there", args: map[string]any{"backend": "groq"},
 		},
 		{
-			name: "local", model: "whisper-1", format: "text", field: "language",
+			name: "local", model: "whisper-1", format: "json", field: "language",
 			out: "hello there", args: map[string]any{"backend": "local"},
 		},
 	} {
