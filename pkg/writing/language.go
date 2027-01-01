@@ -46,9 +46,9 @@ func commonWords() map[string]string {
 	}
 }
 
-// languageOf is the code of the language that a text is in, or empty when its
+// LanguageIn is the code of the language that a text is in, or empty when its
 // words do not say so clearly.
-func languageOf(text string) string {
+func LanguageIn(text string) string {
 	const enough = 3
 	counts := map[string]int{}
 	for code, list := range commonWords() {
@@ -84,7 +84,7 @@ func Wanted(setting, request string) translation.Language {
 	if strings.TrimSpace(setting) != "" {
 		return translation.LanguageOf(setting)
 	}
-	code := languageOf(request)
+	code := LanguageIn(request)
 	if code == "" || namesLanguage(request, code) {
 		return translation.Language{}
 	}
@@ -113,7 +113,7 @@ func (r *Rules) wrongLanguage(text string) string {
 	if _, known := commonWords()[base]; !known {
 		return ""
 	}
-	if found := languageOf(text); found != "" && found != base {
+	if found := LanguageIn(text); found != "" && found != base {
 		return translation.LanguageOf(found).Name
 	}
 	return ""

@@ -554,6 +554,37 @@ The output of the step is `{"items": [{"nr": 1, "text": "IBM Corp", "amount": "1
 
 The model gets one question for each different text, and none for a text with the same words as an entry. Without a `temperature`, the chat uses 0. `match` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Match two lists](/workflow/match-lists) for a guide.
 
+### Correct a text
+
+`correct` takes the mistakes in spelling and grammar out of the prompt, a text or a file, and changes nothing else. kdeps compares each sentence with the answer of the model. A change of a number, of a name or to another word stays out of the text:
+
+<div v-pre>
+
+```yaml
+# resources/fix.yaml
+chat:
+  context:
+    prompt: "{{ file('letter.md') }}"
+  harness:
+    output:
+      correct:
+        language: en-GB
+        keep: [Acme, FlexPlan]
+```
+
+</div>
+
+The output of the step is `{"text": "We have 3 boxes.", "changes": [{"before": "has", "after": "have", "in": "We has 3 boxes."}], "check": []}`. `check` has the changes that are not in the text, each with its `reason`.
+
+| Key | Meaning |
+|---|---|
+| `language` | The language of the text, such as `nl` or `en-GB`. kdeps sees the large European languages by itself. |
+| `keep` | Names and words that are right as they are. |
+| `note` | More for the model, such as a rule of your house style. |
+| `format` | The format of the prompt, when kdeps does not see it. |
+
+`correct: true` has no settings, and `correct: en-GB` is short for a map with only `language`. Without a `temperature`, the chat uses 0. `correct` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Correct spelling and grammar](/workflow/correct-texts) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml

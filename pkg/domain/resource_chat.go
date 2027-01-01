@@ -162,6 +162,8 @@ type ChatConfig struct {
 	Score *Score `yaml:"score,omitempty"`
 	// Match finds the entry of a list that is the same thing as a text.
 	Match *Match `yaml:"match,omitempty"`
+	// Correct makes the answer the prompt without its mistakes.
+	Correct *Correct `yaml:"correct,omitempty"`
 	// AnswerForm tells the model what to do and the form of its answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`

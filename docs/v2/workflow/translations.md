@@ -291,6 +291,7 @@ evals:
 ## Read next
 
 - [LLM resource](/reference/resources/llm#a-translation) - every key of `harness.output`
+- [Correct spelling and grammar](/workflow/correct-texts) - take the mistakes out of a text before you translate it
 - [Work in any language](/workflow/languages) - files that are not UTF-8, dates and numbers
 - [Excel, Word and PowerPoint files](/workflow/office-files) - make and change these files
 - [Run a step for each item](/workflow/items) - run more languages at the same time
