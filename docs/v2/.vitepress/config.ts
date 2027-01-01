@@ -89,6 +89,7 @@ const readingPath: [string, string, string][] = [
   ['Start', 'Installation', '/start/installation'],
   ['Start', 'Quickstart', '/workflow/quickstart'],
   ['Start', 'Make your first agent your own', '/workflow/customize'],
+  ['Start', 'Build an agent with an AI assistant', '/workflow/ai-assistant'],
   ['Start', 'Concepts', '/start/concepts'],
   ['Start', 'Why kdeps?', '/start/why-kdeps'],
   ['Tutorials', 'Tutorials', '/tutorials/'],
@@ -256,6 +257,7 @@ const startMenu: MenuItem[] = [
       { text: 'Installation', link: '/start/installation' },
       { text: 'Quickstart', link: '/workflow/quickstart' },
       { text: 'Make your first agent your own', link: '/workflow/customize' },
+      { text: 'Build an agent with an AI assistant', link: '/workflow/ai-assistant' },
       { text: 'Choose a model', link: '/start/local-models' },
       { text: 'Concepts', link: '/start/concepts' },
       { text: 'Why kdeps?', link: '/start/why-kdeps' },
@@ -386,6 +388,7 @@ export default defineConfig({
           { text: 'Installation', link: '/start/installation' },
           { text: 'Quickstart', link: '/workflow/quickstart' },
           { text: 'Make your first agent your own', link: '/workflow/customize' },
+          { text: 'Build an agent with an AI assistant', link: '/workflow/ai-assistant' },
           { text: 'Choose a model', link: '/start/local-models' },
           { text: 'Tutorials', link: '/tutorials/' },
           { text: 'Examples', link: '/examples/' },
@@ -433,6 +436,7 @@ export default defineConfig({
       // VitePress takes the first key that fits: these two stay above '/workflow/'.
       '/workflow/quickstart': startMenu,
       '/workflow/customize': startMenu,
+      '/workflow/ai-assistant': startMenu,
 
       '/reference/': [
         {
@@ -460,7 +464,7 @@ export default defineConfig({
             { text: 'Security', link: '/reference/security' },
             { text: 'Advanced config', link: '/reference/advanced-config' },
             { text: 'Editors', link: '/reference/editors' },
-            { text: 'AI-assisted authoring', link: '/reference/ai-assisted-authoring' },
+            { text: 'Skill for coding agents', link: '/reference/ai-assisted-authoring' },
           ]
         },
         {
@@ -605,6 +609,7 @@ export default defineConfig({
             { text: 'Overview', link: '/workflow/' },
             { text: 'Quickstart', link: '/workflow/quickstart' },
             { text: 'Make your first agent your own', link: '/workflow/customize' },
+            { text: 'Build an agent with an AI assistant', link: '/workflow/ai-assistant' },
             { text: 'Tutorials', link: '/tutorials/' },
             { text: 'Resource catalog', link: '/workflow/resources' },
             { text: 'Find a component', link: '/workflow/components' },
@@ -987,7 +992,7 @@ export default defineConfig({
               // One long table that holds nearly every word.
               else if (id.startsWith('/reference/glossary')) b = 0.4
               else if (/^\/(start|tutorials)\//.test(id) || id.startsWith('/workflow/quickstart')) b = 1.6
-              else if (id.startsWith('/workflow/customize')) b = 1.4
+              else if (/^\/workflow\/(customize|ai-assistant)/.test(id)) b = 1.4
               else if (!id.startsWith('/reference/')) b = 1.2
               const titles = stored && (stored.titles as unknown[])
               if (titles && titles.length === 0) b *= 2 // the page itself, not a section
@@ -1355,9 +1360,9 @@ async function writeLlmsTxt(srcDir: string, outDir: string) {
     '',
     'To build a kdeps project for a person, start here:',
     '',
-    `1. If you can install a skill, use the kdeps skill (https://github.com/kdeps/skill). It has the rules of the files and tested examples: ${site}/reference/ai-assisted-authoring`,
+    `1. If you can install a skill, use the kdeps skill: \`npx skills add https://github.com/kdeps/skill --skill kdeps\`. It has the rules of the files and tested examples: ${site}/reference/ai-assisted-authoring`,
     '2. Make the project with `kdeps new NAME`. Do not write `workflow.yaml` from memory. Read the `AGENTS.md` that the command writes into the project: it has the rules for that project.',
-    '3. Add each step with `kdeps add COMPONENT ID`. `kdeps info components` lists the components, and `kdeps explain WORD` says what a key or a component does.',
+    '3. Add each step with `kdeps add COMPONENT ID`. `kdeps info components` lists the components, `kdeps info components/NAME` shows the inputs of one, and `kdeps explain WORD` says what a key does.',
     '4. After each change, run `kdeps validate --format json`. It names the file, the line and the correction.',
     '5. Write a case under `evals:` for each behavior, with `mock:` for the model steps, and run `kdeps test`. It needs no model and no port.',
     `6. To see what each step received and returned, follow ${site}/workflow/debug`,

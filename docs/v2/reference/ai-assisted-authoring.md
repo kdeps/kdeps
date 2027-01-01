@@ -1,7 +1,7 @@
 # Skill for coding agents
 
 Coding agents (Claude Code, Cursor, Grok, and others) can scaffold kdeps
-projects for you when you install the kdeps skill.
+projects for you when you install the kdeps skill. For the steps from an empty folder to a running agent, with requests to copy, see [Build an agent with an AI assistant](/workflow/ai-assistant).
 
 This is the skill file for AI coding agents, not kdeps [agent skills](/workflow/agent-loop/skills). It covers the workflow file.
 
@@ -66,7 +66,7 @@ kdeps verify
 git tag v1.0.0
 git push origin HEAD v1.0.0
 kdeps publish <owner>/<repo>@v1.0.0   # after 3.48.0, kdeps publish alone is enough
-# Open a PR to https://github.com/kdeps/registry with the printed formula
+# Then open a pull request at https://github.com/kdeps/registry with the printed formula
 ```
 
 See the skill's [registry reference](https://github.com/kdeps/skill/blob/main/skills/kdeps/references/registry.md)

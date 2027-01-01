@@ -139,7 +139,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting) and [FAQ](https://kdeps.com/reference/faq) |
 | Find why a step of your agent gives a wrong result | [Debug an agent on your computer](https://kdeps.com/workflow/debug) |
 | Choose a local model for your computer and your task | [Local models](https://kdeps.com/start/local-models) |
-| Let a coding agent write the YAML | [AI-assisted authoring](https://kdeps.com/reference/ai-assisted-authoring) |
+| Let a coding agent write the YAML | [Build an agent with an AI assistant](https://kdeps.com/workflow/ai-assistant) |
 
 ## What you can build
 

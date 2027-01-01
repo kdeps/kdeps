@@ -340,6 +340,7 @@ Save the file and ask again. If your file has no `scenario:` lines, your project
 ## Read next
 
 - [Make your first agent your own](/workflow/customize) - its role, its model, its page and the data it knows
+- [Build an agent with an AI assistant](/workflow/ai-assistant) - say what you want, and let Claude Code, Cursor or Codex write the files
 - [Tutorials](/tutorials/) - the best next step after that: build a useful agent from an empty folder, one file at a time
 - [Concepts overview](/start/concepts) - the parts of a project
 - [Chat bots](/workflow/chat-bots) - a bot for Telegram, Slack, Discord or WhatsApp
