@@ -2,7 +2,7 @@
 
 Each example is a complete project. Copy its files and run the command on its page. A local model needs no API key.
 
-To build an agent one step at a time, do a [tutorial](/tutorials/). In PowerShell, write the commands as [On Windows](#on-windows) shows.
+To build an agent one step at a time, do a [tutorial](/tutorials/). The [ready-made agents on kdeps.io](https://kdeps.io/examples) need no copy: [install one by name](/registry/#install-an-example). In PowerShell, write the commands as [On Windows](#on-windows) shows.
 
 ## Start here
 

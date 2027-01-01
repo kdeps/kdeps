@@ -1,3 +1,7 @@
+---
+searchWords: change the port portNum hostIp routes version name
+---
+
 # Workflow configuration
 
 `workflow.yaml` is the main file of a project. It names the agent, says how a run starts, and names the step that makes the result. The steps are in `resources/`. Keys and passwords are not in this file.

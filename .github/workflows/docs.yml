@@ -100,6 +100,12 @@ jobs:
         run: python3 scripts/check-section-links.py
         working-directory: docs/v2
 
+      # VitePress does not check the links of the menus, and a new page that
+      # is in no menu still builds. It takes a second.
+      - name: Check the menus
+        run: python3 scripts/check-menus.py
+        working-directory: docs/v2
+
       # Alt text, link text, the page language and title, unique ids and the
       # heading order of each built page (WCAG 2.2 level A checks that the
       # HTML alone decides). See the script for the list. It takes a second.

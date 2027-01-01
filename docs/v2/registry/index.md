@@ -1,7 +1,7 @@
 ---
 title: kdeps registry
 description: Find, install, and publish shared kdeps agents and components.
-searchWords: share publish release update my own agent package colleague install by name
+searchWords: remove an agent delete an agent uninstall an agent ready-made share publish release update my own agent package colleague install by name
 ---
 
 # kdeps registry
@@ -20,7 +20,7 @@ kdeps run <name> --dev               # run an installed agent; --dev makes an AP
 kdeps publish                         # in a project folder: the steps to publish yours
 ```
 
-`kdeps list` shows what is installed.
+`kdeps list` shows what is installed. `kdeps uninstall <name>` removes an agent, and stops when the agent has data.
 
 ## Install an example
 
