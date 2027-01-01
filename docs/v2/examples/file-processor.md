@@ -141,6 +141,8 @@ kdeps validate .
 
 Run it three ways - all equivalent:
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 # 1. Pass the path with --file
 kdeps run . --file ./notes.txt

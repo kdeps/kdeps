@@ -45,6 +45,8 @@ deploy:
 
 The resources give the name of the `results` database. Each machine defines it locally:
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 export KDEPS_SQL_CONNECTIONS_RESULTS_CONNECTION="sqlite://./results.db"   # or sql_connections.results in ~/.kdeps/config.yaml
 ```

@@ -50,7 +50,8 @@ A finished project is a folder with `workflow.yaml`. There are two ways to give 
 ```bash
 # 1. In the project folder: check it, commit, and tag the version of workflow.yaml
 kdeps verify
-git tag v1.0.0 && git push --tags
+git tag v1.0.0
+git push --tags
 
 # 2. Print the formula: a small file with the address and the checksum of the release
 kdeps publish <owner>/<repo>@v1.0.0

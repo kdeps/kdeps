@@ -136,6 +136,8 @@ not run is empty. `?.` reads a field of a step that may not run: on an
 
 ## Step 6: validate and run
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 kdeps validate .
 export KDEPS_API_AUTH_TOKEN=dev-token
