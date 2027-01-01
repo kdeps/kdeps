@@ -4,7 +4,7 @@ searchWords: getting started get started first agent first steps hello world beg
 
 # Quickstart: your first agent
 
-Make an AI agent with a web page and an HTTP API on your own computer in about five minutes. You need no account, no API key and no model download.
+Make an AI agent with a web page and an HTTP API on your own computer. Steps 1 to 4 take about five minutes: then the agent answers. The other steps show how it works and how to change it. You need no account, no API key and no model download.
 
 ```text
 install kdeps -> kdeps new -> kdeps run --dev -> ask a question
@@ -16,6 +16,8 @@ install kdeps -> kdeps new -> kdeps run --dev -> ask a question
 - `python3`. The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If you have no Python, run `winget install Python.Python.3.12` on Windows or `xcode-select --install` on a Mac, and open a new terminal. Releases after 3.48.0 download a Python for PyBot if there is none.
 
 ## 1. Install kdeps
+
+If `kdeps --version` prints a version, go to step 2. On macOS or Linux, use Homebrew if you have it, and the script if you do not.
 
 ::: code-group
 
@@ -285,11 +287,14 @@ Save the file and send the `curl` command of step 6 again. The reply has the new
 ```
 
 - **The output of `http_request`** has `statusCode`, `headers`, `body` (the text) and `data` (the parsed JSON, when the answer is JSON).
-- **To change the address or set a different input,** edit `resources/fetch.yaml`: each input of the component is there, as a comment with its description. If a required field is empty, `kdeps validate` names the file, the line and the correction.
-- **The other components:** `kdeps info components` lists their names, and `kdeps info components --verbose` has one line for each that says what it does. `kdeps add chat NAME` adds another model step. See [Find a component](/workflow/components) and [`kdeps add`](/reference/cli-dev#kdeps-add).
-- **In `kdeps test`,** the new step makes a real request. To test with no network, give the step a fixed output with `mock:`. See [Evals: test a workflow](/workflow/testing).
-- **A step that reads a different step** must name it in `flow: requires:`, as `response.yaml` does. `kdeps add` writes that line for the response step, or for the step that `--before STEP` names. See [Execution flow](/workflow/execution-flow).
-- **To rename or remove a step,** use `kdeps rename OLD NEW` and `kdeps remove STEP`. See [Rename or remove a resource](/workflow/resources#rename-or-remove-a-resource).
+- **To change an input,** edit `resources/fetch.yaml`. Each input of the component is there, as a comment with its description.
+- **Other components:** `kdeps info components` lists them. See [Find a component](/workflow/components).
+
+This step was only an example, and it makes a request for each question. Delete the line `status:` from `resources/response.yaml`, then remove the step:
+
+```bash
+kdeps remove fetch
+```
 
 ## 9. Use a language model
 
@@ -302,29 +307,9 @@ kdeps run --dev
 
 `llama3.2` is the smallest local model (1.1 GB), and the [tutorials](/tutorials/) use it. `kdeps model` changes the `name:` line of each chat step and tells you if the disk and the memory are sufficient. The first run downloads the model one time. After that, the model runs with no network.
 
-| You want | Run |
-| :--- | :--- |
-| Better answers (3.2 GB) | `kdeps model ministral3` |
-| A model that calls tools (3.9 GB) | `kdeps model qwen3.5:4b` |
-| A cloud model, such as Claude | `kdeps model claude-sonnet-5-5`, then `kdeps validate` names the API key that is missing |
+For better answers, or a cloud model such as Claude, see [Local models](/start/local-models).
 
-[Local models](/start/local-models) has the full list.
-
-## 10. Make it yours
-
-With a language model, the agent can have its own role. Open `resources/llm.yaml` and write your text below `scenario:`:
-
-```yaml
-    scenario:
-      - role: system
-        prompt: |
-          You are Nora, a cook who helps people decide what to make for dinner.
-          Answer in at most three short sentences.
-```
-
-Save the file and ask again. If your file has no `scenario:` lines, your project is from an older template: write them above `prompt:`, with the same indent.
-
-[Make your first agent your own](/workflow/customize) shows this change and three more: a different model, your own page, and a step that looks something up for the model.
+Your agent works. [Make your first agent your own](/workflow/customize) comes next: its role, its page, and a step that looks something up for the model.
 
 ## If something does not work
 
@@ -339,11 +324,8 @@ Save the file and ask again. If your file has no `scenario:` lines, your project
 
 ## Read next
 
-- [Make your first agent your own](/workflow/customize) - its role, its model, its page and the data it knows
+- [Make your first agent your own](/workflow/customize) - the next step
 - [Build an agent with an AI assistant](/workflow/ai-assistant) - say what you want, and let Claude Code, Cursor or Codex write the files
-- [Tutorials](/tutorials/) - the best next step after that: build a useful agent from an empty folder, one file at a time
-- [Concepts overview](/start/concepts) - the parts of a project
-- [Chat bots](/workflow/chat-bots) - a bot for Telegram, Slack, Discord or WhatsApp
-- [Watch for changes](/workflow/watch) - run on a schedule, or when a page, a feed or a folder changes
-- [Call your agent from a program](/workflow/call-your-agent) - Python, JavaScript and web pages
-- [Examples](/examples/) - complete projects that you can copy
+- [Tutorials](/tutorials/) - build a useful agent from an empty folder, one file at a time
+- [Put your agent online](/deploy/online) - a web address that other people can open
+- [Find a guide](/workflow/#find-a-guide) - chat bots, schedules, documents and more, by task

@@ -21,7 +21,7 @@ async function copy() {
   <section class="start">
     <div class="container">
       <h2 class="section-title">Your first workflow, on your machine</h2>
-      <p class="section-sub">Install kdeps, scaffold an agent, and run it with a local model. No account and no cloud API key.</p>
+      <p class="section-sub">Install kdeps and make a project. The quickstart does the rest in about five minutes.</p>
 
       <div class="cmd">
         <code><span class="prompt">$</span> {{ install }}</code>
@@ -29,7 +29,7 @@ async function copy() {
           {{ copied ? 'Copied' : 'Copy' }}
         </button>
       </div>
-      <p class="alt">Linux and Windows: see the <a href="/start/installation">installation guide</a>.</p>
+      <p class="alt">Without Homebrew, and on Windows: see the <a href="/start/installation">installation guide</a>.</p>
 
       <div class="actions">
         <a class="primary" href="/workflow/quickstart">Build a workflow now</a>

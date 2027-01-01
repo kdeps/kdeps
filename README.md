@@ -36,35 +36,32 @@ A schedule, a chat message, a file, a webhook or an API call starts a run. The s
 
 **What is different:** the whole agent is a folder of files. You review it in git, you test it with `kdeps test`, and you ship it together with its model as one binary, a container or a bootable ISO. Other tools keep the logic in a web editor, need a cloud model, or leave the server for you to write.
 
-**New here?** Do the [quickstart](#quickstart) below. It takes about five minutes and downloads no model.
-
 <p align="center">
   <a href="https://kdeps.com/workflow/quickstart">
     <img src="docs/v2/public/demo/quickstart.gif" alt="Terminal recording: kdeps new my-agent makes a project, kdeps run --dev starts the server, and a curl command gets a JSON answer." width="760">
   </a>
 </p>
 
-## Why kdeps
-
-- **The agent is files.** The logic is YAML in git: a change is a pull request, and `kdeps test` runs its evals. No web editor holds the source of truth.
-- **The steps are fixed, the model is one step.** Checks run before the model, the steps run in the order you set, and the agent loop has a round limit. The text of a model can change from run to run. The steps around it do not.
-- **Your hardware, your data.** Local models through llamafile and Ollama are the default. Nothing leaves your network unless a step sends it. A cloud model is one setting, when you want one.
-- **No per-call bill.** Open source under Apache 2.0. A local model costs the electricity it uses.
-- **The server is built in.** One binary has the API, the queue, the retries, the auth, the rate limits, the schedules and the listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, folders, news feeds, a Chrome tab).
-- **Ships with its model.** A container, one binary with the model inside, a bootable ISO, or Kubernetes that scales to zero. It runs with no network.
-- **Speaks the protocols.** Serve a workflow as an HTTP API, an MCP server or an A2A agent.
-
 ## Quickstart
 
-**1. Install kdeps.** It needs no administrator rights.
+This takes about five minutes and downloads no model.
+
+**1. Install kdeps.** It needs no administrator rights. On macOS or Linux, if you have Homebrew:
 
 ```bash
-brew install kdeps/tap/kdeps                                                    # macOS or Linux
-curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   # or the install script
+brew install kdeps/tap/kdeps
 ```
 
+On macOS or Linux without Homebrew:
+
+```bash
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+```
+
+In PowerShell on Windows:
+
 ```powershell
-irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        # Windows PowerShell
+irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 ```
 
 **2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that needs `python3`. Releases after 3.48.0 download a Python if there is none.
@@ -91,17 +88,6 @@ curl -X POST http://localhost:16395/api/v1/chat \
 
 The answer is from PyBot, not from a language model. The reply also has a `meta` part with the id of the request.
 
-**4. Go on from here.**
-
-```bash
-kdeps test                    # run the tests of the project: no model, no token
-kdeps add http_request fetch  # add a step, then set its url; kdeps info components lists the others
-kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
-kdeps doctor                  # check the setup if something does not work
-```
-
-To give the agent its own role, edit the text below `scenario:` in `resources/llm.yaml`. [Make your first agent your own](https://kdeps.com/workflow/customize) shows this and the other first changes: the model, the page, and a step that looks something up.
-
 The project is a folder of YAML files:
 
 ```text
@@ -114,11 +100,19 @@ my-agent/
     index.html       # the web page
 ```
 
-**From an older kdeps?** `kdeps upgrade --self` gets the newest release (before 3.47.0: run the install command again). Some commands have a new name since kdeps 3.47, such as `kdeps build` for `kdeps bundle build`. See [Names that changed](https://kdeps.com/reference/cli#names-that-changed).
+**4. Make it yours.** [Make your first agent your own](https://kdeps.com/workflow/customize) gives the agent a language model, a role, your own page, and a step that looks something up. Then [put it online](https://kdeps.com/deploy/online), or build a more useful agent with a [tutorial](https://kdeps.com/tutorials/).
 
-The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install. Then do a [tutorial](https://kdeps.com/tutorials/): each one builds a useful agent from an empty folder.
+These commands work in the project folder:
 
-To run a ready-made agent instead, install one of the [examples](https://kdeps.io/examples). It runs from any folder:
+```bash
+kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
+kdeps test                    # run the tests of the project: no model, no token
+kdeps doctor                  # check the setup if something does not work
+```
+
+### Run a ready-made agent
+
+Install one of the [examples](https://kdeps.io/examples). It runs from any folder:
 
 ```bash
 kdeps install chatgpt-clone      # a chat page with local models
@@ -130,12 +124,14 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | You want to | Read |
 |---|---|
 | Know what kdeps is, in plain words | [What is kdeps?](https://kdeps.com/start/) |
-| Make your first agent | [Quickstart](https://kdeps.com/workflow/quickstart) |
+| Make your first agent | [Quickstart](https://kdeps.com/workflow/quickstart): the steps above, with each file explained |
 | Build a useful agent, one step at a time | [Tutorials](https://kdeps.com/tutorials/): a page summarizer, a ticket sorter, a news digest, a notes helper, a Telegram bot |
+| Let other people use your agent | [Put your agent online](https://kdeps.com/deploy/online) |
 | Understand the parts of a project | [Concepts](https://kdeps.com/start/concepts) |
 | Find the ready-made step for a task | [Find a component](https://kdeps.com/workflow/components) |
 | Copy a complete project | [Examples](https://kdeps.com/examples/) and [`examples/`](examples) |
 | Look up a command, a field or a function | [CLI](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [expression functions](https://kdeps.com/reference/expression-functions) |
+| Install in another way, or update an older kdeps | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
 | Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting) and [FAQ](https://kdeps.com/reference/faq) |
 | Find why a step of your agent gives a wrong result | [Debug an agent on your computer](https://kdeps.com/workflow/debug) |
 | Choose a local model for your computer and your task | [Local models](https://kdeps.com/start/local-models) |
@@ -248,6 +244,16 @@ API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('
 For more than one machine, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
+
+## Why kdeps
+
+- **The agent is files.** The logic is YAML in git: a change is a pull request, and `kdeps test` runs its evals. No web editor holds the source of truth.
+- **The steps are fixed, the model is one step.** Checks run before the model, the steps run in the order you set, and the agent loop has a round limit. The text of a model can change from run to run. The steps around it do not.
+- **Your hardware, your data.** Local models through llamafile and Ollama are the default. Nothing leaves your network unless a step sends it. A cloud model is one setting, when you want one.
+- **No per-call bill.** Open source under Apache 2.0. A local model costs the electricity it uses.
+- **The server is built in.** One binary has the API, the queue, the retries, the auth, the rate limits, the schedules and the listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, folders, news feeds, a Chrome tab).
+- **Ships with its model.** A container, one binary with the model inside, a bootable ISO, or Kubernetes that scales to zero. It runs with no network.
+- **Speaks the protocols.** Serve a workflow as an HTTP API, an MCP server or an A2A agent.
 
 ## How kdeps compares
 

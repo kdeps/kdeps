@@ -26,7 +26,7 @@ async function copy() {
         {{ copied ? 'Copied' : 'Copy' }}
       </button>
     </div>
-    <p>No account and no API key. <a href="/start/installation">Linux script and Windows -></a></p>
+    <p>No account and no API key. <a href="/start/installation">Without Homebrew, and Windows -></a></p>
   </div>
 </template>
 

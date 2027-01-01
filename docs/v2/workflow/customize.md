@@ -6,20 +6,37 @@ searchWords: change the prompt change the answer style change the web page html 
 
 # Make your first agent your own
 
-`kdeps new` makes an agent that answers each question in a general way. This page shows the four changes that make it yours. Do them in any order.
+`kdeps new` makes an agent that answers each question in a general way. This page shows the four changes that make it yours. Start with the model: PyBot has fixed answers, and reads no role and no data. Then do the others in any order.
 
 | You want to change | Do this |
 | :--- | :--- |
-| Who the agent is, and how it answers | [Write its role](#give-it-a-role) in `resources/llm.yaml` |
 | How good the answers are | [Select a model](#change-the-model) with `kdeps model` |
+| Who the agent is, and how it answers | [Write its role](#give-it-a-role) in `resources/llm.yaml` |
 | The name, the text and the color of the page | [Edit the page](#change-the-page), `public/index.html` |
 | What the agent knows | [Add a step](#look-something-up) that gets data for the model |
 
 You need the project of the [Quickstart](/workflow/quickstart). Run `kdeps run --dev` in its folder and keep it open: it loads each file again when you save it. Use a second terminal, in the same folder, for the commands.
 
+## Change the model
+
+If you did this in the Quickstart, go to [Give it a role](#give-it-a-role). If not, run this in the project folder:
+
+```bash
+kdeps model llama3.2
+```
+
+The command writes the name in each chat step. It also says how large the download is, and if the disk and the memory are sufficient. The next question waits for the download.
+
+| Model | Download | Use it for |
+| :--- | :--- | :--- |
+| `llama3.2` | 1.1 GB | A first language model, on most computers |
+| `ministral3` | 3.2 GB | Better answers, and roles with more rules |
+
+`kdeps model --list` shows the others, and `kdeps model` alone shows the model that you have now. For a cloud model such as Claude, see [LLM backends](/workflow/resources/llm-backends).
+
 ## Give it a role
 
-The role is a text that the model reads before each question. A language model follows it. PyBot does not: it has fixed answers. If your agent still uses PyBot, do [Change the model](#change-the-model) first.
+The role is a text that the model reads before each question.
 
 Open `resources/llm.yaml`. Write your own text below `scenario:`:
 
@@ -44,23 +61,6 @@ Open `resources/llm.yaml`. Write your own text below `scenario:`:
 - **No `scenario:` in your file?** Your project is from an older template. Add the lines above `prompt:`, and delete the line `role: user` if it is there.
 
 Save the file and ask a question on the page. Short, clear rules work best. A small model such as `llama3.2` does not obey each rule each time, for example the rule to talk about food only. If a rule is important, use a [larger model](#change-the-model).
-
-## Change the model
-
-Run this in the project folder:
-
-```bash
-kdeps model llama3.2
-```
-
-The command writes the name in each chat step. It also says how large the download is, and if the disk and the memory are sufficient. The next question waits for the download.
-
-| Model | Download | Use it for |
-| :--- | :--- | :--- |
-| `llama3.2` | 1.1 GB | A first language model, on most computers |
-| `ministral3` | 3.2 GB | Better answers, and roles with more rules |
-
-`kdeps model --list` shows the others, and `kdeps model` alone shows the model that you have now. For a cloud model such as Claude, see [LLM backends](/workflow/resources/llm-backends).
 
 ## Change the web page {#change-the-page}
 
