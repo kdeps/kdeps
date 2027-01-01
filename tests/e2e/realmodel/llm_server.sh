@@ -1,0 +1,319 @@
+#!/usr/bin/env bash
+# Follows the LLM server pages (docs/v2/llm-server, docs/v2/reference/llm-server)
+# with the kdeps on the PATH, Docker and small real models: starts a server,
+# connects kdeps and another client to it, uses a key, and lets the coordinator
+# merge the answers of two servers.
+# Each check prints "CHECK ok" or "CHECK FAIL". It checks what the server and
+# kdeps did, not how good an answer is.
+#
+# Usage: llm_server.sh REPO_ROOT [ollama|llamacpp|coordinator|recipe ...]
+# It needs Docker, curl, python3, 15 GB of free disk and the network.
+
+ROOT=$(cd "$1" && pwd)
+shift
+PARTS=${*:-ollama llamacpp coordinator recipe}
+WORK=$(mktemp -d "$HOME/llm-server-XXXXXX")
+FAILS=0
+APP_PID=""
+APP_PORT=16395
+
+title() { printf '\n\n########## %s ##########\n' "$*"; }
+note() { printf -- '--- %s\n' "$*"; }
+check() { # TEXT COMMAND...
+    local text=$1
+    shift
+    if "$@" > /dev/null 2>&1; then
+        echo "CHECK ok:   $text"
+    else
+        echo "CHECK FAIL: $text"
+        FAILS=$((FAILS + 1))
+    fi
+}
+not() { ! "$@"; }
+show() { # COMMAND...: prints the command and what it prints
+    echo "\$ $*"
+    "$@" 2>&1 | cut -c1-600
+    return "${PIPESTATUS[0]}"
+}
+code() { curl -s -o "$WORK/body" -w '%{http_code}' -m 300 "$@"; }
+# new_home: a computer with no kdeps settings.
+new_home() {
+    HOME=$(mktemp -d "$WORK/home-XXXX")
+    export HOME
+}
+config_file() { cat "$HOME/.kdeps/config.yaml" 2> /dev/null; }
+settings() { config_file | grep -v '^ *#' | grep -v '^ *$'; }
+
+# wait_model PORT [KEY]: until the server answers a chat.
+wait_model() {
+    local t0=$SECONDS
+    until [ "$(code "http://127.0.0.1:$1/v1/models" -H "Authorization: Bearer ${2:-none}")" = 200 ]; do
+        [ $((SECONDS - t0)) -gt 900 ] && note "no answer on port $1 after 900 s" && return 1
+        sleep 3
+    done
+    note "the server on port $1 lists its models after $((SECONDS - t0)) s: $(cut -c1-300 "$WORK/body")"
+}
+chat_body() { printf '{"model":"%s","messages":[{"role":"user","content":"What is the capital of France? One word."}]}' "$1"; }
+stop_servers() {
+    docker ps -q | xargs -r docker stop -t 2 > /dev/null 2>&1
+    docker ps -aq | xargs -r docker rm -f > /dev/null 2>&1
+}
+
+# project [MODEL]: a chat step; with no MODEL it names none.
+project() {
+    rm -rf "$WORK/app"
+    mkdir -p "$WORK/app/resources"
+    cat > "$WORK/app/workflow.yaml" << YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: client
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  apiServer:
+    portNum: $APP_PORT
+    routes:
+      - path: /ask
+        methods: [POST]
+YAML
+    {
+        printf 'actionId: helper\nchat:\n'
+        [ -n "${1:-}" ] && printf '  model:\n    name: %s\n' "$1"
+        printf '  context:\n    prompt: "{{ get('"'"'q'"'"') }}"\n'
+    } > "$WORK/app/resources/helper.yaml"
+    cat > "$WORK/app/resources/answer.yaml" << 'YAML'
+actionId: answer
+flow:
+  requires: [helper]
+apiResponse:
+  response:
+    answer: "{{ get('helper').message.content }}"
+YAML
+}
+# ask_kdeps: runs the project and asks it one question. The reply is in $WORK/body.
+ask_kdeps() {
+    (cd "$WORK/app" && KDEPS_API_AUTH_TOKEN=tok exec kdeps run > "$WORK/app.log" 2>&1) &
+    APP_PID=$!
+    local ready=0
+    for _ in $(seq 1 120); do
+        curl -s -o /dev/null "http://127.0.0.1:$APP_PORT/health" && ready=1 && break
+        kill -0 "$APP_PID" 2> /dev/null || break
+        sleep 1
+    done
+    [ "$ready" = 1 ] || note "the project did not start"
+    note "POST /ask -> HTTP $(code "http://127.0.0.1:$APP_PORT/ask" -H "Authorization: Bearer tok" \
+        -H "Content-Type: application/json" -d '{"q":"What is the capital of France? One word."}')"
+    cut -c1-700 "$WORK/body"
+    echo
+    cut -c1-300 "$WORK/app.log" | tail -12
+    pkill -INT -P "$APP_PID" 2> /dev/null
+    kill -INT "$APP_PID" 2> /dev/null
+    wait "$APP_PID" 2> /dev/null
+    sleep 1
+}
+answered() { grep -qi paris "$WORK/body"; }
+
+# other_client URL KEY MODEL: the openai package of Python.
+other_client() {
+    "$WORK/venv/bin/python" - "$@" << 'PY'
+import sys
+from openai import OpenAI
+url, key, model = sys.argv[1:4]
+c = OpenAI(base_url=url, api_key=key)
+print("models:", [m.id for m in c.models.list()])
+q = [{"role": "user", "content": "What is the capital of France? One word."}]
+print("answer:", c.chat.completions.create(model=model, messages=q).choices[0].message.content)
+parts = [p.choices[0].delta.content or "" for p in c.chat.completions.create(model=model, messages=q, stream=True) if p.choices]
+print("streamed:", len(parts), "parts:", "".join(parts))
+PY
+}
+
+part_ollama() {
+    title "Start a server, as the page says (llm-server/index.md)"
+    kdeps model-server engines
+    show kdeps model-server show ollama
+    new_home
+    show kdeps model-server run --engine ollama --model llama3.2 -p 8000 -d
+    check "the server answers with no key" wait_model 8000
+    note "chat with curl -> HTTP $(code http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' -d "$(chat_body llama3.2)")"
+    cut -c1-400 "$WORK/body"; echo
+    check "curl gets an answer" answered
+
+    title "Connect kdeps: client-config"
+    show kdeps model-server client-config --url http://127.0.0.1:8000/v1
+    check "without --save nothing is written" not grep -q "127.0.0.1:8000" "$HOME/.kdeps/config.yaml"
+    show kdeps model-server client-config --save --url http://127.0.0.1:8000/v1
+    settings
+    project llama3.2
+    ask_kdeps
+    check "a chat that names the model answers through the server" answered
+    project
+    ask_kdeps
+    check "a chat that names no model uses the only model of the server" answered
+
+    title "Connect with variables: --format export and env"
+    new_home
+    show kdeps model-server client-config --url http://127.0.0.1:8000/v1 --format export
+    kdeps model-server client-config --url http://127.0.0.1:8000/v1 --format export > "$WORK/export.sh" 2> /dev/null
+    project llama3.2
+    # shellcheck disable=SC1091
+    (. "$WORK/export.sh" && ask_kdeps)
+    check "the lines of --format export work in a shell" answered
+    new_home
+    show kdeps model-server client-config --url http://127.0.0.1:8000/v1 --format env
+    kdeps model-server client-config --url http://127.0.0.1:8000/v1 --format env > "$WORK/app/.env" 2> /dev/null
+    ask_kdeps
+    check "the lines of --format env work in the .env file of the project" answered
+    stop_servers
+
+    title "A server with a key"
+    new_home
+    LLM_API_KEY=my-key show kdeps model-server run --engine ollama --model llama3.2 -p 8000 -d
+    check "the server answers with the key" wait_model 8000 my-key
+    check "chat with no key is refused (401)" test "$(code http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' -d "$(chat_body llama3.2)")" = 401
+    check "/v1/models with no key is refused (401)" test "$(code http://127.0.0.1:8000/v1/models)" = 401
+    check "/v1/models with the wrong key is refused (401)" test "$(code http://127.0.0.1:8000/v1/models -H 'Authorization: Bearer bad')" = 401
+    show kdeps model-server client-config --save --url http://127.0.0.1:8000/v1
+    check "--save with no key saves nothing" not grep -q "127.0.0.1:8000" "$HOME/.kdeps/config.yaml"
+    show kdeps model-server client-config --save --url http://127.0.0.1:8000/v1 --api-key my-key
+    settings | sed 's/my-key/<the key>/'
+    project llama3.2
+    ask_kdeps
+    check "kdeps answers through the server with the key" answered
+    other_client http://127.0.0.1:8000/v1 my-key llama3.2 | tee "$WORK/body"
+    check "another client (the openai package) answers with the key" answered
+    other_client http://127.0.0.1:8000/v1 bad llama3.2 > "$WORK/body" 2>&1
+    check "another client with the wrong key is refused" grep -q "401" "$WORK/body"
+    stop_servers
+
+    title "The image on its own, and the compose file of the example"
+    show kdeps model-server build --engine ollama --model llama3.2 --tag kdeps-llm-ollama:dev > "$WORK/build.log"
+    tail -8 "$WORK/build.log"
+    (cd "$ROOT/examples/llm-server" && LLM_API_KEY=my-key docker compose up -d 2>&1 | tail -3)
+    check "docker compose up: the server answers with the key" wait_model 8000 my-key
+    check "docker compose up: refused with no key" test "$(code http://127.0.0.1:8000/v1/models)" = 401
+    (cd "$ROOT/examples/llm-server" && docker compose down -v 2>&1 | tail -2)
+    stop_servers
+}
+
+part_llamacpp() {
+    title "llama-server: a name of kdeps model --list, and a file"
+    new_home
+    kdeps model --list --type gguf llama3.2
+    LLM_API_KEY=my-key show kdeps model-server run --engine llama-server --model llama3.2:1b -p 8001 -d
+    check "llama-server answers with the key" wait_model 8001 my-key
+    code http://127.0.0.1:8001/v1/chat/completions -H 'Authorization: Bearer my-key' -H 'Content-Type: application/json' -d "$(chat_body llama3.2:1b)" > /dev/null
+    cut -c1-400 "$WORK/body"; echo
+    check "llama-server: a chat answers" answered
+    check "llama-server: a chat with no key is refused (401)" test "$(code http://127.0.0.1:8001/v1/chat/completions -H 'Content-Type: application/json' -d "$(chat_body llama3.2:1b)")" = 401
+    note "llama-server: /v1/models with no key -> HTTP $(code http://127.0.0.1:8001/v1/models)"
+    show kdeps model-server client-config --save --url http://127.0.0.1:8001/v1
+    settings
+    project
+    ask_kdeps
+    note "client-config --save with no key on a server with a key: a chat $(answered && echo answers || echo "gets no answer")"
+    stop_servers
+    local file
+    file=$(find "$WORK" "$HOME" -name '*.gguf' -size +100M 2> /dev/null | head -1)
+    note "a .gguf file of this computer: ${file:-none}"
+    if [ -n "$file" ]; then
+        cp "$file" "$WORK/my-model.gguf"
+        (cd "$WORK" && show kdeps model-server run --engine llama-server --model ./my-model.gguf -p 8001 -d)
+        check "llama-server answers with a file of your own" wait_model 8001
+        stop_servers
+    fi
+
+    title "llamafile"
+    LLM_API_KEY=my-key show kdeps model-server run --engine llamafile --model llama3.2:1b -p 8002 -d
+    check "llamafile answers with the key" wait_model 8002 my-key
+    code http://127.0.0.1:8002/v1/chat/completions -H 'Authorization: Bearer my-key' -H 'Content-Type: application/json' -d "$(chat_body llama3.2:1b)" > /dev/null
+    check "llamafile: a chat answers" answered
+    check "llamafile: a chat with no key is refused (401)" test "$(code http://127.0.0.1:8002/v1/chat/completions -H 'Content-Type: application/json' -d "$(chat_body llama3.2:1b)")" = 401
+    note "llamafile: /v1/models with no key -> HTTP $(code http://127.0.0.1:8002/v1/models)"
+    stop_servers
+}
+
+part_coordinator() {
+    title "The coordinator in front of two servers (one with a key)"
+    new_home
+    show kdeps model-server run --engine ollama --model llama3.2 -p 8000 -d
+    LLM_API_KEY=pool-key show kdeps model-server run --engine llama-server --model llama3.2:1b -p 8001 -d
+    wait_model 8000
+    wait_model 8001 pool-key
+    cd "$WORK" || exit 1
+    cat > coordinator.yaml << 'YAML'
+pick: 8
+timeout: 5m
+merge:
+  base_url: http://127.0.0.1:8000/v1
+  model: llama3.2
+pool:
+  - base_url: http://127.0.0.1:8000/v1
+  - base_url: http://127.0.0.1:8001/v1
+    api_key_env: POOL_KEY
+    good_at: [code, math]
+YAML
+    kdeps model-server coordinator --ask "What is the capital of France?" > "$WORK/body" 2>&1
+    cat "$WORK/body"
+    check "with POOL_KEY not set the coordinator names the variable and stops" grep -q POOL_KEY "$WORK/body"
+    export POOL_KEY=pool-key
+    kdeps model-server coordinator --ask "What is the capital of France?" > "$WORK/body" 2> "$WORK/numbers"
+    note "stdout:"; cat "$WORK/body"
+    note "stderr:"; cat "$WORK/numbers"
+    check "--ask prints the merged answer" answered
+    { echo 'subagents:'; echo '  max: 3'; echo '  pick: 2'; } >> coordinator.yaml
+    kdeps model-server coordinator --ask "Answer three questions: 1. What is the capital of France? 2. What is 17 times 23? 3. Who wrote Hamlet?" 2>&1 | tee "$WORK/body"
+    check "a question with parts gets an answer" answered
+
+    title "The coordinator as a server"
+    LLM_API_KEY=my-key kdeps model-server coordinator > "$WORK/coordinator.log" 2>&1 &
+    local pid=$!
+    sleep 5
+    cat "$WORK/coordinator.log"
+    check "/health needs no key" test "$(code http://127.0.0.1:8100/health)" = 200
+    check "/v1/models needs the key" test "$(code http://127.0.0.1:8100/v1/models)" = 401
+    show kdeps model-server client-config --save --url http://127.0.0.1:8100/v1 --model coordinator --api-key my-key
+    settings | sed 's/my-key/<the key>/'
+    project
+    ask_kdeps
+    check "kdeps answers through the coordinator" answered
+    other_client http://127.0.0.1:8100/v1 my-key coordinator | tee "$WORK/body"
+    check "another client answers through the coordinator" answered
+    kill "$pid"
+    stop_servers
+}
+
+part_recipe() {
+    title "A recipe of your own: llm-servers/ID.yml in the project folder"
+    new_home
+    mkdir -p "$WORK/recipe/llm-servers"
+    cd "$WORK/recipe" || exit 1
+    sed -e 's/^id: .*/id: my-llama/' -e 's/^name: .*/name: My llama/' "$ROOT/assets/recipes/llama-server.yaml" > llm-servers/my-llama.yml
+    kdeps model-server engines | tee "$WORK/body"
+    check "a .yml recipe of the project is in the list" grep -q my-llama "$WORK/body"
+    show kdeps model-server run --engine my-llama --model llama3.2:1b -p 8003 -d
+    check "the server of your own recipe answers" wait_model 8003
+    cp "$ROOT/examples/llm-server/custom-recipe.yaml" llm-servers/
+    show kdeps model-server show custom-openai
+    check "the recipe of the example is accepted" kdeps model-server show custom-openai
+    stop_servers
+}
+
+title "The computer"
+kdeps --version
+docker --version
+echo "CPUs: $(nproc)"
+free -g | head -2
+df -h "$HOME" | tail -1
+python3 -m venv "$WORK/venv" && "$WORK/venv/bin/pip" -q install openai
+trap 'stop_servers; rm -rf "$WORK"' EXIT
+
+for part in $PARTS; do
+    case $part in
+        ollama | llamacpp | coordinator | recipe) "part_$part" ;;
+        *) echo "unknown part: $part" ;;
+    esac
+done
+title "Done: $FAILS checks failed"
+[ "$FAILS" -eq 0 ]
