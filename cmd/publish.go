@@ -82,6 +82,11 @@ or the .tar.gz of an asset pack. Give one price: --monthly for a
 subscription, or --one-time. kdeps.io checks the archive (it must hold no
 .env file and no private key), stores it, and gives it only to a buyer.
 
+The page of the package on kdeps.io shows the README.md of the archive, with
+the pictures and videos that the README names with a relative path, such as
+![A demo](screenshots/demo.mp4). Those files are public. Every other file of
+the archive is only for buyers.
+
 kdeps prints the formula with the price, your seller name and the checksum.
 Open a pull request to kdeps/registry that adds the formula as
 formulas/<name>.yaml. After the merge, people can buy the package.

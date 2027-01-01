@@ -267,6 +267,16 @@ kdeps.io checks each archive when you upload it. It refuses an archive that is n
 
 kdeps.io also refuses an archive with a file named `KDEPS-LICENSE.txt` at the top. kdeps.io writes that file itself into the copy of each buyer.
 
+### The page of a paid package {#the-page-of-a-paid-package}
+
+A paid package has no public repository. Its page on kdeps.io shows the `README.md` at the top of the archive that you uploaded. You upload nothing else.
+
+- **Pictures.** Name a picture with a relative path, and put the file in the package: `![The inbox](screenshots/inbox.png)`. The page shows the first picture at its top.
+- **A demo video.** Write it as a picture: `![A one minute demo](screenshots/demo.mp4)`. The page shows a player. Keep the video small, because it is part of the archive (50 MB at most) and each buyer downloads it.
+- The file types are PNG, JPEG, WebP, GIF, MP4 and WebM, and a README can show 40 files at most.
+
+**The README and the files it shows are public** when the pull request is merged. Every other file of the archive is only for buyers: a link in the README to one of them is shown as plain text. A file that your `.kdepsignore` leaves out of the package cannot be shown.
+
 ### When a copy is shared {#when-a-copy-is-shared}
 
 A package is a gzip tar file, so a buyer can unpack it and pass it on. kdeps.io does two things about that. Each buyer accepts terms that forbid sharing and reselling (`https://kdeps.io/terms/paid`). And each copy that a buyer downloads has the file `KDEPS-LICENSE.txt`, with the email of the buyer, the order number, and a code on its `Mark` line.
