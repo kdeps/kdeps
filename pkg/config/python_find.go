@@ -79,6 +79,9 @@ func FindPython(ctx context.Context, names ...string) (string, error) {
 			}
 		}
 		interpreter, err := probePython(ctx, path)
+		if ctx.Err() != nil {
+			return "", ctx.Err() // the run stopped: that says nothing about Python
+		}
 		if err != nil {
 			continue
 		}

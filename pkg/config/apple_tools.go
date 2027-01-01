@@ -47,9 +47,12 @@ func AppleToolsMissing(ctx context.Context) bool {
 		return false
 	}
 	dir := appleToolsDir(ctx)
+	if ctx.Err() != nil {
+		return false // the question was not answered
+	}
 	if dir == "" {
 		return true
 	}
 	_, err := os.Stat(dir)
-	return err != nil
+	return os.IsNotExist(err)
 }

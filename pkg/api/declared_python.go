@@ -212,6 +212,9 @@ func runSystemPython(
 	var lastErr error
 	for _, bin := range pythonCandidates {
 		path, err := config.FindPython(ctx, bin)
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
 		if err != nil {
 			lastErr = err
 			continue

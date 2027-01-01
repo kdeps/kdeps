@@ -81,3 +81,11 @@ func TestFindPython_RealInterpreter(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEmpty(t, path)
 }
+
+func TestFindPython_StoppedRunIsNotMissingPython(t *testing.T) {
+	fakePythons(t, map[string]string{"python3": ""})
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err := FindPython(ctx, PythonNames()...)
+	require.ErrorIs(t, err, context.Canceled)
+}

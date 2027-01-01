@@ -296,8 +296,11 @@ func (*PythonMissingError) NextStep() string {
 // startPybotServer starts PyBot's serve script for the folder dir on port.
 func startPybotServer(ctx context.Context, dir string, port int) (int, error) {
 	python, err := kdepsconfig.FindPython(ctx, kdepsconfig.PythonNames()...)
-	if err != nil {
+	if errors.Is(err, kdepsconfig.ErrNoPython) {
 		return 0, &PythonMissingError{}
+	}
+	if err != nil {
+		return 0, err
 	}
 	return startGuarded(ctx, dir, port, "pybot server", func(port int) (*exec.Cmd, error) {
 		//nolint:gosec // G204: python and the PyBot folder kdeps installed

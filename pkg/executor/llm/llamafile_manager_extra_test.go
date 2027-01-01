@@ -606,5 +606,6 @@ func TestLlamafileManager_Serve_NoAppleTools(t *testing.T) {
 	require.ErrorAs(t, err, &missing)
 	assert.Contains(t, SetupNextStep(err), "xcode-select --install")
 	assert.Equal(t, 1, starts)
+	assert.False(t, saysNoAppleTools(errors.New("out of memory")), "a different failure keeps its own text")
 	assert.False(t, llamafileCPUFallbackActive(), "the GPU stays in use after the person installs the tools")
 }

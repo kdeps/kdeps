@@ -470,12 +470,12 @@ func TestRunPythonCheck_OnlyPython_Shim(t *testing.T) {
 	// runs the shim and needs its exit code 0. LookPath needs a recognized executable extension to
 	// find a bare "python" on Windows (no shebang interpretation there).
 	dir := t.TempDir()
-	name := "python"
+	name, script := "python", "#!/bin/sh\nexit 0"
 	if runtime.GOOS == "windows" {
-		name = "python.bat"
+		name, script = "python.bat", "@exit /b 0\r\n"
 	}
 	pythonBin := filepath.Join(dir, name)
-	require.NoError(t, os.WriteFile(pythonBin, []byte("#!/bin/sh\nexit 0"), 0755))
+	require.NoError(t, os.WriteFile(pythonBin, []byte(script), 0755))
 	t.Setenv("PATH", dir)
 
 	r := &doctorRunner{healthy: true}
