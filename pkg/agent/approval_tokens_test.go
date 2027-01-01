@@ -347,3 +347,27 @@ func TestCheckToolPermission_ApprovalToken(t *testing.T) {
 	reason, _ = l.checkToolPermission("bash_exec", args)
 	assert.NotContains(t, reason, "approval_request", "a chat without the tool cannot ask")
 }
+
+// The life of a token starts again at the grant: a person who answers late
+// still gives the model the whole time for its call.
+func TestApprovalTokenRegistry_Grant_StartsTheLifeAgain(t *testing.T) {
+	reg := NewApprovalTokenRegistry()
+	token := reg.Request(ApprovalScope{ToolName: "bash_exec", Action: "ls"}, 5*time.Minute)
+	// The request is 10 minutes old: past its first life.
+	token.CreatedAt = token.CreatedAt.Add(-10 * time.Minute)
+	token.ExpiresAt = token.ExpiresAt.Add(-10 * time.Minute)
+
+	require.True(t, reg.Grant(token.TokenID, "user", "", "approved"))
+
+	assert.WithinDuration(t, time.Now().Add(5*time.Minute), token.ExpiresAt, time.Second)
+	assert.True(t, reg.Consume(token.TokenID, time.Now().Add(4*time.Minute)), "4 minutes after the grant")
+}
+
+func TestApprovalTokenRegistry_Grant_ATokenWithNoEndKeepsNone(t *testing.T) {
+	reg := NewApprovalTokenRegistry()
+	token := reg.Request(ApprovalScope{ToolName: "bash_exec"}, 0)
+
+	require.True(t, reg.Grant(token.TokenID, "user", "", "approved"))
+
+	assert.True(t, token.ExpiresAt.IsZero())
+}

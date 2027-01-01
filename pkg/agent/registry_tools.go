@@ -45,8 +45,12 @@ func init() {
 	api.SetInstructBackend(instructAPIBackend{})
 }
 
-// Approval token default duration.
-const approvalTokenDuration = 5 * time.Minute
+// approvalTokenDuration is how long a token of approval_request lives: for
+// the person to grant it, and again from the grant for the model to make the
+// call. A local model on a computer with no graphics card needs minutes for
+// one reply (4 minutes 23 seconds on a 4-core runner), so 5 minutes was too
+// short. The token still covers one call of one exact action.
+const approvalTokenDuration = 15 * time.Minute
 
 func registerApprovalTokenTools(ctx context.Context, reg *kdepstools.Registry) {
 	// Granting is the user's decision (/approve), so the model never gets
