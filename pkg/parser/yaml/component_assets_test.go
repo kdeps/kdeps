@@ -114,3 +114,25 @@ component:
 	require.NoError(t, err)
 	assert.NotContains(t, wf.Components, "no-such-component")
 }
+
+// InstalledAssetComponents gives, in one read of the set, what
+// InstalledAssetComponent gives for each name of AssetComponentNames.
+func TestInstalledAssetComponents_SameAsOneByOne(t *testing.T) {
+	names := yaml.AssetComponentNames()
+	require.Contains(t, names, "calculator")
+	all := yaml.InstalledAssetComponents()
+	for _, name := range names {
+		one, err := yaml.InstalledAssetComponent(name)
+		if err != nil {
+			assert.NotContains(t, all, name)
+			continue
+		}
+		assert.Equal(t, one, all[name], name)
+	}
+	assert.LessOrEqual(t, len(all), len(names))
+
+	// No source and an empty store: no component, and no failure.
+	t.Setenv("KDEPS_ASSETS_SRC", "")
+	t.Setenv("KDEPS_ASSETS_DIR", t.TempDir())
+	assert.Empty(t, yaml.InstalledAssetComponents())
+}
