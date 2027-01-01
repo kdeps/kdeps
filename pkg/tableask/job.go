@@ -349,6 +349,10 @@ func (r *Rows) says(answer string, sources ...string) bool {
 // rounds is true for 12 when the result has 11.67.
 func (r *Rows) rounds(said string) bool {
 	text := strings.ReplaceAll(said, ",", ".")
+	// 1,234.5 has one sign for the thousands and one for the decimals.
+	if last := strings.LastIndexByte(text, '.'); last > 0 {
+		text = strings.ReplaceAll(text[:last], ".", "") + text[last:]
+	}
 	value, err := strconv.ParseFloat(text, 64)
 	if err != nil {
 		return false
@@ -357,11 +361,13 @@ func (r *Rows) rounds(said string) bool {
 	if at := strings.LastIndexByte(text, '.'); at >= 0 {
 		digits = len(text) - at - 1
 	}
-	const ten = 10
+	const ten, thousands = 10, 3
 	scale := math.Pow(ten, float64(digits))
 	for _, row := range r.Rows {
 		for _, cell := range row {
-			if n, isNumber := number(cell); isNumber && math.Round(math.Abs(n)*scale)/scale == value {
+			if n, isNumber := number(cell); isNumber &&
+				(digits != thousands || n != math.Trunc(n)) && // 1,000 is not 1
+				math.Round(math.Abs(n)*scale)/scale == value {
 				return true
 			}
 		}

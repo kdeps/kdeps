@@ -21,6 +21,8 @@ package domain
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -137,8 +139,8 @@ func (q *AskTables) Texts() []string {
 	out := []string{q.Connection, q.Note, q.Dates, q.NotFound}
 	out = append(out, textsIn(q.Files)...)
 	out = append(out, textsIn(q.From)...)
-	for _, about := range q.About {
-		out = append(out, about)
+	for _, name := range slices.Sorted(maps.Keys(q.About)) {
+		out = append(out, q.About[name])
 	}
 	return out
 }

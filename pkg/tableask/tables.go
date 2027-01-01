@@ -187,6 +187,9 @@ func number(value any) (float64, bool) {
 		return v, !math.IsNaN(v)
 	case float32:
 		return float64(v), true
+	case int8, int16, int32, uint, uint8, uint16, uint32, uint64:
+		n, err := strconv.ParseFloat(fmt.Sprint(v), 64)
+		return n, err == nil
 	}
 	return 0, false
 }
@@ -260,7 +263,11 @@ func namesTable(name, table, column string) bool {
 		one = one[at+1:]
 	}
 	const shortest = 3
-	base := strings.ToLower(strings.TrimRight(strings.TrimSuffix(strings.TrimSuffix(name, column), "Id"), "_ -"))
+	base := strings.TrimSuffix(name, column)
+	for _, end := range []string{"Id", "ID", "No"} {
+		base = strings.TrimSuffix(base, end)
+	}
+	base = strings.ToLower(strings.TrimRight(base, "_ -"))
 	for _, end := range []string{"_id", "_no", "_nr", "_code", "_number"} {
 		base = strings.TrimSuffix(base, end)
 	}

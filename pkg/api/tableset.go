@@ -517,7 +517,11 @@ func (s *TableSet) openDatabase(ctx context.Context, source TableSource) error {
 	if dialect.driver == sqlDriverSQLite {
 		return conn.Raw(func(connection any) error { return readsOnly(connection, use) })
 	}
-	s.refuse = guard(dialect.driver, all, use)
+	others, err := s.otherDatabases(ctx, use)
+	if err != nil {
+		return err
+	}
+	s.refuse = guard(dialect.driver, append(all, others...), use)
 	s.wrap, err = s.shadow(use, source.Hide)
 	return err
 }
@@ -615,6 +619,42 @@ func (s *TableSet) databaseTables(ctx context.Context) ([]databaseTable, error) 
 		}
 		last := &out[len(out)-1]
 		last.columns, last.types = append(last.columns, text(columnColumn)), append(last.types, text(typeColumn))
+	}
+	return out, nil
+}
+
+// otherDatabases are the names of the other databases on the server, as tables
+// that a query may not name: a query can read orders of the database hr as
+// hr.orders. PostgreSQL cannot read another database.
+func (s *TableSet) otherDatabases(ctx context.Context, use []databaseTable) ([]databaseTable, error) {
+	const most = 20000
+	var query string
+	switch s.dialect.driver {
+	case sqlDriverMySQL:
+		query = "SELECT schema_name AS name FROM information_schema.schemata WHERE schema_name <> DATABASE()"
+	case sqlDriverMSSQL:
+		query = "SELECT name AS name FROM sys.databases WHERE name <> DB_NAME() UNION SELECT name FROM sys.servers"
+	default:
+		return nil, nil
+	}
+	rows, err := s.read(ctx, query, most)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read the names of the other databases: %w", err)
+	}
+	return databasesOf(rows, use)
+}
+
+func databasesOf(rows *tableask.Rows, use []databaseTable) ([]databaseTable, error) {
+	out := make([]databaseTable, 0, len(rows.Rows))
+	for _, row := range rows.Rows {
+		name := fmt.Sprint(row["name"])
+		for _, table := range use {
+			if strings.EqualFold(bareName(table.name), name) {
+				return nil, fmt.Errorf("the server also has a database with the name %s, so a query cannot be checked: "+
+					"make a view of the table with a name of its own, and name it in tables", name)
+			}
+		}
+		out = append(out, databaseTable{name: name, schema: name})
 	}
 	return out, nil
 }
@@ -816,17 +856,68 @@ func codeOf(query, driver string) (string, error) {
 	if strings.Contains(code, ";") {
 		return "", errors.New("write one query")
 	}
+	if reTwoDots.MatchString(code) {
+		return "", errors.New("write a table without the name of its database")
+	}
 	return code, nil
+}
+
+// reTwoDots is hr..orders, a table of another database of SQL Server.
+var reTwoDots = regexp.MustCompile(`\.\s*\.`)
+
+// bareName is the name of a table without its schema, in small letters.
+func bareName(name string) string {
+	return strings.ToLower(name[strings.LastIndexByte(name, '.')+1:])
+}
+
+// reQualifier is the name and the dot before another name.
+var reQualifier = regexp.MustCompile("([\\pL_][\\pL\\pN_$]*|\"[^\"]*\"|\\[[^\\]]*\\]|`[^`]*`)\\s*\\.\\s*$")
+
+// twins are the names that tables of more than one schema have. A query may
+// read only some of these tables, so the schema must be right.
+type twins struct {
+	names map[string]bool
+	full  map[string]bool // sales.customers, for each table that it may read
+	home  map[string]bool // the ones that it may read without a schema
+}
+
+func twinsOf(all, use []databaseTable) twins {
+	t := twins{names: map[string]bool{}, full: map[string]bool{}, home: map[string]bool{}}
+	seen := map[string]bool{}
+	for _, table := range all {
+		name := bareName(table.name)
+		t.names[name] = seen[name]
+		seen[name] = true
+	}
+	for _, table := range use {
+		t.full[strings.ToLower(table.schema)+"."+bareName(table.name)] = true
+		if !strings.Contains(table.name, ".") {
+			t.home[strings.ToLower(table.name)] = true
+		}
+	}
+	return t
+}
+
+// wrong reports whether the name at this place can be the table of a schema that
+// the query may not read.
+func (t twins) wrong(name, before, after string) bool {
+	if !t.names[name] {
+		return false
+	}
+	if m := reQualifier.FindStringSubmatch(before); m != nil {
+		return !t.full[strings.ToLower(strings.Trim(m[1], "\"`[]"))+"."+name]
+	}
+	// customers.city names a column, and the table is checked after FROM.
+	return !t.home[name] && !strings.HasPrefix(strings.TrimSpace(after), ".")
 }
 
 // refusedNames are the tables and schemas that a query may not name. both are
 // the ones that have the name of a column that it may read: such a name needs
 // the table of the column before it.
 func refusedNames(all, use []databaseTable) (map[string]bool, map[string]bool) {
-	bare := func(name string) string { return strings.ToLower(name[strings.LastIndexByte(name, '.')+1:]) }
 	allowed, columns := map[string]bool{}, map[string]bool{}
 	for _, table := range use {
-		allowed[bare(table.name)] = true
+		allowed[bareName(table.name)] = true
 		if strings.Contains(table.name, ".") {
 			allowed[strings.ToLower(table.schema)] = true
 		}
@@ -836,7 +927,7 @@ func refusedNames(all, use []databaseTable) (map[string]bool, map[string]bool) {
 	}
 	refused, both := map[string]bool{}, map[string]bool{}
 	for _, table := range all {
-		for _, name := range []string{bare(table.name), strings.ToLower(table.schema)} {
+		for _, name := range []string{bareName(table.name), strings.ToLower(table.schema)} {
 			refused[name] = !allowed[name] && !columns[name]
 			both[name] = !allowed[name] && columns[name]
 		}
@@ -860,7 +951,7 @@ func beforeColumn(use []databaseTable) *regexp.Regexp {
 // tables a connection may read. A user with few rights is still better.
 func guard(driver string, all, use []databaseTable) func(query string) error {
 	refused, both := refusedNames(all, use)
-	afterTable := beforeColumn(use)
+	afterTable, same := beforeColumn(use), twinsOf(all, use)
 	functions, system := setOf(plainFunctions), setOf(systemNames)
 	problem := errors.New("the query may only read these tables and columns: " + useNames(use))
 	return func(query string) error {
@@ -870,7 +961,8 @@ func guard(driver string, all, use []databaseTable) func(query string) error {
 		}
 		for _, at := range reName.FindAllStringIndex(code, -1) {
 			name := strings.ToLower(strings.Trim(code[at[0]:at[1]], "\"`[]"))
-			if strings.HasPrefix(name, "pg_") || system[name] || refused[name] {
+			if strings.HasPrefix(name, "pg_") || system[name] || refused[name] ||
+				same.wrong(name, code[:at[0]], code[at[1]:]) {
 				return problem
 			}
 			if both[name] && !afterTable.MatchString(code[:at[0]]) {

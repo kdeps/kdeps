@@ -190,3 +190,48 @@ func TestGuard(t *testing.T) {
 	_, err = set.shadow([]databaseTable{{name: "hr.salaries", hides: true}}, []string{"salary"})
 	require.ErrorContains(t, err, "make a view")
 }
+
+// A table with the same name in a schema that the query may not read stays closed.
+func TestGuard_TheSameNameInTwoSchemas(t *testing.T) {
+	sales := databaseTable{name: "sales.customers", schema: "sales", columns: []string{"id"}, types: []string{""}}
+	home := databaseTable{name: "customers", schema: "public", columns: []string{"id", "email"}, types: []string{"", ""}}
+	other := databaseTable{name: "sales.orders", schema: "sales", columns: []string{"id"}, types: []string{""}}
+	hr := databaseTable{name: "hr.customers", schema: "hr", columns: []string{"id"}, types: []string{""}}
+	all := []databaseTable{home, sales, other, hr}
+
+	refuse := guard(sqlDriverPostgres, all, []databaseTable{sales, other})
+	for _, query := range []string{
+		"SELECT customers.id FROM sales.customers", `SELECT COUNT(*) FROM "sales"."customers" AS c`,
+		"SELECT COUNT(*) FROM sales.orders JOIN sales.customers ON orders.id = customers.id",
+	} {
+		require.NoError(t, refuse(query), query)
+	}
+	for _, query := range []string{
+		"SELECT * FROM customers", `SELECT * FROM "customers"`, "SELECT * FROM sales.orders, customers",
+		"SELECT * FROM public.customers", "SELECT * FROM public . customers", "SELECT * FROM hr.customers",
+	} {
+		require.Error(t, refuse(query), query)
+	}
+
+	refuse = guard(sqlDriverPostgres, all, []databaseTable{home, other})
+	require.NoError(t, refuse("SELECT customers.id FROM customers JOIN sales.orders ON orders.id = customers.id"))
+	require.Error(t, refuse("SELECT * FROM sales.customers"), "sales is open for orders only")
+}
+
+// A query can name a table of another database on the same server.
+func TestGuard_OtherDatabases(t *testing.T) {
+	use := []databaseTable{{name: "orders", schema: "shop", columns: []string{"id"}, types: []string{""}}}
+	rows := &tableask.Rows{Columns: []string{"name"}, Rows: []map[string]any{{"name": "hr"}}}
+	others, err := databasesOf(rows, use)
+	require.NoError(t, err)
+	refuse := guard(sqlDriverMySQL, append(others, use...), use)
+	require.NoError(t, refuse("SELECT orders.id FROM orders"))
+	for _, query := range []string{
+		"SELECT * FROM hr.salaries", "SELECT * FROM `hr`.orders", "SELECT 1 AS hr FROM hr.secret", "SELECT * FROM x..orders",
+	} {
+		require.Error(t, refuse(query), query)
+	}
+	rows.Rows[0]["name"] = "Orders"
+	_, err = databasesOf(rows, use)
+	require.ErrorContains(t, err, "also has a database with the name Orders")
+}

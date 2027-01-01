@@ -49,9 +49,12 @@ func clean(answer string) (string, bool) {
 	if m := reFence.FindStringSubmatch(answer); m != nil {
 		answer = m[1]
 	}
+	if reNone.MatchString(strings.TrimSpace(answer)) {
+		return strings.TrimSpace(answer), true // "NONE. I cannot answer it with these tables."
+	}
 	query := strings.TrimSpace(reQuery.FindString(answer))
 	if query == "" || reNone.MatchString(query) {
-		return strings.TrimSpace(answer), reNone.MatchString(strings.TrimSpace(answer))
+		return strings.TrimSpace(answer), query != ""
 	}
 	if end := endOf(query); end >= 0 {
 		query = query[:end]

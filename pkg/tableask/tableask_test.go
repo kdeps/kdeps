@@ -428,3 +428,27 @@ func TestSay_NoValueAndWideRows(t *testing.T) {
 	_, none := clean("SELECT NONE FROM customers")
 	assert.True(t, none)
 }
+
+func TestReviewFindings(t *testing.T) {
+	for _, answer := range []string{"NONE. We cannot answer with these tables.", "SELECT NONE", "NONE"} {
+		_, none := clean(answer)
+		assert.True(t, none, answer)
+	}
+	query, none := clean("Here it is: SELECT 1")
+	assert.Equal(t, "SELECT 1", query)
+	assert.False(t, none)
+
+	assert.False(t, one("n", 1).rounds("1,000"))
+	assert.False(t, one("n", 1).rounds("1.000"))
+	assert.True(t, one("n", 11.66666).rounds("11.667"))
+	assert.True(t, one("n", 1234.53).rounds("1,234.5"))
+
+	assert.True(t, namesTable("CustomerID", "customers", "id"))
+	assert.True(t, namesTable("customerId", "customers", "ID"))
+	assert.False(t, namesTable("CustomerID", "orders", "id"))
+
+	n, isNumber := number(uint64(7))
+	assert.True(t, isNumber)
+	assert.InDelta(t, 7, n, 0)
+	assert.Equal(t, "SELECT 1 FROM a WHERE b = 'x  y'", oneLine("SELECT 1\n  FROM a WHERE b = 'x  y'\n"))
+}

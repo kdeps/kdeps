@@ -274,11 +274,23 @@ func joined(dialect Dialect, tables []Table, links []Link) (Example, bool) {
 	return Example{}, false
 }
 
+// reSpace is space, or a text of a query, which keeps its space.
+var reSpace = regexp.MustCompile(`'(?:[^']|'')*'|\s+`)
+
+func oneLine(query string) string {
+	return strings.TrimSpace(reSpace.ReplaceAllStringFunc(query, func(part string) string {
+		if part[0] == '\'' {
+			return part
+		}
+		return " "
+	}))
+}
+
 func (j *Job) instruction() string {
 	all := append(examples(j.Dialect, j.Tables, j.Links), j.Examples...)
 	lines := make([]string, len(all))
 	for i, one := range all {
-		lines[i] = "Question: " + one.Question + "\nQuery: " + strings.Join(strings.Fields(one.Query), " ")
+		lines[i] = "Question: " + one.Question + "\nQuery: " + oneLine(one.Query)
 	}
 	text := "You write one SQL query for " + string(j.Dialect) + " that answers the question of the user. " +
 		"Use only the tables, columns and values that you get. Write the full name of a table, with no alias. " +
