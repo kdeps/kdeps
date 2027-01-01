@@ -289,9 +289,9 @@ func TestNewLlamafileManagerWithDir(t *testing.T) {
 
 // --- Download: temp file creation failure -----------------------------------
 
-func TestLlamafileManager_Download_TmpBlockedByDir(t *testing.T) {
-	// If a directory exists where the .tmp file would be created, OpenFile fails.
-	// Force aria2c to be unavailable so the HTTP fallback (writeDownloadToFile) is exercised.
+func TestLlamafileManager_Download_PartBlockedByDir(t *testing.T) {
+	// If a directory exists where the .part file would be created, OpenFile fails.
+	// Force aria2c to be unavailable so the HTTP fallback is exercised.
 	t.Setenv("PATH", "")
 
 	content := []byte("fake llamafile content")
@@ -304,15 +304,15 @@ func TestLlamafileManager_Download_TmpBlockedByDir(t *testing.T) {
 	mgr, dir := newMgrWithDir(t)
 	url := srv.URL + "/blocked.llamafile"
 
-	// Create a directory at the path the .tmp file would occupy.
-	tmpPath := filepath.Join(dir, "blocked.llamafile.tmp")
-	if err := os.Mkdir(tmpPath, 0750); err != nil {
+	// Create a directory at the path the .part file would occupy.
+	partPath := filepath.Join(dir, "blocked.llamafile.part")
+	if err := os.Mkdir(partPath, 0750); err != nil {
 		t.Fatal(err)
 	}
 
 	_, err := mgr.Resolve(context.Background(), url)
 	if err == nil {
-		t.Error("expected error when .tmp path is a directory")
+		t.Error("expected error when .part path is a directory")
 	}
 }
 

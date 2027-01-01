@@ -109,7 +109,7 @@ func TestServeGGUFModelIfNeeded_SetsBaseURL(t *testing.T) {
 			Body:       io.NopCloser(bytes.NewReader(nil)),
 		}, nil
 	}
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		return &stdhttp.Response{
 			StatusCode:    stdhttp.StatusOK,
 			ContentLength: 4,

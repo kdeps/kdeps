@@ -51,13 +51,15 @@ type progressReader struct {
 	// server's Content-Length.
 	estimated bool
 	read      int64
-	name      string
-	start     time.Time
-	last      time.Time
-	out       io.Writer
-	ttySet    bool
-	tty       bool
-	printed   bool
+	// resumed is the part of read that an earlier connection brought.
+	resumed int64
+	name    string
+	start   time.Time
+	last    time.Time
+	out     io.Writer
+	ttySet  bool
+	tty     bool
+	printed bool
 }
 
 // progressLogEvery is how often a download prints a line without a terminal.
@@ -71,6 +73,12 @@ var progressNow = time.Now
 
 func newProgressReader(r io.Reader, total int64, name string) *progressReader {
 	return &progressReader{r: r, total: total, name: name, out: progressOut, start: progressNow()}
+}
+
+// from makes the line start at the bytes that are there already.
+func (p *progressReader) from(done int64) *progressReader {
+	p.read, p.resumed = done, done
+	return p
 }
 
 // newExpectedProgressReader is newProgressReader for a server that may send
@@ -110,7 +118,7 @@ func (p *progressReader) Read(buf []byte) (int, error) {
 		p.last = now
 		p.printed = true
 	}
-	if err == io.EOF && p.isTTY() {
+	if err != nil && p.isTTY() {
 		fmt.Fprintln(p.out)
 	}
 	return n, err
@@ -149,7 +157,7 @@ func (p *progressReader) sizedLine(now time.Time, done bool) string {
 	line := fmt.Sprintf("  Downloading %s  [%s] %s / %s (%.0f%%)",
 		p.name, makeProgressBar(pct, progressBarWidth), fmtBytes(p.read), of, pct)
 	if !done {
-		if eta, ok := progressETA(p.read, total, now.Sub(p.start)); ok {
+		if eta, ok := progressETA(p.read-p.resumed, total-p.resumed, now.Sub(p.start)); ok {
 			line += ", about " + eta + " left"
 		}
 	}

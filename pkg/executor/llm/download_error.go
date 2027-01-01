@@ -49,6 +49,8 @@ type DownloadError struct {
 	// did not give it. Both are set for a download that stopped.
 	Dir  string
 	Size int64
+	// Kept is how many bytes of a stopped download the next one goes on from.
+	Kept int64
 	Err  error
 }
 
@@ -67,7 +69,7 @@ func (e *DownloadError) Error() string {
 	case e.Stopped && errors.Is(e.Err, io.ErrUnexpectedEOF):
 		return "the download stopped: the connection closed before the whole file arrived"
 	case e.Stopped:
-		return fmt.Sprintf("the download stopped: %v", e.Err)
+		return fmt.Sprintf("the download stopped: %v", e.cause())
 	}
 	return fmt.Sprintf("failed to download model from %s: %v", e.Host(), e.cause())
 }
@@ -97,6 +99,8 @@ func (e *DownloadError) NextStep() string {
 		return notices.Text("model.download_disk_full", "size", size, "dir", e.Dir)
 	case fileerr.Denied(e.Err) != "":
 		return fileerr.Advice(e.Err)
+	case e.Stopped && e.Kept > 0:
+		return notices.Text("model.download_kept", "host", e.Host(), "done", fmtBytes(e.Kept), "size", fmtBytes(e.Size))
 	case e.Stopped:
 		return notices.Text("model.download_dropped", "host", e.Host())
 	case e.Status == stdhttp.StatusNotFound:

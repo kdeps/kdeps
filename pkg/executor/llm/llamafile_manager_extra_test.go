@@ -46,7 +46,7 @@ func TestDownload_HTTPErrorStatus(t *testing.T) {
 
 	origHTTP := httpGet
 	t.Cleanup(func() { httpGet = origHTTP })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		return &stdhttp.Response{StatusCode: stdhttp.StatusNotFound, Body: io.NopCloser(strings.NewReader(""))}, nil
 	}
 	m := NewLlamafileManagerWithDir(testLogger(), t.TempDir())
@@ -62,59 +62,6 @@ func TestDownload_AlreadyCachedSkipsHTTP(t *testing.T) {
 	dest, err := m.download(context.Background(), "https://example.com/cached.llamafile")
 	require.NoError(t, err)
 	assert.Equal(t, cached, dest)
-}
-
-func TestWriteDownloadToFile_CloseAndRenameErrors(t *testing.T) {
-	origFS := AppFS
-	origClose := closeDownloadFile
-	origMove := fileflowMoveFunc
-	t.Cleanup(func() {
-		AppFS = origFS
-		closeDownloadFile = origClose
-		fileflowMoveFunc = origMove
-	})
-	AppFS = afero.NewMemMapFs()
-
-	closeDownloadFile = func(_ interface{ Close() error }) error {
-		return errors.New("close fail")
-	}
-	err := writeDownloadToFile("/dest.bin", strings.NewReader("data"))
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "close downloaded file")
-
-	closeDownloadFile = origClose
-	fileflowMoveFunc = func(_, _ string) (string, error) { return "", errors.New("rename fail") }
-	err = writeDownloadToFile("/dest2.bin", strings.NewReader("data"))
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "move downloaded file")
-}
-
-// A stopped aria2c download leaves a partial file at dest. The full download
-// must replace it, not land next to it as dest-1.
-func TestWriteDownloadToFile_ReplacesPartialFile(t *testing.T) {
-	origFS := AppFS
-	t.Cleanup(func() { AppFS = origFS })
-	AppFS = afero.NewOsFs()
-	dir := t.TempDir()
-	dest := filepath.Join(dir, "m.llamafile")
-	require.NoError(t, os.WriteFile(dest, []byte("half"), 0o600))
-
-	require.NoError(t, writeDownloadToFile(dest, strings.NewReader("full model")))
-
-	got, err := os.ReadFile(dest)
-	require.NoError(t, err)
-	assert.Equal(t, "full model", string(got))
-	assert.NoFileExists(t, filepath.Join(dir, "m-1.llamafile"))
-}
-
-func TestWriteDownloadToFile_MoveToOtherPathFails(t *testing.T) {
-	origFS, origMove := AppFS, fileflowMoveFunc
-	t.Cleanup(func() { AppFS, fileflowMoveFunc = origFS, origMove })
-	AppFS = afero.NewMemMapFs()
-	fileflowMoveFunc = func(_, _ string) (string, error) { return "/dest-1.bin", nil }
-
-	err := writeDownloadToFile("/dest.bin", strings.NewReader("data"))
-	require.EqualError(t, err, "failed to move downloaded file: /dest.bin exists")
 }
 
 func TestLlamafileServe_FindFreePortError(t *testing.T) {
@@ -421,7 +368,7 @@ func TestDownload_BasenameFallback(t *testing.T) {
 
 	origHTTP := httpGet
 	t.Cleanup(func() { httpGet = origHTTP })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		return &stdhttp.Response{
 			StatusCode: stdhttp.StatusOK,
 			Body:       io.NopCloser(bytes.NewReader([]byte("bin"))),
@@ -453,16 +400,6 @@ func TestResolveRelativeModel_AbsError(t *testing.T) {
 	require.NoError(t, err)
 	_, err = m.resolveRelativeModel("../model.llamafile")
 	require.Error(t, err)
-}
-
-func TestWriteDownloadToFile_CopyError(t *testing.T) {
-	origFS := AppFS
-	t.Cleanup(func() { AppFS = origFS })
-	AppFS = afero.NewMemMapFs()
-
-	err := writeDownloadToFile("/tmp/x.tmp", &failingReader{})
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "download write failed")
 }
 
 func TestLlamafileServe_AlreadyHealthy(t *testing.T) {
@@ -523,7 +460,7 @@ func TestDownload_WriteSuccess(t *testing.T) {
 	origHTTP := httpGet
 	t.Cleanup(func() { httpGet = origHTTP })
 
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		return &stdhttp.Response{
 			StatusCode: stdhttp.StatusOK,
 			Body:       io.NopCloser(bytes.NewReader([]byte("llamafile-binary"))),

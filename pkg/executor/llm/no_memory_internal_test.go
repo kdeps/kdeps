@@ -62,6 +62,8 @@ func TestDownloadError_NextStepNamesTheCause(t *testing.T) {
 	dropped := &DownloadError{URL: testModelURL, Stopped: true, Err: fmt.Errorf("copy: %w", io.ErrUnexpectedEOF)}
 	assert.Contains(t, dropped.Error(), "the connection closed before the whole file arrived")
 	assert.Contains(t, dropped.NextStep(), "starts from the beginning")
+	dropped.Kept, dropped.Size = 1<<30, 2<<30
+	assert.Contains(t, dropped.NextStep(), "the download continues, 1.00 GB of 2.00 GB are there already")
 
 	denied := &DownloadError{URL: testModelURL, Stopped: true, Err: &fs.PathError{Path: "/", Err: fs.ErrPermission}}
 	assert.Contains(t, denied.NextStep(), "Your account may not use")
