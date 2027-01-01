@@ -52,7 +52,9 @@ step() { # HEADING SCRIPT: runs the commands of one section
     note "$1"
     if [ -z "$2" ]; then fail "the page has no commands for: $1"; return 1; fi
     echo "$2"
-    bash -e -c "$2" || fail "the commands of: $1"
+    # A command that hangs must fail here, with the logs at the end, and not
+    # take the whole job with it.
+    timeout 300 bash -e -c "$2" </dev/null || fail "the commands of: $1"
 }
 
 status() { # CURL-ARGS: the HTTP status
@@ -66,7 +68,7 @@ chat() { # TOKEN
 
 wait_for() { # URL SECONDS
     for _ in $(seq "$2"); do
-        [ "$(status "$1")" = 200 ] && return 0
+        [ "$(status -m 5 "$1")" = 200 ] && return 0
         sleep 1
     done
     return 1
