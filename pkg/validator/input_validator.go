@@ -88,6 +88,9 @@ func (v *InputValidator) ValidateField(
 	// Type validation
 	rule.Type = ruleType(rule)
 	if err := v.ValidateType(rule.Type, value); err != nil {
+		if _, isFile := value.(UploadedFiles); isFile {
+			value = nil // the answer names the field, not what the server stored
+		}
 		return &domain.ValidationError{
 			Field:   rule.Field,
 			Type:    validationErrorType,
@@ -114,6 +117,8 @@ func (v *InputValidator) validateConstraints(rule domain.FieldRule, value interf
 		return v.ValidateNumber(rule, value)
 	case domain.FieldConstraintsArray:
 		return v.ValidateArray(rule, value)
+	case domain.FieldConstraintsFile:
+		return validateFiles(rule, value)
 	case domain.FieldConstraintsNone:
 	}
 	return nil
@@ -129,6 +134,8 @@ func ruleType(rule domain.FieldRule) domain.FieldType {
 		return domain.FieldTypeString
 	case rule.Min != nil || rule.Max != nil:
 		return domain.FieldTypeNumber
+	case len(rule.Accept) > 0:
+		return domain.FieldTypeFile
 	case rule.MinItems != nil || rule.MaxItems != nil:
 		return domain.FieldTypeArray
 	}

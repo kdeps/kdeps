@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 859 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 862 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the names of the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -513,6 +513,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`validations.error.message`</span> | text | Message of the answer when a check fails. |
 | <span v-pre>`validations.expr`</span> | list of text | Custom expression-based validation rules (bare scalar strings) |
 | <span v-pre>`validations.fields`</span> | names of your own | Alias for rules: map of field name to rule config |
+| <span v-pre>`validations.fields.*.accept`</span> | list of text | For type: file, the kinds of files that the field takes: endings such as .pdf, and media types such as image/*. |
 | <span v-pre>`validations.fields.*.description`</span> | text | What the field is for. A model that has the route as a tool reads this. |
 | <span v-pre>`validations.fields.*.enum`</span> | list | The values that are allowed. |
 | <span v-pre>`validations.fields.*.field`</span> | text | Name of the input that the rule is about. |
@@ -526,11 +527,12 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`validations.fields.*.minLength`</span> | number | The least characters that the text can have. |
 | <span v-pre>`validations.fields.*.minimum`</span> | number | Another name for min. |
 | <span v-pre>`validations.fields.*.pattern`</span> | text | Regular expression that the text must match. |
-| <span v-pre>`validations.fields.*.type`</span> | text | Type of the value. Values: <span v-pre>`string`</span>, <span v-pre>`integer`</span>, <span v-pre>`number`</span>, <span v-pre>`boolean`</span>, <span v-pre>`array`</span>, <span v-pre>`object`</span>, <span v-pre>`email`</span>, <span v-pre>`url`</span>, <span v-pre>`uuid`</span>, <span v-pre>`date`</span>, <span v-pre>`phone`</span>, <span v-pre>`iban`</span>. |
+| <span v-pre>`validations.fields.*.type`</span> | text | Type of the value. Values: <span v-pre>`string`</span>, <span v-pre>`integer`</span>, <span v-pre>`number`</span>, <span v-pre>`boolean`</span>, <span v-pre>`array`</span>, <span v-pre>`object`</span>, <span v-pre>`email`</span>, <span v-pre>`url`</span>, <span v-pre>`uuid`</span>, <span v-pre>`date`</span>, <span v-pre>`phone`</span>, <span v-pre>`iban`</span>, <span v-pre>`file`</span>. |
 | <span v-pre>`validations.headers`</span> | list of text | The request headers that the step can read. Others are left out. |
 | <span v-pre>`validations.methods`</span> | list of text | The step runs only for these HTTP methods. |
 | <span v-pre>`validations.params`</span> | list of text | The query parameters that the step can read. Others are left out. |
 | <span v-pre>`validations.properties`</span> | names of your own | Alias for rules: map of field name to rule config |
+| <span v-pre>`validations.properties.*.accept`</span> | list of text | For type: file, the kinds of files that the field takes: endings such as .pdf, and media types such as image/*. |
 | <span v-pre>`validations.properties.*.description`</span> | text | What the field is for. A model that has the route as a tool reads this. |
 | <span v-pre>`validations.properties.*.enum`</span> | list | The values that are allowed. |
 | <span v-pre>`validations.properties.*.field`</span> | text | Name of the input that the rule is about. |
@@ -544,10 +546,11 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`validations.properties.*.minLength`</span> | number | The least characters that the text can have. |
 | <span v-pre>`validations.properties.*.minimum`</span> | number | Another name for min. |
 | <span v-pre>`validations.properties.*.pattern`</span> | text | Regular expression that the text must match. |
-| <span v-pre>`validations.properties.*.type`</span> | text | Type of the value. Values: <span v-pre>`string`</span>, <span v-pre>`integer`</span>, <span v-pre>`number`</span>, <span v-pre>`boolean`</span>, <span v-pre>`array`</span>, <span v-pre>`object`</span>, <span v-pre>`email`</span>, <span v-pre>`url`</span>, <span v-pre>`uuid`</span>, <span v-pre>`date`</span>, <span v-pre>`phone`</span>, <span v-pre>`iban`</span>. |
+| <span v-pre>`validations.properties.*.type`</span> | text | Type of the value. Values: <span v-pre>`string`</span>, <span v-pre>`integer`</span>, <span v-pre>`number`</span>, <span v-pre>`boolean`</span>, <span v-pre>`array`</span>, <span v-pre>`object`</span>, <span v-pre>`email`</span>, <span v-pre>`url`</span>, <span v-pre>`uuid`</span>, <span v-pre>`date`</span>, <span v-pre>`phone`</span>, <span v-pre>`iban`</span>, <span v-pre>`file`</span>. |
 | <span v-pre>`validations.required`</span> | list of text | List of required field names |
 | <span v-pre>`validations.routes`</span> | list of text | The step runs only for these paths of deploy.apiServer.routes. |
 | <span v-pre>`validations.rules`</span> | list of groups of keys | Field-specific validation rules |
+| <span v-pre>`validations.rules[].accept`</span> | list of text | For type: file, the kinds of files that the field takes: endings such as .pdf, and media types such as image/*. |
 | <span v-pre>`validations.rules[].description`</span> | text | What the field is for. A model that has the route as a tool reads this. |
 | <span v-pre>`validations.rules[].enum`</span> | list | The values that are allowed. |
 | <span v-pre>`validations.rules[].field`</span> | text | Name of the input that the rule is about. |
@@ -561,7 +564,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`validations.rules[].minLength`</span> | number | The least characters that the text can have. |
 | <span v-pre>`validations.rules[].minimum`</span> | number | Another name for min. |
 | <span v-pre>`validations.rules[].pattern`</span> | text | Regular expression that the text must match. |
-| <span v-pre>`validations.rules[].type`</span> | text | Type of the value. Values: <span v-pre>`string`</span>, <span v-pre>`integer`</span>, <span v-pre>`number`</span>, <span v-pre>`boolean`</span>, <span v-pre>`array`</span>, <span v-pre>`object`</span>, <span v-pre>`email`</span>, <span v-pre>`url`</span>, <span v-pre>`uuid`</span>, <span v-pre>`date`</span>, <span v-pre>`phone`</span>, <span v-pre>`iban`</span>. |
+| <span v-pre>`validations.rules[].type`</span> | text | Type of the value. Values: <span v-pre>`string`</span>, <span v-pre>`integer`</span>, <span v-pre>`number`</span>, <span v-pre>`boolean`</span>, <span v-pre>`array`</span>, <span v-pre>`object`</span>, <span v-pre>`email`</span>, <span v-pre>`url`</span>, <span v-pre>`uuid`</span>, <span v-pre>`date`</span>, <span v-pre>`phone`</span>, <span v-pre>`iban`</span>, <span v-pre>`file`</span>. |
 | <span v-pre>`validations.skip`</span> | list | OR logic: any true condition skips the resource |
 
 ### vectorStore

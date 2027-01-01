@@ -190,6 +190,7 @@ If a call can cost money or send something, use an [idempotency key](/reference/
 
 ## See also
 
+- [Make a web page for your agent](/workflow/web-page) - a form for people, with no code
 - [Stream the reply](/reference/resources/llm#stream-the-reply) - show the text while the model writes it
 - [Security reference](/reference/security) - tokens, limits and proxies
 - [CORS](/workflow/cors) - calls from a web page on another address

@@ -322,7 +322,7 @@ validations:
 |------|------|-------------|
 | `required` | array | List of required fields |
 | `properties` / `fields` / `rules` | object/array | Field-specific validation rules |
-| `type` | string | `string`, `number`, `integer`, `boolean`, `object`, `array`, `email`, `url`, `uuid`, `date`, `phone` (with its country code), `iban`: see [contact details](/workflow/contact-details#refuse-a-wrong-value). A `date` can also have a time, such as `2027-01-02T10:00:00Z`: to allow only a day, add the check `len(get('day')) == 10` |
+| `type` | string | `string`, `number`, `integer`, `boolean`, `object`, `array`, `email`, `url`, `uuid`, `date`, `phone` (with its country code), `iban`: see [contact details](/workflow/contact-details#refuse-a-wrong-value). `file` is an [uploaded file](#uploaded-files). A `date` can also have a time, such as `2027-01-02T10:00:00Z`: to allow only a day, add the check `len(get('day')) == 10` |
 | `minLength` | number | Minimum number of characters |
 | `maxLength` | number | Maximum number of characters |
 | `minimum` / `min` | number | Minimum numeric value |
@@ -331,6 +331,7 @@ validations:
 | `pattern` | string | Regex pattern (for strings) |
 | `minItems` | number | Minimum array items |
 | `maxItems` | number | Maximum array items |
+| `accept` | array | For `type: file`: the kinds of files, such as `[.pdf, image/*]` |
 | `message` | string | Custom error message for this field |
 | `description` | string | What the field is for. A model that calls the route as an [MCP tool](/reference/workflow/input-sources#mcp-server) reads it, and it is in the OpenAPI file |
 
@@ -342,6 +343,22 @@ You can use `rules`, `fields` and `properties` together. When a field is in more
 
 `kdeps validate` finds a pattern that does not compile, a `min` above its `max`, a rule without a
 `field`, an unknown key such as `minLenght`, and an `error.code` that is not from 400 to 599.
+
+### Uploaded files
+
+`type: file` is a file that the caller sends in a form (`multipart/form-data`). `required` refuses a request with no file, `accept` refuses other kinds, and `minItems` and `maxItems` count the files of the field:
+
+```yaml
+# resources/example.yaml
+validations:
+  required: [invoice]
+  rules:
+    - {field: invoice, type: file, accept: [.pdf, image/*], description: A PDF or a photo}
+```
+
+`accept` has endings (`.pdf`) and media types (`image/png`, `image/*`). The media type is the one that the caller sends with the file, so `accept` finds a mistake of a person, not an attack. A step reads the file with `get('invoice', 'filepath')`. The command that `kdeps run` prints, the OpenAPI file and the [web page](/workflow/web-page) then send a file too.
+
+This needs a kdeps release after 3.49.0. kdeps 3.49.0 and older have no `type: file`, and `required` refuses a field that has a file.
 
 ### Numbers and true/false from a URL or a form
 

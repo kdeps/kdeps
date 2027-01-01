@@ -52,6 +52,10 @@ type FieldRule struct {
 	MinItems *int `yaml:"minItems" json:"minItems,omitempty"`
 	MaxItems *int `yaml:"maxItems" json:"maxItems,omitempty"`
 
+	// Accept are the files that a field of type file takes: endings (.pdf) and
+	// media types (image/*, text/csv). Empty takes every file.
+	Accept []string `yaml:"accept" json:"accept,omitempty"`
+
 	// Enum values
 	Enum []interface{} `yaml:"enum" json:"enum,omitempty"`
 
@@ -79,6 +83,7 @@ func (f *FieldRule) UnmarshalYAML(node *yaml.Node) error {
 		Maximum   *float64      `yaml:"maximum"`
 		MinItems  *int          `yaml:"minItems"`
 		MaxItems  *int          `yaml:"maxItems"`
+		Accept    []string      `yaml:"accept"`
 		Enum      []interface{} `yaml:"enum"`
 		Message   string        `yaml:"message"`
 
@@ -98,6 +103,7 @@ func (f *FieldRule) UnmarshalYAML(node *yaml.Node) error {
 		Pattern:   raw.Pattern,
 		MinItems:  raw.MinItems,
 		MaxItems:  raw.MaxItems,
+		Accept:    raw.Accept,
 		Enum:      raw.Enum,
 		Message:   raw.Message,
 
@@ -148,6 +154,9 @@ const (
 	FieldTypePhone FieldType = "phone"
 	// FieldTypeIBAN is an international bank account number.
 	FieldTypeIBAN FieldType = "iban"
+	// FieldTypeFile is a file that the caller uploads in a form
+	// (multipart/form-data).
+	FieldTypeFile FieldType = "file"
 )
 
 // UnmarshalYAML implements custom unmarshaling for ValidationsConfig, supporting

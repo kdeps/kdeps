@@ -78,6 +78,10 @@ func checkFieldRule(rule domain.FieldRule, add addIssue) {
 	if !ok {
 		return
 	}
+	counts := domain.FieldConstraintsArray
+	if entry.Constraints == domain.FieldConstraintsFile {
+		counts = domain.FieldConstraintsFile // minItems and maxItems count the files too
+	}
 	for _, key := range []struct {
 		name  string
 		set   bool
@@ -88,8 +92,9 @@ func checkFieldRule(rule domain.FieldRule, add addIssue) {
 		{"pattern", rule.Pattern != nil, domain.FieldConstraintsString},
 		{"min", rule.Min != nil, domain.FieldConstraintsNumber},
 		{"max", rule.Max != nil, domain.FieldConstraintsNumber},
-		{"minItems", rule.MinItems != nil, domain.FieldConstraintsArray},
-		{"maxItems", rule.MaxItems != nil, domain.FieldConstraintsArray},
+		{"minItems", rule.MinItems != nil, counts},
+		{"maxItems", rule.MaxItems != nil, counts},
+		{"accept", len(rule.Accept) > 0, domain.FieldConstraintsFile},
 	} {
 		if key.set && key.group != entry.Constraints {
 			add(severityWarning, "%s: %s is not used for type %s", rule.Field, key.name, ruleType(rule))

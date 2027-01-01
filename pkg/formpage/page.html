@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<!-- Made by: kdeps add page. Change what you like: the text, the style, the
+     words of the buttons. When the fields of your workflow change, run the
+     command again: it writes only the forms (kdeps-forms) below. -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #1b2430; --muted: #5c6773; --line: #cfd6de; --accent: #0b7285; --on: #fff; --bad: #b42318; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #10151b; --card: #19212a; --text: #e6ebf0; --muted: #9aa7b4; --line: #35414e; --accent: #3bc9db; --on: #06232a; --bad: #ff9c92; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 48px 20px; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; }
+    main { max-width: 680px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 30px; line-height: 1.25; overflow-wrap: anywhere; }
+    p { margin: 8px 0 0; }
+    .hint { margin: 0 0 10px; color: var(--muted); font-size: 15px; }
+    button { padding: 11px 20px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on); font: inherit; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    h2 { margin: 28px 0 0; font-size: 22px; line-height: 1.3; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+    nav button, .second { border: 1px solid var(--line); background: var(--card); color: inherit; font-weight: 400; }
+    nav button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on); }
+    form { margin-top: 24px; }
+    .field { margin-bottom: 20px; }
+    .field > label, legend { display: block; margin-bottom: 6px; padding: 0; font-weight: 600; }
+    fieldset { min-width: 0; margin: 0 0 20px; padding: 0; border: 0; }
+    .check, .field > .check { display: flex; gap: 10px; align-items: baseline; font-weight: 400; }
+    .field .check input { flex: none; }
+    .optional { color: var(--muted); font-weight: 400; }
+    .problem { margin: 6px 0 0; color: var(--bad); font-size: 15px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    input:not([type="checkbox"]), select, textarea { display: block; width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; }
+    textarea { min-height: 96px; resize: vertical; }
+    [aria-invalid="true"] { border-color: var(--bad) !important; }
+    .state { margin: 0; color: var(--muted); }
+    .state[data-state="error"] { color: var(--bad); }
+    .result { margin-top: 24px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow-wrap: anywhere; }
+    .result > :first-child { margin-top: 0; }
+    .result > :last-child { margin-bottom: 0; }
+    .result :is(p, ul, ol, pre, table, blockquote, h1, h2, h3, h4, h5, h6) { margin: 12px 0; }
+    .result :is(h1, h2, h3, h4, h5, h6) { font-size: 19px; line-height: 1.3; }
+    .result h1 { font-size: 23px; }
+    .result h2 { font-size: 21px; }
+    .result :is(ul, ol) { padding-left: 26px; }
+    .result li :is(p, ul, ol) { margin: 4px 0; }
+    .result code { padding: 1px 5px; border-radius: 4px; background: var(--bg); font: 15px/1.5 ui-monospace, monospace; }
+    .result pre { padding: 12px 14px; border-radius: 8px; background: var(--bg); overflow-x: auto; }
+    .result pre code { padding: 0; white-space: pre; }
+    .result table { display: block; overflow-x: auto; border-collapse: collapse; }
+    .result :is(th, td) { padding: 6px 12px; border: 1px solid var(--line); text-align: left; overflow-wrap: normal; }
+    .result blockquote { padding-left: 14px; border-left: 3px solid var(--line); color: var(--muted); }
+    .result hr { border: 0; border-top: 1px solid var(--line); }
+    .result a { color: var(--accent); }
+    .result dl { margin: 0; }
+    .result dt { margin-top: 14px; color: var(--muted); font-size: 15px; }
+    .result dt:first-child { margin-top: 0; }
+    .result dd { margin: 2px 0 0; }
+    .result dd > :first-child, .result td > :first-child { margin-top: 0; }
+    .result dd > :last-child, .result td > :last-child { margin-bottom: 0; }
+    .result :is(img, video) { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+    .result iframe { width: 100%; height: 70vh; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    .after { margin-top: 12px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{title}}</h1>
+    <p>{{about}}</p>
+
+    <form id="token-form" hidden>
+      <div class="field">
+        <label for="token">API token</label>
+        <p class="hint">Only the first time. If this is your own agent, <code>kdeps config --token</code> in a terminal prints it. If not, ask the person who gave you this address.</p>
+        <input id="token" type="password" required autocomplete="off">
+      </div>
+      <button>Save</button>
+      <p id="token-problem" class="problem" role="alert" hidden></p>
+    </form>
+
+    <div id="forms"></div>
+  </main>
+
+  <!-- One form for each route. You can change title, button, and label: kdeps keeps them. -->
+  <script type="application/json" id="kdeps-forms">{{forms}}</script>
+
+  <script>
+    // The words of the page. Change them here, for example to another language.
+    const words = {
+      optional: '(optional)',
+      choose: 'Choose...',
+      onePerLine: 'One on each line.',
+      empty: 'When empty: ',
+      working: 'Working...',
+      seconds: ' s',
+      stop: 'Stop',
+      stopped: 'Stopped.',
+      done: 'Done.',
+      copy: 'Copy',
+      copied: 'Copied',
+      download: 'Download',
+      yes: 'Yes',
+      no: 'No',
+      requiredField: 'Fill in this field.',
+      notJSON: 'This is not valid JSON.',
+      wrongFields: 'Look at the fields in red.',
+      wrongToken: 'The server did not accept this token. Enter it again.',
+      oldLink: 'This link was used before or is too old. Start kdeps again for a new one, or enter the token.',
+      noServer: 'No answer from the server. Is kdeps still running?',
+      tooMany: 'The server is busy. Try again in this number of seconds: ',
+      status: 'The server answered with status ',
+      request: 'Request: ',
+    };
+
+    const forms = JSON.parse(document.getElementById('kdeps-forms').textContent);
+    const tokenForm = document.getElementById('token-form');
+    const tokenInput = document.getElementById('token');
+    const tokenProblem = document.getElementById('token-problem');
+    const box = document.getElementById('forms');
+
+    // The token stays in this browser. It is never part of this file.
+    const tokenKey = 'kdeps-api-token';
+
+    // make adds an element to parent. Text goes in as text, never as HTML.
+    function make(parent, name, attributes = {}, text) {
+      const element = document.createElement(name);
+      for (const [key, value] of Object.entries(attributes)) {
+        if (value !== undefined && value !== null && value !== false) element.setAttribute(key, value === true ? '' : value);
+      }
+      if (text !== undefined) element.textContent = text;
+      parent.appendChild(element);
+      return element;
+    }
+
+    // markdown:start
+    // renderMarkdown adds the Markdown in text to the element box. The text
+    // comes from a model, so it is never read as HTML: each element is made
+    // here by name, and the words of the model go in as text only. HTML in the
+    // answer shows as it is written. A link opens only an http, https or
+    // mailto address. A picture is not loaded: it shows as a link.
+    function renderMarkdown(text, box) {
+      const add = (parent, name) => parent.appendChild(document.createElement(name));
+      const addText = (parent, value) => parent.appendChild(document.createTextNode(value));
+
+      function addLink(parent, address, label) {
+        let url = null;
+        try { url = new URL(address, document.baseURI); } catch { /* not an address */ }
+        if (!url || !['http:', 'https:', 'mailto:'].includes(url.protocol)) return addText(parent, label);
+        const link = add(parent, 'a');
+        link.setAttribute('href', url.href);
+        link.setAttribute('target', '_blank');
+        link.setAttribute('rel', 'noopener noreferrer');
+        return link;
+      }
+
+      // In order: \*, `code`, [text](address) or ![text](address), **bold**,
+      // __bold__, ~~struck~~, *italic*, _italic_, a bare address.
+      const mark = /\\([\\`*_{}[\]()#+\-.!|~>])|`([^`]+)`|(!?)\[([^\]]*)\]\(\s*<?([^\s()<>]+)>?(?:\s+"[^"]*")?\s*\)|\*\*(\S(?:.*?\S)?)\*\*|(?<![A-Za-z0-9])__(\S(?:.*?\S)?)__(?![A-Za-z0-9])|~~(\S(?:.*?\S)?)~~|\*([^*\s](?:[^*]*[^*\s])?)\*|(?<![A-Za-z0-9])_([^_\s](?:[^_]*[^_\s])?)_(?![A-Za-z0-9])|(https?:\/\/[^\s<>"]*[^\s<>.,;:!?)\]'"*_])/;
+
+      function inline(parent, value) {
+        let rest = value;
+        for (let m = mark.exec(rest); m; m = mark.exec(rest)) {
+          if (m.index) addText(parent, rest.slice(0, m.index));
+          rest = rest.slice(m.index + m[0].length);
+          if (m[1] !== undefined) addText(parent, m[1]);
+          else if (m[2] !== undefined) add(parent, 'code').textContent = m[2];
+          else if (m[5] !== undefined) {
+            const label = m[4] || m[5];
+            const link = addLink(parent, m[5], label);
+            if (link.nodeType !== 1) continue;
+            if (m[3]) addText(link, label); else inline(link, label);
+          } else if (m[6] !== undefined) inline(add(parent, 'strong'), m[6]);
+          else if (m[7] !== undefined) inline(add(parent, 'strong'), m[7]);
+          else if (m[8] !== undefined) inline(add(parent, 'del'), m[8]);
+          else if (m[9] !== undefined) inline(add(parent, 'em'), m[9]);
+          else if (m[10] !== undefined) inline(add(parent, 'em'), m[10]);
+          else addText(addLink(parent, m[11], m[11]), m[11]);
+        }
+        if (rest) addText(parent, rest);
+      }
+
+      const fence = /^ {0,3}(`{3,}|~{3,})/;
+      const heading = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
+      const rule = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
+      const quote = /^ {0,3}>\s?/;
+      const item = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+      const tableRule = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+      const blank = (line) => line.trim() === '';
+      const indent = (line) => line.length - line.trimStart().length;
+      const cells = (line) => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((cell) => cell.trim().replaceAll('\\|', '|'));
+      const isTable = (lines, i) => lines[i].includes('|') && i + 1 < lines.length && lines[i + 1].includes('-') && tableRule.test(lines[i + 1]);
+
+      // tight: the text of a list item goes in the item itself, with no <p>.
+      function blocks(parent, lines, tight) {
+        let i = 0;
+        while (i < lines.length) {
+          const line = lines[i];
+          let m;
+          if (blank(line)) { i++; continue; }
+
+          if ((m = fence.exec(line))) {
+            const code = [];
+            for (i++; i < lines.length && !lines[i].trim().startsWith(m[1]); i++) code.push(lines[i]);
+            i++;
+            add(add(parent, 'pre'), 'code').textContent = code.join('\n');
+            continue;
+          }
+          if ((m = heading.exec(line))) {
+            inline(add(parent, `h${m[1].length}`), m[2]);
+            i++;
+            continue;
+          }
+          if (rule.test(line)) { add(parent, 'hr'); i++; continue; }
+          if (quote.test(line)) {
+            const inner = [];
+            for (; i < lines.length && quote.test(lines[i]); i++) inner.push(lines[i].replace(quote, ''));
+            blocks(add(parent, 'blockquote'), inner, false);
+            continue;
+          }
+          if (isTable(lines, i)) {
+            const table = add(parent, 'table');
+            const head = add(add(table, 'thead'), 'tr');
+            const names = cells(line);
+            for (const name of names) inline(add(head, 'th'), name);
+            const body = add(table, 'tbody');
+            for (i += 2; i < lines.length && !blank(lines[i]) && lines[i].includes('|'); i++) {
+              const row = add(body, 'tr');
+              const values = cells(lines[i]);
+              for (let c = 0; c < names.length; c++) inline(add(row, 'td'), values[c] || '');
+            }
+            continue;
+          }
+          if ((m = item.exec(line))) {
+            const base = m[1].length;
+            const ordered = /\d/.test(m[2]);
+            const list = add(parent, ordered ? 'ol' : 'ul');
+            if (ordered && parseInt(m[2], 10) !== 1) list.setAttribute('start', String(parseInt(m[2], 10)));
+            while (i < lines.length) {
+              m = item.exec(lines[i]);
+              if (!m || m[1].length > base + 1 || m[1].length < base || /\d/.test(m[2]) !== ordered || rule.test(lines[i])) break;
+              const width = m[1].length + m[2].length + 1;
+              const inner = [m[3]];
+              let loose = false;
+              for (i++; i < lines.length; i++) {
+                if (blank(lines[i])) {
+                  let next = i;
+                  while (next < lines.length && blank(lines[next])) next++;
+                  if (next === lines.length || indent(lines[next]) < base + 2) break;
+                  loose = true;
+                  inner.push('');
+                } else if (indent(lines[i]) >= base + 2) {
+                  inner.push(lines[i].slice(Math.min(indent(lines[i]), width)));
+                } else break;
+              }
+              const li = add(list, 'li');
+              const task = /^\[([ xX])\]\s+(.*)$/.exec(inner[0]);
+              if (task) {
+                const box = add(li, 'input');
+                box.setAttribute('type', 'checkbox');
+                box.setAttribute('disabled', '');
+                if (task[1] !== ' ') box.setAttribute('checked', '');
+                inner[0] = ` ${task[2]}`;
+              }
+              blocks(li, inner, !loose);
+              // A blank line between two items keeps them in one list.
+              let next = i;
+              while (next < lines.length && blank(lines[next])) next++;
+              if (next < lines.length && item.test(lines[next])) i = next;
+            }
+            continue;
+          }
+
+          // A paragraph: up to a blank line or the start of another block.
+          const target = tight ? parent : add(parent, 'p');
+          for (let first = true; i < lines.length; i++, first = false) {
+            const next = lines[i];
+            if (blank(next)) break;
+            if (!first && (fence.test(next) || heading.test(next) || rule.test(next) || quote.test(next) || item.test(next) || isTable(lines, i))) break;
+            if (!first) add(target, 'br');
+            inline(target, first && tight ? next : next.trim());
+          }
+        }
+      }
+
+      blocks(box, String(text).replace(/\r\n?/g, '\n').split('\n'), false);
+    }
+    // markdown:end
+
+    // --- The forms -------------------------------------------------------
+
+    // addField adds one input. It returns read(), which gives the value to
+    // send (undefined: nothing), and problem(text), which shows what is wrong.
+    function addField(form, field, id) {
+      const choices = field.kind === 'list' && field.options;
+      const isCheck = field.kind === 'checkbox';
+      const wrap = make(form, choices ? 'fieldset' : 'div', { class: 'field' });
+      const help = `${id}-help`;
+      const wrong = `${id}-problem`;
+      const hints = [field.help, field.kind === 'list' && !choices && words.onePerLine, field.default && words.empty + field.default];
+      const hint = hints.filter(Boolean).join(' ');
+      const common = {
+        id, name: field.name, required: field.required && !isCheck && !choices,
+        'aria-describedby': hint ? `${help} ${wrong}` : wrong,
+      };
+
+      const title = (parent, name, attributes) => {
+        const label = make(parent, name, attributes, field.label);
+        if (!field.required && !isCheck) make(label, 'span', { class: 'optional' }, ` ${words.optional}`);
+        return label;
+      };
+      if (isCheck) {
+        const label = make(wrap, 'label', { class: 'check' });
+        make(label, 'input', { ...common, type: 'checkbox' });
+        make(label, 'span', {}, field.label);
+      } else title(wrap, choices ? 'legend' : 'label', choices ? {} : { for: id });
+      if (hint) make(wrap, 'p', { class: 'hint', id: help }, hint);
+
+      const limits = { min: field.min, max: field.max, minlength: field.minLength, maxlength: field.maxLength, pattern: field.pattern };
+      const line = (type, more) => make(wrap, 'input', { ...common, ...limits, type, ...more });
+      let input;
+      if (isCheck) input = wrap.querySelector('input');
+      else if (choices) {
+        for (const option of field.options) {
+          const label = make(wrap, 'label', { class: 'check' });
+          make(label, 'input', { type: 'checkbox', value: String(option), name: field.name });
+          make(label, 'span', {}, String(option));
+        }
+      } else if (field.options) {
+        input = make(wrap, 'select', common);
+        make(input, 'option', { value: '' }, words.choose);
+        field.options.forEach((option) => make(input, 'option', { value: String(option) }, String(option)));
+      } else {
+        switch (field.kind) {
+          case 'longtext': case 'list': case 'json':
+            input = make(wrap, 'textarea', { ...common, minlength: field.minLength, maxlength: field.maxLength });
+            break;
+          case 'number': input = line('number', { step: 'any' }); break;
+          case 'integer': input = line('number', { step: 1 }); break;
+          case 'date': input = line('date'); break;
+          case 'email': input = line('email'); break;
+          case 'password': input = line('password', { autocomplete: 'current-password' }); break;
+          case 'url': input = line('url', { placeholder: 'https://' }); break;
+          case 'phone': input = line('tel', { placeholder: '+31 6 1234 5678' }); break;
+          case 'file': input = make(wrap, 'input', { ...common, type: 'file', accept: field.accept && field.accept.join(','), multiple: field.multiple }); break;
+          default: input = line('text');
+        }
+      }
+      const text = make(wrap, 'p', { class: 'problem', id: wrong, hidden: true });
+      const problem = (message) => {
+        text.textContent = message || '';
+        text.hidden = !message;
+        if (input) input.setAttribute('aria-invalid', String(Boolean(message)));
+      };
+      wrap.addEventListener('input', () => problem(''));
+
+      const typed = (value) => {
+        const option = field.options && field.options.find((o) => String(o) === value);
+        if (option !== undefined) return option;
+        return field.kind === 'number' || field.kind === 'integer' ? Number(value) : value;
+      };
+      const read = () => {
+        if (isCheck) return input.checked;
+        if (choices) {
+          const chosen = [...wrap.querySelectorAll('input:checked')].map((check) => typed(check.value));
+          if (!chosen.length && field.required) throw new Error(words.requiredField);
+          return chosen.length ? chosen : undefined;
+        }
+        if (field.kind === 'file') return input.files.length ? [...input.files] : undefined;
+        const value = ['longtext', 'list', 'json'].includes(field.kind) ? input.value : input.value.trim();
+        if (value.trim() === '') {
+          if (field.required) throw new Error(words.requiredField);
+          return undefined;
+        }
+        if (field.kind === 'list') return value.split('\n').map((v) => v.trim()).filter(Boolean);
+        if (field.kind === 'json') {
+          try { return JSON.parse(value); } catch { throw new Error(words.notJSON); }
+        }
+        return typed(value);
+      };
+
+      // A link can fill in the form: index.html?name=Ann
+      const given = new URLSearchParams(location.search).getAll(field.name);
+      if (given.length) {
+        if (isCheck) input.checked = ['true', '1', 'on', 'yes'].includes(given[0]);
+        else if (choices) wrap.querySelectorAll('input').forEach((check) => { check.checked = given.includes(check.value); });
+        else if (field.kind !== 'file') input.value = field.kind === 'list' ? given.join('\n') : given[0];
+      }
+      return { field, read, problem, focus: () => (input || wrap.querySelector('input')).focus() };
+    }
+
+    // requestOf makes the address and the options of the call.
+    function requestOf(form, values) {
+      let path = form.path;
+      const query = new URLSearchParams();
+      const headers = {};
+      const token = localStorage.getItem(tokenKey);
+      if (!form.public && token) headers.Authorization = `Bearer ${token}`;
+      const rest = [];
+      for (const [field, value] of values) {
+        if (field.inPath) path = path.split('/').map((part) => (part === `:${field.name}` ? encodeURIComponent(value) : part)).join('/');
+        else rest.push([field, value]);
+      }
+      const options = { method: form.method, headers };
+      if (!['POST', 'PUT', 'PATCH'].includes(form.method)) {
+        for (const [field, value] of rest) [].concat(value).forEach((v) => query.append(field.name, v));
+        const text = query.toString();
+        return [text ? `${path}?${text}` : path, options];
+      }
+      if (form.fields.some((field) => field.kind === 'file')) {
+        options.body = new FormData();
+        for (const [field, value] of rest) {
+          if (field.kind === 'json') options.body.append(field.name, JSON.stringify(value));
+          else [].concat(value).forEach((v) => options.body.append(field.name, v));
+        }
+      } else {
+        headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(Object.fromEntries(rest.map(([field, value]) => [field.name, value])));
+      }
+      return [path, options];
+    }
+
+    // --- The answer ------------------------------------------------------
+
+    // The server sends the names in the order of the alphabet. These come first.
+    const firstNames = ['answer', 'message', 'reply', 'text', 'summary', 'result'];
+    const place = ([key]) => (firstNames.includes(key) ? firstNames.indexOf(key) : firstNames.length);
+
+    const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+    // showValue shows any JSON value: a text is Markdown, a list of objects is
+    // a table, and an object is a list of names and values.
+    function showValue(parent, value) {
+      if (value === null || value === undefined || value === '') make(parent, 'p', { class: 'state' }, '-');
+      else if (typeof value === 'boolean') make(parent, 'p', {}, value ? words.yes : words.no);
+      else if (typeof value === 'number') make(parent, 'p', {}, String(value));
+      else if (typeof value === 'string') showText(parent, value);
+      else if (Array.isArray(value)) showList(parent, value);
+      else {
+        const list = make(parent, 'dl');
+        for (const [key, item] of Object.entries(value).sort((a, b) => place(a) - place(b))) {
+          make(list, 'dt', {}, label(key));
+          showValue(make(list, 'dd'), item);
+        }
+      }
+    }
+
+    function label(key) {
+      const text = key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim();
+      const words = text.replace(/\b(id|url|iban|vat|pdf|csv)\b/gi, (word) => word.toUpperCase());
+      return words.charAt(0).toUpperCase() + words.slice(1);
+    }
+
+    function showText(parent, text) {
+      if (/^data:image\/[a-z0-9.+-]+[;,]/i.test(text)) make(parent, 'img', { src: text, alt: '' });
+      else renderMarkdown(text, parent);
+    }
+
+    function showList(parent, list) {
+      if (!list.length) return showValue(parent, null);
+      if (list.every(isObject)) {
+        const names = [...new Set(list.flatMap(Object.keys))];
+        const table = make(parent, 'table');
+        const head = make(make(table, 'thead'), 'tr');
+        names.forEach((name) => make(head, 'th', {}, label(name)));
+        const body = make(table, 'tbody');
+        for (const item of list) {
+          const row = make(body, 'tr');
+          names.forEach((name) => showValue(make(row, 'td'), item[name]));
+        }
+        return;
+      }
+      const items = make(parent, 'ul');
+      list.forEach((item) => showValue(make(items, 'li'), item));
+    }
+
+    // showFile shows a picture, sound, video, PDF or page, with a link to save it.
+    function showFile(parent, blob, name) {
+      const url = URL.createObjectURL(blob);
+      const type = blob.type.split(';')[0];
+      const group = type.split('/')[0];
+      if (group === 'image') make(parent, 'img', { src: url, alt: name });
+      else if (group === 'audio' || group === 'video') make(parent, group, { src: url, controls: true });
+      else if (type === 'application/pdf') make(parent, 'iframe', { src: url, title: name });
+      // sandbox: a page that an agent made cannot run scripts or read the token.
+      else if (type === 'text/html') blob.text().then((text) => make(parent, 'iframe', { sandbox: '', srcdoc: text, title: name }));
+      else if (type === 'text/markdown') blob.text().then((text) => renderMarkdown(text, make(parent, 'div')));
+      else if (group === 'text') blob.text().then((text) => make(make(parent, 'pre'), 'code', {}, text));
+      make(make(parent, 'p'), 'a', { href: url, download: name }, `${words.download} ${name}`);
+    }
+
+    function fileName(response) {
+      const header = response.headers.get('Content-Disposition') || '';
+      const encoded = /filename\*=(?:UTF-8'')?([^;]+)/i.exec(header);
+      if (encoded) { try { return decodeURIComponent(encoded[1]); } catch { /* the other one */ } }
+      const plain = /filename="?([^";]+)"?/i.exec(header);
+      if (plain) return plain[1];
+      const type = (response.headers.get('Content-Type') || '').split(';')[0];
+      const ending = { 'text/plain': 'txt', 'text/markdown': 'md', 'audio/mpeg': 'mp3', 'image/jpeg': 'jpg', 'image/svg+xml': 'svg' }[type];
+      return `answer.${ending || (type.split('/')[1] || 'bin').replace(/[^a-z0-9].*$/, '')}`;
+    }
+
+    // --- Sending ---------------------------------------------------------
+
+    // callError reads what went wrong. fields has a text for each wrong field.
+    async function callError(response) {
+      const body = await response.json().catch(() => null);
+      if (response.status === 401) {
+        const error = new Error(words.wrongToken);
+        error.token = true;
+        return error;
+      }
+      const wait = response.headers.get('Retry-After');
+      if (wait && (response.status === 429 || response.status === 503)) return new Error(words.tooMany + wait);
+      const error = new Error(body?.error?.message || `${words.status}${response.status}.`);
+      error.fields = body?.error?.details?.errors || [];
+      if (response.status >= 500) error.request = body?.meta?.requestID;
+      return error;
+    }
+
+    // finish waits for a run in the background. The answer of the run is the
+    // same as that of a route that answers at once.
+    async function finish(started, headers, signal, progress) {
+      const { status } = await started.json();
+      const stop = () => fetch(`${status}/cancel`, { method: 'POST', headers });
+      signal.addEventListener('abort', stop, { once: true });
+      for (;;) {
+        const answer = await fetch(`${status}?wait=5s`, { headers, signal });
+        if (!answer.ok) throw await callError(answer);
+        const run = await answer.json();
+        if (!['queued', 'running', 'waiting'].includes(run.state)) break;
+        if (run.progress) progress(` ${run.progress.done} / ${run.progress.total}`);
+      }
+      signal.removeEventListener('abort', stop);
+      return fetch(`${status}/result`, { headers, signal });
+    }
+
+    function addForm(form, index) {
+      const section = make(box, 'section');
+      if (forms.length > 1) make(section, 'h2', {}, form.title);
+      const element = make(section, 'form', { novalidate: true });
+      const inputs = form.fields.map((field, i) => addField(element, field, `f${index}-${i}`));
+      const row = make(element, 'div', { class: 'row' });
+      const send = make(row, 'button', {}, form.button);
+      const stop = make(row, 'button', { type: 'button', class: 'second', hidden: true }, words.stop);
+      const state = make(row, 'p', { class: 'state', role: 'status' });
+      const result = make(section, 'div', { class: 'result', hidden: true });
+      const after = make(section, 'div', { class: 'after', hidden: true });
+      const copy = make(after, 'button', { type: 'button', class: 'second' }, words.copy);
+      copy.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(result.innerText);
+        copy.textContent = words.copied;
+        setTimeout(() => { copy.textContent = words.copy; }, 2000);
+      });
+
+      const say = (kind, text) => { state.dataset.state = kind; state.textContent = text; };
+
+      // valuesOf reads the inputs, and shows each problem at its field.
+      function valuesOf() {
+        const values = [];
+        let first;
+        for (const input of inputs) {
+          const control = element.querySelector(`#${CSS.escape(`f${index}-${inputs.indexOf(input)}`)}`);
+          const missing = control && control.validity.valueMissing;
+          let message = control && !control.validity.valid ? (!missing && input.field.problem) || control.validationMessage : '';
+          if (!message) {
+            try {
+              const value = input.read();
+              if (value !== undefined) values.push([input.field, value]);
+            } catch (error) { message = error.message; }
+          }
+          input.problem(message);
+          if (message && !first) first = input;
+        }
+        if (first) first.focus();
+        return first ? null : values;
+      }
+
+      async function show(response) {
+        const type = response.headers.get('Content-Type') || '';
+        const named = (response.headers.get('Content-Disposition') || '').includes('filename');
+        if (named || !type.includes('application/json')) {
+          const blob = await response.blob();
+          if (!blob.size) return say('done', words.done);
+          result.hidden = false;
+          showFile(result, blob, fileName(response));
+          return say('done', '');
+        }
+        const body = await response.json();
+        let data = isObject(body) && 'data' in body ? body.data : body;
+        if (isObject(data) && Object.keys(data).length === 1) [data] = Object.values(data);
+        if (data === null || data === undefined || data === '') return say('done', words.done);
+        result.hidden = false;
+        showValue(result, data);
+        after.hidden = !navigator.clipboard;
+        say('done', '');
+      }
+
+      element.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (send.disabled) return;
+        const values = valuesOf();
+        if (!values) return say('error', words.wrongFields);
+        const control = new AbortController();
+        const started = Date.now();
+        let progress = '';
+        const tick = () => say('busy', `${words.working}${progress} ${Math.round((Date.now() - started) / 1000)}${words.seconds}`);
+        const timer = setInterval(tick, 1000);
+        const onStop = () => control.abort();
+        result.replaceChildren();
+        result.hidden = after.hidden = true;
+        send.disabled = true;
+        say('busy', words.working);
+        try {
+          const [address, options] = requestOf(form, values);
+          let response = await fetch(address, { ...options, signal: control.signal });
+          if (response.status === 202 && form.background) {
+            stop.hidden = false;
+            stop.addEventListener('click', onStop);
+            const { Authorization } = options.headers;
+            response = await finish(response, Authorization ? { Authorization } : {}, control.signal, (text) => { progress = text; tick(); });
+          }
+          clearInterval(timer);
+          if (!response.ok) throw await callError(response);
+          await show(response);
+        } catch (error) {
+          clearInterval(timer);
+          if (error.name === 'AbortError') say('done', words.stopped);
+          else if (error.token) {
+            say('done', '');
+            localStorage.removeItem(tokenKey);
+            showPage(error.message);
+          } else {
+            // fetch throws a TypeError when it gets no answer at all.
+            const message = error instanceof TypeError ? words.noServer : error.message;
+            let shown = false;
+            for (const wrong of error.fields || []) {
+              const input = inputs.find((i) => i.field.name === wrong.field);
+              if (input) { input.problem(wrong.message); if (!shown) input.focus(); shown = true; }
+            }
+            say('error', (shown ? words.wrongFields : message) + (error.request ? ` ${words.request}${error.request}` : ''));
+          }
+        } finally {
+          clearInterval(timer);
+          stop.hidden = true;
+          stop.removeEventListener('click', onStop);
+          send.disabled = false;
+        }
+      });
+      return section;
+    }
+
+    // --- The page --------------------------------------------------------
+
+    const sections = forms.map(addForm);
+    const tabs = [];
+    if (forms.length > 1) {
+      const nav = document.createElement('nav');
+      box.prepend(nav);
+      forms.forEach((form, i) => {
+        tabs.push(make(nav, 'button', { type: 'button' }, form.title));
+        tabs[i].addEventListener('click', () => choose(i));
+      });
+    }
+    function choose(chosen) {
+      sections.forEach((section, i) => { section.hidden = i !== chosen; });
+      tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === chosen)));
+    }
+    choose(0);
+
+    // showPage asks for the token first, when a form needs one.
+    function showPage(problem) {
+      const ready = forms.every((form) => form.public) || Boolean(localStorage.getItem(tokenKey));
+      tokenForm.hidden = ready;
+      box.hidden = !ready;
+      tokenProblem.textContent = problem || '';
+      tokenProblem.hidden = !problem;
+      if (!ready) tokenInput.focus();
+    }
+
+    tokenForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      localStorage.setItem(tokenKey, tokenInput.value.trim());
+      tokenInput.value = '';
+      showPage();
+    });
+
+    // kdeps run --dev prints a link that ends in #code=... The code works once:
+    // it gets the API token, so the token is never in a link.
+    async function signIn() {
+      const code = new URLSearchParams(location.hash.slice(1)).get('code');
+      if (!code) return '';
+      history.replaceState(null, '', location.pathname + location.search);
+      const response = await fetch('/_kdeps/sign-in', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      }).catch(() => null);
+      if (response?.ok) localStorage.setItem(tokenKey, (await response.json()).token);
+      else if (!localStorage.getItem(tokenKey)) return words.oldLink;
+      return '';
+    }
+    signIn().then(showPage);
+    window.addEventListener('hashchange', () => signIn().then(showPage));
+  </script>
+</body>
+</html>

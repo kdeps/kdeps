@@ -74,6 +74,7 @@ func (e *Engine) validateResourceInput(
 	}
 
 	requestData := ctx.requestDataFor(resource.Validations.Rules)
+	ctx.addUploads(requestData, resource.Validations)
 	if validateErr := e.inputValidator.Validate(requestData, resource.Validations); validateErr != nil {
 		return e.formatInputValidationError(resource.ActionID, validateErr)
 	}
