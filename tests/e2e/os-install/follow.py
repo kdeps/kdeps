@@ -35,16 +35,17 @@ def left():
     else:
         o = "\n".join(x for x in subprocess.run(["ps", "-axo", "pid,command"], capture_output=True, text=True).stdout.splitlines() if re.search("kdeps|llama|pybot", x) and "follow.py" not in x and "/runner" not in x)
     print("processes of kdeps:", "\n".join(x[:150] for x in o.splitlines()) or "none")
-def serve(t, cmd, wait=300):
-    say(f"terminal 1: {cmd}"); t.type(cmd); s = t.wait_for(r"#code=|Open it signed in[\s\S]*http", wait)
+def serve(t, cmd, wait=120):
+    say(f"terminal 1: {cmd}"); t.type(cmd); s = t.wait_for(r"#code=|Open in a browser[\s\S]*http\S+/\n[\s\S]*$", wait)
     print(t.text()); print(f"   -> {'ready after %.1f s' % s if s is not None else 'NOT READY'}", flush=True)
     return s is not None
 
 work = Path(tempfile.mkdtemp(prefix="first")).resolve()
-def first_install(t, old=False):
+def first_install(t, bucket_only=False):
     if WAY == "scoop":
         t.run("irm get.scoop.sh -OutFile scoop.ps1; ./scoop.ps1 -RunAsAdmin" if PS else "", 180)
         t.run('$env:Path += ";$env:USERPROFILE\\scoop\\shims"')
+        if bucket_only: return t.run(block("install", "kdeps", LABEL).split("\n")[0], 100)
     return t.run(block("install", "kdeps", LABEL), 600)
 
 def find(t):
@@ -86,16 +87,21 @@ if PART == "quickstart":
     t2.run("kdeps model --stop"); t1.ctrl_c(); left()
     say("README: ready-made agent")
     inst, run = [x.split(" #")[0].strip() for x in block("readme", "kdeps install chatgpt-clone").split("\n")]
-    t1.run("cd .."); t1.run(inst, 300); serve(t1, run, 900); t2.run("curl.exe -s -o NUL -w '%{http_code}' http://localhost:16395/" if PS else "curl -s -o /dev/null -w '%{http_code}\\n' http://localhost:16395/")
+    t1.run("cd .."); t1.run(inst, 300); serve(t1, run, 40); t2.run("curl.exe -s -o NUL -w '%{http_code}' http://localhost:16395/" if PS else "curl -s -o /dev/null -w '%{http_code}\\n' http://localhost:16395/")
     t1.ctrl_c(); t2.run("cd .."); uninstall(t2, proj)
 else:
     say(f"install {OLD}, then update")
     if WAY in ("brew", "scoop"):
-        first_install(t1); out = t1.run(f"kdeps upgrade --self --target-version {OLD}")
-        say("type what kdeps printed")
-        for l in out.splitlines()[1:]:
-            l = l.strip()
-            if re.match(r"(brew|scoop|curl|cd|git|sed) ", l): t1.run(l, 300)
+        # The tap or the bucket as it was with the older release.
+        if WAY == "brew":
+            t1.run("brew tap kdeps/tap", 200); git = ["git", "-C", subprocess.run(["brew", "--repo", "kdeps/tap"], capture_output=True, text=True).stdout.strip()]
+        else:
+            first_install(t1, bucket_only=True); git = ["git", "-C", str(HOME / "scoop/buckets/kdeps")]
+        out = lambda *a: subprocess.run(git + list(a), capture_output=True, text=True, encoding="utf-8").stdout
+        files = [f for f in out("ls-files").splitlines() if re.search(r"kdeps\.(rb|json)$", f) and "Cask" not in f]
+        old = next(c for c in out("log", "--format=%H").splitlines() if any(f'"{OLD}"' in out("show", f"{c}:{f}") or f"/v{OLD}/" in out("show", f"{c}:{f}") for f in files))
+        print("bucket or tap at", old, files, out("reset", "--hard", old))
+        t1.run("brew install kdeps/tap/kdeps" if WAY == "brew" else "scoop install kdeps", 300)
     elif PS: t1.run(block("ref", "-BinDir C:").replace(f"v{NEW}", f"v{OLD}").replace(" -BinDir C:\\tools\\bin", ""), 300)
     else: t1.run(f"curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- {OLD}", 300)
     t2 = Term(SHELL, "2", str(work)); find(t2)
@@ -121,11 +127,17 @@ else:
     say("the parts of kdeps")
     for l in block("install", "kdeps upgrade --check").split("\n")[:2]: t2.run(l.split(" #")[0].strip(), 300)
     if WAY != "scoop": t1.ctrl_c()
-    say("the same project with the new version"); t2.run("kdeps validate"); t2.run("kdeps test"); serve(t1, "kdeps run --dev"); t2.run(ask)
+    time.sleep(12); say("the same project with the new version"); t2.run("kdeps validate"); t2.run("kdeps test"); serve(t1, "kdeps run --dev"); t2.run(ask)
     if PS:
         say("a .env file from echo"); t1.ctrl_c(); t1.run('echo "KDEPS_API_AUTH_TOKEN=from-env-file-123" > .env'); serve(t1, "kdeps run --dev")
         t2.run(ask.replace("$(kdeps config --token)", "from-env-file-123"))
     say("kdeps model --stop while the agent runs"); t2.run("kdeps model --stop"); t2.run(ask)
-    t1.ctrl_c(); left(); t2.run("cd .."); uninstall(t2, None)
+    t1.ctrl_c(); left(); t2.run("cd ..")
+    if WAY in ("brew", "scoop"):
+        say("go back to the older version, as kdeps prints"); out = t2.run(f"kdeps upgrade --self --target-version {OLD}")
+        for l in out[out.rindex("run:"):].splitlines()[1:]:
+            if re.match(r"\s+(brew|scoop|curl|& \()", l): t2.run(l.strip(), 300)
+        WAY = "script" if WAY == "brew" else "ps"; t2 = Term(SHELL, "2 new", str(work)); find(t2)
+    uninstall(t2, None)
 say("end")
 os._exit(0)

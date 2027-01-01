@@ -3,7 +3,9 @@ import os, re, shutil, sys, threading, time
 WIN = sys.platform == "win32"
 if WIN:
     from winpty import PtyProcess
-    import winreg
+    import ctypes, winreg
+    # The runner starts a step with Ctrl+C ignored, and each child inherits that. A terminal window does not.
+    ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
 else:
     from ptyprocess import PtyProcessUnicode as PtyProcess
 ANSI = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;?<>=!]*[ -/]*[@-~]|\x1b[()][A-Z0-9]|\x1b[=>78cM]")
@@ -72,6 +74,9 @@ class Term:
         if re.search(r"(\[y/N\]|\[Y/n\]|Enter number \[\d+\]):?$", self.text()[-400:].rstrip()) and len(self.buf) > self.asked + 20:
             time.sleep(.5); print(f"[{self.name}] QUESTION, answered with Enter", flush=True)
             self.asked = len(self.buf); self.p.write("\r")
+        elif re.search(r"trust change\? \[y/n\]$", self.text()[-400:].rstrip()) and len(self.buf) > self.asked + 20:
+            print(f"[{self.name}] QUESTION of Homebrew, answered with y", flush=True)
+            self.asked = len(self.buf); self.p.write("y\r")
 
     def wait_prompt(self, timeout):
         t = time.time()
@@ -109,7 +114,7 @@ class Term:
             time.sleep(.3)
         return None
 
-    def ctrl_c(self, timeout=90):
+    def ctrl_c(self, timeout=20):
         t = time.time(); self.pos = len(self.buf); self.p.write("\x03")
         done = self.wait_prompt(timeout)
         print(f"[{self.name}] Ctrl+C: {self.text()}\n   -> {'prompt back' if done else 'NO PROMPT'} after {time.time()-t:.1f} s", flush=True)
