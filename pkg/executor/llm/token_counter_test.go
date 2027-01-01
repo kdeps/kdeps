@@ -144,8 +144,17 @@ func TestCountEncodedTokens_LongRunIsFast(t *testing.T) {
 	if err != nil {
 		t.Skip(err)
 	}
-	start := time.Now()
-	assert.Positive(t, CountEncodedTokens(enc, strings.Repeat("y", 256*1024)))
-	// One Encode of this run took minutes; chunked it is well under a second.
-	assert.Less(t, time.Since(start), 10*time.Second)
+	timed := func(n int) time.Duration {
+		start := time.Now()
+		assert.Positive(t, CountEncodedTokens(enc, strings.Repeat("y", n)))
+		return max(time.Since(start), 10*time.Millisecond)
+	}
+	// One Encode of a run this long took minutes: BPE on one word grows with
+	// the square of its length. Chunked, the time grows with the length, so
+	// 8 times the text takes about 8 times as long (64 times if it were
+	// quadratic). A ratio, not a wall-clock limit, so that a slow runner or
+	// the race detector does not fail it.
+	short := timed(32 * 1024)
+	long := timed(256 * 1024)
+	assert.Less(t, long, 24*short, "32 KiB took %v, 256 KiB took %v", short, long)
 }

@@ -125,13 +125,28 @@ func Run(ctx context.Context, workflow *domain.Workflow, engine *executor.Engine
 		AutoComplete:    commandCompleter(workflow),
 	}
 	defer usePasteMode(cfg)()
+	if cfg.Stdin == nil {
+		cfg.Stdin = readline.NewCancelableStdin(os.Stdin)
+	}
+	stdin := newStartedReader(cfg.Stdin)
+	cfg.Stdin = stdin
 	rl, err := readlineNewEx(cfg)
 	if err != nil {
+		_ = stdin.Close()
 		// Fall back to a plain prompt if readline init fails.
 		return RunWithIO(ctx, workflow, engine, nil, os.Stdin, os.Stdout)
 	}
-	defer rl.Close()
-	defer context.AfterFunc(ctx, func() { _ = rl.Close() })()
+	closeRL := func() {
+		// readline reads its stdin only after a kick; see startedReader.
+		rl.Terminal.KickRead()
+		stdin.waitStarted(readlineStartWait)
+		// readline wraps stdin and closes only its wrapper; close ours so
+		// the pending read returns.
+		_ = stdin.Close()
+		_ = rl.Close()
+	}
+	defer closeRL()
+	defer context.AfterFunc(ctx, closeRL)()
 
 	c := &chat{
 		w: os.Stdout, workflow: workflow, engine: engine, settings: settings, state: state,

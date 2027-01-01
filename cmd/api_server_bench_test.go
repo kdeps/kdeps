@@ -32,12 +32,15 @@ import (
 	kdhttp "github.com/kdeps/kdeps/v3/pkg/infra/http"
 )
 
-// BenchmarkAPIServerParallel sends JSON requests from parallel clients through
+// BenchmarkAPIServerRequest sends JSON requests, one at a time, through
 // the handler that kdeps run serves (middleware, body parsing, the request
 // adapter, the engine and the response writer) to a three-step workflow. It
 // measures the time and allocations per request that a caller of the HTTP API
-// pays.
-func BenchmarkAPIServerParallel(b *testing.B) {
+// pays. One client, not b.RunParallel: parallel clients on a shared CI
+// runner made the time vary by 25% between runs, which the regression check
+// read as a slowdown. The concurrency tests under -race cover parallel
+// requests.
+func BenchmarkAPIServerRequest(b *testing.B) {
 	b.Setenv("KDEPS_DATA_DIR", filepath.Join(b.TempDir(), "data"))
 	workflow := &domain.Workflow{
 		Metadata: domain.WorkflowMetadata{Name: "bench", Version: "1.0.0", TargetActionID: "reply"},
@@ -79,13 +82,9 @@ func BenchmarkAPIServerParallel(b *testing.B) {
 		b.Fatalf("status %d, body %s", w.Code, w.Body.String())
 	}
 	b.ReportAllocs()
-	b.ResetTimer()
-	b.RunParallel(func(pb *testing.PB) {
-		for pb.Next() {
-			if w := send(); w.Code != stdhttp.StatusOK {
-				b.Errorf("status %d, body %s", w.Code, w.Body.String())
-				return
-			}
+	for b.Loop() {
+		if w := send(); w.Code != stdhttp.StatusOK {
+			b.Fatalf("status %d, body %s", w.Code, w.Body.String())
 		}
-	})
+	}
 }
