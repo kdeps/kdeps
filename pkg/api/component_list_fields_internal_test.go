@@ -30,6 +30,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/barcode"
+	"github.com/kdeps/kdeps/v3/pkg/bundle"
 	"github.com/kdeps/kdeps/v3/pkg/fileserver"
 	"github.com/kdeps/kdeps/v3/pkg/later"
 	"github.com/kdeps/kdeps/v3/pkg/website"
@@ -96,6 +97,25 @@ func TestComponentListFields_HaveEachFieldOfAnItem(t *testing.T) {
 	assertItemKnown(t, toolSiteCheck, "broken", badLinks([]website.BadLink{{
 		URL: "https://example.com/gone", Why: "404", On: []string{"https://example.com/"}, Text: "Old", Status: 404,
 	}})[0])
+
+	// calendar_write gives the events that are in the way in the form of calendar_read.
+	assert.ElementsMatch(t, componentListFields(t, toolCalendarRead, "events"),
+		componentListFields(t, toolCalendarWrite, "conflicts"))
+
+	assertItemKnown(t, toolArchiveRead, "notRead", bundle.Skipped{Name: "big.bin", Why: "too large"})
+	assert.ElementsMatch(t, []string{"name", "size"}, componentListFields(t, toolArchiveRead, argFiles))
+
+	page := website.Page{
+		URL: "https://example.com/", Title: "Home", Description: "A shop", Modified: "2026-12-01",
+		Text: "# Home\n\nWelcome.\n\n## Prices\n\nA pen is 2 euro.",
+	}
+	row := siteRow(page)
+	row[argText] = page.Text
+	assertItemKnown(t, toolSiteRead, argPages, row)
+	parts := partsOf(page)
+	require.NotEmpty(t, parts)
+	assertItemKnown(t, toolSiteRead, argDocuments, parts[0])
+	assert.ElementsMatch(t, []string{"url", "why", "on"}, componentListFields(t, toolSiteRead, "notRead"))
 
 	// feed_read is a Python tool: its file names the fields of an item.
 	tool, err := os.ReadFile(filepath.Join("..", "..", "assets", "tools", "feed_read.yaml"))

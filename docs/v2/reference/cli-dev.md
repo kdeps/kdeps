@@ -207,9 +207,9 @@ When a project has a mistake, kdeps shows its steps above the error, as [`kdeps 
 - Business rules
 - Static analysis (unreachable resources, bad expression refs, missing component inputs, chat tools that no resource runs)
 - A wrong field on the reply of a chat step: `get('llm').message.contnt` and `get('llm').content` are mistakes that name the correct read, `get('llm').message.content`. kdeps checks a chat step that gives the reply of the model as it is. A chat with `harness.output` (JSON, choices, extract, cite) has the fields of its own data, and kdeps does not check those
-- A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, the write tools such as `sheet_write` and `pdf_write`, `email_send`, `compare_files`, `office_texts`, `jev_decide`, the `later_` and `file_server_` tools, and a component of your own with `interface.outputFields`; `kdeps explain NAME` shows the fields): `get('fetch').boddy` is an error that names `get('fetch').body`. Below the first field kdeps checks a field that is a list with known items (next point); `get('fetch').data.title` is not checked below `data`
+- A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, the write tools such as `sheet_write` and `pdf_write`, `email_send`, `compare_files`, `office_texts`, `jev_decide`, the `later_` and `file_server_` tools, `sql` with one statement and the format `table`, which is the default, and a component of your own with `interface.outputFields`; `kdeps explain NAME` shows the fields): `get('fetch').boddy` is an error that names `get('fetch').body`. Below the first field kdeps checks a field that is a list with known items (next point); `get('fetch').data.title` is not checked below `data`
 - A field read on the result of a component that gives a list (`email_read`, and a component of your own with `interface.outputItemFields`): `get('mail').subject` is an error that names `get('mail')[0].subject`, and `get('mail')[0].subjct` is an error that names the field `subject`. At a run the first read fails with `cannot fetch subject from []interface {}`. This check needs a kdeps release after 3.48.0
-- A field of an item of a list that is a field of the result (`items` of `feed_read`, `events` of `calendar_read`, `slots` of `calendar_free`, `jobs` of `later_list`, `files` of `file_server_list`, `codes` of `qr_read`, `pages` of `site_pages`, `broken` of `site_check`, and a component of your own with `interface.outputListFields`): `get('news').items[0].titel` is an error that names `get('news').items[0].title`, and `get('news').items.title` is an error that names the read with `[0]`. At a run the first read is empty with no error. This check needs a kdeps release after 3.48.0
+- A field of an item of a list that is a field of the result (`items` of `feed_read`, `events` of `calendar_read`, `slots` of `calendar_free`, `jobs` of `later_list`, `files` of `file_server_list`, `codes` of `qr_read`, `pages` of `site_pages`, `broken` of `site_check`, `files` and `notRead` of `archive_read`, `pages`, `documents` and `notRead` of `site_read`, `conflicts` of `calendar_write`, and a component of your own with `interface.outputListFields`): `get('news').items[0].titel` is an error that names `get('news').items[0].title`, and `get('news').items.title` is an error that names the read with `[0]`. At a run the first read is empty with no error. This check needs a kdeps release after 3.48.0
 - A field read on the result of a component that gives a text (`read_file`, `list_files`, `sql_query`, `web_scraper` and each component whose `interface.output` is the answer of its tool as it came): `get('page').content` is an error that names `get('page')`. At a run such a read fails with `cannot fetch content from string`. This check needs a kdeps release after 3.47.0
 - A read of a step that the project does not have: `get('summarize').message` gets a warning with the list of the steps, for example after `kdeps remove summarize`. A value of the request can have fields too, so this is a warning. A name under `validations` (`required`, `rules`, `params`, `headers`) gets none
 - A step with the name `llm`, `python`, `exec` or `http` that an expression reads as a name alone: <span v-pre>`{{ llm.message.content }}`</span> gets a warning that names <span v-pre>`{{ get('llm').message.content }}`</span>. `llm` alone is a value of kdeps (`llm.response('ID')`), not the step, so the read is empty. This check needs a kdeps release after 3.47.0
@@ -224,9 +224,12 @@ When a project has a mistake, kdeps shows its steps above the error, as [`kdeps 
 ```text
 Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:
   export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"   # sql connection "main"
+  or, for a SQLite file that kdeps makes in the project, add to workflow.yaml:   databases: {main: {}}
 
 Error: missing runtime configuration: sql connection "main"
 ```
+
+A project that keeps its own data needs no connection string: with `databases:` in `workflow.yaml`, kdeps makes a SQLite file in the project. See [Store data](/workflow/databases).
 
 A typing mistake in a local model name is a mistake with its file and line. Without this check, `kdeps run` starts and every chat request fails:
 
@@ -398,7 +401,7 @@ kdeps explain [KEY | WORD...] [flags]
 | `kdeps explain deploy.apiServer.routes` | A key of `workflow.yaml`. A key of `component.yaml` or `agency.yaml` is found the same way |
 | `kdeps explain component.metadata.name` | The key of one file, when more than one file has it: `workflow`, `component`, `agency` or `step` goes in front |
 | `kdeps explain http_request`, `kdeps explain http_request.retry` | The inputs of a component: one that comes with kdeps, or one in `components/` of the project. For a component of kdeps, also what it gives to a later step |
-| `kdeps explain timeout`, `kdeps explain retry attempts` | The keys that have every word in their name or description, and the components that have them |
+| `kdeps explain timeout`, `kdeps explain retry attempts` | The keys that have every word in their name or description, and the components that have them. When a function of an expression fits the words too, the last line names the functions and the command that shows them: for `upload`, that is `get`, `file` and `info` with `kdeps functions upload` |
 
 ```text
 $ kdeps explain flow.onError

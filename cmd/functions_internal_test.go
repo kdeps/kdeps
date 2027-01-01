@@ -174,7 +174,8 @@ func TestFunctionsCmd_JSON(t *testing.T) {
 	assert.Len(t, docs, len(expression.Functions()))
 	assert.Equal(t, map[string]any{
 		"name": "get", "signature": "get(name, source?, default?)", "group": "Read and store values",
-		"summary": "A value by its name: what set() stored, a field of the request, or the output of a step",
+		"summary": "A value by its name: what set() stored, a field of the request, or the output of a step. " +
+			"With the source 'filepath', the path of the uploaded file of a form field: get('file', 'filepath')",
 		"example": "get('limit', 10)", "result": "10",
 	}, docs[0])
 

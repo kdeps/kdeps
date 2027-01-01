@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: archive_read
   description: List and unpack the files of an archive or the attachments of a saved email
-  version: "1.1.0"
+  version: "1.2.0"
 interface:
   inputs:
     - name: file_path
@@ -18,6 +18,9 @@ interface:
       description: "Only these files: names or patterns, such as *.pdf. Without it, all files"
   output: "{{ fromJSON(output('call').body) }}"
   outputFields: [files, count, extract_to, paths, notRead]
+  outputListFields:
+    files: [name, size]
+    notRead: [file, why]
 resources:
   - actionId: call
     name: Call archive_read

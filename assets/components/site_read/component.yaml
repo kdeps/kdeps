@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: site_read
   description: 'Read the pages of a whole website'
-  version: "1.1.0"
+  version: "1.2.0"
 interface:
   inputs:
     - name: url
@@ -28,6 +28,10 @@ interface:
   # The answer of the tool, parsed from JSON
   output: "{{ fromJSON(output('call').body) }}"
   outputFields: [pages, count, more, documents, notRead, tryAgain, files]
+  outputListFields:
+    pages: [url, title, description, modified, text]
+    documents: [content, metadata]
+    notRead: [url, why, "on"]
 resources:
   - actionId: call
     name: Call site_read

@@ -3,12 +3,12 @@ kind: Component
 metadata:
   name: sql_read
   description: Run one read-only SQL statement against a named connection through the kdeps API
-  version: "1.1.0"
+  version: "1.2.0"
 interface:
   inputs:
     - name: connectionName
       type: string
-      description: Name under sql_connections in ~/.kdeps/config.yaml. Empty uses the only one set
+      description: 'A name under databases: in workflow.yaml, or under sql_connections in ~/.kdeps/config.yaml. Empty uses the only one set'
     - name: query
       type: string
       required: true

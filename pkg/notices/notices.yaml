@@ -141,6 +141,7 @@ test.unset_env: "Not set here: {names}. Set each in .env, or for one case under 
 run.missing_config: "Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:"
 # Under a cloud API key of that block, when config.yaml has its field ({key})
 # at the top level, where kdeps does not read it.
+run.missing_sql.project: "  or, for a SQLite file that kdeps makes in the project, add to workflow.yaml:   databases: {{name}: {}}"
 run.missing_key.misplaced: "  ~/.kdeps/config.yaml has {key} at the top level: indent it under llm:"
 # kdeps model: a cloud model whose API key is not set ({env} is the variable).
 model.key_next: "Set {env} in the shell or in .env next to workflow.yaml before kdeps run (kdeps validate reports it)."

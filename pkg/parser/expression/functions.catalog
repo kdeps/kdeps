@@ -7,7 +7,7 @@
 # that an expression has and runs every example.
 
 == Read and store values
-get(name, source?, default?) :: A value by its name: what set() stored, a field of the request, or the output of a step :: get('limit', 10) => 10 :: read variable
+get(name, source?, default?) :: A value by its name: what set() stored, a field of the request, or the output of a step. With the source 'filepath', the path of the uploaded file of a form field: get('file', 'filepath') :: get('limit', 10) => 10 :: read variable upload
 set(name, value, storage?) :: Store a value under a name for the steps after this one. The storage 'session' keeps it for the same visitor, 'saved' for later runs :: set('count', 1) => true :: save variable assign
 default(value, fallback) :: The value, or the fallback when the value is not there or is empty :: default(get('lang'), 'en') => en :: fallback missing null coalesce
 safe(record, path) :: A field deep in a record by its path, or nothing when a part of the path is not there :: safe({user: {city: 'Oslo'}}, 'user.city') => Oslo
@@ -17,7 +17,7 @@ file(pattern, selector?) :: The text of a file of the project by its path, or of
 filePaths(pattern) :: The paths of the files in a folder of the project, or of the files that match a pattern, sorted by name :: filePaths('invoices/*.pdf') => ! :: list folder directory glob each every
 fileExists(path) :: True when there is a file at the path :: fileExists('/no/such/file') => false
 componentDir() :: The folder of the component that the step is in :: componentDir() => !
-info(field) :: A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client' :: info('method')
+info(field) :: A fact about the request or the run, such as 'ID', 'IP', 'method', 'path', 'timestamp' or 'client'. 'files' is the paths of the uploaded files, 'filecount' how many :: info('method') :: upload
 debug(value) :: The value as a text that shows its structure, for a log or an answer while you build :: debug([1]) => [\n  1\n]
 
 == Request and steps

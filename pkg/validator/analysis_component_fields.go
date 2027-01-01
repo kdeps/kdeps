@@ -57,7 +57,9 @@ var reListField = regexp.MustCompile(
 func detectComponentFieldMistakes(workflow *domain.Workflow) []AnalysisIssue {
 	known := map[string]stepFields{}
 	for _, r := range workflow.Resources {
-		if fields := componentOutputFields(workflow, r); len(fields) > 0 || len(componentListFields(workflow, r)) > 0 {
+		if fields := sqlTableFields(workflow, r); len(fields) > 0 {
+			known[r.ActionID] = stepFields{component: r.Component.Name, fields: fields}
+		} else if fields = componentOutputFields(workflow, r); len(fields) > 0 || len(componentListFields(workflow, r)) > 0 {
 			known[r.ActionID] = stepFields{
 				component: r.Component.Name, fields: fields, lists: componentListFields(workflow, r),
 			}
@@ -109,6 +111,33 @@ func componentOutputFields(workflow *domain.Workflow, r *domain.Resource) []stri
 		return face.OutputFields
 	}
 	return nil
+}
+
+// sqlComponent is the component that runs SQL. The form of its result is set
+// by its format input, so its component.yaml names no fields.
+const sqlComponent = "sql"
+
+// sqlTableFields lists the fields of the result of the step r when r calls
+// the sql component with one statement and the format table, which is the
+// default: the fields of a statement that reads and of one that changes.
+// It is nil for another format (row, json and csv give the row, a list or a
+// text), for a format that is an expression, and for a transaction, which
+// gives a list.
+func sqlTableFields(workflow *domain.Workflow, r *domain.Resource) []string {
+	if resultInterface(workflow, r) == nil || r.Component.Name != sqlComponent {
+		return nil
+	}
+	with := r.Component.With
+	if with["queries"] != nil || with["transaction"] != nil {
+		return nil
+	}
+	if format, given := with["format"]; given && format != nil {
+		text, isText := format.(string)
+		if !isText || (text != "" && text != "table") {
+			return nil
+		}
+	}
+	return []string{"data", "columns", "rowsAffected", "lastInsertID", "truncated"}
 }
 
 // componentListFields has the fields of the result of the step r that are

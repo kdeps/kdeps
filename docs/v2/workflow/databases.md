@@ -127,6 +127,10 @@ curl -X POST http://localhost:16395/orders \
 
 The orders are still there after a restart.
 
+A step that reads rows gives `data` (the rows), `columns` and `rowsAffected`, so the list is at `output('orders').data`. A step that changes rows gives `rowsAffected` and `lastInsertID`. With `format: row`, the step gives the row itself. `kdeps validate` finds a wrong name such as `output('orders').rows`.
+
+A step with a `connectionName` that is not under `databases:` needs a connection string. `kdeps validate` then prints the variable to set, and the `databases:` line for a SQLite file in the project.
+
 ## Change a part of a row
 
 A field that is not in the request is `null`, and `SET quantity = $1` would erase the value. `COALESCE` keeps the old value:
