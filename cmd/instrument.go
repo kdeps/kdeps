@@ -29,13 +29,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 )
 
-// newInstrumentCmd is "kdeps instrument": the sessions recorded with
-// kdeps --instrument=<name>.
-func newInstrumentCmd() *cobra.Command {
-	c := &cobra.Command{
-		Use:   "instrument",
-		Short: "List, show and remove instrumented sessions (kdeps --instrument=<name>)",
-		Long: `An instrumented session records a run for a model to debug: start one
+// instrumentLong is the long help of the command made by newInstrumentCmd.
+const instrumentLong = `An instrumented session records a run for a model to debug: start one
 with kdeps --instrument=<name> (any command; bare --instrument names it by
 time). It is kept in ~/.kdeps/instrument/<name>/:
 
@@ -48,7 +43,15 @@ time). It is kept in ~/.kdeps/instrument/<name>/:
   kdeps instrument show <name>    session.md and events.ndjson (--trace adds trace.log)
   kdeps instrument show <name> --steps   what each step received and returned, in short
   kdeps instrument path <name>    the session's folder
-  kdeps instrument rm <name>      delete it`,
+  kdeps instrument rm <name>      delete it`
+
+// newInstrumentCmd is "kdeps instrument": the sessions recorded with
+// kdeps --instrument=<name>.
+func newInstrumentCmd() *cobra.Command {
+	c := &cobra.Command{
+		Use:   "instrument",
+		Short: "List, show and remove instrumented sessions (kdeps --instrument=<name>)",
+		Long:  instrumentLong,
 	}
 	c.AddCommand(&cobra.Command{
 		Use:   "list",
