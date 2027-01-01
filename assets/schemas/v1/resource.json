@@ -2465,6 +2465,14 @@
           ],
           "minimum": 1
         },
+        "resume": {
+          "description": "For a step with items: keeps the result of each item on disk as soon as it is done, so that a run that stopped goes on from there. true: until a run completes. A time, such as 30d: also after that, so that the next run does only new, changed and failed items.",
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "pattern": "^([0-9]+(\\.[0-9]+)?(d|h|m|s))+$"
+        },
         "requires": {
           "type": "array",
           "items": {

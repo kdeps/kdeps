@@ -39,6 +39,14 @@ func detectBareItemExpressions(workflow *domain.Workflow) []AnalysisIssue {
 		if r == nil {
 			continue
 		}
+		if r.Resume != "" && len(r.Items) == 0 {
+			issues = append(issues, AnalysisIssue{
+				ActionID: r.ActionID,
+				Severity: severityWarning,
+				Message: "flow.resume does nothing here: it goes on with the items of a list, " +
+					"and this step has no flow.items",
+			})
+		}
 		for i, item := range r.Items {
 			if strings.Contains(item, "{{") || !bareCall.MatchString(item) {
 				continue
