@@ -117,3 +117,28 @@ func TestToolNames(t *testing.T) {
 	assert.Equal(t, []string{"x"}, subagent.ToolNames([]string{"x", ""}))
 	assert.Empty(t, subagent.ToolNames(nil))
 }
+
+// A model often names only edit_file for a task that changes a file. The
+// subagent then still reads the file first.
+func TestAllToolsKeepsReadFile(t *testing.T) {
+	configure(t)
+	available := []string{"read_file", "edit_file", "bash_exec", subagent.Name, "ask_question", "load_tools"}
+	got, err := subagent.AllTools(available, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"read_file", "edit_file", "bash_exec"}, got)
+
+	got, err = subagent.AllTools(available, []string{"edit_file"})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"edit_file", "read_file"}, got)
+
+	got, err = subagent.AllTools(available, []string{"read_file", "bash_exec"})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"read_file", "bash_exec"}, got)
+
+	got, err = subagent.AllTools([]string{"edit_file", "bash_exec"}, []string{"edit_file"})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"edit_file"}, got, "a chat without read_file does not give it")
+
+	_, err = subagent.AllTools(available, []string{"nope"})
+	require.ErrorContains(t, err, "not a tool here: nope")
+}

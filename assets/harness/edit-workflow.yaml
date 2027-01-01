@@ -1,4 +1,4 @@
-version: 1.2.1
+version: 1.2.2
 name: edit-workflow
 kind: preamble-section
 order: 135
@@ -11,8 +11,8 @@ body: |-
   - memory_query --- a precise lookup based on what the search returned; skip it
     when the search found nothing useful.
   {{end}}- read_file --- the exact current text, with its line numbers.
-  - edit_file --- the line to change (line, or match: words that are on it) and its
-    new text, or append to add lines after it.
+  - edit_file --- line (the number from read_file), match (the old words on that
+    line) and text (the new words). Or append to add lines after a line.
   Then conclude in one short line. kdeps records the file's md5 before and after
   every edit_file mutation and shows it in the tool result with a memory id, so
   never md5 a file yourself. An unchanged md5 means the edit did not happen: the

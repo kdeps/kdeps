@@ -460,7 +460,8 @@ func (m *LlamafileManager) Serve(ctx context.Context, path string, port int) (in
 		label:       "llamafile server",
 		defaultPort: BackendFilePort,
 	}
-	alreadyOnCPUFallback := llamafileCPUFallbackActive()
+	// With the loader that kdeps brings, the model already runs on the processor.
+	alreadyOnCPU := llamafileCPUFallbackActive() || useAppleLoader(ctx)
 	servedPort, err := serveLocalProcess(ctx, m.logger, cfg, path, port)
 	if err != nil && strings.Contains(err.Error(), "invalid argument: --nobrowser") {
 		// llamafile 0.10 serves without a browser and rejects the flag that
@@ -470,13 +471,7 @@ func (m *LlamafileManager) Serve(ctx context.Context, path string, port int) (in
 	}
 	remediated := false
 	servedPort, remediated, err = maybeRemediateCrash(ctx, m.logger, cfg, path, port, servedPort, err, remediated)
-	if saysNoAppleTools(err) && appleToolsMissing(ctx) {
-		// Not the GPU: with no compiler the file cannot start at all. The CPU
-		// fallback would stay on after the person installs the tools.
-		m.logger.WarnContext(ctx, "llamafile server failed to start", "error", err)
-		return 0, &AppleToolsError{Err: err}
-	}
-	if err == nil || alreadyOnCPUFallback || !isRetryableServeErr(err) {
+	if err == nil || alreadyOnCPU || !isRetryableServeErr(err) {
 		return servedPort, err
 	}
 	m.logger.WarnContext(ctx, "llamafile server (GPU) failed to start; retrying with CPU only", "error", err)
@@ -484,12 +479,6 @@ func (m *LlamafileManager) Serve(ctx context.Context, path string, port int) (in
 	servedPort, err = serveLocalProcess(ctx, m.logger, cfg, path, port)
 	servedPort, _, err = maybeRemediateCrash(ctx, m.logger, cfg, path, port, servedPort, err, remediated)
 	return servedPort, err
-}
-
-// saysNoAppleTools is true when the output of the server in err is from the
-// stand-in that a Mac has for cc, and not from the model server.
-func saysNoAppleTools(err error) bool {
-	return err != nil && (strings.Contains(err.Error(), "xcode-select") || strings.Contains(err.Error(), "xcrun"))
 }
 
 // llamafileCPUFallbackMarkerName records (on disk, so it survives across
@@ -543,7 +532,10 @@ var (
 	startLlamafileServerFunc = startLlamafileServer
 	// llamafileShell is the shell used to launch APE binaries.
 	llamafileShell = "/bin/sh"
-	// appleToolsMissing is true when a Mac has no compiler for the APE loader.
+	// appleLoader is the ready-made llamafile loader, or empty.
+	appleLoader = embeddedAppleLoader()
+	// appleToolsMissing is true when a Mac has no compiler for the loader
+	// that a llamafile brings as source.
 	appleToolsMissing = kdepsconfig.AppleToolsMissing
 )
 
@@ -586,7 +578,8 @@ func ensureExecutableExtension(path string) (string, error) {
 // binary at path. Llamafiles are APE (Actually Portable Executable)
 // shell-script polyglots: macOS and Linux kernels without binfmt support
 // cannot execve them directly ("exec format error"), so POSIX always
-// launches through sh. Windows has no sh on PATH and its loader reads the
+// launches through sh. A Mac with no compiler launches through the loader that
+// kdeps brings (see useAppleLoader). Windows has no sh on PATH and its loader reads the
 // embedded PE header directly once the file is .exe-suffixed, so it execs
 // the (possibly copied) binary with no shell wrapper at all.
 func newLlamafileCommand(ctx context.Context, path string, args ...string) (*exec.Cmd, error) {
@@ -600,6 +593,13 @@ func newLlamafileCommand(ctx context.Context, path string, args ...string) (*exe
 	shArgs := make([]string, 0, len(args)+1)
 	shArgs = append(shArgs, path)
 	shArgs = append(shArgs, args...)
+	if useAppleLoader(ctx) {
+		loader, err := writeAppleLoader()
+		if err != nil {
+			return nil, err
+		}
+		return exec.CommandContext(ctx, loader, shArgs...), nil
+	}
 	return exec.CommandContext(ctx, llamafileShell, shArgs...), nil
 }
 
@@ -614,7 +614,12 @@ func startLlamafileServer(ctx context.Context, path string, port int) (int, erro
 		if !llamafileNoBrowserRejected(path) {
 			args = append(args, "--nobrowser")
 		}
-		if !llamafileCPUFallbackActive() {
+		switch {
+		case useAppleLoader(ctx):
+			// Without this, the llamafile calls cc for its Metal code, and macOS
+			// opens the window that asks to install the developer tools.
+			args = append(args, "--gpu", "disable")
+		case !llamafileCPUFallbackActive():
 			args = append(args, "-ngl", llamafileGPULayers)
 		}
 		cmd, err := newLlamafileCommand(ctx, path, args...)

@@ -243,5 +243,6 @@ resources:
 	write("{{ input('who') }}")
 	require.NoError(t, validateComponentFile(path))
 	write("{{ nofunc(1) }}")
-	require.ErrorContains(t, validateComponentFile(path), "hi: an expression calls nofunc()")
+	// The mistake has its place in component.yaml: the line and column of the step.
+	require.ErrorContains(t, validateComponentFile(path), "component.yaml:6:73: an expression calls nofunc()")
 }

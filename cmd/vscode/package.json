@@ -1,0 +1,31 @@
+{
+  "name": "kdeps",
+  "displayName": "kdeps",
+  "description": "Shows the mistakes that kdeps validate finds, while you type, with a quick fix for a typo.",
+  "version": "0.0.0",
+  "publisher": "kdeps",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "https://github.com/kdeps/kdeps" },
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Linters"],
+  "main": "./extension.js",
+  "activationEvents": [
+    "workspaceContains:**/workflow.{yaml,yml,yaml.j2,yml.j2,j2}",
+    "workspaceContains:**/agency.{yaml,yml,yaml.j2,yml.j2,j2}",
+    "workspaceContains:**/component.{yaml,yml,yaml.j2,yml.j2,j2}",
+    "onLanguage:yaml"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "kdeps",
+      "properties": {
+        "kdeps.path": {
+          "type": "string",
+          "default": "kdeps",
+          "scope": "machine-overridable",
+          "description": "The kdeps program. Give the whole path when kdeps is not on the PATH of the editor."
+        }
+      }
+    }
+  }
+}

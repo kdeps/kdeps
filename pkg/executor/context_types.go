@@ -220,3 +220,19 @@ type FileUpload struct {
 	MimeType  string
 	Size      int64
 }
+
+// AnsweredBy records the model and the backend that a chat called, for the
+// _meta of the answer. A chat with model: router or auto-router knows them
+// only when it has its route.
+func (ctx *ExecutionContext) AnsweredBy(model, backend string) {
+	if ctx == nil || (model == "" && backend == "") {
+		return
+	}
+	ctx.mu.Lock()
+	defer ctx.mu.Unlock()
+	if ctx.LLMMetadata == nil {
+		ctx.LLMMetadata = &LLMMetadata{}
+	}
+	ctx.LLMMetadata.Model = model
+	ctx.LLMMetadata.Backend = backend
+}

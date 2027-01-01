@@ -284,7 +284,7 @@ Error: resources/llm.yaml:20:5: chat.model.timeout: "60 seconds" is not a durati
 
 Each mistake has its place: file, line and column. Several mistakes are listed together. The exit code is 1 when there is an error, and 0 when there are only warnings.
 
-`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them:
+`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix` (kdeps releases after 3.48.0): the text `old` of that line becomes `new`. An editor offers it as a [quick fix](/reference/editors#quick-fix):
 
 ```json
 {
@@ -297,6 +297,15 @@ Each mistake has its place: file, line and column. Several mistakes are listed t
       "severity": "error",
       "step": "llm",
       "message": "chat.model.timeout: \"60 seconds\" is not a duration: write a number and a unit, such as 60s or 5m"
+    },
+    {
+      "file": "resources/response.yaml",
+      "line": 18,
+      "column": 12,
+      "severity": "error",
+      "step": "response",
+      "message": "get('llm').modl: the output of the chat step llm has no field modl; did you mean get('llm').model?",
+      "fix": {"old": "get('llm').modl", "new": "get('llm').model"}
     }
   ]
 }
@@ -316,6 +325,25 @@ kdeps schema [workflow|resource|component|agency|evals] [flags]
 |------|-------------|---------|
 | `--output`, `-o` | Folder to write `KIND.json` files to: the kind you name, or all of them | |
 | `--dir` | Project folder. The components in its `components/` are in the schema | `.` |
+
+## `kdeps lsp`
+
+Show the mistakes of [`kdeps validate`](#kdeps-validate) in an editor, while you type. An editor starts this command: it is a language server that reads the standard input and writes the standard output. It is not in `kdeps commands`, because you name it one time, in a setting of the editor. It needs a kdeps release after 3.48.0. See [Editors](/reference/editors#every-mistake-while-you-type).
+
+```bash
+kdeps lsp [flags]
+```
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--vscode` | Add kdeps to VS Code, and then stop. For an editor made from VS Code, give its command: `--vscode=cursor`, `--vscode=codium` | `code` |
+
+```bash
+kdeps lsp --vscode            # one time: VS Code marks the mistakes from now on
+kdeps lsp                     # what an editor runs
+```
+
+Each time a file changes, kdeps checks the project of the file with the text that is in the editor, saved or not. A mistake that says "did you mean" has a [quick fix](/reference/editors#quick-fix) in the editor. A value that this computer does not have is a warning, as with `kdeps validate --skip-env`.
 
 ## `kdeps eval`
 

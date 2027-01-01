@@ -90,6 +90,12 @@ func decodeComponent(data []byte) (*domain.Component, error) {
 	return &c, nil
 }
 
+// olderPartsAdvice follows the schema error of a component that kdeps
+// downloaded. The component is a part of kdeps, not a file of the project, so
+// the error is not in the project: parts of another kdeps are on the computer.
+const olderPartsAdvice = "This component is a part of kdeps, and it does not agree with the other parts " +
+	"on this computer. To get the parts of this kdeps, run: kdeps upgrade"
+
 // loadAssetComponents adds the asset components workflow calls but does not
 // provide itself (local and global components win). Only components it calls
 // or offers to a model are loaded, and their resources run through the component call, so they
@@ -111,7 +117,9 @@ func (p *Parser) loadAssetComponents(workflow *domain.Workflow) error {
 		}
 		comp, err := p.parseComponentData(data)
 		if err != nil {
-			return fmt.Errorf("kdeps component %s: %w", name, err)
+			// The component is a part of kdeps, not a file of the project: the
+			// usual cause is parts of an older kdeps on this computer.
+			return fmt.Errorf("kdeps component %s: %w\n%s", name, err, olderPartsAdvice)
 		}
 		workflow.Components[name] = comp
 		mergeComponentPackages(workflow, comp)

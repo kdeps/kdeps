@@ -62,24 +62,7 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		b.getDefaultModel,
 	)
 
-	// Resolve llamafile model URLs for file backend pre-bake.
-	var llamafileModels []LlamafileModel
-	if !installOllama && domain.HasChatResources(workflow) {
-		seen := make(map[string]bool)
-		for _, m := range domain.ChatModels(workflow) {
-			if seen[m] {
-				continue
-			}
-			seen[m] = true
-			if url, ok := llm.ResolveLlamafileAlias(m); ok {
-				llamafileModels = append(llamafileModels, LlamafileModel{
-					URL:   url,
-					File:  filepath.Base(url),
-					Alias: m,
-				})
-			}
-		}
-	}
+	llamafileModels := resolveLlamafileModels(workflow, installOllama)
 
 	prepackagedAMD64, prepackagedARM64 := b.prepackagedFlags()
 	usePrepackagedBinary := prepackagedAMD64 || prepackagedARM64
@@ -142,6 +125,30 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		LlamafileModels:      llamafileModels,
 		Pybot:                pybotArchive(workflow, installOllama),
 	}, nil
+}
+
+// resolveLlamafileModels resolves the llamafile model URLs that the file
+// backend pre-bakes into the image, once per model.
+func resolveLlamafileModels(workflow *domain.Workflow, installOllama bool) []LlamafileModel {
+	if installOllama || !domain.HasChatResources(workflow) {
+		return nil
+	}
+	var models []LlamafileModel
+	seen := make(map[string]bool)
+	for _, m := range domain.ChatModels(workflow) {
+		if seen[m] {
+			continue
+		}
+		seen[m] = true
+		if url, ok := llm.ResolveLlamafileAlias(m); ok {
+			models = append(models, LlamafileModel{
+				URL:   url,
+				File:  filepath.Base(url),
+				Alias: m,
+			})
+		}
+	}
+	return models
 }
 
 // osPackages are the packages of the workflow as the image names them.
