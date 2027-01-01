@@ -24,21 +24,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-
-	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 )
 
 // appleLoaderName is the file in ~/.kdeps/bin that the loader is written to.
 const appleLoaderName = "ape-macos-arm64"
 
-//nolint:gochecknoglobals // test-replaceable hooks
-var (
-	// appleLoader is the ready-made llamafile loader, or empty.
-	appleLoader = embeddedAppleLoader
-	// appleToolsMissing is true when a Mac has no compiler for the loader
-	// that a llamafile brings as source.
-	appleToolsMissing = kdepsconfig.AppleToolsMissing
-)
+// appleLoaderPerm lets the owner run the loader.
+const appleLoaderPerm = 0o700
 
 // useAppleLoader is true when a llamafile must start through the loader that
 // kdeps brings: on a Mac with an Apple chip and no compiler. The graphics chip
@@ -48,7 +40,8 @@ func useAppleLoader(ctx context.Context) bool {
 }
 
 // writeAppleLoader puts the loader in ~/.kdeps/bin, when it is not there yet,
-// and returns its path.
+// and returns its path. A file that lost its mode, for example in a backup, is
+// written again.
 func writeAppleLoader() (string, error) {
 	home, err := userHomeDirFunc()
 	if err != nil {
@@ -56,12 +49,10 @@ func writeAppleLoader() (string, error) {
 	}
 	dir := filepath.Join(home, ".kdeps", "bin")
 	path := filepath.Join(dir, appleLoaderName)
-	if have, readErr := os.ReadFile(path); readErr == nil && bytes.Equal(have, appleLoader) {
-		// The file can have lost its mode, for example in a backup.
-		if err = os.Chmod(path, 0o700); err != nil { //nolint:gosec // the loader must be executable
-			return "", fmt.Errorf("write the llamafile loader: %w", err)
+	if info, statErr := os.Stat(path); statErr == nil && info.Mode().Perm() == appleLoaderPerm {
+		if have, readErr := os.ReadFile(path); readErr == nil && bytes.Equal(have, appleLoader) {
+			return path, nil
 		}
-		return path, nil
 	}
 	if err = os.MkdirAll(dir, 0o750); err != nil {
 		return "", fmt.Errorf("write the llamafile loader: %w", err)
@@ -73,12 +64,11 @@ func writeAppleLoader() (string, error) {
 		return "", fmt.Errorf("write the llamafile loader: %w", err)
 	}
 	defer os.Remove(tmp.Name())
-	_, err = tmp.Write(appleLoader)
+	if _, err = tmp.Write(appleLoader); err == nil {
+		err = tmp.Chmod(appleLoaderPerm)
+	}
 	if closeErr := tmp.Close(); err == nil {
 		err = closeErr
-	}
-	if err == nil {
-		err = os.Chmod(tmp.Name(), 0o700) //nolint:gosec // the loader must be executable
 	}
 	if err == nil {
 		err = os.Rename(tmp.Name(), path)

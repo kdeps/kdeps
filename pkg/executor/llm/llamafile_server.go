@@ -42,6 +42,7 @@ import (
 	"github.com/spf13/afero"
 	"github.com/spf13/fileflow"
 
+	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
@@ -531,6 +532,11 @@ var (
 	startLlamafileServerFunc = startLlamafileServer
 	// llamafileShell is the shell used to launch APE binaries.
 	llamafileShell = "/bin/sh"
+	// appleLoader is the ready-made llamafile loader, or empty.
+	appleLoader = embeddedAppleLoader()
+	// appleToolsMissing is true when a Mac has no compiler for the loader
+	// that a llamafile brings as source.
+	appleToolsMissing = kdepsconfig.AppleToolsMissing
 )
 
 // llamafileStartTimeoutFunc returns the health-wait budget (overridable in tests).

@@ -20,7 +20,8 @@ package llm
 
 import _ "embed"
 
-// embeddedAppleLoader is the ready-made llamafile loader for this Mac.
-//
 //go:embed apeloader/ape-macos-arm64
-var embeddedAppleLoader []byte
+var appleLoaderFile []byte
+
+// embeddedAppleLoader is the ready-made llamafile loader for this Mac.
+func embeddedAppleLoader() []byte { return appleLoaderFile }

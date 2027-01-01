@@ -21,6 +21,4 @@
 package llm
 
 // embeddedAppleLoader is empty: only a Mac with an Apple chip needs the loader.
-//
-//nolint:gochecknoglobals // the darwin/arm64 build embeds the file here
-var embeddedAppleLoader []byte
+func embeddedAppleLoader() []byte { return nil }

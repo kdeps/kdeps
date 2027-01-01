@@ -55,10 +55,10 @@ func TestAppleLoader_FileIsTheDocumentedBuild(t *testing.T) {
 	sum := sha256.Sum256(data)
 	assert.Equal(t, appleLoaderSum, hex.EncodeToString(sum[:]))
 	if runtime.GOOS != "darwin" || runtime.GOARCH != "arm64" {
-		assert.Empty(t, embeddedAppleLoader, "only the Mac build carries the loader")
+		assert.Empty(t, embeddedAppleLoader(), "only the Mac build carries the loader")
 		return
 	}
-	assert.Equal(t, data, embeddedAppleLoader)
+	assert.Equal(t, data, embeddedAppleLoader())
 	path := filepath.Join(t.TempDir(), "ape")
 	require.NoError(t, os.WriteFile(path, data, 0o700))
 	out, err := exec.CommandContext(t.Context(), "codesign", "--verify", "--verbose", path).CombinedOutput()
@@ -78,7 +78,10 @@ func TestUseAppleLoader(t *testing.T) {
 func TestWriteAppleLoader(t *testing.T) {
 	home := stubAppleLoader(t)
 	want := filepath.Join(home, ".kdeps", "bin", appleLoaderName)
-	for _, before := range []string{"none", "same", "other"} {
+	for _, before := range []string{"none", "same", "mode", "other"} {
+		if before == "mode" {
+			require.NoError(t, os.Chmod(want, 0o600))
+		}
 		if before == "other" {
 			require.NoError(t, os.WriteFile(want, []byte("old"), 0o600))
 		}
