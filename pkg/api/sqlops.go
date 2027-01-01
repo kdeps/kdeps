@@ -396,15 +396,15 @@ func sqlRunOne(
 	if sqlReturnsRows(query) {
 		rows, queryErr := q.QueryContext(stmtCtx, text, args...)
 		if queryErr != nil {
-			return nil, nil, queryErr
+			return nil, nil, sqlLate(ctx, stmtCtx, wait, queryErr)
 		}
 		defer func() { _ = rows.Close() }()
 		out, readErr := sqlReadRows(rows, limit)
-		return out, nil, readErr
+		return out, nil, sqlLate(ctx, stmtCtx, wait, readErr)
 	}
 	res, err := q.ExecContext(stmtCtx, text, args...)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, sqlLate(ctx, stmtCtx, wait, err)
 	}
 	return nil, sqlChangeSummary(res), nil
 }
@@ -414,12 +414,21 @@ func sqlRunOne(
 func sqlStatementCtx(
 	ctx context.Context, dialect sqlDialect, wait time.Duration,
 ) (context.Context, context.CancelFunc) {
-	if dialect.driver != sqlDriverPostgres && dialect.driver != sqlDriverMySQL {
+	if dialect.driver != sqlDriverPostgres {
 		stmtCtx, cancel := context.WithTimeout(ctx, wait) //nolint:gosec // the caller defers cancel
 		return stmtCtx, cancel
 	}
 	stmtCtx, cancel := context.WithCancel(ctx) //nolint:gosec // the caller defers cancel
 	return stmtCtx, cancel
+}
+
+// sqlLate says that the timeout ended a statement: the error of the driver does
+// not. ctx is that of the run, and statement the one with the timeout.
+func sqlLate(ctx, statement context.Context, wait time.Duration, err error) error {
+	if err == nil || ctx.Err() != nil || !errors.Is(statement.Err(), context.DeadlineExceeded) {
+		return err
+	}
+	return fmt.Errorf("the statement took longer than %s: set timeout for more time: %w", wait, err)
 }
 
 func sqlChangeSummary(res sql.Result) map[string]any {
@@ -845,8 +854,11 @@ func sqlMySQLDSN(dsn string, wait time.Duration) (string, error) {
 	cfg.Addr = net.JoinHostPort(host, port)
 	cfg.DBName = strings.TrimPrefix(u.Path, "/")
 	cfg.Timeout = wait
-	cfg.ReadTimeout = wait
-	cfg.WriteTimeout = wait
+	// The context ends a statement that takes too long. These end one whose
+	// connection is gone: later, because their error does not say why.
+	const later = 5 * time.Second
+	cfg.ReadTimeout = wait + later
+	cfg.WriteTimeout = wait + later
 	cfg.Params = map[string]string{}
 	for key, values := range u.Query() {
 		if key == "timeout" || key == "readTimeout" || key == "writeTimeout" || len(values) == 0 {

@@ -93,7 +93,9 @@ func TestGGUFManager_Resolve_RemoteURL(t *testing.T) {
 
 	origGet := httpGet
 	t.Cleanup(func() { httpGet = origGet })
-	httpGet = func(_ context.Context, url string) (*stdhttp.Response, error) { return stdhttp.Get(url) } //nolint:noctx // test helper
+	httpGet = func(_ context.Context, url string, _ stdhttp.Header) (*stdhttp.Response, error) {
+		return stdhttp.Get(url)
+	} //nolint:noctx // test helper
 
 	origFS := AppFS
 	t.Cleanup(func() { AppFS = origFS })
@@ -124,7 +126,7 @@ func TestGGUFManager_Resolve_Alias(t *testing.T) {
 
 	origGet := httpGet
 	t.Cleanup(func() { httpGet = origGet })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		return &stdhttp.Response{
 			StatusCode: stdhttp.StatusOK,
 			Body:       io.NopCloser(bytes.NewReader([]byte("GGUF"))),
@@ -224,7 +226,7 @@ func TestServiceGGUF_DownloadModel(t *testing.T) {
 
 	origGet := httpGet
 	t.Cleanup(func() { httpGet = origGet })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		return &stdhttp.Response{
 			StatusCode:    stdhttp.StatusOK,
 			ContentLength: 4,
@@ -261,7 +263,7 @@ func TestServiceGGUF_ServeModel_DownloadError(t *testing.T) {
 
 	origGet := httpGet
 	t.Cleanup(func() { httpGet = origGet })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		return nil, errors.New("network error")
 	}
 
@@ -432,7 +434,7 @@ func TestModelDownload_SharedHelper_CacheHit(t *testing.T) {
 	// httpGet should not be called.
 	origGet := httpGet
 	t.Cleanup(func() { httpGet = origGet })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		t.Fatal("httpGet should not be called for cache hit")
 		return nil, nil
 	}

@@ -293,8 +293,12 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 		workflow:     workflow,
 	}
 	err = front.serve(ctx)
-	if ctx.Err() != nil {
-		fmt.Fprintln(os.Stdout, "Server stopped")
+	if ctx.Err() == nil {
+		return err
+	}
+	fmt.Fprintln(os.Stdout, "Server stopped")
+	if errors.Is(err, context.Canceled) {
+		return nil // the stop came while the workflow started
 	}
 	return err
 }
@@ -847,19 +851,6 @@ func freeLocalPorts(ctx context.Context, n int) ([]int, error) {
 		ports = append(ports, addr.Port)
 	}
 	return ports, nil
-}
-
-func freeLocalPort(ctx context.Context) (int, error) {
-	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", "127.0.0.1:0")
-	if err != nil {
-		return 0, fmt.Errorf("find a free port: %w", err)
-	}
-	addr, _ := ln.Addr().(*net.TCPAddr)
-	_ = ln.Close()
-	if addr == nil {
-		return 0, errors.New("find a free port: not a TCP address")
-	}
-	return addr.Port, nil
 }
 
 // waitForPort waits until addr accepts a connection, the process exits, or

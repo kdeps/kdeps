@@ -47,6 +47,14 @@ func TestInsertRequires(t *testing.T) {
 			"actionId: response\nflow:\n  items: []\n",
 			"actionId: response\nflow:\n  requires:\n    - fetch\n  items: []\n",
 		},
+		"flow on one line": {
+			"actionId: response\nflow: {requires: [llm], items: [a]} # deps\nname: R\n",
+			"actionId: response\nflow: {requires: [llm, fetch], items: [a]} # deps\nname: R\n",
+		},
+		"flow on one line with no requires": {
+			"actionId: response\nflow: {}\n",
+			"actionId: response\nflow: {requires: [fetch]}\n",
+		},
 		"no flow": {
 			"actionId: response\nname: R\napiResponse: {}\n",
 			"actionId: response\nname: R\nflow:\n  requires:\n    - fetch\napiResponse: {}\n",
@@ -68,6 +76,11 @@ func TestInsertRequires_AlreadyThere(t *testing.T) {
 	for _, in := range []string{
 		"actionId: r\nflow:\n  requires:\n    - fetch\n",
 		"actionId: r\nflow:\n  requires: [llm, fetch]\n",
+		"actionId: r\nflow: {requires: [llm, fetch]}\n",
+		// Left alone: kdeps add says which line to write.
+		"actionId: r\nflow: {requires: [llm,\n  more]}\n",
+		"actionId: r\nflow: {requires: llm}\n",
+		"actionId: r\nflow: llm\n",
 	} {
 		_, changed := insertRequires(strings.Split(in, "\n"), "fetch")
 		assert.False(t, changed, in)

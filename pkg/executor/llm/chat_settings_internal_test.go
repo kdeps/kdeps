@@ -23,6 +23,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -38,6 +39,7 @@ import (
 // answers with the next reply (the last one repeats).
 type chatServer struct {
 	*httptest.Server
+	mu     sync.Mutex // some chats ask for parts at the same time
 	bodies []map[string]any
 }
 
@@ -47,10 +49,13 @@ func newChatServer(t *testing.T, replies ...string) *chatServer {
 	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		s.mu.Lock()
 		s.bodies = append(s.bodies, body)
+		asked := len(s.bodies)
+		s.mu.Unlock()
 		reply := "ok"
 		if len(replies) > 0 {
-			reply = replies[min(len(s.bodies), len(replies))-1]
+			reply = replies[min(asked, len(replies))-1]
 		}
 		n := 1
 		if v, ok := body["n"].(float64); ok {

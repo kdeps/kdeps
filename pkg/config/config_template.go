@@ -242,6 +242,14 @@ defaults:
 func buildRoutingExamplesSection() string {
 	primary, secondary := templateProviders()
 	var b strings.Builder
+	writeRoutingThresholdExamples(&b, primary.name, secondary.name)
+	writeRoutingCostExamples(&b, primary.name, secondary.name)
+	return b.String()
+}
+
+// writeRoutingThresholdExamples writes the prices and the token_threshold and
+// fallback examples.
+func writeRoutingThresholdExamples(b *strings.Builder, primary, secondary string) {
 	b.WriteString(`# ── Prices ──────────────────────────────────────────────────────────────
 # What your provider asks for each model, in USD for 1M tokens. With a price,
 # the log and "kdeps usage" show the cost. The numbers are an example.
@@ -259,12 +267,12 @@ func buildRoutingExamplesSection() string {
 # models:
 #   - model: gpt-6-luna
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
+	commentedBackend(b, commentIndentRoutingBackend, primary)
 	b.WriteString(`#     max_tokens: 500
 #     default: true
 #   - model: gpt-6.2-sol
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
+	commentedBackend(b, commentIndentRoutingBackend, primary)
 	b.WriteString(`#     min_tokens: 501
 #
 # --- fallback: try each route in priority order on error ---
@@ -272,15 +280,20 @@ func buildRoutingExamplesSection() string {
 # models:
 #   - model: claude-opus-5-6
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, secondary.name)
+	commentedBackend(b, commentIndentRoutingBackend, secondary)
 	b.WriteString(`#     priority: 1
 #   - model: gpt-6.2-sol
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
+	commentedBackend(b, commentIndentRoutingBackend, primary)
 	b.WriteString(`#     priority: 2
 #   - model: llama3.2
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, ollamaBackendStr)
+	commentedBackend(b, commentIndentRoutingBackend, ollamaBackendStr)
+}
+
+// writeRoutingCostExamples writes the end of the fallback example and the
+// cost_optimized and round_robin examples.
+func writeRoutingCostExamples(b *strings.Builder, primary, secondary string) {
 	b.WriteString(`#     priority: 3
 #     default: true
 #
@@ -289,12 +302,12 @@ func buildRoutingExamplesSection() string {
 # models:
 #   - model: gpt-6-luna
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
+	commentedBackend(b, commentIndentRoutingBackend, primary)
 	b.WriteString(`#     cost_per_input_token: 0.0001
 #     cost_per_output_token: 0.0005
 #   - model: claude-sonnet-5-5
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, secondary.name)
+	commentedBackend(b, commentIndentRoutingBackend, secondary)
 	b.WriteString(`#     cost_per_input_token: 0.002
 #     cost_per_output_token: 0.01
 #     default: true
@@ -304,18 +317,17 @@ func buildRoutingExamplesSection() string {
 # models:
 #   - model: gpt-6-luna
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
+	commentedBackend(b, commentIndentRoutingBackend, primary)
 	b.WriteString(`#   - model: gpt-6.2-sol
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, primary.name)
+	commentedBackend(b, commentIndentRoutingBackend, primary)
 	b.WriteString(`#   - model: claude-sonnet-5-5
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, secondary.name)
+	commentedBackend(b, commentIndentRoutingBackend, secondary)
 	b.WriteString(`#   - model: llama3.2
 `)
-	commentedBackend(&b, commentIndentRoutingBackend, ollamaBackendStr)
+	commentedBackend(b, commentIndentRoutingBackend, ollamaBackendStr)
 	b.WriteString("#     default: true\n\n")
-	return b.String()
 }
 
 func buildAgentsExampleSection() string {

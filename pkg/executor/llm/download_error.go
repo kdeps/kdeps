@@ -21,13 +21,14 @@ package llm
 import (
 	"errors"
 	"fmt"
+	"io"
 	stdhttp "net/http"
 	"net/url"
 	"path/filepath"
 	"strings"
 
-	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/fileerr"
 	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
@@ -44,7 +45,13 @@ type DownloadError struct {
 	Status int
 	// Stopped is set when the answer began and the file did not arrive whole.
 	Stopped bool
-	Err     error
+	// Dir is the folder of the file, and Size its length, or 0 when the host
+	// did not give it. Both are set for a download that stopped.
+	Dir  string
+	Size int64
+	// Kept is how many bytes of a stopped download the next one goes on from.
+	Kept int64
+	Err  error
 }
 
 // Host is the host of the address, or the address when it has none.
@@ -59,8 +66,10 @@ func (e *DownloadError) Error() string {
 	switch {
 	case e.Status != 0:
 		return fmt.Sprintf("download failed (HTTP %d) for %s", e.Status, e.URL)
+	case e.Stopped && errors.Is(e.Err, io.ErrUnexpectedEOF):
+		return "the download stopped: the connection closed before the whole file arrived"
 	case e.Stopped:
-		return fmt.Sprintf("the download stopped: %v", e.Err)
+		return fmt.Sprintf("the download stopped: %v", e.cause())
 	}
 	return fmt.Sprintf("failed to download model from %s: %v", e.Host(), e.cause())
 }
@@ -82,6 +91,18 @@ func (e *DownloadError) NextStep() string {
 		return advice
 	}
 	switch {
+	case fileerr.DiskFull(e.Err):
+		size := ""
+		if e.Size > 0 {
+			size = " (" + fmtBytes(e.Size) + ")"
+		}
+		return notices.Text("model.download_disk_full", "size", size, "dir", e.Dir)
+	case fileerr.Denied(e.Err) != "":
+		return fileerr.Advice(e.Err)
+	case e.Stopped && e.Kept > 0:
+		return notices.Text("model.download_kept", "host", e.Host(), "done", fmtBytes(e.Kept), "size", fmtBytes(e.Size))
+	case e.Stopped:
+		return notices.Text("model.download_dropped", "host", e.Host())
 	case e.Status == stdhttp.StatusNotFound:
 		return notices.Text("model.download_not_found")
 	case e.Status != 0:
@@ -113,15 +134,15 @@ func (e *ModelNotFoundError) NextStep() string {
 }
 
 // SetupNextStep is the next step of a failed download, an unknown model name,
-// a missing Python or missing Apple tools in err, or "" when err is none of them.
+// a missing Python, too little memory, or a folder that kdeps cannot use in err, or "" when err is none of them.
 func SetupNextStep(err error) string {
 	var de *DownloadError
 	var nf *ModelNotFoundError
 	var np *PythonMissingError
-	var at *AppleToolsError
+	var nm *NoMemoryError
 	switch {
-	case errors.As(err, &at):
-		return at.NextStep()
+	case errors.As(err, &nm):
+		return nm.NextStep()
 	case errors.As(err, &np):
 		return np.NextStep()
 	case errors.As(err, &de):
@@ -129,23 +150,7 @@ func SetupNextStep(err error) string {
 	case errors.As(err, &nf):
 		return nf.NextStep()
 	}
-	return ""
-}
-
-// AppleToolsError says that a llamafile did not start on a Mac that has no
-// Command Line Tools. Err is what the server said.
-type AppleToolsError struct{ Err error }
-
-func (e *AppleToolsError) Error() string {
-	return "a local model on a Mac with an Apple chip needs the Command Line Tools of Apple: run " +
-		kdepsconfig.AppleToolsInstall
-}
-
-func (e *AppleToolsError) Unwrap() error { return e.Err }
-
-// NextStep is the command that installs the tools.
-func (e *AppleToolsError) NextStep() string {
-	return notices.Text("model.apple_tools_missing", "command", kdepsconfig.AppleToolsInstall)
+	return fileerr.Advice(err)
 }
 
 // UnknownLocalModel returns a *ModelNotFoundError when kdeps run would start

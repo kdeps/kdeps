@@ -274,3 +274,30 @@ func quoteList(words []string) string {
 	}
 	return strings.Join(out, ", ")
 }
+
+// FixedPlaces are the parts of a text that are not words for people, by their
+// start and end: code, {names}, tags, and addresses.
+func FixedPlaces(text string) [][]int {
+	places := append(fixed.FindAllStringIndex(text, -1), anyTag.FindAllStringIndex(text, -1)...)
+	for _, found := range linkEnd.FindAllStringSubmatchIndex(text, -1) {
+		places = append(places, found[2:4])
+	}
+	return places
+}
+
+// WordPlaces are the places of a name in a text, by their start and end.
+func WordPlaces(text, word string) [][]int {
+	word = strings.TrimSpace(word)
+	if word == "" {
+		return nil
+	}
+	var out [][]int
+	for _, place := range regexp.MustCompile(`(?i)`+regexp.QuoteMeta(word)).FindAllStringIndex(text, -1) {
+		before, _ := utf8.DecodeLastRuneInString(text[:place[0]])
+		after, _ := utf8.DecodeRuneInString(text[place[1]:])
+		if !joins(before) && !joins(after) {
+			out = append(out, place)
+		}
+	}
+	return out
+}

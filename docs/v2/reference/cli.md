@@ -181,6 +181,8 @@ Without `deploy.scale` in `workflow.yaml`, the file holds a Knative Service, so 
 
 `kdeps doctor` gives `1` when a check has the FAIL status. A script can thus use `kdeps validate && kdeps test` as a gate.
 
+`TestExitCodeContract` in `exit_codes_test.go` checks these codes on each change: help, an unknown command, and `kdeps validate` of a valid and of a broken project.
+
 ## Environment variables
 
 A variable in the shell has priority over the [`.env` file of the project](/reference/workflow/configuration#the-project-env-file), and `.env` has priority over `~/.kdeps/config.yaml`. `kdeps config` shows each setting and where its value comes from.

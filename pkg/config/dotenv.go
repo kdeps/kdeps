@@ -22,10 +22,14 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"golang.org/x/text/encoding/unicode"
+	"golang.org/x/text/transform"
 )
 
 // DotEnvFile is the project file kdeps reads variables from: the .env next
@@ -123,7 +127,7 @@ func loadDotEnvFile(path string) (string, []string, error) {
 	defer f.Close()
 
 	var set []string
-	scanner := bufio.NewScanner(f)
+	scanner := bufio.NewScanner(DotEnvText(f))
 	for scanner.Scan() {
 		key, val, ok := ParseDotEnvLine(scanner.Text())
 		if !ok {
@@ -141,6 +145,14 @@ func loadDotEnvFile(path string) (string, []string, error) {
 		return path, set, fmt.Errorf("read %s: %w", path, scanErr)
 	}
 	return path, set, nil
+}
+
+// DotEnvText reads a .env file as text. Windows PowerShell 5.1 writes
+// `echo "KEY=value" > .env` as UTF-16, and its UTF8 encoding starts the file
+// with a byte order mark: both are read as the same lines. A file with no
+// byte order mark is read as it is.
+func DotEnvText(r io.Reader) io.Reader {
+	return transform.NewReader(r, unicode.BOMOverride(transform.Nop))
 }
 
 // ParseDotEnvLine parses one KEY=value line of a .env file. It skips blank

@@ -196,15 +196,8 @@ func examples(dialect Dialect, tables []Table, links []Link) []Example {
 			fmt.Sprintf("SELECT COUNT(*) AS %s FROM %s WHERE %s = %s", total, name, column, quote(value)),
 		}, Example{
 			fmt.Sprintf("What is the %s for each %s?", what, words(group.Name)),
-			fmt.Sprintf(
-				"SELECT %s, %s AS %s FROM %s GROUP BY %s ORDER BY %s DESC",
-				column,
-				sum,
-				total,
-				name,
-				column,
-				total,
-			),
+			fmt.Sprintf("SELECT %s, %s AS %s FROM %s GROUP BY %s ORDER BY %s DESC",
+				column, sum, total, name, column, total),
 		})
 	}
 	if day != nil {
@@ -223,14 +216,8 @@ func examples(dialect Dialect, tables []Table, links []Link) []Example {
 			fmt.Sprintf("SELECT %s AS %s FROM %s WHERE %s", sum, total, name, dialect.lastMonth(column)),
 		}, Example{
 			fmt.Sprintf("What is the %s for each month?", what),
-			fmt.Sprintf(
-				"SELECT %s AS month, %s AS %s FROM %s GROUP BY %s ORDER BY month",
-				month,
-				sum,
-				total,
-				name,
-				month,
-			),
+			fmt.Sprintf("SELECT %s AS month, %s AS %s FROM %s GROUP BY %s ORDER BY month",
+				month, sum, total, name, month),
 		})
 	}
 	if one, ok := joined(dialect, tables, links); ok {

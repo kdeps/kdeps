@@ -270,6 +270,7 @@ We asked for 7 texts with 1 to 5 rules each: a product text, a text message, a p
 
 ## Read next
 
+- [Correct spelling and grammar](/workflow/correct-texts) - take the mistakes out of a text and change nothing else
 - [LLM resource](/reference/resources/llm#a-text-that-keeps-to-rules) - every key of `write`
 - [Letters and emails to a list](/workflow/letters) - a fixed text with a name in it, with no model
 - [Translate texts and files](/workflow/translations) - the same text in another language

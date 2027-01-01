@@ -151,6 +151,36 @@ func (e *Executor) loopCompact(
 	return false, nil
 }
 
+// loopSettings are the loop: settings that are read per request.
+type loopSettings struct {
+	session string
+	compact bool
+	keep    time.Duration
+}
+
+// loopSettingsFor reads and checks loop.session, loop.compact,
+// loop.subagents and loop.keep.
+func (e *Executor) loopSettingsFor(
+	evaluator *expression.Evaluator, ctx *executor.ExecutionContext, config *domain.ChatConfig,
+) (loopSettings, error) {
+	session, err := e.loopSession(evaluator, ctx, config)
+	if err != nil {
+		return loopSettings{}, err
+	}
+	compact, err := e.loopCompact(evaluator, ctx, config)
+	if err != nil {
+		return loopSettings{}, err
+	}
+	if err = config.Loop.Subagents.Check(); err != nil {
+		return loopSettings{}, err
+	}
+	keep, err := config.Loop.KeepDuration()
+	if err != nil {
+		return loopSettings{}, err
+	}
+	return loopSettings{session: session, compact: compact, keep: keep}, nil
+}
+
 // executeLoop runs a chat resource with a loop: block through the agent loop.
 // The result has the same shape as a plain chat: message.content.
 func (e *Executor) executeLoop(
@@ -174,36 +204,19 @@ func (e *Executor) executeLoop(
 	}
 	backend, baseURL := resolveBackendAndBaseURL(resolved)
 	nextModel := subagentRoutes(e.logger, &asWritten, model, backend, baseURL)
-	session, err := e.loopSession(evaluator, ctx, resolved)
-	if err != nil {
-		return nil, chatRun{}, err
-	}
-	compact, err := e.loopCompact(evaluator, ctx, resolved)
-	if err != nil {
-		return nil, chatRun{}, err
-	}
-	if err = resolved.Loop.Subagents.Check(); err != nil {
-		return nil, chatRun{}, err
-	}
-	keep, err := resolved.Loop.KeepDuration()
+	ls, err := e.loopSettingsFor(evaluator, ctx, resolved)
 	if err != nil {
 		return nil, chatRun{}, err
 	}
 	applyThinkingDefault(resolved, model)
-	files, err := e.readChatFiles(evaluator, ctx, resolved.Files)
+	files, chat, system, err := e.loopInputs(evaluator, ctx, resolved)
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
 	}
-	chat, system, err := e.loopChat(evaluator, ctx, resolved, files)
-	if err != nil {
-		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
-	}
-	masker, err := newMasker(resolved.Mask)
+	loopCtx, used, err := loopCallContext(ctx, resolved.Mask, ls.session, config.Step)
 	if err != nil {
 		return nil, chatRun{}, err
 	}
-	callCtx := mask.With(api.WithChat(api.WithWorkflow(ctx), session), masker)
-	loopCtx, used := usage.WithMeter(usage.WithStep(callCtx, config.Step))
 	reply, err := run(LoopRequest{
 		Ctx:       loopCtx,
 		Workflow:  ctx.Workflow,
@@ -216,9 +229,9 @@ func (e *Executor) executeLoop(
 		Tools:     resolved.Loop.Tools,
 		Own:       e.ownTools(ctx, resolved),
 		MaxRounds: resolved.Loop.MaxRounds,
-		Session:   session,
-		Keep:      keep,
-		Compact:   compact,
+		Session:   ls.session,
+		Keep:      ls.keep,
+		Compact:   ls.compact,
 		Subagent:  resolved.Subagent,
 		Subagents: resolved.Loop.Subagents,
 		NextModel: nextModel,
@@ -229,13 +242,53 @@ func (e *Executor) executeLoop(
 		Thinking:   resolved.Thinking,
 		Live:       newLiveReply(ctx, resolved),
 		Approve:    e.loopApprover(ctx),
-		OnToolCall: func(tool string, took time.Duration, err error) {
-			e.logToolCall(ctx, tool, took, err)
-		},
+		OnToolCall: e.toolCallLogger(ctx),
 	})
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", tooLongStep(err))
 	}
+	result, err := e.loopResult(resolved, model, reply, used)
+	return result, chatRun{cfg: resolved, prompt: prompt}, err
+}
+
+// loopInputs reads the step's files and splits its chat into what goes on
+// every model call and the system text.
+func (e *Executor) loopInputs(
+	evaluator *expression.Evaluator, ctx *executor.ExecutionContext, resolved *domain.ChatConfig,
+) (chatFiles, *domain.ChatConfig, string, error) {
+	files, err := e.readChatFiles(evaluator, ctx, resolved.Files)
+	if err != nil {
+		return chatFiles{}, nil, "", err
+	}
+	chat, system, err := e.loopChat(evaluator, ctx, resolved, files)
+	return files, chat, system, err
+}
+
+// toolCallLogger logs each tool call of the loop for the step.
+func (e *Executor) toolCallLogger(ctx *executor.ExecutionContext) func(string, time.Duration, error) {
+	return func(tool string, took time.Duration, err error) {
+		e.logToolCall(ctx, tool, took, err)
+	}
+}
+
+// loopCallContext is the context of the loop's model calls: the workflow and
+// chat session, the step's mask, and a meter of the tokens that they use.
+func loopCallContext(
+	ctx *executor.ExecutionContext, maskCfg *domain.MaskConfig, session, step string,
+) (context.Context, *usage.Meter, error) {
+	masker, err := newMasker(maskCfg)
+	if err != nil {
+		return nil, nil, err
+	}
+	callCtx := mask.With(api.WithChat(api.WithWorkflow(ctx), session), masker)
+	loopCtx, used := usage.WithMeter(usage.WithStep(callCtx, step))
+	return loopCtx, used, nil
+}
+
+// loopResult is the step's result for the loop's final reply.
+func (e *Executor) loopResult(
+	resolved *domain.ChatConfig, model, reply string, used *usage.Meter,
+) (interface{}, error) {
 	response := map[string]any{jsonFieldModel: model, jsonFieldMessage: map[string]any{
 		"role": "assistant", jsonFieldContent: reply,
 	}}
@@ -243,8 +296,7 @@ func (e *Executor) executeLoop(
 		response[fieldUsage] = usageMap(total.Input, total.Output)
 	}
 	e.parseReply(resolved, response)
-	result, err := e.formatExecuteResult(response, resolved, e.resolveMaxOutputBytes(), nil)
-	return result, chatRun{cfg: resolved, prompt: prompt}, err
+	return e.formatExecuteResult(response, resolved, e.resolveMaxOutputBytes(), nil)
 }
 
 // loopChat splits a loop chat's YAML into what goes on every model call of

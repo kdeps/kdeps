@@ -22,6 +22,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -201,6 +202,38 @@ func TestRemoveStep_TakesItOutAndListsTheRest(t *testing.T) {
 	for _, place := range []string{"workflow.yaml:16", "workflow.yaml:24", "resources/llm.yaml:8", "resources/response.yaml:9"} {
 		assert.Contains(t, text, "  "+place+"\n")
 	}
+}
+
+// A flow: on one line has the list of steps in the line of another key.
+func TestStepEdit_FlowOnOneLine(t *testing.T) {
+	line := "flow: {items: [llm], requires: [a, llm, b]} # llm"
+	out, edit := editStepLines([]string{line}, "llm", "answer", false)
+	assert.Equal(t, []string{"flow: {items: [llm], requires: [a, answer, b]} # llm"}, out)
+	assert.Equal(t, 1, edit.changes)
+	out, edit = editStepLines([]string{line}, "llm", "", true)
+	assert.Equal(t, []string{"flow: {items: [llm], requires: [a, b]} # llm"}, out)
+	assert.Equal(t, 1, edit.changes)
+	// A list that goes on in the next line stays, and its line is named.
+	out, edit = editStepLines([]string{"text", "requires: [llm,", "  b]"}, "llm", "", true)
+	assert.Equal(t, []string{"text", "requires: [llm,", "  b]"}, out)
+	assert.Equal(t, stepEdit{left: []int{2}}, edit)
+}
+
+// A project that cannot be read or has a file in the way keeps its steps.
+func TestStepEdit_DamagedProject(t *testing.T) {
+	dir := stepEditProject(t)
+	var out bytes.Buffer
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "answer.yaml.txt"), nil, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "evals"), nil, 0o600)) // a file, not a folder
+	if runtime.GOOS != "windows" {                                            // there, it is a folder that is not there
+		require.Error(t, renameStep(&out, dir, "llm", "answer"))
+		require.Error(t, removeStep(&out, dir, "llm"))
+		assert.FileExists(t, filepath.Join(dir, "resources", "llm.yaml"))
+	}
+	_, err := deleteStepFile(filepath.Join(dir, "lost.yaml"))
+	require.Error(t, err)
+	_, err = editStepFile(filepath.Join(dir, "lost.yaml"), "a", "b", false)
+	require.Error(t, err)
 }
 
 func TestRemoveStep_LastRequireDropsFlow(t *testing.T) {

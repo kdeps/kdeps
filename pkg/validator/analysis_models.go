@@ -96,7 +96,8 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 	problems = append(problems, queryProblems(chat)...)
 	problems = append(problems, themesProblems(chat)...)
 	problems = append(problems, scoreProblems(chat)...)
-	return append(problems, matchProblems(chat)...)
+	problems = append(problems, matchProblems(chat)...)
+	return append(problems, correctProblems(chat)...)
 }
 
 // maxVotes is the most calls for one answer.
@@ -393,6 +394,29 @@ func limitProblems(field *domain.CollectField, path string) []string {
 	return problems
 }
 
+// correctProblems reports the settings that do not go with
+// harness.output.correct.
+func correctProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output.correct"
+	if chat.Correct == nil {
+		return nil
+	}
+	var problems []string
+	format := strings.TrimSpace(chat.Correct.Format)
+	if format != "" && !isExpression(format) && !slices.Contains(translation.Formats(), format) {
+		problems = append(problems, fmt.Sprintf("%s.format: there is no format %q%s (formats: %s)", key, format,
+			suggest.Hint(format, translation.Formats()), strings.Join(translation.Formats(), ", ")))
+	}
+	if len(chat.Files) > 0 {
+		problems = append(problems, "chat.context.files does not go with "+key+
+			": give the text in the prompt, such as \"{{ file('letter.md') }}\"")
+	}
+	if len(chat.Tools) > 0 {
+		problems = append(problems, "chat.tools does not go with "+key)
+	}
+	return append(problems, formProblems(chat, "correct")...)
+}
+
 // formProblems reports the settings that do not go with own, a key of
 // harness.output that sets the form of the answer.
 func formProblems(chat *domain.ChatConfig, own string) []string {
@@ -405,12 +429,13 @@ func formProblems(chat *domain.ChatConfig, own string) []string {
 		{key + "choices", !chat.Choices.IsZero()},
 		{key + "translate", chat.Translate != nil},
 		{key + "collect", chat.Collect != nil && own != "translate"}, // it is reported for collect
-		{key + "extract", chat.Extract != nil && slices.Contains([]string{"cite", "write", "query", "themes", "score", "match"}, own)},
-		{key + "cite", chat.Cite != nil && slices.Contains([]string{"write", "query", "themes", "score", "match"}, own)},
-		{key + "write", chat.Write != nil && slices.Contains([]string{"query", "themes", "score", "match"}, own)},
-		{key + "query", chat.Query != nil && slices.Contains([]string{"themes", "score", "match"}, own)},
-		{key + "themes", chat.Themes != nil && (own == "score" || own == "match")},
-		{key + "score", chat.Score != nil && own == "match"},
+		{key + "extract", chat.Extract != nil && slices.Contains([]string{"cite", "write", "query", "themes", "score", "match", "correct"}, own)},
+		{key + "cite", chat.Cite != nil && slices.Contains([]string{"write", "query", "themes", "score", "match", "correct"}, own)},
+		{key + "write", chat.Write != nil && slices.Contains([]string{"query", "themes", "score", "match", "correct"}, own)},
+		{key + "query", chat.Query != nil && slices.Contains([]string{"themes", "score", "match", "correct"}, own)},
+		{key + "themes", chat.Themes != nil && slices.Contains([]string{"score", "match", "correct"}, own)},
+		{key + "score", chat.Score != nil && (own == "match" || own == "correct")},
+		{key + "match", chat.Match != nil && own == "correct"},
 		{key + "schema", len(chat.JSONSchema) > 0},
 		{key + "keys", len(chat.JSONResponseKeys) > 0},
 		{key + "parser", chat.OutputParser != ""},

@@ -205,12 +205,22 @@ run.doctor_hint: "To check this computer and get a fix command for each problem,
 # kdeps run: the next step after the download of a local model failed and the
 # network of a company is not the cause. {host} is the download host.
 model.download_no_connection: "Check the internet connection to {host}. Behind a proxy: kdeps config --set network.proxy=http://HOST:PORT"
+# The connection broke in the middle of the file, and kdeps tries again by
+# itself. {done} is what is there, such as 1.20 GB, and {wait} such as 2s.
+model.download_continues: "The connection to {host} broke. kdeps keeps the {done} that it has, and continues in {wait}"
+# The connection broke again and again: kdeps stopped, and keeps {done}.
+model.download_kept: "The connection to {host} broke. Run again: the download continues, {done} of {size} are there already"
+# The connection broke, and the server cannot send the rest of a file.
+model.download_dropped: "The connection to {host} broke. Run again: the download starts from the beginning. On a connection that breaks often, install aria2 first: kdeps then uses it, and continues a stopped download"
+# The disk of the models folder ({dir}) is full. {size} is " (1.1 GB)", or
+# empty when the host did not say how large the file is.
+model.download_disk_full: "The model{size} does not fit on the disk of {dir}. Free some space (kdeps clean shows what kdeps keeps), or keep the models on another disk: kdeps config --set llm.models_dir=FOLDER. Then run again"
+# The model server ended because it got no memory.
+model.no_memory: "This computer has too little free memory for the model. Close other programs and run again, or pick a smaller model (kdeps model --list shows the sizes)"
 model.download_not_found: "No file is at this address. See the model names with: kdeps model --list"
 model.download_refused: "{host} refused the download. Try again later, or pick another model with: kdeps model --list"
 # kdeps run: PyBot has no Python 3 to run on. {command} installs it.
 model.python_missing: "Install Python 3 with: {command}. Then open a new terminal and run again. Or use a language model, which needs no Python: kdeps model llama3.2 (1.1 GB)"
-# kdeps run: a llamafile on a Mac with an Apple chip and no developer tools.
-model.apple_tools_missing: "Run one time: {command}. A window opens; when the install is done, send the message again."
 # kdeps run: the model of a chat step is no model name, address or file.
 model.not_found: "Set a model that kdeps knows with: kdeps model NAME (the names: kdeps model --list)"
 # kdeps run: under "Server ready!" when a local model did not start. {models}
@@ -363,6 +373,20 @@ llm.run.detached: |-
     docker stop {id}      # stop the server
 # kdeps model-server export k8s --api-key-secret and --hf-token-secret.
 llm.k8s.secret: "Make the secret first: kubectl create secret generic {secret} --from-literal={key}=VALUE"
+# A command got a full disk, or a file or folder ({path}) that the account may
+# not use.
+file.disk_full: "The disk is full. Free some space (kdeps clean shows what kdeps keeps), then run the command again"
+file.denied: "Your account may not use {path}. Work in a folder of your own, such as one in your home folder. If a command with sudo made {path}, make it yours again with chown"
+# kdeps run NAME: the name is no file, no folder and no installed agent.
+run.install_first: "\nIf it is an agent on kdeps.io, install it first: kdeps install {name}"
+# kdeps run: a port that only an administrator may open.
+run.low_port: "port {port} is below {first}, and this system keeps those ports for the administrator. Set deploy.apiServer.portNum (or webServer.portNum) in workflow.yaml to a higher port, such as 16395, or run: kdeps run --port 16395"
+# What to correct in a line that is not correct YAML.
+yaml.tab: "the line starts with a tab; indent with spaces"
+yaml.sign: "a value that starts with a sign such as @ or ` needs quotes around it"
+yaml.open_quote: "a quote is opened on this line and not closed"
+yaml.no_colon: "a key needs a colon and a space after it, as in name: value"
+yaml.indent: "the line does not start in the same column as the other keys of its group, or the line above it is not complete"
 yaml.not_keys: "this is not a kdeps file: a kdeps file has keys, such as apiVersion: and kind:, and this file is a text or a list"
 build.no_docker: "kdeps cannot reach Docker. Start Docker (Docker Desktop, or the docker service), then run the command again. To build with no Docker: kdeps build --to binary"
 llm.k8s.no_storage: "A pod that starts again downloads the model again. Add --storage 50Gi to keep it, or build the image with --pull-at-build."
@@ -393,7 +417,7 @@ subagent.worker.copy: |-
   You work in your own copy of the repository: {folder}. Other subagents have their own copies. Keep your changes in this folder, and do not commit them unless the task says so: kdeps brings them back when you are done.
 subagent.worker.tool: "Hand a task to a subagent, a fresh agent that has not seen this conversation. It runs its own loop with the same tools as you: it can change files and run commands. State everything it needs in task: it knows only that text. Several subagent calls in one reply run in parallel, up to {limit} at the same time. Give each one a separate part of the work, with no two of them on the same lines of a file."
 subagent.worker.instructions: "Rules for its work that are not in the task, for example a coding style. Leave it out when the task says everything. Becomes part of its system prompt"
-subagent.worker.tools: "Tools it may call, separated by commas. Leave it out to give it every tool of this session; name tools only to narrow that"
+subagent.worker.tools: "Leave it out in most cases: the subagent then has every tool of this session. Name tools, separated by commas, only to take the other tools away from it. It always has read_file"
 subagent.worker.changed: "[kdeps] Its changes are in the working directory now, not committed: {files}"
 subagent.worker.unchanged: "[kdeps] It changed no file. If its task was to change files, that task is not done."
 subagent.worker.conflict: "[kdeps] None of its changes are in the working directory, because these files also changed there: {files}. All its work is on the git branch {branch}. Merge it, or do the task again."
@@ -692,7 +716,7 @@ python.no_uv: >-
 # kdeps lsp --vscode: after the editor took the extension ({editor} the
 # program, such as code).
 lsp.vscode.done: |-
-  {editor} now marks the mistakes of kdeps validate while you type.
+  {editor} now marks the mistakes of kdeps validate while you type, with a quick fix for a typo.
   Open a project folder. A window that is open needs: Developer: Reload Window
 # The editor is not on the PATH ({editor} the program, {file} the extension).
 lsp.vscode.by_hand: |-

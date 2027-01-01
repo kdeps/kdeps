@@ -97,7 +97,7 @@ func isPlainChat(r *domain.Resource) bool {
 	}
 	return !c.JSONResponse && len(c.JSONResponseKeys) == 0 && len(c.JSONSchema) == 0 &&
 		c.Choices == nil && c.Translate == nil && c.Collect == nil && c.Extract == nil && c.Cite == nil &&
-		c.Write == nil && c.Query == nil && c.Themes == nil && c.Score == nil && c.Match == nil &&
+		c.Write == nil && c.Query == nil && c.Themes == nil && c.Score == nil && c.Match == nil && c.Correct == nil &&
 		c.ChunkText == "" && c.Votes == 0
 }
 

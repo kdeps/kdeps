@@ -21,11 +21,14 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 ## After 3.48.0 (in the nightly build, not in a release yet)
 
-**You must do:** nothing.
+**You must do:** nothing, unless a project uses the `vector_store` component with an `embedModel` that is not the default model of its backend. Then fill a new collection (first item below).
 
 **Changed:**
 
+- The `vector_store` component works with more databases. It makes a Qdrant collection, a Chroma collection, or an OpenSearch or Elasticsearch index that is not there, works with a Chroma server from 1.0, with pgvector, MariaDB and Dolt, and takes a local Ollama model with no key. It also sends the `embedModel` of the step. Before, each backend got its default model (for `openai`, `text-embedding-ada-002`), so a collection that an older kdeps filled holds the vectors of that model. If your `embedModel` has a different name, fill a new collection. See [What was run](/workflow/resources/vector-store#what-was-run).
+- The first start of the built-in PyBot model may take up to 4 minutes. Before, kdeps gave up after 1 minute and said "pybot did not start", which occurred on an Intel Mac.
 - On Windows, `kdeps upgrade --self` works more than once while an agent or its model server runs. Before, the second update failed with `rename kdeps.exe .kdeps.exe.old: Access is denied` and kept the version that you had. The running agent keeps its version until you start it again.
+- kdeps reads a `.env` file that Windows PowerShell wrote: UTF-16 text from `echo "KEY=value" > .env`, and UTF-8 text with a byte order mark. Before, the first gave the warning `could not read .env`, and the second lost its first variable with no message.
 - New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 
 **Good to know:**
@@ -34,6 +37,17 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - A component that kdeps downloads on first use is checked against the schemas that came with it. Before, the first run after an upgrade of kdeps could stop with `component validation failed`. If a component of kdeps still fails this check, the error now ends with `To get the parts of this kdeps, run: kdeps upgrade`.
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
 - `kdeps test` prints the whole full access warning one time in a day for a project, and one short line after that.
+- When kdeps cannot read `~/.kdeps/config.yaml` (wrong permissions, for example), adding a connection now stops with the reason. Before, it replaced the file with only the new connection.
+- A MySQL statement that takes longer than `timeout` ends with an error that says so. Before, the error was `invalid connection`.
+- `cite: from:` evaluates the expressions in a list of `{text, source}` records. Before, the text went to the check as it was written, with its braces.
+- `kdeps add`, `kdeps rename` and `kdeps remove` also keep a `flow:` on one line correct, such as `flow: {requires: [first]}`.
+- A step of `http` with `saveTo` that cannot put the file in its place leaves no `.part` file behind.
+- When the connection to an FTP or SFTP server is lost during an upload, the file that was there stays as it was. Before, kdeps could write half a file over it.
+- `kdeps restore` puts back all files of a backup or none. Before, one file that had no place could stop a restore half way.
+- A calendar event with a time zone that has no name keeps its hour. Before, other calendar programs could show a different hour.
+- Outlook messages in an old character set show the letters that were written, such as `ü`.
+- A search for words with signs, such as `start(`, gives the correct place in a file that has letters such as `İ`.
+- On a Mac with an Apple chip and no Command Line Tools, a llamafile model now starts, and macOS does not ask you to install the tools. The model runs on the processor only until you install them with `xcode-select --install`. Before, the chat failed with an error that named that command.
 - `filePaths('docs')` also finds the files of the project when you start kdeps in another folder, as with `kdeps run ../my-agent`. Before, it stopped with `filePaths: there is no folder docs in .`. The folder where kdeps runs still comes first.
 
 ## 3.48.0

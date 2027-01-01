@@ -229,3 +229,18 @@ func TestStdinArg(t *testing.T) {
 	assert.Equal(t, `{"k":true}`, stdinArg(map[string]any{argStdin: map[string]any{"k": true}}))
 	assert.Empty(t, stdinArg(map[string]any{argStdin: make(chan int)}))
 }
+
+func TestDeclaredPython_WithPackages(t *testing.T) {
+	skipOnWindows(t)
+	spec := &PythonToolSpec{Script: "x", Packages: []string{"qrcode"}, Timeout: "9s"}
+	for printed, want := range map[string]string{"hello": "hello {}", "": "{}"} {
+		usePythonExecutor(t, &fakeUVManager{}, printed)
+		// echo prints the arguments of the script too
+		out, err := callDeclaredPythonTool(t.Context(), "my_tool", spec, map[string]any{}, map[string]string{"K": "v"})
+		require.NoError(t, err)
+		assert.Equal(t, want, out)
+	}
+	spec.Timeout = "never"
+	_, err := callDeclaredPythonTool(t.Context(), "my_tool", spec, map[string]any{}, nil)
+	require.ErrorContains(t, err, "my_tool")
+}

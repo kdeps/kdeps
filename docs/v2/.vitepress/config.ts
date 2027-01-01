@@ -136,6 +136,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Ask questions about your tables', '/workflow/ask-tables'],
   ['Workflow basics', 'Take data out of documents', '/workflow/extract-data'],
   ['Workflow basics', 'Write texts to your rules', '/workflow/write-texts'],
+  ['Workflow basics', 'Correct spelling and grammar', '/workflow/correct-texts'],
   ['Workflow basics', 'Translate texts and files', '/workflow/translations'],
   ['Workflow basics', 'Read a whole website', '/workflow/websites'],
   ['Workflow basics', 'Recordings, transcripts and subtitles', '/workflow/recordings'],
@@ -584,6 +585,7 @@ export default defineConfig({
             { text: 'Answers questions about Excel files and databases', link: '/workflow/ask-tables' },
             { text: 'Takes data out of invoices, orders and other documents', link: '/workflow/extract-data' },
             { text: 'Writes product texts, posts and summaries to your rules', link: '/workflow/write-texts' },
+            { text: 'Corrects spelling and grammar, and nothing else', link: '/workflow/correct-texts' },
             { text: 'Translates texts, app language files and Word files', link: '/workflow/translations' },
             { text: 'Answers from a whole website, finds broken links', link: '/workflow/websites' },
             { text: 'Writes down recordings, makes subtitles', link: '/workflow/recordings' },
@@ -1207,7 +1209,7 @@ export default defineConfig({
       const moved = JSON.stringify(movedSections[from] ?? {})
       await writeFile(
         file,
-        `<!doctype html><html><head><meta charset="utf-8">` +
+        `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
         `<script>var m=${moved},h=location.hash;location.replace(m[h]||${JSON.stringify(to)}+h)</script>` +
         `<meta http-equiv="refresh" content="0; url=${to}">` +
         `<link rel="canonical" href="${to}">` +

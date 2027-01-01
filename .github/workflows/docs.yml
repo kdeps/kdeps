@@ -100,6 +100,13 @@ jobs:
         run: python3 scripts/check-section-links.py
         working-directory: docs/v2
 
+      # Alt text, link text, the page language and title, unique ids and the
+      # heading order of each built page (WCAG 2.2 level A checks that the
+      # HTML alone decides). See the script for the list. It takes a second.
+      - name: Check accessibility
+        run: python3 scripts/check-accessibility.py
+        working-directory: docs/v2
+
       # A change to docs only does not run the Go suites, so the tests that
       # read the docs run here: the YAML of each page passes kdeps validate,
       # the CLI reference has the commands and flags of kdeps, and each page

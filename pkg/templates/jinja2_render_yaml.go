@@ -102,6 +102,12 @@ func (r *Rendered) Error(err error) error {
 	if quotes := unquotedExpression(r.source, r.Text); quotes != nil {
 		return quotes
 	}
+	if at, hint := explainYAML(r.Text, err); hint != "" && recordHint(r.source, err.Error(), 0) == "" {
+		if !plainValueRe.MatchString(lineOf(r.source, r.Line(at))) {
+			cause := yamlPrefixRe.ReplaceAllString(err.Error(), "")
+			return fmt.Errorf("line %d: %s: %s", r.Line(at), cause, hint)
+		}
+	}
 	line := 0
 	text := lineRe.ReplaceAllStringFunc(err.Error(), func(m string) string {
 		n, _ := strconv.Atoi(strings.TrimPrefix(m, "line "))

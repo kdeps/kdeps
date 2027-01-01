@@ -232,3 +232,30 @@ func walkBack(a, b []int, rounds [][]int32) []byte {
 	}
 	return out
 }
+
+// Edit is a place where two lists differ: a[From:To] became b[NewFrom:NewTo].
+type Edit struct{ From, To, NewFrom, NewTo int }
+
+// Edits are the places where the parts of two versions differ, in order.
+func Edits(before, after []string) []Edit {
+	var out []Edit
+	atA, atB, open := 0, 0, false
+	for _, step := range steps(version{same: before}, version{same: after}) {
+		if step == stepSame {
+			atA, atB, open = atA+1, atB+1, false
+			continue
+		}
+		if !open {
+			out, open = append(out, Edit{atA, atA, atB, atB}), true
+		}
+		last := &out[len(out)-1]
+		if step == stepRemove {
+			atA++
+			last.To = atA
+		} else {
+			atB++
+			last.NewTo = atB
+		}
+	}
+	return out
+}

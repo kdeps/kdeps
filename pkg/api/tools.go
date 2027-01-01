@@ -80,15 +80,29 @@ var (
 	connectors = map[string]connectorTool{}
 )
 
-// openToolYAML reads one tool asset. Tests replace it.
+// openToolYAML reads one tool asset. Tests replace it, and init points it at
+// one open of the set while it registers the tools of this package.
 //
 //nolint:gochecknoglobals // test-replaceable asset read
 var openToolYAML = func(name string) ([]byte, error) {
-	return assets.Open("tools").ReadFile("tools/" + name + ".yaml")
+	return toolReader(assets.Open("tools"))(name)
+}
+
+// toolReader reads tool assets from one open of the tools set. Under a source
+// directory (a checkout of kdeps, its tests) each assets.Open reads every
+// file of the set from disk, and init reads one file per tool: with an open
+// per read, every start of kdeps read the whole set more than fifty times.
+func toolReader(set assets.ReadFS) func(name string) ([]byte, error) {
+	return func(name string) ([]byte, error) {
+		return set.ReadFile("tools/" + name + ".yaml")
+	}
 }
 
 //nolint:gochecknoinits // these tools are served before RegisterBuiltinTools runs
 func init() {
+	afterStart := openToolYAML
+	openToolYAML = toolReader(assets.Open("tools"))
+	defer func() { openToolYAML = afterStart }()
 	yamlparser.SetConnectorBuilder(buildConnector) // the parser cannot import this package
 	RegisterTool(loadToolSpec(toolSQLOps, "Run SQL against a named connection.", SQLOps))
 	RegisterTool(loadToolSpec(toolSQLRead, "Read from a named SQL connection; cannot change data.", SQLRead))
@@ -128,16 +142,20 @@ func init() {
 	RegisterTool(loadToolSpec(toolQRRead, "Read the QR codes and the barcode in a picture.", QRRead))
 	RegisterTool(loadToolSpec(toolCompareFiles, "Say what changed between two versions of a file.", CompareFiles))
 	RegisterTool(loadToolSpec(toolTableQuery, "Ask a question over CSV and Excel files with SQL.", TableQuery))
-	RegisterTool(loadToolSpec(toolFileServerList, "List the files on a file server.", FileServerList))
-	RegisterTool(loadToolSpec(toolFileServerGet, "Fetch files from a file server.", FileServerGet))
-	RegisterTool(loadToolSpec(toolFileServerPut, "Send files to a file server.", FileServerPut))
-	RegisterTool(loadToolSpec(toolFileServerMove, "Move files on a file server.", FileServerMove))
-	RegisterTool(loadToolSpec(toolFileServerDelete, "Delete files on a file server.", FileServerDelete))
+	registerFileServerTools()
 	RegisterTool(loadToolSpec(toolSearchLocal, "Search local files.", SearchLocal))
 	RegisterTool(loadToolSpec(toolVectorStore, "Run one vector store operation.", VectorStore))
 	registerTimeTools()
 	registerApprovalTools()
 	registerInstructTool()
+}
+
+func registerFileServerTools() {
+	RegisterTool(loadToolSpec(toolFileServerList, "List the files on a file server.", FileServerList))
+	RegisterTool(loadToolSpec(toolFileServerGet, "Fetch files from a file server.", FileServerGet))
+	RegisterTool(loadToolSpec(toolFileServerPut, "Send files to a file server.", FileServerPut))
+	RegisterTool(loadToolSpec(toolFileServerMove, "Move files on a file server.", FileServerMove))
+	RegisterTool(loadToolSpec(toolFileServerDelete, "Delete files on a file server.", FileServerDelete))
 }
 
 func ctxReady(ctx context.Context, name string) error {

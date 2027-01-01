@@ -152,25 +152,13 @@ func (b *Builder) Build(
 	}
 
 	var outputFile string
-
 	if isRaw {
-		built, rawErr := b.buildRawImage(ctx, tmpPath, arch, buildDir, kdepsImageName)
-		if rawErr != nil {
-			return rawErr
-		}
-		outputFile = built
+		outputFile, err = b.buildRawImage(ctx, tmpPath, arch, buildDir, kdepsImageName)
 	} else {
-		if buildErr := b.Runner.Build(ctx, tmpPath, format, arch, buildDir, b.Size); buildErr != nil {
-			return buildErr
-		}
-
-		// Find the output file produced by linuxkit
-		found, findErr := findLinuxKitOutput(buildDir, format)
-		if findErr != nil {
-			return findErr
-		}
-
-		outputFile = found
+		outputFile, err = b.buildImage(ctx, tmpPath, format, arch, buildDir)
+	}
+	if err != nil {
+		return err
 	}
 
 	// Put it at exactly the output path, also when an earlier build is there
@@ -179,4 +167,12 @@ func (b *Builder) Build(
 	}
 
 	return nil
+}
+
+// buildImage runs linuxkit build for format and returns the file it made.
+func (b *Builder) buildImage(ctx context.Context, cfgPath, format, arch, buildDir string) (string, error) {
+	if err := b.Runner.Build(ctx, cfgPath, format, arch, buildDir, b.Size); err != nil {
+		return "", err
+	}
+	return findLinuxKitOutput(buildDir, format)
 }

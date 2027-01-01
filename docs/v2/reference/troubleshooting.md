@@ -1,5 +1,5 @@
 ---
-searchWords: error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned
+searchWords: no space left on device disk full permission denied address already in use not enough memory out of memory unexpected EOF error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned Windows PowerShell not recognized as the name of a cmdlet not recognized as a name of a cmdlet Cannot bind parameter Headers Access is denied Access to the path is denied instances of kdeps are still running Close them and try again Remove-Item could not read .env
 ---
 
 # Troubleshooting
@@ -18,11 +18,15 @@ kdeps run --dev --debug   # runs with the full log
 
 | You see | Go to |
 | :--- | :--- |
-| `command not found: kdeps` | [kdeps: command not found](#kdeps-command-not-found) |
+| `command not found: kdeps`, or `The term 'kdeps' is not recognized` | [kdeps: command not found](#kdeps-command-not-found) |
+| On Windows: `Access is denied`, `still running`, `Cannot bind parameter 'Headers'` | [Errors in PowerShell on Windows](#errors-in-powershell-on-windows) |
 | `401` with `authentication required` | [API answers 401](#api-answers-401-authentication-required) |
 | `workflow.yaml not found`, or a YAML error | [Project errors](#project-errors) |
 | `400`, `404` or `405` from your API | [Validation errors](#validation-errors) and [API answers 404 or 405](#api-answers-404-not-found-or-405-method-not-allowed) |
 | `Step NAME failed` | The part after it names the cause: [HTTP client](#http-client-errors), [Python](#python-errors), [Exec](#exec-errors) or [Expression](#expression-errors) errors |
+| `no space left on device` | [The disk is full](#the-disk-is-full) |
+| `permission denied` | [Your account may not use a folder](#your-account-may-not-use-a-folder) |
+| `NAME does not exist` after `kdeps run` | [kdeps run: the name does not exist](#kdeps-run-the-name-does-not-exist) |
 | A model that does not start or is not found | [LLM / chat errors](#llm-chat-errors) |
 | `504` with `MODEL_TIMEOUT` | [The model did not answer in time](#the-model-did-not-answer-in-time) |
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
@@ -39,9 +43,26 @@ kdeps: command not found
 zsh: command not found: kdeps
 ```
 
+In PowerShell on Windows the message is:
+
+```text
+kdeps : The term 'kdeps' is not recognized as the name of a cmdlet, function, script file, or operable program.
+The term 'kdeps' is not recognized as a name of a cmdlet, function, script file, or executable program.
+```
+
 The shell does not find the `kdeps` program.
 
-Fix: open a new terminal. If that does not help, add the install folder to `PATH`: see [Command not found](/reference/start/installation#command-not-found).
+Fix: open a new terminal. If that does not help, add the install folder to `PATH`: see [Command not found](/reference/start/installation#command-not-found). It has the command for PowerShell too.
+
+### Errors in PowerShell on Windows
+
+| You see | Cause | Fix |
+| :--- | :--- | :--- |
+| `Cannot bind parameter 'Headers'` after a `curl` command | In Windows PowerShell 5.1, `curl` is another command, `Invoke-WebRequest`. | Write `curl.exe`, and use the command that kdeps prints when the agent starts. See [PowerShell on Windows](/workflow/call-your-agent#powershell). |
+| `rename ...kdeps.exe ....kdeps.exe.old: Access is denied` from `kdeps upgrade --self` | An agent, or the model program that it left, still runs the version before the last update. kdeps kept the version that you had: nothing is broken. | Stop your agents, wait 10 seconds, then run the command again. Releases after 3.48.0 do not have this error. See [Update kdeps](/reference/start/installation#update-kdeps). |
+| `The following instances of "kdeps" are still running` from `scoop uninstall kdeps` | After `Ctrl+C`, the program that holds the local model of an agent, or PyBot, stays for 10 more seconds. | Wait 10 seconds and run the command again. In releases after 3.48.0, `kdeps model --stop` stops that program at once. See [Uninstall kdeps](/reference/start/installation#remove-kdeps). |
+| `Access to the path ... is denied` from `Remove-Item` or `rm -r ~/.kdeps` | The same program has a file in `.kdeps` open. | The same fix. If you removed `kdeps.exe` already, wait 10 seconds, or run `Stop-Process -Name kdeps`. |
+| `could not read .env`, or the first variable of `.env` is missing | Windows PowerShell 5.1 writes `echo "KEY=value" > .env` as UTF-16 text, and `-Encoding UTF8` puts a mark before the first name. kdeps 3.48.0 and older do not read them. PowerShell 7 writes a file that every kdeps reads. | Releases after 3.48.0 read this file. On an older kdeps, make the file with an editor, such as Notepad, or with `Set-Content .env 'KEY=value' -Encoding ascii`. |
 
 ### workflow.yaml not found
 
@@ -55,12 +76,26 @@ The command ran in a folder that is not a kdeps project. `kdeps run`, `kdeps tes
 
 Fix: go into the project folder (`cd my-agent`), or give its path: `kdeps run my-agent --dev`. To make a project, run `kdeps new my-agent`.
 
+### kdeps run: the name does not exist
+
+```
+Error: "my-agnt" does not exist: give a workflow.yaml, its folder, or an installed agent (see kdeps list); did you mean "my-agent"?
+Error: "chatgpt-clone" does not exist: give a workflow.yaml, its folder, or an installed agent (see kdeps list)
+If it is an agent on kdeps.io, install it first: kdeps install chatgpt-clone
+```
+
+`kdeps run` starts a project folder, a `workflow.yaml` or an agent that is installed on this computer. It does not install an agent.
+
+Fix: correct the name. For an agent on kdeps.io, run `kdeps install NAME` first. `kdeps list` shows the installed agents.
+
 ### failed to parse YAML
 
 ```
-Error: resources/llm.yaml: failed to parse YAML: could not find expected ':'
-Error: resources/llm.yaml: failed to parse YAML: found character that cannot start any token
+Error: resources/llm.yaml:3: failed to parse YAML: did not find expected key: a quote is opened on this line and not closed
+Error: resources/llm.yaml:29: failed to parse YAML: found character that cannot start any token: the line starts with a tab; indent with spaces
 ```
+
+The number after the file name is the line to correct. The last part of the message says what is wrong there. Releases up to 3.48.0 do not have that part, and can name a line above the mistake.
 
 The file is not correct YAML. The usual causes are a line with wrong indentation, a tab in the place of spaces, a key with no `:` after it, and a value that starts with a special character such as `@`, `*` or `{` with no quotes.
 
@@ -79,6 +114,33 @@ Warning: port 16395 in use, using port 16396 instead
 ```
 
 This is not an error. A different program, or a second `kdeps run`, has the port, so kdeps uses the next free one. Use the address that `kdeps run` prints. To get the first port back, stop the other program.
+
+```
+Error: server cannot start: port 80 is below 1024, and this system keeps those ports for the administrator.
+```
+
+On Linux, only an administrator may open a port below 1024. Set a higher `portNum` in `workflow.yaml`, or run `kdeps run --port 16395`.
+
+### The disk is full
+
+```
+Error: ... no space left on device
+```
+
+kdeps could not write a file. The cause is not your project or your network.
+
+Fix: free some space, then run the command again. `kdeps clean` shows what kdeps keeps and how large it is, and removes nothing until you name it: `kdeps clean models --dry-run` lists each model. To keep the models on another disk, run `kdeps config --set llm.models_dir=FOLDER`.
+
+If `kdeps new` stopped halfway, add `--force` to the next try: the folder is there already.
+
+### Your account may not use a folder
+
+```
+Error: failed to generate project: failed to create directory: mkdir my-agent: permission denied
+Your account may not use /opt. Work in a folder of your own, such as one in your home folder.
+```
+
+Fix: go to a folder of your own (`cd ~`) and run the command again. Do not run kdeps with `sudo`: the files that it makes then belong to the administrator, and the next run without `sudo` fails. If that happened, make them yours again: `sudo chown -R "$(id -un)" ~/.kdeps`.
 
 ### kdeps test: eval(s) failed
 
@@ -256,7 +318,7 @@ cannot fetch message from <nil> (1:13)
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
 
-- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no resource; did you mean get('llm')?` For a name that is close to no step, such as a step that you removed, the warning lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`), and the warning goes. If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
+- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no resource; did you mean get('llm')?` A read with no field after it, such as `get('lmm')`, can be a value of the request, so it gets this warning only when the step names `llm` in `flow.requires` and does not read it: `get('lmm') names no step; did you mean get('llm')?` For a name that is close to no step, such as a step that you removed, the warning lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`), and the warning goes. If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
 - **has the keys ...**: the value is there, and the field name after it is wrong. Use one of the keys that the note lists.
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Internal server error` and the log has the message.
@@ -420,7 +482,9 @@ Fix:
 - **unknown model**: `kdeps model --list` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
 - **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). When a proxy or a certificate of a company is the cause, the line below the failure says so
 - **download failed (HTTP 404)**: no file is at the address of the model. The message has the full address. Set a model name from `kdeps model --list`
-- **the download stopped**: the connection ended before the whole file came. Run again, or send a chat request: kdeps downloads the model again
+- **the download stopped**: the connection ended before the whole file came. kdeps tried to continue for about 30 seconds, and the connection did not come back. Run again, or send a chat request. The line below the failure says how much of the file is there already: kdeps continues from that point. When the line says that the download starts from the beginning, the server cannot send the rest of a file
+- **no space left on device**: the model does not fit on the disk. See [The disk is full](#the-disk-is-full)
+- **not enough memory**: the model is larger than the free memory. Close other programs, or pick a smaller model. `kdeps model --list` shows the size of each, and a model needs about 2 GB more than its size. PyBot needs almost none: `kdeps model pybot`
 - **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
 - **needs Python 3**: the stand-in model PyBot is a Python program. The line below the failure has the command that installs Python. Open a new terminal after the install. Or select a language model, which needs no Python: `kdeps model llama3.2`. On Windows, a `python3` that only opens the Microsoft Store is not Python; kdeps 3.47.0 and older take it for Python also when Python is installed, so there, turn it off: Settings, Apps, Advanced app settings, App execution aliases
 
@@ -460,11 +524,17 @@ The log of `kdeps run --dev` has `input_tokens` for each model call that finishe
 a local model on a Mac with an Apple chip needs the Command Line Tools of Apple: run xcode-select --install
 ```
 
-A llamafile compiles a small loader the first time it starts on a Mac with an Apple chip (M1 or newer). For that it needs the Command Line Tools. A Mac with Homebrew has them. On kdeps 3.47.0 and older the error has `xcrun: error` or `No developer tools were found` in it.
+kdeps 3.48.0 gives this error on a Mac with an Apple chip (M1 or newer) that has no Command Line Tools. On kdeps 3.47.0 and older the error has `xcrun: error` or `No developer tools were found` in it. A llamafile compiles a small loader the first time it starts, and for that it needs the tools. A newer kdeps brings the loader, so the model starts without the tools.
 
-Fix: run `xcode-select --install`, finish the install in the window that opens, and send the message again. The tools also have the `python3` that PyBot needs.
+Fix: upgrade kdeps with `kdeps upgrade --self`. Or run `xcode-select --install`, finish the install in the window that opens, and send the message again.
 
 On kdeps 3.47.0 and older, also run `rm ~/.kdeps/bin/.llamafile_cpu_fallback`: after the failure, that version uses only the processor, not the graphics chip, until the file is gone.
+
+### A local model is slow on a Mac with an Apple chip
+
+A llamafile compiles its code for the graphics chip with the Command Line Tools of Apple. Without the tools, the model runs on the processor only. `kdeps doctor --verbose` tells you if this is so.
+
+Fix: run `xcode-select --install`, finish the install in the window that opens, and start `kdeps run` again. A GGUF model uses the graphics chip without the tools. See [GGUF backend](/reference/start/local-models#gguf-backend-llama-cpp).
 
 ### llamafile will not start (exec format / run-detectors errors)
 

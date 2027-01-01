@@ -17,7 +17,7 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 # E2E tests for kdeps lsp: an editor gets the mistakes of kdeps validate for
-# text that is not saved, and the command is in no list of commands.
+# text that is not saved with a quick fix for a typo, and the command is in no list of commands.
 
 set -uo pipefail
 
@@ -59,7 +59,13 @@ if command -v python3 >/dev/null 2>&1; then
     else
         test_failed "a wrong field is marked before the file is saved" "Output: $output"
     fi
-    if output_grep_fixed "typed right: 0" "$output" && output_grep_fixed "exit 0" "$output"; then
+    if output_grep_fixed "fix: Change to get('llm').model" "$output" &&
+        output_grep_fixed "fixed is the saved text: True" "$output" && output_grep_fixed "fixed: 0" "$output"; then
+        test_passed "the quick fix of the mark writes what the message proposes"
+    else
+        test_failed "the quick fix of the mark writes what the message proposes" "Output: $output"
+    fi
+    if output_grep_fixed "fixed: 0" "$output" && output_grep_fixed "exit 0" "$output"; then
         test_passed "the mark goes away with the mistake, and the server ends with shutdown and exit"
     else
         test_failed "the mark goes away with the mistake, and the server ends with shutdown and exit" "Output: $output"

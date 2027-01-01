@@ -19,6 +19,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -63,7 +64,7 @@ func TestResourceTraceability(t *testing.T) {
 			t.Errorf("resource %q: docs %q, kdeps publishes %q", kind, row.docs, assets.ResourceDocs[kind])
 		}
 		checkExists(t, kind, root, filepath.Join("docs", "v2", row.docs))
-		checkGoTests(t, kind, root, row.unit)
+		checkGoTests(t, fmt.Sprintf("resource %q", kind), root, row.unit)
 		checkE2ERuns(t, kind, root, row.e2e)
 	}
 	for kind := range rows {
@@ -111,12 +112,12 @@ func checkExists(t *testing.T, kind, root, rel string) {
 
 // checkGoTests passes when rel is a _test.go file, or a directory holding
 // one, that declares at least one Test function.
-func checkGoTests(t *testing.T, kind, root, rel string) {
+func checkGoTests(t *testing.T, label, root, rel string) {
 	t.Helper()
 	path := filepath.Join(root, filepath.FromSlash(rel))
 	files := []string{path}
 	if info, err := os.Stat(path); err != nil {
-		t.Errorf("resource %q: %s does not exist", kind, rel)
+		t.Errorf("%s: %s does not exist", label, rel)
 		return
 	} else if info.IsDir() {
 		files, _ = filepath.Glob(filepath.Join(path, "*_test.go"))
@@ -127,7 +128,7 @@ func checkGoTests(t *testing.T, kind, root, rel string) {
 			return
 		}
 	}
-	t.Errorf("resource %q: %s has no Test functions", kind, rel)
+	t.Errorf("%s: %s has no Test functions", label, rel)
 }
 
 // checkE2ERuns passes when the script exists and tests/e2e/e2e.sh runs it,
@@ -143,4 +144,78 @@ func checkE2ERuns(t *testing.T, kind, root, rel string) {
 		}
 	}
 	t.Errorf("resource %q: %s is not run by tests/e2e/e2e.sh", kind, rel)
+}
+
+// TestSafetyHazardsHaveTests checks that every hazard on the safety page
+// names a check, and that each Go test file it names exists and declares a
+// Test function (ISO/IEC 25010 safety: each risk traced to its control and
+// its test). A `make <target>` check must be a Makefile target.
+func TestSafetyHazardsHaveTests(t *testing.T) {
+	_, filename, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("locate traceability test")
+	}
+	root := filepath.Dir(filename)
+	makefile, err := os.ReadFile(filepath.Join(root, "Makefile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := readSafetyTable(t, filepath.Join(root, "docs", "v2", "reference", "safety.md"))
+	if len(rows) == 0 {
+		t.Fatal("no hazard table found in docs/v2/reference/safety.md")
+	}
+	for _, row := range rows {
+		label := fmt.Sprintf("hazard %q", row.hazard)
+		if len(row.checks) == 0 {
+			t.Errorf("%s names no check", label)
+		}
+		for _, check := range row.checks {
+			switch {
+			case strings.HasPrefix(check, "make "):
+				if !strings.Contains(string(makefile), "\n"+strings.TrimPrefix(check, "make ")+":") {
+					t.Errorf("%s: the Makefile has no target for %q", label, check)
+				}
+			case strings.HasSuffix(check, "_test.go"):
+				checkGoTests(t, label, root, check)
+			default:
+				t.Errorf("%s: %q is neither a _test.go file nor a make target", label, check)
+			}
+		}
+	}
+}
+
+// safetyRow is one hazard of the safety page and the checks it names.
+type safetyRow struct {
+	hazard string
+	checks []string
+}
+
+// readSafetyTable reads the hazard table: the rows after the "| Hazard |"
+// header, with the backticked values of their last column.
+func readSafetyTable(t *testing.T, path string) []safetyRow {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cell := regexp.MustCompile("`([^`]+)`")
+	var rows []safetyRow
+	inTable := false
+	for _, line := range strings.Split(string(data), "\n") {
+		switch {
+		case strings.HasPrefix(line, "| Hazard |"):
+			inTable = true
+		case !inTable || strings.HasPrefix(line, "|---"):
+		case !strings.HasPrefix(line, "|"):
+			return rows
+		default:
+			cols := strings.Split(strings.Trim(line, "| "), " | ")
+			row := safetyRow{hazard: cols[0]}
+			for _, m := range cell.FindAllStringSubmatch(cols[len(cols)-1], -1) {
+				row.checks = append(row.checks, m[1])
+			}
+			rows = append(rows, row)
+		}
+	}
+	return rows
 }

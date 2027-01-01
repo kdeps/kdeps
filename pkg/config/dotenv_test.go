@@ -102,3 +102,44 @@ func TestLoadProjectDotEnv_WinsOverConfig(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "from-env", os.Getenv("KDEPS_API_AUTH_TOKEN"))
 }
+
+// The .env files that Windows PowerShell writes: UTF-16 from
+// `echo "KEY=value" > .env` (5.1), and UTF-8 with a byte order mark from
+// `Set-Content -Encoding UTF8` (5.1). Each has Windows line ends.
+func TestLoadProjectDotEnv_FilesOfWindowsPowerShell(t *testing.T) {
+	utf16 := func(text string, bigEndian bool) []byte {
+		out := []byte{0xFF, 0xFE}
+		if bigEndian {
+			out = []byte{0xFE, 0xFF}
+		}
+		for _, r := range text {
+			if bigEndian {
+				out = append(out, 0, byte(r))
+			} else {
+				out = append(out, byte(r), 0)
+			}
+		}
+		return out
+	}
+	const text = "FIRST_KEY=one\r\nSECOND_KEY=\"two words\"\r\n"
+	for name, data := range map[string][]byte{
+		"utf-16 little endian": utf16(text, false),
+		"utf-16 big endian":    utf16(text, true),
+		"utf-8 with a mark":    append([]byte{0xEF, 0xBB, 0xBF}, text...),
+		"plain":                []byte(text),
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(dir, ".env"), data, 0o600))
+			for _, key := range []string{"FIRST_KEY", "SECOND_KEY"} {
+				t.Setenv(key, "")
+				require.NoError(t, os.Unsetenv(key))
+			}
+			set, err := config.LoadProjectDotEnv(dir)
+			require.NoError(t, err)
+			assert.Equal(t, []string{"FIRST_KEY", "SECOND_KEY"}, set)
+			assert.Equal(t, "one", os.Getenv("FIRST_KEY"))
+			assert.Equal(t, "two words", os.Getenv("SECOND_KEY"))
+		})
+	}
+}

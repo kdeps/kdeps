@@ -56,50 +56,22 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 	installOllama := domain.ResolveInstallOllama(workflow)
 	installUV := b.shouldInstallUV(workflow)
 
-	models, offlineMode, defaultModel := resolveModelSettings(
-		workflow,
-		installOllama,
-		b.getDefaultModel,
-	)
-
-	// Resolve llamafile model URLs for file backend pre-bake.
-	var llamafileModels []LlamafileModel
-	if !installOllama && domain.HasChatResources(workflow) {
-		seen := make(map[string]bool)
-		for _, m := range domain.ChatModels(workflow) {
-			if seen[m] {
-				continue
-			}
-			seen[m] = true
-			if url, ok := llm.ResolveLlamafileAlias(m); ok {
-				llamafileModels = append(llamafileModels, LlamafileModel{
-					URL:   url,
-					File:  filepath.Base(url),
-					Alias: m,
-				})
-			}
-		}
-	}
+	models, offlineMode, defaultModel := resolveModelSettings(workflow, installOllama, b.getDefaultModel)
 
 	prepackagedAMD64, prepackagedARM64 := b.prepackagedFlags()
 	usePrepackagedBinary := prepackagedAMD64 || prepackagedARM64
 	hasResources, hasData := resolveBuildContextDirs(ctx, usePrepackagedBinary)
 
-	if envErr := validateDockerEnv(workflow.Settings.AgentSettings.Env); envErr != nil {
+	if envErr := checkBuildEnv(workflow.Settings.AgentSettings.Env); envErr != nil {
 		return nil, envErr
-	}
-	if secretErr := deployenv.ValidateBuildTimeEnv(workflow.Settings.AgentSettings.Env); secretErr != nil {
-		return nil, secretErr
 	}
 
 	resolved, err := resolvePackageVersions(ctx, installOllama, installUV, workflow.Settings.AgentSettings.Versions)
 	if err != nil {
 		return nil, err
 	}
-	kdepsRef := kdepsInstallerRef(resolved.Kdeps)
 	b.InstalledKdeps = resolved.Kdeps
 	ollamaTag := ResolveOllamaImageTag(b.GPUType, resolved.Ollama)
-	uvTag := resolved.UV
 
 	backendInstall, err := b.renderBackendInstall(installOllama)
 	if err != nil {
@@ -136,12 +108,45 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		SetupPaths:           workflow.DatabaseSetupPaths(),
 		ProjectDirs:          projectDirs(usePrepackagedBinary),
 		Env:                  workflow.Settings.AgentSettings.Env,
-		InstallerRef:         kdepsRef,
+		InstallerRef:         kdepsInstallerRef(resolved.Kdeps),
 		OllamaImageTag:       ollamaTag,
-		UVImageTag:           uvTag,
-		LlamafileModels:      llamafileModels,
+		UVImageTag:           resolved.UV,
+		LlamafileModels:      resolveLlamafileModels(workflow, installOllama),
 		Pybot:                pybotArchive(workflow, installOllama),
 	}, nil
+}
+
+// checkBuildEnv refuses env entries that a Dockerfile cannot hold, and
+// secrets that would be baked into the image.
+func checkBuildEnv(env map[string]string) error {
+	if err := validateDockerEnv(env); err != nil {
+		return err
+	}
+	return deployenv.ValidateBuildTimeEnv(env)
+}
+
+// resolveLlamafileModels resolves the llamafile model URLs that the file
+// backend pre-bakes into the image, once per model.
+func resolveLlamafileModels(workflow *domain.Workflow, installOllama bool) []LlamafileModel {
+	if installOllama || !domain.HasChatResources(workflow) {
+		return nil
+	}
+	var models []LlamafileModel
+	seen := make(map[string]bool)
+	for _, m := range domain.ChatModels(workflow) {
+		if seen[m] {
+			continue
+		}
+		seen[m] = true
+		if url, ok := llm.ResolveLlamafileAlias(m); ok {
+			models = append(models, LlamafileModel{
+				URL:   url,
+				File:  filepath.Base(url),
+				Alias: m,
+			})
+		}
+	}
+	return models
 }
 
 // osPackages are the packages of the workflow as the image names them.

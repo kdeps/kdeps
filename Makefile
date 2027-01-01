@@ -473,7 +473,7 @@ fuzz:
 	done
 
 # Benchmarks for hot paths. Compare runs with benchstat (see build-test.yml).
-BENCH_PKGS := ./pkg/parser/expression ./pkg/parser/yaml ./pkg/executor_test
+BENCH_PKGS := ./pkg/parser/expression ./pkg/parser/yaml ./pkg/executor_test ./cmd
 BENCHCOUNT ?= 6
 
 bench:

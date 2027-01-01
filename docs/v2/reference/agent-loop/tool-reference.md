@@ -104,6 +104,8 @@ If `text` has no indentation, the tool adds the indentation of line 12 to each l
 
 Only the first `30` on line 12 becomes `60`. Without `line`, the tool uses the first line that contains `match`.
 
+`line`, `match` and `text` together are the safe call, and the description of the tool tells the model to use it first: only the old words change. A model often gives a line number that is one or two off. When the words are not on `line` and exactly one line within 3 lines has them, the tool edits that line, and the result shows its number. When no line or more than one line within 3 lines has them, the call fails, and the error shows what `line` contains and which lines contain `match`. A small model that gives only `line` and `text` often writes only the new value, which then replaces the whole line.
+
 ### Append
 
 ```json
@@ -114,17 +116,24 @@ The tool inserts `    retries = 3` after line 12. If you give no `line` and no `
 
 ### Result and errors
 
-The result is the edited line number and the line(s) as they now read:
+The result is the edited line number, the line as it was, and the line(s) as they now read with the line before and after:
 
 ```text
-edited /repo/app.py at line 12:
+edited /repo/app.py at line 12. The line was:
+    12	    timeout = 30
+The file now reads there:
+    11	def connect():
     12	    timeout = 60
+    13	    retries = 3
+If this is the wrong line, or the line lost words that must stay, edit line 12 again with the whole line as text.
 ```
+
+A model that gave the wrong line number, or only the new value as `text`, sees that here and can correct it. After an `append`, the result shows the added lines with the line before and after.
 
 A call fails and leaves the file unchanged when:
 
 - you give both `text` and `append`, or neither of them (an empty value is the same as no value, so `text` cannot clear a line)
-- `line` is outside the file, or the line does not contain `match`
+- `line` is outside the file, or the line does not contain `match` and it is not true that exactly one line within 3 lines of it does
 - no line contains `match`
 
 To create or rewrite a whole file, use `write_file`.

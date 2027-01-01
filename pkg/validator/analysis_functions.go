@@ -757,6 +757,9 @@ func tableNames(name string) string {
 	case "duplicated", "findduplicates", "find_duplicates", "getduplicates", "duplicatesby", "repeated", "doubles",
 		"dupes", "finddupes":
 		return "duplicates(list), or duplicates(list, 'field')"
+	case "spellcheck", "spell_check", "checkspelling", "correct", "correctspelling", "autocorrect", "fixspelling",
+		"fixgrammar", "checkgrammar", "grammarcheck", "proofread", "proofreadtext":
+		return "a chat step with harness.output.correct"
 	case "translate", "translatetext", "totranslate", "translation", "t", "i18n":
 		return "a chat step with harness.output.translate"
 	case "comparetranslations", "translationcheck", "missingtranslations", "untranslated", "checktranslations",

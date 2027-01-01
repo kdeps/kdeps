@@ -318,15 +318,20 @@ func openServerLog(modelPath string) (*os.File, error) {
 // tailServerLog returns the last few lines written by a model server, used to
 // explain why it never became healthy. Returns "" when no log is available.
 func tailServerLog(modelPath string) string {
-	data, err := afero.ReadFile(AppFS, serverLogPath(modelPath))
-	if err != nil {
-		return ""
-	}
-	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	lines := strings.Split(strings.TrimSpace(readServerLog(modelPath)), "\n")
 	if len(lines) > serverLogTailLines {
 		lines = lines[len(lines)-serverLogTailLines:]
 	}
 	return strings.TrimSpace(strings.Join(lines, "; "))
+}
+
+// readServerLog is the log of the last start of a model server, or "".
+func readServerLog(modelPath string) string {
+	data, err := afero.ReadFile(AppFS, serverLogPath(modelPath))
+	if err != nil {
+		return ""
+	}
+	return string(data)
 }
 
 // serverLogTailLines is how many trailing log lines are quoted in start errors.
@@ -411,10 +416,7 @@ func serveLocalProcess(
 	defer untrackProcessExit(pid)
 	if healthErr := waitForHealthy(ctx, serverURL, port, pid, cfg.timeout()); healthErr != nil {
 		dropGuard(ctx, pid) // a retry starts a new one
-		if tail := tailServerLog(key); tail != "" {
-			return 0, fmt.Errorf("%w (%s output: %s)", healthErr, cfg.label, tail)
-		}
-		return 0, healthErr
+		return 0, startFailure(healthErr, key, cfg.label)
 	}
 	// Health OK means the process is up but the model may still be loading.
 	WaitForCompletionsReadyFunc(ctx, serverURL)
@@ -426,6 +428,18 @@ func serveLocalProcess(
 	writeServerPortFile(key, port)
 	registerShutdownHookOnce()
 	return port, nil
+}
+
+// startFailure is err, why the server of key did not start, with the end of its
+// log, and as a *NoMemoryError when the computer has too little memory.
+func startFailure(err error, key, label string) error {
+	if ranOutOfMemory(err, readServerLog(key)) {
+		err = &NoMemoryError{Err: err}
+	}
+	if tail := tailServerLog(key); tail != "" {
+		return fmt.Errorf("%w (%s output: %s)", err, label, tail)
+	}
+	return err
 }
 
 // Serve starts a llamafile server for path (or reuses one if already
@@ -460,7 +474,8 @@ func (m *LlamafileManager) Serve(ctx context.Context, path string, port int) (in
 		label:       "llamafile server",
 		defaultPort: BackendFilePort,
 	}
-	alreadyOnCPUFallback := llamafileCPUFallbackActive()
+	// With the loader that kdeps brings, the model already runs on the processor.
+	alreadyOnCPU := llamafileCPUFallbackActive() || useAppleLoader(ctx)
 	servedPort, err := serveLocalProcess(ctx, m.logger, cfg, path, port)
 	if err != nil && strings.Contains(err.Error(), "invalid argument: --nobrowser") {
 		// llamafile 0.10 serves without a browser and rejects the flag that
@@ -470,13 +485,7 @@ func (m *LlamafileManager) Serve(ctx context.Context, path string, port int) (in
 	}
 	remediated := false
 	servedPort, remediated, err = maybeRemediateCrash(ctx, m.logger, cfg, path, port, servedPort, err, remediated)
-	if saysNoAppleTools(err) && appleToolsMissing(ctx) {
-		// Not the GPU: with no compiler the file cannot start at all. The CPU
-		// fallback would stay on after the person installs the tools.
-		m.logger.WarnContext(ctx, "llamafile server failed to start", "error", err)
-		return 0, &AppleToolsError{Err: err}
-	}
-	if err == nil || alreadyOnCPUFallback || !isRetryableServeErr(err) {
+	if err == nil || alreadyOnCPU || !isRetryableServeErr(err) {
 		return servedPort, err
 	}
 	m.logger.WarnContext(ctx, "llamafile server (GPU) failed to start; retrying with CPU only", "error", err)
@@ -484,12 +493,6 @@ func (m *LlamafileManager) Serve(ctx context.Context, path string, port int) (in
 	servedPort, err = serveLocalProcess(ctx, m.logger, cfg, path, port)
 	servedPort, _, err = maybeRemediateCrash(ctx, m.logger, cfg, path, port, servedPort, err, remediated)
 	return servedPort, err
-}
-
-// saysNoAppleTools is true when the output of the server in err is from the
-// stand-in that a Mac has for cc, and not from the model server.
-func saysNoAppleTools(err error) bool {
-	return err != nil && (strings.Contains(err.Error(), "xcode-select") || strings.Contains(err.Error(), "xcrun"))
 }
 
 // llamafileCPUFallbackMarkerName records (on disk, so it survives across
@@ -543,7 +546,10 @@ var (
 	startLlamafileServerFunc = startLlamafileServer
 	// llamafileShell is the shell used to launch APE binaries.
 	llamafileShell = "/bin/sh"
-	// appleToolsMissing is true when a Mac has no compiler for the APE loader.
+	// appleLoader is the ready-made llamafile loader, or empty.
+	appleLoader = embeddedAppleLoader()
+	// appleToolsMissing is true when a Mac has no compiler for the loader
+	// that a llamafile brings as source.
 	appleToolsMissing = kdepsconfig.AppleToolsMissing
 )
 
@@ -586,7 +592,8 @@ func ensureExecutableExtension(path string) (string, error) {
 // binary at path. Llamafiles are APE (Actually Portable Executable)
 // shell-script polyglots: macOS and Linux kernels without binfmt support
 // cannot execve them directly ("exec format error"), so POSIX always
-// launches through sh. Windows has no sh on PATH and its loader reads the
+// launches through sh. A Mac with no compiler launches through the loader that
+// kdeps brings (see useAppleLoader). Windows has no sh on PATH and its loader reads the
 // embedded PE header directly once the file is .exe-suffixed, so it execs
 // the (possibly copied) binary with no shell wrapper at all.
 func newLlamafileCommand(ctx context.Context, path string, args ...string) (*exec.Cmd, error) {
@@ -600,6 +607,13 @@ func newLlamafileCommand(ctx context.Context, path string, args ...string) (*exe
 	shArgs := make([]string, 0, len(args)+1)
 	shArgs = append(shArgs, path)
 	shArgs = append(shArgs, args...)
+	if useAppleLoader(ctx) {
+		loader, err := writeAppleLoader()
+		if err != nil {
+			return nil, err
+		}
+		return exec.CommandContext(ctx, loader, shArgs...), nil
+	}
 	return exec.CommandContext(ctx, llamafileShell, shArgs...), nil
 }
 
@@ -614,7 +628,12 @@ func startLlamafileServer(ctx context.Context, path string, port int) (int, erro
 		if !llamafileNoBrowserRejected(path) {
 			args = append(args, "--nobrowser")
 		}
-		if !llamafileCPUFallbackActive() {
+		switch {
+		case useAppleLoader(ctx):
+			// Without this, the llamafile calls cc for its Metal code, and macOS
+			// opens the window that asks to install the developer tools.
+			args = append(args, "--gpu", "disable")
+		case !llamafileCPUFallbackActive():
 			args = append(args, "-ngl", llamafileGPULayers)
 		}
 		cmd, err := newLlamafileCommand(ctx, path, args...)

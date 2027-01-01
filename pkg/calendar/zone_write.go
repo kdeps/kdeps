@@ -30,7 +30,7 @@ const ruleYears = 5 // that a written rule for summer time is checked with
 // can be without one, and then its definition in the file counts.
 func zoneName(at time.Time) string {
 	name := at.Location().String()
-	if knownLocation(name) == nil {
+	if name == "" || knownLocation(name) == nil {
 		return "Local time"
 	}
 	return name

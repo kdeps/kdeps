@@ -31,11 +31,15 @@ import (
 
 // reGetField matches get('id').field and get('id')?.field: a field read on
 // what get returns, so id names a step's output or a value with fields of
-// the request. get('id') alone also reads a text of the request, so it is
-// not checked. A method of another value (data.get('id') in python code) is
+// the request. get('id') alone also reads a text of the request: it is
+// checked only for a near miss of a step (reGetAlone). A method of another value (data.get('id') in python code) is
 // not such a read.
 var reGetField = regexp.MustCompile(
 	`(?:^|[^\w.])get\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)\s*\??\.`)
+
+// reGetAlone matches get('id') with no second value: a read of a step, or of
+// a text of the request.
+var reGetAlone = regexp.MustCompile(`(?:^|[^\w.])get\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)`)
 
 // namesOfARun are the names that get reads from the run itself: the item of
 // items: and the facts of the request.
@@ -51,6 +55,10 @@ const namesOfARun = "item current count all index prev next items " +
 // looks like. At run time such a read fails with "cannot fetch message from
 // <nil>". A value of the request can have fields too, so this is a warning,
 // and a name in validations: is not reported.
+//
+// get('id') with no field after it is a text of the request as often as a
+// step (get('email') in a project with a step mail), so it gets a warning
+// only when the step means another one: see stepMeant.
 func detectGetTypos(workflow *domain.Workflow, actionIDs, componentNames map[string]bool) []AnalysisIssue {
 	ids := make([]string, 0, len(actionIDs))
 	for id := range actionIDs {
@@ -69,7 +77,8 @@ func detectGetTypos(workflow *domain.Workflow, actionIDs, componentNames map[str
 		if r == nil || r.Installed {
 			continue
 		}
-		for _, ref := range fieldReadsOfNoStep(r, actionIDs, componentNames) {
+		withField := fieldReadsOfNoStep(r, actionIDs, componentNames)
+		for _, ref := range withField {
 			if message := noStepMessage(ref, ids, known[ref]); message != "" {
 				issues = append(
 					issues,
@@ -77,16 +86,51 @@ func detectGetTypos(workflow *domain.Workflow, actionIDs, componentNames map[str
 				)
 			}
 		}
+		for _, ref := range readsOfNoStep(r, reGetAlone, actionIDs, componentNames) {
+			if c := stepMeant(r, ref, ids); c != "" && !known[ref] && !slices.Contains(withField, ref) {
+				issues = append(
+					issues,
+					AnalysisIssue{ActionID: r.ActionID, Severity: severityWarning, Message: fmt.Sprintf(
+						"get('%s') names no step; did you mean get('%s')? "+
+							"If %s is a value of the request, name it in validations: (required: or rules:)", ref, c, ref)},
+				)
+			}
+		}
 	}
 	return issues
+}
+
+// stepMeant returns the step that r means with get('ref'), where ref is no
+// step: a step with a name close to ref that r names in flow.requires and
+// that r does not read. Such a step waits for another one, never reads it,
+// and reads a name one letter from it. It is "" for each other ref.
+func stepMeant(r *domain.Resource, ref string, ids []string) string {
+	c := suggest.Closest(ref, ids)
+	if c == "" || c == r.ActionID || !slices.Contains(r.Requires, c) {
+		return ""
+	}
+	for _, s := range slices.Concat(resourceExpressionStrings(r), stepStrings(r), bareExpressions(r)) {
+		for _, m := range reGetAlone.FindAllStringSubmatch(s, -1) {
+			if m[1] == c {
+				return ""
+			}
+		}
+	}
+	return c
 }
 
 // fieldReadsOfNoStep lists the names that r reads a field of with
 // get('NAME').field and that are no step and no component, each one time.
 func fieldReadsOfNoStep(r *domain.Resource, actionIDs, componentNames map[string]bool) []string {
+	return readsOfNoStep(r, reGetField, actionIDs, componentNames)
+}
+
+// readsOfNoStep lists the names that r reads in the form of read and that
+// are no step and no component, each one time.
+func readsOfNoStep(r *domain.Resource, read *regexp.Regexp, actionIDs, componentNames map[string]bool) []string {
 	var refs []string
 	for _, s := range slices.Concat(resourceExpressionStrings(r), stepStrings(r), bareExpressions(r)) {
-		for _, m := range reGetField.FindAllStringSubmatch(s, -1) {
+		for _, m := range read.FindAllStringSubmatch(s, -1) {
 			if !slices.Contains(refs, m[1]) && !isKnownActionOrComponent(m[1], actionIDs, componentNames) {
 				refs = append(refs, m[1])
 			}
@@ -150,6 +194,7 @@ func resourceExpressionStrings(r *domain.Resource) []string {
 		out = append(out, r.Chat.Themes.Texts()...)
 		out = append(out, r.Chat.Score.Texts()...)
 		out = append(out, r.Chat.Match.Texts()...)
+		out = append(out, r.Chat.Correct.Texts()...)
 	}
 	return out
 }

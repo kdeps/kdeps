@@ -1,6 +1,6 @@
 # Editors
 
-An editor can complete the keys of a kdeps file, show what each key does, and mark a mistake while you type. The schema of a file does the first two and marks a wrong key. [`kdeps lsp`](#every-mistake-while-you-type) marks the mistakes that `kdeps validate` finds.
+An editor can complete the keys of a kdeps file, show what each key does, and mark a mistake while you type. The schema of a file does the first two and marks a wrong key. [`kdeps lsp`](#every-mistake-while-you-type) marks the mistakes that `kdeps validate` finds, and repairs a typo with a [quick fix](#quick-fix).
 
 ## VS Code
 
@@ -75,6 +75,23 @@ model: get('llm').modl     # the output of the chat step llm has no field modl; 
 
 `kdeps lsp` is a language server, in a kdeps release after 3.48.0. The editor starts it, so you name it one time. Use it together with the YAML language server, which gives completion and descriptions.
 
+### Quick fix
+
+A mistake whose message ends with "did you mean" has a quick fix: the editor writes the proposed text for you. The mark is under the text that changes.
+
+```yaml
+model: get('llm').modl     # quick fix: Change to get('llm').model
+```
+
+| Editor | How |
+|---|---|
+| VS Code, Cursor, VSCodium, Windsurf | The cursor on the mark, then `Ctrl+.` (`Cmd+.` on a Mac), or click the light bulb |
+| Neovim | The cursor on the mark, then `gra`, or `:lua vim.lsp.buf.code_action()` |
+| Helix | The cursor on the mark, then `Space` `a` |
+| Other editors | The command for a code action of the language server |
+
+The quick fix is for a typo of a name that kdeps knows: a step, a field of a result, a key, a function, an input of a component, a value of a list. It changes the one place of the mark, and the file is not saved.
+
 ### VS Code, Cursor, VSCodium, Windsurf
 
 ```bash
@@ -128,7 +145,7 @@ Each editor that can start a language server can use `kdeps lsp`: Sublime Text w
 - The project of the file: the agency above it, else the workflow above it, else its component. A YAML file of no project gets no marks.
 - Each change, after you stop for a moment. A mistake that kdeps cannot place on a line is at the top of `workflow.yaml`.
 - A value that this computer does not have, such as an API key, is a warning and not an error, as with `kdeps validate --skip-env`.
-- `kdeps lsp` gives only the marks. It changes no file, and it does not run the project.
+- `kdeps lsp` gives the marks and the quick fixes. It writes no file: a quick fix changes the text in the editor. It does not run the project.
 
 ### With no language server
 

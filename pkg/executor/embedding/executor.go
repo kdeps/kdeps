@@ -90,6 +90,20 @@ func buildEmbeddingResult(fields map[string]interface{}) map[string]interface{} 
 	return result
 }
 
+// modelOperation is the function of an operation that calls a model API
+// (vectorize, embed_query, rerank), or nil for a keyword-search operation.
+func modelOperation(operation string) func(context.Context, *domain.EmbeddingConfig) (map[string]interface{}, error) {
+	switch strings.ToLower(operation) {
+	case "vectorize":
+		return vectorizeInputs
+	case "embed_query":
+		return embedQuery
+	case "rerank":
+		return cohereRerank
+	}
+	return nil
+}
+
 // Execute performs the configured embedding operation.
 func (e *Executor) Execute(
 	execCtx *executor.ExecutionContext,
@@ -105,21 +119,8 @@ func (e *Executor) Execute(
 	ctx := execCtx.Ctx
 
 	// Vector embedding and reranking operations use the LLM API, not SQLite.
-	switch strings.ToLower(config.Operation) {
-	case "vectorize":
-		result, err := vectorizeInputs(ctx, config)
-		if err != nil {
-			return nil, err
-		}
-		return buildEmbeddingResult(result), nil
-	case "embed_query":
-		result, err := embedQuery(ctx, config)
-		if err != nil {
-			return nil, err
-		}
-		return buildEmbeddingResult(result), nil
-	case "rerank":
-		result, err := cohereRerank(ctx, config)
+	if model := modelOperation(config.Operation); model != nil {
+		result, err := model(ctx, config)
 		if err != nil {
 			return nil, err
 		}

@@ -41,6 +41,8 @@ type Problem struct {
 	Severity string `json:"severity"` // "error" or "warning"
 	Step     string `json:"step,omitempty"`
 	Message  string `json:"message"`
+	// Fix is the change that the message proposes with "did you mean".
+	Fix *Fix `json:"fix,omitempty"`
 	// OldFormat is true for a form of an older kdeps that kdeps validate --fix
 	// changes.
 	OldFormat bool `json:"-"`
@@ -86,7 +88,7 @@ func (l *Locator) FromError(err error) []Problem {
 	for _, cause := range domain.Causes(err) {
 		problems = append(problems, l.fromCause(cause)...)
 	}
-	return problems
+	return withFixes(problems)
 }
 
 func (l *Locator) fromCause(err error) []Problem {
@@ -195,7 +197,7 @@ func (l *Locator) FromIssues(issues []AnalysisIssue) []Problem {
 		l.place(&p, file, issue)
 		problems = append(problems, p)
 	}
-	return problems
+	return withFixes(problems)
 }
 
 func (l *Locator) place(p *Problem, file string, issue AnalysisIssue) {

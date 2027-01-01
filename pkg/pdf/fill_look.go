@@ -561,6 +561,21 @@ func (k *ink) faceFor(r rune, text string) (*inkFace, error) {
 	return nil, errNoSign
 }
 
+// fontStream adds content as an encoded stream object, with its length as
+// Length1, as an embedded TrueType font and a ToUnicode map need.
+func (k *ink) fontStream(content []byte) (*types.IndirectRef, error) {
+	doc := k.file.doc
+	sd, err := doc.NewStreamDictForBuf(content)
+	if err != nil {
+		return nil, err
+	}
+	sd.Dict["Length1"] = types.Integer(len(content))
+	if err = sd.Encode(); err != nil {
+		return nil, err
+	}
+	return doc.IndRefForNewObject(*sd)
+}
+
 // finish puts the fonts in the file, with only the characters of the values.
 func (k *ink) finish() error {
 	doc := k.file.doc
@@ -569,45 +584,27 @@ func (k *ink) finish() error {
 		if err != nil {
 			return err
 		}
-		stream := func(content []byte) (*types.IndirectRef, error) {
-			sd, streamErr := doc.NewStreamDictForBuf(content)
-			if streamErr != nil {
-				return nil, streamErr
-			}
-			sd.Dict["Length1"] = types.Integer(len(content))
-			if streamErr = sd.Encode(); streamErr != nil {
-				return nil, streamErr
-			}
-			return doc.IndRefForNewObject(*sd)
-		}
-		file, err := stream(small)
+		file, err := k.fontStream(small)
 		if err != nil {
 			return err
 		}
-		letters, err := stream([]byte(one.toUnicode()))
+		letters, err := k.fontStream([]byte(one.toUnicode()))
 		if err != nil {
 			return err
 		}
 		name := types.Name("KDEPSA+" + one.name)
 		const symbolic, ascent, descent, upright = 4, 905, -212, 80
 		about, err := doc.IndRefForNewObject(types.Dict{
-			"Type":     types.Name("FontDescriptor"),
-			"FontName": name,
-			"Flags":    types.Integer(symbolic),
-			"FontBBox": types.NewNumberArray(
-				-fontUnits,
-				-fontUnits,
-				fontUnits+fontUnits,
-				fontUnits+fontUnits,
-			),
+			"Type":        types.Name("FontDescriptor"),
+			"FontName":    name,
+			"Flags":       types.Integer(symbolic),
+			"FontBBox":    types.NewNumberArray(-fontUnits, -fontUnits, fontUnits+fontUnits, fontUnits+fontUnits),
 			"ItalicAngle": types.Integer(0),
-			"Ascent": types.Integer(
-				ascent,
-			),
-			"Descent":   types.Integer(descent),
-			"CapHeight": types.Integer(capHeight * fontUnits),
-			"StemV":     types.Integer(upright),
-			"FontFile2": *file,
+			"Ascent":      types.Integer(ascent),
+			"Descent":     types.Integer(descent),
+			"CapHeight":   types.Integer(capHeight * fontUnits),
+			"StemV":       types.Integer(upright),
+			"FontFile2":   *file,
 		})
 		if err != nil {
 			return err
@@ -619,9 +616,7 @@ func (k *ink) finish() error {
 		inner, err := doc.IndRefForNewObject(types.Dict{
 			"Type": types.Name("Font"), "Subtype": types.Name("CIDFontType2"), "BaseFont": name,
 			"CIDSystemInfo": types.Dict{
-				"Registry": types.StringLiteral(
-					"Adobe",
-				),
+				"Registry":   types.StringLiteral("Adobe"),
 				"Ordering":   types.StringLiteral("Identity"),
 				"Supplement": types.Integer(0),
 			},
@@ -631,9 +626,7 @@ func (k *ink) finish() error {
 			return err
 		}
 		maps.Copy(one.dict, types.Dict{
-			"Type": types.Name(
-				"Font",
-			),
+			"Type":            types.Name("Font"),
 			"Subtype":         types.Name("Type0"),
 			"BaseFont":        name,
 			"Encoding":        types.Name("Identity-H"),

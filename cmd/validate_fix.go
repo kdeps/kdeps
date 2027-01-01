@@ -233,7 +233,7 @@ func committed(path string) bool {
 func projectYAML(path string) ([]string, error) {
 	info, err := os.Stat(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("%s does not exist: give a workflow.yaml or its folder", path)
+		return nil, missingPathError(path)
 	}
 	if err != nil {
 		return nil, err

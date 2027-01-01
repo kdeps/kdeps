@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 843 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 848 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the names of the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -123,6 +123,11 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.output.collect.have`</span> | names of your own or text | What the agent knows already: a record with names of fields. The person gets no question about these. |
 | <span v-pre>`chat.harness.output.collect.session`</span> | text | Names the conversation, for a bot: the id of the chat. Without it, kdeps uses the HTTP session of the caller. |
 | <span v-pre>`chat.harness.output.collect.stop`</span> | list of text | The messages that end the conversation. The default is cancel and stop. |
+| <span v-pre>`chat.harness.output.correct`</span> | text or group of keys | Corrects the mistakes in the prompt, a text or a file, and nothing else: kdeps takes over only changes that are corrections. Write true, the language, or a mapping with more settings. The output is {text, changes: [{before, after, in}], check: [{before, after, in, reason}]}. |
+| <span v-pre>`chat.harness.output.correct.format`</span> | text | The format of the prompt, when kdeps does not see it: text, markdown, html, json, yaml, po, properties, strings, android, srt or vtt. |
+| <span v-pre>`chat.harness.output.correct.keep`</span> | list of text or text | Names and words that are right as they are. |
+| <span v-pre>`chat.harness.output.correct.language`</span> | text | The language of the text, such as nl or en-GB. kdeps sees most languages by itself. With en-GB or en-US, the spelling of the other one is a mistake. |
+| <span v-pre>`chat.harness.output.correct.note`</span> | text | More for the model, such as a rule of the house style. |
 | <span v-pre>`chat.harness.output.extract`</span> | group of keys | Takes data out of the document in the prompt or in files, such as the number, the date, the total and the lines of an invoice. kdeps looks up each value in the document, reads the numbers and dates, and adds up the totals. The output is {complete, values, words, missing, check}. |
 | <span v-pre>`chat.harness.output.extract.dates`</span> | text | How to read 03/04/2027 when nothing in the document shows it: dmy (day first) or mdy (month first). |
 | <span v-pre>`chat.harness.output.extract.fields`</span> | names of your own | Required. The values to take out. Each is name: what it is, or name: with the keys below. |

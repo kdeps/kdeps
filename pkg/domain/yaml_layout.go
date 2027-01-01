@@ -252,6 +252,7 @@ var (
 			"themes":                    "harness.output.themes",
 			"score":                     "harness.output.score",
 			"match":                     "harness.output.match",
+			"correct":                   "harness.output.correct",
 			"tools":                     "tools.list",
 			"componentTools":            "tools.components",
 			"toolChoice":                "tools.choice",

@@ -44,15 +44,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
-// newValidateCmd creates the validate command.
-func newValidateCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newValidateCmd")
-	format := formatText
-	var skipEnv, fix, dryRun bool
-	cmd := &cobra.Command{
-		Use:   "validate [path...]",
-		Short: "Check a project for mistakes",
-		Long: `Check a project (a workflow, a component or an agency) for mistakes before you
+// validateLong is the long help of the command made by newValidateCmd.
+const validateLong = `Check a project (a workflow, a component or an agency) for mistakes before you
 run it. Each mistake names its file and line, and most say how to fix it.
 
 Validation includes:
@@ -120,7 +113,17 @@ Examples:
 
   # Update a project that was made for kdeps v2: first look, then do it
   kdeps validate --fix --dry-run
-  kdeps validate --fix`,
+  kdeps validate --fix`
+
+// newValidateCmd creates the validate command.
+func newValidateCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newValidateCmd")
+	format := formatText
+	var skipEnv, fix, dryRun bool
+	cmd := &cobra.Command{
+		Use:   "validate [path...]",
+		Short: "Check a project for mistakes",
+		Long:  validateLong,
 		RunE: func(_ *cobra.Command, args []string) error {
 			if fix || dryRun {
 				out := io.Writer(os.Stdout)
@@ -240,7 +243,7 @@ func nameProject(path string, problems []validator.Problem) {
 func (v *validation) path(inputPath string) error {
 	info, err := os.Stat(inputPath)
 	if errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("%s does not exist: give a workflow.yaml or its folder", inputPath)
+		return missingPathError(inputPath)
 	}
 	if err != nil {
 		return err

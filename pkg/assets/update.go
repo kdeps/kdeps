@@ -53,6 +53,18 @@ type Change struct {
 	// Tokens estimates what the version To adds to the LLM context (0 for
 	// an item the model never sees).
 	Tokens int `json:"tokens,omitempty"`
+	// Cause is the error that Note is the text of, for a failed change.
+	Cause error `json:"-"`
+}
+
+// FirstCause is the error of the first change that failed, or nil.
+func FirstCause(changes []Change) error {
+	for _, ch := range changes {
+		if ch.Action == ActionFailed && ch.Cause != nil {
+			return ch.Cause
+		}
+	}
+	return nil
 }
 
 // Pending reports whether the change installs or resets something.
@@ -343,7 +355,7 @@ func applyAll(ctx context.Context, root string, c *Client, changes []Change, idx
 			err = apply(root, &changes[i], data[i])
 		}
 		if err != nil {
-			changes[i].Action, changes[i].Note = ActionFailed, err.Error()
+			changes[i].Action, changes[i].Note, changes[i].Cause = ActionFailed, err.Error(), err
 			failed[ch.ID] = true
 		}
 	}

@@ -1,7 +1,8 @@
 // Copyright 2026 Kdeps, KvK 94834768. Licensed under the Apache License, Version 2.0.
 
 // The kdeps extension: it starts `kdeps lsp`, sends it the text of each YAML
-// file of the editor, and shows the mistakes that it sends back. It uses no
+// file of the editor, and shows the mistakes that it sends back. A mistake
+// that says "did you mean" has a quick fix (the light bulb). It uses no
 // package, so that kdeps can write it with no build: see `kdeps lsp --vscode`.
 'use strict';
 
@@ -12,6 +13,18 @@ let server; // the kdeps lsp process
 let marks; // the DiagnosticCollection
 let nextId = 1;
 let told = false;
+const waiting = new Map(); // the requests with no answer yet: id to function
+
+// ask sends a request, and gives its result, or undefined after 5 seconds.
+function ask(method, params) {
+  return new Promise((resolve) => {
+    if (!server || !server.stdin.writable) { resolve(undefined); return; }
+    const id = nextId++;
+    const timer = setTimeout(() => { waiting.delete(id); resolve(undefined); }, 5000);
+    waiting.set(id, (result) => { clearTimeout(timer); resolve(result); });
+    send({ id, method, params });
+  });
+}
 
 function send(message) {
   if (!server || !server.stdin.writable) return;
@@ -25,11 +38,45 @@ function ours(doc) {
   return doc.uri.scheme === 'file' && /\.(ya?ml|j2)$/.test(doc.uri.fsPath);
 }
 
+function toRange(r) {
+  return new vscode.Range(r.start.line, r.start.character, r.end.line, r.end.character);
+}
+
+// quickFixes asks kdeps for the changes that the marks of these lines propose.
+async function quickFixes(doc, range) {
+  if (!ours(doc)) return [];
+  const found = await ask('textDocument/codeAction', {
+    textDocument: { uri: doc.uri.toString() },
+    range: { start: { line: range.start.line, character: range.start.character },
+      end: { line: range.end.line, character: range.end.character } },
+    context: { diagnostics: [] },
+  });
+  return (found || []).map((a) => {
+    const action = new vscode.CodeAction(a.title, vscode.CodeActionKind.QuickFix);
+    action.isPreferred = a.isPreferred === true;
+    action.edit = new vscode.WorkspaceEdit();
+    for (const [uri, edits] of Object.entries(a.edit.changes)) {
+      for (const e of edits) action.edit.replace(vscode.Uri.parse(uri), toRange(e.range), e.newText);
+    }
+    const of = (a.diagnostics || [])[0];
+    if (of) {
+      action.diagnostics = (marks.get(doc.uri) || []).filter(
+        (m) => m.message === of.message && m.range.isEqual(toRange(of.range)));
+    }
+    return action;
+  });
+}
+
 function receive(message) {
+  if (message.id !== undefined && message.method === undefined) {
+    const answer = waiting.get(message.id);
+    waiting.delete(message.id);
+    if (answer) answer(message.result);
+    return;
+  }
   if (message.method !== 'textDocument/publishDiagnostics') return;
   const found = message.params.diagnostics.map((d) => {
-    const range = new vscode.Range(
-      d.range.start.line, d.range.start.character, d.range.end.line, d.range.end.character);
+    const range = toRange(d.range);
     const severity = d.severity === 1
       ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning;
     const mark = new vscode.Diagnostic(range, d.message, severity);
@@ -86,6 +133,9 @@ function activate(context) {
   marks = vscode.languages.createDiagnosticCollection('kdeps');
   context.subscriptions.push(
     marks,
+    vscode.languages.registerCodeActionsProvider(
+      { scheme: 'file' }, { provideCodeActions: quickFixes },
+      { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
     vscode.workspace.onDidOpenTextDocument((doc) => { if (ours(doc)) opened(doc); }),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (!ours(e.document) || e.contentChanges.length === 0) return;

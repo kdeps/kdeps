@@ -472,7 +472,7 @@ func readProps(entries []msgEntry, prefix []string, depth int) msgProps {
 			props.date = sentTime(entry.data, header)
 		case !isProp:
 		case len(inside) == 0 && prop == propHTML && kind == typeBinary:
-			props.html = textenc.Text(entry.data, "text/html")
+			props.html = textenc.Text(bytes.TrimRight(entry.data, "\x00"), "text/html")
 		case len(inside) == 0 && isText:
 			props.texts[prop] = text
 		case len(inside) == 1 && strings.HasPrefix(inside[0], msgAttachment):
@@ -601,7 +601,7 @@ func msgText(kind string, data []byte) (string, bool) {
 		}
 		return strings.TrimRight(string(utf16.Decode(units)), "\x00"), true
 	case typeANSI:
-		return strings.TrimRight(textenc.Text(data, ""), "\x00"), true
+		return textenc.Text(bytes.TrimRight(data, "\x00"), ""), true
 	}
 	return "", false
 }
