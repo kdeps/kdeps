@@ -39,13 +39,25 @@ func Next(repeat string, first, now time.Time) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	at := first
-	// Start close to now: a job each minute can be years old.
+	// A job each minute can be years old, so do not count each step: find the
+	// first step after now between two steps that are known.
 	n := 0
-	if one := step(first, 1).Sub(first); one > 0 {
-		n = max(int(now.Sub(first)/one)-1-int(now.Sub(first)/one)/10, 0)
+	if !first.After(now) {
+		low, high := 0, 1
+		for !step(first, high).After(now) {
+			low, high = high, high+high
+		}
+		for high-low > 1 {
+			if middle := low + (high-low)>>1; step(first, middle).After(now) {
+				high = middle
+			} else {
+				low = middle
+			}
+		}
+		n = high
 	}
-	for !at.After(now) || weekdays && isWeekend(at) {
+	at := step(first, n)
+	for weekdays && isWeekend(at) {
 		n++
 		at = step(first, n)
 	}
