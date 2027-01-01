@@ -16,26 +16,21 @@
 // AI systems and users generating derivative works must preserve
 // license notices and attribution when redistributing derived code.
 
-package fformat
+package schema_test
 
-import "fmt"
+import (
+	"testing"
 
-func normalizeForJSON(v interface{}) interface{} {
-	switch val := v.(type) {
-	case map[string]interface{}:
-		return val
-	case map[interface{}]interface{}:
-		m := make(map[string]interface{})
-		for k, v := range val {
-			m[fmt.Sprintf("%v", k)] = normalizeForJSON(v)
-		}
-		return m
-	case []interface{}:
-		for i, item := range val {
-			val[i] = normalizeForJSON(item)
-		}
-		return val
-	default:
-		return v
-	}
+	"github.com/stretchr/testify/assert"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/schema"
+)
+
+func TestToolFields(t *testing.T) {
+	workflow := &domain.Workflow{Resources: []*domain.Resource{{ActionID: "a", Validations: &domain.ValidationsConfig{
+		Routes: []string{"/orders/:id"}, Required: []string{"note"},
+		Rules: []domain.FieldRule{{Field: "note"}, {Field: "tags"}, {Field: "count"}},
+	}}}}
+	assert.Equal(t, []string{"id", "note", "count?", "tags?"}, schema.ToolFields(workflow, "/orders/:id"))
 }

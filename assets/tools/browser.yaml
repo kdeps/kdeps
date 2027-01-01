@@ -342,6 +342,9 @@ python:
             out = value(a, "outputFile")
             if not out:
                 d = os.path.join(tempfile.gettempdir(), "kdeps-browser")
+                me = getattr(os, "getuid", lambda: -1)()
+                if me >= 0 and os.path.lexists(d) and os.lstat(d).st_uid != me:
+                    d += "-%d" % me  # the folder of another user of this computer
                 os.makedirs(d, exist_ok=True)
                 out = os.path.join(d, "screenshot-%d.png" % time.time_ns())
             else:

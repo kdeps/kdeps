@@ -177,3 +177,12 @@ func TestPushWorkflow_ReplacesTheResources(t *testing.T) {
 	require.Equal(t, stdhttp.StatusOK, rec.Code, rec.Body.String())
 	assert.NoFileExists(t, filepath.Join(dir, "resources", "answer.yaml"))
 }
+
+func TestPush_ProjectFolderThatIsAFile(t *testing.T) {
+	server, dir := pushProject(t)
+	require.NoError(t, os.RemoveAll(dir))
+	require.NoError(t, os.WriteFile(dir, []byte("mine"), 0o600))
+	rec := putPackage(server, pushPackage(t, "workflow.yaml", pushVersion("2.0.0")))
+	assert.Equal(t, stdhttp.StatusInternalServerError, rec.Code)
+	assert.FileExists(t, dir)
+}
