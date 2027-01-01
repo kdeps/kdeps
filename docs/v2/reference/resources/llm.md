@@ -627,6 +627,37 @@ The output of the step is `{"tasks": [{"what": "Book three rooms", "who": "Bo Sm
 
 `tasks: true` has no settings. Without a `temperature`, the chat uses 0. `tasks` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Tasks and decisions from a meeting](/workflow/meeting-tasks) for a guide.
 
+### Summaries
+
+`summary` finds the most important points of a document. The model gives each sentence a level and writes each point from only the sentences that matter. kdeps checks the numbers:
+
+<div v-pre>
+
+```yaml
+# resources/main.yaml
+chat:
+  context:
+    prompt: What does this report mean for a tenant?
+  harness:
+    output:
+      summary:
+        from: "{{ file('report.txt') }}"
+        points: 5
+```
+
+</div>
+
+The output of the step is `{"points": [{"text": "...", "said": "...", "source": "", "place": "5. Money"}], "text": "- ...", "check": []}`. `said` has the sentences that the point comes from. `check` is a list of `text` and `reason`: things for a person to look at.
+
+| Key | Meaning |
+|---|---|
+| `points` | How many points, from 1 to 30. The default is from 3 to 12, for the length of the text. |
+| `from` | The text, the documents of `load_document`, or a list of texts. The prompt then says what the reader wants to know. Without `from` and `context.files`, the prompt is the text. |
+| `language` | The language to write in. The default is the language of the text. |
+| `note` | More for the model, such as who reads the summary. |
+
+`summary: true` has no settings, and `summary: 5 points` is short for a map with only `points`. Without a `temperature`, the chat uses 0. `summary` does not go with `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Summaries of documents](/workflow/summaries) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml

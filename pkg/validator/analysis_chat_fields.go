@@ -95,10 +95,18 @@ func isPlainChat(r *domain.Resource) bool {
 	if c == nil || len(r.Items) > 0 || r.Loop != nil {
 		return false
 	}
-	return !c.JSONResponse && len(c.JSONResponseKeys) == 0 && len(c.JSONSchema) == 0 &&
-		c.Choices == nil && c.Translate == nil && c.Collect == nil && c.Extract == nil && c.Cite == nil &&
-		c.Write == nil && c.Query == nil && c.Themes == nil && c.Score == nil && c.Match == nil && c.Correct == nil && c.Tasks == nil &&
+	return !c.JSONResponse && len(c.JSONResponseKeys) == 0 && len(c.JSONSchema) == 0 && !hasOwnOutput(c) &&
 		c.ChunkText == "" && c.Votes == 0
+}
+
+// hasOwnOutput is true for a key of harness.output that gives a record of its
+// own in place of the reply.
+func hasOwnOutput(c *domain.ChatConfig) bool {
+	return slices.Contains([]bool{
+		c.Choices != nil, c.Translate != nil, c.Collect != nil, c.Extract != nil, c.Cite != nil, c.Write != nil,
+		c.Query != nil, c.Themes != nil, c.Score != nil, c.Match != nil, c.Correct != nil, c.Tasks != nil,
+		c.Summary != nil,
+	}, true)
 }
 
 // chatFieldProblem says what is wrong with read('id').first.second on the

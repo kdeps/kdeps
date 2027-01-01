@@ -166,6 +166,8 @@ type ChatConfig struct {
 	Correct *Correct `yaml:"correct,omitempty"`
 	// Tasks finds who does what before when in a meeting, a thread or a chat.
 	Tasks *Tasks `yaml:"tasks,omitempty"`
+	// Summary makes the answer the most important points of a text.
+	Summary *Summary `yaml:"summary,omitempty"`
 	// AnswerForm tells the model what to do and the form of its answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`

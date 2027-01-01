@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 853 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 858 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the names of the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -201,6 +201,11 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.output.score.field`</span> | text or list of text | The field of a record that the model reads, or a list of fields. The default is the field with the longest texts. |
 | <span v-pre>`chat.harness.output.score.from`</span> | text or list | Required. <span v-pre>The texts: a list of texts or records, such as "{{ fromCSV(file('leads.csv')) }}", or one text.</span> |
 | <span v-pre>`chat.harness.output.score.quotes`</span> | true or false | false: no words of the text that show each level. The answers are shorter and faster then. The default is true. |
+| <span v-pre>`chat.harness.output.summary`</span> | text or group of keys | Finds the most important points of the text in the prompt, in from, or in context.files. The model chooses sentences of the text, and writes each point from only those. kdeps checks the numbers. Write true, the number of points, or a mapping with settings. The output is {points: [{text, said, source, place}], text, check: [{text, reason}]}. |
+| <span v-pre>`chat.harness.output.summary.from`</span> | text or list or names of your own | <span v-pre>The text, such as "{{ file('report.txt') }}", the documents of load_document, or a list of texts. The prompt then says what matters to the reader. Without it, the prompt is the text.</span> |
+| <span v-pre>`chat.harness.output.summary.language`</span> | text | The language to write in, such as nl. The default is the language of the text. |
+| <span v-pre>`chat.harness.output.summary.note`</span> | text | More for the model, such as who reads the summary. |
+| <span v-pre>`chat.harness.output.summary.points`</span> | text | How many points, from 1 to 30. The default depends on the length of the text. |
 | <span v-pre>`chat.harness.output.tasks`</span> | true or false or group of keys | Finds who does what before when, and what was decided, in the meeting, the email thread or the chat in the prompt. kdeps works out the days, and checks that the names and the dates are in the text. Write true, or a mapping with settings. The output is {tasks: [{what, who, due, when, said, time}], decisions: [{what, said, time}], people, check: [{what, reason}]}. |
 | <span v-pre>`chat.harness.output.tasks.date`</span> | text | The day of the meeting, such as 2027-01-04, for words such as tomorrow and Friday. Without it, kdeps takes the day of each email or message, else today. |
 | <span v-pre>`chat.harness.output.tasks.language`</span> | text | The language to write in, such as nl. The default is the language of the text. |

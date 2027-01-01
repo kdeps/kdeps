@@ -164,6 +164,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | An agent that translates texts, the language files of an app, subtitles or a Word file | [Translate texts and files](https://kdeps.com/workflow/translations) |
 | An agent that answers from all the pages of a website, or finds its broken links | [Read a whole website](https://kdeps.com/workflow/websites) |
 | An agent that finds who does what before when in a meeting, an email thread or a chat | [Tasks and decisions from a meeting](https://kdeps.com/workflow/meeting-tasks) |
+| An agent that tells the main points of a long document, each with the sentences that it comes from | [Summaries of documents](https://kdeps.com/workflow/summaries) |
 | The minutes of a recorded meeting, or subtitles for a video | [Recordings, transcripts and subtitles](https://kdeps.com/workflow/recordings) |
 | An agent that fetches and sends files on SFTP, FTP, S3 or Nextcloud | [Files on a server](https://kdeps.com/workflow/file-servers) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
