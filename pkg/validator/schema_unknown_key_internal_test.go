@@ -48,6 +48,7 @@ func TestValidateResource_UnknownKeyDidYouMean(t *testing.T) {
 	})
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "did you mean")
+	assert.Contains(t, err.Error(), "if it is in the documentation of kdeps, run: kdeps upgrade")
 }
 
 // The names that other tools use for the instructions of the model, and a

@@ -34,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
+	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
 )
 
 // healthyProbe is a computer where every system check passes.
@@ -51,8 +52,11 @@ func healthyProbe(t *testing.T) doctorProbe {
 		lookPython: func(context.Context) bool { return true },
 		ownPython:  func(string) (bool, bool) { return false, false },
 		dial:       func(context.Context, string, time.Duration) error { return nil },
-		getenv:     func(string) string { return "" },
-		goos:       "linux",
+		newerKdeps: func(context.Context) (kupgrade.CheckResult, bool) {
+			return kupgrade.CheckResult{Current: "3.48.0", Latest: "3.48.0"}, true
+		},
+		getenv: func(string) string { return "" },
+		goos:   "linux",
 	}
 }
 
@@ -69,7 +73,7 @@ func checkNamed(t *testing.T, checks []config.HealthCheck, name string) config.H
 
 func TestDoctorSystemChecks_AllPass(t *testing.T) {
 	checks := doctorSystemChecks(context.Background(), healthyProbe(t))
-	require.Len(t, checks, 6)
+	require.Len(t, checks, 7)
 	for _, c := range checks {
 		assert.Equal(t, config.HealthPass, c.Status, c.Name)
 		assert.Empty(t, c.Fix, c.Name)
@@ -226,6 +230,9 @@ func TestDoctorFixCommandsResolve(t *testing.T) {
 	p.portFree = func(int) bool { return false }
 	p.lookPython = func(context.Context) bool { return false }
 	p.dial = func(context.Context, string, time.Duration) error { return errors.New("refused") }
+	p.newerKdeps = func(context.Context) (kupgrade.CheckResult, bool) {
+		return kupgrade.CheckResult{Current: "3.47.0", Latest: "3.48.0", Available: true}, true
+	}
 	fixes := []string{"kdeps edit", "kdeps doctor"} // config.RunDoctor's fix and the run hint
 	for _, c := range doctorSystemChecks(context.Background(), p) {
 		require.NotEmpty(t, c.Fix, c.Name)

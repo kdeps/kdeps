@@ -119,6 +119,7 @@ Downloading invoice-bot@1.1.0 from registry...
   Kept your .env
 ```
 
+- `kdeps upgrade` with no name updates the assets of kdeps, not your packages. In the releases after 3.48.0 it ends with the list of packages that have a newer version.
 - Files that you added (`.env`, data, another resource) stay.
 - When you changed a file and the new version has another version of it, kdeps installs the new one and keeps yours as `<file>.bak`.
 - When the download, the checksum or the archive is wrong, the installed version stays as it was.

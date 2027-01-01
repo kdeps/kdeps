@@ -182,7 +182,7 @@ func notWritableErr(goos string, err error) error {
 	if goos == "windows" {
 		return fmt.Errorf("upgrade: cannot replace %s: %w. Run the command in a terminal as administrator", exe, err)
 	}
-	return fmt.Errorf("upgrade: cannot replace %s: %w. Run: sudo %s --upgrade", exe, err, exe)
+	return fmt.Errorf("upgrade: cannot replace %s: %w. Run: sudo %s upgrade --self", exe, err, exe)
 }
 
 // errNotFound is a download address that has no file.

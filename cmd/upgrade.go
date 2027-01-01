@@ -25,6 +25,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"golang.org/x/term"
 
@@ -46,6 +47,8 @@ var (
 	upgradeDetectFunc         = kupgrade.Detect
 	upgradePerformFunc        = kupgrade.Perform
 	upgradeCurrentVersionFunc = kupgrade.CurrentVersion
+	// stdoutIsTerminal reports whether a person reads the output.
+	stdoutIsTerminal = func() bool { return term.IsTerminal(int(os.Stdout.Fd())) }
 )
 
 // runUpgradeCmd implements "kdeps upgrade --self" (and "kdeps upgrade --self
@@ -86,6 +89,50 @@ func newerKdeps(ctx context.Context, w io.Writer, nightly bool) (kupgrade.CheckR
 	}
 	fmt.Fprintf(w, "Update available: v%s -> v%s.\n", result.Current, result.Latest)
 	return result, nil
+}
+
+// kdepsStateTimeout bounds the look for a newer kdeps in a command that does
+// something else.
+const kdepsStateTimeout = 5 * time.Second
+
+// lookForKdeps looks for a newer release for a command that does something
+// else. ok is false with no answer, and when kdeps must not ask: in offline
+// mode, with a mirror, which does not hold kdeps itself, and in a build from
+// the source, which has no release number.
+func lookForKdeps(ctx context.Context) (kupgrade.CheckResult, bool) {
+	if os.Getenv("KDEPS_OFFLINE_MODE") == "true" || mirror.Base() != "" ||
+		strings.HasSuffix(upgradeCurrentVersionFunc(), "-dev") {
+		return kupgrade.CheckResult{}, false
+	}
+	ctx, cancel := context.WithTimeout(ctx, kdepsStateTimeout)
+	defer cancel()
+	result, err := upgradeFreshFunc(ctx)
+	return result, err == nil
+}
+
+// printKdepsState ends kdeps upgrade, with and without --check: it says if
+// there is a newer kdeps, or how to find out.
+func printKdepsState(ctx context.Context, w io.Writer) {
+	result, ok := lookForKdeps(ctx)
+	switch {
+	case !ok:
+		fmt.Fprintln(w, notices.Text("upgrade.program"))
+	case result.Available:
+		fmt.Fprintln(w, notices.Text("upgrade.self_available", "old", result.Current, "new", result.Latest))
+	default:
+		fmt.Fprintln(w, noUpgradeLine(result, false))
+	}
+}
+
+// hintNewerKdeps tells a person at a terminal, after kdeps install, that there
+// is a newer kdeps: the agent they got can need it.
+func hintNewerKdeps(ctx context.Context, w io.Writer) {
+	if !stdoutIsTerminal() {
+		return
+	}
+	if result, ok := lookForKdeps(ctx); ok && result.Available {
+		fmt.Fprintln(w, "\n"+notices.Text("upgrade.self_available", "old", result.Current, "new", result.Latest))
+	}
 }
 
 // checkKdeps is kdeps upgrade --self --check.

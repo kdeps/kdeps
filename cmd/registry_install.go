@@ -21,6 +21,7 @@ package cmd
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -84,24 +85,30 @@ Examples:
   kdeps install ./invoice-bot-1.2.0.kdeps
   kdeps install finance-pack --group ledger`,
 		Args: cobra.MinimumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			kdeps_debug.Log("enter: registryInstallCmd.RunE")
-			assetRefs, pkgRefs := splitRefs(args)
-			if len(assetRefs) > 0 {
-				if err := runAssets(cmd, assetsetup.UpdateOptions{Items: assetRefs}); err != nil {
-					return err
-				}
-			}
-			for _, ref := range pkgRefs {
-				if err := doRegistryInstall(cmd, ref); err != nil {
-					return kdepsItself(ref, err)
-				}
-			}
-			return nil
-		},
+		RunE: runRegistryInstall,
 	}
 	c.Flags().String(groupFlag, "", "install one `GROUP` of an asset pack, not all of it")
 	return c
+}
+
+// runRegistryInstall installs the assets, then the packages that args name.
+func runRegistryInstall(cmd *cobra.Command, args []string) error {
+	kdeps_debug.Log("enter: registryInstallCmd.RunE")
+	assetRefs, pkgRefs := splitRefs(args)
+	if len(assetRefs) > 0 {
+		if err := runAssets(cmd, assetsetup.UpdateOptions{Items: assetRefs}); err != nil {
+			return err
+		}
+	}
+	for _, ref := range pkgRefs {
+		if err := doRegistryInstall(cmd, ref); err != nil {
+			return kdepsItself(ref, err)
+		}
+	}
+	if slices.ContainsFunc(pkgRefs, func(ref string) bool { return !isLocalFilePath(ref) }) {
+		hintNewerKdeps(processParent(cmd.Context()), cmd.OutOrStdout())
+	}
+	return nil
 }
 
 // isLocalFilePath reports whether ref should be treated as a local filesystem path.

@@ -498,7 +498,7 @@ func planNewest(ch Change, id string, t target, it Item, idx Index) Change {
 	}
 	switch {
 	case !ok && len(pub.Versions) > 0:
-		return skip(ch, "newer versions need a newer kdeps; run kdeps upgrade")
+		return skip(ch, "newer versions need a newer kdeps; run kdeps upgrade --self")
 	case !ok:
 		if t.name != "" && it.BaseVersion == "" && !it.Downloaded {
 			ch.Action, ch.Note = ActionFailed, noSuchItem

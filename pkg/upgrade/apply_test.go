@@ -286,7 +286,7 @@ func TestPerform_NotWritableStopsBeforeTheDownload(t *testing.T) {
 	assert.Empty(t, out.String(), "no download")
 
 	cause := errors.New("denied")
-	assert.Contains(t, notWritableErr("linux", cause).Error(), "Run: sudo ")
+	assert.Contains(t, notWritableErr("linux", cause).Error(), " upgrade --self")
 	assert.Contains(t, notWritableErr("windows", cause).Error(), "as administrator")
 }
 
