@@ -1,0 +1,78 @@
+# Temporary: does Windows Defender slow the E2E shards? Removed before a PR.
+name: tmp-win-defender
+on:
+  push:
+    branches: [claude/project-thread-7rvbid]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        defender: ['on', 'off']
+        rep: [1, 2, 3]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+      - shell: pwsh
+        run: |
+          Get-CimInstance Win32_Processor | Format-List Name
+          Get-MpComputerStatus | Format-List AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,OnAccessProtectionEnabled,BehaviorMonitorEnabled,IoavProtectionEnabled,IsTamperProtected
+          Get-MpPreference | Format-List DisableRealtimeMonitoring,ExclusionPath,ExclusionProcess,ExclusionExtension
+      - name: Defender off
+        if: matrix.defender == 'off'
+        shell: pwsh
+        run: |
+          Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction Continue
+          Add-MpPreference -ExclusionPath 'C:\','D:\' -ErrorAction Continue
+          Get-MpComputerStatus | Format-List RealTimeProtectionEnabled,OnAccessProtectionEnabled
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          cache: false
+      - name: Restore Go build cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.gocache.outputs.dir }}
+          key: go-windows-${{ hashFiles('go.sum') }}-
+          restore-keys: |
+            go-windows-${{ hashFiles('go.sum') }}-
+            go-windows-
+      - shell: bash
+        run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+      - shell: pwsh
+        env:
+          UV_INSTALL_DIR: ${{ github.workspace }}\..\uv-bin
+        run: |
+          irm https://astral.sh/uv/0.11.20/install.ps1 | iex
+          "$env:UV_INSTALL_DIR" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - shell: bash
+        run: python3 -m pip install --quiet pyyaml requests beautifulsoup4
+      - name: Build kdeps binary for e2e
+        shell: bash
+        run: go build -o kdeps.exe .
+      - name: Start times
+        shell: bash
+        run: |
+          s=$(date +%s%N); for i in $(seq 20); do ./kdeps.exe --version >/dev/null; done; echo "20x kdeps --version: $(( ($(date +%s%N) - s) / 1000000 )) ms"
+          s=$(date +%s%N); for i in $(seq 10); do ./kdeps.exe validate examples/chatbot >/dev/null 2>&1; done; echo "10x kdeps validate: $(( ($(date +%s%N) - s) / 1000000 )) ms"
+          s=$(date +%s%N); for i in $(seq 50); do python3 -c pass; done; echo "50x python3 -c pass: $(( ($(date +%s%N) - s) / 1000000 )) ms"
+          s=$(date +%s%N); for i in $(seq 200); do /usr/bin/true; done; echo "200x true: $(( ($(date +%s%N) - s) / 1000000 )) ms"
+      - name: Test E2E
+        shell: bash
+        timeout-minutes: 20
+        env:
+          KDEPS_MEMORY_DB_PATH: ":memory:"
+          E2E_SHARD: 1/5
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: exec bash tests/e2e/e2e.sh
