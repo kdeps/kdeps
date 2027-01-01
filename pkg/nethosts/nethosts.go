@@ -433,9 +433,11 @@ func noPort(address string) string {
 }
 
 // Install makes the default HTTP transport, and each copy of it that is made
-// later, ask the lists before a request and before each redirect.
+// later, ask the lists before a request and before each redirect. It also
+// makes the default client keep the keys of a request on their site.
 func Install() {
 	state.installed.Do(func() {
+		http.DefaultClient.CheckRedirect = Redirect
 		transport, ok := http.DefaultTransport.(*http.Transport)
 		if !ok {
 			return

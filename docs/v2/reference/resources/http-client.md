@@ -500,7 +500,9 @@ component:
 
 ## Redirects
 
-By default, kdeps follows redirects. Set `followRedirects: false` to stop at the first 3xx and return it as the result. On a redirect to another host, kdeps does not send the `Authorization` header again. This is also true for the login of a `connectionName`: a `bearer` or `basic` login stays with the first host. A key in a header of your own, such as `X-Api-Key`, and the key of an `api_key` connection do go to the new host: set `followRedirects: false` for a service that takes its key that way.
+By default, kdeps follows redirects. Set `followRedirects: false` to stop at the first 3xx and return it as the result. On a redirect to another host, kdeps does not send the `Authorization` header again. This is also true for the login of a `connectionName`, and for each header of your own, such as `X-Api-Key`. Only standard headers, such as `Accept` and `Content-Type`, go to the new host.
+
+kdeps 3.48.0 and older send a header of your own, and the key of an `api_key` connection, to the new host. With those, set `followRedirects: false` for a service that takes its key that way.
 
 `http_request` calls each address that you give it, also `localhost` and the private addresses of your network. Do not take `url:` from a request. To limit the hosts of a workflow, set [`allowedHosts`](/reference/workflow/configuration).
 

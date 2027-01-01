@@ -299,10 +299,19 @@ func NewResolver(paths ...string) *Resolver {
 	return r
 }
 
-// Lookup returns the named secret from the first source that holds it. A
+// Lookup returns the named secret, and makes Hide know its value.
+func (r *Resolver) Lookup(name string) (string, error) {
+	value, err := r.lookup(name)
+	if err == nil {
+		remember(value)
+	}
+	return value, err
+}
+
+// lookup returns the named secret from the first source that holds it. A
 // vault that is locked (no password source) is passed over when a later
 // source holds the name; when none does, the lock is the error.
-func (r *Resolver) Lookup(name string) (string, error) {
+func (r *Resolver) lookup(name string) (string, error) {
 	kdeps_debug.Log("enter: Resolver.Lookup")
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -479,11 +488,12 @@ func (r *Resolver) unlock() (string, error) {
 	return pw, nil
 }
 
-//nolint:gochecknoglobals // one resolver per vault list per process
+//nolint:gochecknoglobals // one resolver per vault list per process, and what they read for Hide
 var (
 	cacheMu    sync.Mutex
 	projectDir string
 	resolvers  = map[string]*Resolver{}
+	read       readSecrets
 )
 
 // cached returns the resolver over sources, made once per process.

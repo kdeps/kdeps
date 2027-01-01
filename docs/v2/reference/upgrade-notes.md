@@ -27,6 +27,8 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 
 | Your project | What to do |
 |---|---|
+| Has `mcp:` or `a2a:`, and a program that calls `/mcp` or `/a2a` with no token | Give the program a [token](/deploy/online#_6-give-each-person-a-token). |
+| Has a `webhook:`, and `KDEPS_BIND_HOST` is `127.0.0.1` | Write `addr: "0.0.0.0:16396"` if a service must reach the webhook directly. |
 | Runs in a container, and `hostIp` is `127.0.0.1` | Set `hostIp: "0.0.0.0"` if other computers must reach the container directly. |
 | Was deployed with `docker stack deploy` from the `docker-compose.yml` of `kdeps build --to package` | Run both commands again, so that the agent gets your API token. |
 | Has `cors:` with names of origins, and a page with another address sends changes | Add the address of the page to `allowOrigins`. |
@@ -37,6 +39,11 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 
 **Changed:**
 
+- **Security:** `/mcp` and `/a2a` always need the API token. In 3.48.0 and older, they asked for no token when the agent also had a web page on `/` with the same port, and everyone who could reach the port could run each `POST` route. If such an agent is online, update it. Until then, give `webServer` a `portNum` of its own, or remove `mcp:` and `a2a:`. See [Public routes](/reference/security#public-routes).
+- **Security:** a webhook whose `addr` names no host, such as the default `:16396`, listens on the address of `KDEPS_BIND_HOST` when that is set. Before, `KDEPS_BIND_HOST=127.0.0.1` closed the port of the server, but the port of the webhook stayed open to other computers. If a service calls the webhook directly and not through a proxy, write `addr: "0.0.0.0:16396"`.
+- **Security:** on a redirect to another host, `http_request` and the connectors no longer send your own headers, such as `X-Api-Key`, or the key of an `api_key` connection. Before, only `Authorization` and `Cookie` stayed behind.
+- **Security:** the log, a recorded session and the error of an `http_request` show `[redacted]` in place of a value that `secret()` gave. Before, a secret in the `url:` of a failed `http_request` was in the log and in the error of the step.
+- `kdeps build` and `kdeps build --to k8s` warn when a value in `runtime.env` is an address with a password, such as `DATABASE_URL`. It is plain text in the image and in the manifests. Nothing else changes.
 - A path of a step or a tool that starts with `~/` is now in your home folder: `path: ~/Sorted/a.pdf`. Before, kdeps made a folder with the name `~` in the working directory and put the file there. If a project has such a folder, move its files. Write `rm -r './~'` with the quotes and the `./`, because `~` alone is your home folder.
 - `kdeps validate` warns about a `harness.output.schema` that has the fields of the answer at its top, without `type: object` and `properties:`. Such a schema checks nothing. Put the fields below `properties:`.
 - The `vector_store` component works with more databases. It makes a Qdrant collection, a Chroma collection, or an OpenSearch or Elasticsearch index that is not there, works with a Chroma server from 1.0, with pgvector, MariaDB and Dolt, and takes a local Ollama model with no key. It also sends the `embedModel` of the step. Before, each backend got its default model (for `openai`, `text-embedding-ada-002`), so a collection that an older kdeps filled holds the vectors of that model. If your `embedModel` has a different name, fill a new collection. See [What was run](/reference/resources/vector-store#what-was-run).

@@ -192,7 +192,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 |---|---|
 | `KDEPS_API_AUTH_TOKEN` | The token that a client sends to the API server (`Authorization: Bearer ...`). In place of `api_auth_token` in config.yaml. `kdeps config --token` prints it |
 | `KDEPS_BIND_PORT` | The port of the server, in place of the port in `workflow.yaml` and of `--port` |
-| `KDEPS_BIND_HOST` | The address of the server, for example `127.0.0.1`, in place of the address in `workflow.yaml` |
+| `KDEPS_BIND_HOST` | The address of the server, for example `127.0.0.1`, in place of the address in `workflow.yaml`. After 3.48.0, also for a webhook whose `addr` names no host |
 | `KDEPS_ALLOWED_HOSTS` | The only hosts that the steps can connect to, with commas between them. See [Allowed hosts](/reference/workflow/configuration#allowed-hosts) |
 | `KDEPS_CONFIG_PATH` | A config file to read in place of `~/.kdeps/config.yaml` |
 | `KDEPS_DEFAULT_BACKEND` | The LLM backend, in place of `llm.backend` in config.yaml |

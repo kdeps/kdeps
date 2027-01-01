@@ -536,6 +536,25 @@ func TestPublicPathMatcher_DiscoveryCards(t *testing.T) {
 	assert.False(t, matcher(stdhttp.MethodPost, "/tools"), "the MCP endpoint needs the API token")
 }
 
+// A web page on / and a public route of any name do not open the two paths
+// that run each route.
+func TestPublicPathMatcher_ProtocolsNeedTheTokenNextToAPage(t *testing.T) {
+	workflow := &domain.Workflow{Settings: domain.WorkflowSettings{
+		APIServer: &domain.APIServerConfig{
+			Routes: []domain.Route{{Path: "/:name", Methods: []string{"POST"}, Public: true}},
+			MCP:    &domain.MCPServerConfig{}, A2A: &domain.A2AServerConfig{},
+		},
+		WebServer: &domain.WebServerConfig{Routes: []domain.WebRoute{{Path: "/", ServerType: "static"}}},
+	}}
+	matcher := publicPathMatcher(workflow)
+	require.NotNil(t, matcher)
+	for path, public := range map[string]bool{
+		"/mcp": false, "/a2a": false, "/other": true, "/img/logo.png": true, "/mcp/server-card": true,
+	} {
+		assert.Equal(t, public, matcher(stdhttp.MethodPost, path), path)
+	}
+}
+
 func TestServer_applySecurityMiddleware_LimitsWrongTokens(t *testing.T) {
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "right")
 	server, err := NewServer(&domain.Workflow{

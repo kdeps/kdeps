@@ -94,7 +94,7 @@ func configureRedirectPolicy(client *http.Client, config *domain.HTTPClientConfi
 		}
 		return
 	}
-	client.CheckRedirect = nil
+	client.CheckRedirect = nethosts.Redirect
 }
 
 // resolveProxyURL returns the proxy URL from connection config or environment.

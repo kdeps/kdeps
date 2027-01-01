@@ -109,3 +109,14 @@ func TestWarnExampleToken(t *testing.T) {
 		})
 	}
 }
+
+func TestPrintOpenRoutes_PasswordInEnv(t *testing.T) {
+	workflow := apiWorkflow("")
+	workflow.Settings.AgentSettings.Env = map[string]string{
+		"DATABASE_URL": "postgres://app:s3cret@db/shop", "CACHE": "redis://cache:6379", "MODE": "a:b@c",
+	}
+	var out bytes.Buffer
+	printOpenRoutes(&out, workflow, true)
+	assert.Contains(t, out.String(), "plain text: DATABASE_URL\n")
+	assert.NotContains(t, out.String(), "s3cret")
+}

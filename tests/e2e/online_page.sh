@@ -91,11 +91,11 @@ install -m 755 "$KDEPS_BIN" /usr/local/bin/kdeps
 
 step "4. Start the agent" "$(section '4. Start the agent' | grep -v journalctl)"
 for _ in $(seq 120); do
-    journalctl -u my-agent --no-pager | grep -q 'Server ready!' && break
+    grep -q 'Server ready!' <<<"$(journalctl -u my-agent --no-pager)" && break
     sleep 1
 done
 journalctl -u my-agent --no-pager -n 30
-journalctl -u my-agent --no-pager | grep -q 'Server ready!' && pass "the log says Server ready!" || fail "no Server ready! in the log"
+grep -q 'Server ready!' <<<"$(journalctl -u my-agent --no-pager)" && pass "the log says Server ready!" || fail "no Server ready! in the log"
 expect "the token file is for root only" "600 root" "$(stat -c '%a %U' /etc/my-agent.env)"
 expect "the service runs as" "agent" "$(ps -o user= -p "$(systemctl show -p MainPID --value my-agent)")"
 
@@ -126,7 +126,9 @@ sed -i 's/<h1>/<h1>Changed: /' "$WORK/my-agent/public/index.html"
 cp -r "$WORK/my-agent" /opt/
 step "Change the agent later" "$(section 'Change the agent later')"
 wait_for "$SITE/health" 120 || fail "the site does not answer after the change"
-curl -sk "$SITE/" | grep -q 'Changed: ' && pass "the page has the change" || fail "the page does not have the change"
+# Not curl | grep -q: grep ends at the first match, curl then fails, and with
+# pipefail a page that arrives in two parts counts as no match.
+grep -q 'Changed: ' <<<"$(curl -sk "$SITE/")" && pass "the page has the change" || fail "the page does not have the change"
 expect "the token of alice still works" 200 "$(chat "$alice")"
 
 note "A password for the whole site, with an agent that needs no token"

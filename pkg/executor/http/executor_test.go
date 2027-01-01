@@ -163,7 +163,7 @@ func TestDefaultHTTPClientFactory_CreateClient(t *testing.T) {
 		}
 		client, err := factory.CreateClient(config, "")
 		require.NoError(t, err)
-		assert.Nil(t, client.CheckRedirect)
+		assert.NoError(t, client.CheckRedirect(nil, nil))
 	})
 
 	t.Run("proxy configuration", func(t *testing.T) {
@@ -248,13 +248,13 @@ func TestDefaultHTTPClientFactory_CreateClient(t *testing.T) {
 		require.NotNil(t, client.CheckRedirect)
 	})
 
-	t.Run("env var KDEPS_HTTP_FOLLOW_REDIRECTS true leaves CheckRedirect nil", func(t *testing.T) {
+	t.Run("env var KDEPS_HTTP_FOLLOW_REDIRECTS true follows redirects", func(t *testing.T) {
 		t.Setenv("KDEPS_HTTP_FOLLOW_REDIRECTS", "true")
 		factory4 := &httpexecutor.DefaultClientFactory{}
 		config := &domain.HTTPClientConfig{}
 		client, err := factory4.CreateClient(config, "")
 		require.NoError(t, err)
-		require.Nil(t, client.CheckRedirect)
+		require.NoError(t, client.CheckRedirect(nil, nil))
 	})
 }
 

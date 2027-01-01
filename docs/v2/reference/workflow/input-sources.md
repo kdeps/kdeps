@@ -96,7 +96,7 @@ validations:
     - {field: status, type: string, enum: [open, closed], description: "Only orders with this status"}
 ```
 
-The path is behind the API auth token, `rateLimit`, `maxConcurrent` and idempotency keys, like the routes. A stopped workflow wakes on a call. kdeps answers each request with JSON.
+The path is behind the API auth token, `rateLimit`, `maxConcurrent` and idempotency keys, like the routes. kdeps 3.48.0 and older have [a fault here when the agent has a web page](/reference/security#public-routes). A stopped workflow wakes on a call. kdeps answers each request with JSON.
 
 kdeps speaks the MCP versions 2026-07-28 (each request names its version, no handshake), 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05. A request from a web page (it has an `Origin` header) must come from the address of the server or from an origin in [`cors.allowOrigins`](/workflow/cors); any other gets a `403`.
 
@@ -155,7 +155,7 @@ deploy:
 | `tasks/get`, `tasks/cancel` | error `-32001`: kdeps answers `message/send` directly and keeps no tasks |
 | `agent/getCard` | the agent card. Stdio clients use it; HTTP clients use the well-known card |
 
-The path is behind the API auth token, like the routes. A stopped workflow wakes on a message.
+The path is behind the API auth token, like the routes, with the same fault in 3.48.0 and older. A stopped workflow wakes on a message.
 
 An A2A client that starts its agents itself runs `kdeps run --a2a`. kdeps then reads JSON-RPC on stdin and writes the answers on stdout, one per line, with the same skills. It opens no port and needs no `apiServer.a2a` and no auth token: only the process that started kdeps can write to its stdin. All other output goes to stderr. `agent/getCard` returns the agent card.
 

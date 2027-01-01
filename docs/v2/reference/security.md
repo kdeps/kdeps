@@ -4,6 +4,8 @@ searchWords: require a token revoke token client tokens rate limit requests per 
 
 # Security reference
 
+To put an agent on the internet, start with the list in [Check who can use it](/deploy/online#_1-check-who-can-use-it). This page explains each part.
+
 Each request goes through a chain of gates before it gets to the workflow DAG. Each gate can reject the request with a specific status code. This applies when you configure an `apiServer`.
 
 ```d2
@@ -48,6 +50,12 @@ one, so a wrong `Authorization` header always gets 401. In merged API+Web mode,
 the `webServer` routes are always public, because browser navigation cannot
 send a header. But paths of an API route always need authentication, unless
 you mark them `public: true`.
+
+The paths of [MCP and A2A](/reference/workflow/input-sources#mcp-server) always need a token, because they run each route.
+
+::: warning kdeps 3.48.0 and older: MCP and A2A with a web page
+When `webServer` has a page on `/` and the same port as the API, `/mcp` and `/a2a` ask for no token. Everyone who can reach the port can run each `POST` route. This is corrected in the releases after 3.48.0. With 3.48.0 or older, give `webServer` a `portNum` of its own, or remove `mcp:` and `a2a:`.
+:::
 
 Set the token in `~/.kdeps/config.yaml` (machine-local, never committed):
 
@@ -124,7 +132,7 @@ deploy:
 
 Each proxy adds the address it saw to the end of `X-Forwarded-For`. The client IP is the last entry that is not in `trustedProxies`, so list every proxy of yours. An entry before that one is text the client sent.
 
-Without `trustedProxies`, kdeps uses the address of the TCP peer only. When you configure `apiServer` and `webServer`, kdeps merges the entries from both blocks for rate limiting and request IP context.
+Without `trustedProxies`, kdeps uses the address of the TCP peer only. Behind a proxy, all callers then have the address of the proxy and share one [rate limit](#rate-limiting). For Caddy or nginx on the same server, write `trustedProxies: ["127.0.0.1"]`. When you configure `apiServer` and `webServer`, kdeps merges the entries from both blocks for rate limiting and request IP context.
 
 ## Security headers
 
@@ -283,7 +291,7 @@ The key covers the method and the path: `POST /charge` and `POST /refund` keep s
 
 ## Build-time env (Docker and Kubernetes export)
 
-kdeps puts `runtime.env` into generated Dockerfiles and Kubernetes manifests. Plain keys become `ENV` / `value:` entries. kdeps rejects auth tokens at Docker build time (`KDEPS_API_AUTH_TOKEN`, `KDEPS_MANAGEMENT_TOKEN`) and any secret-like key (`_TOKEN`, `_SECRET`, `_PASSWORD`, `_API_KEY`, and similar) in both Docker and Kubernetes export.
+kdeps puts `runtime.env` into generated Dockerfiles and Kubernetes manifests. Plain keys become `ENV` / `value:` entries. kdeps rejects auth tokens at Docker build time (`KDEPS_API_AUTH_TOKEN`, `KDEPS_MANAGEMENT_TOKEN`) and any secret-like key (`_TOKEN`, `_SECRET`, `_PASSWORD`, `_API_KEY`, and similar) in both Docker and Kubernetes export. An address with a password under another name, such as `DATABASE_URL`, is written as plain text. A kdeps release after 3.48.0 prints a warning with the name.
 
 Set those at runtime instead:
 

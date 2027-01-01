@@ -53,6 +53,8 @@ myagent-1.0.0.kdeps
 └── public/                # static files (if present)
 ```
 
+Each other file in the folder is in the package too, but not hidden files such as `.env`. To leave a file out, name it in `.kdepsignore`.
+
 ## Building Docker images
 
 ### Basic build

@@ -39,6 +39,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 
+	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
@@ -133,7 +134,7 @@ func Start(name string, args []string, now time.Time) (*Session, error) {
 		_ = s.trace.Close()
 		return nil, err
 	}
-	s.enc = json.NewEncoder(s.events)
+	s.enc = json.NewEncoder(hidingWriter{s.events})
 	s.enc.SetEscapeHTML(false)
 	wd, _ := os.Getwd()
 	s.header = fmt.Sprintf("# Instrumented session %s\n\n"+
@@ -165,7 +166,18 @@ func (w lockedWriter) Write(p []byte) (int, error) {
 	if w.s.trace == nil {
 		return len(p), nil
 	}
-	return w.s.trace.Write(p)
+	return hidingWriter{w.s.trace}.Write(p)
+}
+
+// hidingWriter takes the secrets that kdeps read out of what a session
+// records, also out of a command, a prompt and an address.
+type hidingWriter struct{ file io.Writer }
+
+func (w hidingWriter) Write(p []byte) (int, error) {
+	if _, err := io.WriteString(w.file, secrets.Hide(string(p))); err != nil {
+		return 0, err
+	}
+	return len(p), nil
 }
 
 // Event records one event: kind and its fields, timestamped. A string

@@ -167,7 +167,7 @@ func scaleFrontPorts(workflow *domain.Workflow, flags *RunFlags) ([]frontPort, e
 		return nil, err
 	}
 	for _, addr := range hooks {
-		ports = append(ports, frontPort{addr: addr, webhook: addr})
+		ports = append(ports, frontPort{addr: listen.HostAddr(addr), webhook: addr})
 	}
 	// Schedules come last: they hold no front address, so the indexes of
 	// the served ports stay the same.

@@ -128,7 +128,7 @@ func (e *Executor) executePages(
 		answer, fetchErr := e.fetchPage(ctx, config, first, address)
 		if fetchErr != nil {
 			return nil, fmt.Errorf("page %d of %s: %w (%d items of %d pages came before)",
-				list.pages+1, first.url, fetchErr, len(list.items), list.pages)
+				list.pages+1, hideKeys(first.url), fetchErr, len(list.items), list.pages)
 		}
 		list.last = answer
 		if answer.resp.StatusCode < 200 || answer.resp.StatusCode > 299 {
