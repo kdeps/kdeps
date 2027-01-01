@@ -31,6 +31,8 @@ Set-Location $root; kdeps new my-agent | Out-Null; Set-Location my-agent
 $tabs = @(Get-Tabs 'workflow\call-your-agent.md')
 . ([scriptblock]::Create($tabs[0])); Write-Host "> $($tabs[0])"; "AGENT_TOKEN length $($env:AGENT_TOKEN.Length)"
 Start-Bg @('run') 'Server ready|Ready!'
+Show-Log
+if (-not (Get-Process kdeps -ErrorAction SilentlyContinue)) { Say "kdeps run ended; second try with a terminal-free start of run --dev"; Start-Bg @('run','--dev') 'Server ready|Ready!'; Show-Log }
 foreach ($b in (Get-Blocks 'workflow\call-your-agent.md' 'powershell')) { Say "call-your-agent: PowerShell section"; Try-It $b }
 Say "call-your-agent: session tab (without the ...)"
 Try-It (($tabs[1] -replace ' \.\.\.$', ' -H "Authorization: Bearer $env:AGENT_TOKEN"'))
@@ -63,11 +65,11 @@ Say "databases: the tab, with the setup file of the page as it is"
 Try-It $pg
 "variable length $($env:KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION.Length)"
 Say "databases: with SERIAL PRIMARY KEY, as the page says"
-(Get-Content db\001-orders.sql) -replace 'INTEGER PRIMARY KEY', 'SERIAL PRIMARY KEY' | Set-Content db\pg1.sql
-Try-It 'psql "$env:KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION" -f db/pg1.sql'
+(Get-Content db\001-orders.sql) -replace 'INTEGER PRIMARY KEY', 'SERIAL PRIMARY KEY' | Set-Content pg1.sql
+Try-It 'psql "$env:KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION" -f pg1.sql'
 Say "databases: with SERIAL and TIMESTAMP"
-(Get-Content db\pg1.sql) -replace 'DATETIME', 'TIMESTAMP' | Set-Content db\pg2.sql
-Try-It 'psql "$env:KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION" -f db/pg2.sql'
+(Get-Content pg1.sql) -replace 'DATETIME', 'TIMESTAMP' | Set-Content pg2.sql
+Try-It 'psql "$env:KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION" -f pg2.sql'
 Try-It 'kdeps validate'
 Start-Bg @('run','--dev') 'Server ready|Ready!'
 Try-It $dbtabs[0]
@@ -104,8 +106,8 @@ Write-Host "> kdeps $($wa -join ' ')"
 Start-Bg $wa 'listen|8200|worker' 30
 Start-Sleep 3; Show-Log
 Try-It '(Test-NetConnection localhost -Port 8200 -WarningAction SilentlyContinue).TcpTestSucceeded'
-Try-It 'curl.exe -s -o NUL -w "%{http_code}" http://localhost:8200/'
-Try-It 'curl.exe -s -o NUL -w "%{http_code}" -H "Authorization: Bearer $env:KDEPS_WORKER_KEY" http://localhost:8200/'
+Try-It 'curl.exe -s -w " %{http_code}" -X POST http://localhost:8200/v1/tasks'
+Try-It 'curl.exe -s -w " %{http_code}" -X POST -H "Authorization: Bearer $env:KDEPS_WORKER_KEY" http://localhost:8200/v1/tasks'
 Stop-Agent
 
 # ---------- docker lines: what PowerShell hands to a program named docker
