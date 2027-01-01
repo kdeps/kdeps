@@ -155,11 +155,8 @@ func (d *httpDownload) interrupted() error {
 // server that is busy or has a fault of its own.
 func connectionBroke(err error) bool {
 	var de *DownloadError
-	if !errors.As(err, &de) {
-		return false
-	}
-	return de.Status == 0 || de.Status == stdhttp.StatusTooManyRequests ||
-		de.Status >= stdhttp.StatusInternalServerError
+	return errors.As(err, &de) && (de.Status == 0 || de.Status == stdhttp.StatusTooManyRequests ||
+		de.Status >= stdhttp.StatusInternalServerError)
 }
 
 // stopped is the error of a download that ended before the whole file came.

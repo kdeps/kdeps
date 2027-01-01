@@ -89,10 +89,6 @@ func TestModelService_ServeModel_UnsupportedBackend(t *testing.T) {
 	require.Error(t, err)
 }
 
-type failingReader struct{}
-
-func (f *failingReader) Read(_ []byte) (int, error) { return 0, errors.New("read fail") }
-
 type badAddrListener struct{}
 
 func (badAddrListener) Accept() (net.Conn, error) { return nil, nil }

@@ -524,6 +524,25 @@ func TestHTTPDownload_TooManyBytes(t *testing.T) {
 	assertNoPart(t, dir)
 }
 
+// A host can answer with less than the rest of the file: kdeps asks for more.
+func TestHTTPDownload_HostThatSendsSmallParts(t *testing.T) {
+	plainDownloads(t)
+	h, dir := newModelHost(t), t.TempDir()
+	halfDownload(t, h, dir)
+	get, calls := httpGet, 0
+	t.Cleanup(func() { httpGet = get })
+	httpGet = func(ctx context.Context, url string, header stdhttp.Header) (*stdhttp.Response, error) {
+		resp, err := get(ctx, url, header)
+		if calls++; err == nil && calls == 1 {
+			resp.Body = io.NopCloser(io.LimitReader(resp.Body, 100))
+		}
+		return resp, err
+	}
+	require.NoError(t, h.get(t.Context(), dir))
+	h.assertWhole(t, dir)
+	assert.Equal(t, []string{"bytes=400-", "bytes=500-"}, h.asked)
+}
+
 func TestFileVersion(t *testing.T) {
 	const day, later = "Mon, 02 Jan 2023 15:04:05 GMT", "Mon, 02 Jan 2023 15:04:06 GMT"
 	for _, c := range []struct {
