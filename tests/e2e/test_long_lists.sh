@@ -41,7 +41,17 @@ apiVersion: kdeps.io/v1
 kind: Workflow
 metadata: {name: long-list-e2e, version: "1.0.0", targetActionId: save}
 YAML
+# The commands are in files, because on Windows cmd reads the command of a step.
 # Each row is a line of calls.log. Row c fails while there is no file fixed.
+cat > "$LL_DIR/proj/work.sh" <<'SH'
+echo "$1" >> calls.log
+if [ "$1" = c ] && [ ! -f fixed ]; then exit 1; fi
+echo "did $1"
+SH
+cat > "$LL_DIR/proj/store.sh" <<'SH'
+if [ ! -f disk ]; then exit 1; fi
+echo stored
+SH
 cat > "$LL_DIR/proj/resources/work.yaml" <<'YAML'
 actionId: work
 flow:
@@ -50,14 +60,14 @@ flow:
 component:
   name: exec
   with:
-    command: "echo {{ item.id }} >> calls.log; if [ {{ item.id }} = c ] && [ ! -f fixed ]; then exit 1; fi; echo did {{ item.id }}"
+    command: "sh work.sh {{ item.id }}"
 YAML
 cat > "$LL_DIR/proj/resources/store.yaml" <<'YAML'
 actionId: store
 flow: {requires: [work]}
 component:
   name: exec
-  with: {command: "if [ ! -f disk ]; then exit 1; fi; echo stored"}
+  with: {command: "sh store.sh"}
 YAML
 cat > "$LL_DIR/proj/resources/save.yaml" <<'YAML'
 actionId: save
