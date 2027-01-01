@@ -1,9 +1,5 @@
 # Recordings, transcripts and subtitles
 
-::: info Needs a kdeps release after 3.47.0
-`transcript()`, `transcriptText()` and the `responseFormat` input of `transcribe_audio_offline` are new. Release 3.47.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
-:::
-
 You have the recording of a meeting, a voice message or a video, and you want what was said: as text, as the minutes of the meeting, or as subtitles. Or you already have the transcript that Zoom or Teams saved. This page shows the steps for each.
 
 | You want | Use |

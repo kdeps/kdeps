@@ -439,7 +439,10 @@ FUZZTIME ?= 30s
 FUZZ_TARGETS := \
 	FuzzScanBalancedObject:./pkg/jsonutil \
 	FuzzParse:./pkg/parser/expression \
-	FuzzParseWorkflow:./pkg/parser/yaml
+	FuzzEvaluate:./pkg/parser/expression \
+	FuzzParseWorkflow:./pkg/parser/yaml \
+	FuzzPreprocessYAML:./pkg/templates \
+	FuzzExpand:./pkg/secrets
 
 fuzz:
 	@set -e; for t in $(FUZZ_TARGETS); do \
@@ -449,7 +452,7 @@ fuzz:
 	done
 
 # Benchmarks for hot paths. Compare runs with benchstat (see build-test.yml).
-BENCH_PKGS := ./pkg/parser/expression ./pkg/parser/yaml
+BENCH_PKGS := ./pkg/parser/expression ./pkg/parser/yaml ./pkg/executor_test
 BENCHCOUNT ?= 6
 
 bench:

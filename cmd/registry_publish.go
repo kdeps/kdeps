@@ -22,7 +22,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -45,7 +44,8 @@ func doRegistryVerify(cmd *cobra.Command, dir string) error {
 		return err
 	}
 	fmt.Fprintf(w, "%s %s (%s) can be published.\n", m.Name, m.Version, m.Type)
-	fmt.Fprintln(w, notices.Text("verify.next", "version", strings.TrimPrefix(m.Version, "v")))
+	s := projectRelease(processParent(cmd.Context()), dir, m.Version)
+	fmt.Fprintln(w, notices.Text("verify.next", "steps", releaseSteps(s, dir, m)))
 	return nil
 }
 
