@@ -14,6 +14,7 @@ You have tickets, emails, reviews or survey answers, and each one must get a lab
 | To show the model how you sort | [Examples from a file](#examples-from-a-file) |
 | To know how good it is | [`accuracy(rows, 'label', 'choice')`](#how-many-are-right) |
 | Labels from a database or a file | [An expression](#labels-from-a-file-or-a-database) |
+| To find the categories first, in a list of comments | [Find the themes in feedback](/workflow/themes) |
 
 ## One label for a message
 

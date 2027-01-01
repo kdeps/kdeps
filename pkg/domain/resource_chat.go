@@ -156,6 +156,8 @@ type ChatConfig struct {
 	Write *Write `yaml:"write,omitempty"`
 	// Query answers the prompt from tables, with a query that the model writes.
 	Query *AskTables `yaml:"query,omitempty"`
+	// Themes finds what a list of comments is about, and counts them.
+	Themes *Themes `yaml:"themes,omitempty"`
 	// AnswerForm tells the model what to do and the form of its answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`

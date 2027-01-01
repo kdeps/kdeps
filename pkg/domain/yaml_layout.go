@@ -249,6 +249,7 @@ var (
 			"cite":                      "harness.output.cite",
 			"write":                     "harness.output.write",
 			"query":                     "harness.output.query",
+			"themes":                    "harness.output.themes",
 			"tools":                     "tools.list",
 			"componentTools":            "tools.components",
 			"toolChoice":                "tools.choice",

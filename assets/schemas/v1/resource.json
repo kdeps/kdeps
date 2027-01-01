@@ -1088,6 +1088,81 @@
                     }
                   ]
                 },
+                "themes": {
+                  "description": "Finds what a list of comments, reviews or answers is about. The model names the themes and sorts each comment, and kdeps counts them, so the numbers are exact. The prompt says what you want to know. The output is {themes: [{name, about, count, share, new, quotes}], items, total, other, empty, check}. Write an expression with the comments, or a map.",
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": [
+                            "string",
+                            "array"
+                          ],
+                          "description": "The comments: a list of texts, or records with a text, such as \"{{ fromCSV(file('comments.csv')) }}\"."
+                        },
+                        "field": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The field of a record that has the comment. The default is the field with the longest texts."
+                        },
+                        "known": {
+                          "type": [
+                            "string",
+                            "array",
+                            "object"
+                          ],
+                          "description": "Themes that you have already: name: what it is about, a list of names, or the themes of an earlier run. The model looks for others in the comments that fit none of them."
+                        },
+                        "onlyKnown": {
+                          "type": "boolean",
+                          "description": "true: only the themes of known, with no new ones."
+                        },
+                        "many": {
+                          "type": "boolean",
+                          "description": "true: a comment can have more than one theme. Its record then has themes, a list, in place of theme."
+                        },
+                        "most": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30,
+                          "description": "The most themes. The default is 8."
+                        },
+                        "least": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "The fewest comments of a new theme. The default is 2."
+                        },
+                        "quotes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "How many comments to show for each theme. The default is 3."
+                        },
+                        "sample": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "The most comments to read, from all parts of the list. The default is all of them."
+                        },
+                        "note": {
+                          "type": "string",
+                          "description": "More about the comments for the model, such as: they are about our app for bus tickets."
+                        },
+                        "language": {
+                          "type": "string",
+                          "description": "The language of the names of the themes, such as nl or German. The default is that of the comments."
+                        }
+                      },
+                      "required": [
+                        "from"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
                 "cite": {
                   "description": "Answers the prompt, a question, from your own texts and says which sentence has the answer. The output is {answer, found, sources, check}. Give the texts, such as the output of a search step, or a map.",
                   "oneOf": [
