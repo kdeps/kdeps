@@ -38,17 +38,7 @@ wait_for_ollama() {
 
 # Handle models based on offline mode
 {{- if and .OfflineMode .Models .InstallOllama }}
-if [ -d "/llm/models" ]; then
-    echo "Offline mode: Copying pre-downloaded models to Ollama directory..."
-
-    MODELS_DIR="${OLLAMA_MODELS:-/app/.ollama/models}"
-    mkdir -p "$MODELS_DIR"
-    rsync -avrPtz --human-readable /llm/models/. "$MODELS_DIR/" || \
-    cp -r /llm/models/* "$MODELS_DIR/" 2>/dev/null || true
-    echo "Ollama models copied successfully"
-else
-    echo "WARNING: No pre-downloaded Ollama models found in /llm/models"
-fi
+echo "Offline mode: the Ollama models are in the image"
 {{- else if and .Models .InstallOllama }}
 # Download models if specified (not in offline mode)
 echo "Pre-pulling Ollama models..."
@@ -58,13 +48,13 @@ echo "Pre-pulling Ollama models..."
 TEMP_OLLAMA_PID=""
 if ! curl -s http://localhost:${BACKEND_PORT:-11434}/api/tags >/dev/null 2>&1; then
     echo "Starting Ollama server temporarily for model pulling..."
-    /usr/local/bin/ollama serve > /tmp/ollama_entrypoint.log 2>&1 &
+    ollama serve > /tmp/ollama_entrypoint.log 2>&1 &
     TEMP_OLLAMA_PID=$!
     wait_for_ollama ${BACKEND_PORT:-11434}
 fi
 
 {{- range .Models }}
-/usr/local/bin/ollama pull {{ . }} || echo "Failed to pull {{ . }}, will retry at runtime"
+ollama pull {{ . }} || echo "Failed to pull {{ . }}, will retry at runtime"
 {{- end }}
 
 # Kill the temporary Ollama process if we started one

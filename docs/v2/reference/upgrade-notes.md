@@ -25,7 +25,11 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **Changed:**
 
-- A chat step with `backend: ollama` and no `baseURL` now puts Ollama in the image, so the image is larger. Before, you had to set `installOllama: true`. If your Ollama runs somewhere else, give the step its `baseURL`, or set `installOllama: false`. See [Docker](/reference/deploy/docker).
+- An image with Ollama in it now starts Ollama, and downloads the models of its chat steps before it takes requests. Before, the first question got `MODEL_NOT_FOUND`, and with `backend: ollama` only in `~/.kdeps/config.yaml` the container used a llamafile. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).
+- `kdeps run` starts Ollama before it downloads an Ollama model. Before, the first question failed when Ollama did not run yet.
+- For a CPU image with Ollama, `kdeps build` now takes the newest version that `alpine/ollama` has. Before, the build failed in the days after an Ollama release, when that image did not have it yet.
+- `kdeps build` no longer prints `-p 127.0.0.1:11434:11434`: Ollama listens only inside the container, so that port gave no answer.
+- A chat step with `backend: ollama` and no `baseURL` now puts Ollama in the image, so the image is larger. `KDEPS_DEFAULT_BACKEND: ollama` in `deploy.runtime.env` does that too. Before, you had to set `installOllama: true`. If your Ollama runs somewhere else, give the step its `baseURL`, or set `installOllama: false`. See [Docker](/reference/deploy/docker).
 - `kdeps validate` now reads `KDEPS_DEFAULT_BACKEND` from `deploy.runtime.env` when your shell does not set it. Before, it refused a model name of Ollama in such a project, though `kdeps run` started it.
 - `required:` accepts a field that has an uploaded file. Before, it refused such a request with "field is required". With `type: file` in a rule, kdeps also checks the kind and the number of the files. See [Uploaded files](/reference/workflow/validation#uploaded-files).
 - For a route that takes a file, the command that `kdeps run` prints and the file of `kdeps export openapi` send a form (`multipart/form-data`). Before, they sent JSON, which cannot hold a file.

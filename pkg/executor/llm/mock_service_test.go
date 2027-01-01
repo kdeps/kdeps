@@ -25,6 +25,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func TestModelManager_DownloadAndServeModel(t *testing.T) {
@@ -39,6 +41,25 @@ func TestDownloadModelIfOnline_ErrorLogged(_ *testing.T) {
 	mock.DownloadModelFunc = func(_, _ string) error { return errors.New("dl fail") }
 	mgr := NewModelManagerFromServiceInterface(mock)
 	mgr.downloadModelIfOnline(context.Background(), "ollama", "m")
+}
+
+// "ollama pull" fails when no server runs, so the server starts first.
+func TestEnsureModel_OllamaServesThenPulls(t *testing.T) {
+	t.Setenv("OLLAMA_HOST", "")
+	t.Setenv("KDEPS_LLM_BASE_URL", "")
+	var calls []string
+	mock := NewMockModelService()
+	mock.DownloadModelFunc = func(_, _ string) error {
+		calls = append(calls, "pull")
+		return nil
+	}
+	mock.ServeModelFunc = func(_, _, _ string, _ int) error {
+		calls = append(calls, "serve")
+		return nil
+	}
+	mgr := NewModelManagerFromServiceInterface(mock)
+	require.NoError(t, mgr.EnsureModel(context.Background(), &domain.ChatConfig{Backend: "ollama", Model: "m"}))
+	assert.Equal(t, []string{"serve", "pull"}, calls)
 }
 
 func TestMockModelService_DefaultBehavior(t *testing.T) {

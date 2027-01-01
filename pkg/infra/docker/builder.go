@@ -35,6 +35,9 @@ const (
 	baseOSAlpine = "alpine"
 	baseOSUbuntu = "ubuntu"
 
+	// backendOllama is the name of the Ollama backend in a chat step.
+	backendOllama = "ollama"
+
 	// Default port for Ollama.
 	defaultOllamaPort = 11434
 
