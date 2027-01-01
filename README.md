@@ -155,6 +155,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | An agent that asks for the details of a booking or a request, one question at a time, and checks each answer | [Collect details in a chat](https://kdeps.com/workflow/collect-details) |
 | An agent that answers from your own documents, shows the sentence it comes from, and says when there is no answer | [Answer from your own documents](https://kdeps.com/workflow/answer-from-documents) |
 | An agent that takes the data out of invoices, orders and other documents, and shows which ones a person must look at | [Take data out of documents](https://kdeps.com/workflow/extract-data) |
+| An agent that answers questions about an Excel file or a database, with the right numbers | [Ask questions about your tables](https://kdeps.com/workflow/ask-tables) |
 | An agent that writes product texts, posts and summaries with your length and your words, and checks them | [Write texts to your rules](https://kdeps.com/workflow/write-texts) |
 | An agent that translates texts, the language files of an app, subtitles or a Word file | [Translate texts and files](https://kdeps.com/workflow/translations) |
 | An agent that answers from all the pages of a website, or finds its broken links | [Read a whole website](https://kdeps.com/workflow/websites) |

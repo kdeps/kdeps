@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 795 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 811 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -159,6 +159,22 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.output.keys`</span> | list of text | Keys that the JSON must have. |
 | <span v-pre>`chat.harness.output.many`</span> | true or false | With choices: the answer can have more than one label, or none. The output is {choices: [LABEL, ...]}. |
 | <span v-pre>`chat.harness.output.parser`</span> | text | Cleans up the answer, such as simple (no spaces around it) or boolean. |
+| <span v-pre>`chat.harness.output.query`</span> | text or list of text or group of keys | Answers the prompt, a question, from tables: files, records or a database. The model writes a query that only reads, and kdeps runs it, so the numbers are exact. The output is {answer, found, query, columns, rows, count, more, tries, check}. Write the path of a file, a list of paths, or a map. |
+| <span v-pre>`chat.harness.output.query.about`</span> | names of your own | What a column means, in your words: amount: in euros, without VAT. A key can also be orders.amount. |
+| <span v-pre>`chat.harness.output.query.connection`</span> | text | The name of a database: one of databases in workflow.yaml, or of sql_connections in config.yaml. |
+| <span v-pre>`chat.harness.output.query.dates`</span> | text | dmy (day first) or mdy (month first), for a file with dates such as 03/04/2026 that do not show it. |
+| <span v-pre>`chat.harness.output.query.examples`</span> | list of groups of keys | Questions with the query that answers them. |
+| <span v-pre>`chat.harness.output.query.examples[].query`</span> | text | Required. The query that answers it. |
+| <span v-pre>`chat.harness.output.query.examples[].question`</span> | text | Required. A question. |
+| <span v-pre>`chat.harness.output.query.files`</span> | text or list of text | CSV, TSV, Excel, ODS, JSON, YAML or XML files. Each file or sheet is a table with its name. |
+| <span v-pre>`chat.harness.output.query.from`</span> | names of your own | <span v-pre>Records of the workflow, by the name of the table: orders: "{{ get('orders') }}".</span> |
+| <span v-pre>`chat.harness.output.query.hide`</span> | text or list of text | Columns that a query may not read, such as email or customers.email. The model does not see their names. |
+| <span v-pre>`chat.harness.output.query.notFound`</span> | text | The answer when the tables do not have one. |
+| <span v-pre>`chat.harness.output.query.note`</span> | text | More about the tables for the model, such as: revenue counts only paid orders. |
+| <span v-pre>`chat.harness.output.query.onlyRows`</span> | true or false | true: only the rows, with no answer in words. The model then does not see the rows. |
+| <span v-pre>`chat.harness.output.query.rows`</span> | number | The most rows in the output. The default is 100. |
+| <span v-pre>`chat.harness.output.query.tables`</span> | text or list of text | The tables that a query may read. The default is all of them. |
+| <span v-pre>`chat.harness.output.query.tries`</span> | number | How many queries the model may write, when one has an error. The default is 3. |
 | <span v-pre>`chat.harness.output.schema`</span> | names of your own | JSON Schema of the answer. |
 | <span v-pre>`chat.harness.output.translate`</span> | text or group of keys | Translates the prompt, a text or a file: Markdown, HTML, JSON, YAML, .po, .properties, .strings, strings.xml of Android, subtitles. Only the texts go to the model. Write the language, or a mapping with more settings. The output is {translation, language, translated, reused, check}. |
 | <span v-pre>`chat.harness.output.translate.format`</span> | text | The format of the prompt, when kdeps does not see it: text, markdown, html, json, yaml, po, properties, strings, android, srt or vtt. |

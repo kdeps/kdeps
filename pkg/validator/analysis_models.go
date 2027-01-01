@@ -92,7 +92,8 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 	problems = append(problems, collectProblems(chat)...)
 	problems = append(problems, extractProblems(chat)...)
 	problems = append(problems, citeProblems(chat)...)
-	return append(problems, writeProblems(chat)...)
+	problems = append(problems, writeProblems(chat)...)
+	return append(problems, queryProblems(chat)...)
 }
 
 // maxVotes is the most calls for one answer.
@@ -265,6 +266,25 @@ func writeProblems(chat *domain.ChatConfig) []string {
 	return append(problems, formProblems(chat, "write")...)
 }
 
+// queryProblems reports the settings that do not go with harness.output.query.
+func queryProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output.query"
+	if chat.Query == nil {
+		return nil
+	}
+	var problems []string
+	if problem := chat.Query.Problem(); problem != "" {
+		problems = append(problems, key+" "+problem)
+	}
+	if len(chat.Files) > 0 {
+		problems = append(problems, "chat.context.files does not go with "+key+": give the tables in its files")
+	}
+	if len(chat.Tools) > 0 {
+		problems = append(problems, "chat.tools does not go with "+key+", which reads the tables itself")
+	}
+	return append(problems, formProblems(chat, "query")...)
+}
+
 // hasExpression reports whether a setting, or one of its list, is known only
 // when the agent runs.
 func hasExpression(value any) bool {
@@ -301,8 +321,9 @@ func formProblems(chat *domain.ChatConfig, own string) []string {
 		{key + "choices", !chat.Choices.IsZero()},
 		{key + "translate", chat.Translate != nil},
 		{key + "collect", chat.Collect != nil && own != "translate"}, // it is reported for collect
-		{key + "extract", chat.Extract != nil && (own == "cite" || own == "write")},
-		{key + "cite", chat.Cite != nil && own == "write"},
+		{key + "extract", chat.Extract != nil && (own == "cite" || own == "write" || own == "query")},
+		{key + "cite", chat.Cite != nil && (own == "write" || own == "query")},
+		{key + "write", chat.Write != nil && own == "query"},
 		{key + "schema", len(chat.JSONSchema) > 0},
 		{key + "keys", len(chat.JSONResponseKeys) > 0},
 		{key + "parser", chat.OutputParser != ""},

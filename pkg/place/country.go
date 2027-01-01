@@ -20,6 +20,7 @@ package place
 
 import (
 	_ "embed"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -203,6 +204,46 @@ func CountryCode(text, lang string) string {
 	}
 	return ""
 }
+
+// CountriesIn finds the countries that a text names, with their codes in the
+// order of the text. It knows the names in the languages that most people write.
+func CountriesIn(text string) []Named {
+	replacer := accents()
+	folded := " " + fold(strings.Map(func(r rune) rune {
+		if strings.ContainsRune("?!,;:/()\"", r) {
+			return ' '
+		}
+		return r
+	}, text)) + " "
+	names := map[string]string{}
+	for name, code := range otherNames() {
+		names[name] = code
+	}
+	for _, lang := range []string{"en", "nl", "de", "fr", "es", "it", "pt", "pl", "sv"} {
+		in := namer(lang)
+		for _, code := range codes() {
+			names[foldWith(replacer, nameOf(in, code))] = code
+		}
+	}
+	var out []Named
+	at := map[string]int{}
+	for name, code := range names {
+		if place := strings.Index(folded, " "+name+" "); name != "" && place >= 0 {
+			out, at[name] = append(out, Named{Name: name, Code: code}), place
+		}
+	}
+	// "guinea" is not the country in "papua new guinea".
+	out = slices.DeleteFunc(out, func(one Named) bool {
+		return slices.ContainsFunc(out, func(other Named) bool {
+			return len(other.Name) > len(one.Name) && strings.Contains(" "+other.Name+" ", " "+one.Name+" ")
+		})
+	})
+	slices.SortFunc(out, func(a, b Named) int { return at[a.Name] - at[b.Name] })
+	return out
+}
+
+// Named is a country as a text names it, in small letters without accents.
+type Named struct{ Name, Code string }
 
 // FindCountry gives what kdeps knows about a country. text is its code of
 // two or three letters or its name in any language, and lang the language of

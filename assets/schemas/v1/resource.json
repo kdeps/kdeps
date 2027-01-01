@@ -963,6 +963,131 @@
                     }
                   ]
                 },
+                "query": {
+                  "description": "Answers the prompt, a question, from tables: files, records or a database. The model writes a query that only reads, and kdeps runs it, so the numbers are exact. The output is {answer, found, query, columns, rows, count, more, tries, check}. Write the path of a file, a list of paths, or a map.",
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "files": {
+                          "type": [
+                            "string",
+                            "array"
+                          ],
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "CSV, TSV, Excel, ODS, JSON, YAML or XML files. Each file or sheet is a table with its name."
+                        },
+                        "from": {
+                          "type": "object",
+                          "description": "Records of the workflow, by the name of the table: orders: \"{{ get('orders') }}\".",
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "array"
+                            ]
+                          }
+                        },
+                        "connection": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The name of a database: one of databases in workflow.yaml, or of sql_connections in config.yaml."
+                        },
+                        "tables": {
+                          "type": [
+                            "string",
+                            "array"
+                          ],
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The tables that a query may read. The default is all of them."
+                        },
+                        "hide": {
+                          "type": [
+                            "string",
+                            "array"
+                          ],
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Columns that a query may not read, such as email or customers.email. The model does not see their names."
+                        },
+                        "about": {
+                          "type": "object",
+                          "description": "What a column means, in your words: amount: in euros, without VAT. A key can also be orders.amount.",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        },
+                        "note": {
+                          "type": "string",
+                          "description": "More about the tables for the model, such as: revenue counts only paid orders."
+                        },
+                        "examples": {
+                          "type": "array",
+                          "description": "Questions with the query that answers them.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "question": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "A question."
+                              },
+                              "query": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "The query that answers it."
+                              }
+                            },
+                            "required": [
+                              "question",
+                              "query"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "dates": {
+                          "type": "string",
+                          "description": "dmy (day first) or mdy (month first), for a file with dates such as 03/04/2026 that do not show it."
+                        },
+                        "rows": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "The most rows in the output. The default is 100."
+                        },
+                        "onlyRows": {
+                          "type": "boolean",
+                          "description": "true: only the rows, with no answer in words. The model then does not see the rows."
+                        },
+                        "notFound": {
+                          "type": "string",
+                          "description": "The answer when the tables do not have one."
+                        },
+                        "tries": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10,
+                          "description": "How many queries the model may write, when one has an error. The default is 3."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                },
                 "cite": {
                   "description": "Answers the prompt, a question, from your own texts and says which sentence has the answer. The output is {answer, found, sources, check}. Give the texts, such as the output of a search step, or a map.",
                   "oneOf": [

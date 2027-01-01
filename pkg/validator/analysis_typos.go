@@ -146,6 +146,7 @@ func resourceExpressionStrings(r *domain.Resource) []string {
 		out = append(out, r.Chat.Extract.Texts()...)
 		out = append(out, r.Chat.Cite.Texts()...)
 		out = append(out, r.Chat.Write.Texts()...)
+		out = append(out, r.Chat.Query.Texts()...)
 	}
 	return out
 }

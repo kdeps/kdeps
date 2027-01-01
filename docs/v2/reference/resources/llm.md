@@ -395,6 +395,46 @@ The output of the step is `{"text": "A dry jacket for 89 euros.", "ok": true, "c
 
 `write: 160 characters` is short for a map with only `max`. The first text has the `temperature` of the chat. Without one, each later text gets 0.8, so that it differs. `write` does not go with `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Write texts to your rules](/workflow/write-texts) for a guide.
 
+### An answer from tables
+
+`query` answers the prompt, a question, from files, records or a database. The model writes a query, and kdeps runs it:
+
+<div v-pre>
+
+```yaml
+# resources/ask.yaml
+chat:
+  context:
+    prompt: "{{ get('question') }}"
+  harness:
+    output:
+      query:
+        files: [data/orders.csv, data/customers.xlsx]
+        note: Revenue is the amount of the paid orders.
+```
+
+</div>
+
+The output of the step is `{"answer": "There are 600 orders.", "found": true, "query": "SELECT COUNT(*) AS total FROM orders", "columns": ["total"], "rows": [{"total": 600}], "count": 1, "more": false, "tries": 1, "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `files` | A path, or a list of paths, of CSV, Excel, ODS, JSON, YAML, TOML or XML files. |
+| `from` | Records of the workflow, by the name of the table. It can go with `files`. |
+| `connection` | The name of a database, in place of `files` and `from`. |
+| `tables` | The tables that a query may read. The default is all of them. |
+| `hide` | Columns that a query may not read, such as `email` or `customers.email`. |
+| `about` | What a column means, by its name: `amount` or `orders.amount`. |
+| `note` | More for the model about the tables. |
+| `examples` | A list of `question` and `query`. |
+| `dates` | `dmy` or `mdy`, for a file with dates such as 03/04/2026 that do not show which one it is. |
+| `rows` | The most rows in the output. The default is 100. |
+| `onlyRows` | `true`: no answer in words, and the model does not see the rows. |
+| `notFound` | The answer when the tables do not have one. The default is an empty text. |
+| `tries` | How many queries the model may write. The default is 3, and the most is 10. |
+
+`query: data/orders.csv` is short for a map with only `files`. Without a `temperature`, the chat uses 0. `query` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.47.0. See [Ask questions about your tables](/workflow/ask-tables) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml

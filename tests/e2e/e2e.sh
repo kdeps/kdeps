@@ -389,6 +389,7 @@ scenario test_collect_details.sh
 scenario test_extract_data.sh
 scenario test_cite.sh
 scenario test_write.sh
+scenario test_ask_tables.sh
 scenario test_later.sh
 scenario test_long_requests.sh
 
