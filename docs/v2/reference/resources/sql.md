@@ -114,6 +114,12 @@ params:
 
 Columns are in the order of the query. Dates come back as ISO 8601 strings and decimals as strings.
 
+Some results are different for each database:
+
+- **`lastInsertID`** has the new id only in SQLite, MySQL and MariaDB. PostgreSQL, SQL Server and Oracle give 0. In PostgreSQL, read the id with `RETURNING id`.
+- **`RETURNING`** works in PostgreSQL, SQLite and MariaDB. MySQL does not have it: read `lastInsertID`, then the row.
+- **Oracle** gives the names of the columns in capitals (`ITEM`) and each number as text (`"2"`).
+
 A `SELECT` returns at most `maxRows` rows (1000 when you do not set it). When the query has more, the result also has `truncated: true` and the log has a warning.
 
 ### One row, or a 404

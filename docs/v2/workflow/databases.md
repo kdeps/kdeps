@@ -217,7 +217,7 @@ psql "$env:KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION" -f db/001-orders.sql
 
 :::
 
-kdeps does not run the setup files there. Write them for that database: in PostgreSQL, the `id` of the example is `SERIAL PRIMARY KEY` and `created_at` is `TIMESTAMP`.
+kdeps does not run the setup files there. Write them for that database: in PostgreSQL, the `id` of the example is `SERIAL PRIMARY KEY` and `created_at` is `TIMESTAMP`. The steps of this page also work in MariaDB. MySQL has no `RETURNING`: see [Results](/reference/resources/sql#results).
 
 ## Keep the data when you deploy
 
