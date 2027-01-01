@@ -84,6 +84,10 @@ type Options struct {
 	// keeps the events). Empty: none is kept.
 	Replay string
 
+	// Connection, when set, hears whether listener id gets its events: nil
+	// after a look or a connection that worked, else why it did not.
+	Connection func(id string, err error)
+
 	// Set by Run: runs use runCtx, which outlives ctx by Drain. sourcesDone
 	// closes when every source stopped; keyed queues then empty and stop.
 	runCtx      context.Context
@@ -93,6 +97,15 @@ type Options struct {
 	running     *live.Running // the webhook runs in progress, for a cancel
 	sourcesDone chan struct{}
 	queues      *sync.WaitGroup
+}
+
+// heardFunc tells Options.Connection how a source is. Nil tells nobody.
+type heardFunc func(err error)
+
+func (f heardFunc) tell(ctx context.Context, err error) {
+	if f != nil && ctx.Err() == nil {
+		f(err)
+	}
 }
 
 // execCtx is the context a run uses: the drain context under Run, else ctx.
@@ -295,11 +308,20 @@ func setupListener(
 	if err != nil {
 		return nil, nil, err
 	}
+	var heard heardFunc
+	if tell := opts.Connection; tell != nil {
+		heard = func(err error) { tell(id, err) }
+	}
 	switch s := src.(type) {
 	case *pollSource:
 		s.watch = seen
+		if full.Poll.Watch == nil || full.Poll.Watch.Failures == 0 {
+			s.heard = heard // with failures:, a run of the workflow tells of an outage
+		}
 	case *folderSource:
-		s.watch = seen
+		s.watch, s.heard = seen, heard
+	case *websocketSource:
+		s.heard = heard
 	}
 	emit, err := newDispatcher(spec, id, opts, readsWhileRunning(full))
 	if err != nil {

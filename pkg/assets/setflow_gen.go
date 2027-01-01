@@ -35,7 +35,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the component's own resources run", Here: true},
 			{Label: "its output goes back to the caller"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps schema", "kdeps add", "kdeps explain", "kdeps info"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps schema", "kdeps add", "kdeps explain", "kdeps alerts", "kdeps info"},
 		Code:   []string{"kdeps (agent loop)", "yaml.(*Parser).ParseWorkflow", "yaml.(*Parser).loadAssetComponents"},
 	},
 	"defaults": {
@@ -147,7 +147,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its tool tier names a mode, or the default applies", Here: true},
 			{Label: "the call runs or is refused"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps doctor", "kdeps token grant"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps doctor", "kdeps token grant"},
 		Code:   []string{"kdeps (agent loop)", "agent.OwnPolicyLine", "agent.loadPermissionPolicy"},
 	},
 	"presets": {
@@ -168,7 +168,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "kdeps sends the request"},
 			{Label: "the reply comes back"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps config", "kdeps doctor", "kdeps build", "kdeps env", "kdeps model-server client-config"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps config", "kdeps doctor", "kdeps alerts", "kdeps build", "kdeps env"},
 		Code:   []string{"kdeps (agent loop)", "config.LoadWithAgent", "config.assetProviders"},
 	},
 	"recipes": {
@@ -189,7 +189,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the schema checks it", Here: true},
 			{Label: "the workflow is accepted, or each error is named"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps schema", "kdeps add", "kdeps doctor", "kdeps env"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps schema", "kdeps alerts", "kdeps add", "kdeps doctor"},
 		Code:   []string{"kdeps (agent loop)", "validator.NewSchemaValidator", "validator.schemaFS"},
 	},
 	"templates": {

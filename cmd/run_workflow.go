@@ -554,14 +554,22 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 // got, or the entry agent of an agency.
 func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: executeWorkflow")
-	debugMode, _ := cmd.Flags().GetBool("debug")
-
 	workflow, err := parseWorkflowStep(workflowPath)
 	if err != nil {
 		return err
 	}
 	defer joinAgency(workflow, workflowPath)()
 	loadAgentProfile(workflow.Metadata.Name)
+	err = runWorkflow(cmd, workflow, workflowPath, flags)
+	if !flags.chosenInput() {
+		noteStop(workflow, flags, err)
+	}
+	return err
+}
+
+// runWorkflow checks, prepares and runs workflow.
+func runWorkflow(cmd *cobra.Command, workflow *domain.Workflow, workflowPath string, flags *RunFlags) error {
+	debugMode, _ := cmd.Flags().GetBool("debug")
 	if portErr := applyPortFlag(workflow, flags.Port); portErr != nil {
 		return portErr
 	}
@@ -582,6 +590,9 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 		flags.DevMode, !flags.stdio(), withOtherAgents(workflow)...,
 	); connErr != nil {
 		return withDoctorHint(connErr)
+	}
+	if !flags.DevMode && !flags.chosenInput() {
+		printAlerts(progressOut())
 	}
 	if handled, modeErr := runChosenInput(cmd, workflow, workflowPath, flags, debugMode); handled {
 		return modeErr

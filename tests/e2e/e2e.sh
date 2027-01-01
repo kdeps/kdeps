@@ -402,6 +402,7 @@ scenario test_later.sh
 scenario test_long_requests.sh
 scenario test_long_lists.sh
 scenario test_replay.sh
+scenario test_alerts.sh
 scenario test_compare_models.sh
 
 # On Windows, list the kdeps and python processes still running once every

@@ -153,6 +153,9 @@ func (e *statusError) Reason() string { return e.reason }
 // HTTPStatus returns the status code of the answer.
 func (e *statusError) HTTPStatus() int { return e.status }
 
+// ServiceStatus is the status that the called service answered with.
+func (e *statusError) ServiceStatus() int { return e.status }
+
 // saveResponse streams resp's body into path, creating parent directories.
 func (e *Executor) saveResponse(resp *http.Response, path string) (interface{}, error) {
 	if err := os.MkdirAll(filepath.Dir(path), saveDirPerm); err != nil {

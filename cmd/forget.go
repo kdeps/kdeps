@@ -60,7 +60,7 @@ it: an email address, a name, a phone number or the id of a conversation.
 kdeps forget looks in the conversations of chats with loop.session, the values
 of visitors (session:), the values that workflows save ('saved'), jobs for
 later, the results of lists that go on after a stop (flow.resume), what
-listeners keep, the last requests of kdeps run --dev, what you typed in kdeps run, runs recorded with --instrument,
+kdeps alerts shows, what listeners keep, the last requests of kdeps run --dev, what you typed in kdeps run, runs recorded with --instrument,
 search indexes and temporary files. It deletes the whole conversation, session,
 value or recording, not only the text. It asks first.
 
@@ -187,6 +187,7 @@ func forgetKinds() []string {
 		"sessions",
 		"values",
 		"later",
+		"alerts",
 		"items",
 		"listeners",
 		"requests",
@@ -226,7 +227,7 @@ func planForget(search *textSearch) (*forgetPlan, error) {
 			case "sessions":
 				plan.sessions(item, search)
 				continue
-			case "values":
+			case "values", "alerts":
 				plan.values(item, search)
 				continue
 			case "later":

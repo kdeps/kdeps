@@ -89,6 +89,9 @@ func (e *Engine) SetQuietSteps(quiet bool) {
 	e.quietSteps = quiet
 }
 
+// OnRun sets what hears how each run ended. Call it before the first run.
+func (e *Engine) OnRun(fn func(req *RequestContext, err error)) { e.onRun = fn }
+
 // stepLog writes a log line about one step of a run.
 func (e *Engine) stepLog() func(msg string, args ...any) {
 	if e.quietSteps {

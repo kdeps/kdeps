@@ -23,6 +23,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Run a failed request again after a change | [`kdeps replay`](#kdeps-replay) |
 | Find out which model or which prompt is better | [`kdeps compare`](#kdeps-compare) |
 | See or cancel the reminders that wait | [`kdeps later`](#kdeps-later) |
+| See what fails in an agent that runs by itself | [`kdeps alerts`](#kdeps-alerts) |
 | Change a setting, store a key, free disk space, upgrade | [Machine commands](/reference/cli-machine) |
 
 ## `kdeps run`
@@ -909,6 +910,22 @@ kdeps later --all              # those of every workflow, also in a project fold
 kdeps later cancel order-12    # it does not run
 kdeps later run order-12       # it runs now, when kdeps run is on; also a job that failed
 ```
+
+## `kdeps alerts`
+
+Show what fails now in the agents of this computer, and what failed in the last 7 days: [Get a message when an agent fails](/deploy/alerts). In a project folder you see that project, elsewhere every agent. It needs a kdeps release after 3.48.0.
+
+```bash
+kdeps alerts           # what fails now, since when, and the whole error
+kdeps alerts --test    # send a test message to each address, and say if it arrived
+```
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--test` | Send a test message to each address of `KDEPS_ALERT_TO`, and call `KDEPS_ALERT_PING` one time | |
+| `--clear` | Remove what is shown, for example after you removed a listener | |
+| `--all` | Every agent, also in a project folder | |
+| `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 ## `kdeps approve`
 

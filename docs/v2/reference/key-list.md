@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 859 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 862 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the names of the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -607,6 +607,9 @@ workflow.yaml.
 | Key | Holds | What it does |
 | :--- | :--- | :--- |
 | <span v-pre>`deploy`</span> | group of keys | How the workflow is served: servers, TLS, input sources, and runtime. |
+| <span v-pre>`deploy.alerts`</span> | group of keys | When a failure of this workflow is worth a message. Where the message goes is a setting of the computer that runs it: KDEPS_ALERT_TO. |
+| <span v-pre>`deploy.alerts.after`</span> | number | How many runs in a row fail before the message. Default: 1. |
+| <span v-pre>`deploy.alerts.remind`</span> | text | How long a failure goes on before one more message, such as 12h or 2d. Default: 24h. |
 | <span v-pre>`deploy.allowedHosts`</span> | list of text | The only hosts that the workflow connects to: api.example.com, *.example.com, 10.0.0.0/8, or local for the local network. This computer is always allowed, and [] allows nothing else. Leave it out for no limit. The steps that run your code (python, exec) are not limited. |
 | <span v-pre>`deploy.apiServer`</span> | group of keys | HTTP API of the agent: port, routes and limits. |
 | <span v-pre>`deploy.apiServer.a2a`</span> | group of keys | Serves the routes as A2A skills, for other agents. |

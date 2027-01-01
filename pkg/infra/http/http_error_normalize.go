@@ -104,6 +104,13 @@ func modelAppError(failure modelFailureError, debugMode bool) *domain.AppError {
 	return appendDebugAppErrorDetails(appErr, debugMode, failure)
 }
 
+// PublicError is what a caller of the API hears about err: an HTTP status, and a
+// message that names the step and has no text of the error, which can hold data.
+func PublicError(err error) (int, string) {
+	appErr := normalizeToAppError(err, false)
+	return appErr.StatusCode, appErr.Message
+}
+
 func normalizeToAppError(err error, debugMode bool) *domain.AppError {
 	// kdeps stopped before the run finished: the caller can send it again.
 	if errors.Is(err, domain.ErrServerStopping) {

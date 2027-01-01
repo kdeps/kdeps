@@ -1,5 +1,5 @@
 ---
-searchWords: monitor health check log logs failed run debug production request id rate limit timeout concurrency replay
+searchWords: monitor alert health check log logs failed run debug production request id rate limit timeout concurrency replay
 ---
 
 # Look after a running agent
@@ -19,6 +19,7 @@ curl http://localhost:16395/health
 - `/health` needs no token. The rate limit and `maxConcurrent` do not count it.
 - It answers `200` when the agent is busy. It answers `503` when the workflow cannot start.
 - Point your monitor at this address.
+- To hear about a failure without a monitor, see [Get a message when an agent fails](/deploy/alerts).
 
 ## Read the log
 
@@ -116,6 +117,7 @@ One rate limit holds for the whole server. With [a token for each client](/refer
 
 ## Read next
 
+- [Get a message when an agent fails](/deploy/alerts) - one message when a failure starts, and one when it is over
 - [Reliability](/reference/reliability) - what kdeps does when a step, a model or the server fails
 - [Handle errors](/workflow/error-handling) - retry a step and give a fallback
 - [Your data on disk](/workflow/data-on-disk) - backup, restore and a move to another computer

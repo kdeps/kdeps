@@ -320,6 +320,7 @@ var (
 			"agentSettings": "deploy.runtime",
 			"limits":        "deploy.limits",
 			"scale":         "deploy.scale",
+			"alerts":        "deploy.alerts",
 			"allowedHosts":  "deploy.allowedHosts",
 			"session":       "session",
 			"llm":           "repl",

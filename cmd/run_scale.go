@@ -46,6 +46,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
+	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 )
 
@@ -292,7 +293,11 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 		now:          now,
 		workflow:     workflow,
 	}
+	currentAlerts.Store(openAlerts(workflow, logging.NewLogger(false)))
+	stopAlerts := currentAlerts.Load().Serve()
 	err = front.serve(ctx)
+	stopAlerts()
+	currentAlerts.Load().Close()
 	if ctx.Err() == nil {
 		return err
 	}
