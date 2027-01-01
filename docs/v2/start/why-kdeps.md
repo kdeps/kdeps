@@ -42,7 +42,7 @@ W -> L: "when a step is an agent"
 - **You need hundreds of ready-made integrations.** kdeps has [connectors for common services](/workflow/components#chat-services) and a generic HTTP step. The large builders have more.
 - **You need the strongest models.** A small local model makes more mistakes than a large cloud model. kdeps can call a cloud model, but then your data leaves your network and you pay for each call.
 - **You need fast answers from a local model, and have no graphics card.** A short answer needs seconds, and an [agent loop](/workflow/agent-loop/) needs minutes.
-- **A long run must go on after a crash.** kdeps does not go on with a run by itself. Two things help in a release after 3.48.0: a list with [`resume: true`](/workflow/items#long-lists-that-stop) skips the items that are done when you start it again, and [`kdeps replay`](/workflow/debug#run-the-request-again) repeats a request of `kdeps run --dev` from the step that failed. [Reliability](/reference/reliability#not-covered) says what you must do yourself.
+- **A long run must go on after a crash.** kdeps does not go on with a run by itself. Two things help: a list with [`resume: true`](/workflow/items#long-lists-that-stop) skips the items that are done when you start it again, and [`kdeps replay`](/workflow/debug#run-the-request-again) repeats a request of `kdeps run --dev` from the step that failed. [Reliability](/reference/reliability#not-covered) says what you must do yourself.
 - **Your users sign in with the accounts of your company.** The API of kdeps knows [tokens](/reference/security#a-token-for-each-client), and no single sign-on. Put a proxy that does the sign-in in front of it.
 - **Your logic needs a full programming language.** kdeps runs your Python and shell scripts as steps, but the flow is YAML. A code framework gives you more control.
 - **You want a large community or a long history.** See [How mature is kdeps?](#how-mature-is-kdeps)
@@ -62,7 +62,7 @@ W -> L: "when a step is an agent"
 
 ## How kdeps compares
 
-| | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
+| What you compare | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
 | :--- | :--- | :--- | :--- | :--- |
 | You write | YAML files | A flow in a web editor | Python or TypeScript | Settings in a web console |
 | The logic lives in | Git | The database of the tool | Git | The servers of the vendor |

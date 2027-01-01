@@ -68,7 +68,7 @@ deploy:
 ```
 
 - Another page cannot read an answer.
-- After 3.48.0 (in the nightly build), kdeps also refuses a `POST`, `PUT`, `PATCH` or `DELETE` of another page with `403`, and runs no step.
+- kdeps also refuses a `POST`, `PUT`, `PATCH` or `DELETE` of another page with `403`, and runs no step.
 - In 3.48.0 and before, a page can still send a `POST` as `text/plain`: the steps run, and only the answer is hidden. For a step that changes data, add this check:
 
 ```yaml

@@ -6,7 +6,7 @@ searchWords: which model is better choose model benchmark evaluate a/b test ab c
 
 # Find the better model or prompt
 
-`kdeps compare` runs the tests of your agent with two models, or with two versions of your files, and puts the results next to each other. Your files do not change. This page needs a kdeps release after 3.48.0.
+`kdeps compare` runs the tests of your agent with two models, or with two versions of your files, and puts the results next to each other. Your files do not change.
 
 This agent sorts the messages of customers. Its project uses `llama3.2`. Does `ministral3` do it better?
 

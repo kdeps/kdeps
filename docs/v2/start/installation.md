@@ -46,7 +46,7 @@ Then do the [Quickstart](/workflow/quickstart). The rest of this page is for lat
 
 ## What kdeps needs
 
-- **`python3`** for PyBot, the rule-based chatbot of a new project, and for steps that run Python. On Windows: `winget install Python.Python.3.12`. On a Mac: `xcode-select --install`. That command is also necessary for [local models on a Mac with an Apple chip](/reference/start/installation#local-llms-no-install-needed); if you have Homebrew, you have it already. Releases after 3.48.0 download a Python (about 25 MB) for PyBot if there is none.
+- **`python3`** for PyBot, the rule-based chatbot of a new project, and for steps that run Python. On Windows: `winget install Python.Python.3.12`. On a Mac: `xcode-select --install`. With that command, [local models on a Mac with an Apple chip](/reference/start/installation#local-llms-no-install-needed) also use the graphics chip; if you have Homebrew, you have it already. For PyBot, kdeps downloads a Python (about 25 MB) if there is none.
 - **Disk space for a model**, if you use a local language model. The smallest one is 1.1 GB. `kdeps model NAME` tells you if the disk and the memory are sufficient.
 - **No account and no API key.** A cloud model needs the key of its provider.
 
@@ -54,7 +54,7 @@ Then do the [Quickstart](/workflow/quickstart). The rest of this page is for lat
 
 ```bash
 kdeps upgrade --self                           # the newest stable release
-kdeps upgrade --self --target-version 3.48.0   # one version, also an older one
+kdeps upgrade --self --target-version 3.49.0   # one version, also an older one
 ```
 
 With Homebrew or Scoop, `kdeps upgrade --self` prints the command to run. If it says `unknown flag: --self`, your kdeps is older than 3.47.0: run the install command of this page again. That also works for each later version.

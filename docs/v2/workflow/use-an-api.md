@@ -6,7 +6,7 @@ searchWords: curl command copy as curl paste import openapi swagger file spec po
 
 # Use an API from its documentation
 
-A service with an API shows how to call it: as `curl` commands in its documentation, or as an OpenAPI file (also called a Swagger file). kdeps reads both, so that you do not write the address, the headers and the body again. Both commands on this page need a kdeps release after 3.48.0.
+A service with an API shows how to call it: as `curl` commands in its documentation, or as an OpenAPI file (also called a Swagger file). kdeps reads both, so that you do not write the address, the headers and the body again.
 
 Write `kdeps add` in front of the command from the documentation, and run it in the folder of your project:
 

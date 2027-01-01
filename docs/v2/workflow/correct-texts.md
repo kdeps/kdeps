@@ -2,10 +2,6 @@
 
 An agent can take the mistakes out of a letter, a page of documentation, the texts of an app, or a Word file. kdeps compares each sentence with the answer of the model, and takes over only what is a correction. Without that check, a model often writes other words, changes `within 5 days` to `within five business days`, or translates the text.
 
-::: info Needs a kdeps release after 3.48.0
-`harness.output.correct` is not in release 3.48.0. Until the next release, take a [nightly build](/reference/start/installation#nightly-builds).
-:::
-
 ## Correct a text
 
 The prompt is the text itself, with no instruction:

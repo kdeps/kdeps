@@ -67,6 +67,13 @@ type Server struct {
 	Validate func(ctx context.Context, dir string) ([]Problem, error)
 	// Root returns the manifest of the project that file belongs to, or "".
 	Root func(file string) string
+	// Steps returns the steps of the project of file. It reads each file with
+	// read, which knows the text that is not saved. It can be nil: the server
+	// then shows marks only.
+	Steps func(file string, read func(file string) ([]byte, error)) []Step
+	// WantsStep gets the lines before the cursor. It reports whether the name
+	// of a step comes there, and the part of it that is typed.
+	WantsStep func(before []string) (string, bool)
 	// Delay is the time without a change after which the project is checked.
 	Delay time.Duration
 	// Version is the version of kdeps, which the editor shows.
@@ -182,14 +189,16 @@ func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 func (s *Server) handle(ctx context.Context, msg *message) {
 	switch msg.Method {
 	case "initialize":
+		capabilities := map[string]any{
+			// 1 is the whole text with each change.
+			"textDocumentSync": map[string]any{"openClose": true, "change": 1, "save": true},
+			// A quick fix for a mark that says "did you mean".
+			"codeActionProvider": map[string]any{"codeActionKinds": []string{quickFix}},
+		}
+		s.stepCapabilities(capabilities)
 		s.reply(msg, map[string]any{
-			"capabilities": map[string]any{
-				// 1 is the whole text with each change.
-				"textDocumentSync": map[string]any{"openClose": true, "change": 1, "save": true},
-				// A quick fix for a mark that says "did you mean".
-				"codeActionProvider": map[string]any{"codeActionKinds": []string{quickFix}},
-			},
-			"serverInfo": map[string]any{"name": "kdeps", "version": s.Version},
+			"capabilities": capabilities,
+			"serverInfo":   map[string]any{"name": "kdeps", "version": s.Version},
 		})
 	case "textDocument/didOpen", "textDocument/didChange", "textDocument/didSave", "textDocument/didClose":
 		var doc textDocument
@@ -205,6 +214,9 @@ func (s *Server) handle(ctx context.Context, msg *message) {
 		}
 		s.reply(msg, s.quickFixes(&params))
 	default:
+		if s.stepRequest(msg) {
+			return
+		}
 		// A notification that the server does not know needs no answer.
 		if msg.ID != nil && msg.Method != "" {
 			s.write(&message{ID: msg.ID, Error: &rpcError{codeMethodNotFound, "kdeps does not have " + msg.Method}})

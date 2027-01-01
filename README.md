@@ -64,13 +64,14 @@ In PowerShell on Windows:
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 ```
 
-**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that needs `python3`. Releases after 3.48.0 download a Python if there is none.
+**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no `python3`, kdeps downloads one for it.
 
 ```bash
 kdeps new my-agent && cd my-agent
-kdeps run --dev           # makes an API token, serves :16395, loads the project again when you save a file,
-                          # and prints a warning for a probable mistake, with its file and line
+kdeps run --dev
 ```
+
+The first run makes an API token. With `--dev`, kdeps loads the project again when you save a file, and prints a warning for a probable mistake, with its file and line.
 
 **3. Ask a question.** kdeps prints a link that opens the page of the project signed in. You can also open http://localhost:16395 and enter the API token, which `kdeps config --token` prints.
 
@@ -259,7 +260,7 @@ See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/se
 
 ## How kdeps compares
 
-| | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
+| What you compare | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
 |---|---|---|---|---|
 | You write | YAML files | A flow in a web editor | Python or TypeScript | Settings in a web console |
 | The logic lives in | Git | The database of the tool | Git | The servers of the vendor |

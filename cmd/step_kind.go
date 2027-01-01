@@ -32,6 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
 // stepKind is the key that holds the work of a step, such as chat or
@@ -89,6 +90,9 @@ func stepDoes(r *domain.Resource) string {
 	case "exec":
 		return "runs a command"
 	case "agent":
+		if r.Agent.Name != "" && !strings.Contains(r.Agent.Name, "{{") {
+			return "calls the agent " + r.Agent.Name
+		}
 		return "calls another agent"
 	case "tool":
 		return "runs the tool " + r.Tool
@@ -130,11 +134,25 @@ func stepList(w io.Writer, indent, header string, workflow *domain.Workflow, unr
 		ran[r.ActionID] = true
 	}
 	stepLines(w, indent+"  ", order, unread)
-	var rest []string
-	for _, r := range workflow.Resources {
-		if !ran[r.ActionID] {
+	var rest, tools []string
+	links := map[string]validator.StepLinks{}
+	own := ownSteps(workflow)
+	for _, r := range own {
+		links[r.ActionID] = validator.LinksOf(workflow, r)
+	}
+	used := stepsInUse(workflow.Metadata.TargetActionID, own, links)
+	for _, r := range own {
+		switch {
+		case ran[r.ActionID]:
+		case used[r.ActionID]:
+			tools = append(tools, r.ActionID)
+		default:
 			rest = append(rest, r.ActionID)
 		}
+	}
+	if len(tools) > 0 {
+		slices.Sort(tools)
+		fmt.Fprintf(w, "%s  A model can call as a tool: %s\n", indent, strings.Join(tools, ", "))
 	}
 	if len(rest) > 0 {
 		slices.Sort(rest)
@@ -312,14 +330,7 @@ func projectStep(dir, id string) *domain.Resource {
 // stepAbout says that id is a step of the project, what it does, and how a
 // later step reads it.
 func stepAbout(index *explainIndex, dir string, r *domain.Resource) string {
-	where := "workflow.yaml"
-	if r.SourceFile != "" {
-		where = r.SourceFile
-		if rel, err := filepath.Rel(dir, r.SourceFile); err == nil && !strings.HasPrefix(rel, "..") {
-			where = filepath.ToSlash(rel)
-		}
-	}
-	text := fmt.Sprintf("%s is a step of this project (%s): it %s.", r.ActionID, where, stepDoes(r))
+	text := fmt.Sprintf("%s is a step of this project (%s): it %s.", r.ActionID, stepFile(dir, r), stepDoes(r))
 	key, component := stepKind(r)
 	switch key {
 	case "component":
@@ -351,6 +362,7 @@ func explainProjectStep(out io.Writer, index *explainIndex, dir string, args []s
 		key = component
 	}
 	fmt.Fprintln(out, stepAbout(index, dir, step))
+	fmt.Fprint(out, stepLinks(dir, step.ActionID))
 	if len(index.search(args[0])) > 0 {
 		if key != "" {
 			fmt.Fprintf(out, "Its keys: kdeps explain %s\n", key)

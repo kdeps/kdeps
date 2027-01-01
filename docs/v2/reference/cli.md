@@ -46,10 +46,11 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps functions` | [Dev commands](/reference/cli-dev#kdeps-functions) | List the functions of expressions, find one by a word, and show its example |
 | `kdeps explain` | [Dev commands](/reference/cli-dev#kdeps-explain) | Show what a key of a workflow or a step does and the keys below it, find a key by a word, and show the inputs of a component |
 | `kdeps schema` | [Dev commands](/reference/cli-dev#kdeps-schema) | Print the JSON Schema of a kdeps file, for an [editor](/reference/editors) |
-| `kdeps lsp` | [Dev commands](/reference/cli-dev#kdeps-lsp) | Show the mistakes of `kdeps validate` in an [editor](/reference/editors#every-mistake-while-you-type), while you type (releases after 3.48.0) |
+| `kdeps lsp` | [Dev commands](/reference/cli-dev#kdeps-lsp) | Show the mistakes of `kdeps validate` in an [editor](/reference/editors#every-mistake-while-you-type), while you type |
 | `kdeps test` | [Dev commands](/reference/cli-dev#kdeps-test) | Run the `evals:` of a workflow or a component in-process, no port bound |
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call, a chat, a `curl` command or a call of an OpenAPI file |
+| `kdeps map` | [Dev commands](/reference/cli-dev#kdeps-map) | Show how the steps of a project fit together, as a list or a diagram |
 | `kdeps rename` | [Dev commands](/reference/cli-dev#kdeps-rename) | Rename a step of a project in every file that names it |
 | `kdeps remove` | [Dev commands](/reference/cli-dev#kdeps-remove) | Remove a step of a project, and list what still reads it |
 | `kdeps model` | [Dev commands](/reference/cli-dev#kdeps-model) | Show or switch the model of each chat step |
@@ -63,7 +64,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps compare` | [Dev commands](/reference/cli-dev#kdeps-compare) | Compare models, or your changes with the last commit, on the tests of a project |
 | `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
-| `kdeps alerts` | [Dev commands](/reference/cli-dev#kdeps-alerts) | Show what fails in your running agents, and try the messages about it |
+| `kdeps alerts` | [Dev commands](/reference/cli-dev#kdeps-alerts) | Show what fails in your running agents, and try the messages about it. It needs a kdeps release after 3.49.0. |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
 | `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List the names of the commands by task; `kdeps commands WORD` finds one by a word |
 | `kdeps completion` | [Machine commands](/reference/cli-machine#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
@@ -194,7 +195,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 |---|---|
 | `KDEPS_API_AUTH_TOKEN` | The token that a client sends to the API server (`Authorization: Bearer ...`). In place of `api_auth_token` in config.yaml. `kdeps config --token` prints it |
 | `KDEPS_BIND_PORT` | The port of the server, in place of the port in `workflow.yaml` and of `--port` |
-| `KDEPS_BIND_HOST` | The address of the server, for example `127.0.0.1`, in place of the address in `workflow.yaml`. After 3.48.0, also for a webhook whose `addr` names no host |
+| `KDEPS_BIND_HOST` | The address of the server, for example `127.0.0.1`, in place of the address in `workflow.yaml`. Also for a webhook whose `addr` names no host |
 | `KDEPS_ALLOWED_HOSTS` | The only hosts that the steps can connect to, with commas between them. See [Allowed hosts](/reference/workflow/configuration#allowed-hosts) |
 | `KDEPS_CONFIG_PATH` | A config file to read in place of `~/.kdeps/config.yaml` |
 | `KDEPS_DEFAULT_BACKEND` | The LLM backend, in place of `llm.backend` in config.yaml |

@@ -22,7 +22,7 @@ For a full agent that answers from a folder and shows its sources, see [Answer f
 
 There are two ways. With RAG, you index the documents one time, and each question searches the index. With the [agent loop](/workflow/agent-loop/), the model opens the files itself with [tools](/workflow/agent-loop/tools) such as `read_file`, `search_local` and `load_document`.
 
-| | Agent loop tools | RAG |
+| What you compare | Agent loop tools | RAG |
 | :--- | :--- | :--- |
 | Setup | None: name the folder in the question | A step that indexes the documents first |
 | Documents | A few short files, or files that change often | Many files, or long files |
@@ -39,7 +39,7 @@ In [our test](/reference/model-tests#your-own-documents), RAG with `llama3.2` ga
 
 ## embedding or vector store
 
-| | `component: embedding` | `component: vector_store` |
+| What you compare | `component: embedding` | `component: vector_store` |
 | :--- | :--- | :--- |
 | Storage | Local SQLite file | External vector DB service |
 | Matching | Keyword by stem, rare words count most | Vector similarity |

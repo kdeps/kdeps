@@ -21,7 +21,7 @@ You get:
 - The names of the components of kdeps, and the inputs of each
 - The names of the models that run on your computer
 - A description when the mouse is on a key
-- What a component gives, when the mouse is on `with:` of its step: the fields of the result and how a later step reads one, such as `get('ID').body` (with the schemas of a kdeps release after 3.48.0)
+- What a component gives, when the mouse is on `with:` of its step: the fields of the result and how a later step reads one, such as `get('ID').body`
 - A mark at a key that kdeps does not read, and at an input that a component needs and does not get
 
 Files that you made before have no such line. Add the one for the kind of file:
@@ -73,7 +73,7 @@ The schema looks at one file, and it does not read expressions. [`kdeps validate
 model: get('llm').modl     # the output of the chat step llm has no field modl; did you mean get('llm').model?
 ```
 
-`kdeps lsp` is a language server, in a kdeps release after 3.48.0. The editor starts it, so you name it one time. Use it together with the YAML language server, which gives completion and descriptions.
+`kdeps lsp` is a language server. The editor starts it, so you name it one time. Use it together with the YAML language server, which gives completion and descriptions.
 
 ### Quick fix
 
@@ -91,6 +91,18 @@ model: get('llm').modl     # quick fix: Change to get('llm').model
 | Other editors | The command for a code action of the language server |
 
 The quick fix is for a typo of a name that kdeps knows: a step, a field of a result, a key, a function, an input of a component, a value of a list. It changes the one place of the mark, and the file is not saved.
+
+### Go to a step
+
+Put the cursor on the name of a step: in `get('llm')`, in `requires:`, in `targetActionId`, in a test.
+
+| You want to | VS Code | Neovim | Helix |
+|---|---|---|---|
+| Go to the step | `F12` | `:lua vim.lsp.buf.definition()` | `g` `d` |
+| See each line that names it | `Shift+F12` | `grr` | `g` `r` |
+| See what it does, when it runs and who reads it | The mouse on the name | `K` | `Space` `k` |
+
+After `get('` and in a `requires:` list, the editor offers the names of the steps of the project. In a terminal, [`kdeps map`](/workflow/see-the-steps) shows the same.
 
 ### VS Code, Cursor, VSCodium, Windsurf
 
@@ -145,7 +157,7 @@ Each editor that can start a language server can use `kdeps lsp`: Sublime Text w
 - The project of the file: the agency above it, else the workflow above it, else its component. A YAML file of no project gets no marks.
 - Each change, after you stop for a moment. A mistake that kdeps cannot place on a line is at the top of `workflow.yaml`.
 - A value that this computer does not have, such as an API key, is a warning and not an error, as with `kdeps validate --skip-env`.
-- `kdeps lsp` gives the marks and the quick fixes. It writes no file: a quick fix changes the text in the editor. It does not run the project.
+- `kdeps lsp` gives the marks, the quick fixes and the names of the steps. It writes no file: a quick fix changes the text in the editor. It does not run the project.
 
 ### With no language server
 

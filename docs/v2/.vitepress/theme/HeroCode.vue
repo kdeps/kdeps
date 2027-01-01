@@ -251,8 +251,7 @@ html.kd-motion .link span::after { animation: kd-link 2.4s ease-in-out infinite;
   background: var(--hw-term);
 }
 
-.cast :deep(figcaption a) { color: #00e5ff; white-space: nowrap; }
-.cast :deep(figcaption a:hover) { text-decoration: underline; }
+.cast :deep(figcaption a) { color: #00e5ff; white-space: nowrap; text-decoration: underline; }
 
 .hero-window {
   /* Light window in light mode, dark window in dark mode. */

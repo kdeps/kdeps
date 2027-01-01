@@ -40,6 +40,7 @@ func TestStepDoes(t *testing.T) {
 		"runs a Python script":    {Python: &domain.PythonConfig{}},
 		"runs a command":          {Exec: &domain.ExecConfig{}},
 		"calls another agent":     {Agent: &domain.AgentCallConfig{}},
+		"calls the agent helper":  {Agent: &domain.AgentCallConfig{Name: "helper"}},
 		"runs the tool calc":      {Tool: "calc"},
 		"gives the answer":        {APIResponse: &domain.APIResponseConfig{}},
 		"waits for a person":      {Approval: &domain.StepApprovalConfig{}},
@@ -193,13 +194,14 @@ func TestExplainCmd_AStepOfTheProject(t *testing.T) {
 	out, err := runExplainCmd(t, "fetch", "--dir", dir)
 	require.NoError(t, err)
 	assert.Contains(t, out, "fetch is a step of this project (resources/fetch.yaml): it calls http_request. "+
-		"A later step reads it with get('fetch').body.\nIts keys: kdeps explain http_request\n\nComponents\n")
+		"A later step reads it with get('fetch').body.\n  read by response\n  named in workflow.yaml:9, 16, 24; resources/llm.yaml:8; "+
+		"resources/response.yaml:6, 10\nIts keys: kdeps explain http_request\n\nComponents\n")
 
 	// A name that is also a word of some keys: the sentence, then the keys.
 	out, err = runExplainCmd(t, "response", "--dir", dir)
 	require.NoError(t, err)
 	assert.Contains(t, out, "response is a step of this project (resources/response.yaml): it gives the answer.\n"+
-		"Its keys: kdeps explain apiResponse\n\n")
+		"  reads fetch, llm\n  named in workflow.yaml:5\nIts keys: kdeps explain apiResponse\n\n")
 	assert.Contains(t, out, "apiResponse.response")
 	_, err = runExplainCmd(t, "tidy", "--dir", dir)
 	require.ErrorContains(t, err, "no key matches", "a step in workflow.yaml of a project that kdeps cannot read")
@@ -209,7 +211,8 @@ func TestExplainCmd_AStepOfTheProject(t *testing.T) {
 	out, err = runExplainCmd(t, "llm", "--dir", whole)
 	require.NoError(t, err)
 	assert.Contains(t, out, "llm is a step of this project (resources/llm.yaml): it asks the model pybot. "+
-		"A later step reads its reply with get('llm').message.content.\nIts keys: kdeps explain chat\n")
+		"A later step reads its reply with get('llm').message.content.\n  no step reads its result\n"+
+		"  named in resources/response.yaml:4\nIts keys: kdeps explain chat\n")
 	// A name that is no word of a key or a component: the sentence, then
 	// the component that the step calls.
 	require.NoError(t, os.WriteFile(filepath.Join(whole, "resources", "zzpage.yaml"),

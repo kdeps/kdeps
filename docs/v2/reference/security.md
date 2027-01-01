@@ -54,7 +54,7 @@ you mark them `public: true`.
 The paths of [MCP and A2A](/reference/workflow/input-sources#mcp-server) always need a token, because they run each route.
 
 ::: warning kdeps 3.48.0 and older: MCP and A2A with a web page
-When `webServer` has a page on `/` and the same port as the API, `/mcp` and `/a2a` ask for no token. Everyone who can reach the port can run each `POST` route. This is corrected in the releases after 3.48.0. With 3.48.0 or older, give `webServer` a `portNum` of its own, or remove `mcp:` and `a2a:`.
+When `webServer` has a page on `/` and the same port as the API, `/mcp` and `/a2a` ask for no token. Everyone who can reach the port can run each `POST` route. This is corrected in 3.49.0. With 3.48.0 or older, give `webServer` a `portNum` of its own, or remove `mcp:` and `a2a:`.
 :::
 
 Set the token in `~/.kdeps/config.yaml` (machine-local, never committed):
@@ -291,7 +291,7 @@ The key covers the method and the path: `POST /charge` and `POST /refund` keep s
 
 ## Build-time env (Docker and Kubernetes export)
 
-kdeps puts `runtime.env` into generated Dockerfiles and Kubernetes manifests. Plain keys become `ENV` / `value:` entries. kdeps rejects auth tokens at Docker build time (`KDEPS_API_AUTH_TOKEN`, `KDEPS_MANAGEMENT_TOKEN`) and any secret-like key (`_TOKEN`, `_SECRET`, `_PASSWORD`, `_API_KEY`, and similar) in both Docker and Kubernetes export. An address with a password under another name, such as `DATABASE_URL`, is written as plain text. A kdeps release after 3.48.0 prints a warning with the name.
+kdeps puts `runtime.env` into generated Dockerfiles and Kubernetes manifests. Plain keys become `ENV` / `value:` entries. kdeps rejects auth tokens at Docker build time (`KDEPS_API_AUTH_TOKEN`, `KDEPS_MANAGEMENT_TOKEN`) and any secret-like key (`_TOKEN`, `_SECRET`, `_PASSWORD`, `_API_KEY`, and similar) in both Docker and Kubernetes export. An address with a password under another name, such as `DATABASE_URL`, is written as plain text. kdeps prints a warning with the name.
 
 Set those at runtime instead:
 

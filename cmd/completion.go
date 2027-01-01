@@ -102,10 +102,19 @@ func takesMany(path string) bool {
 func fileKinds() map[string][]string {
 	project := []string{"yaml", "yml", "kdeps", "kagency"}
 	return map[string][]string{
-		"run": project, "test": project, "validate": project, "verify": project, "doctor": project, "env": project,
-		"build":     project,
-		"export ci": project, "export mcp": project, "export openapi": project,
-		"mirror": nil, "knowledge init": nil,
+		"run":            project,
+		"test":           project,
+		"validate":       project,
+		"verify":         project,
+		"doctor":         project,
+		"env":            project,
+		"map":            project,
+		"build":          project,
+		"export ci":      project,
+		"export mcp":     project,
+		"export openapi": project,
+		"mirror":         nil,
+		"knowledge init": nil,
 		// The copy that was found: its archive, its license file, or its folder.
 		"store seller trace": {"kdeps", "kagency", "komponent", "gz", "tgz", "txt"},
 	}
@@ -167,6 +176,7 @@ func choiceNames() map[string][]string {
 	services := []string{"github", "gitlab"}
 	return map[string][]string{
 		"validate --format":                   {formatText, formatJSON, formatGitHub},
+		"map --format":                        {formatText, formatMermaid, formatSVG, formatJSON},
 		"export ci --for":                     services,
 		"model-server export k8s --router":    {"llm-d"},
 		"search --type":                       {"component", "workflow", "agency", "tool"},

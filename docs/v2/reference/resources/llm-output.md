@@ -355,7 +355,7 @@ The output of the step is `{"items": [{"id": 1, "offer": "...", "price": "1,250"
 | `criteria.*.best`, `criteria.*.worst` | With `number`: `best: low`, `best: high`, or the numbers that get all points and none. |
 | `quotes` | `false`: no words of the text that show each level. The default is `true`. |
 
-The model gets one question for each different text. With more than 6 criteria, it gets one for each 6 of them. Without a `temperature`, the chat uses 0. `score` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Score and rank a list](/workflow/score) for a guide.
+The model gets one question for each different text. With more than 6 criteria, it gets one for each 6 of them. Without a `temperature`, the chat uses 0. `score` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Score and rank a list](/workflow/score) for a guide.
 
 ## Match two lists
 
@@ -393,7 +393,7 @@ The output of the step is `{"items": [{"nr": 1, "text": "IBM Corp", "amount": "1
 | `once` | `true`: each entry goes to one text at most. The default is `false`. |
 | `shortlist` | How many entries the model chooses from, from 2 to 50. The default is 10. |
 
-The model gets one question for each different text, and none for a text with the same words as an entry. Without a `temperature`, the chat uses 0. `match` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Match two lists](/workflow/match-lists) for a guide.
+The model gets one question for each different text, and none for a text with the same words as an entry. Without a `temperature`, the chat uses 0. `match` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Match two lists](/workflow/match-lists) for a guide.
 
 ## Correct a text
 
@@ -424,7 +424,7 @@ The output of the step is `{"text": "We have 3 boxes.", "changes": [{"before": "
 | `note` | More for the model, such as a rule of your house style. |
 | `format` | The format of the prompt, when kdeps does not see it. |
 
-`correct: true` has no settings, and `correct: en-GB` is short for a map with only `language`. Without a `temperature`, the chat uses 0. `correct` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Correct spelling and grammar](/workflow/correct-texts) for a guide.
+`correct: true` has no settings, and `correct: en-GB` is short for a map with only `language`. Without a `temperature`, the chat uses 0. `correct` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Correct spelling and grammar](/workflow/correct-texts) for a guide.
 
 ## Tasks from a meeting
 
@@ -455,7 +455,7 @@ The output of the step is `{"tasks": [{"what": "Book three rooms", "who": "Bo Sm
 | `language` | The language to write in. The default is the language of the text. |
 | `note` | More for the model, such as what the meeting is about. |
 
-`tasks: true` has no settings. Without a `temperature`, the chat uses 0. `tasks` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Tasks and decisions from a meeting](/workflow/meeting-tasks) for a guide.
+`tasks: true` has no settings. Without a `temperature`, the chat uses 0. `tasks` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Tasks and decisions from a meeting](/workflow/meeting-tasks) for a guide.
 
 ## Main points of a document
 
@@ -486,7 +486,7 @@ The output of the step is `{"points": [{"text": "...", "said": "...", "source": 
 | `language` | The language to write in. The default is the language of the text. |
 | `note` | More for the model, such as who reads the summary. |
 
-`summary: true` has no settings, and `summary: 5 points` is short for a map with only `points`. Without a `temperature`, the chat uses 0. `summary` does not go with `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Summaries of documents](/workflow/summaries) for a guide.
+`summary: true` has no settings, and `summary: 5 points` is short for a map with only `points`. Without a `temperature`, the chat uses 0. `summary` does not go with `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Summaries of documents](/workflow/summaries) for a guide.
 
 ## See also
 

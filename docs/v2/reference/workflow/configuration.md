@@ -176,7 +176,7 @@ DNS must point at this host. Open ports 80 and 443. Full guide: [TLS and HTTPS](
 
 ## Alerts
 
-When a failure of a workflow that runs by itself is worth a message. Where the message goes is a setting of the computer, `KDEPS_ALERT_TO`: see [Get a message when an agent fails](/deploy/alerts). These keys need a kdeps release after 3.48.0.
+When a failure of a workflow that runs by itself is worth a message. Where the message goes is a setting of the computer, `KDEPS_ALERT_TO`: see [Get a message when an agent fails](/deploy/alerts). These keys need a kdeps release after 3.49.0.
 
 ```yaml
 # workflow.yaml (part)

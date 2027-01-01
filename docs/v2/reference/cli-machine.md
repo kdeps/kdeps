@@ -256,7 +256,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 | PyBot | PyBot is downloaded or not yet, and has a Python 3: one on PATH, or one that kdeps downloads for it. Fails only when it can get none, for example in offline mode |
 | Network | kdeps can reach `codeload.github.com:443`. Skipped when `KDEPS_OFFLINE_MODE` is `true`. With `KDEPS_REGISTRY_MIRROR`, kdeps can read the mirror |
 | Model downloads | kdeps can reach `huggingface.co:443`, the host that local language models download from. Not there when `KDEPS_OFFLINE_MODE` is `true` or `KDEPS_REGISTRY_MIRROR` is set |
-| Version | There is no newer release of kdeps. Not there when `KDEPS_OFFLINE_MODE` is `true`, when `KDEPS_REGISTRY_MIRROR` is set, or when GitHub gives no answer. New in the releases after 3.48.0 |
+| Version | There is no newer release of kdeps. Not there when `KDEPS_OFFLINE_MODE` is `true`, when `KDEPS_REGISTRY_MIRROR` is set, or when GitHub gives no answer. |
 | Knowledge vault | The [knowledge vault](/workflow/agent-loop/knowledge) folder, when there is one |
 | Tool policy | The tool policy in use: the built-in one, or your file |
 | Variables | Only with a workflow: each variable that the steps read is set |

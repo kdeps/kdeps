@@ -44,7 +44,7 @@ The pages and the app routes need no token. With no `hostIp`, the server listens
 
 With `serverType: app`, kdeps starts a program, such as Streamlit or Flask, and sends the requests of the route to it. See [Reverse proxy](/reference/deploy/webserver#reverse-proxy) in the reference.
 
-An app that uses a [WebSocket](/reference/deploy/webserver#websocket-support), such as Streamlit or a live chat, needs a kdeps release after 3.48.0.
+An app that uses a [WebSocket](/reference/deploy/webserver#websocket-support), such as Streamlit or a live chat, works too. It needs kdeps 3.49.0 or newer.
 
 ## Read next
 

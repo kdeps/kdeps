@@ -19,9 +19,17 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
-## After 3.48.0 (in the nightly build, not in a release yet)
+## After 3.49.0 (in the nightly build, not in a release yet)
 
-We ran 126 projects with 3.48.0 and with the code after it: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. No project file needs a change for the new version to read it.
+**You must do:** nothing.
+
+**Changed:**
+
+- New: kdeps can [send you a message when an agent fails](/deploy/alerts), in Slack, Teams, Telegram, Discord or by email. Set `KDEPS_ALERT_TO` in `.env`. This needs a kdeps release after 3.49.0.
+
+## 3.49.0
+
+We ran 126 projects with 3.48.0 and with the code of 3.49.0: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. No project file needs a change for the new version to read it.
 
 **You must do:** nothing in most projects. Look if one of these is yours. "Changed" has the details of each.
 
@@ -47,6 +55,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - A path of a step or a tool that starts with `~/` is now in your home folder: `path: ~/Sorted/a.pdf`. Before, kdeps made a folder with the name `~` in the working directory and put the file there. If a project has such a folder, move its files. Write `rm -r './~'` with the quotes and the `./`, because `~` alone is your home folder.
 - `kdeps validate` warns about a `harness.output.schema` that has the fields of the answer at its top, without `type: object` and `properties:`. Such a schema checks nothing. Put the fields below `properties:`.
 - `kdeps validate` warns about a key that is written in the `headers:` or the `query:` of an `http_request` step. Put the key in `.env` and read it with `env('NAME')`. The step works as before.
+- `kdeps validate` warns when a step requires another step and reads a name that is almost the same: `get('ordr') names no step; did you mean get('order')?` The read gave an empty value. Correct the name. If it is a field of the request, name it in `validations:` (`required:` or `rules:`).
 - The `vector_store` component works with more databases. It makes a Qdrant collection, a Chroma collection, or an OpenSearch or Elasticsearch index that is not there, works with a Chroma server from 1.0, with pgvector, MariaDB and Dolt, and takes a local Ollama model with no key. It also sends the `embedModel` of the step. Before, each backend got its default model (for `openai`, `text-embedding-ada-002`), so a collection that an older kdeps filled holds the vectors of that model. If your `embedModel` has a different name, fill a new collection. See [What was run](/reference/resources/vector-store#what-was-run).
 - PyBot, the built-in model of a new project, needs no Python on the computer. When no Python 3 on `PATH` starts, kdeps downloads one for PyBot only (about 25 MB). With a Python 3 on `PATH`, nothing changes. Steps that run Python still use the Python of the computer.
 - The first start of the built-in PyBot model may take up to 4 minutes. Before, kdeps gave up after 1 minute and said "pybot did not start", which occurred on an Intel Mac.
@@ -59,8 +68,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - When `KDEPS_BIND_PORT` names a port that is in use, or that only an administrator may open, the error of `kdeps run` says so and gives the fix. Before, it was the text of the system, such as `bind: address already in use`.
 - With [scale to zero](/reference/workflow/configuration#scale) on one machine, `kdeps run` sends requests to a worker only after the worker says that it holds its port. Before, another program that took the port first could get a request in its place, and the caller got the answer of that program, such as `404 page not found`.
 - When the address of a model gives a web page and not a model file, kdeps says so, gives the fix and saves nothing. Before, it saved the page as the model, and the error was `server process exited (code 127)`.
-- New in the releases after 3.48.0: kdeps can [send you a message when an agent fails](/deploy/alerts), in Slack, Teams, Telegram, Discord or by email. Set `KDEPS_ALERT_TO` in `.env`.
-- New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
+- New: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 - `kdeps build` puts no model file into the image when the chat step has another `backend`, or when `runtime.env` has the address of [a model server](/reference/llm-server/#kubernetes). Before, the image of such an agent was about 1 GB larger, with a model that it never used.
 - The files of `kdeps build --to k8s` and `--to package` also take the API key of a model server of your own, when you give one. Before, kdeps left it out, and a server with a key answered 401.
 - `kdeps test` runs the expressions in `before:` of a step that a case mocks or fails. Before, a value that they set was empty in `assert.steps.ID.with` and in the later steps. A case that expected the empty value must change.
@@ -88,6 +96,10 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - kdeps installs the newest version of a component, tool or template that it can load together with what that version requires. Before, it took the newest version by its own kdeps number, and the install failed with `needs schemas/v1 >=..., which is not published for this kdeps` when that version required schemas of a newer kdeps.
 - A component that kdeps downloads on first use is checked against the schemas that came with it. Before, the first run after an upgrade of kdeps could stop with `component validation failed`. If a component of kdeps still fails this check, the error now ends with `To get the parts of this kdeps, run: kdeps upgrade`.
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
+- More errors name the cause and the fix on a line below them: a full disk, too little memory, a folder that your account may not use, a mistake in the YAML. The first part of the error is mostly the same. A script that compares the whole text must look for a part of it.
+- The plan of `kdeps run --plan` names the steps that a model can call in a line `A model can call as a tool:`. Before, they were in the line `Not in this order`, as steps that do not run, and so were the steps of the components of the project. A step with `agent:` shows the name of the agent, such as `calls the agent helper`, where it was `calls another agent`.
+- The words `steps` and `status` after `kdeps` name the new command `kdeps map`, which shows the steps and who reads each one.
+- `kdeps publish` also works with no address, in the folder of the project. `kdeps publish OWNER/REPO@TAG` works as before. At its end, `kdeps verify` lists only the steps that the project still needs before you can publish it.
 - `harness.output.collect` handles the messages of one conversation one after the other, so two "yes" messages at the same moment are complete one time. Only "no" after `confirm` gives the question of `change`, with no model. Before, two bookings were possible, and "no" could give the same question again.
 - A second `kdeps run` of a project with listeners says that another kdeps runs this project. Before, the error was `idempotency: open ...: timeout`.
 - An approval token lives 15 minutes, and its time starts again when you approve it. Before, it ended 5 minutes after the agent asked, so a slow local model could be too late for its own call.
@@ -97,6 +109,8 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - When kdeps cannot read `~/.kdeps/config.yaml` (wrong permissions, for example), adding a connection now stops with the reason. Before, it replaced the file with only the new connection.
 - An `ftps://` address with port 990 works with servers such as vsftpd. Before, each file stopped with `Data connections must be encrypted`.
 - A MySQL statement that takes longer than `timeout` ends with an error that says so. Before, the error was `invalid connection`.
+- A `sql` step with `params` works on SQL Server. Before, the server refused the statement, because kdeps sent a `?` where SQL Server needs `@p1`.
+- A WebDAV folder works when its address has no `/` at the end, also on a server such as Apache that answers with a redirect.
 - `cite: from:` evaluates the expressions in a list of `{text, source}` records. Before, the text went to the check as it was written, with its braces.
 - `kdeps add`, `kdeps rename` and `kdeps remove` also keep a `flow:` on one line correct, such as `flow: {requires: [first]}`.
 - A step of `http` with `saveTo` that cannot put the file in its place leaves no `.part` file behind.
@@ -113,6 +127,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - `harness.output.cite` cuts a text into sentences at better places: after a short word such as "The rent goes up.", and before a rule with a number such as 4.2. A test that compares the sentences of a real answer can need the new text.
 - The tool `edit_file` of an agent loop shows the line before and after the change. When the line number is wrong by 3 lines or less, and only one line there has the words, it changes that line. Before, the call failed.
 - When a [subagent](/reference/agent-loop/subagent) that may change files changed none, the agent loop asks the model one more time. If the task is still open, a line that starts with `[kdeps: a subagent changed no file` is under the answer. Before, the answer could say that the work was done. Also, a reply of a model that is only a tool call written as text, such as `read_file(file_path="calc.py")`, now runs that tool. Before, that text was the answer.
+- With `subagents.tools: all`, a subagent has `read_file` when the chat has it, also when its call names only other tools. Before, a subagent with only `edit_file` could not read the file that it had to change.
 - Two users of one Linux computer can both run kdeps. Each has an own folder for uploads, media and Python environments: the second user gets for example `/tmp/kdeps-uploads-1001`. Before, the uploads of the second user failed.
 - The tools of the agent that convert JSON, YAML, TOML, CSV, XML and SQL lose no data: nested XML, TOML tables, large numbers, comments and key order of YAML, and the order of CSV columns stay. Input that is not correct is an error. Before, some conversions dropped it with no message.
 - `formatMoney`, `formatPercent` and the other number functions stop with an error when the number comes from a division by zero. Before, the text was `€NaN`.
@@ -124,7 +139,7 @@ We built projects with kdeps 3.47.0, and ran them again with 3.48.0: a new proje
 
 **You must do:**
 
-- **Run `kdeps upgrade` after you upgrade kdeps.** It is step 2 of [Each upgrade](#each-upgrade). kdeps 3.48.0 with the parts that 3.47.0 downloaded stops one time when a project uses a component for the first time: `component validation failed: interface: Additional property outputFields is not allowed`, with the name of the component before it. `kdeps upgrade` gets the new parts, and the error goes. A second run of the same command also passes, because the first run downloaded the new schemas. Releases after 3.48.0 do not show this error.
+- **Run `kdeps upgrade` after you upgrade kdeps.** It is step 2 of [Each upgrade](#each-upgrade). kdeps 3.48.0 with the parts that 3.47.0 downloaded stops one time when a project uses a component for the first time: `component validation failed: interface: Additional property outputFields is not allowed`, with the name of the component before it. `kdeps upgrade` gets the new parts, and the error goes. A second run of the same command also passes, because the first run downloaded the new schemas. kdeps 3.49.0 and newer do not show this error.
 - **Run `kdeps validate` in each project.** A read of a field that a step does not have is now an error, so a check in CI can fail. The read was always empty: correct the name of the field. See "New errors and warnings".
 - Nothing more, unless your project reads a request field that has the name of one of its steps. See the first line of "Changed".
 

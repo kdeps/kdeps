@@ -22,7 +22,7 @@ read the error -> read what each step returned -> correct -> kdeps replay -> kee
 | Keep the request, so that the fault cannot come back | [`kdeps replay --save NAME`](#keep-the-input-as-a-test) |
 | Let a model find the fault | [`kdeps instrument show NAME`](#give-the-run-to-a-model) |
 
-`kdeps replay` is in the releases after 3.48.0. In an older release, [record the run](#record-the-run) to see the data, send the `curl` command again after a change, and write the [test](#write-the-test-yourself) yourself.
+In kdeps 3.48.0 and older, which have no `kdeps replay`, [record the run](#record-the-run) to see the data, send the `curl` command again after a change, and write the [test](#write-the-test-yourself) yourself.
 
 The example on this page is an agent with three steps. `fetch` gets a price list from an API, `total` adds the prices in a Python script, and `response` answers.
 
