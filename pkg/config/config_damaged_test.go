@@ -25,6 +25,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -323,7 +324,11 @@ func TestConfig_SmallValues(t *testing.T) {
 	bin := t.TempDir()
 	t.Setenv("PATH", bin)
 	assert.Empty(t, findAppleTools(t.Context()))
-	require.NoError(t, os.WriteFile(filepath.Join(bin, "xcode-select"), []byte("#!/bin/sh\necho /tools\n"), 0o700))
+	tool, script := "xcode-select", "#!/bin/sh\necho /tools\n"
+	if runtime.GOOS == "windows" {
+		tool, script = "xcode-select.bat", "@echo /tools\r\n"
+	}
+	require.NoError(t, os.WriteFile(filepath.Join(bin, tool), []byte(script), 0o700))
 	assert.Equal(t, "/tools", findAppleTools(t.Context()))
 }
 
