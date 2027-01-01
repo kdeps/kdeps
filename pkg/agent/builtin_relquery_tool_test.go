@@ -25,6 +25,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	kdepstools "github.com/kdeps/kdeps/v3/pkg/tools"
 )
 
@@ -62,4 +63,16 @@ func TestResolveQueryLimit(t *testing.T) {
 	assert.Equal(t, 50, resolveQueryLimit(float64(-5)))
 	assert.Equal(t, 10, resolveQueryLimit(float64(10)))
 	assert.Equal(t, 500, resolveQueryLimit(float64(999999)))
+}
+
+// A computer that has no memory_query.yaml yet declares no default: the query
+// gives its rows, not an empty list that says it is cut.
+func TestResolveQueryLimit_ToolFileNotInstalled(t *testing.T) {
+	spec, ok := api.LookupTool("memory_query")
+	require.True(t, ok)
+	t.Cleanup(func() { api.RegisterTool(spec) })
+	bare := spec
+	bare.Parameters = nil
+	api.RegisterTool(bare)
+	assert.Equal(t, 50, resolveQueryLimit(nil))
 }

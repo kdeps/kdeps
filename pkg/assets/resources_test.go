@@ -59,6 +59,8 @@ func TestResourceDoc(t *testing.T) {
 	assert.Equal(t,
 		"# X\n\nSee [mode](https://kdeps.com/workflow/) and [ext](https://a/b).\n\n\n```yaml\na: 1\n```\n\n",
 		string(ResourceDoc([]byte(in))))
+	assert.Equal(t, "# X\n\n---\n", string(ResourceDoc([]byte("---\nsearchWords: x\n---\n\n# X\n\n---\n"))),
+		"the front matter of the site is no text of the page")
 }
 
 func TestWriteResources(t *testing.T) {
@@ -84,6 +86,12 @@ func TestWriteResources(t *testing.T) {
 	entries, err := os.ReadDir(formulas)
 	require.NoError(t, err)
 	assert.Len(t, entries, len(ResourceDocs))
+	for _, e := range entries {
+		data, err = os.ReadFile(filepath.Join(formulas, e.Name()))
+		require.NoError(t, err)
+		require.NoError(t, yaml.Unmarshal(data, &f))
+		assert.NotEqual(t, "---", f.Description, e.Name())
+	}
 	assert.False(t, IsPackageType(ResourcePackageType), "resources are not `kdeps upgrade` assets")
 }
 

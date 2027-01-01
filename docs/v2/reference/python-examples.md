@@ -28,10 +28,12 @@ component:
       df['processed_at'] = pd.Timestamp.now().isoformat()
       df['value_normalized'] = df['value'] / df['value'].max()
 
-      summary = df.groupby('category').agg({
-          'value': ['sum', 'mean', 'count'],
-          'value_normalized': 'mean'
-      }).reset_index()
+      summary = df.groupby('category').agg(
+          total=('value', 'sum'),
+          mean=('value', 'mean'),
+          count=('value', 'count'),
+          mean_normalized=('value_normalized', 'mean'),
+      ).reset_index()
 
       result = {
           "original_count": len(raw_data),
@@ -40,7 +42,7 @@ component:
       }
       print(json.dumps(result))
     env:
-      RAW_DATA: "{{ get('fetchData') }}"
+      RAW_DATA: "{{ get('fetchData').data }}"   # fetchData: an http_request or sql step that gives a list of rows
     timeout: 60s
 ```
 
@@ -261,13 +263,12 @@ import json
 import sys
 
 try:
-    result = process_data(input_data)
-    output = {"success": True, "result": result}
+    output = {"success": True, "result": process_data(input_data)}
 except ValueError as e:
-    output = {"success": False, "error": str(e), "type": "validation"}
+    # The step succeeds. A later step reads success and error
+    output = {"success": False, "error": str(e)}
 except Exception as e:
-    output = {"success": False, "error": str(e), "type": "unknown"}
-    sys.exit(1)  # Non-zero exit code signals failure to kdeps
+    sys.exit(f"processing failed: {e}")  # text on stderr, exit code 1: the step fails
 
 print(json.dumps(output))
 ```

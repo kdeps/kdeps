@@ -68,7 +68,7 @@ A reusable resource bundle. Call it with `component:` in a workflow. Manifest: `
 type: component
 ```
 
-Example: `search`, `tts`
+Example: `prioritize`
 
 ### Workflow
 
@@ -78,7 +78,7 @@ A complete DAG pipeline that runs standalone with `kdeps run`. Manifest: `kind: 
 type: workflow
 ```
 
-Example: `summarizer`, `classifier`, `invoice-extractor`
+Example: `chatgpt-clone`, `docchase-agent`
 
 ### Agency
 
@@ -88,7 +88,7 @@ A multi-agent orchestration bundle. Manifest: `kind: Agency`, archive: `.kagency
 type: agency
 ```
 
-Example: `cv-matcher`, `research-pipeline`
+Example: `bookkeeping-agency`, `frontdesk-agency`
 
 ### Asset pack
 
@@ -106,8 +106,6 @@ groups:
 - A pack cannot replace an asset of kdeps or an item of another pack: kdeps refuses an item name that it has from another source.
 - A change of profile and `kdeps upgrade` with no name do not change the items of a pack. `kdeps upgrade <name>` installs the newest version of the pack.
 - A pack can have a price. See [Paid packages](/reference/registry/cli#paid-packages).
-
-Example: `finance-pack`
 
 ### kdeps assets
 
@@ -211,10 +209,9 @@ The registry repo structure:
 ```
 registry/
   formulas/
-    invoice-bot.yaml
-    search-web-native.yaml
-    summarizer.yaml
-    cv-matcher.yaml
+    chatgpt-clone.yaml
+    frontdesk-agency.yaml
+    prioritize.yaml
     base-harness-safety.yaml   # kdeps assets, written by kdeps CI
     ...
   README.md
