@@ -1,5 +1,5 @@
 # Temporary: does Windows Defender slow the E2E shards? Removed before a PR.
-name: tmp-win-defender
+name: tmp-win-start
 on:
   push:
     branches: [claude/project-thread-7rvbid]
@@ -10,8 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        defender: ['on', 'off']
-        rep: [1, 2, 3]
+        rep: [1, 2, 3, 4]
     runs-on: windows-latest
     timeout-minutes: 30
     env:
@@ -25,17 +24,7 @@ jobs:
           printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
           printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
       - shell: pwsh
-        run: |
-          Get-CimInstance Win32_Processor | Format-List Name
-          Get-MpComputerStatus | Format-List AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,OnAccessProtectionEnabled,BehaviorMonitorEnabled,IoavProtectionEnabled,IsTamperProtected
-          Get-MpPreference | Format-List DisableRealtimeMonitoring,ExclusionPath,ExclusionProcess,ExclusionExtension
-      - name: Defender off
-        if: matrix.defender == 'off'
-        shell: pwsh
-        run: |
-          Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction Continue
-          Add-MpPreference -ExclusionPath 'C:\','D:\' -ErrorAction Continue
-          Get-MpComputerStatus | Format-List RealTimeProtectionEnabled,OnAccessProtectionEnabled
+        run: Get-CimInstance Win32_Processor | Format-List Name
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'go.mod'
@@ -61,13 +50,26 @@ jobs:
       - name: Build kdeps binary for e2e
         shell: bash
         run: go build -o kdeps.exe .
+      - name: Build kdeps of main
+        shell: bash
+        run: |
+          git fetch -q --depth=1 origin main
+          git worktree add -q ../base FETCH_HEAD
+          (cd ../base && go build -o ../base-kdeps.exe .)
+          cp ../base-kdeps.exe ./base-kdeps.exe
       - name: Start times
         shell: bash
         run: |
-          s=$(date +%s%N); for i in $(seq 20); do ./kdeps.exe --version >/dev/null; done; echo "20x kdeps --version: $(( ($(date +%s%N) - s) / 1000000 )) ms"
-          s=$(date +%s%N); for i in $(seq 10); do ./kdeps.exe validate examples/chatbot >/dev/null 2>&1; done; echo "10x kdeps validate: $(( ($(date +%s%N) - s) / 1000000 )) ms"
-          s=$(date +%s%N); for i in $(seq 50); do python3 -c pass; done; echo "50x python3 -c pass: $(( ($(date +%s%N) - s) / 1000000 )) ms"
-          s=$(date +%s%N); for i in $(seq 200); do /usr/bin/true; done; echo "200x true: $(( ($(date +%s%N) - s) / 1000000 )) ms"
+          for round in 1 2; do
+            for bin in ./base-kdeps.exe ./kdeps.exe; do
+              s=$(date +%s%N); for i in $(seq 20); do $bin --version >/dev/null; done; echo "$bin 20x --version: $(( ($(date +%s%N) - s) / 1000000 )) ms"
+              s=$(date +%s%N); for i in $(seq 10); do $bin validate examples/chatbot >/dev/null 2>&1; done; echo "$bin 10x validate: $(( ($(date +%s%N) - s) / 1000000 )) ms"
+            done
+          done
+          GODEBUG=inittrace=1 ./kdeps.exe --version 2>&1 | grep '^init' | sed -E 's/^init ([^ ]+) @([0-9.]+) ms, ([0-9.]+) ms clock.*/\3 \1 @\2/' | sort -rn | head -12
+          rm -f ./base-kdeps.exe
+          grep -c . /dev/null || true
+          echo "kdeps calls in the e2e scripts (lines): $(grep -rhoE '\$KDEPS_BIN|"\$KDEPS_BIN"' tests/e2e/*.sh | wc -l)"
       - name: Test E2E
         shell: bash
         timeout-minutes: 20

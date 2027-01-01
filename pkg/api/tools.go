@@ -84,11 +84,26 @@ var (
 //
 //nolint:gochecknoglobals // test-replaceable asset read
 var openToolYAML = func(name string) ([]byte, error) {
-	return assets.Open("tools").ReadFile("tools/" + name + ".yaml")
+	set := toolsAtStart
+	if set == nil {
+		set = assets.Open("tools")
+	}
+	return set.ReadFile("tools/" + name + ".yaml")
 }
+
+// toolsAtStart is the tools set while init registers the tools of this
+// package, nil after it. Under a source directory (a checkout of kdeps, its
+// tests) each assets.Open reads every file of the set from disk, and init
+// reads one file per tool: every start of kdeps read the whole set more than
+// fifty times.
+//
+//nolint:gochecknoglobals // set and cleared by init alone
+var toolsAtStart assets.ReadFS
 
 //nolint:gochecknoinits // these tools are served before RegisterBuiltinTools runs
 func init() {
+	toolsAtStart = assets.Open("tools")
+	defer func() { toolsAtStart = nil }()
 	yamlparser.SetConnectorBuilder(buildConnector) // the parser cannot import this package
 	RegisterTool(loadToolSpec(toolSQLOps, "Run SQL against a named connection.", SQLOps))
 	RegisterTool(loadToolSpec(toolSQLRead, "Read from a named SQL connection; cannot change data.", SQLRead))
