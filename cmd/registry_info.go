@@ -44,7 +44,8 @@ of a GitHub repository.
 
 Reference formats:
   <set>/<name>              A kdeps asset (tools/read_file, harness/honesty, ...)
-  <set>                     A kdeps asset set and its items
+  <set>                     A kdeps asset set and its items. components is a
+                            short list of names; --verbose has a line for each
   <name>                    A local component, agent or agency, else a formula
   <owner>/<repo>/<name>     A formula in the registry github.com/<owner>/<repo>
   <owner>/<repo>            Root README of a GitHub repository
