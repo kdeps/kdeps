@@ -48,17 +48,7 @@ A finished project is a folder with `workflow.yaml`. There are two ways to give 
 **By name, for everybody.** You need a free GitHub account and [git](https://git-scm.com/downloads): the project goes into a public GitHub repository. You need no account on kdeps.io. Write in `workflow.yaml` what the agent does (`metadata.description`), then run this in the project folder:
 
 ```bash
-<<<<<<< HEAD
 kdeps publish
-=======
-# 1. In the project folder: check it, commit, and tag the version of workflow.yaml
-kdeps verify
-git tag v1.0.0
-git push --tags
-
-# 2. Print the formula: a small file with the address and the checksum of the release
-kdeps publish <owner>/<repo>@v1.0.0
->>>>>>> origin/main
 ```
 
 kdeps checks the project, and prints the commands that are still necessary. For a new project:
