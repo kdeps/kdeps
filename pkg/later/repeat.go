@@ -39,13 +39,29 @@ func Next(repeat string, first, now time.Time) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	at := first
-	// Start close to now: a job each minute can be years old.
-	n := 0
-	if one := step(first, 1).Sub(first); one > 0 {
-		n = max(int(now.Sub(first)/one)-1-int(now.Sub(first)/one)/10, 0)
+	// The steps go up with n, so the first one after now is found by halves:
+	// a job each minute can be years old.
+	after := func(n int) bool { return step(first, n).After(now) }
+	low, high := 0, 1 // the answer is above low, and at or below high
+	if first.After(now) {
+		high = 0
 	}
-	for !at.After(now) || weekdays && isWeekend(at) {
+	for high > 0 && !after(high) {
+		low, high = high, high+high
+	}
+	for high-low > 1 {
+		if mid := (low + high) >> 1; after(mid) {
+			high = mid
+		} else {
+			low = mid
+		}
+	}
+	n := high
+	at := first
+	if n > 0 {
+		at = step(first, n)
+	}
+	for weekdays && isWeekend(at) {
 		n++
 		at = step(first, n)
 	}
