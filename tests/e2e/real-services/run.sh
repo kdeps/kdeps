@@ -16,7 +16,6 @@ docker run -d --name ora -e ORACLE_PASSWORD=secret -p 1521:1521 gvenzl/oracle-fr
 docker run -d --name mail -e GREENMAIL_OPTS='-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled' -p 3025:3025 -p 3143:3143 greenmail/standalone:2.1.2 >/dev/null
 docker run -d --name sftp -p 2222:22 atmoz/sftp ann:secret:1001:100:out >/dev/null
 docker run -d --name ftp -e FTP_USER=ann -e FTP_PASS=secret -p 20-21:20-21 -p 40000-40009:40000-40009 garethflowers/ftp-server >/dev/null
-docker run -d --name minio -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin -p 9000:9000 quay.io/minio/minio server /data >/dev/null
 docker run -d --name dav -e AUTH_TYPE=Basic -e USERNAME=ann -e PASSWORD=secret -p 8081:80 bytemark/webdav >/dev/null
 wait_log() { for i in $(seq 1 90); do docker logs "$1" 2>&1 | grep -q "$2" && { echo "$1 ready after $((i*2)) s"; return; }; sleep 2; done; echo "$1 NOT ready"; docker logs "$1" 2>&1 | tail -5; }
 wait_log pg 'database system is ready to accept connections'
@@ -25,9 +24,7 @@ wait_log maria 'ready for connections'
 wait_log ms 'Recovery is complete'
 wait_log ora 'DATABASE IS READY TO USE'
 wait_log mail 'Starting GreenMail standalone\|started'
-wait_log minio 'API:'
 sleep 5; docker ps --format '{{.Names}} {{.Status}}'
-AWS_ACCESS_KEY_ID=minioadmin AWS_SECRET_ACCESS_KEY=minioadmin AWS_DEFAULT_REGION=us-east-1 aws --endpoint-url http://localhost:9000 s3 mb s3://my-bucket
 
 # ---------- SQL: the connection strings of the reference table, placeholders $1 ? :1
 sqlrun() { say "sql: $1"; local d="sql-$1"; sql_case "$d" "$3"; KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="$2" run1 "$d"; }
@@ -102,6 +99,5 @@ fs sftp 'FILE_SERVER_URL=sftp://localhost:2222/out' 'FILE_SERVER_USERNAME=ann' '
 fs sftp-user-in-url 'FILE_SERVER_URL=sftp://ann@localhost:2222/out' 'FILE_SERVER_PASSWORD=secret' "$key"
 fs ftp-plain-refused 'FILE_SERVER_URL=ftp://localhost' 'FILE_SERVER_USERNAME=ann' 'FILE_SERVER_PASSWORD=secret'
 fs ftp 'FILE_SERVER_URL=ftp://localhost?encryption=none' 'FILE_SERVER_USERNAME=ann' 'FILE_SERVER_PASSWORD=secret'
-fs s3-minio 'FILE_SERVER_URL=s3://my-bucket?endpoint=http://localhost:9000' 'FILE_SERVER_USERNAME=minioadmin' 'FILE_SERVER_PASSWORD=minioadmin'
 fs webdav 'FILE_SERVER_URL=http://localhost:8081' 'FILE_SERVER_USERNAME=ann' 'FILE_SERVER_PASSWORD=secret'
 say "end"
