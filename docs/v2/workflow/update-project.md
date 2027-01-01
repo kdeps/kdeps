@@ -73,7 +73,8 @@ This is the format of an older kdeps. To change the files to the format of this 
 `kdeps validate --fix` does not change a `.kdeps` file. Change the project, then pack it again with `kdeps build --to package`. If you have only the package, unpack it first:
 
 ```bash
-mkdir my-agent && tar xzf my-agent-1.0.0.kdeps -C my-agent
+mkdir my-agent
+tar xzf my-agent-1.0.0.kdeps -C my-agent
 ```
 
 ## Old commands and settings

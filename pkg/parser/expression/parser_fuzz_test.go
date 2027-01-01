@@ -50,6 +50,26 @@ func FuzzParse(f *testing.F) {
 	})
 }
 
+// FuzzEvaluate parses and evaluates any workflow string with no API, the
+// way a condition or an interpolated value runs. A bad expression must give
+// an error, never a panic.
+func FuzzEvaluate(f *testing.F) {
+	for _, seed := range expressionSeeds() {
+		f.Add(seed)
+	}
+	f.Add("{{ 1 / 0 }}")
+	f.Add("{{ [1, 2, 3][9] }}")
+	p := expression.NewParser()
+	e := expression.NewEvaluator(nil)
+	f.Fuzz(func(_ *testing.T, text string) {
+		env := map[string]interface{}{"x": 1, "s": "a", "items": []interface{}{1, 2}}
+		if parsed, err := p.Parse(text); err == nil && parsed != nil {
+			_, _ = e.Evaluate(parsed, env)
+		}
+		_, _ = e.EvaluateCondition(text, env)
+	})
+}
+
 func BenchmarkParse(b *testing.B) {
 	p := expression.NewParser()
 	seeds := expressionSeeds()

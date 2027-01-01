@@ -4,8 +4,8 @@ searchWords: score scoring rank ranking rate rating points grade grading rubric 
 
 # Score and rank a list
 
-::: info Needs a kdeps release after 3.47.0
-`harness.output.score` is new. Release 3.47.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
+::: info Needs a kdeps release after 3.48.0
+`harness.output.score` is new. Release 3.48.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
 :::
 
 You have 50 leads, offers or support answers, and you want to know which ones are the best. This page shows how to give each one a score from 0 to 100 on your own criteria, with the words that show why.

@@ -43,10 +43,19 @@ To share the subagents over many model servers, set `model: name: router` in the
 
 `kdeps worker` lets another computer run subagents of your chat. Start it on each computer, with the same key:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 export KDEPS_WORKER_KEY=...          # a long random key, the same on all computers
 kdeps worker --host 0.0.0.0          # listens on port 8200
 ```
+
+```powershell [Windows (PowerShell)]
+$env:KDEPS_WORKER_KEY = "..."        # a long random key, the same on all computers
+kdeps worker --host 0.0.0.0          # listens on port 8200
+```
+
+:::
 
 Then name the workers in the chat:
 

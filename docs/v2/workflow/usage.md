@@ -56,9 +56,9 @@ The step spans of [OpenTelemetry traces](/reference/advanced-config#opentelemetr
 kdeps does not know what your provider asks, so you give the price of each model. Look on the price page of the provider, and write USD for 1 million tokens:
 
 ```bash
-kdeps config --set llm.prices.gpt-6-luna.input=0.25 \
-             --set llm.prices.gpt-6-luna.output=2 \
-             --set llm.prices.gpt-6-luna.cached=0.025
+kdeps config --set llm.prices.gpt-6-luna.input=0.25
+kdeps config --set llm.prices.gpt-6-luna.output=2
+kdeps config --set llm.prices.gpt-6-luna.cached=0.025
 ```
 
 That writes `llm.prices` in `~/.kdeps/config.yaml`:

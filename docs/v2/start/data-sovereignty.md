@@ -47,7 +47,8 @@ A workflow `chat` with no `model:` runs on PyBot, a local rule-based chatbot. A 
 
 ```bash
 kdeps new my-agent --template assistant   # a chat with loop: on a local model
-cd my-agent && kdeps run workflow.yaml
+cd my-agent
+kdeps run workflow.yaml
 ```
 
 ### 2. Your own LLM server in your own datacenter
@@ -91,7 +92,7 @@ See [kdeps deploy](/deploy/) for Docker, Kubernetes, ISO, and binary targets.
 | Model weights, first download | Fetched once from the model host (e.g. HuggingFace) | Yes - weights only, no prompts. Pre-stage or bundle them to avoid it. |
 | Hosted backends (`openai`, `anthropic`, ...) | Provider's servers | Yes - only if `config.yaml` or a chat step names one |
 
-kdeps sends no usage telemetry unless you turn it on. The anonymous [usage reports](/privacy#usage-reports) are off until you say yes, and `kdeps telemetry` shows their state. The reports and that command are in releases after 3.47.0; older releases send none.
+kdeps sends no usage telemetry unless you turn it on. The anonymous [usage reports](/privacy#usage-reports) are off until you say yes, and `kdeps telemetry` shows their state. The reports and that command are new in 3.48.0; older releases send none.
 
 ## Compliance checklist
 

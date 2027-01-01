@@ -170,16 +170,18 @@ readme: https://raw.githubusercontent.com/kdeps/packages/main/examples/chatgpt-c
 Tag your repo with a semantic version:
 
 ```bash
-git tag v1.2.0 && git push --tags
+git tag v1.2.0
+git push origin HEAD v1.2.0
 ```
 
 The tag is `v` and the `version` of the formula (`v1.2.0` for `1.2.0`). `kdeps publish` warns when they differ.
 
 ### 2. Generate the formula
 
-Run `kdeps publish` with the release:
+Run `kdeps publish` in the project folder (this needs a kdeps release after 3.48.0), or name the release:
 
 ```bash
+kdeps publish
 kdeps publish <owner>/<repo>@v1.2.0
 ```
 
@@ -187,7 +189,7 @@ This downloads the archive, computes the SHA256, and prints the formula YAML. Th
 
 ### 3. Submit a PR
 
-Open a pull request to `github.com/kdeps/registry` adding the formula as `formulas/<name>.yaml`. One formula file per package. Reviewers check the PR for:
+Open a pull request to `github.com/kdeps/registry` adding the formula as `formulas/<name>.yaml`. `kdeps publish` prints a link to a page that has it filled in. One formula file per package. Reviewers check the PR for:
 
 - Unique name (no collisions)
 - Valid SHA256 (tarball matches)
