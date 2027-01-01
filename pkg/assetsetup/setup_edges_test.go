@@ -70,11 +70,12 @@ func testSets(t *testing.T) {
 	assets.Register("events", assets.Spec{Required: []string{"base"}})
 }
 
+// noNetwork gives an address where nothing answers. Port 1 is never given to a
+// test server. The port of a closed server is: a server of another test
+// package then answered with its own index.
 func noNetwork(t *testing.T) {
 	t.Helper()
-	srv := httptest.NewServer(http.NotFoundHandler())
-	srv.Close()
-	t.Setenv("KDEPS_ASSETS_URL", srv.URL)
+	t.Setenv("KDEPS_ASSETS_URL", "http://127.0.0.1:1")
 }
 
 func TestEnsureSets_WithoutProfile(t *testing.T) {
