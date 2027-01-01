@@ -1,4 +1,8 @@
-# Transcribe components
+---
+searchWords: speech to text voice to text audio to text dictation local offline
+---
+
+# Speech to text (transcribe components)
 
 Two kdeps components turn audio into text. `transcribe_audio` calls a Whisper API (OpenAI, Groq, or a self-hosted OpenAI-compatible server). `transcribe_audio_offline` runs a local `whisper-cli` binary, with no API key or network.
 
@@ -17,7 +21,7 @@ component:
 
 | Component | Needs | Use it when |
 | :--- | :--- | :--- |
-| `transcribe_audio` | `OPENAI_API_KEY`, or `GROQ_API_KEY` with `backend: groq` | You want no setup, and the audio can go to a provider. Or you run [a server of your own](/reference/resources/transcribe#whisper-api) (`backend: local`). |
+| `transcribe_audio` | `OPENAI_API_KEY`, or `GROQ_API_KEY` with `backend: groq`. OpenAI stops `whisper-1` on 2027-02-26; after that, use Groq or the offline component for subtitles | You want no setup, and the audio can go to a provider. Or you run [a server of your own](/reference/resources/transcribe#whisper-api) (`backend: local`). |
 | `transcribe_audio_offline` | The `whisper-cli` program and a model file on your computer | The audio must stay on your computer. |
 
 Both take any sound or video file. For a format that the program or the service does not read, such as `.m4a` or a video for `whisper-cli`, and for a recording over 25 MB, kdeps uses `ffmpeg`, which you install one time.

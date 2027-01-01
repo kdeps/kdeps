@@ -1,3 +1,7 @@
+---
+searchWords: vector database duplicate duplicates documents added twice qdrant api key
+---
+
 # Vector store
 
 The `vector_store` component adds documents to a vector database, such as Qdrant, Chroma or pgvector, and finds the ones with a similar meaning. For a search with no database and no embedding model, use the [embedding component](/workflow/resources/embedding).
@@ -10,6 +14,9 @@ Most of this page needs a kdeps release after 3.48.0. In 3.48.0 and older, `embe
 # resources/index.yaml
 actionId: index
 name: Index Documents
+validations:
+  skip:
+    - get('reindex', 'param') != true   # runs only for a request with "reindex": true
 component:
   name: vector_store
   with:
@@ -43,7 +50,9 @@ component:
     embedBackend: openai
 ```
 
-Each run of `add_documents` adds the documents again, with new ids. A second run gives two copies of each document, and a search then returns the same text two times. Add documents in a step that runs one time, not in each request.
+Send `"reindex": true` with the first request only. Each run of `add_documents` adds the documents again, with new ids, and a search then returns the same text two times. To correct that, fill a new `collection` one time.
+
+If your Qdrant server needs a key, add <code v-pre>apiKey: "{{ secret('qdrant_api_key') }}"</code> to both steps.
 
 The component returns the tool's JSON body as text. Read fields with `fromJSON`:
 

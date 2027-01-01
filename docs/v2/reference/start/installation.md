@@ -1,5 +1,5 @@
 ---
-searchWords: uninstall kdeps remove kdeps delete kdeps upgrade kdeps update kdeps
+searchWords: uninstall kdeps remove kdeps delete kdeps upgrade kdeps update kdeps go back to old version downgrade
 ---
 
 # Installation reference

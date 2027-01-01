@@ -43,7 +43,7 @@ kdeps install kdeps/kdeps:examples/sql-advanced
 
 A finished project is a folder with `workflow.yaml`. There are two ways to give it to other people.
 
-**One file, for a colleague.** `kdeps build --to package . --output dist/` makes `dist/<name>-<version>.kdeps`. The colleague runs it with `kdeps run <name>-<version>.kdeps --dev`. See [Standalone binaries](/deploy/binaries) for a file that needs no kdeps.
+**One file, for a colleague.** `kdeps build --to package . --output dist/` makes `dist/<name>-<version>.kdeps`. The colleague runs it with `kdeps run <name>-<version>.kdeps --dev`, which needs no token. See [Standalone binaries](/deploy/binaries) for a file that needs no kdeps.
 
 **By name, for everybody.** The project goes into a public GitHub repository, so you need a free GitHub account and [git](https://git-scm.com/downloads), and no account on kdeps.io. Write in `workflow.yaml` what the agent does (`metadata.description`), then run this in the project folder:
 

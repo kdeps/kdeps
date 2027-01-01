@@ -1,3 +1,7 @@
+---
+searchWords: permissions permission mode read-only agent
+---
+
 # Built-in tools
 
 The [agent loop](/workflow/agent-loop/) can call a set of built-in tools: files, edits, shell, web search, memory, data and actions. Each tool is a YAML definition in the `tools` asset set. kdeps registers a tool that needs credentials only when you set them.
@@ -58,7 +62,7 @@ kdeps run --dev
 | `read-only` | Read, search and look up. A call that changes something is refused. |
 | `workspace-write` | Also write files and run `bash_exec`. |
 | `ask` | Do a change only after a person approves the call. See [How kdeps asks](#how-kdeps-asks). |
-| `danger-full-access` | Do everything. This is the default. |
+| `danger-full-access` | Do everything. This is the default. Only a tool that you cannot undo, such as `email_send`, still asks a person. |
 
 The mode also counts for the steps that you write: `read-only` refuses a step that changes something. No mode asks about a step. In `ask` mode, a step runs with no question, and only the tool calls of a model ask. See [Limits for the steps of a workflow](/reference/agent-loop/tools#limits-for-the-steps-of-a-workflow).
 

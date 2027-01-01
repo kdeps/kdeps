@@ -56,6 +56,7 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 - [Chat bots](/workflow/chat-bots) - answer on Telegram, Slack, Discord or WhatsApp
 - [Run on a schedule](/workflow/watch#run-on-a-schedule) - a job each morning, or when something changes
 - [Stores data](/workflow/databases) - a database that stays after a restart
+- [Ask a person first](/workflow/approvals) - a step that waits for a yes
 - [Secrets and API keys](/workflow/secrets) - also the key of a hosted model
 - [Test a workflow](/workflow/testing) - with no model and no API key
 - [Usage and cost](/workflow/usage) - tokens and money

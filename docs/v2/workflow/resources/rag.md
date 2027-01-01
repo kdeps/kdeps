@@ -37,7 +37,7 @@ There are two ways. With RAG, you index the documents one time, and each questio
 
 ### What a test showed
 
-We asked the same 12 questions of a handbook of 11 files (7,900 words, three of the files long) in both ways, with the local models on a computer with 4 processor cores and no graphics card.
+We asked 12 questions of a handbook of 11 files (7,900 words, three of the files long), and ran a smaller test with the agent loop, with the local models on a computer with 4 processor cores and no graphics card.
 
 | Way | Model | Right answers | Time for one answer |
 | :--- | :--- | :--- | :--- |
@@ -58,7 +58,7 @@ We asked the same 12 questions of a handbook of 11 files (7,900 words, three of 
 | Storage | Local SQLite file | External vector DB service |
 | Matching | Keyword by stem, rare words count most | Vector similarity |
 | Setup | None | Run and configure the DB |
-| API key | Not needed | Needed for the embedding model |
+| API key | Not needed | Needed for a hosted embedding model, not for Ollama |
 | Best for | On-prem, small corpora | Production scale, semantic ranking |
 
 ## Share one search between agents

@@ -1,7 +1,7 @@
 ---
 title: Upgrade notes
 description: For each release of kdeps, what changed for a project that already runs, which new warnings you meet, and what you must do.
-searchWords: upgrade notes what changed changelog release notes breaking changes new warnings after upgrade migrate migration 3.47 3.46 update kdeps what must I do
+searchWords: upgrade notes what changed changelog release notes breaking changes new warnings after upgrade migrate migration 3.47 3.46 update kdeps what must I do go back to old version downgrade
 ---
 
 # Upgrade notes
@@ -67,6 +67,7 @@ We built projects with kdeps 3.47.0, and ran them again with 3.48.0: a new proje
 **You must do:**
 
 - **Run `kdeps upgrade` after you upgrade kdeps.** It is step 2 of [Each upgrade](#each-upgrade). kdeps 3.48.0 with the parts that 3.47.0 downloaded stops one time when a project uses a component for the first time: `component validation failed: interface: Additional property outputFields is not allowed`, with the name of the component before it. `kdeps upgrade` gets the new parts, and the error goes. A second run of the same command also passes, because the first run downloaded the new schemas. Releases after 3.48.0 do not show this error.
+- **Run `kdeps validate` in each project.** A read of a field that a step does not have is now an error, so a check in CI can fail. The read was always empty: correct the name of the field. See "New errors and warnings".
 - Nothing more, unless your project reads a request field that has the name of one of its steps. See the first line of "Changed".
 
 **If you stay on 3.47.0:** from 2027-01-01 01:00 UTC to 05:50 UTC, kdeps 3.47.0 could not download a component that changed for 3.48.0, such as `email_send` or `later_add`, when the computer did not have it yet. The error was `component "email_send" not found` or `component "later_add" could not be downloaded: needs schemas/v1 >=2.59.0, which is not published for this kdeps`. This is corrected in the published list, with no change on your computer: kdeps 3.47.0 and older now get the last version of each component that works for them. If you saw the error, run the command again.

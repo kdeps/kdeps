@@ -1,3 +1,7 @@
+---
+searchWords: test without a model without paying free no cost mock fake answers dry run
+---
+
 # Evals: test a workflow
 
 An eval is a test of your workflow. It sends one request and checks the reply. `kdeps test` runs the evals inside the process: it opens no port, and it needs no API token.
