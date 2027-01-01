@@ -85,7 +85,7 @@ The terminal of `kdeps run` shows the same error on separate lines, which is eas
   path: "/api/v1/chat"  method: "POST"  request_id: "3d6343b8-..."
 ```
 
-- The name after `Step` (in the terminal: `step`) is the `actionId` of the step. kdeps 3.47.0 and older write `resource execution failed for total` in the terminal. Its file is `resources/total.yaml`.
+- The name after `Step` (in the terminal: `step`) is the `actionId` of the step. Its file is `resources/total.yaml`.
 - The text after the name is the cause. [Troubleshooting](/reference/troubleshooting) has the usual causes of each kind of error.
 - When no step runs at all, run `kdeps validate`. It names the file, the line and the correction.
 
@@ -99,7 +99,7 @@ Stop the agent with Ctrl+C, and start it again with a name for the recording:
 kdeps run --dev --instrument=prices
 ```
 
-Send the same request. In a second terminal, show the data of the steps. On kdeps 3.47.0 and older, which have no `--steps`, use the `grep` command below: it shows the same data.
+Send the same request. In a second terminal, show the data of the steps.
 
 ```bash
 kdeps instrument show prices --steps
@@ -125,7 +125,11 @@ Request 1, 18:34:16
 | `asked`, `answered` | What a `chat` step sent to the model, and what the model answered |
 | `failed` | The error of the step that failed |
 
-The list cuts a value that is longer than 300 characters. The full values are in a file. kdeps writes each event of the run to `~/.kdeps/instrument/prices/events.ndjson`, one JSON object on each line, while the agent runs:
+The list cuts a value that is longer than 300 characters.
+
+:::: details The full values, in a file
+
+kdeps writes each event of the run to `~/.kdeps/instrument/prices/events.ndjson`, one JSON object on each line, while the agent runs:
 
 ::: code-group
 
@@ -154,6 +158,8 @@ Select-String -Path ~/.kdeps/instrument/prices/events.ndjson -Pattern '"kind":"s
 | `model_request`, `model_response` | What a `chat` step sent to the model, and what the model answered |
 | `"event":"resource.failed"` | The step that failed, with the error in `detail` |
 
+::::
+
 Now the cause is clear: `fetch` worked, but the second product has `cost` and no `price`. The step `total` has a `received` line and no `returned` line, because it failed.
 
 - Put the name after `=`. With a space, kdeps uses the next word as the name.
@@ -179,7 +185,7 @@ The recording now also has a `step_output` line for `total`.
 
 ## Keep the input as a test
 
-A second request to a real API can get other data, and then the fault does not show again. To run the step with exactly the data that failed, put that data in an eval (a test of the workflow). `mock:` gives a step a fixed output, so copy the `output` of the `step_output` line of `fetch`:
+A second request to a real API can get other data, and then the fault does not show again. To run the step with exactly the data that failed, put that data in an eval (a test of the workflow). `mock:` gives a step a fixed output, so copy what `fetch` returned, from the `returned` line or from the `step_output` line of the file:
 
 ```yaml
 # workflow.yaml

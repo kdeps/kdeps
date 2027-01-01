@@ -8,13 +8,13 @@ searchWords: tutorial tutorials guide walkthrough step by step learn course less
 
 Each tutorial builds one useful agent from an empty folder. You write each file, run the agent after each step, and see the result before you continue.
 
-| Tutorial | What you build | What starts a run |
-| :--- | :--- | :--- |
-| [Page summarizer](/tutorials/page-summary) | An API that reads a web page and returns a summary | An HTTP request |
-| [Ticket sorter](/tutorials/ticket-desk) | An API that sorts the messages of customers and saves them in a database | An HTTP request |
-| [News digest](/tutorials/news-digest) | A job that sends you the news of a feed by email each morning | A schedule |
-| [Notes helper](/tutorials/notes-helper) | An API that answers questions from a folder of notes. The model decides which files to read | An HTTP request |
-| [Telegram bot](/tutorials/telegram-bot) | A help desk bot that remembers each chat | A chat message |
+| Tutorial | What you build | What starts a run | Model |
+| :--- | :--- | :--- | :--- |
+| [Page summarizer](/tutorials/page-summary) | An API that reads a web page and returns a summary | An HTTP request | llama3.2, 1.1 GB |
+| [Ticket sorter](/tutorials/ticket-desk) | An API that sorts the messages of customers and saves them in a database | An HTTP request | ministral3, 3.2 GB |
+| [News digest](/tutorials/news-digest) | A job that sends you the news of a feed by email each morning | A schedule | ministral3, 3.2 GB |
+| [Notes helper](/tutorials/notes-helper) | An API that answers questions from a folder of notes. The model decides which files to read | An HTTP request | qwen3.5:4b, 3.9 GB |
+| [Telegram bot](/tutorials/telegram-bot) | A help desk bot that remembers each chat | A chat message | llama3.2, 1.1 GB |
 
 Do them in this order. Each one uses what the one before it shows.
 
@@ -22,17 +22,13 @@ Do them in this order. Each one uses what the one before it shows.
 
 - Install kdeps. See [Installation](/start/installation).
 - Do the [Quickstart](/workflow/quickstart). It shows the commands that these tutorials use.
-- Have free disk for the models. kdeps downloads a model one time, and then it runs with no network. The page summarizer and the Telegram bot use `llama3.2` (1.1 GB). The ticket sorter and the news digest use `ministral3` (3.2 GB), because the small model makes too many errors there. The notes helper uses `qwen3.5:4b` (3.9 GB), because its model must call tools.
-- Know the waiting time on a computer with no graphics card. With 4 processor cores, `llama3.2` and `ministral3` answer in 1 to 30 seconds. The notes helper needs minutes for each answer.
+- Have free disk for the model of the tutorial. kdeps downloads it one time, and then it runs with no network.
 
-To use a different model, run `kdeps model NAME` in the project folder. See [Local models](/start/local-models).
+On a computer with 4 processor cores and no graphics card, `llama3.2` and `ministral3` answer in 1 to 30 seconds. The notes helper needs minutes for each answer, because its model calls tools. To use a different model, run `kdeps model NAME` in the project folder. See [Local models](/start/local-models).
 
 ## On Windows
 
-The tutorials work in PowerShell, also in Windows PowerShell 5.1. In the Command Prompt (`cmd.exe`), the `kdeps` commands work but the `curl` commands do not: open PowerShell.
-
-- For a `curl` command, select the tab **Windows (PowerShell)**. In Git Bash and WSL, use the tab **macOS or Linux**.
-- Make `.env` and the YAML files with an editor, such as Notepad or VS Code. On kdeps 3.48.0 or older, a `.env` from `echo ... > .env` in Windows PowerShell 5.1 gives `could not read .env`: see [Errors in PowerShell on Windows](/reference/troubleshooting#errors-in-powershell-on-windows).
+Use PowerShell, not the Command Prompt (`cmd.exe`), and select the tab **Windows (PowerShell)** of a `curl` command. Git Bash and WSL use the tab **macOS or Linux**. Make `.env` and the YAML files with an editor such as Notepad, not with `echo`: see [Errors in PowerShell on Windows](/reference/troubleshooting#errors-in-powershell-on-windows).
 
 ## What each tutorial shows
 

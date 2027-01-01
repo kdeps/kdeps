@@ -13,7 +13,7 @@ install kdeps -> kdeps new -> kdeps run --dev -> ask a question
 ## Before you start
 
 - A terminal on macOS, Linux or Windows. On Windows, that is PowerShell, not the Command Prompt (`cmd.exe`); Git Bash and WSL work with the macOS or Linux commands.
-- Nothing else, with the newest kdeps. The first project answers with PyBot, a rule-based chatbot (14 MB). If your computer has no Python 3, kdeps downloads one for PyBot (about 25 MB more). kdeps 3.48.0 and older need `python3`: on Windows, run `winget install Python.Python.3.12`; on a Mac, run `xcode-select --install`. Then open a new terminal.
+- `python3`. The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If you have no Python, run `winget install Python.Python.3.12` on Windows or `xcode-select --install` on a Mac, and open a new terminal. Releases after 3.48.0 download a Python for PyBot if there is none.
 
 ## 1. Install kdeps
 
@@ -266,8 +266,6 @@ kdeps add http_request fetch --with url=https://kdeps.com
 ```
 
 The command writes `resources/fetch.yaml` with the address that the step gets, and makes the response step require it. Without `--with`, `kdeps add` asks for the address in a terminal.
-
-On kdeps 3.47.0 and older, which have no `--with`, run `kdeps add http_request fetch`, then set `url: https://kdeps.com` in `resources/fetch.yaml`.
 
 In `resources/response.yaml`, add one line below `answer:`. It reads the output of the new step:
 

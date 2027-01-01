@@ -4,19 +4,7 @@ searchWords: form intake booking reservation appointment lead slot filling missi
 
 # Collect details in a chat
 
-A booking needs a name, a date and a phone number. A support request needs an order number. People do not give all of it in one message: they write "a table for four tomorrow evening", and then ask if there is parking. This page shows how an agent takes the details out of the messages, asks for what is missing, and knows when it has everything.
-
-With only a prompt and a JSON schema, a model fills every field, also with values that nobody gave, and forgets the name after two messages. With `harness.output.collect`, kdeps keeps what is known and checks each value.
-
-| You want | Use |
-|---|---|
-| To say which details the agent needs | [`fields`](#a-booking) |
-| Only good dates, numbers and phone numbers | [`type`, `min`, `max`, `enum`, `check`](#only-good-values) |
-| Your own questions, in your language | [`ask` and `message`](#your-own-questions) |
-| To ask "is this right?" at the end | [`confirm: true`](#ask-if-all-is-right) |
-| To answer other questions in between | [A second chat step](#answer-other-questions-too) |
-| A bot for Telegram, Slack, Discord or WhatsApp | [`session`](#in-a-chat-bot) |
-| To see what is missing in an email or a letter | [One message](#one-message) |
+A booking needs a name, a date and a phone number, but people write "a table for four tomorrow evening", and then ask if there is parking. This page shows how an agent takes the details out of the messages, asks for what is missing, and knows when it has everything. kdeps keeps what is known, and checks each value.
 
 ## A booking
 
@@ -117,6 +105,17 @@ The prompt is only the message of the person. The output of the step after "Hi, 
 - kdeps itself reads dates and times in English, phone numbers, email addresses, web addresses and bank account numbers. A message with nothing else in it, such as `06 12345678` or `tomorrow 8pm`, does not go to the model.
 
 kdeps keeps the values in the [session](/workflow/sessions) of the caller. A browser does that by itself with a cookie. Another client sends the same `X-Session-Id` header with each message. Without a session, each message starts again.
+
+The other parts of this page:
+
+| You want | Use |
+|---|---|
+| Only good dates, numbers and phone numbers | [`type`, `min`, `max`, `enum`, `check`](#only-good-values) |
+| Your own questions, in your language | [`ask` and `message`](#your-own-questions) |
+| To ask "is this right?" at the end | [`confirm: true`](#ask-if-all-is-right) |
+| To answer other questions in between | [A second chat step](#answer-other-questions-too) |
+| A bot for Telegram, Slack, Discord or WhatsApp | [`session`](#in-a-chat-bot) |
+| To see what is missing in an email or a letter | [One message](#one-message) |
 
 ## Save it when it is complete
 
@@ -349,7 +348,7 @@ A model of 3 billion parameters such as `ministral3` is a good start. `llama3.2`
 
 ## Read next
 
-- [LLM resource](/reference/resources/llm#details-from-a-conversation) - every key of `collect`
+- [LLM resource](/reference/resources/llm-output#details-from-a-conversation) - every key of `collect`
 - [Chat bots](/workflow/chat-bots) - Telegram, Slack, Discord and WhatsApp
 - [Email addresses, phone numbers and names](/workflow/contact-details) - check a value in a form
 - [Calendars and appointments](/workflow/calendar) - put the booking in a calendar

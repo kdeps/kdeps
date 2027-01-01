@@ -4,18 +4,7 @@ searchWords: theme topic cluster group comments feedback survey open answers rev
 
 # Find the themes in feedback
 
-You have 300 reviews, survey answers or chat messages, and you want to know what people talk about, and how many of them. This page shows how to get a list of themes with the right counts and with real quotes.
-
-A model that gets the whole list in its prompt cannot count it. In a test with 86 comments, `llama3.2` said that 7 were about delivery, and there were 18. With `harness.output.themes`, the model does two small jobs: it names the themes, and then it chooses the theme of each comment. kdeps does the counting and takes the quotes from your list.
-
-| You want | Use |
-|---|---|
-| What people talk about, with numbers | [`themes`](#themes-of-a-list) |
-| A theme next to each comment | [`items`](#the-theme-of-each-comment) |
-| The same themes each month, and the new ones | [`known`](#the-same-themes-next-month) |
-| Only the complaints | [The prompt](#say-what-you-want-to-know) |
-| More than one theme for a comment | [`many: true`](#more-than-one-theme) |
-| Your own categories, with no new ones | [Sort messages into categories](/workflow/categories) |
+You have 300 reviews, survey answers or chat messages, and you want to know what people talk about, and how many of them. The model names the themes, and chooses the theme of each comment. kdeps does the counting, and takes the quotes from your list.
 
 ## Themes of a list
 
@@ -78,6 +67,16 @@ The output of the step has more than the themes:
 | `other` | How many of them have no theme |
 | `empty` | How many say nothing, such as an empty field, `-` or `n/a`. The model does not read them. |
 | `check` | What a person must look at, such as a theme with more than half of all comments |
+
+The other parts of this page:
+
+| You want | Use |
+|---|---|
+| A theme next to each comment | [`items`](#the-theme-of-each-comment) |
+| The same themes each month, and the new ones | [`known`](#the-same-themes-next-month) |
+| Only the complaints | [The prompt](#say-what-you-want-to-know) |
+| More than one theme for a comment | [`many: true`](#more-than-one-theme) |
+| Your own categories, with no new ones | [Sort messages into categories](/workflow/categories) |
 
 ## The theme of each comment
 
@@ -170,7 +169,7 @@ evals:
 
 ## Read next
 
-- [LLM resource](/reference/resources/llm#themes-of-a-list) - every key of `themes`
+- [LLM resource](/reference/resources/llm-output#themes-of-a-list) - every key of `themes`
 - [Score and rank a list](/workflow/score) - which texts are the best
 - [Charts and graphs](/workflow/charts) - a bar for each theme
 - [Hide personal data](/workflow/personal-data) - before comments go to a model in the cloud

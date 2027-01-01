@@ -1,20 +1,10 @@
 ---
-searchWords: question answer documents sources citation cite quote reference handbook faq policy manual knowledge base helpdesk rag hallucination made up not found folder pdf
+searchWords: read my documents question answer documents sources citation cite quote reference handbook faq policy manual knowledge base helpdesk rag hallucination made up not found folder pdf
 ---
 
 # Answer from your own documents
 
-Your staff handbook, your travel policy and your product manuals have the answers, and people still ask. This page shows how an agent answers from those files, shows the sentence that the answer comes from, and says so when the files do not have the answer.
-
-With only a prompt such as "answer from these texts", a small model also answers when the texts say nothing, and nobody sees where an answer comes from. With `harness.output.cite`, kdeps gives a number to each sentence of your texts, and the model must name the sentence. The quote in the output is a copy of your text, not the words of the model.
-
-| You want | Use |
-|---|---|
-| Answers from a folder of files | [A folder of documents](#a-folder-of-documents) |
-| Answers from one file, such as an upload | [One file](#one-file) |
-| Your own text when there is no answer | [`notFound`](#when-there-is-no-answer) |
-| To show the sources below the answer | [Show the sources](#show-the-sources) |
-| To know which files kdeps did not read | [`notRead`](#files-that-kdeps-did-not-read) |
+An agent can read your documents, such as a staff handbook or a product manual, and answer questions from them. It shows the sentence that the answer comes from, and says so when the files do not have the answer. The quote is a copy of your text, not the words of the model: kdeps gives a number to each sentence, and the model must name the sentence.
 
 ## A folder of documents
 
@@ -143,6 +133,15 @@ The output of the step `reply` is:
 
 After a file in `docs` changes, call `/update` again. To do that each night, see [Schedules](/reference/workflow/input-sources).
 
+The other parts of this page:
+
+| You want | Use |
+|---|---|
+| Answers from one file, such as an upload | [One file](#one-file) |
+| Your own text when there is no answer | [`notFound`](#when-there-is-no-answer) |
+| To show the sources below the answer | [Show the sources](#show-the-sources) |
+| To know which files kdeps did not read | [`notRead`](#files-that-kdeps-did-not-read) |
+
 ## One file
 
 Without `from`, the texts are the files of the chat. A step can answer a question about an upload with no index:
@@ -238,7 +237,7 @@ The search is by word. A question in other words than your files, such as "ill" 
 
 ## Read next
 
-- [LLM resource](/reference/resources/llm#an-answer-with-its-source) - every key of `cite`
+- [LLM resource](/reference/resources/llm-output#an-answer-with-its-source) - every key of `cite`
 - [Read a whole website](/workflow/websites#answer-from-a-website) - the same for the pages of a site
 - [RAG resources](/workflow/resources/rag) - the parts: loader, index and search
 - [Take data out of documents](/workflow/extract-data) - fields and tables in place of answers

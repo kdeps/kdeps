@@ -20,7 +20,7 @@ request, event, file or terminal line -> one run
 | A step or a chat asked for it, such as a [reminder](/workflow/later) | `listen:` with `later:` | `input('text')`, `input('from')` |
 | Something changes: a page, a price, a feed | `listen:` with `poll:` and `watch:` | The item that changed |
 | A new file is in a folder | `listen:` with `folder:` | `input('path')` |
-| A service sends a webhook | `listen:` with `webhook:` | The fields of the body |
+| A service sends a [webhook](#a-webhook) | `listen:` with `webhook:` | The fields of the body |
 | You give kdeps one file | `sources: [file]` | The text of the file |
 | You type a line in the terminal | `sources: [interactive]` | `input('message')` |
 
@@ -59,6 +59,27 @@ deploy:
 A listener does not send the answer. A later step sends it with a connector, such as `telegram_post`. See [Chat bots](/workflow/chat-bots).
 
 Try a schedule or a folder listener now, with no wait: `kdeps run --tick weekly-scan`.
+
+## One file, or the terminal
+
+```yaml
+# workflow.yaml
+deploy:
+  input:
+    sources: [file]          # or [interactive]
+```
+
+```bash
+kdeps run . --file notes.txt     # one run, prints the result, stops
+make 2>&1 | kdeps run .          # the same, with the output of a command as the text
+kdeps run .                      # with [interactive]: a prompt, one run for each line
+```
+
+With `[file]`, a step reads the text with <code v-pre>{{ input('fileContent') }}</code>. The result is JSON on stdout, so a text has quotes around it. `| jq -r .` prints it as plain text.
+
+## Other agents and apps
+
+The same workflow can be a tool for an AI app. MCP (Model Context Protocol) is the standard that apps such as Claude and Cursor use to call tools. A2A (Agent2Agent) is the standard with which one agent calls another. `kdeps run --mcp` serves each POST route as an MCP tool, and `kdeps run --a2a` serves it as an A2A skill. See [Use your agent in Claude and Cursor](/workflow/use-in-apps).
 
 ## A webhook
 
@@ -131,27 +152,6 @@ component:
 `kdeps test` tries it with no model, no token and no call to GitHub. `input('NAME')` reads a field of the JSON that the service sends. The service gets its answer at once, and the run goes on after that.
 
 The service must reach your computer: give it a public address of a server or a tunnel. [Listeners](/reference/workflow/listeners) has the signature of other services and every key of `webhook:`.
-
-## One file, or the terminal
-
-```yaml
-# workflow.yaml
-deploy:
-  input:
-    sources: [file]          # or [interactive]
-```
-
-```bash
-kdeps run . --file notes.txt     # one run, prints the result, stops
-make 2>&1 | kdeps run .          # the same, with the output of a command as the text
-kdeps run .                      # with [interactive]: a prompt, one run for each line
-```
-
-With `[file]`, a step reads the text with <code v-pre>{{ input('fileContent') }}</code>. The result is JSON on stdout, so a text has quotes around it. `| jq -r .` prints it as plain text.
-
-## Other agents and apps
-
-The same workflow can be a tool for an AI app. MCP (Model Context Protocol) is the standard that apps such as Claude and Cursor use to call tools. A2A (Agent2Agent) is the standard with which one agent calls another. `kdeps run --mcp` serves each POST route as an MCP tool, and `kdeps run --a2a` serves it as an A2A skill. See [Use your agent in Claude and Cursor](/workflow/use-in-apps).
 
 ## Read next
 

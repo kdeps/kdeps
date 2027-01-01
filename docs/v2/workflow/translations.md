@@ -1,15 +1,6 @@
 # Translate texts and files
 
-An agent can translate an email, a page of documentation, the language files of an app, subtitles, or a Word contract. If you give a whole file to a model, it can lose a line, change `{name}` to `{naam}`, or translate the keys. With `harness.output.translate`, kdeps sends only the texts of the file, checks each answer, and puts it in the same place.
-
-| You want to translate | Use |
-|---|---|
-| A text, a Markdown page, a web page | [`translate: nl`](#translate-a-text) |
-| The language files of an app | [`flow.items` with the languages](#the-language-files-of-an-app) |
-| Only what is new or changed | [`have` and `haveFrom`](#only-new-texts) |
-| With your own words for some terms | [`glossary`, `keep` and `note`](#your-own-words) |
-| Subtitles | [The `.srt` or `.vtt` file](#subtitles) |
-| Word, PowerPoint and Excel files | [`office_texts`](#word-powerpoint-and-excel) |
+An agent can translate an email, a page of documentation, the language files of an app, subtitles, or a Word contract. kdeps sends only the texts of the file to the model, checks each answer, and puts it in the same place. So no line gets lost, and the keys and names such as `{name}` stay as they are.
 
 ## Translate a text
 
@@ -53,6 +44,16 @@ The output is a record. `get('translate').translation` is the new text:
 | `check` | [The texts that need a person](#check-the-result) |
 
 The language is a code such as `nl`, `pt-BR` or `zh-Hant`, or a name such as `Dutch`. The model sees the language of the source by itself. For a short text that can be more than one language, add `from`.
+
+The other parts of this page:
+
+| You want to translate | Use |
+|---|---|
+| The language files of an app | [`flow.items` with the languages](#the-language-files-of-an-app) |
+| Only what is new or changed | [`have` and `haveFrom`](#only-new-texts) |
+| With your own words for some terms | [`glossary`, `keep` and `note`](#your-own-words) |
+| Subtitles | [The `.srt` or `.vtt` file](#subtitles) |
+| Word, PowerPoint and Excel files | [`office_texts`](#word-powerpoint-and-excel) |
 
 ## Files that keep their form
 
@@ -290,7 +291,7 @@ evals:
 
 ## Read next
 
-- [LLM resource](/reference/resources/llm#a-translation) - every key of `harness.output`
+- [LLM resource](/reference/resources/llm-output#a-translation) - every key of `harness.output`
 - [Correct spelling and grammar](/workflow/correct-texts) - take the mistakes out of a text before you translate it
 - [Work in any language](/workflow/languages) - files that are not UTF-8, dates and numbers
 - [Excel, Word and PowerPoint files](/workflow/office-files) - make and change these files

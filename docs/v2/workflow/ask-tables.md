@@ -4,17 +4,7 @@ searchWords: question table spreadsheet excel csv sheet sql text-to-sql natural 
 
 # Ask questions about your tables
 
-"How much did we sell in March?" "Which customer has the most orders?" The answers are in a CSV file, an Excel file or a database. This page shows how an agent answers such questions in words, with the right numbers.
-
-A model that reads a table cannot count it or add it up, and a long table does not fit in a prompt. With `harness.output.query`, the model only writes a query. kdeps runs the query, checks it, and gives the rows to the model to put them into words. The output has the query and the rows too, so you can see where a number comes from.
-
-| You want | Use |
-|---|---|
-| Answers from CSV or Excel files | [Ask a file](#ask-a-file) |
-| Answers from a database | [`connection`](#ask-a-database) |
-| Answers from records of your workflow, such as an API | [`from`](#records-of-the-workflow) |
-| To say what a column or a word means | [`about`, `note` and `examples`](#explain-your-tables) |
-| To keep columns or rows away from the model | [`tables`, `hide` and `onlyRows`](#what-the-model-sees) |
+"How much did we sell in March?" "Which customer has the most orders?" An agent can answer such questions about a CSV file, an Excel file or a database, with the right numbers. The model writes only a query. kdeps runs it, and the model puts the rows into words. The output has the query and the rows too, so you can see where a number comes from.
 
 ## Ask a file
 
@@ -93,6 +83,15 @@ The answer has the query that made it:
 - `Paid` and `paid` are the same text in a file.
 - For a file from an upload, write <code v-pre>query: "{{ get('file') }}"</code>.
 
+The other parts of this page:
+
+| You want | Use |
+|---|---|
+| Answers from a database | [`connection`](#ask-a-database) |
+| Answers from records of your workflow, such as an API | [`from`](#records-of-the-workflow) |
+| To say what a column or a word means | [`about`, `note` and `examples`](#explain-your-tables) |
+| To keep columns or rows away from the model | [`tables`, `hide` and `onlyRows`](#what-the-model-sees) |
+
 ## The output
 
 | Field | Meaning |
@@ -105,7 +104,7 @@ The answer has the query that made it:
 | `check` | What a person should look at. It is empty when nothing is strange. |
 | `tries` | How many queries the model wrote. |
 
-kdeps tests each query before you get the answer. When something is wrong, the model writes the query or the answer again, up to `tries` times: see [what kdeps checks](/reference/resources/llm#what-kdeps-checks-in-a-query). With no rows, more than 20 rows, or more than one row with three columns or more, `answer` has the rows and not the words of the model.
+kdeps tests each query before you get the answer. When something is wrong, the model writes the query or the answer again, up to `tries` times: see [what kdeps checks](/reference/resources/llm-output#what-kdeps-checks-in-a-query). With no rows, more than 20 rows, or more than one row with three columns or more, `answer` has the rows and not the words of the model.
 
 When the model wrote its last query and something is still strange, you get the rows, and `check` says what is strange. A query can still count the wrong thing, such as all orders when you mean paid orders. Show the query to people who can read it, and use [`note` and `examples`](#explain-your-tables) for the words of your company.
 
@@ -262,4 +261,4 @@ evals:
 - [Combine and clean tables](/workflow/tables) for a query that you write yourself, and for `table_query` in an agent loop
 - [Answer from your own documents](/workflow/answer-from-documents) for questions about texts
 - [Store data](/workflow/databases) for a database of the agent
-- [LLM resource](/reference/resources/llm#an-answer-from-tables) for all keys
+- [LLM resource](/reference/resources/llm-output#an-answer-from-tables) for all keys
