@@ -158,7 +158,7 @@ func TestFindPybotPython_Failures(t *testing.T) {
 
 func TestPythonMissingError_NextStep(t *testing.T) {
 	denied := &PythonMissingError{Cause: &os.PathError{Op: "mkdir", Path: "/models", Err: os.ErrPermission}}
-	assert.Contains(t, denied.NextStep(), "/models")
+	assert.Contains(t, denied.NextStep(), "Your account may not use")
 	assert.NotContains(t, denied.NextStep(), "Install Python", "the folder is the problem, not Python")
 	refused := &PythonMissingError{Cause: errors.New("download returned 403")}
 	assert.Contains(t, refused.Error(), "403")
