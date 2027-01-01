@@ -176,10 +176,19 @@ resources:
 
 </div>
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -H "Authorization: Bearer $(kdeps config --token)" -H "Content-Type: application/xml" \
   --data '<order><id>12</id><item>Helmet</item><item>Lamp</item></order>' http://localhost:16395/order
 ```
+
+```powershell [Windows (PowerShell)]
+curl.exe -H "Authorization: Bearer $(kdeps config --token)" -H "Content-Type: application/xml" `
+  --data '<order><id>12</id><item>Helmet</item><item>Lamp</item></order>' http://localhost:16395/order
+```
+
+:::
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>

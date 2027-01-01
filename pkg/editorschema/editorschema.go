@@ -59,9 +59,18 @@ type Options struct {
 	Components []*domain.Component
 	// Models are the model names that an editor offers.
 	Models []string
+	// Results says, for the name of a component, what the component gives
+	// and how a later step reads it. An editor shows it at with: of a step
+	// that calls the component.
+	Results map[string]string
 }
 
 type node = map[string]any
+
+// textForAll is the key that keeps the text of with: for the list of keys
+// (kdeps explain), where components moves it out of "description". An editor
+// does not read the key.
+const textForAll = "x-kdeps-description"
 
 //go:embed describe.yaml
 var describeYAML []byte
@@ -418,16 +427,28 @@ func (b *builder) components() {
 		about = append(about, c.Metadata.Description)
 		rules = append(rules, node{
 			"if":   node{"properties": node{"name": node{"const": c.Metadata.Name}}, "required": []string{"name"}},
-			"then": callOf(c),
+			"then": callOf(c, b.opts.Results[c.Metadata.Name]),
 		})
 	}
 	offer(child(child(call, "properties"), "name"), names, about)
+	// An editor shows the first text that it finds for a key, and it reads
+	// the keys of the step before these rules. So the text of with: for all
+	// steps moves into a rule for a component that is not in the list, and a
+	// step of a known component shows the text of callOf.
+	if with := child(child(call, "properties"), "with"); with["description"] != nil {
+		rules = append(rules, node{
+			"if":   node{"properties": node{"name": node{"enum": names}}, "required": []string{"name"}},
+			"else": node{"properties": node{"with": node{"description": with["description"]}}},
+		})
+		with[textForAll] = with["description"]
+		delete(with, "description")
+	}
 	call["allOf"] = rules
 	offer(child(b.at("chat.tools.components"), "items"), names, about)
 }
 
 // callOf is the schema of a call of a component.
-func callOf(c *domain.Component) node {
+func callOf(c *domain.Component, result string) node {
 	inputs, required := node{}, []string{}
 	for _, in := range c.Interface.DeclaredInputs() {
 		inputs[in.Name] = inputOf(c.Metadata.Name, in)
@@ -436,6 +457,17 @@ func callOf(c *domain.Component) node {
 		}
 	}
 	with := node{"properties": inputs, "additionalProperties": false}
+	// The text at with: of the schema of all steps is the same for every
+	// component. This one is about the component of the step.
+	about := "The inputs of " + c.Metadata.Name
+	if c.Metadata.Description != "" {
+		about += ": " + strings.TrimSuffix(c.Metadata.Description, ".")
+	}
+	about += "."
+	if result != "" {
+		about += "\n\nThe step gives a result. " + result
+	}
+	with["description"] = about
 	call := node{"properties": node{"with": with}}
 	if len(required) > 0 {
 		with["required"] = required

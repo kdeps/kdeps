@@ -31,6 +31,8 @@ With no token, the call fails and names every source it tried:
 github_get: required environment variables are not set: set GITHUB_TOKEN or GH_TOKEN or the vault secret github_token
 ```
 
+`kdeps validate` and `kdeps run` find this before a call. They print the line to type: `export GITHUB_TOKEN="<value>"   # github_get, or set GH_TOKEN or the vault secret github_token`.
+
 A service that answers `401` did not accept the token. The error names the variable or the vault secret that the token came from:
 
 ```text

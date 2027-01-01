@@ -78,7 +78,7 @@ else
 fi
 
 OUT=$(ghrun run workflow.yaml </dev/null 2>&1)
-if output_grep "github_get: required environment variables are not set: set GITHUB_TOKEN or GH_TOKEN or the vault secret github_token" "$OUT"; then
+if output_grep "GITHUB_TOKEN=.*# github_get, or set GH_TOKEN or the vault secret github_token" "$OUT"; then
     test_passed "github connector - no token names GITHUB_TOKEN, GH_TOKEN and the vault secret"
 else
     test_failed "github connector - no token" "$OUT"
@@ -137,7 +137,7 @@ else
 fi
 
 OUT=$(slackrun run workflow.yaml </dev/null 2>&1)
-if output_grep "slack_get: required environment variables are not set: set SLACK_BOT_TOKEN or SLACK_TOKEN or the vault secret slack_token" "$OUT"; then
+if output_grep "SLACK_BOT_TOKEN=.*# slack_get, or set SLACK_TOKEN or the vault secret slack_token" "$OUT"; then
     test_passed "slack connector - no token names SLACK_BOT_TOKEN, SLACK_TOKEN and the vault secret"
 else
     test_failed "slack connector - no token" "$OUT"
@@ -207,7 +207,7 @@ else
 fi
 
 OUT=$(notionrun run workflow.yaml </dev/null 2>&1)
-if output_grep "notion_post: required environment variables are not set: set NOTION_TOKEN or NOTION_API_KEY or the vault secret notion_token" "$OUT"; then
+if output_grep "NOTION_TOKEN=.*# notion_post, or set NOTION_API_KEY or the vault secret notion_token" "$OUT"; then
     test_passed "notion connector - no token names NOTION_TOKEN, NOTION_API_KEY and the vault secret"
 else
     test_failed "notion connector - no token" "$OUT"
@@ -281,7 +281,7 @@ else
 fi
 
 OUT=$(batchrun run workflow.yaml </dev/null 2>&1)
-if output_grep "airtable_get: required environment variables are not set: set AIRTABLE_TOKEN or AIRTABLE_API_KEY or the vault secret airtable_token" "$OUT"; then
+if output_grep "AIRTABLE_TOKEN=.*# airtable_get, or set AIRTABLE_API_KEY or the vault secret airtable_token" "$OUT"; then
     test_passed "airtable connector - no token names AIRTABLE_TOKEN, AIRTABLE_API_KEY and the vault secret"
 else
     test_failed "airtable connector - no token" "$OUT"
@@ -360,7 +360,7 @@ rm -f "$OWN/resources/adder.yaml"
 printf '%s\n' 'actionId: response' 'name: Mail' 'component:' '  name: email_send' \
     '  with: {to: a@example.com, subject: Hi, text: Hello}' > "$OWN/resources/response.yaml"
 OUT=$(EMAIL_ADDRESS="" EMAIL_PASSWORD="" own validate 2>&1)
-if [ $? -ne 0 ] && output_grep "set EMAIL_ADDRESS or the vault secret email_address" "$OUT"; then
+if [ $? -ne 0 ] && output_grep "EMAIL_ADDRESS=.*# .*, or set the vault secret email_address" "$OUT"; then
     test_passed "email_send - validate without an account names EMAIL_ADDRESS"
 else
     test_failed "email_send - validate without an account" "$OUT"

@@ -1,4 +1,4 @@
-version: 4.2.3
+version: 4.2.4
 kdeps: ">=3.39.0"
 # kdeps new prints each setup entry as a line that sets it, before the run line.
 setup:

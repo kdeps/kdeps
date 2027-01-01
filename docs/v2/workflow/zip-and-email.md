@@ -32,9 +32,17 @@ chat:
 
 </div>
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -H "Authorization: Bearer $(kdeps config --token)" -F question="Which invoice is the largest?" -F file=@invoices.zip http://localhost:16395/ask
 ```
+
+```powershell [Windows (PowerShell)]
+curl.exe -H "Authorization: Bearer $(kdeps config --token)" -F question="Which invoice is the largest?" -F file=@invoices.zip http://localhost:16395/ask
+```
+
+:::
 
 The model gets the text of each file under a heading with its name:
 

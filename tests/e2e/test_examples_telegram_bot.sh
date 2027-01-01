@@ -26,7 +26,7 @@ WORKFLOW_PATH="$PROJECT_ROOT/examples/telegram-bot/workflow.yaml"
 
 # The reply tool needs the bot token; without it, validate names its sources.
 TG_OUT=$(env -u TELEGRAM_BOT_TOKEN -u TELEGRAM_TOKEN "$KDEPS_BIN" validate "$WORKFLOW_PATH" 2>&1 || true)
-if grep -q "set TELEGRAM_BOT_TOKEN or TELEGRAM_TOKEN or the vault secret telegram_bot_token" <<<"$TG_OUT"; then
+if grep -q "TELEGRAM_BOT_TOKEN=.*, or set TELEGRAM_TOKEN or the vault secret telegram_bot_token" <<<"$TG_OUT"; then
     test_passed "Telegram Bot - validate names the missing bot token"
 else
     test_failed "Telegram Bot - validate names the missing bot token" "$(tail -3 <<<"$TG_OUT")"

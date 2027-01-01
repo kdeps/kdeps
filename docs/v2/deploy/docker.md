@@ -20,21 +20,40 @@ kdeps build .          # makes the image my-agent:1.0.0
 
 The name and the version of the image come from `metadata` in `workflow.yaml`. At the end, the command prints the `docker run` line for your project. An agent with an API needs a token, and the container reads it from your shell:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 export KDEPS_API_AUTH_TOKEN="$(kdeps config --token)"
 docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN my-agent:1.0.0
 ```
+
+```powershell [Windows (PowerShell)]
+$env:KDEPS_API_AUTH_TOKEN = kdeps config --token
+docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN my-agent:1.0.0
+```
+
+:::
 
 `kdeps config --token` prints the token that `kdeps run` made. If it says `no api auth token yet`, the agent did not run on this computer: use a token of your own, for example `export KDEPS_API_AUTH_TOKEN="$(openssl rand -hex 32)"`.
 
 Then call it as you do with `kdeps run`:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"q": "Hello"}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{"q": "Hello"}' | curl.exe -X POST http://localhost:16395/api/v1/chat `
+  -H "Authorization: Bearer $env:KDEPS_API_AUTH_TOKEN" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 ## What is in the image
 

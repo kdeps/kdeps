@@ -4,7 +4,7 @@ This page lists the ways a kdeps agent or workflow can cause harm, the control t
 
 ## The default is unrestricted
 
-The default run mode is `danger-full-access`. In that mode, the agent can write files, run shell commands, and call any tool, without asking. The controls below that depend on the mode do nothing until you set a stricter one. When `KDEPS_PERMISSION_MODE` is not set, kdeps logs one warning per process, the first time a step or tool that can change state runs. Set the variable, also to `danger-full-access`, to choose a mode and turn off the warning:
+The default run mode is `danger-full-access`. In that mode, the agent can write files, run shell commands, and call any tool, without asking. The controls below that depend on the mode do nothing until you set a stricter one. When `KDEPS_PERMISSION_MODE` is not set, kdeps logs one warning per process, the first time a step or tool that can change state runs. `kdeps test` prints it below the results: the whole text on the first run of a project in a day, and one short line (`Running with full access. Limit it: ...`) on the later runs of that day. Set the variable, also to `danger-full-access`, to choose a mode and turn off the warning:
 
 ```bash
 KDEPS_PERMISSION_MODE=workspace-write ./kdeps   # file writes and bash_exec, no other tools that change state

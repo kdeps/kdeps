@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -34,6 +35,7 @@ func TestMissingModels_LeavesOutComponents(t *testing.T) {
 		Components: map[string]*domain.Component{"autopilot": {Resources: []*domain.Resource{planned}}},
 	}
 	got := missingModels([]*domain.Workflow{nil, wf})
-	assert.Len(t, got, 1)
-	assert.Contains(t, got[0], "ask: no model configured for the ollama backend")
+	require.Len(t, got, 1)
+	assert.Equal(t, "ask", got[0].name)
+	assert.Contains(t, got[0].text, "ask: no model configured for the ollama backend")
 }

@@ -119,11 +119,21 @@ kdeps test       # on a new, empty database: your data stays as it is
 kdeps run --dev  # makes data/main.db
 ```
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -X POST http://localhost:16395/orders \
   -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" -d '{"item": "pen", "quantity": 2}'
 ```
+
+```powershell [Windows (PowerShell)]
+'{"item": "pen", "quantity": 2}' | curl.exe -X POST http://localhost:16395/orders `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 The orders are still there after a restart.
 
@@ -193,12 +203,21 @@ To let the model add an order, give it a step with a fixed statement as a tool, 
 
 SQLite is right for one machine. For more machines, set a connection string in the environment. It takes the place of `databases.main`, and the steps stay as they are:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="postgres://user:password@db.example.com/orders"
 psql "$KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION" -f db/001-orders.sql
 ```
 
-kdeps does not run the setup files there. Write them for that database: in PostgreSQL, the `id` of the example is `SERIAL PRIMARY KEY`.
+```powershell [Windows (PowerShell)]
+$env:KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION = "postgres://user:password@db.example.com/orders"
+psql "$env:KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION" -f db/001-orders.sql
+```
+
+:::
+
+kdeps does not run the setup files there. Write them for that database: in PostgreSQL, the `id` of the example is `SERIAL PRIMARY KEY` and `created_at` is `TIMESTAMP`.
 
 ## Keep the data when you deploy
 

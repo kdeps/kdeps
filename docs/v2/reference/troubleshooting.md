@@ -299,7 +299,7 @@ For the result of a component that names its fields with `interface.outputFields
 Error: resources/response.yaml:14:12: get('fetch').boddy: the output of the step fetch (http_request) has no field boddy; did you mean get('fetch').body?
 ```
 
-The result of some components is a text, such as the result of `read_file`, `list_files`, `sql_query` and `web_scraper`. A read of a field on it fails at a run with `cannot fetch content from string`. `kdeps validate` finds that read too (this needs a kdeps release after 3.47.0):
+The result of some components is a text, such as the result of `read_file`, `list_files`, `sql_query` and `web_scraper`. A read of a field on it fails at a run with `cannot fetch content from string`. `kdeps validate` finds that read too:
 
 ```text
 Error: resources/response.yaml:15:12: get('page').content: the output of the step page (read_file) is text, which has no field content. Read get('page')
@@ -362,7 +362,7 @@ apiResponse:
 
 The same warning comes for `get('code', 200)` and for the name `code` alone in an expression. A second argument that is not a source is a default, and `get()` gives it only after it looked in the request. A name alone reads what `get('code')` reads.
 
-**The name of a step is safe.** `get('order')` of a step `order` that did not run gives `nil`, and not a request field named `order`. Releases after 3.47.0 work in this way, so `kdeps validate` no longer warns about `get('order')`. In 3.47.0 and older, `get('order')` read the request when the step had no output, and only `output('order')` was safe. `output('order')` is still the clear way to read a step. The one exception is a name that a `validations` block declares as a request field (`required`, `rules`, `params`, `headers`): `get()` reads the request for it, also when a step has the same name.
+**The name of a step is safe.** `get('order')` of a step `order` that did not run gives `nil`, and not a request field named `order`. kdeps 3.48.0 and newer work in this way, so `kdeps validate` no longer warns about `get('order')`. In 3.47.0 and older, `get('order')` read the request when the step had no output, and only `output('order')` was safe. `output('order')` is still the clear way to read a step. The one exception is a name that a `validations` block declares as a request field (`required`, `rules`, `params`, `headers`): `get()` reads the request for it, also when a step has the same name.
 
 The warning does not come when:
 
@@ -749,7 +749,7 @@ kdeps instrument path billing-bug     # the folder, to point a model's read_file
 kdeps instrument rm billing-bug
 ```
 
-`--steps` prints a short list in place of the files. It needs a kdeps release after 3.47.0. Each request has a block, and each step has its name and its data:
+`--steps` prints a short list in place of the files. Each request has a block, and each step has its name and its data:
 
 ```text
 Request 1, 12:18:43

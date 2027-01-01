@@ -175,10 +175,36 @@ func callDeclared(
 	return spec.run(ctx, name, full)
 }
 
+// EnvUnsetError says that a tool has values with no source set. Error is the
+// whole sentence, for the one place a failed step shows it. A command that
+// lists what is not set prints Set, one short line for each value.
+type EnvUnsetError struct {
+	Tool string
+	// Sources has, for each value that is not set, the environment variables
+	// and vault secrets ("the vault secret NAME") that would set it.
+	Sources [][]string
+}
+
+func (e *EnvUnsetError) Error() string {
+	if len(e.Sources) == 0 {
+		return fmt.Sprintf("%s: %s", e.Tool, msgEnvUnset)
+	}
+	return fmt.Sprintf("%s: %s: %s", e.Tool, msgEnvUnset, e.Set())
+}
+
+// Set is what to set, with no tool name: "set A or B; and C".
+func (e *EnvUnsetError) Set() string {
+	hints := make([]string, 0, len(e.Sources))
+	for _, srcs := range e.Sources {
+		hints = append(hints, strings.Join(srcs, " or "))
+	}
+	return "set " + strings.Join(hints, "; and ")
+}
+
 // envUnsetError names the sources of every env entry that has no value:
 // environment variables, and vault secrets for "secret:NAME" items.
 func envUnsetError(tool string, env map[string][]string) error {
-	var hints []string
+	e := &EnvUnsetError{Tool: tool}
 	for _, name := range slices.Sorted(maps.Keys(env)) {
 		vars := env[name]
 		if _, ok := (&HTTPToolSpec{Env: map[string][]string{name: vars}}).ResolveEnv(); ok {
@@ -188,14 +214,11 @@ func envUnsetError(tool string, env map[string][]string) error {
 		for _, v := range vars {
 			if secret, ok := strings.CutPrefix(v, "secret:"); ok {
 				srcs = append(srcs, "the vault secret "+secret)
-			} else {
+			} else if v != "" {
 				srcs = append(srcs, v)
 			}
 		}
-		hints = append(hints, strings.Join(srcs, " or "))
+		e.Sources = append(e.Sources, srcs)
 	}
-	if len(hints) == 0 {
-		return fmt.Errorf("%s: %s", tool, msgEnvUnset)
-	}
-	return fmt.Errorf("%s: %s: set %s", tool, msgEnvUnset, strings.Join(hints, "; and "))
+	return e
 }

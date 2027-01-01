@@ -64,6 +64,9 @@ func (e *Executor) Execute(
 	if config.Themes != nil {
 		return e.executeThemes(ctx, config)
 	}
+	if config.Score != nil {
+		return e.executeScore(ctx, config)
+	}
 	return e.executeOnce(ctx, config)
 }
 

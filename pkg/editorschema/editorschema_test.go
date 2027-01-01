@@ -104,7 +104,11 @@ func TestBuild_EveryKeyHasADescription(t *testing.T) {
 			}
 			found := lookup(root, root, strings.Split(key.Path, "."))
 			if assert.NotNil(t, found, "%s: %s is not in the schema", kind, key.Path) {
-				assert.NotEmpty(t, found["description"], "%s: %s has no description in describe.yaml", kind, key.Path)
+				text := found["description"]
+				if text == nil { // with: of a step, see TestBuild_WithSaysWhatTheComponentGives
+					text = found["x-kdeps-description"]
+				}
+				assert.NotEmpty(t, text, "%s: %s has no description in describe.yaml", kind, key.Path)
 			}
 		}
 	}
@@ -275,4 +279,56 @@ func TestBuild_ShippedFilesAreRight(t *testing.T) {
 		require.NoError(t, err)
 	}
 	assert.Greater(t, checked, 100)
+}
+
+// An editor shows the first text it finds for a key. At with: of a step that
+// calls a known component that is the text of the component with its result,
+// and for another component the text of all steps.
+func TestBuild_WithSaysWhatTheComponentGives(t *testing.T) {
+	opts := options(t)
+	opts.Results = map[string]string{"http_request": "Fields: body, data"}
+	data, err := editorschema.Build("resource", opts)
+	require.NoError(t, err)
+	var root map[string]any
+	require.NoError(t, json.Unmarshal(data, &root))
+	call := lookup(root, root, []string{"component"})
+	require.NotNil(t, call)
+	with := call["properties"].(map[string]any)["with"].(map[string]any)
+	assert.Nil(t, with["description"], "the text of all steps would hide the one of the component")
+	general, _ := with["x-kdeps-description"].(string)
+	require.NotEmpty(t, general)
+
+	rules := call["allOf"].([]any)
+	texts := map[string]string{}
+	var other string
+	for _, r := range rules {
+		rule := r.(map[string]any)
+		name := rule["if"].(map[string]any)["properties"].(map[string]any)["name"].(map[string]any)
+		if then, ok := rule["then"].(map[string]any); ok {
+			w := then["properties"].(map[string]any)["with"].(map[string]any)
+			texts[name["const"].(string)], _ = w["description"].(string)
+			continue
+		}
+		w := rule["else"].(map[string]any)["properties"].(map[string]any)["with"].(map[string]any)
+		other, _ = w["description"].(string)
+		assert.Len(t, name["enum"], len(opts.Components))
+	}
+	assert.Equal(t, general, other)
+	assert.Len(t, texts, len(opts.Components))
+	for name, text := range texts {
+		assert.True(t, strings.HasPrefix(text, "The inputs of "+name), "%s: %s", name, text)
+	}
+	assert.Contains(t, texts["http_request"], "\n\nThe step gives a result. Fields: body, data")
+	assert.NotContains(t, texts["exec"], "result")
+
+	// kdeps explain still has the text of all steps.
+	keys, err := editorschema.Keys("resource", opts)
+	require.NoError(t, err)
+	for _, key := range keys {
+		if key.Path == "component.with" {
+			assert.Equal(t, general, key.Description)
+			return
+		}
+	}
+	t.Fatal("component.with is not in the keys")
 }

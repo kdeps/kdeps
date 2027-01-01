@@ -37,6 +37,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/api"
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -178,7 +179,7 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	warningDue := agent.HoldUnrestrictedWarning()
 	defer func() {
 		if warningDue() {
-			fmt.Fprintf(os.Stderr, "\nWarning: %s\n", notices.Text("permission.unrestricted_default"))
+			fmt.Fprintf(os.Stderr, "\nWarning: %s\n", fullAccessWarning(args[0], time.Now()))
 		}
 	}()
 	if componentPath != "" {
@@ -188,6 +189,33 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 		return runAgencyTests(cmd, workflowPath, flags, logLevel, debugMode)
 	}
 	return runWorkflowTests(cmd, workflowPath, flags, logLevel, debugMode)
+}
+
+// fullAccessWarningEvery is how long the short form of the full access
+// warning stands in for the whole one, for one project.
+const fullAccessWarningEvery = 24 * time.Hour
+
+// fullAccessWarning is the warning below the results of kdeps test when the
+// steps ran with full access because no permission mode is set. A person runs
+// kdeps test many times in a row, so the whole text comes once a day for a
+// project, and one short line the other times: the warning is never left out.
+// The time of the last whole text is a file in the data folder of the project
+// (not in the project). When that file cannot be written, the whole text
+// comes every time.
+func fullAccessWarning(project string, now time.Time) string {
+	if info, statErr := os.Stat(project); statErr == nil && !info.IsDir() {
+		project = filepath.Dir(project)
+	}
+	mark := datadir.File(project, "full-access-warning")
+	if info, statErr := os.Stat(mark); statErr == nil && now.Sub(info.ModTime()) < fullAccessWarningEvery {
+		return notices.Text("permission.unrestricted_short")
+	}
+	if mkErr := os.MkdirAll(filepath.Dir(mark), 0o700); mkErr == nil {
+		if writeErr := os.WriteFile(mark, nil, 0o600); writeErr == nil {
+			_ = os.Chtimes(mark, now, now)
+		}
+	}
+	return notices.Text("permission.unrestricted_default")
 }
 
 // runWorkflowTests runs the evals of one workflow file.

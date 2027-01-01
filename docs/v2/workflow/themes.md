@@ -4,10 +4,6 @@ searchWords: theme topic cluster group comments feedback survey open answers rev
 
 # Find the themes in feedback
 
-::: info Needs a kdeps release after 3.47.0
-`harness.output.themes` is new. Release 3.47.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
-:::
-
 You have 300 reviews, survey answers or chat messages, and you want to know what people talk about, and how many of them. This page shows how to get a list of themes with the right counts and with real quotes.
 
 A model that gets the whole list in its prompt cannot count it. In a test with 86 comments, `llama3.2` said that 7 were about delivery, and there were 18. With `harness.output.themes`, the model does two small jobs: it names the themes, and then it chooses the theme of each comment. kdeps does the counting and takes the quotes from your list.
@@ -183,6 +179,7 @@ evals:
 ## Read next
 
 - [LLM resource](/reference/resources/llm#themes-of-a-list) - every key of `themes`
+- [Score and rank a list](/workflow/score) - which texts are the best
 - [Charts and graphs](/workflow/charts) - a bar for each theme
 - [Hide personal data](/workflow/personal-data) - before comments go to a model in the cloud
 - [Write texts to your rules](/workflow/write-texts) - a summary of the themes in 100 words

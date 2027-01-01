@@ -289,6 +289,12 @@ func componentToolNeeds(comp *domain.Component) []string {
 			continue
 		}
 		if err := agent.DeclaredToolMissingEnv(tool); err != nil {
+			// The step is named in the lines around this one.
+			var unset *api.EnvUnsetError
+			if errors.As(err, &unset) {
+				needs = append(needs, unset.Set())
+				continue
+			}
 			needs = append(needs, err.Error())
 		}
 	}

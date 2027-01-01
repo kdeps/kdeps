@@ -22,3 +22,10 @@ Ctrl+C stops an answer and keeps the chat. `/new` starts a new conversation, and
 - `repl.sessionId` in `workflow.yaml`: the name of the stored conversation. `/new` at the prompt starts another one.
 - `loop.memory`: the assistant remembers facts about this folder in later sessions. Say "remember that ..." to save one. Each fact is a markdown note in `~/.kdeps/notes/projects/<folder>/memory/`: edit or delete the file to change what it knows. `memory: false` turns this off.
 - File tools stay inside the folder you run from (or `KDEPS_WORKSPACE_ROOT`).
+
+## Editor
+
+An editor completes the keys of these files, shows what each key does, and
+marks a mistake while you type. In VS Code, install the YAML extension of
+Red Hat; the first line of each file does the rest. Other editors:
+https://kdeps.com/reference/editors

@@ -208,6 +208,7 @@ func sideChat(parent *domain.ChatConfig, prompt string) domain.ChatConfig {
 	cfg.Choices, cfg.Votes = nil, 0
 	cfg.Translate, cfg.Collect, cfg.Extract, cfg.Cite, cfg.Write, cfg.Query, cfg.AnswerForm = nil, nil, nil, nil, nil, nil, ""
 	cfg.Themes = nil
+	cfg.Score = nil
 	cfg.Judges, cfg.JudgePreset = nil, ""
 	cfg.Tools = nil
 	cfg.ComponentTools = nil
