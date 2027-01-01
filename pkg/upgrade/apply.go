@@ -51,8 +51,12 @@ const downloadTimeout = time.Hour
 //nolint:gochecknoglobals // test-replaceable hooks
 var (
 	httpClientFunc = func() *http.Client { return &http.Client{Timeout: downloadTimeout, Transport: nethosts.Own{}} }
-	applyFunc      = func(r io.Reader) error { return selfupdate.Apply(r, applyOptions()) }
-	writableFunc   = func() error {
+	applyFunc      = func(r io.Reader) error {
+		opts := applyOptions()
+		moveOldAside(opts.TargetPath)
+		return selfupdate.Apply(r, opts)
+	}
+	writableFunc = func() error {
 		opts := applyOptions()
 		return opts.CheckPermissions()
 	}
