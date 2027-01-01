@@ -218,6 +218,9 @@ model.download_disk_full: "The model{size} does not fit on the disk of {dir}. Fr
 # The model server ended because it got no memory.
 model.no_memory: "This computer has too little free memory for the model. Close other programs and run again, or pick a smaller model (kdeps model --list shows the sizes)"
 model.download_not_found: "No file is at this address. See the model names with: kdeps model --list"
+# The address gave a web page or JSON. {url} is the link of the file itself.
+model.download_page: "Set the link that downloads the file, not the link of its page. Or pick a model with: kdeps model --list"
+model.download_page_link: "Set the link of the file itself: {url}"
 model.download_refused: "{host} refused the download. Try again later, or pick another model with: kdeps model --list"
 # kdeps run: PyBot has no Python 3 to run on. {command} installs it.
 model.python_missing: "Install Python 3 with: {command}. Then open a new terminal and run again. Or use a language model, which needs no Python: kdeps model llama3.2 (1.1 GB)"
