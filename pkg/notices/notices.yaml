@@ -121,7 +121,9 @@ guess.validate: "To check a project: kdeps validate"
 guess.uninstall: "To remove a step of a project: kdeps remove STEP. To remove an installed package: kdeps uninstall NAME"
 guess.list: "To see what is installed: kdeps list"
 guess.version: "To see the version: kdeps --version"
-guess.steps: "To see the steps of a project and what a run starts: kdeps run --plan"
+guess.steps: "To see the steps of a project: kdeps run --plan. To add one: kdeps add. The keys of a step: kdeps explain"
+guess.components: "To see the components of kdeps: kdeps info components. To find one by a word: kdeps explain WORD"
+guess.keys: "To see the keys of a step and of workflow.yaml: kdeps explain"
 # kdeps run with nothing to run, and with no API token.
 run.no_project: "\nTo make a project: kdeps new my-agent. If you have a project, go to its folder first, or give the folder to the command"
 run.no_token: "\nOn your own computer: kdeps run --dev makes a token for you. On a server: set KDEPS_API_AUTH_TOKEN"
@@ -181,7 +183,7 @@ assets.first_use: "Downloading the parts of kdeps that this command needs (first
 assets.progress: "Downloaded {count}"
 assets.current: "The installed parts of kdeps are up to date."
 assets.new_available: "{count} parts of kdeps are not on this computer yet. A command that needs one downloads it. To get them now: kdeps upgrade"
-assets.new_installed: "Installed {count} new parts of kdeps (kdeps list --assets lists them)."
+assets.new_installed: "Installed {count} new parts of kdeps (kdeps list --assets --verbose lists them)."
 
 # kdeps test: a workflow with no apiServer and no evals.
 test.no_routes: "nothing to test. This workflow has no evals: and no apiServer route. For a workflow with a listener, add evals: with event:, for any other, with input:. Or try it with: kdeps run"

@@ -21,4 +21,7 @@ package assetsetup
 import "io"
 
 // ListAssets is listAssets, for the external test that needs every asset set registered.
-func ListAssets(w io.Writer, root, shelf string) error { return listAssets(w, root, shelf) }
+func ListAssets(w io.Writer, root, shelf string) error { return listAssets(w, root, shelf, true) }
+
+// ListShelves is the short kdeps list --assets.
+func ListShelves(w io.Writer, root string) error { return listAssets(w, root, "", false) }

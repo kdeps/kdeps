@@ -68,7 +68,7 @@ const maxNewItems = 5
 func RunAssetUpdate(ctx context.Context, w io.Writer, opts UpdateOptions) error {
 	root := assets.Root()
 	if opts.List {
-		return listAssets(w, root, opts.Shelf)
+		return listAssets(w, root, opts.Shelf, opts.Verbose)
 	}
 	var changes []assets.Change
 	if len(opts.Remove) > 0 {
@@ -274,11 +274,16 @@ func formatTokens(n int) string {
 	return strconv.FormatFloat(float64(n)/k, 'f', 1, 64) + "k"
 }
 
-func listAssets(w io.Writer, root, shelf string) error {
+// listAssets is kdeps list --assets and kdeps list SHELF. With no shelf it
+// prints one line for each shelf; every names each asset instead.
+func listAssets(w io.Writer, root, shelf string, every bool) error {
 	if shelf != "" && !assets.KnownShelf(shelf) {
 		return fmt.Errorf("unknown shelf %q (shelves: %s)", shelf, strings.Join(assets.Shelves, ", "))
 	}
 	tokens := assets.LocalTokens()
+	if shelf == "" && !every {
+		return writeShelves(w, root, tokens)
+	}
 	total := 0
 	if shelf != "" {
 		fmt.Fprintln(w, shelf)
@@ -290,10 +295,85 @@ func listAssets(w io.Writer, root, shelf string) error {
 		}
 		total += n
 	}
+	writeTokenTotal(w, total)
+	return nil
+}
+
+func writeTokenTotal(w io.Writer, total int) {
 	if total > 0 {
 		fmt.Fprintf(w, "LLM context: installed prompts and tool definitions total about %s tokens.\n",
 			formatTokens(total))
 	}
+}
+
+// shelfCount is what one line of the short kdeps list --assets says.
+type shelfCount struct {
+	items, removed, pinned, tokens int
+}
+
+// countShelves counts the assets of every set by shelf.
+func countShelves(root string, tokens map[string]int) (map[string]*shelfCount, error) {
+	counts := map[string]*shelfCount{}
+	for _, set := range assets.Registered() {
+		items, err := assets.Items(set, root)
+		if err != nil {
+			return nil, err
+		}
+		for _, it := range items {
+			cat := assets.Category(it.Set, it.Name)
+			c := counts[cat]
+			if c == nil {
+				c = &shelfCount{}
+				counts[cat] = c
+			}
+			switch {
+			case it.Removed:
+				c.removed++
+				continue
+			case it.Pinned:
+				c.pinned++
+			}
+			c.items++
+			c.tokens += tokens[it.ID]
+		}
+	}
+	return counts, nil
+}
+
+// writeShelves prints one line for each shelf that has an asset: how many it
+// holds, what they add to the LLM context, and how many are pinned or removed.
+func writeShelves(w io.Writer, root string, tokens map[string]int) error {
+	counts, err := countShelves(root, tokens)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintln(w, "Assets of kdeps, by shelf:")
+	total := 0
+	for _, shelf := range assets.Shelves {
+		c := counts[shelf]
+		if c == nil {
+			continue
+		}
+		line := fmt.Sprintf("  %-12s %4d", shelf, c.items)
+		var notes []string
+		if c.tokens > 0 {
+			notes = append(notes, tokenLabel(c.tokens))
+		}
+		if c.pinned > 0 {
+			notes = append(notes, fmt.Sprintf("%d pinned", c.pinned))
+		}
+		if c.removed > 0 {
+			notes = append(notes, fmt.Sprintf("%d removed", c.removed))
+		}
+		if len(notes) > 0 {
+			line += "  " + strings.Join(notes, ", ")
+		}
+		fmt.Fprintln(w, line)
+		total += c.tokens
+	}
+	writeTokenTotal(w, total)
+	fmt.Fprintln(w, "The assets of one shelf: kdeps list SHELF")
+	fmt.Fprintln(w, "Every asset: kdeps list --assets --verbose")
 	return nil
 }
 

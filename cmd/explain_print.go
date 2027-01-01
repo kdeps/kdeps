@@ -21,6 +21,7 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -265,8 +266,79 @@ func explainShort(text string, room int) string {
 
 func samePath(path string) string { return path }
 
+// stepWorkKeys are the keys that say what a step does, the ones that most
+// projects use first.
+func stepWorkKeys() []string {
+	return []string{
+		"chat", "httpClient", "exec", "python", "component", "tool", "agent", "loader",
+		"searchLocal", "embedding", "vectorStore", "approval", "apiResponse",
+	}
+}
+
+// explainTopNames are the names of the first keys of a file, in the order of
+// the index, and the ones among them that a file must have.
+func explainTopNames(index *explainIndex, file string) ([]string, []string) {
+	var names, required []string
+	for _, key := range index.keys {
+		if key.File != file || strings.Contains(key.Path, ".") {
+			continue
+		}
+		names = append(names, key.Path)
+		if key.Required {
+			required = append(required, key.Path)
+		}
+	}
+	return names, required
+}
+
+// printExplainNames is kdeps explain with no word: the names of the first
+// keys of a step and of workflow.yaml, and how to see what one does. The
+// names fit a screen; --verbose has the line for each key.
+func printExplainNames(out io.Writer, index *explainIndex) {
+	names, _ := explainTopNames(index, domain.FileResource)
+	var work, other []string
+	for _, name := range stepWorkKeys() {
+		if slices.Contains(names, name) {
+			work = append(work, name)
+		}
+	}
+	for _, name := range names {
+		if name != "actionId" && !slices.Contains(work, name) {
+			other = append(other, name)
+		}
+	}
+	fmt.Fprintln(out, "A step is a file, resources/NAME.yaml. It has an actionId, and one key that says what it does:")
+	printExplainNameLines(out, work)
+	fmt.Fprintln(out, "Other keys of a step:")
+	printExplainNameLines(out, other)
+	names, required := explainTopNames(index, domain.FileWorkflow)
+	title := "Keys of workflow.yaml"
+	if len(required) > 0 {
+		title += " (required: " + strings.Join(required, ", ") + ")"
+	}
+	fmt.Fprintln(out, title+":")
+	printExplainNameLines(out, names)
+	fmt.Fprintln(out)
+	fmt.Fprintln(out, "What a key does and the keys below it:  kdeps explain chat")
+	fmt.Fprintln(out, "Find a key by a word:                   kdeps explain timeout")
+	if len(index.names) > 0 {
+		fmt.Fprintln(out, "The inputs of a component:              kdeps explain http_request")
+	}
+	fmt.Fprintln(out, "A step of your project:                 kdeps explain STEP")
+	fmt.Fprintln(out, "Each of these keys with what it does:   kdeps explain --verbose")
+}
+
+// printExplainNameLines prints names with commas between them, on lines that
+// are not longer than explainWidth.
+func printExplainNameLines(out io.Writer, names []string) {
+	text := textshape.Wrap(strings.Join(names, ", "), explainWidth-len(explainStep))
+	for _, line := range strings.Split(text, "\n") {
+		fmt.Fprintln(out, explainStep+line)
+	}
+}
+
 // printExplainOverview prints the first keys of a step and of workflow.yaml,
-// and how to see the rest.
+// each with what it does, and how to see the rest.
 func printExplainOverview(out io.Writer, index *explainIndex) {
 	for _, file := range []string{domain.FileResource, domain.FileWorkflow} {
 		var top []editorschema.Key
@@ -335,8 +407,8 @@ func explainMarkdown(index *explainIndex) string {
 	fmt.Fprintf(&page, "Every key that kdeps reads in the files of a project: %d keys, file by file. ", len(index.keys))
 	page.WriteString("`[]` stands for the entries of a list and `*` for a name of your own. " +
 		"A step in `before:`, `after:` or `resources:` has the keys of a step.\n\n")
-	page.WriteString("In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, " +
-		"`kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key " +
+	page.WriteString("In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the names " +
+		"of the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key " +
 		"by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).\n\n")
 	page.WriteString("<!-- This page is made by: kdeps explain --markdown. " +
 		"Change pkg/editorschema/describe.yaml or assets/schemas, not this page. -->\n")

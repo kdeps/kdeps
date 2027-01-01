@@ -247,7 +247,7 @@ else
     test_failed "asset sets - full install" "$OUT"
 fi
 
-LIST=$(sa "$KDEPS_BIN" list --assets)
+LIST=$(sa "$KDEPS_BIN" list --assets --verbose)
 missing=""
 for id in harness/e2e-marker events/e2e-marker actions/e2e_marker_action presets/e2e-preset \
     tools/read_file recipes/e2e-recipe models/gguf templates/api-service docker/image \

@@ -29,6 +29,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/editorschema"
 )
 
@@ -44,9 +45,58 @@ func runExplainCmd(t *testing.T, args ...string) (string, error) {
 	return out.String(), err
 }
 
-func TestExplainCmd_Overview(t *testing.T) {
+// kdeps explain with no word names the first keys, on lines that fit a screen.
+func TestExplainCmd_Names(t *testing.T) {
 	out, err := runExplainCmd(t)
 	require.NoError(t, err)
+	assert.Contains(t, out, "one key that says what it does:\n  chat, httpClient, exec, python, component, tool,")
+	assert.Regexp(t, `(?m)^Other keys of a step:\n  after, .*flow, .*validations$`, out)
+	assert.NotRegexp(t, `(?m)^  .*\bactionId\b`, out, "the first line names actionId")
+	assert.Regexp(t,
+		`(?m)^Keys of workflow.yaml \(required: apiVersion, kind, metadata\):\n  apiVersion, .*resources`, out)
+	assert.Contains(t, out, "What a key does and the keys below it:  kdeps explain chat\n")
+	assert.Contains(t, out, "The inputs of a component:              kdeps explain http_request\n")
+	assert.Contains(t, out, "Each of these keys with what it does:   kdeps explain --verbose\n")
+	assert.NotContains(t, out, "group of keys")
+	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
+	assert.LessOrEqual(t, len(lines), 15)
+	for _, line := range lines {
+		assert.LessOrEqual(t, len(line), explainWidth, line)
+	}
+	// Every first key of a step is in the list, also one that kdeps gets later.
+	index, err := explainIndexFor(t.TempDir(), false)
+	require.NoError(t, err)
+	names, _ := explainTopNames(index, domain.FileResource)
+	require.NotEmpty(t, names)
+	for _, name := range names {
+		assert.Regexp(t, `\b`+name+`\b`, out)
+	}
+	for _, name := range stepWorkKeys() {
+		assert.Contains(t, names, name, "stepWorkKeys has a key that a step does not have")
+	}
+}
+
+// With no component known, the short list has no line for one.
+func TestPrintExplainNames_NoComponents(t *testing.T) {
+	index, err := explainIndexFor(t.TempDir(), false)
+	require.NoError(t, err)
+	index.names = nil
+	var out bytes.Buffer
+	printExplainNames(&out, index)
+	assert.NotContains(t, out.String(), "The inputs of a component")
+	assert.Contains(t, out.String(), "kdeps explain --verbose")
+}
+
+func TestExplainCmd_Overview(t *testing.T) {
+	cmd := newExplainCmd()
+	cmd.SilenceUsage, cmd.SilenceErrors = true, true
+	cmd.Flags().Bool("verbose", false, "")
+	var buf bytes.Buffer
+	cmd.SetOut(&buf)
+	cmd.SetErr(&buf)
+	cmd.SetArgs([]string{"--dir", t.TempDir(), "--verbose"})
+	require.NoError(t, cmd.Execute())
+	out := buf.String()
 	assert.Contains(t, out, "A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml): ")
 	assert.Regexp(t, `(?m)^  chat +group of keys +Asks a model\.`, out)
 	assert.Regexp(t, `(?m)^  actionId +text +Required\. Name of the step\.`, out)

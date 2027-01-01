@@ -46,8 +46,8 @@ func newExplainCmd() *cobra.Command {
 		Long: `Show what a key of a kdeps file does, what it holds and which keys go below
 it, and find the key for a task.
 
-With no argument, kdeps explain prints the first keys of a step and of
-workflow.yaml. With a key, it prints what the key does, the values that it
+With no argument, kdeps explain prints the names of the first keys of a step
+and of workflow.yaml, and with --verbose what each of them does. With a key, it prints what the key does, the values that it
 knows, where it goes in the file and the keys below it. Write a key with its
 parents: chat.loop.maxRounds. A key of workflow.yaml, component.yaml or
 agency.yaml can have the name of its file in front: workflow.metadata. The
@@ -62,8 +62,11 @@ their name or description, and the components that have them.
 kdeps explain reads the same descriptions that an editor shows.
 
 Examples:
-  # The first keys of a step and of workflow.yaml
+  # The names of the first keys of a step and of workflow.yaml
   kdeps explain
+
+  # The same keys, each with what it holds and what it does
+  kdeps explain --verbose
 
   # What one key does and the keys below it
   kdeps explain chat
@@ -92,6 +95,7 @@ Examples:
 				_, err = io.WriteString(out, explainMarkdown(index))
 				return err
 			}
+			index.every = wantsDetail(cmd)
 			if !asJSON && explainProjectStep(out, index, dir, args) {
 				return nil
 			}
@@ -109,6 +113,8 @@ Examples:
 
 // explainIndex holds every key that kdeps explain knows.
 type explainIndex struct {
+	// every is --verbose: with no argument, each first key with what it does.
+	every bool
 	// keys are the keys of the files, file by file: a step, then workflow.yaml,
 	// component.yaml and agency.yaml.
 	keys []editorschema.Key
@@ -162,7 +168,11 @@ func runExplain(out io.Writer, index *explainIndex, args []string, asJSON bool) 
 		if asJSON {
 			return explainJSON(out, index, index.all())
 		}
-		printExplainOverview(out, index)
+		if index.every {
+			printExplainOverview(out, index)
+		} else {
+			printExplainNames(out, index)
+		}
 		return nil
 	}
 	if found := index.find(query); len(found) > 0 {

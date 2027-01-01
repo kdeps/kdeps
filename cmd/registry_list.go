@@ -39,7 +39,11 @@ func newRegistryListCmd() *cobra.Command {
 	c := &cobra.Command{
 		Use:   "list [shelf]",
 		Short: "List installed agents and components; --assets or a shelf for the assets of kdeps",
-		Args:  cobra.MaximumNArgs(1),
+		Example: `  kdeps list                      # the agents and components you installed
+  kdeps list --assets             # the parts of kdeps itself: one line for each shelf
+  kdeps list tools                # the assets of one shelf, each with its version and state
+  kdeps list --assets --verbose   # every asset of every shelf`,
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: registry list RunE")
 			shelf := ""
@@ -56,7 +60,7 @@ func newRegistryListCmd() *cobra.Command {
 		},
 	}
 	c.Flags().BoolVar(&listAssets, "assets", false,
-		"list every kdeps asset with its shelf, version and whether it is from source, downloaded, pinned or removed")
+		"count the assets of kdeps on each shelf; with --verbose, every asset with its version and state")
 	return c
 }
 
