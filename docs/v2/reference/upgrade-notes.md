@@ -32,6 +32,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - kdeps reads a `.env` file that Windows PowerShell wrote: UTF-16 text from `echo "KEY=value" > .env`, and UTF-8 text with a byte order mark. Before, the first gave the warning `could not read .env`, and the second lost its first variable with no message.
 - On Windows, an agent that Task Scheduler starts with `kdeps.exe` as the program, with no window, now serves requests. Before, it ran but never answered. See [Keep an agent running](/deploy/keep-running#windows-task-scheduler).
 - When `KDEPS_BIND_PORT` names a port that is in use, or that only an administrator may open, the error of `kdeps run` says so and gives the fix. Before, it was the text of the system, such as `bind: address already in use`.
+- When the address of a model gives a web page and not a model file, kdeps says so, gives the fix and saves nothing. Before, it saved the page as the model, and the error was `server process exited (code 127)`.
 - New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 - On SQL Server, a change with `OUTPUT INSERTED.id` or `OUTPUT DELETED.id` gives the rows in `data`, as `RETURNING` does on PostgreSQL. Before, it gave `{rowsAffected, lastInsertID, success}` without the rows. A step that reads `success` of such a statement must read `rowsAffected`.
 
