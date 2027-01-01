@@ -137,8 +137,10 @@ func TestCapabilityTokens_StoreThatIsDamaged(t *testing.T) {
 	require.NoError(t, os.WriteFile(dir, []byte("a file"), 0o600))
 	_, err = GrantCapabilityToken("bash_exec", "me", time.Hour, now)
 	require.Error(t, err)
-	_, err = ListCapabilityTokens()
-	require.Error(t, err)
+	if runtime.GOOS != "windows" { // there, it is a folder that is not there
+		_, err = ListCapabilityTokens()
+		require.Error(t, err)
+	}
 	_, ok := capabilityTokenFor("bash_exec", now)
 	assert.False(t, ok)
 
