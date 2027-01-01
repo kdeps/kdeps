@@ -30,7 +30,7 @@ flow:
     action: retry
     maxRetries: 3            # the total of attempts, the first included
     retryDelay: "1s"         # the wait after the first failed attempt
-    backoff: 2               # then 2s, then 4s
+    backoff: 2               # the next wait is 2 times as long: 2s
     fallback:
       status: "unavailable"  # what get('rate') gives after the last attempt
 ```

@@ -1,5 +1,5 @@
 ---
-searchWords: api key api keys token password credentials environment variable env var .env dotenv OPENAI_API_KEY anthropic openai key where stored
+searchWords: api key api keys token password credentials environment variable env var .env dotenv OPENAI_API_KEY anthropic openai key where stored use my own openai key own key
 ---
 
 # Secrets and API keys

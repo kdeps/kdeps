@@ -1,3 +1,7 @@
+---
+searchWords: websocket web socket streamlit gradio flask react app next to the agent same address same port static site proxy
+---
+
 # WebServer mode
 
 `webServer:` serves static files or proxies to a running subprocess alongside your API server. Use it to serve a React frontend, a Streamlit dashboard, or any other web app next to your agent API.
@@ -39,6 +43,8 @@ The pages and the app routes need no token. With no `hostIp`, the server listens
 ## An app in place of files
 
 With `serverType: app`, kdeps starts a program, such as Streamlit or Flask, and sends the requests of the route to it. See [Reverse proxy](/reference/deploy/webserver#reverse-proxy) in the reference.
+
+An app that uses a [WebSocket](/reference/deploy/webserver#websocket-support), such as Streamlit or a live chat, needs a kdeps release after 3.48.0.
 
 ## Read next
 

@@ -1,7 +1,7 @@
 ---
 title: Upgrade notes
 description: For each release of kdeps, what changed for a project that already runs, which new warnings you meet, and what you must do.
-searchWords: upgrade notes what changed changelog release notes breaking changes new warnings after upgrade migrate migration 3.47 3.46 update kdeps what must I do go back to old version downgrade
+searchWords: upgrade notes what changed changelog release notes breaking changes new warnings after upgrade migrate migration 3.47 3.46 update kdeps what must I do go back to old version downgrade what changed in the new version changelog
 ---
 
 # Upgrade notes
@@ -17,7 +17,7 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 3. In each project: `kdeps validate`, then `kdeps test`.
 4. Read the section of each release between your old version and the new one.
 
-A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the old version again: `kdeps upgrade --self --target-version 3.46.0`.
+A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
 ## After 3.48.0 (in the nightly build, not in a release yet)
 

@@ -1,3 +1,7 @@
+---
+searchWords: second model takes over when the first model fails fallback
+---
+
 # Routing
 
 Routing delegates model selection from resource YAML to [config](/workflow/resources/llm-backends). It applies wherever a `chat:` resource runs. Set a resource's `model` field to `router`:
