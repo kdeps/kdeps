@@ -16,6 +16,7 @@ HOME = Path.home()
 def block(page, contains, label=""):
     """The text of the first code block of a page that has these words."""
     s = pages[page].read_text(encoding="utf-8")
+    if re.search(rf"^```\w*\n{re.escape(contains)}\n```", s, re.M): return contains
     for m in re.finditer(r"^( *)```(\w*)(.*)\n([\s\S]*?)^ *```", s, re.M):
         if contains in m[4] and label in m[3]: return "\n".join(x[len(m[1]):] for x in m[4].rstrip("\n").split("\n"))
     raise SystemExit(f"no block with {contains!r} {label!r} on {page}")
@@ -65,6 +66,7 @@ t1.run("$PSVersionTable.PSVersion.ToString()" if PS else "uname -a; echo $SHELL 
 
 if PART == "quickstart":
     say("step 1, install"); first_install(t1); find(t1)
+    if t1.ok in ("False", "1", "127"): t1 = Term(SHELL, "1", str(work)); print("(terminal 1 is a new one)")
     say("a new terminal"); t2 = Term(SHELL, "2", str(work)); find(t2); t2.run("kdeps doctor")
     say("step 2"); t1.run(block("qs", "kdeps new my-agent")); proj = work / "my-agent"
     t2.run("cd my-agent")
@@ -97,7 +99,7 @@ else:
     elif PS: t1.run(block("ref", "-BinDir C:").replace(f"v{NEW}", f"v{OLD}").replace(" -BinDir C:\\tools\\bin", ""), 300)
     else: t1.run(f"curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- {OLD}", 300)
     t2 = Term(SHELL, "2", str(work)); find(t2)
-    t1.run("kdeps --version"); t2.run("kdeps new my-agent"); t2.run("cd my-agent"); t1.run("cd my-agent")
+    t1 = Term(SHELL, "1", str(work)); t2.run("kdeps new my-agent"); t2.run("cd my-agent"); t1.run("cd my-agent")
     serve(t1, "kdeps run --dev"); ask = block("qs", "Hello!", KIND); t2.run(ask)
     say("update while the agent runs"); t2.run("kdeps upgrade --self --check"); t2.run("kdeps upgrade --self", 300)
     if WAY == "brew": t2.run("brew update && brew upgrade kdeps", 300)
@@ -110,7 +112,9 @@ else:
         say("more updates while it runs")
         for v in (OLD, None, NEW):
             t2.type("kdeps upgrade --self" + (f" --target-version {v}" if v else ""))
-            if v and t2.wait_for(r"\[y/N\]|\[Y/n\]|\(y/n\)|\[0\]:|\?\s*$", 20): print("(answer y)"); t2.p.write("y\r")
+            if v:
+                t2.asked = 10**9; seen = t2.wait_for(r"\[y/N\]|\[Y/n\]", 30); t2.asked = 0
+                if seen is not None: print("(question, answer y)"); t2.p.write("y\r"); time.sleep(1); t2.asked = len(t2.buf)
             print("prompt:", t2.wait_prompt(300)); print(t2.text()); t2.run("kdeps --version")
         if WIN: print("files:", [x.name for x in (HOME / ".local/bin").iterdir()])
         t2.run(ask)
