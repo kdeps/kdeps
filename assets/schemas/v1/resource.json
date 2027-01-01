@@ -1163,6 +1163,98 @@
                     }
                   ]
                 },
+                "score": {
+                  "description": "Gives texts, such as leads, offers or applications, a score from 0 to 100 on your criteria, and puts the best first. The model chooses a level for each criterion and copies the words that show it, and kdeps does the math. The prompt says what the texts are. The output is {items: [{rank, score, levels, quotes, out, check}], total, check}, and each item has the fields of its record too.",
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": [
+                        "string",
+                        "array"
+                      ],
+                      "description": "The texts: a list of texts or records, such as \"{{ fromCSV(file('leads.csv')) }}\", or one text."
+                    },
+                    "field": {
+                      "type": [
+                        "string",
+                        "array"
+                      ],
+                      "minLength": 1,
+                      "minItems": 1,
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The field of a record that the model reads, or a list of fields. The default is the field with the longest texts."
+                    },
+                    "criteria": {
+                      "type": "object",
+                      "minProperties": 1,
+                      "description": "What to look at. Each is name: what it is about, with the levels no, partly and yes, or name: with the keys below.",
+                      "additionalProperties": {
+                        "oneOf": [
+                          {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "about": {
+                                "type": "string",
+                                "description": "What to look at. The model reads it."
+                              },
+                              "levels": {
+                                "type": "object",
+                                "minProperties": 2,
+                                "additionalProperties": {
+                                  "type": "number"
+                                },
+                                "description": "What a text can have, and the points for each: {no date: 0, this year: 1, this month: 2}. The default is no, partly and yes."
+                              },
+                              "weight": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "How much it counts. The default is 1. With 0 it is in the output and does not count."
+                              },
+                              "must": {
+                                "type": "boolean",
+                                "description": "true: an item with the lowest level has the score 0, and the name of the criterion is in out."
+                              },
+                              "number": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "A field of the record with a number, such as price. kdeps compares the numbers, and the model does not see them."
+                              },
+                              "best": {
+                                "type": [
+                                  "string",
+                                  "number"
+                                ],
+                                "description": "With number: low, high, or the number that gets all points."
+                              },
+                              "worst": {
+                                "type": "number",
+                                "description": "With number and a number in best: the number that gets no points."
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "quotes": {
+                      "type": "boolean",
+                      "description": "false: no words of the text that show each level. The answers are shorter and faster then. The default is true."
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "criteria"
+                  ],
+                  "additionalProperties": false
+                },
                 "cite": {
                   "description": "Answers the prompt, a question, from your own texts and says which sentence has the answer. The output is {answer, found, sources, check}. Give the texts, such as the output of a search step, or a map.",
                   "oneOf": [

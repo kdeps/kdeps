@@ -53,6 +53,8 @@ kdeps rejects uploads that are too large before it writes data to disk.
 
 `GET /_kdeps/usage` gives what [`kdeps usage`](/workflow/usage#over-time) shows, for this agent. `since` and `by` are the same as the flags:
 
+In PowerShell on Windows, the `curl` commands of this page have a different form: see [PowerShell on Windows](/workflow/call-your-agent#powershell).
+
 ```bash
 curl -H "Authorization: Bearer mysecret" \
   "http://localhost:16395/_kdeps/usage?since=today&by=client"

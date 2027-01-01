@@ -1,9 +1,5 @@
 # Sort messages into categories
 
-::: info Needs a kdeps release after 3.47.0
-`harness.output.choices` and `accuracy()` are new. Release 3.47.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
-:::
-
 You have tickets, emails, reviews or survey answers, and each one must get a label: billing, bug or question. A model reads the message and chooses. This page shows how to get only labels that you know, how to see which answers are not sure, and how to count how many are right.
 
 | You want | Use |

@@ -169,6 +169,8 @@ cause. For example, an empty message gets "message cannot be empty".
 
 ## Step 5: validate and run
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 kdeps validate .
 export KDEPS_API_AUTH_TOKEN=dev-token   # still required to start the server

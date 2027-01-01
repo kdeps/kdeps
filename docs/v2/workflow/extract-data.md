@@ -4,10 +4,6 @@ searchWords: invoice receipt order form contract cv resume extraction extract fi
 
 # Take data out of documents
 
-::: info Needs a kdeps release after 3.47.0
-`harness.output.extract` and `filePaths()` are new. Release 3.47.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
-:::
-
 A supplier sends an invoice as a PDF, a customer sends an order in an email, and you need the number, the date, the total and the rows in a table. This page shows how an agent takes them out, and how you know which documents a person must look at.
 
 With only a prompt and a JSON schema, a model gives a value for every field, also when the document has none: a due date that nobody wrote, or a total with a digit less. With `harness.output.extract`, kdeps looks up each value in the document, reads the numbers and dates itself, and adds up the totals.

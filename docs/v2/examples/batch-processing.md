@@ -131,6 +131,8 @@ A request with no `items` field, or with an empty list, runs no step for it:
 
 ## Step 6: validate and run
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 kdeps validate .
 export KDEPS_API_AUTH_TOKEN=dev-token

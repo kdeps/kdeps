@@ -206,7 +206,7 @@ Where a command takes a file, Tab completes files. Where it takes nothing, or a 
 
 ## `kdeps telemetry`
 
-This command is in kdeps releases after 3.47.0.
+This command is new in kdeps 3.48.0.
 
 Show or change whether kdeps sends anonymous usage reports to kdeps.io. The reports are off until you turn them on.
 

@@ -433,7 +433,7 @@ The output of the step is `{"answer": "There are 600 orders.", "found": true, "q
 | `notFound` | The answer when the tables do not have one. The default is an empty text. |
 | `tries` | How many queries the model may write. The default is 3, and the most is 10. |
 
-`query: data/orders.csv` is short for a map with only `files`. Without a `temperature`, the chat uses 0. `query` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.47.0. See [Ask questions about your tables](/workflow/ask-tables) for a guide.
+`query: data/orders.csv` is short for a map with only `files`. Without a `temperature`, the chat uses 0. `query` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Ask questions about your tables](/workflow/ask-tables) for a guide.
 
 ### Themes of a list
 
@@ -471,7 +471,50 @@ The output of the step is `{"themes": [{"name": "Delivery", "about": "orders tha
 | `note` | More for the model about the comments. |
 | `language` | The language of the names. The default is that of the comments. |
 
-`themes:` with an expression is short for a map with only `from`. The model gets one question for each different comment. Without a `temperature`, the chat uses 0. `themes` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.47.0. See [Find the themes in feedback](/workflow/themes) for a guide.
+`themes:` with an expression is short for a map with only `from`. The model gets one question for each different comment. Without a `temperature`, the chat uses 0. `themes` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Find the themes in feedback](/workflow/themes) for a guide.
+
+### Scores for a list
+
+`score` gives texts a score from 0 to 100 on your criteria, and puts the best first. The model chooses a level for each criterion, and kdeps does the math. The prompt says what the texts are:
+
+<div v-pre>
+
+```yaml
+# resources/rate.yaml
+chat:
+  context:
+    prompt: offers of suppliers for a coffee machine
+  harness:
+    output:
+      score:
+        from: "{{ fromCSV(file('offers.csv')) }}"
+        field: offer
+        criteria:
+          installed: The supplier installs the machine for free
+          warranty:
+            about: How long the warranty is
+            levels: {does not say: 0, less than 3 years: 1, 3 years or more: 2}
+          price: {number: price, best: low, weight: 2}
+```
+
+</div>
+
+The output of the step is `{"items": [{"id": 1, "offer": "...", "price": "1,250", "rank": 1, "score": 90.4, "levels": {"installed": "yes", "warranty": "3 years or more", "price": 1250}, "quotes": {"installed": "We install it for free", "warranty": "5 years"}, "out": [], "check": []}], "total": 5, "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `from` | The texts: a list of records, a list of texts, or one text. |
+| `field` | The field of a record that the model reads, or a list of fields. The default is the field with the longest texts. |
+| `criteria` | `name: what it is about`, or `name:` with the keys below. |
+| `criteria.*.about` | What to look at. |
+| `criteria.*.levels` | What a text can have, with the points for each. The default is `no`, `partly` and `yes`. |
+| `criteria.*.weight` | How much it counts. The default is 1. |
+| `criteria.*.must` | `true`: an item with the lowest level has the score 0. |
+| `criteria.*.number` | A field of the record with a number. kdeps compares the numbers, and the model does not see them. |
+| `criteria.*.best`, `criteria.*.worst` | With `number`: `best: low`, `best: high`, or the numbers that get all points and none. |
+| `quotes` | `false`: no words of the text that show each level. The default is `true`. |
+
+The model gets one question for each different text. With more than 6 criteria, it gets one for each 6 of them. Without a `temperature`, the chat uses 0. `score` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Score and rank a list](/workflow/score) for a guide.
 
 ## Reasoning, few-shot, and extra sampling
 

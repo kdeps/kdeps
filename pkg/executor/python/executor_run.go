@@ -131,25 +131,33 @@ func (e *Executor) executeScript(
 		cmd.Cancel = func() error { return execx.KillProcessGroup(cmd) }
 	}
 
+	// The timer only signals. The kill runs in a goroutine started after
+	// Start, so it reads cmd.Process only once Start has set it: reading it
+	// from the timer raced with Start.
 	var timedOut atomic.Bool
+	fired := make(chan struct{})
 	cmdTimeout := time.AfterFunc(timeout, func() {
 		timedOut.Store(true)
-		if cmd.Process != nil {
-			_ = execx.KillProcessGroup(cmd)
-		}
+		close(fired)
 	})
 	defer cmdTimeout.Stop()
 
 	if startErr := cmd.Start(); startErr != nil {
 		return nil, fmt.Errorf("python execution failed: %w", startErr)
 	}
-	// The timer can fire before Start publishes cmd.Process, which is common
-	// on Windows for timeouts shorter than process creation. Kill here so the
-	// command still aborts instead of running to completion.
-	if timedOut.Load() {
-		_ = execx.KillProcessGroup(cmd)
-	}
+	waited := make(chan struct{})
+	killerDone := make(chan struct{})
+	go func() {
+		defer close(killerDone)
+		select {
+		case <-fired:
+			_ = execx.KillProcessGroup(cmd)
+		case <-waited:
+		}
+	}()
 	err := cmd.Wait()
+	close(waited)
+	<-killerDone
 	if execx.LeftBackground(cmd, err) {
 		err = nil
 	}

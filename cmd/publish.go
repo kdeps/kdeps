@@ -58,16 +58,21 @@ func newPublishCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newPublishCmd")
 	var o publishOptions
 	c := &cobra.Command{
-		Use:   "publish OWNER/REPO@TAG | URL | FILE",
+		Use:   "publish [FOLDER | OWNER/REPO@TAG | URL | FILE]",
 		Short: "Share a package: free from a GitHub release, or paid with a price",
 		Long: `Share a package with other people, free or with a price. Run kdeps verify
 first.
 
-Free: name the release on GitHub, or the address of the archive. kdeps
-downloads it, computes its checksum, reads the name, version and description in
-the project file, and prints the formula that puts it in the registry. You need
-no upload and no sign-in. --no-fetch skips the download: the checksum and the
-type stay empty for you to fill in.
+Free: run kdeps publish in the project folder. kdeps checks the project as
+kdeps verify does, and finds its GitHub repository and the tag of its version.
+When a step is missing, such as the tag, kdeps prints the commands for it. You
+can also name the release on GitHub, or the address of the archive.
+
+kdeps downloads the release, computes its checksum, reads the name, version and
+description in the project file, and prints the formula that puts it in the
+registry, with a link to send it. You need no upload to kdeps.io and no sign-in
+there. --no-fetch skips the download: the checksum and the type stay empty for
+you to fill in.
 
 With a price: kdeps uploads FILE to kdeps.io, and prints the formula. Sign in
 one time: kdeps store seller login.
@@ -87,15 +92,16 @@ sell a part of a pack on its own, upload the archive of that part with
 
 A version does not change after you publish it: a new archive needs a new
 version.`,
-		Example: `  kdeps publish acme/invoice-bot@v1.2.0
+		Example: `  kdeps publish
+  kdeps publish acme/invoice-bot@v1.2.0
   kdeps publish invoice-agency-1.2.0.kagency --monthly 15
   kdeps publish research-kit-2.0.0.kdeps --one-time 49
   kdeps publish finance-pack.tar.gz --name finance-pack --version 1.0.0 --type asset-group --monthly 15
   kdeps publish ledger.tar.gz --name finance-pack --version 1.0.0 --group ledger --monthly 5`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: publishCmd.RunE")
-			return publishRef(cmd, args[0], o)
+			return publishRef(cmd, pathArg(args)[0], o)
 		},
 	}
 	c.Flags().Float64Var(&o.monthly, "monthly", 0, "the price for each month, in US dollars (`PRICE`)")
@@ -119,6 +125,8 @@ func publishRef(cmd *cobra.Command, ref string, o publishOptions) error {
 		return errors.New(notices.Text("publish.paid_file"))
 	case remote:
 		return runCreate(cmd, ref, o.noFetch)
+	case !priced && o.group == "" && o.typ == "" && isFolder(ref):
+		return publishProject(cmd, ref, o.noFetch)
 	case o.noFetch:
 		return errors.New(notices.Text("publish.fetch_file"))
 	case !priced:
@@ -167,7 +175,7 @@ func runPublish(cmd *cobra.Command, file string, o publishOptions) error {
 	}
 	f.Tarball, f.SHA256, f.Seller = up.Tarball, up.SHA256, up.Seller
 	f.Pricing = &formulas.Pricing{Monthly: o.monthly, OneTime: o.oneTime, Currency: "USD"}
-	if err = printFormulaYAML(w, f); err != nil {
+	if _, err = printFormulaYAML(w, f); err != nil {
 		return err
 	}
 	fmt.Fprintln(cmd.ErrOrStderr(), notices.Text("publish.next", "name", f.Name))

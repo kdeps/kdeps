@@ -63,7 +63,7 @@ Your workflows, prompts and data stay on the machines you run kdeps on. See [dat
 
 ### Usage reports
 
-The usage reports and the `kdeps telemetry` command are in kdeps releases after 3.47.0. Release 3.47.0 and older releases send no usage report.
+The usage reports and the `kdeps telemetry` command are new in kdeps 3.48.0. Release 3.47.0 and older releases send no usage report.
 
 kdeps can send an anonymous report to kdeps.io when a command ends. The reports show us which versions, systems, commands and step types people use, and where commands fail.
 

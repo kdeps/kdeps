@@ -1,9 +1,5 @@
 # Translate texts and files
 
-::: info Needs a kdeps release after 3.47.0
-`harness.output.translate`, `checkTranslation()` and the `office_texts` component are new. Release 3.47.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
-:::
-
 An agent can translate an email, a page of documentation, the language files of an app, subtitles, or a Word contract. If you give a whole file to a model, it can lose a line, change `{name}` to `{naam}`, or translate the keys. With `harness.output.translate`, kdeps sends only the texts of the file, checks each answer, and puts it in the same place.
 
 | You want to translate | Use |

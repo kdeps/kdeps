@@ -19,7 +19,6 @@
 package llm
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,7 +28,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
-	"github.com/kdeps/kdeps/v3/pkg/parallel"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/themes"
 	"github.com/kdeps/kdeps/v3/pkg/writing"
@@ -100,7 +98,7 @@ func mockThemes(job *themes.Job, reply string) (*themes.Result, error) {
 func (t *themer) job(settings *domain.Themes) (*themes.Job, error) {
 	job := &themes.Job{
 		OnlyKnown: settings.OnlyKnown, Many: settings.Many, Most: settings.Most, Least: settings.Least,
-		Quotes: themes.DefaultQuotes, ListChars: themesCloudChars, Ask: t.ask, Each: t.each, Done: t.done,
+		Quotes: themes.DefaultQuotes, ListChars: themesCloudChars, Ask: t.askJSON, Each: t.each, Done: t.done,
 	}
 	if isLocalBackend(resolveBackend(t.config)) {
 		job.ListChars = themesLocalChars
@@ -155,14 +153,6 @@ func (t *themer) job(settings *domain.Themes) (*themes.Job, error) {
 	return job, nil
 }
 
-func (t *themer) each(n int, run func(i int) error) error {
-	atOnce := parallel.Limit()
-	if isLocalBackend(resolveBackend(t.config)) {
-		atOnce = min(atOnce, max(modelSlots(), 1))
-	}
-	return parallel.RunN(n, atOnce, nil, run)
-}
-
 // done says in the log how far the work is: a local model takes a second or
 // two for each comment.
 func (t *themer) done(done, total int) {
@@ -170,33 +160,6 @@ func (t *themer) done(done, total int) {
 	if t.e.logger != nil && done%step == 0 && done < total {
 		t.e.logger.Info("Sorting the comments", "done", done, "of", total)
 	}
-}
-
-// ask sends one question. An answer that is no JSON is empty.
-func (t *themer) ask(instruction, prompt string, schema map[string]any, limit int) (map[string]any, error) {
-	if t.ctx.Ctx != nil && t.ctx.Ctx.Err() != nil {
-		return nil, context.Cause(t.ctx.Ctx)
-	}
-	chat := *t.config
-	chat.Themes, chat.Streaming, chat.Files = nil, false, nil
-	chat.Prompt, chat.LiteralPrompt, chat.PromptVars, chat.GoTemplate = prompt, true, nil, false
-	chat.AnswerForm, chat.JSONResponse, chat.JSONSchema, chat.CompactJSON = instruction, true, schema, true
-	if chat.Temperature == nil {
-		exact := 0.0
-		chat.Temperature = &exact
-	}
-	if chat.MaxTokens == nil && isLocalBackend(resolveBackend(&chat)) {
-		chat.MaxTokens = &limit // a model in the cloud can use them for thinking first
-	}
-	result, err := t.e.executeOnce(t.ctx, &chat)
-	if errors.Is(err, errNotJSON) && !strings.EqualFold(chat.Model, defaultBuiltinModel) {
-		return map[string]any{}, nil // no answer: the job asks again
-	}
-	if err != nil {
-		return nil, err
-	}
-	answer, _ := result.(map[string]any)
-	return answer, nil
 }
 
 // output is the themes with their counts, and the comments with their theme.

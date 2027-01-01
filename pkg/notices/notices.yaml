@@ -59,12 +59,19 @@ new.gitignore: |
   *.qcow2
   dist/
 
-# kdeps verify: how to publish what was checked.
-verify.next: |-
-  Next:
-    kdeps validate
-    git tag v{version} && git push --tags
-    kdeps publish OWNER/REPO@v{version}   # prints the formula for a registry
+# kdeps verify: how to publish what was checked ({steps} are the release.*
+# lines that the project still needs).
+verify.next: "Next:\n{steps}"
+# The steps from a project folder to its formula (kdeps verify, kdeps publish).
+release.cd: "  cd {dir}"
+release.validate: "  kdeps validate"
+release.init: "  git init -b main"
+release.commit: "  git add .\n  git commit -m \"Release {version}\""
+release.remote: "  # make an empty public repository: https://github.com/new?name={name}&visibility=public\n  git remote add {remote} https://github.com/YOUR-GITHUB-NAME/{name}.git"
+release.tag: "  git tag {tag}"
+release.push: "  git push -u {remote} HEAD {tag}"
+release.publish: "  kdeps publish        # prints the formula, and a link that sends it to kdeps.io"
+release.subfolder: "  # this project is the folder {folder} of its repository: put it in a repository of its own, or upload the\n  # archive of kdeps build --to package to a public address, and give that address to kdeps publish"
 
 # kdeps model: the next step after a change ({arg} is " <dir>" or empty),
 # and after a --plan run ({model} is the model id).
@@ -633,6 +640,16 @@ publish.type: "--type {type} is not an asset pack type. Use asset-group or profi
 publish.folder: "{path} is a folder, and kdeps publish takes an archive.\nMake the archive:\n  kdeps build --to package {path}"
 publish.too_large: "the archive is larger than 50 MB: kdeps.io does not take it"
 publish.next: "Uploaded. Add the formula above as formulas/{name}.yaml in a pull request to kdeps/registry. {name} is for sale when the pull request is merged"
+# kdeps publish, free ({url} is a page of GitHub, {ref} is OWNER/REPO@TAG).
+publish.next_new: "Next: send the formula to the list of kdeps.io. Open this page, sign in to GitHub, and propose the file as a pull request.\nThe page has the formula filled in; if it is empty, copy the formula from above:\n\n  {url}\n\nWhen it is merged, everybody can type: kdeps install {name}"
+publish.next_update: "Next: {name} {old} is in the list of kdeps.io. To replace it with {version}, open this page, sign in to GitHub, put the\nformula from above in place of the whole text, and propose the change as a pull request:\n\n  {url}\n\nWhen it is merged, everybody who has {name} can type: kdeps upgrade {name}"
+publish.next_no_fetch: "\nNext: fill in sha256 and type, and add the formula as formulas/{name}.yaml in a pull request to kdeps/registry"
+publish.now: "It works already, without the list: kdeps install {ref}"
+publish.name_taken: "warning: {registry} already has a package {name}, from {github}. To put yours in the list, change metadata.name in the project file,\nthen release it with a new version"
+publish.changed: "warning: the files changed after {tag}, and the release does not have the changes. To publish them, raise\nmetadata.version, commit, and tag the new version"
+publish.no_release: "GitHub has no release {tag} in {repo} that everybody can download.\nPush the tag, for example:\n  git push origin {tag}\nWhen the tag is there, the repository is private. Make it public:\n  https://github.com/{repo}/settings"
+publish.not_released: "{name} {version} is not on GitHub yet. Do these steps:\n{steps}"
+publish.subfolder: "the project is the folder {folder} of its repository, and a package from GitHub is a whole repository.\nPut the project in a repository of its own, or give kdeps publish the address of its archive"
 # kdeps publish with no price takes a release; with a price, a file.
 publish.free_ref: "a free package comes from a release on GitHub: kdeps publish OWNER/REPO@TAG.\nTo sell {ref}, add a price: --monthly PRICE or --one-time PRICE"
 publish.paid_file: "a package with a price comes from a file: kdeps build --to package makes it, and kdeps publish FILE --monthly PRICE uploads it"

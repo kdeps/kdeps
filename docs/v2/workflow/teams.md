@@ -23,7 +23,8 @@ STOCK_URL=
 A colleague then does:
 
 ```bash
-git clone https://github.com/acme/shop && cd shop
+git clone https://github.com/acme/shop
+cd shop
 cp .env.example .env      # and set the values
 kdeps doctor .            # names what is still missing
 kdeps run --dev

@@ -24,11 +24,21 @@ Both take any sound or video file. For a format that the program or the service 
 
 kdeps does not install `whisper-cli`. Install it (`brew install whisper-cpp`, or build whisper.cpp) and download a model one time:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 mkdir -p ~/.kdeps/models
 curl -L -o ~/.kdeps/models/ggml-base.en.bin \
   https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
 ```
+
+```powershell [Windows (PowerShell)]
+mkdir -Force $HOME\.kdeps\models
+curl.exe -L -o $HOME\.kdeps\models\ggml-base.en.bin `
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
+```
+
+:::
 
 This model knows only English. For a different language, download `ggml-base.bin` in the same way and set `language`, such as `language: nl`.
 

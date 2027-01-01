@@ -115,7 +115,7 @@ chat:
 
 ## Items at the same time
 
-`parallel` runs the items at the same time. Ten model calls of 2 seconds take about 6 seconds, not 20. The example uses `harness.output.choices`, which needs a kdeps release after 3.47.0:
+`parallel` runs the items at the same time. Ten model calls of 2 seconds take about 6 seconds, not 20. The example uses `harness.output.choices`:
 
 <div v-pre>
 

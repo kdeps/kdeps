@@ -149,6 +149,8 @@ Only the resource that matches the route of the request runs. kdeps skips the ot
 
 ## Step 6: validate and run
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps validate .   # also tries users.sql and the queries
