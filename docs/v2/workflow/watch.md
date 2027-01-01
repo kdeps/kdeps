@@ -165,7 +165,7 @@ deploy:
 actionId: sort
 chat:
   model:
-    name: llama3.2
+    name: ministral3             # llama3.2 puts more files in the wrong folder
   context:
     prompt: "The file {{ input('name') }}:"
     files: ["{{ input('path') }}"]   # the model reads the text of the file
@@ -192,7 +192,7 @@ component:
 
 </div>
 
-This agent reads each new file and moves it to the folder for its kind. `kdeps run --tick inbox` does it one time for the files that are there now. A move replaces a file with the same name in the new folder, so try it with copies of your files first.
+This agent reads each new file and moves it to the folder for its kind. `kdeps run --tick inbox` does it for one file, so you can try it. `kdeps run` does it for each file that is there, and then for each new one. A move replaces a file with the same name in the new folder, so try it with copies of your files first.
 
 With kdeps 3.48.0 and older, write the whole path in `path:` of a step, such as `/home/ann/Sorted/...`. There, `~/` in a step makes a folder with the name `~` in the project.
 

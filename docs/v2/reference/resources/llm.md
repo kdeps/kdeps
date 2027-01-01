@@ -190,6 +190,35 @@ With `json: true` or a `schema`, the output of the step is the JSON object or li
 
 A key from `keys` that the answer does not have is a warning in the log. If the answer has none of the keys, the output is the whole answer.
 
+For a list of records, `items` has the schema of one record:
+
+```yaml
+# resources/quiz.yaml
+actionId: quiz
+chat:
+  model:
+    name: ministral3
+  context:
+    prompt: "Make 3 questions, each with 4 options, about the history of tea."
+  harness:
+    output:
+      schema:
+        type: object
+        required: [questions]
+        properties:
+          questions:
+            type: array
+            items:
+              type: object
+              required: [question, options, correct]
+              properties:
+                question: {type: string}
+                options: {type: array, items: {type: string}}
+                correct: {type: integer, description: "the number of the right option, from 0"}
+```
+
+A later step reads `get('quiz').questions[0].question`. Do not leave out `type: object` and `properties:` at the top: without them the schema checks nothing, and a small model gives the schema back as its answer. `kdeps validate` warns about it in a release after 3.48.0.
+
 `schema` works with every provider. OpenAI and the local models also limit the model to the schema itself. For OpenAI, list all `properties` under `required`.
 
 ### One of your labels

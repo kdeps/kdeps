@@ -10,13 +10,17 @@ chat:
   harness:
     output:
       schema:
-        questions:
-          type: array
-          items:
-            type: object
-            properties:
-              question: {type: string}
-              options: {type: array, items: {type: string}}
-              correct: {type: integer}
+        type: object
+        required: [questions]
+        properties:
+          questions:
+            type: array
+            items:
+              type: object
+              required: [question, options, correct]
+              properties:
+                question: {type: string}
+                options: {type: array, items: {type: string}}
+                correct: {type: integer, description: "the number of the right option, from 0"}
 after:
   - set('quiz', get('make').questions, 'session')

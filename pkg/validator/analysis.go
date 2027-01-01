@@ -228,6 +228,7 @@ func detectReadMistakes(workflow *domain.Workflow) []AnalysisIssue {
 
 	// 5c. get('NAME', 'env'), which does not read the environment.
 	issues = append(issues, detectGetEnv(workflow)...)
+	issues = append(issues, detectBareSchemas(workflow)...)
 
 	// 5d. file('PATH') of a fixed path that the project does not have.
 	issues = append(issues, detectMissingFileReads(workflow)...)
