@@ -28,7 +28,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -158,8 +157,9 @@ func TestFindPybotPython_Failures(t *testing.T) {
 }
 
 func TestPythonMissingError_NextStep(t *testing.T) {
-	full := &PythonMissingError{Cause: &os.PathError{Op: "write", Path: "x", Err: syscall.ENOSPC}}
-	assert.NotContains(t, full.NextStep(), "Install Python", "a full disk is the problem, not Python")
+	denied := &PythonMissingError{Cause: &os.PathError{Op: "mkdir", Path: "/models", Err: os.ErrPermission}}
+	assert.Contains(t, denied.NextStep(), "/models")
+	assert.NotContains(t, denied.NextStep(), "Install Python", "the folder is the problem, not Python")
 	refused := &PythonMissingError{Cause: errors.New("download returned 403")}
 	assert.Contains(t, refused.Error(), "403")
 	assert.Contains(t, refused.NextStep(), "Install Python 3 with: ")
