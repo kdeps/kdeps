@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: pdf_pages
   description: Join, split, turn and protect PDF files
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -30,6 +30,7 @@ interface:
       type: string
       description: "Password of the sources, if they have one"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [file_path, files, pages, notes]
 resources:
   - actionId: call
     name: Call pdf_pages

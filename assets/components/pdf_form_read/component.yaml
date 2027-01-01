@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: pdf_form_read
   description: List the fields of a PDF form
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -14,6 +14,7 @@ interface:
       type: string
       description: "Password of the PDF, if it has one"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [fields, file_path]
 resources:
   - actionId: call
     name: Call pdf_form_read

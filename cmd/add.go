@@ -256,15 +256,23 @@ func printAddNext(w io.Writer, comp *domain.Component, values map[string]string,
 			fmt.Fprintln(w, notices.Text("add.tool_env", "need", need))
 		}
 	}
-	next := "add.next"
 	if comp == nil {
-		next = "add.next_chat" // a chat step's text is in .message.content
+		// A chat step's text is in .message.content.
+		fmt.Fprintln(w, notices.Text("add.next_chat", "id", id, "target", target))
+		return
 	}
-	fmt.Fprintln(w, notices.Text(next, "id", id, "target", target))
-	if comp != nil {
-		if _, texts := notices.All(); texts["add.after."+comp.Metadata.Name] != "" {
-			fmt.Fprintln(w, notices.Text("add.after."+comp.Metadata.Name, "id", id))
-		}
+	result := resultOf(comp)
+	next := "add.next"
+	switch {
+	case len(result.Fields) > 0:
+		next = "add.next_fields"
+	case result.Text:
+		next = "add.next_text"
+	}
+	fmt.Fprintln(w, notices.Text(next,
+		"target", target, "read", result.readExample(id), "component", comp.Metadata.Name))
+	if _, texts := notices.All(); texts["add.after."+comp.Metadata.Name] != "" {
+		fmt.Fprintln(w, notices.Text("add.after."+comp.Metadata.Name, "id", id))
 	}
 }
 

@@ -293,7 +293,7 @@ For the reply of a chat step, `kdeps validate` finds the mistake before a run:
 Error: resources/response.yaml:13:10: get('llm').message.contnt: message of the chat step llm has no field contnt; did you mean get('llm').message.content?
 ```
 
-For the result of a component that names its fields with `interface.outputFields`, it finds a wrong first field. `http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, the calendar tools and the write tools such as `sheet_write` and `pdf_write` name their fields:
+For the result of a component that names its fields with `interface.outputFields`, it finds a wrong first field. `http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, and the write tools such as `sheet_write` and `pdf_write` name their fields. `kdeps explain NAME` prints the fields of a component, such as `kdeps explain http_request`:
 
 ```text
 Error: resources/response.yaml:14:12: get('fetch').boddy: the output of the step fetch (http_request) has no field boddy; did you mean get('fetch').body?

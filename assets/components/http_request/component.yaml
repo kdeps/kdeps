@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: http_request
   description: Make an HTTP request through the kdeps API
-  version: "1.5.0"
+  version: "1.6.0"
 interface:
   inputs:
     - name: url
@@ -63,7 +63,7 @@ interface:
   output: "{{ fromJSON(output('call').body) }}"
   # Every field that a result can have: body and data, savedTo and bytes with
   # saveTo, count, pages, complete and stopped with pages.
-  outputFields: [statusCode, status, headers, body, data, savedTo, bytes, count, pages, complete, stopped]
+  outputFields: [body, data, statusCode, status, headers, savedTo, bytes, count, pages, complete, stopped]
 resources:
   - actionId: call
     name: HTTP request

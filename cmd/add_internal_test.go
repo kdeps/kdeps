@@ -492,3 +492,20 @@ func TestAddStep_BeforeRefusals(t *testing.T) {
 	c.SetErr(&out)
 	require.ErrorContains(t, c.Execute(), "kdeps add connector adds no step")
 }
+
+// kdeps add prints a read that works as it is: with the main field of a
+// result that has fields, and with no field for a text.
+func TestPrintAddNext_ReadsARealField(t *testing.T) {
+	var out bytes.Buffer
+	printAddNext(&out, assetComponent(t, "http_request"), nil, "resources/fetch.yaml", "response", "fetch")
+	assert.Contains(t, out.String(),
+		"  read its output in response: get('fetch').body (all fields: kdeps explain http_request)\n  kdeps validate\n")
+
+	out.Reset()
+	printAddNext(&out, assetComponent(t, "read_file"), nil, "resources/doc.yaml", "", "doc")
+	assert.Contains(t, out.String(), "  read its output, a text, in another step: get('doc')\n  kdeps validate\n")
+
+	out.Reset()
+	printAddNext(&out, assetComponent(t, "email_read"), nil, "resources/mail.yaml", "response", "mail")
+	assert.Contains(t, out.String(), "  read its output in response: get('mail')\n  kdeps validate\n")
+}

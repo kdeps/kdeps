@@ -172,7 +172,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 - Business rules
 - Static analysis (unreachable resources, bad expression refs, missing component inputs, chat tools that no resource runs)
 - A wrong field on the reply of a chat step: `get('llm').message.contnt` and `get('llm').content` are mistakes that name the correct read, `get('llm').message.content`. kdeps checks a chat step that gives the reply of the model as it is. A chat with `harness.output` (JSON, choices, extract, cite) has the fields of its own data, and kdeps does not check those
-- A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, the calendar tools, the write tools such as `sheet_write` and `pdf_write`, and a component of your own with `interface.outputFields`): `get('fetch').boddy` is an error that names `get('fetch').body`. kdeps checks the first field only, so `get('fetch').data.title` is not checked below `data`
+- A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, the write tools such as `sheet_write` and `pdf_write`, and a component of your own with `interface.outputFields`; `kdeps explain NAME` shows the fields): `get('fetch').boddy` is an error that names `get('fetch').body`. kdeps checks the first field only, so `get('fetch').data.title` is not checked below `data`
 - A field read on the result of a component that gives a text (`read_file`, `list_files`, `sql_query`, `web_scraper` and each component whose `interface.output` is the answer of its tool as it came): `get('page').content` is an error that names `get('page')`. At a run such a read fails with `cannot fetch content from string`. This check needs a kdeps release after 3.47.0
 - A read of a step that the project does not have: `get('summarize').message` gets a warning with the list of the steps, for example after `kdeps remove summarize`. A value of the request can have fields too, so this is a warning. A name under `validations` (`required`, `rules`, `params`, `headers`) gets none
 - A step with the name `llm`, `python`, `exec` or `http` that an expression reads as a name alone: <span v-pre>`{{ llm.message.content }}`</span> gets a warning that names <span v-pre>`{{ get('llm').message.content }}`</span>. `llm` alone is a value of kdeps (`llm.response('ID')`), not the step, so the read is empty. This check needs a kdeps release after 3.47.0
@@ -392,7 +392,7 @@ Docs:  https://kdeps.com/reference/key-list
 
 Write a key with its parents and a dot between them. Capital letters do not matter, and a space can stand for the dot. In a path that kdeps prints, `[]` stands for the entries of a list and `*` for a name of your own: you can leave them out, so `kdeps explain validations.fields.type` finds `validations.fields.*.type`. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
-For a component of kdeps, `kdeps explain` also says what the step gets back, so you know what `output('ID')` holds:
+For a component of kdeps, `kdeps explain` also says what the step gets back, so you know what `get('ID')` holds and need not guess the name of a field:
 
 ```text
 $ kdeps explain sheet_read
@@ -401,10 +401,22 @@ $ kdeps explain sheet_read
     {"sheet", "sheets": [names], "columns": [names], "rows": [{column: value}], "count": rows
     returned, "total": rows in the sheet}
 
-    A later step reads a field of it with output('ID').NAME, where ID is the actionId of the step.
+    Fields: rows, columns, sheet, sheets, count, total, note
+    A later step reads a field of it, such as get('ID').rows, where ID is the actionId of the step.
 ```
 
-`kdeps info sheet_read` shows the same text under "Result". Every component of kdeps says what it gives.
+The line `Fields:` has every field of the result, and the first one is the field that a step reads most. They are the fields that [`kdeps validate`](#kdeps-validate) accepts. A component whose result is text says so, because a text has no fields:
+
+```text
+$ kdeps explain read_file
+...
+    It is text, with no fields. A later step reads it with get('ID'), where ID is the actionId of
+    the step.
+```
+
+A component with no `Fields:` line and no such sentence has fields that change with its inputs or with the service that it calls, such as `github_get`. `kdeps explain NAME --json` has the names as the list `fields`.
+
+`kdeps info sheet_read` shows the same text under "Result". Every component of kdeps says what it gives. A component of your own shows its fields when its `component.yaml` names them with [`interface.outputFields`](/reference/agencies/component-reference). The `Fields:` line, the sentence for a text and `get('ID')` in place of `output('ID')` need a kdeps release after 3.47.0.
 
 A few components have the name of a key of a step: `exec`, `python`, `embedding`. `kdeps explain exec` shows the key and names the component in its last lines; `kdeps explain component.exec` shows the component.
 
@@ -563,9 +575,11 @@ Added fetch to the requires: of response (resources/response.yaml), so it runs f
 
 Next:
   fill in the required inputs in resources/fetch.yaml: url
-  read its output in response: get('fetch')
+  read its output in response: get('fetch').body (all fields: kdeps explain http_request)
   kdeps validate
 ```
+
+The line `read its output` has an expression that works as it is. For a component that names the fields of its result, it reads the field that a step needs most: `get('fetch').body` for `http_request`, `get('sheet').rows` for `sheet_read`. For a component whose result is text, such as `read_file`, the line is `read its output, a text, in response: get('doc')`. For another component it is `get('ID')`. The read with a field needs a kdeps release after 3.47.0.
 
 **Flags:**
 

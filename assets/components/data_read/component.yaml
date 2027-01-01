@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: data_read
   description: Read a JSON, JSON lines, XML, YAML or TOML file and give the value at a path in it
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: file_path
@@ -23,6 +23,7 @@ interface:
       type: string
       description: "json, jsonl, xml, yaml or toml, for a file whose name does not end in it"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [value, items, type, format, path, count, offset, outline, note]
 resources:
   - actionId: call
     name: Call data_read

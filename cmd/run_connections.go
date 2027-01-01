@@ -33,6 +33,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
@@ -429,10 +430,44 @@ func missingModels(workflows []*domain.Workflow) []string {
 
 // appendUnsetEnv adds each unset env('NAME') in the resources of wf,
 // and in the headers of its web routes. A name that deploy.runtime.env gives
-// a value is set: kdeps run puts that value in the environment.
+// a value is set: kdeps run puts that value in the environment. In a resource
+// of a component, a name is also set by the scoped name in the environment
+// and by the .env file of the component, as in a run.
 func appendUnsetEnv(envs []string, wf *domain.Workflow) []string {
-	for _, name := range requiredEnvNames(wf) {
-		if os.Getenv(name) == "" && wf.Settings.AgentSettings.Env[name] == "" && !slices.Contains(envs, name) {
+	owner := map[*domain.Resource]*domain.Component{}
+	for _, component := range wf.Components {
+		if component == nil {
+			continue
+		}
+		for _, res := range component.Resources {
+			owner[res] = component
+		}
+	}
+	inProject := func(name string) bool {
+		return os.Getenv(name) != "" || wf.Settings.AgentSettings.Env[name] != ""
+	}
+	for _, res := range wf.Resources {
+		isSet := inProject
+		if component := owner[res]; component != nil {
+			isSet = func(name string) bool {
+				return inProject(name) ||
+					executor.ComponentEnvIsSet(component.Metadata.Name, component.Dir, name)
+			}
+		}
+		envs = appendUnsetIn(envs, res, isSet)
+	}
+	if web := wf.Settings.WebServer; web != nil {
+		for _, route := range web.Routes {
+			envs = appendUnsetIn(envs, route.Headers, inProject)
+		}
+	}
+	return envs
+}
+
+// appendUnsetIn adds each env('NAME') of part that isSet does not find.
+func appendUnsetIn(envs []string, part any, isSet func(string) bool) []string {
+	for _, name := range envNamesInParts([]any{part}, requiredEnvPattern) {
+		if !isSet(name) && !slices.Contains(envs, name) {
 			envs = append(envs, name)
 		}
 	}
@@ -446,7 +481,6 @@ func requiredEnvNames(wf *domain.Workflow) []string { return envNamesIn(wf, requ
 // envNamesIn lists the first group of each match of pattern in the resources
 // of wf and in the headers of its web routes.
 func envNamesIn(wf *domain.Workflow, pattern *regexp.Regexp) []string {
-	var envs []string
 	var parts []any
 	for _, res := range wf.Resources {
 		parts = append(parts, res)
@@ -456,6 +490,12 @@ func envNamesIn(wf *domain.Workflow, pattern *regexp.Regexp) []string {
 			parts = append(parts, route.Headers)
 		}
 	}
+	return envNamesInParts(parts, pattern)
+}
+
+// envNamesInParts lists the first group of each match of pattern in parts.
+func envNamesInParts(parts []any, pattern *regexp.Regexp) []string {
+	var envs []string
 	for _, part := range parts {
 		data, err := yaml.Marshal(part)
 		if err != nil {
