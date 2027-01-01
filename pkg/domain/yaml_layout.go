@@ -253,6 +253,7 @@ var (
 			"score":                     "harness.output.score",
 			"match":                     "harness.output.match",
 			"correct":                   "harness.output.correct",
+			"tasks":                     "harness.output.tasks",
 			"tools":                     "tools.list",
 			"componentTools":            "tools.components",
 			"toolChoice":                "tools.choice",

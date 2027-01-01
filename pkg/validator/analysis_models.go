@@ -26,6 +26,7 @@ import (
 	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/intake"
+	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 	"github.com/kdeps/kdeps/v3/pkg/translation"
 	"github.com/kdeps/kdeps/v3/pkg/writing"
@@ -97,7 +98,8 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 	problems = append(problems, themesProblems(chat)...)
 	problems = append(problems, scoreProblems(chat)...)
 	problems = append(problems, matchProblems(chat)...)
-	return append(problems, correctProblems(chat)...)
+	problems = append(problems, correctProblems(chat)...)
+	return append(problems, tasksProblems(chat)...)
 }
 
 // maxVotes is the most calls for one answer.
@@ -417,6 +419,29 @@ func correctProblems(chat *domain.ChatConfig) []string {
 	return append(problems, formProblems(chat, "correct")...)
 }
 
+// tasksProblems reports the settings that do not go with harness.output.tasks.
+func tasksProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output.tasks"
+	if chat.Tasks == nil {
+		return nil
+	}
+	var problems []string
+	if date, isText := chat.Tasks.Date.(string); isText && date != "" && !isExpression(date) {
+		if _, err := expression.ParseTime(date, time.UTC); err != nil {
+			problems = append(problems, fmt.Sprintf("%s.date: %q is not a date: write the day of the meeting, "+
+				"such as 2027-01-04", key, date))
+		}
+	}
+	if len(chat.Files) > 0 {
+		problems = append(problems, "chat.context.files does not go with "+key+
+			": give the text in the prompt, such as \"{{ file('meeting.vtt') }}\"")
+	}
+	if len(chat.Tools) > 0 {
+		problems = append(problems, "chat.tools does not go with "+key)
+	}
+	return append(problems, formProblems(chat, "tasks")...)
+}
+
 // formProblems reports the settings that do not go with own, a key of
 // harness.output that sets the form of the answer.
 func formProblems(chat *domain.ChatConfig, own string) []string {
@@ -429,13 +454,14 @@ func formProblems(chat *domain.ChatConfig, own string) []string {
 		{key + "choices", !chat.Choices.IsZero()},
 		{key + "translate", chat.Translate != nil},
 		{key + "collect", chat.Collect != nil && own != "translate"}, // it is reported for collect
-		{key + "extract", chat.Extract != nil && slices.Contains([]string{"cite", "write", "query", "themes", "score", "match", "correct"}, own)},
-		{key + "cite", chat.Cite != nil && slices.Contains([]string{"write", "query", "themes", "score", "match", "correct"}, own)},
-		{key + "write", chat.Write != nil && slices.Contains([]string{"query", "themes", "score", "match", "correct"}, own)},
-		{key + "query", chat.Query != nil && slices.Contains([]string{"themes", "score", "match", "correct"}, own)},
-		{key + "themes", chat.Themes != nil && slices.Contains([]string{"score", "match", "correct"}, own)},
-		{key + "score", chat.Score != nil && (own == "match" || own == "correct")},
-		{key + "match", chat.Match != nil && own == "correct"},
+		{key + "extract", chat.Extract != nil && slices.Contains([]string{"cite", "write", "query", "themes", "score", "match", "correct", "tasks"}, own)},
+		{key + "cite", chat.Cite != nil && slices.Contains([]string{"write", "query", "themes", "score", "match", "correct", "tasks"}, own)},
+		{key + "write", chat.Write != nil && slices.Contains([]string{"query", "themes", "score", "match", "correct", "tasks"}, own)},
+		{key + "query", chat.Query != nil && slices.Contains([]string{"themes", "score", "match", "correct", "tasks"}, own)},
+		{key + "themes", chat.Themes != nil && slices.Contains([]string{"score", "match", "correct", "tasks"}, own)},
+		{key + "score", chat.Score != nil && slices.Contains([]string{"match", "correct", "tasks"}, own)},
+		{key + "match", chat.Match != nil && (own == "correct" || own == "tasks")},
+		{key + "correct", chat.Correct != nil && own == "tasks"},
 		{key + "schema", len(chat.JSONSchema) > 0},
 		{key + "keys", len(chat.JSONResponseKeys) > 0},
 		{key + "parser", chat.OutputParser != ""},
