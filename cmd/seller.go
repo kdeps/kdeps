@@ -85,7 +85,7 @@ func printSeller(cmd *cobra.Command, a license.SellerAccount) error {
 	fmt.Fprintf(w, "Seller %s (kdeps.io keeps %d%%, you get %d%%)\n",
 		a.Login, a.CommissionPercent, centsPerDollar-a.CommissionPercent)
 	if a.PayoutsSetUp {
-		fmt.Fprintln(w, "Payouts: set up")
+		fmt.Fprintln(w, "Payouts: set up. "+notices.Text("seller.change_payouts"))
 	} else {
 		fmt.Fprintln(w, "Payouts: "+notices.Text("seller.no_payouts"))
 	}
@@ -231,12 +231,16 @@ func newSellerLogoutCmd() *cobra.Command {
 func newSellerPayoutsCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "payouts",
-		Short: "Set up how kdeps.io pays you",
+		Short: "Set up or change how kdeps.io pays you",
 		Long: `Set up your payouts. kdeps prints the address of pages at Stripe, where you
 give your identity and bank details one time. Stripe keeps them: kdeps.io
 does not see them. The address works one time and for a few minutes.
 
-When Stripe has all it needs, kdeps says that payouts are ready.`,
+When Stripe has all it needs, kdeps says that payouts are ready.
+
+To change your bank account or your details later, run the command again.
+It prints the address of your own page at Stripe, where you change them
+and see what Stripe paid you.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			setup, err := license.SetUpPayouts(processParent(cmd.Context()), license.SellerToken())
@@ -244,8 +248,16 @@ When Stripe has all it needs, kdeps says that payouts are ready.`,
 				return sellerError(err)
 			}
 			w := cmd.OutOrStdout()
+			if setup.Own {
+				fmt.Fprintln(w, notices.Text("seller.payouts_own"))
+				return nil
+			}
 			if setup.Ready {
 				fmt.Fprintln(w, "Payouts are ready")
+				if setup.ManageURL != "" {
+					fmt.Fprintln(w)
+					fmt.Fprintln(w, notices.Text("seller.manage_payouts", "url", setup.ManageURL))
+				}
 				return nil
 			}
 			fmt.Fprintf(w, "Open this address to give Stripe your details:\n  %s\n\n", setup.URL)

@@ -40,6 +40,7 @@ const testSellerToken = "kdeps_seller_test"
 // sellerState is what fakeSellerMarket answers with, and what it received.
 type sellerState struct {
 	payoutsReady bool
+	payoutsBody  string // the answer for a seller that is ready; empty is an older kdeps.io
 	identity     string
 	listings     string // JSON array
 	uploads      []string
@@ -78,7 +79,11 @@ func fakeSellerMarket(t *testing.T) *sellerState {
 			_, _ = w.Write([]byte(`{"ok":true}`))
 		case route == "POST /api/v1/seller/payouts":
 			if st.payoutsReady {
-				_, _ = w.Write([]byte(`{"ready":true}`))
+				body := st.payoutsBody
+				if body == "" {
+					body = `{"ready":true}`
+				}
+				_, _ = w.Write([]byte(body))
 				return
 			}
 			_, _ = w.Write([]byte(`{"ready":false,"url":"https://connect.stripe.com/setup/x"}`))
@@ -195,7 +200,8 @@ func TestSeller_Status(t *testing.T) {
 	st.payoutsReady, st.listings = true, `[]`
 	out, err = runLicenseCmd(t, newSellerCmd(), "")
 	require.NoError(t, err)
-	assert.Contains(t, out, "Payouts: set up")
+	assert.Contains(t, out,
+		"Payouts: set up. To change your bank account or your details:\n  kdeps store seller payouts\n")
 	assert.Contains(t, out, "You sell no package yet")
 	assert.NotContains(t, out, "Verified seller", "an older marketplace says nothing about the badge")
 
@@ -276,7 +282,23 @@ func TestSellerPayouts(t *testing.T) {
 	st.payoutsReady = true
 	out, err = runLicenseCmd(t, newSellerCmd(), "", "payouts")
 	require.NoError(t, err)
-	assert.Contains(t, out, "Payouts are ready")
+	assert.Equal(t, "Payouts are ready\n", out, "an older kdeps.io sends no address")
+
+	// A seller that is set up gets the address of their own page at Stripe.
+	st.payoutsBody = `{"ready":true,"manage_url":"https://connect.stripe.com/express/acct_1/x"}`
+	out, err = runLicenseCmd(t, newSellerCmd(), "", "payouts")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Payouts are ready\n\nTo change your bank account or your details, open this address.")
+	assert.Contains(t, out, "\n  https://connect.stripe.com/express/acct_1/x\n")
+	assert.Contains(t, out, "works one time")
+
+	// The seller kdeps has no payout account: its sales stay with Kdeps.
+	st.payoutsBody = `{"ready":true,"own":true}`
+	out, err = runLicenseCmd(t, newSellerCmd(), "", "payouts")
+	require.NoError(t, err)
+	assert.Contains(t, out, "You sell as kdeps, which is Kdeps itself")
+	assert.Contains(t, out, "https://dashboard.stripe.com/settings/payouts")
+	assert.NotContains(t, out, "Payouts are ready")
 }
 
 func TestDollars(t *testing.T) {
