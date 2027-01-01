@@ -135,18 +135,12 @@ RUN mkdir -p /var/log
 
 {{- if and .OfflineMode .Models .InstallOllama }}
 
-# Download models during build time for offline mode
-RUN mkdir -p /llm
-
-# Download Ollama models
-RUN (OLLAMA_HOST=127.0.0.1 /usr/local/bin/ollama serve &) && \
-    sleep 10 && \
+# Download the Ollama models during the build, for offline mode.
+# The server ends with this RUN.
+RUN (OLLAMA_HOST=127.0.0.1 ollama serve &) && \
+    for _ in $(seq 60); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 1; done && \
     {{- range $i, $model := .Models }}{{ if $i }} && \{{ end }}
-    OLLAMA_HOST=127.0.0.1 /usr/local/bin/ollama pull {{ $model }}{{ end }} && \
-    pkill -f ollama && \
-    sleep 2 && \
-    # Copy to the image layer
-    cp -r /root/.ollama/* /llm/
+    OLLAMA_HOST=127.0.0.1 ollama pull {{ $model }}{{ end }}
 {{- end }}
 
 {{- if .LlamafileModels }}

@@ -7,7 +7,7 @@ loglevel=info
 {{- if .InstallOllama }}
 
 [program:ollama]
-command=/usr/local/bin/ollama serve
+command=ollama serve
 autostart=true
 autorestart=true
 startretries=10
