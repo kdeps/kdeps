@@ -111,6 +111,7 @@ chat:
   model:
     name: ministral3                     # a model that calls tools
     temperature: 0                       # the same question gets the same tool call
+    maxTokens: 500                       # a small model can repeat itself without an end
     timeout: 5m                          # a model on the CPU is slow (default: 60s)
   context:
     role: user

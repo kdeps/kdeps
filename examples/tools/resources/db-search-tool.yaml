@@ -8,7 +8,7 @@ apiResponse:
   response:
     results:
       - id: 1
-        name: "Product 1"
+        name: "{{ get('query', 'memory') }} (sample product)"
         category: "{{ get('category', 'memory') }}"
         query: "{{ get('query', 'memory') }}"
     message: "Search completed (mock results)"
