@@ -141,6 +141,9 @@ func downloadArchive(rawURL, destPath string) error {
 	return license.SplitMark(destPath)
 }
 
+// errArchiveNotFound is the answer 404 to the download of a package.
+var errArchiveNotFound = errors.New("package archive not found: the address is wrong, or the release was removed")
+
 func fetchArchive(rawURL, destPath string) (err error) {
 	client := &stdhttp.Client{Timeout: registryInstallTimeout, Transport: mirror.Transport{}}
 	req, err := stdhttp.NewRequestWithContext(processRoot(), stdhttp.MethodGet, rawURL, nil)
@@ -166,7 +169,7 @@ func fetchArchive(rawURL, destPath string) (err error) {
 			return paidRefusalError(refusal)
 		}
 		if resp.StatusCode == stdhttp.StatusNotFound {
-			return errors.New("package archive not found: the address is wrong, or the release was removed")
+			return errArchiveNotFound
 		}
 		return fmt.Errorf("download returned status %d", resp.StatusCode)
 	}

@@ -219,6 +219,14 @@ else
     test_failed "formula registries - create reads a project of kdeps new" "$OUT"
 fi
 
+# In a project folder, kdeps publish names the steps that are missing.
+OUT=$(fr publish rel/bill)
+if output_grep "git init -b main" "$OUT" && output_grep "git push -u origin HEAD v1.0.0" "$OUT"; then
+    test_passed "formula registries - publish in a project folder prints the steps to GitHub"
+else
+    test_failed "formula registries - publish in a project folder" "$OUT"
+fi
+
 OUT=$(fr publish --no-fetch "https://github.com/acme/invoice-bot/archive/refs/tags/v2.0.0.tar.gz")
 if output_grep "^version: 2.0.0" "$OUT" && output_grep "^github: acme/invoice-bot" "$OUT"; then
     test_passed "formula registries - create --no-fetch names the package from a GitHub release URL"
