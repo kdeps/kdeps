@@ -19,7 +19,6 @@
 package executor
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -34,42 +33,59 @@ import (
 
 // FilePaths is filePaths('invoices/*.pdf'): the files of the project that
 // match a pattern, sorted by name. A folder gives all files in it. The paths
-// start at the project, as file() and the files of a chat read them.
+// start at the project, as file() and the files of a chat read them. Like
+// FindFile, it looks in the working directory, then in the folder of the
+// workflow, then in the folders of the components: the first with a file that
+// matches counts.
 func (ctx *ExecutionContext) FilePaths(pattern string) ([]any, error) {
 	pattern = filepath.ToSlash(strings.TrimSpace(pattern))
 	if pattern == "" {
 		return nil, errors.New("filePaths: give a folder or a pattern, such as 'invoices/*.pdf'")
 	}
 	pattern = path.Clean(pattern)
-	l := &fileList{base: ctx.FSRoot, folder: pattern}
-	if filepath.IsAbs(filepath.FromSlash(pattern)) {
-		l.base = ""
-	}
+	folder := pattern
 	if at := strings.IndexAny(pattern, "*?{["); at >= 0 {
-		l.folder = path.Dir(pattern[:at] + "x")
-	} else if info, err := AppFS.Stat(l.located(pattern)); err == nil && !info.IsDir() {
-		return []any{pattern}, nil
-	} else {
-		pattern = path.Join(pattern, "*")
+		folder = path.Dir(pattern[:at] + "x")
 	}
-	var err error
-	if l.match, err = pathPattern(pattern); err != nil {
+	match, err := pathPattern(pattern)
+	if err != nil {
 		return nil, fmt.Errorf("filePaths: %q is not a pattern: %w", pattern, err)
 	}
-	if info, statErr := AppFS.Stat(l.located(l.folder)); statErr != nil || !info.IsDir() {
-		return nil, fmt.Errorf("filePaths: there is no folder %s in %s", l.folder, cmp.Or(l.base, "/"))
+	bases, exists := ctx.fileBases(pattern), false
+	for _, base := range bases {
+		l := &fileList{base: base, folder: folder, match: match}
+		info, statErr := AppFS.Stat(l.located(folder))
+		if statErr != nil {
+			continue
+		}
+		if !info.IsDir() {
+			return []any{folder}, nil
+		}
+		exists = true
+		found, walkErr := l.walk(pattern)
+		if walkErr != nil {
+			return nil, fmt.Errorf("filePaths: %w", walkErr)
+		}
+		if len(found) > 0 {
+			return found, nil
+		}
 	}
-	l.deep, l.hidden = strings.Contains(pattern, "**"), strings.Contains("/"+pattern, "/.")
-	l.depth = strings.Count(pattern, "/")
-	if err = afero.Walk(AppFS, l.located(l.folder), l.visit); err != nil {
-		return nil, fmt.Errorf("filePaths: %w", err)
+	if !exists {
+		return nil, fmt.Errorf("filePaths: there is no folder %s in %s", folder, strings.Join(bases, " or "))
 	}
-	slices.Sort(l.found)
-	paths := make([]any, len(l.found))
-	for i, name := range l.found {
-		paths[i] = name
+	return []any{}, nil
+}
+
+// fileBases are the folders that a pattern can start at.
+func (ctx *ExecutionContext) fileBases(pattern string) []string {
+	if filepath.IsAbs(filepath.FromSlash(pattern)) {
+		return []string{""}
 	}
-	return paths, nil
+	bases := []string{ctx.FSRoot}
+	if ctx.Workflow != nil && ctx.Workflow.Dir != "" {
+		bases = append(bases, ctx.Workflow.Dir)
+	}
+	return append(bases, ctx.componentDirs...)
 }
 
 // fileList finds the files below a folder that match a pattern.
@@ -80,6 +96,30 @@ type fileList struct {
 	deep, hidden bool
 	depth        int
 	found        []string
+}
+
+// walk gives the files that match, sorted. A pattern that is a folder gives
+// all files in it.
+func (l *fileList) walk(pattern string) ([]any, error) {
+	if pattern == l.folder {
+		pattern = path.Join(pattern, "*")
+		match, err := pathPattern(pattern)
+		if err != nil {
+			return nil, err
+		}
+		l.match = match
+	}
+	l.deep, l.hidden = strings.Contains(pattern, "**"), strings.Contains("/"+pattern, "/.")
+	l.depth = strings.Count(pattern, "/")
+	if err := afero.Walk(AppFS, l.located(l.folder), l.visit); err != nil {
+		return nil, err
+	}
+	slices.Sort(l.found)
+	paths := make([]any, len(l.found))
+	for i, name := range l.found {
+		paths[i] = name
+	}
+	return paths, nil
 }
 
 func (l *fileList) located(name string) string {
