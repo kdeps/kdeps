@@ -1,0 +1,75 @@
+name: tmp update walk
+on:
+  push:
+    branches: [claude/project-thread-gqoagu]
+permissions: {}
+jobs:
+  brew:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - run: |
+          if [ "$(uname)" = Linux ]; then eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; fi
+          set -x
+          brew tap kdeps/tap
+          cd "$(brew --repo kdeps/tap)"
+          old=$(git log --format=%h --grep='3\.47\.0$' -1 -- Formula/kdeps.rb); git log --oneline -6 -- Formula/kdeps.rb
+          git checkout -q "$old" -- Formula/kdeps.rb
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          brew trust kdeps/tap || true
+          brew install kdeps/tap/kdeps
+          kdeps --version
+          cd "$RUNNER_TEMP"
+          kdeps new my-agent </dev/null | tail -3
+          kdeps install chatgpt-clone </dev/null | tail -5
+          kdeps upgrade --self </dev/null
+          git -C "$(brew --repo kdeps/tap)" checkout -q HEAD -- Formula/kdeps.rb
+          unset HOMEBREW_NO_AUTO_UPDATE
+          echo "=== the install command again"
+          brew install kdeps/tap/kdeps 2>&1 | tail -15
+          kdeps --version
+          echo "=== the command that kdeps prints"
+          brew update && brew upgrade kdeps
+          kdeps --version
+          kdeps upgrade --self </dev/null
+          kdeps upgrade </dev/null | tail -5
+          cd my-agent && kdeps validate && kdeps test
+          kdeps list
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - shell: pwsh
+        run: |
+          & ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.47.0
+          kdeps --version
+          kdeps new my-agent
+          kdeps install chatgpt-clone
+          kdeps upgrade --self
+          $env:KDEPS_YES = "1"
+          kdeps upgrade --self
+          kdeps --version
+          kdeps upgrade | Select-Object -Last 5
+          cd my-agent; kdeps validate; kdeps test; cd ..
+          echo "=== the install command again, over 3.47.0"
+          kdeps upgrade --self --target-version 3.47.0
+          kdeps --version
+          irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
+          kdeps --version
+          kdeps list
+          exit 0
+      - shell: pwsh
+        if: always()
+        run: |
+          irm get.scoop.sh -outfile i.ps1; .\i.ps1 -RunAsAdmin
+          scoop bucket add kdeps https://github.com/kdeps/scoop-bucket
+          scoop install kdeps@3.47.0
+          $k = "$env:USERPROFILE\scoop\shims\kdeps.exe"
+          & $k --version; & $k upgrade --self
+          scoop update kdeps; & $k --version
+          scoop update; scoop update kdeps; & $k --version
+          exit 0
