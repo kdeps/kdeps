@@ -29,6 +29,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 )
 
 const sweepWorkflow = `apiVersion: kdeps.io/v1
@@ -283,6 +285,11 @@ func keepEnviron(t *testing.T) func() {
 func sweepPlace(t *testing.T) (string, string) {
 	t.Helper()
 	home, project := t.TempDir(), t.TempDir()
+	t.Cleanup(func() { // a command sets these for its process
+		assets.SetOnDemand(nil)
+		assets.SetPublished(nil)
+		configNotSet, modelsNotRunning = nil, nil
+	})
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("KDEPS_CONFIG_PATH", "")
