@@ -3,12 +3,9 @@
 Build an API that accepts an image upload and a question. The API sends both to
 a multimodal LLM and returns a structured description of the image.
 
-A `chat:` resource can attach files to the prompt. A vision model
-analyzes an attached image with the text. The default llamafile models read text
-only, so this workflow enables Ollama and pulls a multimodal model. A cloud model
-with vision also works: set its `backend:` and `name:` below `model:`.
+A `chat:` resource can attach files to the prompt. `qwen3.5:4b` sees pictures, and kdeps downloads it (3.9 GB) at the first start. You need no account and no other program.
 
-**Needs:** [Ollama](https://ollama.com) installed and running, a multimodal model (`ollama pull llama3.2-vision` or `llava`), and an image file for the test.
+**Needs:** kdeps, a computer with 8 GB of memory, and an image file for the test.
 
 ## Step 1: create the project
 
@@ -18,7 +15,7 @@ cd image-analyzer
 mkdir resources
 ```
 
-## Step 2: enable Ollama and define the route
+## Step 2: define the route
 
 Create `workflow.yaml`:
 
@@ -38,11 +35,6 @@ deploy:
     routes:
       - path: /api/v1/vision
         methods: [POST]
-  runtime:
-    pythonVersion: "3.12"
-    installOllama: true                 # the default local models read text only
-    env:
-      KDEPS_DEFAULT_BACKEND: ollama
 ```
 
 ## Step 3: send the image to the model
@@ -57,7 +49,8 @@ actionId: visionLLM
 name: Vision LLM
 chat:
   model:
-    name: llama3.2-vision
+    name: qwen3.5:4b                      # a model that sees pictures
+    timeout: 5m                           # a large picture can take longer than the normal 60 seconds
   context:
     role: user
     prompt: "{{ get('q') }}"
@@ -140,10 +133,39 @@ Response:
 }
 ```
 
+On a computer with 4 processor cores and no graphics card, one picture took 15 to 40 seconds, and two pictures in one question took 60 to 80 seconds.
+
+## Other models
+
+| Model | In our test with photos of a cup of coffee and a cat |
+| :--- | :--- |
+| `qwen3.5:4b` | Right, also for two pictures in one question. 15 to 40 seconds for a picture |
+| `ministral3` | Right, also for two pictures. About 35 seconds. The fields of the answer have more nested parts |
+| `qwen3.5:2b` (smaller) | Right for one picture, 24 to 58 seconds. Of two pictures, it described only one |
+| `gemma3:4b` on Ollama | Right, also for two pictures. 17 to 55 seconds |
+| `llava` on Ollama | The main things are right, and it also names things that are not in the picture |
+
+`llama3.2` reads text only.
+
+For a model of [Ollama](https://ollama.com), run `ollama pull gemma3:4b` and name the backend too. Do not use `llama3.2-vision`: Ollama 0.40 does not start it (`unknown model architecture: 'mllama'`).
+
+```yaml
+# resources/vision-llm.yaml (part)
+chat:
+  model:
+    name: gemma3:4b
+    backend: ollama
+    timeout: 5m
+```
+
+A cloud model with vision works too: see [LLM backends](/workflow/resources/llm-backends).
+
+To ask about more than one picture, write `files: ["{{ info('files') }}"]`, and send each picture with `-F "file[]=@./photo.jpg"`.
+
 ## Next steps
 
 - [LLM resource](/workflow/resources/llm) - vision, files, streaming, tools
 - [Data access](/reference/workflow/data-access#the-request-object) - `request.file()`, `filesByType()`
-- [LLM backends](/workflow/resources/llm-backends) - Ollama configuration
+- [LLM backends](/workflow/resources/llm-backends) - cloud models and Ollama
 - [File processor tutorial](/examples/file-processor) - text files instead of images
 - [Pictures and photos](/workflow/pictures#give-a-picture-to-a-model) - what kdeps does with a large photo, a photo on its side, BMP and TIFF

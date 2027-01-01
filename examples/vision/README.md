@@ -5,20 +5,15 @@ This example demonstrates vision model integration in kdeps, allowing you to ana
 ## Features
 
 - ✅ Image file upload via multipart form-data
-- ✅ Vision model integration (`llama3.2-vision` on Ollama)
+- ✅ Vision model integration (`qwen3.5:4b`)
 - ✅ Image analysis with natural language queries
 - ✅ JSON structured responses
 - ✅ File metadata access
 
 ## Prerequisites
 
-Multimodal chat uses the ollama backend (vision models are not in the
-llamafile registry). The chat step sets `backend: ollama`. Install a
-vision-capable model:
-
-```bash
-ollama pull llama3.2-vision   # the model of the chat step
-```
+None. kdeps downloads the model (3.9 GB) at the first start. The computer needs
+8 GB of memory.
 
 ## Run Locally
 
@@ -87,8 +82,8 @@ vision/
 ```yaml
 chat:
   model:
-    name: llama3.2-vision
-    backend: ollama
+    name: qwen3.5:4b
+    timeout: 5m
   context:
     prompt: "{{ get('q') }}"
     files:
@@ -97,10 +92,10 @@ chat:
 
 ### Other models
 
-Pull one and set its name in `model.name`:
+Set its name in `model.name`:
 
-- **moondream:1.8b** - small and fast, for simple questions
-- **llava:7b**, **llava:13b** - larger and slower
+- **ministral3** - also sees pictures, and kdeps downloads it
+- **gemma3:4b** - a model of Ollama: run `ollama pull gemma3:4b` and add `backend: ollama`
 
 ### File Handling
 
@@ -114,7 +109,7 @@ Images can come from:
 The LLM executor automatically:
 - Loads image files
 - Encodes them as base64
-- Formats them for Ollama's multimodal API
+- Formats them for the model
 - Combines with text prompt
 
 ## Example Use Cases

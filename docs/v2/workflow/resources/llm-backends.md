@@ -113,7 +113,7 @@ llm:
   # base_url: http://custom-ollama:11434/v1   # optional override
 ```
 
-When kdeps builds Docker images, it installs Ollama if you set `backend: ollama`. The `installOllama` workflow flag can force or stop this:
+With this setting, `kdeps build` also puts Ollama in the image. A `backend: ollama` in a chat step does not do that: set `installOllama`. `installOllama: false` keeps Ollama out:
 
 ```yaml
 # workflow.yaml
@@ -126,7 +126,7 @@ See [Ollama: native options](/reference/llm-server/providers#ollama-native-optio
 
 ## Where it runs
 
-Backend configuration applies to every `chat:` resource. Each one reads its backend from `~/.kdeps/config.yaml`.
+The backend in `~/.kdeps/config.yaml` counts for every `chat:` step. A step with its own `backend:` under `model:` uses that one.
 
 ## Model configuration
 
@@ -308,7 +308,7 @@ Each provider has options that only it knows. They are in the [LLM provider refe
 | Vision | Yes* | Yes | Yes | Yes | Yes | Yes |
 | Streaming | Yes | Yes | Yes | Yes | Yes | Yes |
 
-*Needs a model with vision support (for example, `llama3.2-vision`)
+*Needs a model with vision support (for example, `gemma3:4b`). Of the models that kdeps downloads itself, `qwen3.5:4b` and `ministral3` see pictures too: [Image analysis](/examples/vision#other-models)
 
 ## Troubleshooting
 

@@ -1,7 +1,7 @@
 ---
 title: Local Models (Llamafile & Ollama)
 description: Select a model for your agent. A local model runs on your machine with no account, no API key and no network.
-searchWords: remove delete a model default model which model choose model change model no api key offline model download ollama llamafile gguf llama how much memory ram hardware gpu speed
+searchWords: remove delete a model default model which model choose model change model free no api key offline model download ollama llamafile gguf llama how much memory ram hardware gpu speed
 ---
 
 # Local models (llamafile & Ollama)
@@ -21,7 +21,7 @@ kdeps model NAME -> first run: download -> runs offline
 | `pybot` | 14 MB | 1 GB | A first test. It is a rule-based chatbot, not a language model. If the computer has no Python 3, releases after 3.48.0 download one for it (about 25 MB). |
 | `llama3.2` | 1.1 GB | 4 GB | Short answers and summaries on a small computer. It does not call tools. |
 | `ministral3` | 3.2 GB | 8 GB | Better answers, and JSON with fixed fields, such as a category for a message. |
-| `qwen3.5:4b` | 3.9 GB | 8 GB | Tool calls. Use it for an [agent loop](/workflow/agent-loop/). With no graphics card, an answer with tool calls needs minutes. |
+| `qwen3.5:4b` | 3.9 GB | 8 GB | Tool calls, and [questions about a picture](/examples/vision). Use it for an [agent loop](/workflow/agent-loop/). With no graphics card, an answer with tool calls needs minutes. |
 | `llama3.1:8b` | 5.2 GB | 8 GB | Longer and harder tasks. |
 
 A model needs about 2 GB of memory more than its size, and your other programs need memory too. No model of this table needs a graphics card, but one makes the answers faster. On a computer with 4 processor cores and no graphics card, a [question about a table](/reference/model-tests#questions-about-tables) took 3 to 11 seconds with `llama3.2`, and 15 to 50 seconds with `ministral3`.

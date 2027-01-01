@@ -50,8 +50,9 @@ mistake with its file, line and column. See [Editors](/reference/editors).
 ## What it covers
 
 - Choosing between a component, workflow (agent), or agency
-- All 15 primary resource actions plus `apiResponse`
-- Workflow input (`api`, `bot`, `file`, `interactive`), `webServer`, session, and the agent loop (`chat` with `loop:`)
+- Each [action of a step](/workflow/resources), such as `chat`, `component`, `agent` and `apiResponse`, and the built-in components
+- Where the input comes from: `api`, `file` or `interactive`, and [listeners](/workflow/watch) such as a schedule or a webhook
+- Web pages (`webServer`), sessions, and the agent loop (`chat` with `loop:`)
 - Expressions, validation, and error handling
 - **Registry-ready packaging** - a `kdeps.pkg.yaml` with the license and tags for
   [kdeps.io](https://kdeps.io) distribution

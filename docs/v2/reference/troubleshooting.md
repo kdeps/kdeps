@@ -27,8 +27,9 @@ kdeps run --dev --debug   # runs with the full log
 | `no space left on device` | [The disk is full](#the-disk-is-full) |
 | `permission denied` | [Your account may not use a folder](#your-account-may-not-use-a-folder) |
 | `NAME does not exist` after `kdeps run` | [kdeps run: the name does not exist](#kdeps-run-the-name-does-not-exist) |
+| `the download stopped`, or a download line that stands still | [A model download stops halfway](#a-model-download-stops-halfway) |
 | A model that does not start or is not found | [LLM / chat errors](#llm-chat-errors) |
-| `not enough memory`, `out of memory`, or a model that stops by itself | [Not enough memory](#the-computer-runs-out-of-memory) |
+| `not enough memory`, `out of memory`, a model that stops by itself, or a short question that takes a minute | [Not enough memory](#the-computer-runs-out-of-memory) |
 | `504` with `MODEL_TIMEOUT` | [The model did not answer in time](#the-model-did-not-answer-in-time) |
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
@@ -495,21 +496,51 @@ Fix:
 - **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). When a proxy or a certificate of a company is the cause, the line below the failure says so
 - **download failed (HTTP 404)**: no file is at the address of the model. The message has the full address. Set a model name from `kdeps model --list`
 - **the address gives a web page or JSON**: the address is the page of the model file, not the file. On Hugging Face, the link of the file has `/resolve/` where the link of its page has `/blob/`. kdeps 3.48.0 and older save the page as the model, and the error is `server process exited (code 127)`. On these, also delete the file of that name in `~/.kdeps/models`
-- **the download stopped**: the connection ended before the whole file came. kdeps tried to continue for about 30 seconds, and the connection did not come back. Run again, or send a chat request. The line below the failure says how much of the file is there already: kdeps continues from that point. When the line says that the download starts from the beginning, the server cannot send the rest of a file
+- **the download stopped**: see [A model download stops halfway](#a-model-download-stops-halfway)
 - **no space left on device**: the model does not fit on the disk. See [The disk is full](#the-disk-is-full)
 - **not enough memory**: the model is larger than the free memory. See [The computer runs out of memory](#the-computer-runs-out-of-memory)
 - **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
 - **needs Python 3**: the stand-in model PyBot is a Python program, and the computer has no Python 3 that starts. kdeps then downloads one for PyBot, but not in offline mode and not on Alpine Linux, and the download can fail (the message then says why). kdeps 3.48.0 and older never download one. The line below the failure has the command that installs Python. Open a new terminal after the install. Or select a language model, which needs no Python: `kdeps model llama3.2`. On Windows, a `python3` that only opens the Microsoft Store is not Python; kdeps 3.47.0 and older take it for Python also when Python is installed, so there, turn it off: Settings, Apps, Advanced app settings, App execution aliases
 
+### A model download stops halfway
+
+```
+  The connection to huggingface.co broke. kdeps keeps the 260.00 MB that it has, and continues in 1s
+  - llama3.2 did not start: the download stopped: dial tcp 3.170.185.35:443: connect: connection refused
+    The connection to huggingface.co broke. Run again: the download continues, 260.00 MB of 1.04 GB are there already
+```
+
+The internet connection broke during the download. kdeps tries again 5 times by itself. When the network goes silent and gives no error, the line can stand still for a minute before each new try.
+
+Fix: when the connection is back, send a chat request, or stop `kdeps run` and start it again. The download goes on from the part that is there. Ctrl+C keeps that part too. When the message says that the download starts from the beginning, the server cannot send the rest of a file.
+
+**kdeps 3.48.0 and older** do not try again by themselves, and the error is `the download stopped: download write failed`. When the network goes silent, the line stands still and no error comes: press Ctrl+C and run again. The download then starts from the beginning, but not on a computer with [aria2](https://aria2.github.io): there it goes on.
+
 ### The computer runs out of memory
+
+Most times there is no message about memory. The model starts, but it is very slow: a short question takes a minute, or gets `504` with `MODEL_TIMEOUT`. The computer then reads the model from the disk again and again, because it does not fit in the memory.
+
+In a test, `ministral3` (3.2 GB) answered a short question in 1 to 5 seconds with 5 GB of free memory. With 2 GB free, the first answer came after 50 seconds and the next one timed out. More time for the step does not solve that.
+
+Look at the free memory while `kdeps run` is stopped. A model needs about 2 GB more than its size:
+
+| System | Free memory |
+| :--- | :--- |
+| Linux | `free -h`, the column `available` |
+| macOS | Activity Monitor, Memory: `Memory Used` against `Physical Memory` |
+| Windows | Task Manager, Performance, Memory: `Available` |
+
+`kdeps doctor` and `kdeps model` compare the model with all the memory of the computer, not with the part that is free.
+
+Fix: close other programs, or pick a smaller model. `kdeps model --list` shows the size of each. In a container, raise the memory limit. PyBot needs almost no memory: `kdeps model pybot`.
+
+With still less memory, the system stops the model, and the message says so:
 
 ```
 - llama3.2 did not start: not enough memory: ...
 ```
 
-The model is larger than the free memory of the computer. A model needs about 2 GB more than its size.
-
-Fix: close other programs, or pick a smaller model. `kdeps model --list` shows the size of each. PyBot needs almost no memory: `kdeps model pybot`.
+kdeps 3.48.0 and older do not name the memory here. On Linux their message has `server process exited (code 255)`.
 
 ### The model did not answer in time
 
@@ -519,7 +550,9 @@ Fix: close other programs, or pick a smaller model. `kdeps model --list` shows t
 
 The model call took longer than its time limit, which is 60 seconds when the step sets none. The status is `504`. The terminal of `kdeps run` has the same advice in the `next:` field of the error line.
 
-With a local model on a computer with no graphics card, the cause is almost always a long prompt. The model reads the whole prompt before it writes a word. On 4 processor cores, `llama3.2` reads about 80 tokens in a second and `qwen3.5:4b` about 19. A web page of 5,000 words is 7,000 tokens or more.
+If a short question is slow too, the cause is the memory: see [The computer runs out of memory](#the-computer-runs-out-of-memory).
+
+With a local model on a computer with no graphics card, the cause is otherwise almost always a long prompt or a picture. The model reads the whole prompt before it writes a word. On 4 processor cores, `llama3.2` reads about 80 tokens in a second and `qwen3.5:4b` about 19. A web page of 5,000 words is 7,000 tokens or more.
 
 Fix:
 
@@ -567,7 +600,7 @@ error: APE is running on WIN32 inside WSL. You need to run: sudo sh -c 'echo -1 
 
 kdeps starts a llamafile in a way that works on WSL 1 and WSL 2, so you only see this when you run the file yourself. You do not need the command in the error.
 
-Fix: put `sh` before the file, such as `sh ~/.kdeps/models/<model>.llamafile --version`. This also helps with an `exec format error` on Linux.
+Fix: put `sh` before the file, such as `sh ~/.kdeps/models/<model>.llamafile --version`. The same helps when a program of yours, such as a Python script or a systemd unit, starts the file and gets `Exec format error` on Linux.
 
 ### Missing API key
 

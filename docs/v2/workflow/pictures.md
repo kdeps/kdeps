@@ -184,7 +184,7 @@ A model with vision looks at a picture that is in `files:` of a chat. The [Image
 # resources/look.yaml
 actionId: look
 chat:
-  model: {name: llama3.2-vision}
+  model: {name: qwen3.5:4b, timeout: 5m}
   context:
     prompt: What is the total on this receipt?
     files:
@@ -193,7 +193,7 @@ chat:
 
 </div>
 
-`llama3.2-vision` is a model of [Ollama](https://ollama.com), and kdeps does not download it. [Image analysis](/examples/vision) shows how to set it up. A hosted model with vision works too.
+`qwen3.5:4b` sees pictures, and kdeps downloads it at the first start (3.9 GB). `llama3.2` reads text only. [Image analysis](/examples/vision#other-models) compares models. A hosted model with vision works too.
 
 The services of models take JPEG, PNG, GIF and WebP, and each has a limit for the size of a picture. kdeps sends a picture that they take as it is. It changes the others, so that you do not have to:
 

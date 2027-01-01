@@ -3,8 +3,8 @@ name: Vision LLM
 
 chat:
   model:
-    name: llama3.2-vision  # a model that sees pictures; llama3.2:1b reads only text
-    backend: ollama        # vision models are not in the llamafile registry
+    name: qwen3.5:4b       # a model that sees pictures; llama3.2 reads only text
+    timeout: 5m            # a picture can take longer than the normal 60 seconds
   context:
     role: "user"
     prompt: "{{ get('q') }}"
