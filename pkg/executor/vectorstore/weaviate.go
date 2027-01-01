@@ -183,7 +183,13 @@ func (s *weaviateStore) SimilaritySearch(
 		return nil, fmt.Errorf("weaviate: parse graphql response: %w", unmarshalErr)
 	}
 
-	items := result.Data.Get[s.className]
+	return weaviateDocs(result.Data.Get[s.className]), nil
+}
+
+// weaviateDocs turns the objects of a nearVector query into documents: the
+// text property is the content, the other properties the metadata, and the
+// score 1/(1+distance).
+func weaviateDocs(items []map[string]interface{}) []schema.Document {
 	docs := make([]schema.Document, 0, len(items))
 	for _, item := range items {
 		text, _ := item["text"].(string)
@@ -205,7 +211,7 @@ func (s *weaviateStore) SimilaritySearch(
 			Score:       score,
 		})
 	}
-	return docs, nil
+	return docs
 }
 
 // propertyNames gives the plain properties of the class, so that a search returns the metadata

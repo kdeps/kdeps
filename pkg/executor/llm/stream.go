@@ -152,54 +152,7 @@ func buildProviderLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model, 
 		backend = BackendFile
 	}
 
-	var (
-		model llms.Model
-		err   error
-	)
-	if builder, ok := simpleTokenProviders[backend]; ok {
-		model, err = buildSimpleToken(builder, cfg, backend)
-	} else {
-		switch backend {
-		case backendGoogle:
-			model, err = buildGoogleAILLM(ctx, cfg)
-
-		case backendCloudflare:
-			token := os.Getenv(providerAPIKeyEnvVar(backendCloudflare))
-			accountID := os.Getenv("CLOUDFLARE_ACCOUNT_ID")
-			model, err = lccloudflare.New(
-				lccloudflare.WithToken(token),
-				lccloudflare.WithAccountID(accountID),
-				lccloudflare.WithModel(cfg.Model),
-			)
-
-		case backendErnie:
-			apiKey := os.Getenv(providerAPIKeyEnvVar(backendErnie))
-			secretKey := os.Getenv("ERNIE_SECRET_KEY")
-			model, err = lcernie.New(
-				lcernie.WithAKSK(apiKey, secretKey),
-				lcernie.WithModel(cfg.Model),
-			)
-
-		case backendBedrock:
-			if err = nethosts.CheckBedrock(); err != nil {
-				return nil, err
-			}
-			model, err = lcbedrock.New(
-				lcbedrock.WithModel(cfg.Model),
-			)
-
-		case backendWatsonX:
-			model, err = lcwatsonx.New(
-				cfg.Model,
-				wx.WithWatsonxAPIKey(os.Getenv(providerAPIKeyEnvVar(backendWatsonX))),
-				wx.WithWatsonxProjectID(os.Getenv("WATSONX_PROJECT_ID")),
-			)
-
-		default:
-			model, err = buildOpenAICompatLLM(cfg, backend)
-		}
-	}
-
+	model, err := buildBackendLLM(ctx, cfg, backend)
 	if err != nil || model == nil {
 		return model, err
 	}
@@ -212,6 +165,58 @@ func buildProviderLLM(ctx context.Context, cfg *domain.ChatConfig) (llms.Model, 
 		return lccache.New(model, backend), nil
 	}
 	return model, nil
+}
+
+// buildBackendLLM makes the model client of one backend, with the backend's
+// key and settings from the environment.
+func buildBackendLLM(ctx context.Context, cfg *domain.ChatConfig, backend string) (llms.Model, error) {
+	if builder, ok := simpleTokenProviders[backend]; ok {
+		return buildSimpleToken(builder, cfg, backend)
+	}
+	var (
+		model llms.Model
+		err   error
+	)
+	switch backend {
+	case backendGoogle:
+		model, err = buildGoogleAILLM(ctx, cfg)
+
+	case backendCloudflare:
+		token := os.Getenv(providerAPIKeyEnvVar(backendCloudflare))
+		accountID := os.Getenv("CLOUDFLARE_ACCOUNT_ID")
+		model, err = lccloudflare.New(
+			lccloudflare.WithToken(token),
+			lccloudflare.WithAccountID(accountID),
+			lccloudflare.WithModel(cfg.Model),
+		)
+
+	case backendErnie:
+		apiKey := os.Getenv(providerAPIKeyEnvVar(backendErnie))
+		secretKey := os.Getenv("ERNIE_SECRET_KEY")
+		model, err = lcernie.New(
+			lcernie.WithAKSK(apiKey, secretKey),
+			lcernie.WithModel(cfg.Model),
+		)
+
+	case backendBedrock:
+		if err = nethosts.CheckBedrock(); err != nil {
+			return nil, err
+		}
+		model, err = lcbedrock.New(
+			lcbedrock.WithModel(cfg.Model),
+		)
+
+	case backendWatsonX:
+		model, err = lcwatsonx.New(
+			cfg.Model,
+			wx.WithWatsonxAPIKey(os.Getenv(providerAPIKeyEnvVar(backendWatsonX))),
+			wx.WithWatsonxProjectID(os.Getenv("WATSONX_PROJECT_ID")),
+		)
+
+	default:
+		model, err = buildOpenAICompatLLM(cfg, backend)
+	}
+	return model, err
 }
 
 func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, error) {

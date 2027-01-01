@@ -62,15 +62,7 @@ type TestFlags struct {
 	suites []evalSuite
 }
 
-// newTestCmd creates the test command.
-func newTestCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newTestCmd")
-	flags := &TestFlags{}
-
-	testCmd := &cobra.Command{
-		Use:   "test [workflow.yaml | component.yaml | directory...]",
-		Short: "Run the tests of a project: the cases under evals: in workflow.yaml",
-		Long: `Run every case under evals: in workflow.yaml (the current folder when no
+const testLong = `Run every case under evals: in workflow.yaml (the current folder when no
 path is given).
 
 No port is bound: each case is served in-process through the same router,
@@ -122,7 +114,17 @@ Examples:
   kdeps test agents/
 
   # Write the results for a CI server
-  kdeps test --junit results.xml`,
+  kdeps test --junit results.xml`
+
+// newTestCmd creates the test command.
+func newTestCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newTestCmd")
+	flags := &TestFlags{}
+
+	testCmd := &cobra.Command{
+		Use:   "test [workflow.yaml | component.yaml | directory...]",
+		Short: "Run the tests of a project: the cases under evals: in workflow.yaml",
+		Long:  testLong,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if paths, found := projectsOf(pathArg(args)); found || len(paths) > 1 {
 				return testProjects(cmd, paths, found, flags)

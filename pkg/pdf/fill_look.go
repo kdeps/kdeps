@@ -591,23 +591,16 @@ func (k *ink) finish() error {
 		name := types.Name("KDEPSA+" + one.name)
 		const symbolic, ascent, descent, upright = 4, 905, -212, 80
 		about, err := doc.IndRefForNewObject(types.Dict{
-			"Type":     types.Name("FontDescriptor"),
-			"FontName": name,
-			"Flags":    types.Integer(symbolic),
-			"FontBBox": types.NewNumberArray(
-				-fontUnits,
-				-fontUnits,
-				fontUnits+fontUnits,
-				fontUnits+fontUnits,
-			),
+			"Type":        types.Name("FontDescriptor"),
+			"FontName":    name,
+			"Flags":       types.Integer(symbolic),
+			"FontBBox":    types.NewNumberArray(-fontUnits, -fontUnits, fontUnits+fontUnits, fontUnits+fontUnits),
 			"ItalicAngle": types.Integer(0),
-			"Ascent": types.Integer(
-				ascent,
-			),
-			"Descent":   types.Integer(descent),
-			"CapHeight": types.Integer(capHeight * fontUnits),
-			"StemV":     types.Integer(upright),
-			"FontFile2": *file,
+			"Ascent":      types.Integer(ascent),
+			"Descent":     types.Integer(descent),
+			"CapHeight":   types.Integer(capHeight * fontUnits),
+			"StemV":       types.Integer(upright),
+			"FontFile2":   *file,
 		})
 		if err != nil {
 			return err
@@ -619,9 +612,7 @@ func (k *ink) finish() error {
 		inner, err := doc.IndRefForNewObject(types.Dict{
 			"Type": types.Name("Font"), "Subtype": types.Name("CIDFontType2"), "BaseFont": name,
 			"CIDSystemInfo": types.Dict{
-				"Registry": types.StringLiteral(
-					"Adobe",
-				),
+				"Registry":   types.StringLiteral("Adobe"),
 				"Ordering":   types.StringLiteral("Identity"),
 				"Supplement": types.Integer(0),
 			},
@@ -631,9 +622,7 @@ func (k *ink) finish() error {
 			return err
 		}
 		maps.Copy(one.dict, types.Dict{
-			"Type": types.Name(
-				"Font",
-			),
+			"Type":            types.Name("Font"),
 			"Subtype":         types.Name("Type0"),
 			"BaseFont":        name,
 			"Encoding":        types.Name("Identity-H"),

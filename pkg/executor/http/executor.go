@@ -19,7 +19,6 @@
 package http
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -127,19 +126,9 @@ func (e *Executor) Execute(
 		return nil, err
 	}
 
-	var cacheKey string
-	if resolvedConfig.Cache != nil {
-		var digest string
-		if body, digest, err = digestBody(body, headers["Content-Type"]); err != nil {
-			return nil, err
-		}
-		cacheKey = e.buildCacheKey(resolvedConfig.Cache, urlStr, method, headers, digest)
-		if resolvedConfig.Pages.On() {
-			cacheKey += fmt.Sprintf("|pages:%+v", *resolvedConfig.Pages)
-		}
-		if cached, found := e.checkCache(ctx, cacheKey); found {
-			return cached, nil
-		}
+	body, cacheKey, cached, err := e.cachedResponse(ctx, resolvedConfig, urlStr, method, headers, body)
+	if err != nil || cached != nil {
+		return cached, err
 	}
 
 	if resolvedConfig.Pages.On() {
@@ -167,9 +156,7 @@ func (e *Executor) Execute(
 		// what a non-2xx response does.
 		return nil, err
 	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
+	defer func() { _ = resp.Body.Close() }()
 
 	return e.processResponse(resp, resolvedConfig, ctx, urlStr, method, cacheKey)
 }
