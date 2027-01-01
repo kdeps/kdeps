@@ -45,6 +45,7 @@ kdeps run chatgpt-clone --dev    # then open the address that it prints
 | :--- | :--- |
 | How do I change the model? | [Change the model](/workflow/customize#change-the-model), [Choose a model](/start/local-models) |
 | How do I add a step that fetches something? | [Look something up](/workflow/customize#look-something-up), [Find a component](/workflow/components) |
+| Can an AI assistant write it for me? | [Build an agent with an AI assistant](/workflow/ai-assistant) |
 | How do I build an agent for my task? | [Find a guide](/workflow/#find-a-guide) |
 | What does this error mean? | [Troubleshooting](/reference/troubleshooting) |
 | How do I put it online? | [Put your agent online](/deploy/online) |

@@ -30,6 +30,10 @@ Cloud models work too: OpenAI, Anthropic, Google, Groq, Mistral and [more](/work
 
 Write its role in `resources/llm.yaml`. See [Give it a role](/workflow/customize#give-it-a-role). PyBot has fixed answers and does not follow a role, so select a language model first.
 
+## Can an AI assistant write my agent?
+
+Yes. Claude Code, Cursor, Codex and other coding assistants can make the whole project from what you type. See [Build an agent with an AI assistant](/workflow/ai-assistant).
+
 ## How do I stop the server?
 
 Press `Ctrl+C` in the terminal where `kdeps run` runs. For an agent that runs as a service, see [Keep an agent running](/deploy/keep-running).

@@ -425,7 +425,7 @@ The same list is on the [function list](/reference/function-list) page.
 
 ## `kdeps explain`
 
-Show what a key of a kdeps file does, what it holds and which keys go below it, and find the key for a task. It reads the descriptions that an [editor](/reference/editors) shows, so it needs no editor and no network.
+Show what a key of a kdeps file does, what it holds and which keys go below it, and find the key for a task. It reads the descriptions that an [editor](/reference/editors) shows, so it needs no editor. Only a component that is not on your computer yet needs the network: kdeps downloads it when you ask for it by name. In 3.48.0 and before, `kdeps explain` knows only the components on your computer: use `kdeps info components --verbose` and `kdeps info components/NAME` for the others.
 
 ```bash
 kdeps explain [KEY | WORD...] [flags]

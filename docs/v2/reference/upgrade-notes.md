@@ -69,6 +69,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 
 **Good to know:**
 
+- `kdeps explain` finds each component of kdeps, also one that is not on your computer yet. Before, after the first `kdeps add` in a project it knew only the components that you had used, and `kdeps explain telegram_post` said `no key matches`.
 - kdeps says when there is a newer release: at the end of `kdeps upgrade` and `kdeps upgrade --check`, after `kdeps install` in a terminal, and as the check `Version` of `kdeps doctor`. `kdeps upgrade` also lists the installed agents that have a newer version. Before, only `kdeps upgrade --self` said it.
 - `kdeps upgrade --self` also works when GitHub refuses more requests from your network (`API rate limit exceeded`), which occurs in an office or a cloud.
 - The error for an unknown key ends with `if it is in the documentation of kdeps, run: kdeps upgrade`. After an update of kdeps, the schemas on the computer can still be the older ones.

@@ -22,15 +22,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/spf13/cobra"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/editorschema"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
@@ -127,6 +131,9 @@ type explainIndex struct {
 	names []string
 	// results say what each component gives back, by its name.
 	results map[string]componentResult
+	// published are the components that are not on this computer: each has its
+	// name and what it does, and no inputs. It is nil when nobody reads them.
+	published func() []editorschema.Key
 }
 
 // explainFiles are the kinds of files that kdeps explain knows, in the order
@@ -145,7 +152,79 @@ func explainIndexFor(dir string, docsPage bool) (*explainIndex, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newExplainIndex(explainFiles(), opts)
+	index, err := newExplainIndex(explainFiles(), opts)
+	if err != nil {
+		return nil, err
+	}
+	index.addPublished(publishedItems)
+	return index, nil
+}
+
+// publishedItems are the published assets: the list that kdeps saved when it
+// last downloaded something, or else the one of the registry.
+func publishedItems() map[string]assets.IndexItem {
+	if idx, err := assets.SavedIndex(); err == nil {
+		return idx.Items
+	}
+	return assetCatalog()
+}
+
+// addPublished lets the index also find the components that kdeps downloads on
+// their first use: schemaOptions has only those on this computer, which after
+// the first kdeps add of a project is that one component.
+func (x *explainIndex) addPublished(catalog func() map[string]assets.IndexItem) {
+	x.published = sync.OnceValue(func() []editorschema.Key {
+		var out []editorschema.Key
+		items := catalog()
+		for _, id := range slices.Sorted(maps.Keys(items)) {
+			set, name, err := assets.SplitID(id)
+			if err != nil || set != componentsAssetSet || name == "" {
+				continue
+			}
+			out = append(out, editorschema.Key{
+				File: editorschema.CallFile(name), Path: name, Description: items[id].Description,
+			})
+		}
+		return out
+	})
+}
+
+// publishedKeys are the components that are not on this computer.
+func (x *explainIndex) publishedKeys() []editorschema.Key {
+	if x.published == nil {
+		return nil
+	}
+	return slices.DeleteFunc(slices.Clone(x.published()), func(key editorschema.Key) bool {
+		return x.calls[key.Path] != nil
+	})
+}
+
+// download gets the component that query names when it is published and not on
+// this computer, and reports whether the index has it now.
+func (x *explainIndex) download(query string) bool {
+	parts := strings.Split(explainPath(query), ".")
+	if len(parts) > 1 && (parts[0] == "component" || parts[0] == "components") {
+		parts = parts[1:]
+	}
+	for _, key := range x.publishedKeys() {
+		if !strings.EqualFold(key.Path, parts[0]) {
+			continue
+		}
+		comp, err := yamlparser.AssetComponent(key.Path)
+		if err != nil {
+			return false
+		}
+		x.addComponent(comp)
+		maps.Copy(x.results, resultsOf([]*domain.Component{comp}))
+		return true
+	}
+	return false
+}
+
+// addComponent adds a component and its inputs to the index.
+func (x *explainIndex) addComponent(c *domain.Component) {
+	x.calls[c.Metadata.Name] = editorschema.ComponentKeys(c)
+	x.names = append(x.names, c.Metadata.Name)
 }
 
 func newExplainIndex(files []string, opts editorschema.Options) (*explainIndex, error) {
@@ -159,8 +238,7 @@ func newExplainIndex(files []string, opts editorschema.Options) (*explainIndex, 
 	}
 	index.results = resultsOf(opts.Components)
 	for _, c := range opts.Components {
-		index.calls[c.Metadata.Name] = editorschema.ComponentKeys(c)
-		index.names = append(index.names, c.Metadata.Name)
+		index.addComponent(c)
 	}
 	return index, nil
 }
@@ -178,14 +256,18 @@ func runExplain(out io.Writer, index *explainIndex, args []string, asJSON bool) 
 		}
 		return nil
 	}
-	if found := index.find(query); len(found) > 0 {
+	found := index.find(query)
+	if len(found) == 0 && index.download(query) {
+		found = index.find(query)
+	}
+	if len(found) > 0 {
 		if asJSON {
 			return explainJSON(out, index, append(found[:1:1], index.below(found[0])...))
 		}
 		printExplainKey(out, index, found[0], found[1:])
 		return nil
 	}
-	found := index.search(query)
+	found = index.search(query)
 	if len(found) == 0 {
 		return index.noMatch(query)
 	}
@@ -387,6 +469,11 @@ func (x *explainIndex) search(query string) []editorschema.Key {
 			found = append(found, top)
 		}
 	}
+	for _, top := range x.publishedKeys() {
+		if functionHasWords(strings.ToLower(top.Path+" "+top.Description), words) {
+			found = append(found, top)
+		}
+	}
 	return found
 }
 
@@ -417,6 +504,9 @@ func (x *explainIndex) noMatch(query string) error {
 		names = append(names, explainName(key.Path))
 	}
 	names = append(names, x.names...)
+	for _, key := range x.publishedKeys() {
+		names = append(names, key.Path)
+	}
 	hint := "kdeps explain lists the first keys"
 	if near := suggest.Closest(want, names); near != "" {
 		hint = "did you mean " + near + "?"
