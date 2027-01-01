@@ -159,8 +159,8 @@ We tried it with 86 comments about a web shop that we wrote ourselves, each with
 
 | Model | What it did |
 |---|---|
-| `ministral3` | The themes were clear, such as "Shipping Delays" and "Return & Refund Problems", and 9 of 10 comments went to the theme where they belong. |
-| `llama3.2` | The themes overlapped ("Order", "Shipping" and "Delivery"), and 5 to 6 of 10 comments were in the right one. With themes from `known`, it had about 8 of 10 right. |
+| `ministral3` | The themes were clear, such as "Shipping Delays" and "Return & Refund Problems", and 74 of 86 comments went to the theme where they belong. All 18 comments about delivery were in one theme. |
+| `llama3.2` | The themes overlapped ("Order", "Shipping" and "Delivery"), and 49 of 86 comments were in the right one. With themes from `known`, it does better. |
 
 So use `ministral3` or a larger model to find the themes. A very small model does better when you give it the themes.
 
