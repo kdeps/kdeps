@@ -50,3 +50,22 @@ func TestFetch(t *testing.T) {
 	_, err = Fetch(t.Context(), ref, parent)
 	require.Error(t, err)
 }
+
+func TestPlaceCopy_SameMillisecond(t *testing.T) {
+	parent := t.TempDir()
+	first := filepath.Join(t.TempDir(), "a")
+	second := filepath.Join(t.TempDir(), "b")
+	for _, top := range []string{first, second} {
+		require.NoError(t, os.MkdirAll(top, 0o750))
+		require.NoError(t, os.WriteFile(filepath.Join(top, "f"), []byte("x"), 0o600))
+	}
+	dir1, err := placeCopy(first, parent, 42)
+	require.NoError(t, err)
+	dir2, err := placeCopy(second, parent, 42)
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(parent, "42"), dir1)
+	assert.Equal(t, filepath.Join(parent, "43"), dir2)
+
+	_, err = placeCopy(filepath.Join(t.TempDir(), "missing"), parent, 42)
+	require.Error(t, err)
+}
