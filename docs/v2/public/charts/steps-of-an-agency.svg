@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 893 965" width="893" height="965" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif" font-size="13">
+<title>The steps of codeguard-agency</title>
+<rect width="893" height="965" fill="#ffffff"/>
+<rect x="20.0" y="20.0" width="517.0" height="406.0" rx="10" fill="#f7f8fa" stroke="#d0d7de"/>
+<text x="38.0" y="50.0" font-weight="600" fill="#57606a">code-intake</text>
+<rect x="627.0" y="20.0" width="246.0" height="291.0" rx="10" fill="#f7f8fa" stroke="#d0d7de"/>
+<text x="645.0" y="50.0" font-weight="600" fill="#57606a">code-security</text>
+<rect x="627.0" y="337.0" width="246.0" height="291.0" rx="10" fill="#f7f8fa" stroke="#d0d7de"/>
+<text x="645.0" y="367.0" font-weight="600" fill="#57606a">code-quality</text>
+<rect x="627.0" y="654.0" width="246.0" height="291.0" rx="10" fill="#f7f8fa" stroke="#d0d7de"/>
+<text x="645.0" y="684.0" font-weight="600" fill="#57606a">code-report</text>
+<path d="M269.0 186.0 C314.0 186.0 595.3 79.5 677.3 79.5" fill="none" stroke="#c2721d" stroke-width="1.5" stroke-dasharray="5 4"/>
+<path d="M685.3 79.5 l-8.0 -4.5 v9.0 z" fill="#c2721d"/>
+<path d="M519.0 186.0 C564.0 186.0 599.2 396.5 681.2 396.5" fill="none" stroke="#c2721d" stroke-width="1.5" stroke-dasharray="5 4"/>
+<path d="M689.2 396.5 l-8.0 -4.5 v9.0 z" fill="#c2721d"/>
+<path d="M388.8 284.0 C433.8 284.0 603.1 713.5 685.1 713.5" fill="none" stroke="#c2721d" stroke-width="1.5" stroke-dasharray="5 4"/>
+<path d="M693.1 713.5 l-8.0 -4.5 v9.0 z" fill="#c2721d"/>
+<path d="M280.2 114.0 C280.2 133.0 153.5 133.0 153.5 152.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M153.5 160.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<path d="M280.2 114.0 C280.2 133.0 407.0 133.0 407.0 152.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M407.0 160.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<path d="M153.5 212.0 C153.5 231.0 280.2 231.0 280.2 250.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M280.2 258.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<path d="M407.0 212.0 C407.0 231.0 280.2 231.0 280.2 250.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M280.2 258.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<path d="M280.2 310.0 C280.2 329.0 280.2 329.0 280.2 348.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M280.2 356.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<path d="M750.0 97.0 C750.0 116.0 750.0 116.0 750.0 135.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M750.0 143.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<path d="M750.0 195.0 C750.0 214.0 750.0 214.0 750.0 233.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M750.0 241.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<path d="M750.0 414.0 C750.0 433.0 750.0 433.0 750.0 452.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M750.0 460.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<path d="M750.0 512.0 C750.0 531.0 750.0 531.0 750.0 550.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M750.0 558.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<path d="M750.0 731.0 C750.0 750.0 750.0 750.0 750.0 769.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M750.0 777.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<path d="M750.0 829.0 C750.0 848.0 750.0 848.0 750.0 867.0" fill="none" stroke="#6e7781" stroke-width="1.5"/>
+<path d="M750.0 875.0 l-4.5 -8.0 h9.0 z" fill="#6e7781"/>
+<rect x="192.2" y="62.0" width="176.2" height="52.0" rx="20.0" fill="#ffffff" stroke="#6e7781"/>
+<text x="280.2" y="83.9" text-anchor="middle" fill="#1f2328">POST /api/v1/review</text>
+<text x="280.2" y="100.9" text-anchor="middle" fill="#1f2328">the web page /</text>
+<rect x="38.0" y="160.0" width="231.0" height="52.0" rx="6.0" fill="#fde5cf" stroke="#c2721d"/>
+<text x="153.5" y="181.9" text-anchor="middle" fill="#1f2328" font-weight="600">callSecurity</text>
+<text x="153.5" y="198.9" text-anchor="middle" fill="#1f2328">calls the agent code-security</text>
+<rect x="295.0" y="160.0" width="224.0" height="52.0" rx="6.0" fill="#fde5cf" stroke="#c2721d"/>
+<text x="407.0" y="181.9" text-anchor="middle" fill="#1f2328" font-weight="600">callQuality</text>
+<text x="407.0" y="198.9" text-anchor="middle" fill="#1f2328">calls the agent code-quality</text>
+<rect x="171.8" y="258.0" width="217.0" height="52.0" rx="6.0" fill="#fde5cf" stroke="#c2721d"/>
+<text x="280.2" y="279.9" text-anchor="middle" fill="#1f2328" font-weight="600">callReport</text>
+<text x="280.2" y="296.9" text-anchor="middle" fill="#1f2328">calls the agent code-report</text>
+<rect x="210.2" y="356.0" width="140.0" height="52.0" rx="6.0" fill="#d8f3df" stroke="#2f8f4e"/>
+<text x="280.2" y="377.9" text-anchor="middle" fill="#1f2328" font-weight="600">review</text>
+<text x="280.2" y="394.9" text-anchor="middle" fill="#1f2328">gives the answer</text>
+<rect x="685.3" y="62.0" width="129.4" height="35.0" rx="17.5" fill="#ffffff" stroke="#6e7781"/>
+<text x="750.0" y="83.9" text-anchor="middle" fill="#1f2328">code-security</text>
+<rect x="645.0" y="143.0" width="210.0" height="52.0" rx="6.0" fill="#e7defc" stroke="#7c5cc4"/>
+<text x="750.0" y="164.9" text-anchor="middle" fill="#1f2328" font-weight="600">look</text>
+<text x="750.0" y="181.9" text-anchor="middle" fill="#1f2328">asks the model llama3.2:3b</text>
+<rect x="680.0" y="241.0" width="140.0" height="52.0" rx="6.0" fill="#d8f3df" stroke="#2f8f4e"/>
+<text x="750.0" y="262.9" text-anchor="middle" fill="#1f2328" font-weight="600">answer</text>
+<text x="750.0" y="279.9" text-anchor="middle" fill="#1f2328">gives the answer</text>
+<rect x="689.2" y="379.0" width="121.6" height="35.0" rx="17.5" fill="#ffffff" stroke="#6e7781"/>
+<text x="750.0" y="400.9" text-anchor="middle" fill="#1f2328">code-quality</text>
+<rect x="645.0" y="460.0" width="210.0" height="52.0" rx="6.0" fill="#e7defc" stroke="#7c5cc4"/>
+<text x="750.0" y="481.9" text-anchor="middle" fill="#1f2328" font-weight="600">check</text>
+<text x="750.0" y="498.9" text-anchor="middle" fill="#1f2328">asks the model llama3.2:3b</text>
+<rect x="680.0" y="558.0" width="140.0" height="52.0" rx="6.0" fill="#d8f3df" stroke="#2f8f4e"/>
+<text x="750.0" y="579.9" text-anchor="middle" fill="#1f2328" font-weight="600">answer</text>
+<text x="750.0" y="596.9" text-anchor="middle" fill="#1f2328">gives the answer</text>
+<rect x="693.1" y="696.0" width="113.8" height="35.0" rx="17.5" fill="#ffffff" stroke="#6e7781"/>
+<text x="750.0" y="717.9" text-anchor="middle" fill="#1f2328">code-report</text>
+<rect x="645.0" y="777.0" width="210.0" height="52.0" rx="6.0" fill="#e7defc" stroke="#7c5cc4"/>
+<text x="750.0" y="798.9" text-anchor="middle" fill="#1f2328" font-weight="600">write</text>
+<text x="750.0" y="815.9" text-anchor="middle" fill="#1f2328">asks the model llama3.2:3b</text>
+<rect x="680.0" y="875.0" width="140.0" height="52.0" rx="6.0" fill="#d8f3df" stroke="#2f8f4e"/>
+<text x="750.0" y="896.9" text-anchor="middle" fill="#1f2328" font-weight="600">answer</text>
+<text x="750.0" y="913.9" text-anchor="middle" fill="#1f2328">gives the answer</text>
+</svg>
