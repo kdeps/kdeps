@@ -34,10 +34,8 @@ const (
 	minHidden = 8
 )
 
-// read are the secrets that this process read, as a text can have them.
-//
-//nolint:gochecknoglobals // the log of the process needs the secrets of each vault
-var read struct {
+// readSecrets are secrets in each form that a text can have them.
+type readSecrets struct {
 	sync.RWMutex
 
 	forms []string

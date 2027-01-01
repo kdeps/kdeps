@@ -488,11 +488,12 @@ func (r *Resolver) unlock() (string, error) {
 	return pw, nil
 }
 
-//nolint:gochecknoglobals // one resolver per vault list per process
+//nolint:gochecknoglobals // one resolver per vault list per process, and what they read for Hide
 var (
 	cacheMu    sync.Mutex
 	projectDir string
 	resolvers  = map[string]*Resolver{}
+	read       readSecrets
 )
 
 // cached returns the resolver over sources, made once per process.
