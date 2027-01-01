@@ -150,7 +150,7 @@ kdeps gets the ports from your workflow settings:
 |---------|-----------------------|-------------|
 | `apiServer:` with `portNum` | `api` | REST API server |
 | `webServer:` with `portNum` | `web` | Web server. When it has the same port as the API server (the default), the manifest has only the port `api`, and the pages are on it |
-| `installOllama: true` (or `KDEPS_DEFAULT_BACKEND=ollama` with chat resources) | `backend` | Ollama LLM backend (11434). The Service names the port, but Ollama listens on `127.0.0.1` in the pod, so other pods get no answer |
+| Ollama in the image ([when](/reference/deploy/docker#ollama-docker-images-opt-in)) | `backend` | Ollama LLM backend (11434). The Service names the port, but Ollama listens on `127.0.0.1` in the pod, so other pods get no answer |
 
 Chat resources on the default `file` backend need no backend port: the
 llamafile self-serves on localhost inside the pod.

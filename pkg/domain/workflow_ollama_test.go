@@ -67,6 +67,26 @@ func TestResolveInstallOllama(t *testing.T) {
 			expected: false,
 		},
 		{
+			name: "ollama backend in runtime.env",
+			workflow: &Workflow{
+				Settings: WorkflowSettings{AgentSettings: AgentSettings{
+					Env: map[string]string{"KDEPS_DEFAULT_BACKEND": "ollama"},
+				}},
+				Resources: []*Resource{{Chat: &ChatConfig{}}},
+			},
+			expected: true,
+		},
+		{
+			name: "ollama server elsewhere in runtime.env",
+			workflow: &Workflow{
+				Settings: WorkflowSettings{AgentSettings: AgentSettings{
+					Env: map[string]string{"KDEPS_DEFAULT_BACKEND": "ollama", "KDEPS_LLM_BASE_URL": "http://gpu:11434"},
+				}},
+				Resources: []*Resource{{Chat: &ChatConfig{}}},
+			},
+			expected: false,
+		},
+		{
 			name: "chat resources online backend",
 			workflow: &Workflow{
 				Resources: []*Resource{{Chat: &ChatConfig{}}},
