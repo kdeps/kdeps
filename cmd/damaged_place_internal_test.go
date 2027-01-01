@@ -285,6 +285,7 @@ func keepEnviron(t *testing.T) func() {
 func sweepPlace(t *testing.T) (string, string) {
 	t.Helper()
 	home, project := t.TempDir(), t.TempDir()
+	freshServerRuns(t) // a command that is stopped ends the runs of its process
 	t.Cleanup(func() { // a command sets these for its process
 		assets.SetOnDemand(nil)
 		assets.SetPublished(nil)
