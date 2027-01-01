@@ -1,0 +1,6 @@
+# Vulnerabilities that govulncheck reports and CI accepts for now.
+# One per line: ID REVIEW-BY-DATE REASON. CI fails on any other
+# vulnerability, on an entry past its review date, and on an entry that
+# govulncheck no longer reports. Review means: check for a fix, then
+# upgrade, or set a new date (at most 90 days ahead) with the reason.
+# Empty: govulncheck reports no vulnerabilities (checked 2027-01-01).
