@@ -53,6 +53,20 @@ func TestResolveInstallOllama(t *testing.T) {
 			expected:   true,
 		},
 		{
+			name: "a chat step with its own ollama backend",
+			workflow: &Workflow{
+				Resources: []*Resource{{Chat: &ChatConfig{Backend: "ollama"}}},
+			},
+			expected: true,
+		},
+		{
+			name: "a chat step with an ollama server elsewhere",
+			workflow: &Workflow{
+				Resources: []*Resource{{Chat: &ChatConfig{Backend: "ollama", BaseURL: "http://gpu:11434"}}},
+			},
+			expected: false,
+		},
+		{
 			name: "chat resources online backend",
 			workflow: &Workflow{
 				Resources: []*Resource{{Chat: &ChatConfig{}}},
