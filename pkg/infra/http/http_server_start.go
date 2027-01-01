@@ -19,7 +19,6 @@
 package http
 
 import (
-	"context"
 	"net"
 	stdhttp "net/http"
 
@@ -30,7 +29,11 @@ import (
 // openAndServe is srv.ListenAndServe, or ListenAndServeTLS with withTLS, that
 // also records the address this process holds.
 func openAndServe(srv *stdhttp.Server, withTLS bool) error {
-	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", srv.Addr)
+	addr, err := net.ResolveTCPAddr("tcp", srv.Addr)
+	if err != nil {
+		return err
+	}
+	ln, err := net.ListenTCP("tcp", addr)
 	if err != nil {
 		return err
 	}
