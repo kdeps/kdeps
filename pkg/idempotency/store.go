@@ -28,6 +28,7 @@ import (
 	"time"
 
 	bolt "go.etcd.io/bbolt"
+	bolterrors "go.etcd.io/bbolt/errors"
 )
 
 // State is the answer of Begin.
@@ -80,6 +81,9 @@ func Open(path string, ttl time.Duration) (*Store, error) {
 		return nil, fmt.Errorf("idempotency: %w", err)
 	}
 	db, err := bolt.Open(path, filePerm, &bolt.Options{Timeout: openTimeout})
+	if errors.Is(err, bolterrors.ErrTimeout) {
+		return nil, fmt.Errorf("idempotency: another kdeps runs this project and uses %s: stop it first", path)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("idempotency: open %s: %w", path, err)
 	}

@@ -302,3 +302,12 @@ func TestLimitProblem(t *testing.T) {
 	assert.Contains(t, intake.LimitProblem(&domain.CollectField{Type: "time"}, 1020), "in quotes")
 	assert.Contains(t, intake.LimitProblem(&domain.CollectField{Type: "integer"}, "many"), "not a number")
 }
+
+func TestBareAnswer(t *testing.T) {
+	for message, want := range map[string]string{
+		"Yes please": "yes", "No.": "no", "nope, sorry": "no", "no thanks, that is wrong": "no",
+		"That's not right": "no", "no, with 5": "", "no nuts": "", "": "",
+	} {
+		assert.Equal(t, want, intake.BareAnswer(message), message)
+	}
+}

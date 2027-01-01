@@ -119,6 +119,8 @@ flow:
 
 </div>
 
+kdeps puts a random part before the name on disk. `info('filenames')` lists the names that the user gave, in the same order as `request.files()`. In a step with `items`, `{{ item }}` is the path, and `{{ info('filenames')[item.index()] }}` is the name.
+
 ## Next steps
 
 - [Send a file](/reference/resources/api-response#send-a-file) - answer with a file

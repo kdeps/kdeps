@@ -182,6 +182,10 @@ evals:
 
 A case can give steps a fixed output with `mock:` (actionId -> value). A chat step calls no model and returns the reply as its `message.content`, so the case tests the rest of the workflow with no model download. An object reply is sent as JSON, for a chat that asks for JSON with `harness.output`. Any other step (a component, an HTTP call, a script) does not run, and its output is the value: `get('decide').choice` reads a mocked `{choice: ask}`. A name that is not a step fails validation.
 
+The mock of a chat with a key such as `write`, `translate` or `extract` is what the model would say, not the output of the step: a text for `write`, the values for `extract`. The guide of each key has an example, such as [write](/workflow/write-texts).
+
+The expressions in `before:` of a mocked step also run, in a release after 3.48.0. In 3.48.0 and older they do not, so a value that `before:` sets is empty in `with:` and in the later steps. There, set the value in a step of its own.
+
 <div v-pre>
 
 ```yaml
@@ -292,7 +296,7 @@ evals:
 
 ## Make a step fail
 
-`fail:` makes steps fail (actionId -> error text). The step does not run. Its `onError` applies, so a case can test a fallback or the answer that a caller gets when a service is down.
+`fail:` makes steps fail (actionId -> error text). The step does not run. Its `onError` applies, so a case can test a fallback or the answer that a caller gets when a service is down. A step with `flow.items` fails one time as a whole, not one time for each item.
 
 ```yaml
 evals:

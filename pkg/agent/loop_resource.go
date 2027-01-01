@@ -37,6 +37,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 	kdepstools "github.com/kdeps/kdeps/v3/pkg/tools"
 )
@@ -121,10 +122,22 @@ func runStored(
 		return compactStored(ctx, loop, store, key, req)
 	}
 	reply, err := loop.RunStreaming(ctx, req.Prompt, io.Discard)
+	reply, err = answered(reply, err)
 	if key != "" && loop.Session().TurnCount() > 0 {
 		if _, saveErr := store.Upsert(key, loop.Session(), "", req.Model); saveErr != nil && err == nil {
 			err = fmt.Errorf("save session %q: %w", req.Session, saveErr)
 		}
+	}
+	return reply, err
+}
+
+// answered is the reply of a turn, or an error when the model gave none: a step
+// has onError for it. The notice that the loop then writes is for a person at
+// a terminal, not for the caller of an agent.
+func answered(reply string, err error) (string, error) {
+	silent := strings.TrimSpace(reply)
+	if err == nil && strings.HasPrefix(silent, notices.Prefix("agent.silent_turn")) {
+		return "", errors.New(silent)
 	}
 	return reply, err
 }

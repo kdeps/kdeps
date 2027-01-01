@@ -111,3 +111,45 @@ func TestEngine_EventRunAndStepLog(t *testing.T) {
 	_, _, err = run(map[string]interface{}{"id": 7.0}, false)
 	require.ErrorContains(t, err, "produced no output")
 }
+
+// before: of a step that a case mocks or fails sets its values: its with: and
+// the later steps read them. A call in before: does not run.
+func TestEngine_MockedStepSetsTheValuesOfBefore(t *testing.T) {
+	engine := executor.NewEngine(context.Background(), nil)
+	engine.SetRegistry(executor.NewRegistry())
+	send := func(before string) *domain.Workflow {
+		return &domain.Workflow{
+			APIVersion: "kdeps.io/v1",
+			Kind:       "Workflow",
+			Metadata:   domain.WorkflowMetadata{Name: "mocked", Version: "1.0.0", TargetActionID: "send"},
+			Resources: []*domain.Resource{{
+				ActionID: "send",
+				Before: []domain.InlineResource{
+					{Expr: before},
+					{Component: &domain.ComponentCallConfig{Name: "no-such-component"}},
+				},
+				Component: &domain.ComponentCallConfig{
+					Name: "mail", With: map[string]interface{}{"text": "{{ get('note', 'memory') }}"},
+				},
+			}},
+		}
+	}
+	run := func(before string, mock map[string]interface{}, fail map[string]string) ([]map[string]interface{}, error) {
+		log := domain.NewStepLog()
+		_, _ = engine.Execute(send(before), &executor.RequestContext{
+			Ctx:    domain.WithFailures(t.Context(), fail),
+			Method: "POST", Path: "/x", Steps: log, Mocks: mock,
+		})
+		_, calls, err := log.Step("send")
+		return calls, err
+	}
+	want := []map[string]interface{}{{"text": "hi"}}
+	calls, err := run("set('note', 'hi')", map[string]interface{}{"send": "ok"}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, want, calls)
+	calls, err = run("set('note', 'hi')", nil, map[string]string{"send": "down"})
+	require.NoError(t, err)
+	assert.Equal(t, want, calls)
+	_, err = run("noSuchFunction()", map[string]interface{}{"send": "ok"}, nil)
+	assert.ErrorContains(t, err, "before: ")
+}

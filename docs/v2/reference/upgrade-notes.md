@@ -41,6 +41,9 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 - `kdeps build` puts no model file into the image when the chat step has another `backend`, or when `runtime.env` has the address of [a model server](/reference/llm-server/#kubernetes). Before, the image of such an agent was about 1 GB larger, with a model that it never used.
 - The files of `kdeps build --to k8s` and `--to package` also take the API key of a model server of your own, when you give one. Before, kdeps left it out, and a server with a key answered 401.
+- `kdeps test` runs the expressions in `before:` of a step that a case mocks or fails. Before, a value that they set was empty in `assert.steps.ID.with` and in the later steps. A case that expected the empty value must change.
+- A chat with `loop:` whose model gives no answer fails the step, so its `onError` applies. Before, the answer was the text "The model ended the turn without answering or calling a tool".
+- An `apiResponse` with `file:` and `response:` gives the response when the expression in `file:` gives nothing. Before, the caller got a 404.
 - On SQL Server, a change with `OUTPUT INSERTED.id` or `OUTPUT DELETED.id` gives the rows in `data`, as `RETURNING` does on PostgreSQL. Before, it gave `{rowsAffected, lastInsertID, success}` without the rows. A step that reads `success` of such a statement must read `rowsAffected`.
 
 **Good to know:**
@@ -48,6 +51,8 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - kdeps installs the newest version of a component, tool or template that it can load together with what that version requires. Before, it took the newest version by its own kdeps number, and the install failed with `needs schemas/v1 >=..., which is not published for this kdeps` when that version required schemas of a newer kdeps.
 - A component that kdeps downloads on first use is checked against the schemas that came with it. Before, the first run after an upgrade of kdeps could stop with `component validation failed`. If a component of kdeps still fails this check, the error now ends with `To get the parts of this kdeps, run: kdeps upgrade`.
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
+- `harness.output.collect` handles the messages of one conversation one after the other, so two "yes" messages at the same moment are complete one time. Only "no" after `confirm` gives the question of `change`, with no model. Before, two bookings were possible, and "no" could give the same question again.
+- A second `kdeps run` of a project with listeners says that another kdeps runs this project. Before, the error was `idempotency: open ...: timeout`.
 - An approval token lives 15 minutes, and its time starts again when you approve it. Before, it ended 5 minutes after the agent asked, so a slow local model could be too late for its own call.
 - A chat with `memory: true` that only saves a fact answers `Saved to memory: KEY: VALUE`. Before, the answer could be empty.
 - A short answer of a chat with `loop:` does not end with the line `OK: everything is done`. A turn with 8 tool rounds or more keeps it.

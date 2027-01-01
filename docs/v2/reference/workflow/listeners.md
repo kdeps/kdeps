@@ -107,7 +107,7 @@ deploy:
 | `file.path`, `fifo.path` | The file to follow, or the named pipe to read. |
 | `framing` | `line` (default): the event is `{"line": "..."}`. `json`: each line is a JSON object, and its fields are the event. |
 | `folder.path` | The folder to look in. `~/` is your home folder. Each new or changed file is an event: [Folder](#folder). |
-| `poll.tool` | A kdeps API tool, such as `http_request` or a [connector](/reference/resources/connectors). kdeps installs it on first use. A reply that is text and not JSON is the event `{"text": "..."}`. |
+| `poll.tool` | A kdeps API tool, such as `http_request` or a [connector](/reference/resources/connectors). kdeps installs it on first use. It can also be a tool in `~/.kdeps/tools`, but not a connector in `components/` of the project. A reply that is text and not JSON is the event `{"text": "..."}`. |
 | `poll.with` | The tool arguments. Each string is a template over `.cursor`. |
 | `poll.items` | A dotted path to the event list in the reply (`result`, `data.items`). A single object is one event. A path that leads nowhere is a warning in the log. |
 | `poll.cursor`, `poll.start` | The next cursor, a template over `.item` and `.cursor`, and the first cursor. |

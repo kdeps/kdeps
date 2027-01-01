@@ -224,9 +224,15 @@ func (e *Engine) runOrMock(resource *domain.Resource, ctx *ExecutionContext) (in
 	}
 	steps.Ran(resource.ActionID)
 	output, mocked := mockedOutput(resource, ctx)
-	if steps != nil && resource.Component != nil && (mocked || domain.FailureOf(ctx.Ctx, resource.ActionID) != nil) {
-		with, err := e.resolveWith(resource.Component, ctx)
-		steps.Called(resource.ActionID, with, err)
+	if ctx != nil && (mocked || domain.FailureOf(ctx.Ctx, resource.ActionID) != nil) {
+		err := e.valuesBefore(resource, ctx)
+		if resource.Component != nil {
+			var with map[string]any
+			if err == nil {
+				with, err = e.resolveWith(resource.Component, ctx)
+			}
+			steps.Called(resource.ActionID, with, err)
+		}
 	}
 	if steps != nil && resource.Agent != nil {
 		params, err := evaluateAgentParams(e, resource.Agent, ctx)
@@ -241,6 +247,25 @@ func (e *Engine) runOrMock(resource *domain.Resource, ctx *ExecutionContext) (in
 		steps.Ended(resource.ActionID)
 	}
 	return output, err
+}
+
+// valuesBefore runs the expressions of before: of a step that a kdeps test
+// case mocks or fails: its with: and the later steps read what they set. The
+// calls in before: do not run, and a step with items or a loop sets other
+// values for each of them.
+func (e *Engine) valuesBefore(resource *domain.Resource, ctx *ExecutionContext) error {
+	if len(resource.Items) > 0 || resource.Loop != nil {
+		return nil
+	}
+	for _, inline := range resource.Before {
+		if inline.Expr == "" {
+			continue
+		}
+		if err := e.executeExpressions([]domain.Expression{{Raw: inline.Expr}}, ctx); err != nil {
+			return fmt.Errorf("before: %w", err)
+		}
+	}
+	return nil
 }
 
 // mockedOutput is the output a kdeps test eval case's mock: gives a step

@@ -503,3 +503,13 @@ func TestMockModel_NothingToRepeat(t *testing.T) {
 	assert.Empty(t, text)
 	assert.Empty(t, calls)
 }
+
+// A model that gives no answer fails the step, so its onError applies.
+func TestAnswered(t *testing.T) {
+	reply, err := answered("Hello.\n", nil)
+	require.NoError(t, err)
+	assert.Equal(t, "Hello.\n", reply)
+	reply, err = answered(new(Loop).silentTurnNotice(io.Discard), nil)
+	require.ErrorContains(t, err, "without answering")
+	assert.Empty(t, reply)
+}

@@ -20,6 +20,8 @@ package llm
 
 import (
 	"net/http"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -83,7 +85,6 @@ func TestCollect_AConversation(t *testing.T) {
 			`{"found": [{"field": "name", "words": "", "value": "John"}, {"field": "people", "words": "for four", "value": "4"}]}`,
 			`{"found": [{"field": "name", "words": "Ann", "value": "Ann"}]}`,
 			`{"found": []}`,
-			`{"found": [], "is_this_right": "no"}`,
 			`{"found": [{"field": "people", "words": "5", "value": "5"}], "is_this_right": "no"}`,
 		)
 		c := &talk{server: s, id: "visitor-1" + session, collect: &domain.Collect{
@@ -117,7 +118,7 @@ func TestCollect_AConversation(t *testing.T) {
 		assert.Equal(t, map[string]any{"name": "Ann", "people": 5.0, "date": "2027-01-05"}, normal(t, out["values"]))
 		out = c.hears(t, "", "Please tell me: your name")
 		assert.Empty(t, out["values"], "a next message does not book again")
-		assert.Len(t, s.bodies, 5)
+		assert.Len(t, s.bodies, 4, "a yes and a no need no model")
 
 		texts := s.texts(t, 1)
 		assert.Contains(t, texts[0], "- people (a whole number)")
@@ -218,4 +219,32 @@ func TestCollect_Errors(t *testing.T) {
 		_, err := c.say(t, message)
 		assert.ErrorContains(t, err, want)
 	}
+}
+
+// Two messages that come at the same time, such as a button that is pressed
+// twice, complete one conversation one time.
+func TestCollect_TwoYesAtOnce(t *testing.T) {
+	home(t)
+	mock := `{"name": "Ann"}`
+	c := &talk{id: "visitor", mock: &mock, collect: &domain.Collect{
+		Session: "{{ get('chat') }}", Confirm: true, Change: "What is wrong?",
+		Fields: domain.CollectFields{{Name: "name"}},
+	}, server: newChatServer(t)}
+	_, err := c.say(t, "Ann")
+	require.NoError(t, err)
+	mock = `{}`
+	c.hears(t, "No, that's wrong.", "What is wrong?")
+	var done atomic.Int32
+	var all sync.WaitGroup
+	for range 8 {
+		all.Go(func() {
+			out, sayErr := c.say(t, "yes")
+			assert.NoError(t, sayErr)
+			if out["complete"] == true {
+				done.Add(1)
+			}
+		})
+	}
+	all.Wait()
+	assert.EqualValues(t, 1, done.Load())
 }

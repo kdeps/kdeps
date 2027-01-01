@@ -117,6 +117,18 @@ func TestResponseFile_WhatACallerCanReach(t *testing.T) {
 	}
 }
 
+// One step can answer a route with a file and another route with JSON.
+func TestResponseFile_NoFileGivesTheResponse(t *testing.T) {
+	engine := NewEngine(t.Context(), nil)
+	ctx, err := NewExecutionContext(t.Context(), &domain.Workflow{})
+	require.NoError(t, err)
+	out, err := engine.executeAPIResponse(&domain.Resource{APIResponse: &domain.APIResponseConfig{
+		File: "{{ output('sheet')?.file_path }}", Response: map[string]any{"saved": 2},
+	}}, ctx)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]any{"success": true, "data": map[string]any{"saved": 2}}, out)
+}
+
 func TestFixedFolder(t *testing.T) {
 	assert.Empty(t, fixedFolder("out/a.pdf"))
 	assert.Empty(t, fixedFolder("report-{{ name }}"))

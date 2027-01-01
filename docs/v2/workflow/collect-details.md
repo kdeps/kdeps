@@ -89,7 +89,7 @@ The prompt is only the message of the person. The output of the step after "Hi, 
 
 | Field | What it has |
 |---|---|
-| `question` | What to say to the person now. It is empty when the details are complete. |
+| `question` | What to say to the person now. It is empty when the details are complete, and after `cancel`. |
 | `values` | All that is known, from this message and the ones before it |
 | `complete` | `true` one time: for the message that gave the last detail |
 | `status` | `asking`, `complete` or `cancelled` |
@@ -140,7 +140,7 @@ component:
 
 </div>
 
-After that, kdeps forgets the values, so the next message starts a new booking and does not save this one again. When a step sends the details to a service that can fail for a moment, add [`flow.onError` with `retry`](/workflow/error-handling), so that the person does not have to start again. Give the person an answer of your own when `question` is empty:
+After that, kdeps forgets the values, so the next message starts a new booking and does not save this one again. In kdeps 3.48.0 and older, two messages at the same moment, such as a button that is pressed twice, can both be complete. If that is a problem there, give the table of the bookings a `UNIQUE` key. When a step sends the details to a service that can fail for a moment, add [`flow.onError` with `retry`](/workflow/error-handling), so that the person does not have to start again. Give the person an answer of your own when `question` is empty:
 
 <div v-pre>
 
@@ -150,7 +150,7 @@ After that, kdeps forgets the values, so the next message starts a new booking a
 
 </div>
 
-The message `cancel` or `stop` ends it: `status` is `cancelled`, and kdeps forgets the values. For other words, write `stop: [cancel, annuleren]`.
+The message `cancel` or `stop` ends it: `status` is `cancelled`, and kdeps forgets the values. `question` is then empty, so give an answer of your own for it too. For other words, write `stop: [cancel, annuleren]`.
 
 ## Only good values
 
@@ -213,7 +213,7 @@ Is this right?
 - phone: +31612345678
 ```
 
-After "yes", `complete` is true. After "no, with 5", kdeps changes the value and asks again. After only "no", it asks what to change. Write your own texts with `confirm` and `change`:
+After "yes", `complete` is true. After "no, with 5", kdeps changes the value and asks again. After only "no", it asks what to change (kdeps 3.48.0 and older can ask the same question again). Write your own texts with `confirm` and `change`:
 
 <div v-pre>
 

@@ -96,6 +96,41 @@ component:
 
 </div>
 
+## Only some chats may use the bot
+
+Everybody who finds the name of a Telegram bot can write to it. To answer only your family or your team, put the ids of the chats in `.env`:
+
+```bash
+# .env
+ALLOWED_CHATS=42, -100123
+```
+
+Then add one line to `skip:` of each step that runs for a message, here `llm` and `reply`:
+
+<div v-pre>
+
+```yaml
+# resources/llm.yaml and resources/reply.yaml
+validations:
+  skip:
+    - "(input('message')?.text ?? '') == ''"
+    - "string(input('message')?.chat?.id) not in map(split(env('ALLOWED_CHATS'), ','), trim(#))"
+```
+
+</div>
+
+Other people get no answer, and the model does not run for them. To find the id of a chat, open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser after somebody wrote to the bot, with the bot stopped: it is `message.chat.id`. The id of a group starts with `-`.
+
+Test it with a case that has an `env:` and the id of a stranger:
+
+```yaml
+# workflow.yaml
+  - name: a stranger gets nothing
+    env: {ALLOWED_CHATS: "42"}
+    event: {message: {chat: {id: 43}, text: "Hello!"}}
+    assert: {steps: {llm: {ran: false}, reply: {ran: false}}}
+```
+
 ## Slack
 
 1. On [api.slack.com/apps](https://api.slack.com/apps), create an app. Turn on **Socket Mode**, and make an app-level token with the scope `connections:write`. This is `SLACK_APP_TOKEN` (`xapp-`).
