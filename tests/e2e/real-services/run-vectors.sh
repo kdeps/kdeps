@@ -77,8 +77,6 @@ Y
   run1 "$dir"
 }
 vec qdrant-no-collection qdrant http://localhost:6333
-curl -s -X PUT http://localhost:6333/collections/docs -H 'Content-Type: application/json' -d '{"vectors":{"size":384,"distance":"Cosine"}}'; echo
-vec qdrant qdrant http://localhost:6333
 vec chroma chroma http://localhost:8000
 vec chroma-0.5 chroma http://localhost:8001
 vec chroma-0.6 chroma http://localhost:8002
@@ -98,7 +96,7 @@ sleep 20
 vec mongodb-atlas-local mongodb 'mongodb://localhost:27018/?directConnection=true'
 sleep 15
 say "second run of each, to see a search after the index is ready"
-for n in opensearch elasticsearch weaviate pgvector mariadb dolt mongodb-atlas-local redis qdrant chroma-0.6; do say "again: $n"; run1 "v-$n"; done
+for n in opensearch elasticsearch weaviate pgvector mariadb dolt mongodb-atlas-local redis qdrant-no-collection chroma chroma-0.5 chroma-0.6; do say "again: $n"; run1 "v-$n"; done
 vec unreachable qdrant http://localhost:6999
 say "end"
-# run 3
+# run 4

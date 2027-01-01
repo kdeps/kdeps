@@ -20,10 +20,14 @@
 package vectorstore
 
 import (
+	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"strings"
@@ -40,7 +44,6 @@ import (
 	"github.com/tmc/langchaingo/schema"
 	lcvectorstores "github.com/tmc/langchaingo/vectorstores"
 	lcazure "github.com/tmc/langchaingo/vectorstores/azureaisearch"
-	lcchroma "github.com/tmc/langchaingo/vectorstores/chroma"
 	lcdolt "github.com/tmc/langchaingo/vectorstores/dolt"
 	lcmariadb "github.com/tmc/langchaingo/vectorstores/mariadb"
 	lcmongovector "github.com/tmc/langchaingo/vectorstores/mongovector"
@@ -58,21 +61,24 @@ import (
 )
 
 const (
-	providerBedrock     = "bedrock"
-	opAddDocuments      = "add_documents"
-	providerAzureAI     = "azureaisearch"
-	providerChroma      = "chroma"
-	providerDolt        = "dolt"
-	providerMariaDB     = "mariadb"
-	providerMySQL       = "mysql"
-	providerAlloyDB     = "alloydb"
-	backendOllama       = "ollama"
-	providerGoogle      = "google"
-	providerGroq        = "groq"
-	backendOpenAICompat = "openai"
-	providerDeepSeek    = "deepseek"
-	providerCohere      = "cohere"
-	keyEmbeddings       = "embeddings"
+	providerBedrock       = "bedrock"
+	opAddDocuments        = "add_documents"
+	providerAzureAI       = "azureaisearch"
+	providerChroma        = "chroma"
+	providerDolt          = "dolt"
+	providerMariaDB       = "mariadb"
+	providerElasticsearch = "elasticsearch"
+	// elasticCandidatesPerResult is how many near vectors Elasticsearch reads for each result.
+	elasticCandidatesPerResult = 10
+	providerMySQL              = "mysql"
+	providerAlloyDB            = "alloydb"
+	backendOllama              = "ollama"
+	providerGoogle             = "google"
+	providerGroq               = "groq"
+	backendOpenAICompat        = "openai"
+	providerDeepSeek           = "deepseek"
+	providerCohere             = "cohere"
+	keyEmbeddings              = "embeddings"
 )
 
 // Executor runs vectorStore: resources.
@@ -251,7 +257,7 @@ func buildStore(
 		return buildChromaStore(ctx, cfg)
 	case "pinecone":
 		return buildPineconeStore(ctx, cfg)
-	case "opensearch", "elasticsearch":
+	case "opensearch", providerElasticsearch:
 		return buildOpenSearchStore(ctx, cfg)
 	case "weaviate":
 		return buildWeaviateStore(ctx, cfg)
@@ -301,6 +307,12 @@ func buildQdrantStore(
 		return nil, fmt.Errorf("vectorstore: build embedder: %w", err)
 	}
 
+	if cfg.Operation == opAddDocuments {
+		if err = ensureQdrantCollection(ctx, cfg, embedder); err != nil {
+			return nil, err
+		}
+	}
+
 	opts := []lcqdrant.Option{
 		lcqdrant.WithURL(*qdrantURL),
 		lcqdrant.WithCollectionName(cfg.Collection),
@@ -317,6 +329,54 @@ func buildQdrantStore(
 	return &store, nil
 }
 
+// ensureQdrantCollection makes the collection when the Qdrant server does not have it,
+// with the vector size of the embedding model and cosine distance.
+func ensureQdrantCollection(ctx context.Context, cfg *domain.VectorStoreConfig, embedder lcemb.Embedder) error {
+	collectionURL := strings.TrimSuffix(cfg.URL, "/") + "/collections/" + url.PathEscape(cfg.Collection)
+	status, _, err := qdrantRequest(ctx, cfg, http.MethodGet, collectionURL, nil)
+	if err != nil || status != http.StatusNotFound {
+		return err
+	}
+	size, err := embeddingSize(ctx, embedder)
+	if err != nil {
+		return err
+	}
+	payload, _ := json.Marshal(map[string]interface{}{
+		"vectors": map[string]interface{}{"size": size, "distance": "Cosine"},
+	})
+	status, body, err := qdrantRequest(ctx, cfg, http.MethodPut, collectionURL, payload)
+	if err != nil {
+		return err
+	}
+	if status != http.StatusOK {
+		return fmt.Errorf("vectorstore: qdrant: create collection %s: status %d: %s", cfg.Collection, status, body)
+	}
+	return nil
+}
+
+func qdrantRequest(
+	ctx context.Context,
+	cfg *domain.VectorStoreConfig,
+	method, address string,
+	payload []byte,
+) (int, string, error) {
+	req, err := http.NewRequestWithContext(ctx, method, address, bytes.NewReader(payload))
+	if err != nil {
+		return 0, "", fmt.Errorf("vectorstore: qdrant: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if cfg.APIKey != "" {
+		req.Header.Set("Api-Key", cfg.APIKey)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return 0, "", fmt.Errorf("vectorstore: qdrant: %w", err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(body), nil
+}
+
 func buildChromaStore(ctx context.Context, cfg *domain.VectorStoreConfig) (lcvectorstores.VectorStore, error) {
 	embedder, err := buildEmbedder(ctx, cfg)
 	if err != nil {
@@ -327,21 +387,7 @@ func buildChromaStore(ctx context.Context, cfg *domain.VectorStoreConfig) (lcvec
 		d, _ := kdepsconfig.GetDefaults()
 		url = d.VectorStore.ChromaURL // executor defaults vector_store.chroma_url
 	}
-	store, err := lcchroma.New(
-		lcchroma.WithChromaURL(url),
-		lcchroma.WithEmbedder(embedder),
-		lcchroma.WithNameSpace(cfg.Collection),
-	)
-	if err != nil {
-		if strings.Contains(err.Error(), "410") {
-			return nil, fmt.Errorf(
-				"vectorstore chroma: this Chroma server has no v1 API (kdeps needs a Chroma server older than 1.0): %w",
-				err,
-			)
-		}
-		return nil, fmt.Errorf("vectorstore chroma: %w", err)
-	}
-	return store, nil
+	return newChromaStore(cfg, url, embedder), nil
 }
 
 func buildPineconeStore(ctx context.Context, cfg *domain.VectorStoreConfig) (lcvectorstores.VectorStore, error) {
@@ -373,12 +419,19 @@ func buildMySQLStore(ctx context.Context, cfg *domain.VectorStoreConfig) (lcvect
 	if err != nil {
 		return nil, fmt.Errorf("vectorstore: build embedder: %w", err)
 	}
+	// Reach the database first, so that a wrong address costs no call to the embedding model.
+	if err = pingMySQL(ctx, cfg.URL); err != nil {
+		return nil, fmt.Errorf("vectorstore %s: %w", cfg.Provider, err)
+	}
 	size, err := embeddingSize(ctx, embedder)
 	if err != nil {
 		return nil, err
 	}
 	tables := []string{cfg.Collection, cfg.Collection + "_collections"}
 	if cfg.Provider == providerDolt {
+		if err = createDoltTables(ctx, withMultiStatements(cfg.URL), tables); err != nil {
+			return nil, fmt.Errorf("vectorstore dolt: %w", err)
+		}
 		store, storeErr := lcdolt.New(
 			ctx,
 			lcdolt.WithConnectionURL(withMultiStatements(cfg.URL)),
@@ -406,6 +459,39 @@ func buildMySQLStore(ctx context.Context, cfg *domain.VectorStoreConfig) (lcvect
 		return nil, fmt.Errorf("vectorstore mariadb: %w", storeErr)
 	}
 	return &store, nil
+}
+
+func pingMySQL(ctx context.Context, dsn string) error {
+	db, err := sql.Open("mysql", dsn)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	return db.PingContext(ctx)
+}
+
+// createDoltTables makes the two tables before the Dolt store of langchaingo does.
+// That store makes the embedding column without NOT NULL, and Dolt refuses a vector index on such a column.
+func createDoltTables(ctx context.Context, dsn string, tables []string) error {
+	db, err := sql.Open("mysql", dsn)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	statements := []string{
+		fmt.Sprintf("CREATE TABLE IF NOT EXISTS %s (name varchar(720), cmetadata json, "+
+			"`uuid` varchar(36) NOT NULL, UNIQUE (name), PRIMARY KEY (uuid))", tables[1]),
+		fmt.Sprintf("CREATE TABLE IF NOT EXISTS %s (collection_id varchar(36), embedding json NOT NULL, "+
+			"document longtext, cmetadata json, `uuid` varchar(36) NOT NULL, "+
+			"CONSTRAINT %s_collection_id_fkey FOREIGN KEY (collection_id) REFERENCES %s (uuid) ON DELETE CASCADE, "+
+			"PRIMARY KEY (uuid))", tables[0], tables[0], tables[1]),
+	}
+	for _, statement := range statements {
+		if _, err = db.ExecContext(ctx, statement); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func buildPostgresStore(

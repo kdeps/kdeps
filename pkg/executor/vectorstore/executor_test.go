@@ -399,13 +399,9 @@ func TestBuildStore_Chroma_DefaultURL(t *testing.T) {
 		EmbedModel:   "text-embedding-ada-002",
 		EmbedBackend: "openai",
 	}
-	// No chroma server runs on the default port in tests, so the default URL is
-	// exercised through the connection error it produces.
-	_, err := buildStore(t.Context(), cfg)
-	if err == nil {
-		t.Skip("a chroma server is listening on localhost:8000")
-	}
-	assert.Contains(t, err.Error(), "vectorstore chroma")
+	store, err := buildStore(t.Context(), cfg)
+	require.NoError(t, err)
+	assert.Equal(t, "http://localhost:8000", store.(*chromaStore).baseURL)
 }
 
 func TestBuildStore_Chroma_MissingCollection(t *testing.T) {
