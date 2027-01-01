@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"strings"
 
 	lcemb "github.com/tmc/langchaingo/embeddings"
 	lchemb_bedrock "github.com/tmc/langchaingo/embeddings/bedrock"
@@ -62,6 +63,8 @@ const (
 	providerAzureAI     = "azureaisearch"
 	providerChroma      = "chroma"
 	providerDolt        = "dolt"
+	providerMariaDB     = "mariadb"
+	providerMySQL       = "mysql"
 	providerAlloyDB     = "alloydb"
 	backendOllama       = "ollama"
 	providerGoogle      = "google"
@@ -138,7 +141,7 @@ func executeAddDocuments(ctx context.Context, cfg *domain.VectorStoreConfig) (in
 		}
 	}
 
-	ids, err := store.AddDocuments(ctx, docs, lcvectorstores.WithNameSpace(cfg.Collection))
+	ids, err := store.AddDocuments(ctx, docs, collectionOptions(cfg)...)
 	if err != nil {
 		return nil, fmt.Errorf("vectorstore add_documents: %w", err)
 	}
@@ -168,7 +171,7 @@ func executeSimilaritySearch(
 		ctx,
 		cfg.Query,
 		topK,
-		lcvectorstores.WithNameSpace(cfg.Collection),
+		collectionOptions(cfg)...,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("vectorstore similarity_search: %w", err)
@@ -188,6 +191,44 @@ func executeSimilaritySearch(
 		"count":   len(results),
 		"json":    string(b),
 	}, nil
+}
+
+// collectionOptions gives the collection name to the stores that take it with each call.
+// The SQL stores and MongoDB get the name when the store is made, and refuse it here.
+func collectionOptions(cfg *domain.VectorStoreConfig) []lcvectorstores.Option {
+	switch cfg.Provider {
+	case providerMariaDB, providerDolt, providerMySQL,
+		"pgvector", "postgres", "postgresql", providerAlloyDB, "cloudsql",
+		"mongodb", "mongo":
+		return nil
+	default:
+		return []lcvectorstores.Option{lcvectorstores.WithNameSpace(cfg.Collection)}
+	}
+}
+
+// embeddingSize asks the embedding model for one vector and gives its length.
+// MariaDB and Dolt need the length to make the table.
+func embeddingSize(ctx context.Context, embedder lcemb.Embedder) (int, error) {
+	vector, err := embedder.EmbedQuery(ctx, "size")
+	if err != nil {
+		return 0, fmt.Errorf("vectorstore: find the vector size of the embedding model: %w", err)
+	}
+	if len(vector) == 0 {
+		return 0, errors.New("vectorstore: the embedding model gave an empty vector")
+	}
+	return len(vector), nil
+}
+
+// withMultiStatements adds multiStatements=true to a MySQL connection string.
+// The Dolt store sends more than one statement in a call.
+func withMultiStatements(dsn string) string {
+	if strings.Contains(dsn, "multiStatements=") {
+		return dsn
+	}
+	if strings.Contains(dsn, "?") {
+		return dsn + "&multiStatements=true"
+	}
+	return dsn + "?multiStatements=true"
 }
 
 func buildStore(
@@ -214,7 +255,7 @@ func buildStore(
 		return buildOpenSearchStore(ctx, cfg)
 	case "weaviate":
 		return buildWeaviateStore(ctx, cfg)
-	case "mariadb", providerDolt, "mysql":
+	case providerMariaDB, providerDolt, providerMySQL:
 		return buildMySQLStore(ctx, cfg)
 	case "pgvector", "postgres", "postgresql", providerAlloyDB, "cloudsql":
 		return buildPostgresStore(ctx, cfg)
@@ -292,6 +333,12 @@ func buildChromaStore(ctx context.Context, cfg *domain.VectorStoreConfig) (lcvec
 		lcchroma.WithNameSpace(cfg.Collection),
 	)
 	if err != nil {
+		if strings.Contains(err.Error(), "410") {
+			return nil, fmt.Errorf(
+				"vectorstore chroma: this Chroma server has no v1 API (kdeps needs a Chroma server older than 1.0): %w",
+				err,
+			)
+		}
 		return nil, fmt.Errorf("vectorstore chroma: %w", err)
 	}
 	return store, nil
@@ -326,12 +373,18 @@ func buildMySQLStore(ctx context.Context, cfg *domain.VectorStoreConfig) (lcvect
 	if err != nil {
 		return nil, fmt.Errorf("vectorstore: build embedder: %w", err)
 	}
+	size, err := embeddingSize(ctx, embedder)
+	if err != nil {
+		return nil, err
+	}
 	tables := []string{cfg.Collection, cfg.Collection + "_collections"}
 	if cfg.Provider == providerDolt {
 		store, storeErr := lcdolt.New(
 			ctx,
-			lcdolt.WithConnectionURL(cfg.URL),
+			lcdolt.WithConnectionURL(withMultiStatements(cfg.URL)),
 			lcdolt.WithEmbedder(embedder),
+			lcdolt.WithDatabaseName(cfg.Collection),
+			lcdolt.WithVectorDimensions(size),
 			lcdolt.WithEmbeddingTableName(tables[0]),
 			lcdolt.WithCollectionTableName(tables[1]),
 		)
@@ -344,6 +397,8 @@ func buildMySQLStore(ctx context.Context, cfg *domain.VectorStoreConfig) (lcvect
 		ctx,
 		lcmariadb.WithConnectionURL(cfg.URL),
 		lcmariadb.WithEmbedder(embedder),
+		lcmariadb.WithDatabaseName(cfg.Collection),
+		lcmariadb.WithVectorDimensions(size),
 		lcmariadb.WithEmbeddingTableName(tables[0]),
 		lcmariadb.WithCollectionTableName(tables[1]),
 	)
@@ -495,6 +550,7 @@ func buildOpenAICompatEmbedder(cfg *domain.VectorStoreConfig) (lcemb.Embedder, e
 	opts := []lcopenai.Option{
 		lcopenai.WithToken(apiKey),
 		lcopenai.WithModel(cfg.EmbedModel),
+		lcopenai.WithEmbeddingModel(cfg.EmbedModel), // without it the client asks for its own default model
 	}
 	if baseURL != "" {
 		opts = append(opts, lcopenai.WithBaseURL(baseURL))

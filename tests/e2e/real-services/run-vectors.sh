@@ -13,6 +13,8 @@ d --name ollama -p 11434:11434 ollama/ollama
 d --name qdrant -p 6333:6333 qdrant/qdrant
 d --name chroma -p 8000:8000 chromadb/chroma
 d --name chroma05 -p 8001:8000 chromadb/chroma:0.5.23
+d --name chroma06 -p 8002:8000 chromadb/chroma:0.6.3
+d --name atlas -p 27018:27017 mongodb/mongodb-atlas-local
 d --name opensearch -p 9200:9200 -e discovery.type=single-node -e DISABLE_SECURITY_PLUGIN=true -e OPENSEARCH_INITIAL_ADMIN_PASSWORD=Secret-12345x opensearchproject/opensearch:2
 d --name elastic -p 9201:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e ES_JAVA_OPTS='-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.0
 d --name weaviate -p 8080:8080 -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true -e PERSISTENCE_DATA_PATH=/var/lib/weaviate -e DEFAULT_VECTORIZER_MODULE=none semitechnologies/weaviate:1.28.2
@@ -79,6 +81,7 @@ curl -s -X PUT http://localhost:6333/collections/docs -H 'Content-Type: applicat
 vec qdrant qdrant http://localhost:6333
 vec chroma chroma http://localhost:8000
 vec chroma-0.5 chroma http://localhost:8001
+vec chroma-0.6 chroma http://localhost:8002
 vec opensearch opensearch http://localhost:9200
 vec elasticsearch elasticsearch http://localhost:9201
 vec weaviate weaviate http://localhost:8080
@@ -90,6 +93,12 @@ vec mysql mysql 'root:secret@tcp(localhost:3309)/docsdb'
 vec dolt dolt 'root:secret@tcp(localhost:3310)/docsdb'
 vec mongodb mongodb mongodb://localhost:27017
 vec redis redis redis://localhost:6379
+docker exec atlas mongosh --quiet --eval 'db.getSiblingDB("kdeps").createCollection("docs"); db.getSiblingDB("kdeps").docs.createSearchIndex("vector_index","vectorSearch",{fields:[{type:"vector",path:"plot_embedding",numDimensions:384,similarity:"cosine"}]})' 2>&1 | tail -3
+sleep 20
+vec mongodb-atlas-local mongodb 'mongodb://localhost:27018/?directConnection=true'
+sleep 15
+say "second run of each, to see a search after the index is ready"
+for n in opensearch elasticsearch weaviate pgvector mariadb dolt mongodb-atlas-local redis qdrant chroma-0.6; do say "again: $n"; run1 "v-$n"; done
 vec unreachable qdrant http://localhost:6999
 say "end"
-# run 2
+# run 3

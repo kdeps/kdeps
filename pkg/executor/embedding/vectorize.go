@@ -155,6 +155,7 @@ func buildOpenAICompatEmbedder(cfg *domain.EmbeddingConfig) (lcemb.Embedder, err
 	opts := []lcopenai.Option{
 		lcopenai.WithToken(apiKey),
 		lcopenai.WithModel(cfg.Model),
+		lcopenai.WithEmbeddingModel(cfg.Model), // without it the client asks for its own default model
 	}
 	if baseURL != "" {
 		opts = append(opts, lcopenai.WithBaseURL(baseURL))
