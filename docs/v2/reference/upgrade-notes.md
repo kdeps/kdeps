@@ -36,6 +36,9 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - kdeps installs the newest version of a component, tool or template that it can load together with what that version requires. Before, it took the newest version by its own kdeps number, and the install failed with `needs schemas/v1 >=..., which is not published for this kdeps` when that version required schemas of a newer kdeps.
 - A component that kdeps downloads on first use is checked against the schemas that came with it. Before, the first run after an upgrade of kdeps could stop with `component validation failed`. If a component of kdeps still fails this check, the error now ends with `To get the parts of this kdeps, run: kdeps upgrade`.
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
+- An approval token lives 15 minutes, and its time starts again when you approve it. Before, it ended 5 minutes after the agent asked, so a slow local model could be too late for its own call.
+- A chat with `memory: true` that only saves a fact answers `Saved to memory: KEY: VALUE`. Before, the answer could be empty.
+- A short answer of a chat with `loop:` does not end with the line `OK: everything is done`. A turn with 8 tool rounds or more keeps it.
 - `kdeps test` prints the whole full access warning one time in a day for a project, and one short line after that.
 - When kdeps cannot read `~/.kdeps/config.yaml` (wrong permissions, for example), adding a connection now stops with the reason. Before, it replaced the file with only the new connection.
 - A MySQL statement that takes longer than `timeout` ends with an error that says so. Before, the error was `invalid connection`.

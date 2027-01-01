@@ -172,6 +172,20 @@ func saysEverythingDone(content string) bool {
 	return false
 }
 
+// doneSignalTail matches the line "OK: everything is done" at the end of a reply.
+var doneSignalTail = regexp.MustCompile(`(?i)\n\s*ok\s*:\s*everything is done[.!]?\s*$`)
+
+// withoutDoneSignal drops the signal from a turn that does not wait for it. The
+// system prompt names the line, and a small model writes it after one tool
+// call too. A reply that is only the signal stays.
+func withoutDoneSignal(content string) string {
+	cut := doneSignalTail.ReplaceAllString(content, "")
+	if strings.TrimSpace(cut) == "" {
+		return content
+	}
+	return cut
+}
+
 // doneGateResult is what gateDoneSignal decided for a text-only round.
 type doneGateResult struct {
 	cfg       *domain.ChatConfig
@@ -251,7 +265,7 @@ func (l *Loop) markJobAndTasksFinished(w io.Writer) {
 func (l *Loop) finishTurn(content string, capped bool, w io.Writer) string {
 	content = l.ensureNonSilentFinal(content, capped, w)
 	if !l.needsDoneSignal() || l.askedThisTurn {
-		return content
+		return withoutDoneSignal(content)
 	}
 	if saysEverythingDone(content) {
 		l.markJobAndTasksFinished(w)

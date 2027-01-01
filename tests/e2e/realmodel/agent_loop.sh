@@ -50,6 +50,11 @@ log_has() { grep -q -- "$1" "$WORK/server.log"; }
 tool_ran() { grep -q "^    tool      $1 " "$WORK/steps"; }
 tool_count() { grep -c "^    tool      " "$WORK/steps"; }
 
+# last_request: the last request in the record of the run.
+last_request() { awk '/^Request /{buf=""} {buf=buf $0 "\n"} END{printf "%s", buf}' "$WORK/steps"; }
+# wrote_before_report: a file was written before the subagent gave its report.
+wrote_before_report() { last_request | sed '/^    tool      subagent /q' | grep -q "^    tool      write_file .*Wrote "; }
+
 start_server() { # [ENV=VALUE ...]
     local t0
     t0=$(now)
@@ -99,7 +104,7 @@ ask() { # QUESTION [SESSION]
     # and each tool call with its result.
     kdeps instrument show "$RECORD" --steps > "$WORK/steps" 2> /dev/null
     note "the record of the run (kdeps instrument show --steps), last request:"
-    awk '/^Request /{buf=""} {buf=buf $0 "\n"} END{printf "%s", buf}' "$WORK/steps" | cut -c1-700
+    last_request | cut -c1-700
 }
 
 # wait_for_person: waits until kdeps approve lists a call, and prints its id.
@@ -243,6 +248,7 @@ When the user says go on, run the same command again with bash_exec." '  loop:
     check "kdeps approve lists a token" test -n "$id"
     [ -n "$id" ] && kdeps approve "$id"
     ask "Go on." s1
+    # 3.48.0 and older: the token can end before a slow model makes the call.
     check "after kdeps approve the same call runs: notes/made.md is there" test -e notes/made.md
     ask "Run this command: touch notes/second.md" s1
     check "the token covered one call: a second command is refused" test ! -e notes/second.md
@@ -257,7 +263,10 @@ part_memory() {
     maxRounds: 6'
     start_server
     ask "Remember this: the office door code is 4417."
-    check "the model called memory_save (log)" tool_ran memory_save
+    # The model saves with memory_save, or with a "[MEMORY: key] value" line in
+    # its reply. kdeps takes that line out, so the answer must still have text.
+    note "saved with memory_save: $(tool_ran memory_save && echo yes || echo "no, with a marker in the reply")"
+    check "the answer is not empty (needs a release after 3.48.0)" not reply_has '"answer": *""'
     note "files of the memory:"
     ls "$HOME"/.kdeps/notes/projects/*/memory/ 2> /dev/null
     check "a note in ~/.kdeps/notes/projects/<project>/memory/ has the fact" grep -rqs 4417 "$HOME/.kdeps/notes/projects/loop-check/memory/"
@@ -280,7 +289,13 @@ Do not read files yourself." '  loop:
     check "the model called the subagent tool (log)" tool_ran subagent
     check "the report of the subagent reached the answer" reply_has tulip-42
     ask "Give this task to a subagent: write the text hello into the new file notes/sub.md with write_file."
-    check "a subagent that only reads writes no file" test ! -e notes/sub.md
+    # The chat has write_file itself, and a small model can do the work with no
+    # subagent: then this run says nothing about the subagent.
+    if last_request | grep -q "^    tool      subagent "; then
+        check "a subagent that only reads writes no file" not wrote_before_report
+    else
+        note "not checked: the model did the work itself, with no subagent"
+    fi
     stop_server
 
     title "Subagents (subagent.md): subagents.tools: all"

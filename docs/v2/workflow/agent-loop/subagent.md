@@ -76,6 +76,8 @@ kdeps shares the subagents over the workers. Each one gets the files of your git
 ## What to know
 
 - The model decides when to start a subagent. A typical task is a review of a design or a change, where a second opinion helps.
+- The model can also do the work itself, with each tool in `tools`, also when you ask for a subagent. To keep a chat from writing, do not list a write tool.
+- A subagent makes its own model calls, so it is slow with a local model. With `qwen3.5:4b` on 4 processor cores and no graphics card, one task took about 13 minutes.
 - Without `subagents.tools: all`, kdeps refuses a write tool or `bash_exec` before the subagent starts.
 - A subagent cannot start another subagent. One that only reads stops after 20 tool rounds.
 - The report of the subagent goes back to the model as a tool result.

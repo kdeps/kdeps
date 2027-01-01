@@ -1066,7 +1066,7 @@ func (l *Loop) RunStreaming(ctx context.Context, input string, w io.Writer) (str
 	if l.memoryStore != nil {
 		l.memoryStore.ExtractTurn(input, response)
 	}
-	response = reply.Clean(response)
+	response = l.visibleReply(response, w)
 
 	l.session.Append(input, response)
 	l.resumeNote = ""
@@ -1611,6 +1611,25 @@ func (l *Loop) silentTurnNotice(w io.Writer) string {
 	notice := "\n" + notices.Text("agent.silent_turn") + "\n\n"
 	_, _ = io.WriteString(w, notice)
 	return notice
+}
+
+// visibleReply is the reply without its control syntax. A model that is asked
+// only to keep a fact can answer with nothing but "[MEMORY: key] value" lines:
+// without them the answer is empty, so it then names what was saved.
+func (l *Loop) visibleReply(response string, w io.Writer) string {
+	if cleaned := reply.Clean(response); cleaned != "" {
+		return cleaned
+	}
+	if l.memoryStore != nil {
+		var facts []string
+		for _, e := range extractMemoryMarkers(response, 0, make(map[string]bool)) {
+			facts = append(facts, e.Key+": "+e.Value)
+		}
+		if len(facts) > 0 {
+			return notices.Text("agent.memory_saved", "facts", strings.Join(facts, "; "))
+		}
+	}
+	return strings.TrimSpace(l.silentTurnNotice(w))
 }
 
 // isTurnFailureNotice reports whether s is one of the canned strings

@@ -25,6 +25,8 @@ Permission modes stay on this page. The calling rules are their own pages: [Fenc
 
 `ask_question` puts a choice to you and ends the turn. The question, with its options numbered, is the reply. What you type next is the answer. Skill packs with interactive steps call it by name. A subagent never gets it.
 
+Every loop with tools has `ask_question`. In a served workflow, the question is the answer of the request, and the next request needs the same `session` to go on. A small model can ask when it already knows the answer. If nobody can reply, add a line to the system prompt: `Never call the tool ask_question. Give the answer as plain text.`
+
 ```json
 {"question": "Which review mode?", "options": ["Interactive", "Consolidated report"]}
 ```
