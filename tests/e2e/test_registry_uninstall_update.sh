@@ -67,7 +67,7 @@ fi
 
 # --- Test: kdeps commands lists the install, uninstall and upgrade commands ---
 OUTPUT=$("$KDEPS_BIN" commands 2>&1) || true
-if output_grep_fixed "uninstall" "$OUTPUT" && output_grep_fixed "install " "$OUTPUT" && output_grep_fixed "upgrade" "$OUTPUT"; then
+if output_grep_fixed "search, info, install, list, upgrade, uninstall" "$OUTPUT" && output_grep_fixed "kdeps commands --verbose" "$OUTPUT"; then
     test_passed "kdeps commands lists install, uninstall and upgrade"
 else
     test_failed "kdeps commands lists install, uninstall and upgrade" "output: $OUTPUT"

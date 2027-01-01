@@ -77,7 +77,7 @@ In kdeps, `llama3.2` and `llama3.2:1b` are one model. In Ollama, `llama3.2` is t
 
 A chat with `loop:` needs a model that calls tools. A 1B model does not. Use `ministral3` or larger.
 
-The registry has 100+ aliases. Use `kdeps model --list` to see the full list.
+The registry has 500+ names. `kdeps model --list` has one row for each model, `kdeps model --list NAME` has the other sizes of a model, and `kdeps model --list --verbose` has every name.
 
 **Use llamafile in a workflow:**
 

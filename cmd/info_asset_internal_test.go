@@ -138,17 +138,39 @@ func TestAssetInfo_ComponentsIsAShortListOfNames(t *testing.T) {
 	assert.NotContains(t, text, "Where it runs")
 	assert.Less(t, strings.Count(text, "\n"), 60)
 
-	text, ok = assetInfo("tools", false)
-	assert.True(t, ok)
-	assert.Contains(t, text, "## Where it runs", "the other sets are as before")
-
 	var b strings.Builder
-	writeComponentNames(&b, nil)
+	writeSetNames(&b, componentsAssetSet, nil)
 	assert.Contains(t, b.String(), "No items installed yet")
 	b.Reset()
-	writeComponentNames(&b, []setItemLine{{id: "components/old_one", state: removedState}, {id: "components/new"}})
+	writeSetNames(&b, componentsAssetSet,
+		[]setItemLine{{id: "components/old_one", state: removedState}, {id: "components/new"}})
 	assert.Contains(t, b.String(), "1 components.")
 	assert.NotContains(t, b.String(), "old_one", "kdeps info NAME does not take a removed component")
+}
+
+// The other sets are short in the same way: kdeps info tools had 679 lines.
+func TestAssetInfo_EachSetIsAShortListOfNames(t *testing.T) {
+	text, ok := assetInfo("tools", false)
+	assert.True(t, ok)
+	assert.Contains(t, text, " items. What one is: `kdeps info tools/NAME`. "+
+		"All with their versions, and where kdeps uses them: `kdeps info tools --verbose`.\n\n")
+	assert.Regexp(t, `(?m)^- .*\bsql_query, sql_read$`, text)
+	assert.NotContains(t, text, "Where it runs")
+	assert.NotContains(t, text, "tools/read_file")
+	assert.Less(t, strings.Count(text, "\n"), 60)
+
+	// A family of names with a hyphen is one line too.
+	text, ok = assetInfo("events", false)
+	assert.True(t, ok)
+	assert.Regexp(t, `(?m)^- thinking-budget-auto, thinking-budget-high, .*thinking-budget-xhigh$`, text)
+
+	var b strings.Builder
+	writeSetNames(&b, "docker", []setItemLine{{id: "docker/image"}})
+	assert.Equal(t, "1 item. What one is: `kdeps info docker/NAME`. "+
+		"All with their versions, and where kdeps uses them: `kdeps info docker --verbose`.\n\n- image\n", b.String())
+	b.Reset()
+	writeSetNames(&b, "docker", nil)
+	assert.Equal(t, "No items installed yet. Run `kdeps install docker` to load the catalog.\n", b.String())
 }
 
 func TestAssetInfoWithNoCatalog(t *testing.T) {

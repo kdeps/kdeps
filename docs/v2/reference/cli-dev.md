@@ -196,6 +196,8 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 | `--dry-run` | With `--fix`: show the changes and write nothing |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project |
 
+When a project has a mistake, kdeps shows its steps above the error, as [`kdeps run --plan`](#kdeps-run) does: `Steps of NAME, in the order they run:` with what each step does and the steps that it reads. The mistake is often a name of a step, and the list has the names. `--format json` and `--format github` have no such list.
+
 **What it validates:**
 - YAML syntax
 - Schema compliance (JSON Schema)
@@ -729,7 +731,7 @@ Show or switch the model of each chat step in a project. Run it in the project f
 ```bash
 kdeps model                          # show the model of each chat step in resources/
 kdeps model --list                   # the local models that kdeps knows; needs no project
-kdeps model --list qwen              # those with qwen in the name
+kdeps model --list qwen              # those with qwen in the name, each with its other sizes
 kdeps model llama3.2                 # local llamafile: 1B, 1.1 GB, offline
 kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
 kdeps model claude-sonnet-5-5        # cloud model from the catalog: also writes backend: anthropic

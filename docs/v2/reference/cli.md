@@ -61,7 +61,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps secret` | [Machine commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
-| `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List every command with its summary, by task |
+| `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List the names of the commands by task; `kdeps commands WORD` finds one by a word |
 | `kdeps completion` | [Machine commands](/reference/cli-machine#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
 | `kdeps doctor` | [Machine commands](/reference/cli-machine#kdeps-doctor) | System health checks |
 | `kdeps telemetry [on\|off]` | [Machine commands](/reference/cli-machine#kdeps-telemetry) | Show or change whether kdeps sends anonymous usage reports to kdeps.io (releases after 3.47.0) |

@@ -233,7 +233,7 @@ else
     test_failed "formula registries - edit" "$OUT"
 fi
 
-OUT=$(fr commands)
+OUT=$(fr commands --verbose)
 if output_grep "^publish +" "$OUT" && output_grep "^upgrade +" "$OUT"; then
     test_passed "formula registries - kdeps commands lists every command"
 else

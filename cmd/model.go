@@ -65,8 +65,10 @@ For a local model, it checks the free disk (for a download) and the RAM of
 this computer, and warns when the model may not fit. It never refuses one.
 With --plan, it shows the change and the check, and writes nothing.
 
---list shows the local models that kdeps knows by name, with their size. It
-needs no project. kdeps upgrade models gets the newest list.`,
+--list shows the local models that kdeps knows by name, one row for each, with
+its size. With NAME it shows each size of the models with NAME in their name
+(gemma2:9b-q5), and with --verbose each size of every model. It needs no
+project. kdeps upgrade models gets the newest list.`,
 		Example: `  kdeps model                       # show the model of each chat step
   kdeps model --list                # the local models that kdeps knows
   kdeps model llama3.2              # local 1B llamafile (1.1 GB, offline)
@@ -79,7 +81,8 @@ needs no project. kdeps upgrade models gets the newest list.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if list {
-				return runLLMModels(kind, strings.Join(args, ""))
+				verbose, _ := cmd.Flags().GetBool("verbose")
+				return runLLMModels(kind, strings.Join(args, ""), verbose)
 			}
 			if kind != "" {
 				return errors.New("--type works only with --list: kdeps model --list --type " + kind)

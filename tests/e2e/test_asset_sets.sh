@@ -288,9 +288,16 @@ if output_grep_fixed "E2E-TOOL-MARKER" "$OUT" && output_grep "Where it runs" "$O
 else
     test_failed "asset sets - kdeps info item" "$OUT"
 fi
-OUT=$(sa "$KDEPS_BIN" info events)
+OUT=$(sa "$KDEPS_BIN" info events --verbose)
 if output_grep "<- events" "$OUT" && output_grep "events/e2e-marker +1\.0\.0" "$OUT"; then
-    test_passed "asset sets - kdeps info <set> shows the set's flow and its items"
+    test_passed "asset sets - kdeps info <set> --verbose shows the set's flow and its items"
+else
+    test_failed "asset sets - kdeps info set --verbose" "$OUT"
+fi
+OUT=$(sa "$KDEPS_BIN" info events)
+if output_grep "e2e-marker" "$OUT" && output_grep_fixed "kdeps info events --verbose" "$OUT" &&
+    ! output_grep "<- events" "$OUT" && ! output_grep "e2e-marker +1\.0\.0" "$OUT"; then
+    test_passed "asset sets - kdeps info <set> is a short list of names"
 else
     test_failed "asset sets - kdeps info set" "$OUT"
 fi

@@ -106,7 +106,7 @@ func TestRunLLMClientConfig(t *testing.T) {
 }
 
 func TestRunLLMModelsFilters(t *testing.T) {
-	if badErr := runLLMModels("nope", ""); badErr == nil {
+	if badErr := runLLMModels("nope", "", false); badErr == nil {
 		t.Fatal("expected error for bad type")
 	}
 	oldOut, oldErr := os.Stdout, os.Stderr
@@ -123,7 +123,7 @@ func TestRunLLMModelsFilters(t *testing.T) {
 	go func() { _, _ = io.ReadAll(rOut); close(outDone) }()
 	go func() { _, _ = io.ReadAll(rErr); close(errDone) }()
 
-	runErr := runLLMModels("", "")
+	runErr := runLLMModels("", "", false)
 	_ = wOut.Close()
 	_ = wErr.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
@@ -134,7 +134,7 @@ func TestRunLLMModelsFilters(t *testing.T) {
 	}
 
 	for _, kind := range []string{"llamafile", "gguf", "all"} {
-		if kindErr := runLLMModels(kind, ""); kindErr != nil {
+		if kindErr := runLLMModels(kind, "", true); kindErr != nil {
 			t.Fatalf("runLLMModels(%q): %v", kind, kindErr)
 		}
 	}
@@ -166,5 +166,26 @@ func TestNewLLMCmdConstructors(t *testing.T) {
 	}
 	if c := newModelServerCmd(); c == nil {
 		t.Fatal("model-server")
+	}
+}
+
+// kdeps model --list is one row for each model; a name or --verbose has each
+// size of a model too.
+func TestBareModels(t *testing.T) {
+	all := append(llamafileModels(), ggufModels()...)
+	short := bareModels(all)
+	if len(short) == 0 || len(short)*2 > len(all) {
+		t.Fatalf("%d of %d models in the short list", len(short), len(all))
+	}
+	for _, m := range short {
+		if strings.Contains(m.alias, ":") {
+			t.Errorf("%s has a size, and its bare name is in the list", m.alias)
+		}
+	}
+	alone := bareModels([]harvestModel{
+		{kind: "LF", alias: "a:1b"}, {kind: "GGUF", alias: "a"}, {kind: "GGUF", alias: "a:2b"},
+	})
+	if len(alone) != 2 || alone[0].alias != "a:1b" || alone[1].alias != "a" {
+		t.Errorf("a size with no bare name of its type stays: %v", alone)
 	}
 }
