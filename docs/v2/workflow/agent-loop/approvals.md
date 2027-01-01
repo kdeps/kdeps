@@ -1,4 +1,4 @@
-# Approval tokens
+# Approval tokens for a refused tool call
 
 When the [permission mode](/reference/agent-loop/tools#permission-modes) denies a tool call, the agent can request a one-time exception with an approval token. Only you can grant a token.
 

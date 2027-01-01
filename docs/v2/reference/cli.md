@@ -50,6 +50,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps test` | [Dev commands](/reference/cli-dev#kdeps-test) | Run the `evals:` of a workflow or a component in-process, no port bound |
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call, a chat, a `curl` command or a call of an OpenAPI file |
+| `kdeps map` | [Dev commands](/reference/cli-dev#kdeps-map) | Show how the steps of a project fit together, as a list or a diagram |
 | `kdeps rename` | [Dev commands](/reference/cli-dev#kdeps-rename) | Rename a step of a project in every file that names it |
 | `kdeps remove` | [Dev commands](/reference/cli-dev#kdeps-remove) | Remove a step of a project, and list what still reads it |
 | `kdeps model` | [Dev commands](/reference/cli-dev#kdeps-model) | Show or switch the model of each chat step |
@@ -60,6 +61,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps backup` / `kdeps restore` | [Machine commands](/reference/cli-machine#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
 | `kdeps secret` | [Machine commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
+| `kdeps compare` | [Dev commands](/reference/cli-dev#kdeps-compare) | Compare models, or your changes with the last commit, on the tests of a project |
 | `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |

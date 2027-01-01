@@ -1,4 +1,5 @@
 ---
+searchWords: image images picture photo vision see look which model can see images ask about a picture
 description: Read the size, the date and the place of a photo, and make a smaller, cut, turned or converted copy of a picture, without Python.
 ---
 
@@ -233,7 +234,7 @@ A model in an [agent loop](/workflow/agent-loop/) has the same two as tools: `im
 
 ## Limits
 
-| | |
+| Limit | Value |
 |---|---|
 | The largest file | 256 MiB |
 | The largest picture | 100 million pixels |

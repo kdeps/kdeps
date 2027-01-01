@@ -157,6 +157,7 @@ const readingPath: [string, string, string][] = [
   ['Data and checks', 'Route restrictions', '/workflow/route-restrictions'],
   ['Data and checks', 'Error handling', '/workflow/error-handling'],
   ['Data and checks', 'Ask a person first', '/workflow/approvals'],
+  ['Data and checks', 'See how the steps fit together', '/workflow/see-the-steps'],
   ['Data and checks', 'Debug on your computer', '/workflow/debug'],
   ['The model', 'LLM resource', '/workflow/resources/llm'],
   ['The model', 'Local models', '/start/local-models'],
@@ -165,6 +166,7 @@ const readingPath: [string, string, string][] = [
   ['The model', 'Function calling', '/workflow/tools'],
   ['The model', 'Answer quality', '/workflow/quality'],
   ['The model', 'Evals', '/workflow/testing'],
+  ['The model', 'Find the better model or prompt', '/workflow/compare-models'],
   ['The model', 'Usage and cost', '/workflow/usage'],
   ['Running it', 'Your data on disk', '/workflow/data-on-disk'],
   ['Running it', 'Personal data', '/workflow/personal-data'],
@@ -724,6 +726,7 @@ export default defineConfig({
             { text: 'Validation and control', link: '/workflow/validation' },
             { text: 'Error handling (onError)', link: '/workflow/error-handling' },
             { text: 'Ask a person first', link: '/workflow/approvals' },
+            { text: 'See how the steps fit together', link: '/workflow/see-the-steps' },
             { text: 'Debug on your computer', link: '/workflow/debug' },
           ]
         },
@@ -736,6 +739,7 @@ export default defineConfig({
             { text: 'Function calling', link: '/workflow/tools' },
             { text: 'Answer quality', link: '/workflow/quality' },
             { text: 'Test a workflow', link: '/workflow/testing' },
+            { text: 'Find the better model or prompt', link: '/workflow/compare-models' },
             { text: 'Usage and cost', link: '/workflow/usage' },
           ]
         },

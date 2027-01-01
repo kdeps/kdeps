@@ -489,6 +489,7 @@ var commandSets = map[string][]string{
 	"export":    append(slices.Clone(assets.BaseSets), "docker", "k8s"),
 	serverGroup: append(slices.Clone(assets.BaseSets), "docker", "k8s", "recipes"),
 	"model":     {"models"},
+	"map":       append(slices.Clone(assets.BaseSets), componentsAssetSet, "listeners"),
 	"schema":    append(slices.Clone(assets.BaseSets), componentsAssetSet, "models"),
 	"explain":   append(slices.Clone(assets.BaseSets), componentsAssetSet, "models"),
 	"knowledge": {"templates"},
@@ -517,7 +518,7 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 		return nil, false
 	}
 	switch top.Name() {
-	case "run", "build", "test", "replay":
+	case "run", "build", "test", "replay", "compare":
 		sets := runAssetSets(workflowPathFor(cmd))
 		if cmd.Name() == "build" {
 			sets = append(sets, "docker") // the Dockerfile templates
@@ -695,7 +696,9 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newEvalCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newFunctionsCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newExplainCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newMapCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newTestCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newCompareCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRunCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newReplayCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newApproveCmd())

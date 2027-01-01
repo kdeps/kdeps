@@ -68,9 +68,10 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 
 ```bash
 kdeps new my-agent && cd my-agent
-kdeps run --dev           # makes an API token, serves :16395, loads the project again when you save a file,
-                          # and prints a warning for a probable mistake, with its file and line
+kdeps run --dev
 ```
+
+The first run makes an API token. With `--dev`, kdeps loads the project again when you save a file, and prints a warning for a probable mistake, with its file and line.
 
 **3. Ask a question.** kdeps prints a link that opens the page of the project signed in. You can also open http://localhost:16395 and enter the API token, which `kdeps config --token` prints.
 
@@ -259,11 +260,11 @@ See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/se
 
 ## How kdeps compares
 
-| | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
+| What you compare | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
 |---|---|---|---|---|
 | You write | YAML files | A flow in a web editor | Python or TypeScript | Settings in a web console |
 | The logic lives in | Git | The database of the tool | Git | The servers of the vendor |
-| Runs offline with a local model | Yes, by default | If you set it up | If you build it | No |
+| Runs offline with a local model | Yes | If you set it up | If you build it | No |
 | Bill for each model call | No, with local models | Depends on the model | Depends on the model | Depends on the plan |
 | You install | One binary | An app or a server, with its database | Libraries in your own app | Nothing |
 | API server with a queue and tokens | Built in | Built in | You write it or add a server product | Built in |

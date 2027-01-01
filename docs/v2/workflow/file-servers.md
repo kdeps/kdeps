@@ -270,7 +270,7 @@ chat:
 
 </div>
 
-Use a model that calls tools: `kdeps model qwen3.5:4b`. With no model set, PyBot answers, and it calls no tools.
+Keep a model that calls tools, such as `ministral3` or `qwen3.5:4b`. With no model set, PyBot answers, and it calls no tools.
 
 The model gives only a path. The address and the password stay in your settings, so a model cannot send them to another server. Give the chat only the tools that it needs: this one reads, and cannot send, move or delete.
 

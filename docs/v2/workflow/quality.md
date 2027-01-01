@@ -24,6 +24,8 @@ chat:
     judges: auto                    # one call picks up to 3 judges for each request
 ```
 
+For an answer that always has the same JSON fields, see [Structured output](/workflow/resources/llm#structured-output-always-the-same-json-fields).
+
 | Key | What it does | Cost | Details |
 |---|---|---|---|
 | `harness.sections` | Adds the agent loop's system-prompt sections | tokens | [Harness sections](/reference/resources/llm#harness-sections) |
@@ -75,6 +77,7 @@ A chat with `loop:` runs as the agent loop and reads the same keys.
 
 ## See also
 
+- [Find the better model or prompt](/workflow/compare-models) - measure whether a change helps
 - [LLM resource](/workflow/resources/llm) - every chat key
 - [Reactive LLM events](/workflow/agent-loop/events) - the limits
 - [Test a workflow](/workflow/testing) - judges as evals with `kdeps test`

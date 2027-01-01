@@ -193,6 +193,7 @@ Tab completes the names that a command takes:
 | `kdeps run` | The installed agents (`kdeps run shop`), with the folders and the project files of this folder. After `./` or another path, files only |
 | `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
 | `kdeps approve`, `kdeps reject` | The runs that wait for a person |
+| `kdeps compare` | Model names, as `kdeps model`. `--step` takes a chat step |
 | `kdeps replay` | The kept requests of the project. `--from` and `--only` take a step |
 | `kdeps later cancel`, `kdeps later run` | The jobs that wait for their time |
 | `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |

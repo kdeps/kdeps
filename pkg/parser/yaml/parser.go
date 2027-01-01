@@ -231,6 +231,7 @@ func (p *Parser) ParseWorkflow(path string) (*domain.Workflow, error) {
 	if compErr := p.loadComponents(workflow, path); compErr != nil {
 		return nil, compErr
 	}
+	domain.SwapModels(workflow.Resources)
 
 	return workflow, nil
 }

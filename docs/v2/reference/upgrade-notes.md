@@ -1,7 +1,7 @@
 ---
 title: Upgrade notes
 description: For each release of kdeps, what changed for a project that already runs, which new warnings you meet, and what you must do.
-searchWords: upgrade notes what changed changelog release notes breaking changes new warnings after upgrade migrate migration 3.47 3.46 update kdeps what must I do go back to old version downgrade
+searchWords: upgrade notes what changed changelog release notes breaking changes new warnings after upgrade migrate migration 3.47 3.46 update kdeps what must I do go back to old version downgrade what changed in the new version changelog
 ---
 
 # Upgrade notes
@@ -17,7 +17,7 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 3. In each project: `kdeps validate`, then `kdeps test`.
 4. Read the section of each release between your old version and the new one.
 
-A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the old version again: `kdeps upgrade --self --target-version 3.46.0`.
+A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
 ## After 3.48.0 (in the nightly build, not in a release yet)
 
@@ -47,6 +47,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - A path of a step or a tool that starts with `~/` is now in your home folder: `path: ~/Sorted/a.pdf`. Before, kdeps made a folder with the name `~` in the working directory and put the file there. If a project has such a folder, move its files. Write `rm -r './~'` with the quotes and the `./`, because `~` alone is your home folder.
 - `kdeps validate` warns about a `harness.output.schema` that has the fields of the answer at its top, without `type: object` and `properties:`. Such a schema checks nothing. Put the fields below `properties:`.
 - `kdeps validate` warns about a key that is written in the `headers:` or the `query:` of an `http_request` step. Put the key in `.env` and read it with `env('NAME')`. The step works as before.
+- `kdeps validate` warns when a step requires another step and reads a name that is almost the same: `get('ordr') names no step; did you mean get('order')?` The read gave an empty value. Correct the name. If it is a field of the request, name it in `validations:` (`required:` or `rules:`).
 - The `vector_store` component works with more databases. It makes a Qdrant collection, a Chroma collection, or an OpenSearch or Elasticsearch index that is not there, works with a Chroma server from 1.0, with pgvector, MariaDB and Dolt, and takes a local Ollama model with no key. It also sends the `embedModel` of the step. Before, each backend got its default model (for `openai`, `text-embedding-ada-002`), so a collection that an older kdeps filled holds the vectors of that model. If your `embedModel` has a different name, fill a new collection. See [What was run](/reference/resources/vector-store#what-was-run).
 - PyBot, the built-in model of a new project, needs no Python on the computer. When no Python 3 on `PATH` starts, kdeps downloads one for PyBot only (about 25 MB). With a Python 3 on `PATH`, nothing changes. Steps that run Python still use the Python of the computer.
 - The first start of the built-in PyBot model may take up to 4 minutes. Before, kdeps gave up after 1 minute and said "pybot did not start", which occurred on an Intel Mac.
@@ -64,6 +65,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - The files of `kdeps build --to k8s` and `--to package` also take the API key of a model server of your own, when you give one. Before, kdeps left it out, and a server with a key answered 401.
 - `kdeps test` runs the expressions in `before:` of a step that a case mocks or fails. Before, a value that they set was empty in `assert.steps.ID.with` and in the later steps. A case that expected the empty value must change.
 - `kdeps test` also runs the expressions in `after:` of a step that a case mocks. Before, a value that they set from the output was empty in the later steps. Such an expression now reads the mock, so the mock must have the fields that it reads.
+- `kdeps test` prints the result of each case as soon as the case ends. Before, it printed all results after the last case. The lines are the same.
 - `kdeps run --dev` keeps the last 20 requests of the project, for 7 days, so that [`kdeps replay`](/workflow/debug#run-the-request-again) can run one again. Set `KDEPS_KEEP_REQUESTS=false` to keep none. `kdeps run` without `--dev` keeps none, as before.
 - A chat with `loop:` whose model gives no answer fails the step, so its `onError` applies. Before, the answer was the text "The model ended the turn without answering or calling a tool".
 - An `apiResponse` with `file:` and `response:` gives the response when the expression in `file:` gives nothing. Before, the caller got a 404.
@@ -86,6 +88,9 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - kdeps installs the newest version of a component, tool or template that it can load together with what that version requires. Before, it took the newest version by its own kdeps number, and the install failed with `needs schemas/v1 >=..., which is not published for this kdeps` when that version required schemas of a newer kdeps.
 - A component that kdeps downloads on first use is checked against the schemas that came with it. Before, the first run after an upgrade of kdeps could stop with `component validation failed`. If a component of kdeps still fails this check, the error now ends with `To get the parts of this kdeps, run: kdeps upgrade`.
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
+- More errors name the cause and the fix on a line below them: a full disk, too little memory, a folder that your account may not use, a mistake in the YAML. The first part of the error is mostly the same. A script that compares the whole text must look for a part of it.
+- The plan of `kdeps run --plan` names the steps that a model can call in a line `A model can call as a tool:`. Before, they were in the line `Not in this order`, as steps that do not run, and so were the steps of the components of the project. A step with `agent:` shows the name of the agent, such as `calls the agent helper`, where it was `calls another agent`.
+- `kdeps publish` also works with no address, in the folder of the project. `kdeps publish OWNER/REPO@TAG` works as before. At its end, `kdeps verify` lists only the steps that the project still needs before you can publish it.
 - `harness.output.collect` handles the messages of one conversation one after the other, so two "yes" messages at the same moment are complete one time. Only "no" after `confirm` gives the question of `change`, with no model. Before, two bookings were possible, and "no" could give the same question again.
 - A second `kdeps run` of a project with listeners says that another kdeps runs this project. Before, the error was `idempotency: open ...: timeout`.
 - An approval token lives 15 minutes, and its time starts again when you approve it. Before, it ended 5 minutes after the agent asked, so a slow local model could be too late for its own call.
@@ -95,6 +100,8 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - When kdeps cannot read `~/.kdeps/config.yaml` (wrong permissions, for example), adding a connection now stops with the reason. Before, it replaced the file with only the new connection.
 - An `ftps://` address with port 990 works with servers such as vsftpd. Before, each file stopped with `Data connections must be encrypted`.
 - A MySQL statement that takes longer than `timeout` ends with an error that says so. Before, the error was `invalid connection`.
+- A `sql` step with `params` works on SQL Server. Before, the server refused the statement, because kdeps sent a `?` where SQL Server needs `@p1`.
+- A WebDAV folder works when its address has no `/` at the end, also on a server such as Apache that answers with a redirect.
 - `cite: from:` evaluates the expressions in a list of `{text, source}` records. Before, the text went to the check as it was written, with its braces.
 - `kdeps add`, `kdeps rename` and `kdeps remove` also keep a `flow:` on one line correct, such as `flow: {requires: [first]}`.
 - A step of `http` with `saveTo` that cannot put the file in its place leaves no `.part` file behind.
@@ -111,6 +118,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - `harness.output.cite` cuts a text into sentences at better places: after a short word such as "The rent goes up.", and before a rule with a number such as 4.2. A test that compares the sentences of a real answer can need the new text.
 - The tool `edit_file` of an agent loop shows the line before and after the change. When the line number is wrong by 3 lines or less, and only one line there has the words, it changes that line. Before, the call failed.
 - When a [subagent](/reference/agent-loop/subagent) that may change files changed none, the agent loop asks the model one more time. If the task is still open, a line that starts with `[kdeps: a subagent changed no file` is under the answer. Before, the answer could say that the work was done. Also, a reply of a model that is only a tool call written as text, such as `read_file(file_path="calc.py")`, now runs that tool. Before, that text was the answer.
+- With `subagents.tools: all`, a subagent has `read_file` when the chat has it, also when its call names only other tools. Before, a subagent with only `edit_file` could not read the file that it had to change.
 - Two users of one Linux computer can both run kdeps. Each has an own folder for uploads, media and Python environments: the second user gets for example `/tmp/kdeps-uploads-1001`. Before, the uploads of the second user failed.
 - The tools of the agent that convert JSON, YAML, TOML, CSV, XML and SQL lose no data: nested XML, TOML tables, large numbers, comments and key order of YAML, and the order of CSV columns stay. Input that is not correct is an error. Before, some conversions dropped it with no message.
 - `formatMoney`, `formatPercent` and the other number functions stop with an error when the number comes from a division by zero. Before, the text was `€NaN`.
@@ -172,7 +180,7 @@ We built projects with kdeps 3.47.0, and ran them again with 3.48.0: a new proje
 - `kdeps list --assets` is a short list: one line for each shelf, with how many assets it holds, their estimated LLM context tokens, and how many are pinned or removed (19 lines, where it had 473). `kdeps list SHELF` still has each asset of a shelf with its version and state, and `kdeps list --assets --verbose` gives the list as it was. A script that reads a line for each asset must add `--verbose`.
 - `kdeps explain` with no word is a short list: the names of the first keys of a step and of `workflow.yaml`, with the keys that say what a step does first. `kdeps explain --verbose` gives each key with what it holds and what it does, as before.
 - `kdeps info` no longer ends a line inside a name or a flag: `memory-key-chars` and `--verbose` stay whole and go to the next line.
-- `kdeps help` with a word that is no command says what kdeps says for the word alone: for `steps` it names `kdeps run --plan`, `kdeps add` and `kdeps explain`, and for `init` it names `kdeps new`. The words `step`, `components`, `keys` and `schema` get such a line too.
+- `kdeps help` with a word that is no command says what kdeps says for the word alone: for `steps` it names `kdeps map`, `kdeps run --plan`, `kdeps add` and `kdeps explain`, and for `init` it names `kdeps new`. The words `step`, `components`, `keys` and `schema` get such a line too.
 - `kdeps explain NAME` and `kdeps info NAME` have a line `Fields of each item of items:` for a field that is a list, and their read is of a field of the first item, such as `get('ID').items[0].title`. `kdeps add feed_read news` prints the same read. `kdeps explain NAME --json` has the new map `listFields`. A `component.yaml` can name the fields of an item of such a list with the new key `interface.outputListFields`.
 - `kdeps add http_request` writes `failOnError: true` in the new step, so an answer such as 404 stops the run at that step. The default of the input did not change: a step without `failOnError` gives the answer to the next step, as before.
 - The error of an `http_request` step with `failOnError: true` shows the title of an HTML error page, not the whole page. The body of an API (text or JSON) stays in the error as it is.

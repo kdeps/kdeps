@@ -203,7 +203,7 @@ The skip condition is `(input('content') ?? '') == ''`. The bot answers each mes
 
 ## WhatsApp
 
-`kdeps new my-bot --template whatsapp-bot` makes a WhatsApp bot. Its `README.md` has the steps in the Meta app. Meta sends the messages to a webhook, so the bot needs a public HTTPS address.
+`kdeps new my-bot --template whatsapp-bot` makes a WhatsApp bot. Its `README.md` has the steps in the Meta app. Meta sends the messages to a webhook, so the bot needs a public HTTPS address: see [Put your agent online](/deploy/online#a-webhook), with `/whatsapp` as the path.
 
 ## Test the bot
 

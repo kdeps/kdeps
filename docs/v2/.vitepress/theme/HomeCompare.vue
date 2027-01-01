@@ -8,7 +8,7 @@ const cols = ['kdeps', 'Visual workflow builder', 'Agent framework (code)', 'Hos
 const rows: string[][] = [
   ['You write', 'YAML files', 'A flow in a web editor', 'Python or TypeScript', 'Settings in a web console'],
   ['The logic lives in', 'Git', 'The database of the tool', 'Git', 'The servers of the vendor'],
-  ['Runs offline with a local model', 'Yes, by default', 'If you set it up', 'If you build it', 'No'],
+  ['Runs offline with a local model', 'Yes', 'If you set it up', 'If you build it', 'No'],
   ['Bill for each model call', 'No, with local models', 'Depends on the model', 'Depends on the model', 'Depends on the plan'],
   ['You install', 'One binary', 'An app or a server, with its database', 'Libraries in your own app', 'Nothing'],
   ['API server with a queue and tokens', 'Built in', 'Built in', 'You write it or add a server product', 'Built in'],
@@ -23,7 +23,7 @@ const rows: string[][] = [
       <h2 class="section-title">The whole agent is a folder of files</h2>
       <p class="section-sub">A visual builder keeps the logic in its database. A code framework leaves the server for you to write. A hosted platform runs on the servers of the vendor. kdeps keeps the logic in git and ships it with its model. It has no visual editor and fewer integrations than the large builders. <a href="/start/why-kdeps">Compare it with n8n, Dify, LangChain and others</a>.</p>
 
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison of kdeps with other tools">
         <table>
           <thead>
             <tr>

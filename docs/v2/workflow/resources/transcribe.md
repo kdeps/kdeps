@@ -17,6 +17,17 @@ component:
     backend: openai             # openai (default) | groq | local
 ```
 
+With no account, on your own computer, use the other component:
+
+```yaml
+# resources/transcribe.yaml
+actionId: transcribe
+component:
+  name: transcribe_audio_offline   # needs the program whisper-cli
+  with:
+    file: meeting.m4a
+```
+
 ## Which one
 
 | Component | Needs | Use it when |

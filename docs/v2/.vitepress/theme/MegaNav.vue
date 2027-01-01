@@ -246,12 +246,14 @@ function closeMenu() {
 }
 
 // Escape closes the panel and puts focus back on its button, so the
-// keyboard position is not lost when the focused link goes away.
+// keyboard position is not lost when the focused link goes away. The page
+// listens, not the menu: a click in Safari does not put focus on a button.
 function onEscape(e: KeyboardEvent) {
-  if (openKey.value === null) return
-  const item = (e.target as HTMLElement).closest('.mega-nav-item')
+  if (e.key !== 'Escape' || openKey.value === null) return
+  const trigger = document.querySelector<HTMLElement>('.mega-nav-trigger[aria-expanded="true"]')
+  const at = document.activeElement
   closeMenu()
-  item?.querySelector<HTMLElement>('.mega-nav-trigger')?.focus()
+  if (!at || at === document.body || at.closest('.mega-nav')) trigger?.focus()
 }
 
 // Tab out of the menu bar: close the open panel.
@@ -263,12 +265,18 @@ function onFocusOut(e: FocusEvent) {
 function onDocClick(e: MouseEvent) {
   if (!(e.target as HTMLElement).closest('.mega-nav')) closeMenu()
 }
-onMounted(() => document.addEventListener('click', onDocClick))
-onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
+onMounted(() => {
+  document.addEventListener('click', onDocClick)
+  document.addEventListener('keydown', onEscape)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocClick)
+  document.removeEventListener('keydown', onEscape)
+})
 </script>
 
 <template>
-  <nav class="mega-nav" aria-label="Main" @keydown.escape="onEscape" @focusout="onFocusOut">
+  <nav class="mega-nav" aria-label="Main" @focusout="onFocusOut">
     <div
       v-for="cat in categories"
       :key="cat.key"

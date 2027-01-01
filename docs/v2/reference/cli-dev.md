@@ -10,6 +10,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Add a step to a project | [`kdeps add python`](#kdeps-add) |
 | Rename a step in every file that names it | [`kdeps rename llm answer`](#kdeps-rename) |
 | Remove a step | [`kdeps remove fetch`](#kdeps-remove) |
+| See the steps of a project, or draw them | [`kdeps map`](#kdeps-map) |
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
 | Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
@@ -21,6 +22,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Record a run for a model to debug | [`kdeps run --instrument=NAME`](#kdeps-instrument) |
 | Answer a step that waits for a person | [`kdeps approve`](#kdeps-approve) |
 | Run a failed request again after a change | [`kdeps replay`](#kdeps-replay) |
+| Find out which model or which prompt is better | [`kdeps compare`](#kdeps-compare) |
 | See or cancel the reminders that wait | [`kdeps later`](#kdeps-later) |
 | Change a setting, store a key, free disk space, upgrade | [Machine commands](/reference/cli-machine) |
 
@@ -108,7 +110,7 @@ Next: kdeps run workflow.yaml without --plan starts it
 ```
 
 - **Runs** is how the workflow takes requests. For a server, it shows the address and whether the port is free now. If the port is in use, `kdeps run` takes the next free port.
-- **Steps** lists the steps in the order of a run, each with what it does and the steps that it lists in `requires:`, so you need not open each file of `resources/` to know them. A step that no step on the way to the last one lists in `requires:` is named in a line `Not in this order`: it does not run. The names are the ones that [`kdeps rename`](#kdeps-rename), [`kdeps remove`](#kdeps-remove) and `kdeps add --before` take. The words `steps` and `status` after `kdeps` are no commands: the error for them names `kdeps run --plan`. This list needs a kdeps release after 3.48.0.
+- **Steps** lists the steps in the order of a run, each with what it does and the steps that it lists in `requires:`, so you need not open each file of `resources/` to know them. A step that no step on the way to the last one lists in `requires:` is named in a line `Not in this order`: it does not run. The steps that a chat gives to its model are in a line `A model can call as a tool`. The names are the ones that [`kdeps rename`](#kdeps-rename), [`kdeps remove`](#kdeps-remove) and `kdeps add --before` take. The words `steps` and `status` after `kdeps` are no commands: the error for them names `kdeps map`, which also shows where each step is and who reads it. `kdeps map` and the line `A model can call as a tool` need a kdeps release after 3.48.0.
 - **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule. For a poll, it shows the tool and the interval.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
 - **Connects to** lists the hosts that the steps name, with the steps that use each: where the data of a run goes. A host that [`deploy.allowedHosts`](/reference/workflow/configuration#allowed-hosts) does not allow shows `REFUSED`.
@@ -130,7 +132,7 @@ Error: workflow validation failed: resources/fetch.yaml:7:5: component "http_req
 
 - A file of `resources/` that does not parse has the line `resources/NAME.yaml has a mistake, so kdeps cannot read it` in place of what the step does. kdeps reads each other file alone.
 - When a mistake in `requires:` leaves no order (a name of no step, a circle), the block is `Steps of my-agent:` and lists the steps by name.
-- The command ends with the error and a status that is not 0, as before. This list needs a kdeps release after 3.48.0.
+- The command ends with the error and a status that is not 0, as before.
 
 A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port and starts the workflow in a worker process. The worker stops after `deploy.scale.idle` with no request, and the next request starts it again. A cold start with no model takes about 0.7s. `--dev`, `--interactive` and `--file` serve directly. See [Scale](/reference/workflow/configuration#scale).
 
@@ -140,7 +142,7 @@ A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port
 
 `kdeps` with no command runs a workflow, as `kdeps run` does: the one at `path`, or `./workflow.yaml` in the current folder. With neither, it prints help.
 
-A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"instal" is not a kdeps command or a file. Did you mean kdeps install?`. For a word that people try, such as `init`, `steps`, `components` or `keys`, it names the command that does it: for `steps`, the line is `To see the steps of a project: kdeps run --plan. To add one: kdeps add. The keys of a step: kdeps explain`. `kdeps help` with such a word says the same. An unknown subcommand of a group, such as `kdeps model-server nosuch`, also fails with exit 1.
+A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"instal" is not a kdeps command or a file. Did you mean kdeps install?`. For a word that people try, such as `init`, `steps`, `components` or `keys`, it names the command that does it: for `steps`, the line is `To see the steps of a project: kdeps map. To see what a run does: kdeps run --plan. To add a step: kdeps add. The keys of a step: kdeps explain`. `kdeps help` with such a word says the same. An unknown subcommand of a group, such as `kdeps model-server nosuch`, also fails with exit 1.
 
 A command with a missing argument says what it needs, shows examples, and names what fits on this computer when the list is short. Type the command alone when you do not know its arguments:
 
@@ -209,8 +211,8 @@ When a project has a mistake, kdeps shows its steps above the error, as [`kdeps 
 - Static analysis (unreachable resources, bad expression refs, missing component inputs, chat tools that no resource runs)
 - A wrong field on the reply of a chat step: `get('llm').message.contnt` and `get('llm').content` are mistakes that name the correct read, `get('llm').message.content`. kdeps checks a chat step that gives the reply of the model as it is. A chat with `harness.output` (JSON, choices, extract, cite) has the fields of its own data, and kdeps does not check those
 - A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, the write tools such as `sheet_write` and `pdf_write`, `email_send`, `compare_files`, `office_texts`, `jev_decide`, the `later_` and `file_server_` tools, `sql` with one statement and the format `table`, which is the default, and a component of your own with `interface.outputFields`; `kdeps explain NAME` shows the fields): `get('fetch').boddy` is an error that names `get('fetch').body`. Below the first field kdeps checks a field that is a list with known items (next point); `get('fetch').data.title` is not checked below `data`
-- A field read on the result of a component that gives a list (`email_read`, and a component of your own with `interface.outputItemFields`): `get('mail').subject` is an error that names `get('mail')[0].subject`, and `get('mail')[0].subjct` is an error that names the field `subject`. At a run the first read fails with `cannot fetch subject from []interface {}`. This check needs a kdeps release after 3.48.0
-- A field of an item of a list that is a field of the result (`items` of `feed_read`, `events` of `calendar_read`, `slots` of `calendar_free`, `jobs` of `later_list`, `files` of `file_server_list`, `codes` of `qr_read`, `pages` of `site_pages`, `broken` of `site_check`, `files` and `notRead` of `archive_read`, `pages`, `documents` and `notRead` of `site_read`, `conflicts` of `calendar_write`, and a component of your own with `interface.outputListFields`): `get('news').items[0].titel` is an error that names `get('news').items[0].title`, and `get('news').items.title` is an error that names the read with `[0]`. At a run the first read is empty with no error. This check needs a kdeps release after 3.48.0
+- A field read on the result of a component that gives a list (`email_read`, and a component of your own with `interface.outputItemFields`): `get('mail').subject` is an error that names `get('mail')[0].subject`, and `get('mail')[0].subjct` is an error that names the field `subject`. At a run the first read fails with `cannot fetch subject from []interface {}`
+- A field of an item of a list that is a field of the result (`items` of `feed_read`, `events` of `calendar_read`, `slots` of `calendar_free`, `jobs` of `later_list`, `files` of `file_server_list`, `codes` of `qr_read`, `pages` of `site_pages`, `broken` of `site_check`, `files` and `notRead` of `archive_read`, `pages`, `documents` and `notRead` of `site_read`, `conflicts` of `calendar_write`, and a component of your own with `interface.outputListFields`): `get('news').items[0].titel` is an error that names `get('news').items[0].title`, and `get('news').items.title` is an error that names the read with `[0]`. At a run the first read is empty with no error
 - A field read on the result of a component that gives a text (`read_file`, `list_files`, `sql_query`, `web_scraper` and each component whose `interface.output` is the answer of its tool as it came): `get('page').content` is an error that names `get('page')`. At a run such a read fails with `cannot fetch content from string`.
 - A read of a step that the project does not have: `get('summarize').message` gets a warning with the list of the steps, for example after `kdeps remove summarize`. A value of the request can have fields too, so this is a warning. A name under `validations` (`required`, `rules`, `params`, `headers`) gets none
 - A step with the name `llm`, `python`, `exec` or `http` that an expression reads as a name alone: <span v-pre>`{{ llm.message.content }}`</span> gets a warning that names <span v-pre>`{{ get('llm').message.content }}`</span>. `llm` alone is a value of kdeps (`llm.response('ID')`), not the step, so the read is empty.
@@ -508,7 +510,7 @@ http_request
 ...
 ```
 
-A key or a component with that name wins: in a project with a step `chat`, `kdeps explain chat` shows the key. When the name is also a word in the text of some keys, kdeps prints the sentence, a line `Its keys: kdeps explain NAME`, and those keys. This needs a kdeps release after 3.48.0.
+A key or a component with that name wins: in a project with a step `chat`, `kdeps explain chat` shows the key. When the name is also a word in the text of some keys, kdeps prints the sentence, a line `Its keys: kdeps explain NAME`, and those keys.
 
 `kdeps info sheet_read` shows the same text under "Result". Every component of kdeps says what it gives. A component of your own shows its fields when its `component.yaml` names them with [`interface.outputFields`](/reference/agencies/component-reference).
 
@@ -538,6 +540,11 @@ kdeps test [workflow.yaml | component.yaml | directory...] [flags]
 | `--fail-fast` | Stop at the first failing case | `false` |
 | `--run TEXT` | Run only the cases whose name contains the text, in upper or lower case | every case |
 | `--junit FILE` | Also write the results to the file as JUnit XML, for a CI server | |
+| `--model NAME` | Use this model in each chat step, and change no file. To see two models next to each other, use [`kdeps compare`](#kdeps-compare) | the model of the step |
+| `--step ID` | With `--model`: only this chat step gets the model | every chat step |
+| `--backend NAME` | With `--model`: the backend of a model that is not in the catalog, such as `groq` | |
+| `--repeat N` | Run each case this many times | `repeat:` of the case |
+| `--timeout TIME` | Time for a case that sets no `timeout:`, such as `2m` | `30s` |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 **Examples:**
@@ -552,7 +559,10 @@ kdeps test --junit results.xml           # Also write a report for CI
 kdeps test components/greeter            # The evals of a component
 kdeps test --verbose                     # Also show the engine log
 kdeps test agency.yaml                   # The evals of each agent
+kdeps test --model ministral3 --repeat 5 # Each case 5 times with another model
 ```
+
+`--model`, `--step`, `--backend`, `--repeat` and `--timeout` need a kdeps release after 3.48.0. In that release, the result of a case also shows as soon as the case ends, not after the last one.
 
 The request path is the same one a live client gets: middleware, bearer auth, route matching, executors, and `apiResponse` formatting. If a case sends no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. When that variable is not set, `kdeps test` makes a random token for the run. No port is bound, so the token does not leave the process. Setup matches `kdeps run`: `.j2` rendering, schema validation and environment setup. The model starts only when an eval can reach a chat step: an eval of `/health`, or one that expects a 4xx or 5xx status, needs no model.
 
@@ -720,6 +730,29 @@ The line `read its output` has an expression that works as it is. For a componen
 
 ---
 
+## `kdeps map`
+
+Show how the steps of a project fit together, as a list, a diagram or a picture. Nothing runs, and no key or model is necessary. See [See how the steps fit together](/workflow/see-the-steps). This command needs a kdeps release after 3.48.0.
+
+```bash
+kdeps map                                # the steps of the project in this folder
+kdeps map my-agency/ --output steps.svg  # a picture of an agency
+kdeps map --output README.md             # a diagram in the README
+kdeps map --output README.md --check     # fail when the diagram is old
+```
+
+The argument is a folder, a `workflow.yaml`, an `agency.yaml`, a `.kdeps` or `.kagency` package, or the name of an installed agent. The default is the current folder.
+
+| Flag | Description | Default |
+|---|---|---|
+| `--output`, `-o` | Write this file. `.md` gets a diagram between two comment lines, and the rest of the file stays. `.svg` is a picture, `.mmd` is Mermaid text, `.json` has everything | stdout |
+| `--format` | `text`, `mermaid`, `svg` or `json` | `text`, or from the name of `--output` |
+| `--check` | With `--output`: write nothing, and fail when the file is not as kdeps would write it now | `false` |
+
+A project with a mistake shows the steps that kdeps can read, and the error below them.
+
+---
+
 ## `kdeps rename`
 
 Rename a step of a project in every file that names it. Run it in the project folder.
@@ -852,6 +885,41 @@ kdeps replay 3 --all              # the third one, every step
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 The command ends with code `1` when a step fails, or when there is nothing to run.
+
+---
+
+## `kdeps compare`
+
+Run the evals of a project with two or more models, or with two versions of the project, and show the results next to each other: [Find the better model or prompt](/workflow/compare-models). This command needs a kdeps release after 3.48.0.
+
+```bash
+kdeps compare [MODEL...] [flags]
+```
+
+```bash
+kdeps compare ministral3                  # this model and the one that you use now
+kdeps compare llama3.2 claude-haiku-5-5   # these models
+kdeps compare                             # your files and the last commit
+kdeps compare --commit main               # your files and another branch, tag or commit
+kdeps compare ministral3 --ask "Where is my parcel?"   # one question, no evals
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--commit REV` | Compare your files with this commit, branch or tag | the last commit, when you name no model |
+| `--with FOLDER` | Compare your files with the version of the project in this folder | |
+| `--step ID` | Only this chat step gets the model | every chat step |
+| `--backend NAME` | The backend of a model that is not in the catalog, such as `groq` | |
+| `--ask TEXT` | Send this question in place of the evals, and show the answers. Repeat the flag for more questions. A JSON object is the whole body of the request | |
+| `--run TEXT` | Run only the cases whose name contains the text | every case |
+| `--repeat N` | Run each case this many times | `repeat:` of the case |
+| `--timeout TIME` | Time for a case that sets no `timeout:`, such as `2m`. A question of `--ask` has 5 minutes | `30s` |
+| `--answers` | Show every answer, also those of the evals that pass | `false` |
+| `--json` | Print the results as JSON | `false` |
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+| `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
+
+The results go to stdout, and the progress goes to stderr. The command ends with code `0` also when evals fail: to stop a CI job on a failed eval, use [`kdeps test`](#kdeps-test).
 
 ---
 

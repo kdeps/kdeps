@@ -30,7 +30,7 @@ flow:
 
     maxRetries: 3       # for action: retry -- total attempts, the first included (default 3)
     retryDelay: "1s"    # wait after the first failed attempt
-    backoff: 2          # multiply the wait after each failed attempt: 1s, 2s, 4s (default 1: the same wait)
+    backoff: 2          # multiply the wait after each failed attempt: 1s, 2s (default 1: the same wait)
     maxDelay: "30s"     # cap for the wait that backoff grows
     jitter: true        # wait a random time between half the wait and the wait
 

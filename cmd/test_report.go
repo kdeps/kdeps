@@ -38,8 +38,15 @@ type evalSuite struct {
 }
 
 // pick returns the cases that --run asks for: the ones whose name contains
-// its text, in upper or lower case.
+// its text, in upper or lower case. With --repeat, each of them runs that many
+// times.
 func (f *TestFlags) pick(cases []domain.TestCase) []domain.TestCase {
+	if f.Repeat > 0 {
+		cases = slices.Clone(cases)
+		for i := range cases {
+			cases[i].Repeat = f.Repeat
+		}
+	}
 	if f.Run == "" {
 		return cases
 	}
@@ -52,6 +59,9 @@ func (f *TestFlags) pick(cases []domain.TestCase) []domain.TestCase {
 // finish writes the --junit file and returns the error of the command: err,
 // or the one of a --run that found no case.
 func (f *TestFlags) finish(err error) error {
+	if f.job != nil && err == nil {
+		err = f.job.write(f.suites)
+	}
 	if f.JUnit != "" && len(f.suites) > 0 {
 		if writeErr := writeJUnit(f.JUnit, f.suites); writeErr != nil {
 			return errors.Join(err, fmt.Errorf("--junit: %w", writeErr))

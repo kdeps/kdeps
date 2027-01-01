@@ -60,9 +60,10 @@ func commandSections() []commandSection {
 	return []commandSection{
 		{
 			"Build a project",
-			[]string{"new", runName, "add", "rename", "remove", "model", "replay", "test", "validate", "env"},
+			[]string{"new", runName, "add", "rename", "remove", "model", "replay", "test", "compare",
+				"validate", "env"},
 		},
-		{"Look something up", []string{"commands", "explain", "functions", "eval", "schema"}},
+		{"Look something up", []string{"commands", "map", "explain", "functions", "eval", "schema"}},
 		{"Ship it", []string{"build", "export"}},
 		{"Look after a running agent", []string{"approve", "reject", "later", "usage", "instrument", "worker"}},
 		{"Use packages of other people", []string{
