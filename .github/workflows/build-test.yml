@@ -620,19 +620,20 @@ jobs:
       if: matrix.suite == 'race'
       run: go test -race -count=1 -timeout=10m -run 'Parallel|DevReload' ./pkg/executor_test/ ./pkg/infra/http/ ./tests/integration/cmd/
       timeout-minutes: 15
-    # Every test of every package under pkg/, with three exceptions:
-    #   pkg/agent        too slow whole under -race; the next step runs its
-    #                    concurrent tests.
-    #   pkg/assetsetup   about 4 minutes under -race, no goroutines of its own.
-    #   pkg/input/llm    github.com/chzyer/readline v1.5.1 races between
-    #                    Instance.Close and its own terminal goroutine; not
-    #                    kdeps code.
+    # Every test of every package under pkg/, except pkg/agent: it is too
+    # slow whole under -race, and a later step runs its concurrent tests.
+    # pkg/assetsetup takes about 4 minutes under -race, so it has a step of
+    # its own, which keeps this one's timeout meaningful.
     - name: Test packages (-race)
       if: matrix.suite == 'race'
       run: |
         go test -race -short -count=1 -timeout=20m $(go list ./pkg/... |
-          grep -vE '/pkg/(agent|assetsetup|input/llm)$')
+          grep -vE '/pkg/(agent|assetsetup)$')
       timeout-minutes: 25
+    - name: Test asset setup (-race)
+      if: matrix.suite == 'race'
+      run: go test -race -short -count=1 -timeout=10m ./pkg/assetsetup/
+      timeout-minutes: 15
     # Subagents and judge panels start loops in parallel.
     - name: Test agent concurrency (-race)
       if: matrix.suite == 'race'
