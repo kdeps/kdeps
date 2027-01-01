@@ -4,6 +4,8 @@ name: LLM with Tools
 chat:
   model:
     name: ministral3  # a model that calls tools
+    temperature: 0    # the same question gets the same tool call
+    timeout: 5m       # a model on the CPU reads the result of a tool slowly (default: 60s)
   context:
     role: "user"
     prompt: "{{ get('q') }}"

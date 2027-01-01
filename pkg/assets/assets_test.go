@@ -135,6 +135,8 @@ func TestCompatibleAndNewer(t *testing.T) {
 		{"<3.0.0", "2.58.0", false},
 		{">=bad", "2.58.0", false},
 		{">=9.0.0", "2.0.0-dev", true},
+		{">=3.48.0", "3.48.0-nightly202701010948", true},
+		{">=3.49.0", "3.48.0-nightly202701010948", false},
 	}
 	for _, c := range cases {
 		assert.Equal(t, c.want, compatibleWith(c.rng, c.cur), "%q vs %s", c.rng, c.cur)

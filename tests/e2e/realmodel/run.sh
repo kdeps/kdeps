@@ -6,7 +6,7 @@
 # Run it after a change to a model step of those pages, or to the models.
 #
 # Usage: [LEAN=1] run.sh REPO_ROOT [quickstart|page-summary|ticket-desk|news-digest|notes-helper|telegram-bot|examples ...]
-# With no name it runs the first six. "examples" runs the chat examples that call tools. It needs kdeps on the PATH, curl, python3,
+# With no name it runs the first six. "examples" runs the chat examples that call tools (it needs uv). It needs kdeps on the PATH, curl, python3,
 # script(1), 10 GB of free disk and the network.
 
 ROOT=$(cd "$1" && pwd)
@@ -68,6 +68,7 @@ stop_server() {
 ask() { # METHOD PATH [JSON]
     local t0 code
     t0=$(now)
+    : > "$WORK/reply"
     if [ -n "${3:-}" ]; then
         code=$(curl -s -o "$WORK/reply" -w '%{http_code}' -m 1500 -X "$1" "http://localhost:$PORT$2" \
             -H "Authorization: Bearer $(kdeps config --token)" -H "Content-Type: application/json" -d "$3")

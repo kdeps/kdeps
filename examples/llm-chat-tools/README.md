@@ -27,7 +27,7 @@ automatically when it needs factual data or computation.
 kdeps run workflow.yaml --dev
 ```
 
-The model is `ministral3` (3.2 GB, downloads on the first message). `llama3.2` calls no tools.
+The model is `ministral3` (3.2 GB, downloads on the first message). `llama3.2` calls no tools. Most tools are Python steps, and kdeps needs [uv](https://docs.astral.sh/uv/getting-started/installation/) for them: `kdeps doctor` gives the command to install it.
 
 The chat starts an interactive REPL:
 

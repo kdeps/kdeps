@@ -13,6 +13,9 @@ on:
       parts:
         description: "Names of the parts, such as: examples (see tests/e2e/realmodel/run.sh). Empty: the Quickstart and the tutorials"
         default: ""
+      version:
+        description: "Release of kdeps, such as 3.48.0. Empty: what the install script gives"
+        default: ""
 
 permissions:
   contents: read
@@ -24,8 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps, as the Quickstart says
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- ${VERSION:+"$VERSION"}
+          curl -LsSf https://astral.sh/uv/install.sh | sh # for the Python steps of the examples
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Follow the Quickstart and the tutorials
         env:

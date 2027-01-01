@@ -335,8 +335,11 @@ func Compatible(rng string) bool {
 	return compatibleWith(rng, version.Version)
 }
 
+// compatibleWith takes a nightly build as the release in its name: the code of
+// "X.Y.Z-nightly<time>" is newer than X.Y.Z, where semver has it as older.
 func compatibleWith(rng, current string) bool {
-	return strings.Contains(current, "-dev") || inRange(rng, current)
+	release, _, _ := strings.Cut(current, "-nightly")
+	return strings.Contains(current, "-dev") || inRange(rng, release)
 }
 
 // inRange reports whether version v is in rng (">=X.Y.Z", or "" for any).
