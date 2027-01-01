@@ -222,11 +222,6 @@ part_llamacpp() {
     check "llama-server: a chat answers" answered
     check "llama-server: a chat with no key is refused (401)" test "$(code http://127.0.0.1:8001/v1/chat/completions -H 'Content-Type: application/json' -d "$(chat_body llama3.2:1b)")" = 401
     note "llama-server: /v1/models with no key -> HTTP $(code http://127.0.0.1:8001/v1/models)"
-    show kdeps model-server client-config --save --url http://127.0.0.1:8001/v1
-    settings
-    project
-    ask_kdeps
-    note "client-config --save with no key on a server with a key: a chat $(answered && echo answers || echo "gets no answer")"
     stop_servers
     curl -fsSL -o "$WORK/my-model.gguf" "$GGUF_URL"
     (cd "$WORK" && show kdeps model-server run --engine llama-server --model ./my-model.gguf -p 8001 -d)
@@ -239,7 +234,7 @@ part_llamacpp() {
     code http://127.0.0.1:8002/v1/chat/completions -H 'Authorization: Bearer my-key' -H 'Content-Type: application/json' -d "$(chat_body llama3.2:1b)" > /dev/null
     check "llamafile: a chat answers" answered
     check "llamafile: a chat with no key is refused (401)" test "$(code http://127.0.0.1:8002/v1/chat/completions -H 'Content-Type: application/json' -d "$(chat_body llama3.2:1b)")" = 401
-    note "llamafile: /v1/models with no key -> HTTP $(code http://127.0.0.1:8002/v1/models)"
+    check "llamafile: the list of models is open, also with a key set (cli.md says so)" test "$(code http://127.0.0.1:8002/v1/models)" = 200
     stop_servers
 }
 

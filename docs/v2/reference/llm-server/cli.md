@@ -74,7 +74,7 @@ kdeps model-server client-config --url http://llm:8000/v1 --format export
 kdeps model-server client-config --url http://host:8000/v1 --model llama3.2 --api-key secret
 ```
 
-`--save` asks the server for its models first. When the server refuses the key, nothing is saved. When it does not answer, kdeps saves the settings and shows a warning. `--save` never replaces another `openai_api_key` or your own `models:` list. It says what to change.
+`--save` asks the server for its models first. When the server refuses the key, nothing is saved. A `llamafile` server gives the list of its models with no key, so `--save` cannot see there that a key is missing or wrong: the first chat then fails with HTTP 401. When it does not answer, kdeps saves the settings and shows a warning. `--save` never replaces another `openai_api_key` or your own `models:` list. It says what to change.
 
 ## kdeps model-server build {#kdeps-llm-build}
 
@@ -109,6 +109,8 @@ kdeps model-server build --engine ollama --model llama3.2 --show-dockerfile
 | `vllm`, `tgi`, `sglang` | A Hugging Face name, for example `Qwen/Qwen3-0.6B` | Downloaded at the first start |
 | `localai` | A name from the LocalAI gallery. You can leave it out | Downloaded at the first start |
 
+A name has one kind of file. `llama3.2:1b`, for example, is only a llamafile: with `--engine llama-server`, the error names the engine to use.
+
 With `--pull-at-build`, the model of the last three groups is in the image too. For a gated Hugging Face model, set `HF_TOKEN` before you run the command. kdeps does not write the token into the image.
 
 ## kdeps model-server run {#kdeps-llm-run}
@@ -132,7 +134,7 @@ LLM_API_KEY=my-key kdeps model-server run --engine ollama --model llama3.2
 kdeps model-server run --engine ollama --model llama3.2 --tag myorg/llm:1 --build=false
 ```
 
-When `LLM_API_KEY` is set, the server asks each client for that key. When `HF_TOKEN` is set, `vllm`, `tgi` and `sglang` can download gated models.
+When `LLM_API_KEY` is set, the server asks each client for that key. With `llamafile`, the list of models (`/v1/models`) stays open. When `HF_TOKEN` is set, `vllm`, `tgi` and `sglang` can download gated models.
 
 Downloaded models stay in the Docker volume `kdeps-llm-<engine>-models`, so the next start does not download them again. To delete them, run `docker volume rm kdeps-llm-ollama-models`.
 

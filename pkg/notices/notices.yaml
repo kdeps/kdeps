@@ -366,10 +366,10 @@ llm.run.no_key: |-
   To ask for a key, set LLM_API_KEY and run the command again. To serve only this computer, add --host 127.0.0.1.
 llm.run.no_model: "No --model: the server starts with no model. Add --model NAME to download one at the first start."
 # kdeps model-server run: {volume} is a Docker volume.
-llm.run.volume: "Models are kept in the Docker volume {volume}: the next start does not download them again."
+llm.run.volume: "A model that is not there yet is downloaded at the start. Models are kept in the Docker volume {volume}: the next start does not download them again."
 # kdeps model-server run -d: {id} is the short container id.
 llm.run.detached: |-
-  Started container {id}. A model that is not there yet is downloaded first.
+  Started container {id}.
     docker logs -f {id}   # follow the start
     docker stop {id}      # stop the server
 # kdeps model-server export k8s --api-key-secret and --hf-token-secret.
