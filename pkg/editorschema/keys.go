@@ -145,15 +145,22 @@ func (l *lister) view(n node) shape {
 	return s
 }
 
+// textOf is the description of a key, or the text that components moved out
+// of it.
+func textOf(n node) string {
+	if text, _ := n["description"].(string); text != "" {
+		return text
+	}
+	text, _ := n[textForAll].(string)
+	return text
+}
+
 func (l *lister) read(s *shape, n node, depth int) {
 	if depth > maxDepth {
 		return
 	}
-	if text, _ := n["description"].(string); s.description == "" {
-		s.description = text
-	}
-	if text, _ := n[textForAll].(string); s.description == "" {
-		s.description = text
+	if s.description == "" {
+		s.description = textOf(n)
 	}
 	if ref, ok := n["$ref"].(string); ok {
 		if isStepRef(ref) {
