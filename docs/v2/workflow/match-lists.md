@@ -6,10 +6,6 @@ searchWords: match matching reconcile reconciliation link lookup vlookup fuzzy j
 
 The bank writes `BAKKERIJ VD MEER UTRECHT INV 2291`, and your customer is `Bakkerij Van der Meer B.V.`. This page shows how to find the right entry of a list for each text. For each text, kdeps looks up the 10 entries that are most alike, and the model chooses one of them, or none.
 
-::: info Needs a kdeps release after 3.48.0
-`harness.output.match` and `closest()` are not in release 3.48.0. Until the next release, take a [nightly build](/reference/start/installation#nightly-builds).
-:::
-
 ## Match payments with customers
 
 <div v-pre>

@@ -42,7 +42,7 @@ Each is a top-level `kdeps` command.
 | `kdeps upgrade --check` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
 | `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens that its tool definition adds in an agent loop to the LLM context; `--assets` counts the assets of kdeps on each shelf, with their context tokens; `kdeps list <shelf>` shows the assets of one shelf with version and state, and `--assets --verbose` shows them all |
-| `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `kdeps verify`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands. This form needs a kdeps release after 3.48.0 |
+| `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `kdeps verify`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands. |
 | `kdeps publish OWNER/REPO@TAG` | The same for a release, from any folder: print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps upgrade --check` replaces the copy, and your change with it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
@@ -119,7 +119,7 @@ Downloading invoice-bot@1.1.0 from registry...
   Kept your .env
 ```
 
-- `kdeps upgrade` with no name updates the assets of kdeps, not your packages. In the releases after 3.48.0 it ends with the list of packages that have a newer version.
+- `kdeps upgrade` with no name updates the assets of kdeps, not your packages. It ends with the list of packages that have a newer version.
 - Files that you added (`.env`, data, another resource) stay.
 - When you changed a file and the new version has another version of it, kdeps installs the new one and keeps yours as `<file>.bak`.
 - When the download, the checksum or the archive is wrong, the installed version stays as it was.
@@ -253,7 +253,7 @@ $ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
 ```
 
 1. **Sign in.** `kdeps store seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission: GitHub shows the request as "Access public information (read-only)". Kdeps cannot see your private repositories, and it cannot change anything in your account. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
-2. **Set up payouts.** `kdeps store seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them.
+2. **Set up payouts.** `kdeps store seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them. To change your bank account or your details later, run `kdeps store seller payouts` again: it prints the address of your own page at Stripe, which works one time and for a few minutes.
 3. **Publish.** `kdeps publish` uploads the archive and prints the formula, with the price, your seller name and the checksum. Give `--monthly` for a subscription or `--one-time` for a price that the buyer pays one time. The lowest price is 5 US dollars.
 4. **Open a pull request.** Add the formula as `formulas/<name>.yaml` to `kdeps/registry`, from your own GitHub account: a check refuses a paid formula whose seller is not the author of the pull request. The package is for sale when the pull request is merged.
 
@@ -361,7 +361,7 @@ kdeps publish
 
 `kdeps publish` prints the formula on standard output, and the link and the warnings on standard error. Thus `kdeps publish > my-agent.yaml` saves only the formula.
 
-The form with no address, the link and the messages below need a kdeps release after 3.48.0. With 3.48.0 or older, name the release: `kdeps publish <owner>/<repo>@v1.2.0`.
+With kdeps 3.48.0 or older, name the release: `kdeps publish <owner>/<repo>@v1.2.0`.
 
 | `kdeps publish` says | What to do |
 |---|---|

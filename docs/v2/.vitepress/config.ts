@@ -1375,7 +1375,7 @@ async function writeLlmsTxt(srcDir: string, outDir: string) {
     '3. Add each step with `kdeps add COMPONENT ID`. `kdeps info components` lists the components, `kdeps info components/NAME` shows the inputs of one, and `kdeps explain WORD` says what a key does.',
     '4. After each change, run `kdeps validate --format json`. It names the file, the line and the correction.',
     '5. Write a case under `evals:` for each behavior, with `mock:` for the model steps, and run `kdeps test`. It needs no model and no port.',
-    '6. When a request to `kdeps run --dev` fails, `kdeps replay --show` has what each step returned, and `kdeps replay` tries it again from that step after your change (in a release after 3.48.0): ' + `${site}/workflow/debug`,
+    '6. When a request to `kdeps run --dev` fails, `kdeps replay --show` has what each step returned, and `kdeps replay` tries it again from that step after your change: ' + `${site}/workflow/debug`,
     '',
     `Read the page of a task before you write its files: ${site}/workflow/components lists the tasks. Do not guess a key: the reference pages below hold every key.`,
     '',

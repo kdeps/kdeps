@@ -34,7 +34,7 @@ Or use the [vault](/workflow/secrets) for each of them: `kdeps secret set file_s
 | Server | `FILE_SERVER_URL` |
 |---|---|
 | SFTP | `sftp://files.example.com` |
-| FTP with encryption | `ftps://files.example.com`, or `ftps://files.example.com:990` when the provider says "implicit TLS" (in a release after 3.48.0). For implicit TLS on a different port, add `?encryption=implicit` |
+| FTP with encryption | `ftps://files.example.com`, or `ftps://files.example.com:990` when the provider says "implicit TLS". For implicit TLS on a different port, add `?encryption=implicit` |
 | FTP without encryption | `ftp://files.example.com?encryption=none` |
 | Nextcloud and other WebDAV servers | `https://cloud.example.com/remote.php/dav/files/ann` |
 | Amazon S3 | `s3://my-bucket` |

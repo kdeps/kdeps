@@ -314,7 +314,7 @@ curl -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" localhost:16395/screenshot
 </div>
 
 - The extension of the file gives the `Content-Type`. Set another one, or a `Content-Disposition`, below `headers:`.
-- One step can answer a route with a file and another route with JSON. Write `response:` too: when the expression in `file:` gives nothing, the caller gets the response. This needs a kdeps release after 3.48.0. On every release, a step for each route works: see [One answer for each route](/workflow/route-restrictions#one-answer-for-each-route). The output of a step with `file:` can be the `response:` of the last step.
+- One step can answer a route with a file and another route with JSON. Write `response:` too: when the expression in `file:` gives nothing, the caller gets the response. A step for each route works too: see [One answer for each route](/workflow/route-restrictions#one-answer-for-each-route). The output of a step with `file:` can be the `response:` of the last step.
 - A browser shows the file. To make it a download, set `Content-Disposition: attachment; filename=report.pdf`.
 - A browser can ask for a part of the file, as it does to play sound and video.
 - With `success: false`, kdeps does not send the file. It sends the `response:` as an error.

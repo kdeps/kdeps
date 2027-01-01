@@ -64,7 +64,7 @@ In PowerShell on Windows:
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 ```
 
-**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that needs `python3`. Releases after 3.48.0 download a Python if there is none.
+**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no `python3`, kdeps downloads one for it.
 
 ```bash
 kdeps new my-agent && cd my-agent

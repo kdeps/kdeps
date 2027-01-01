@@ -52,7 +52,7 @@ The script installs the newest stable release into `~/.local/bin`. It checks the
 To install one version, or to use another folder, put the options after `sh -s --`:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.48.0
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.49.0
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sudo sh -s -- -b /usr/local/bin   # all users
 ```
 
@@ -67,7 +67,7 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 Installs `kdeps.exe` into `%USERPROFILE%\.local\bin` and adds it to your user `PATH`. To pin a version or choose a different directory:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.48.0 -BinDir C:\tools\bin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.49.0 -BinDir C:\tools\bin
 ```
 
 ## Nightly builds {#nightly-builds}
@@ -90,8 +90,8 @@ kdeps upgrade --self --nightly
 
 :::
 
-- `kdeps --version` shows a name such as `3.48.0-nightly202701010948`: the code after 3.48.0. Until 3.48.0, the install script gave a nightly build on most days. If you have one, the next stable release replaces it: `kdeps upgrade --self`.
-- To go back to the stable release before that, run `kdeps upgrade --self --target-version 3.48.0`.
+- `kdeps --version` shows a name such as `3.48.0-nightly202701010948`: the code after 3.48.0. Before 3.49.0, the install script gave a nightly build on most days. If you have one, the next stable release replaces it: `kdeps upgrade --self`.
+- To go back to the stable release before that, run `kdeps upgrade --self --target-version 3.49.0`.
 - Homebrew and Scoop have stable releases only. For them, `kdeps upgrade --self --nightly` prints the commands to run.
 
 ## Windows (wget in WSL or Git Bash)
@@ -148,7 +148,7 @@ kdeps --version
 
 The output is similar to this:
 ```
-kdeps version 3.48.0 (commit: 245477dad393c0c51e098e15410013263e31a33c)
+kdeps version 3.49.0 (commit: ...)
 ```
 
 ## Tab completion
@@ -196,11 +196,11 @@ kdeps upgrade --self
 This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps upgrade --self`](/reference/cli-machine#kdeps-upgrade) for older versions, and [Nightly builds](#nightly-builds).
 
 - On kdeps 3.46.0 or older, the command is `kdeps --upgrade`. `kdeps upgrade --self` is new in 3.47.0. The install command also updates each version, also an older one: run it again.
-- To find out if there is a newer kdeps, run `kdeps upgrade --self --check`. Releases after 3.48.0 also say so at the end of `kdeps upgrade` and `kdeps upgrade --check`, after `kdeps install` in a terminal, and in `kdeps doctor`. They ask GitHub for the newest release only in these commands. They do not ask in offline mode or with a mirror.
+- To find out if there is a newer kdeps, run `kdeps upgrade --self --check`. kdeps also says so at the end of `kdeps upgrade` and `kdeps upgrade --check`, after `kdeps install` in a terminal, and in `kdeps doctor`. It asks GitHub for the newest release only in these commands, and not in offline mode or with a mirror.
 - [Before you upgrade](/reference/stability#before-you-upgrade) has the steps for an agent that people use.
 - With `--target-version`, kdeps asks before it installs. With an install from Homebrew or Scoop, it installs nothing: it prints the commands that get that version.
 - With Scoop, the command is `scoop update kdeps`. With Homebrew, it is `brew update && brew upgrade kdeps`.
-- On Windows with kdeps 3.48.0 or older, update with no agent running: stop your agents and wait 10 seconds. The first update while an agent runs works, but the next one fails with `Access is denied` and keeps the version that you had. Releases after 3.48.0 update any number of times while an agent runs. The agent and its local model keep the version that they started with until you start the agent again.
+- On Windows with kdeps 3.48.0 or older, update with no agent running: stop your agents and wait 10 seconds. The first update while an agent runs works, but the next one fails with `Access is denied` and keeps the version that you had. Newer releases update any number of times while an agent runs. The agent and its local model keep the version that they started with until you start the agent again.
 
 ## Uninstall kdeps {#remove-kdeps}
 
@@ -224,7 +224,7 @@ This installs the newest stable release, or prints the command of your package m
    ```
 
    - `Still runs, a running agent uses it: pybot` means that an agent is still up. The command does not stop a model that an agent uses. Stop that agent, then run the command again.
-   - `kdeps model --stop` needs a kdeps release after 3.48.0. On 3.48.0 and older, wait 10 seconds after the last agent stopped. If a file is still in use, `Stop-Process -Name kdeps` in PowerShell stops every kdeps program.
+   - `kdeps model --stop` is new in 3.49.0. On 3.48.0 and older, wait 10 seconds after the last agent stopped. If a file is still in use, `Stop-Process -Name kdeps` in PowerShell stops every kdeps program.
    - If you removed `kdeps.exe` before this step, wait 10 seconds, or run `Stop-Process -Name kdeps`.
 
 3. Remove the binary the way you installed it:

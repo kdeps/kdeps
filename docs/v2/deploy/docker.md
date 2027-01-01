@@ -67,7 +67,7 @@ docker run -d --name my-agent --restart unless-stopped \
 First [check who can use it](/deploy/online#_1-check-who-can-use-it). Then put HTTPS in front of it: see [Open it to the internet](/deploy/online#_5-open-it-to-the-internet).
 
 - **The port.** `-p 16395:16395` opens the port to everyone, with no HTTPS. Docker opens it also when `ufw`, the firewall of Ubuntu, blocks it.
-- **Routes with `public: true`** need no token, and in a container `hostIp: "127.0.0.1"` does not close them. With `-p 127.0.0.1:...` they stay on the server. A kdeps release after 3.48.0 prints this form, and writes it in `docker-compose.yml`, when `hostIp` is `127.0.0.1`.
+- **Routes with `public: true`** need no token, and in a container `hostIp: "127.0.0.1"` does not close them. With `-p 127.0.0.1:...` they stay on the server. kdeps prints this form, and writes it in `docker-compose.yml`, when `hostIp` is `127.0.0.1`.
 - **The processor.** Build the image on the server, or on a computer with the same type of processor. An image from a Mac with an Apple chip does not start on most servers (`exec format error`).
 
 ## What is in the image

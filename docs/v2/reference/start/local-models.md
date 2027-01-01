@@ -214,7 +214,7 @@ The guard stops the server:
 - 10s after the last lease ends (`models.linger` in the executor defaults). A second kdeps process that starts in that time uses the loaded model.
 - after 30m with no request and no run in progress (`models.idle`; `"0"` = never). A long tool step in a job (a scan between two model calls) does not unload the model. The next request loads the model again.
 - when the server exits, or the guard gets SIGINT or SIGTERM.
-- at once, when you run `kdeps model --stop` and no kdeps process holds a lease. A server that a running agent uses keeps running. This command needs a kdeps release after 3.48.0.
+- at once, when you run `kdeps model --stop` and no kdeps process holds a lease. A server that a running agent uses keeps running.
 
 kdeps does not touch an Ollama that you started. It guards only an `ollama serve` that it starts on this machine (`OLLAMA_HOST` on `localhost` or `127.0.0.1`).
 

@@ -247,7 +247,7 @@ If the server asks for a key, give it to the agent in the secret `NAME-env`, whe
 kubectl create secret generic my-agent-env --from-literal=OPENAI_API_KEY=my-key
 ```
 
-The agent reads this secret in a kdeps release after 3.48.0. Older releases read it only when the chat step has `backend: openai`, and they also put the model file into the image of the agent.
+The agent reads this secret in kdeps 3.49.0 and newer. Older releases read it only when the chat step has `backend: openai`, and they also put the model file into the image of the agent.
 
 ## Distributed inference
 
