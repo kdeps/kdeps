@@ -16,6 +16,9 @@ WORK=$(mktemp -d "$HOME/llm-server-XXXXXX")
 FAILS=0
 APP_PID=""
 APP_PORT=16395
+# A small model file (0.5 GB) for the llama.cpp engines: kdeps knows no GGUF
+# name that is this small.
+GGUF_URL=https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
 
 title() { printf '\n\n########## %s ##########\n' "$*"; }
 note() { printf -- '--- %s\n' "$*"; }
@@ -44,11 +47,20 @@ new_home() {
 config_file() { cat "$HOME/.kdeps/config.yaml" 2> /dev/null; }
 settings() { config_file | grep -v '^ *#' | grep -v '^ *$'; }
 
-# wait_model PORT [KEY]: until the server answers a chat.
-wait_model() {
+# check_model TEXT PORT [KEY]: waits until the server lists its models.
+check_model() {
+    local text=$1
+    shift
+    wait_model "$@" > "$WORK/wait" 2>&1
+    local up=$?
+    cat "$WORK/wait"
+    check "$text" test "$up" = 0
+}
+wait_model() { # PORT [KEY]
     local t0=$SECONDS
     until [ "$(code "http://127.0.0.1:$1/v1/models" -H "Authorization: Bearer ${2:-none}")" = 200 ]; do
-        [ $((SECONDS - t0)) -gt 900 ] && note "no answer on port $1 after 900 s" && return 1
+        [ -z "$(docker ps -q)" ] && note "no server is running on port $1" && return 1
+        [ $((SECONDS - t0)) -gt 400 ] && note "no answer on port $1 after 400 s" && docker ps -q | xargs docker logs --tail 20 && return 1
         sleep 3
     done
     note "the server on port $1 lists its models after $((SECONDS - t0)) s: $(cut -c1-300 "$WORK/body")"
@@ -135,7 +147,7 @@ part_ollama() {
     show kdeps model-server show ollama
     new_home
     show kdeps model-server run --engine ollama --model llama3.2 -p 8000 -d
-    check "the server answers with no key" wait_model 8000
+    check_model "the server answers with no key" 8000
     note "chat with curl -> HTTP $(code http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' -d "$(chat_body llama3.2)")"
     cut -c1-400 "$WORK/body"; echo
     check "curl gets an answer" answered
@@ -170,7 +182,7 @@ part_ollama() {
     title "A server with a key"
     new_home
     LLM_API_KEY=my-key show kdeps model-server run --engine ollama --model llama3.2 -p 8000 -d
-    check "the server answers with the key" wait_model 8000 my-key
+    check_model "the server answers with the key" 8000 my-key
     check "chat with no key is refused (401)" test "$(code http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' -d "$(chat_body llama3.2)")" = 401
     check "/v1/models with no key is refused (401)" test "$(code http://127.0.0.1:8000/v1/models)" = 401
     check "/v1/models with the wrong key is refused (401)" test "$(code http://127.0.0.1:8000/v1/models -H 'Authorization: Bearer bad')" = 401
@@ -191,7 +203,7 @@ part_ollama() {
     show kdeps model-server build --engine ollama --model llama3.2 --tag kdeps-llm-ollama:dev > "$WORK/build.log"
     tail -8 "$WORK/build.log"
     (cd "$ROOT/examples/llm-server" && LLM_API_KEY=my-key docker compose up -d 2>&1 | tail -3)
-    check "docker compose up: the server answers with the key" wait_model 8000 my-key
+    check_model "docker compose up: the server answers with the key" 8000 my-key
     check "docker compose up: refused with no key" test "$(code http://127.0.0.1:8000/v1/models)" = 401
     (cd "$ROOT/examples/llm-server" && docker compose down -v 2>&1 | tail -2)
     stop_servers
@@ -200,9 +212,11 @@ part_ollama() {
 part_llamacpp() {
     title "llama-server: a name of kdeps model --list, and a file"
     new_home
-    kdeps model --list --type gguf llama3.2
-    LLM_API_KEY=my-key show kdeps model-server run --engine llama-server --model llama3.2:1b -p 8001 -d
-    check "llama-server answers with the key" wait_model 8001 my-key
+    kdeps model --list --type gguf | head -5
+    show kdeps model-server build --engine llama-server --model llama3.2:1b
+    check "a name with no GGUF file: the error names the engine that has it" not kdeps model-server build --engine llama-server --model llama3.2:1b
+    LLM_API_KEY=my-key show kdeps model-server run --engine llama-server --model "$GGUF_URL" -p 8001 -d
+    check_model "llama-server answers with the key" 8001 my-key
     code http://127.0.0.1:8001/v1/chat/completions -H 'Authorization: Bearer my-key' -H 'Content-Type: application/json' -d "$(chat_body llama3.2:1b)" > /dev/null
     cut -c1-400 "$WORK/body"; echo
     check "llama-server: a chat answers" answered
@@ -214,19 +228,14 @@ part_llamacpp() {
     ask_kdeps
     note "client-config --save with no key on a server with a key: a chat $(answered && echo answers || echo "gets no answer")"
     stop_servers
-    local file
-    file=$(find "$WORK" "$HOME" -name '*.gguf' -size +100M 2> /dev/null | head -1)
-    note "a .gguf file of this computer: ${file:-none}"
-    if [ -n "$file" ]; then
-        cp "$file" "$WORK/my-model.gguf"
-        (cd "$WORK" && show kdeps model-server run --engine llama-server --model ./my-model.gguf -p 8001 -d)
-        check "llama-server answers with a file of your own" wait_model 8001
-        stop_servers
-    fi
+    curl -fsSL -o "$WORK/my-model.gguf" "$GGUF_URL"
+    (cd "$WORK" && show kdeps model-server run --engine llama-server --model ./my-model.gguf -p 8001 -d)
+    check_model "llama-server answers with a file of your own" 8001
+    stop_servers
 
     title "llamafile"
     LLM_API_KEY=my-key show kdeps model-server run --engine llamafile --model llama3.2:1b -p 8002 -d
-    check "llamafile answers with the key" wait_model 8002 my-key
+    check_model "llamafile answers with the key" 8002 my-key
     code http://127.0.0.1:8002/v1/chat/completions -H 'Authorization: Bearer my-key' -H 'Content-Type: application/json' -d "$(chat_body llama3.2:1b)" > /dev/null
     check "llamafile: a chat answers" answered
     check "llamafile: a chat with no key is refused (401)" test "$(code http://127.0.0.1:8002/v1/chat/completions -H 'Content-Type: application/json' -d "$(chat_body llama3.2:1b)")" = 401
@@ -238,7 +247,7 @@ part_coordinator() {
     title "The coordinator in front of two servers (one with a key)"
     new_home
     show kdeps model-server run --engine ollama --model llama3.2 -p 8000 -d
-    LLM_API_KEY=pool-key show kdeps model-server run --engine llama-server --model llama3.2:1b -p 8001 -d
+    LLM_API_KEY=pool-key show kdeps model-server run --engine llama-server --model "$GGUF_URL" -p 8001 -d
     wait_model 8000
     wait_model 8001 pool-key
     cd "$WORK" || exit 1
@@ -292,8 +301,8 @@ part_recipe() {
     sed -e 's/^id: .*/id: my-llama/' -e 's/^name: .*/name: My llama/' "$ROOT/assets/recipes/llama-server.yaml" > llm-servers/my-llama.yml
     kdeps model-server engines | tee "$WORK/body"
     check "a .yml recipe of the project is in the list" grep -q my-llama "$WORK/body"
-    show kdeps model-server run --engine my-llama --model llama3.2:1b -p 8003 -d
-    check "the server of your own recipe answers" wait_model 8003
+    show kdeps model-server run --engine my-llama --model "$GGUF_URL" -p 8003 -d
+    check_model "the server of your own recipe answers" 8003
     cp "$ROOT/examples/llm-server/custom-recipe.yaml" llm-servers/
     show kdeps model-server show custom-openai
     check "the recipe of the example is accepted" kdeps model-server show custom-openai
