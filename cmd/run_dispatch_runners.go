@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -97,11 +98,21 @@ func serverStarts(addr string) {
 func waitForServer(ctx context.Context, server <-chan string, ended <-chan struct{}) {
 	select {
 	case addr := <-server:
-		_ = waitForPort(ctx, addr, promptServerWait, ended)
+		_ = waitForPort(ctx, addr, func() bool { return answers(ctx, addr) }, promptServerWait, ended)
 	case <-ended:
 	case <-ctx.Done():
 	case <-time.After(promptServerWait):
 	}
+}
+
+// answers reports whether addr accepts a connection.
+func answers(ctx context.Context, addr string) bool {
+	conn, err := (&net.Dialer{Timeout: time.Second}).DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
 }
 
 // printPromptStart says how the prompt works; logs is whether step logs show.

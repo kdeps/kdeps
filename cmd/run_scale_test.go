@@ -10,7 +10,6 @@ import (
 	stdhttp "net/http"
 	"net/http/httptest"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -25,12 +24,14 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
+	"github.com/kdeps/kdeps/v3/pkg/runstate"
 	"github.com/kdeps/kdeps/v3/pkg/testcert"
 )
 
 // TestScaleWorkerHelper is the fake worker the front tests start. It serves
 // "hello" on KDEPS_BIND_PORT and "hook" on each KDEPS_WEBHOOK_ADDRS target
-// until SIGTERM, or exits at once with "fail".
+// until the front stops it, or exits at once with "fail". With "port-taken"
+// another program has the port of the first start.
 func TestScaleWorkerHelper(_ *testing.T) {
 	mode := os.Getenv("KDEPS_SCALE_HELPER")
 	if mode == "" {
@@ -54,7 +55,13 @@ func TestScaleWorkerHelper(_ *testing.T) {
 			os.Exit(4) // as a port another process took first
 		}
 	}
-	if mode == "slow" {
+	if err := startScaleStopWatch(context.Background()); err != nil {
+		os.Exit(8)
+	}
+	switch mode {
+	case "port-taken":
+		loseThePortOnce(os.Getenv("KDEPS_SCALE_HELPER_MARK"))
+	case "slow":
 		time.Sleep(1500 * time.Millisecond) // as a first start that downloads the model
 	}
 	for pair := range strings.SplitSeq(os.Getenv(listen.WebhookAddrsEnv), ",") {
@@ -63,6 +70,7 @@ func TestScaleWorkerHelper(_ *testing.T) {
 			if err != nil {
 				os.Exit(5)
 			}
+			runstate.Listening(hook.Addr().String())
 			go func() {
 				_ = stdhttp.Serve(hook, stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
 					_, _ = io.WriteString(w, "hook")
@@ -74,14 +82,36 @@ func TestScaleWorkerHelper(_ *testing.T) {
 	if err != nil {
 		os.Exit(4)
 	}
+	runstate.Listening(ln.Addr().String())
 	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, syscall.SIGTERM, os.Interrupt)
+	notifySignals(sig, syscall.SIGTERM, os.Interrupt)
 	go func() {
 		<-sig
 		os.Exit(0)
 	}()
 	_ = stdhttp.Serve(ln, stdhttp.HandlerFunc(helloOrCrash))
 	os.Exit(0)
+}
+
+// loseThePortOnce is a first start whose port another program took: each
+// request gets "foreign" for a moment, and then the worker stops. mark is the
+// file that says the first start is over.
+func loseThePortOnce(mark string) {
+	if _, err := os.Stat(mark); err == nil {
+		return
+	}
+	_ = os.WriteFile(mark, nil, 0o600)
+	ln, err := net.Listen("tcp", "127.0.0.1:"+os.Getenv("KDEPS_BIND_PORT"))
+	if err != nil {
+		os.Exit(9)
+	}
+	go func() {
+		_ = stdhttp.Serve(ln, stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+			_, _ = io.WriteString(w, "foreign")
+		}))
+	}()
+	time.Sleep(time.Second)
+	os.Exit(4) // the address is in use
 }
 
 // helloOrCrash is the API of the fake worker.
@@ -102,7 +132,7 @@ func freeLocalPort(ctx context.Context) (int, error) {
 }
 
 func newTestFront(ctx context.Context, idle time.Duration) *scaleFront {
-	return &scaleFront{
+	f := &scaleFront{
 		ctx:          ctx,
 		exe:          os.Args[0],
 		args:         []string{"-test.run=^TestScaleWorkerHelper$"},
@@ -110,6 +140,12 @@ func newTestFront(ctx context.Context, idle time.Duration) *scaleFront {
 		startTimeout: 20 * time.Second,
 		stopGrace:    10 * time.Second,
 	}
+	hub, err := newStopHub(context.WithoutCancel(ctx), f.workerState)
+	if err != nil {
+		panic(err)
+	}
+	f.stops = hub // serve makes its own
+	return f
 }
 
 func startTestFront(ctx context.Context, t *testing.T, f *scaleFront) (string, <-chan error) {
@@ -271,6 +307,17 @@ func TestScaleFront_RestartsAWorkerThatStopsWhileItStarts(t *testing.T) {
 	}
 }
 
+// Another program can take the free port that the front picked. Its answers
+// must not reach the caller: the front waits for the word of its own worker.
+func TestScaleFront_AnotherProgramOnTheWorkerPort(t *testing.T) {
+	t.Setenv("KDEPS_SCALE_HELPER", "port-taken")
+	t.Setenv("KDEPS_SCALE_HELPER_MARK", filepath.Join(t.TempDir(), "taken"))
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	addr, _ := startTestFront(ctx, t, newTestFront(ctx, time.Minute))
+	assert.Equal(t, "hello", get(t, addr))
+}
+
 func TestFreeLocalPorts_Distinct(t *testing.T) {
 	ports, err := freeLocalPorts(t.Context(), 8)
 	require.NoError(t, err)
@@ -285,7 +332,8 @@ func TestFreeLocalPorts_Distinct(t *testing.T) {
 func TestScaleFront_ServeHTTPStartError(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	f := &scaleFront{ctx: ctx, exe: "/no/such/kdeps", startTimeout: time.Second}
+	f := newTestFront(ctx, time.Minute)
+	f.exe = "/no/such/kdeps"
 	rec := &recorder{header: stdhttp.Header{}}
 	f.handler(0).ServeHTTP(rec, httptest.NewRequestWithContext(ctx, stdhttp.MethodGet, "/x", nil))
 	assert.Equal(t, stdhttp.StatusServiceUnavailable, rec.code)
@@ -372,13 +420,15 @@ func TestWaitForPort(t *testing.T) {
 	port, err := freeLocalPort(t.Context())
 	require.NoError(t, err)
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-	require.ErrorContains(t, waitForPort(t.Context(), addr, 100*time.Millisecond, nil), "did not open")
+	no := func() bool { return false }
+	require.NoError(t, waitForPort(t.Context(), addr, func() bool { return true }, 0, nil))
+	require.ErrorContains(t, waitForPort(t.Context(), addr, no, 100*time.Millisecond, nil), "did not open")
 	exited := make(chan struct{})
 	close(exited)
-	require.ErrorContains(t, waitForPort(t.Context(), addr, time.Minute, exited), "stopped before")
+	require.ErrorContains(t, waitForPort(t.Context(), addr, no, time.Minute, exited), "stopped before")
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	require.ErrorIs(t, waitForPort(ctx, addr, time.Minute, nil), context.Canceled)
+	require.ErrorIs(t, waitForPort(ctx, addr, no, time.Minute, nil), context.Canceled)
 }
 
 func TestStopProcessNil(t *testing.T) {
