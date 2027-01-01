@@ -27,6 +27,8 @@ import (
 	"time"
 
 	bolt "go.etcd.io/bbolt"
+
+	"github.com/kdeps/kdeps/v3/pkg/events"
 )
 
 // Run states.
@@ -107,6 +109,8 @@ type Record struct {
 	Error    string          `json:"error,omitempty"`
 	// Approval is the approval a waiting run waits for.
 	Approval *Approval `json:"approval,omitempty"`
+	// Progress is how far the last step with a list of items is.
+	Progress *events.Progress `json:"progress,omitempty"`
 	// ReplayOf is the run whose event this run replays.
 	ReplayOf string `json:"replayOf,omitempty"`
 }
@@ -409,6 +413,11 @@ func (s *Store) Resume(id string) error {
 			r.State = Running
 		}
 	})
+}
+
+// Progress records how far a step is with its list of items.
+func (s *Store) Progress(id string, p events.Progress) error {
+	return s.update(id, func(r *Record) { r.Progress = &p })
 }
 
 // Finish records the result, or the error, of a run.

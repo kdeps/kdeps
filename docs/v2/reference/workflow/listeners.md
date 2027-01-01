@@ -329,7 +329,7 @@ $ curl -s localhost:16396/_kdeps/runs/3f9c...
 
 `POST /_kdeps/runs/<id>/replay`, with the same token, starts a new run on the same listener with the event of run `<id>`. kdeps saves the event of each webhook run for this, and `GET` does not show it. The answer is `202` with the new `run` and `replayOf`; the new run record has `replayOf` too. A replay works in any state, for as long as kdeps keeps the run.
 
-With `Accept: text/event-stream`, the same URL streams the run: one `step` event for each resource that starts, ends, fails or is skipped, then one `state` event with the run, and the stream ends. A finished run gets only its `state` event. In a silence of 15 seconds, kdeps sends a `ping` event, so that a proxy does not close the stream. `GET` with `?wait=30s` (55s at most) and no such header answers when the run ends, or after that time.
+With `Accept: text/event-stream`, the same URL streams the run: one `step` event for each resource that starts, ends, fails or is skipped, and the progress of a list of [`items`](/workflow/items#see-how-far-a-list-is), then one `state` event with the run, and the stream ends. A finished run gets only its `state` event. In a silence of 15 seconds, kdeps sends a `ping` event, so that a proxy does not close the stream. `GET` with `?wait=30s` (55s at most) and no such header answers when the run ends, or after that time.
 
 ```bash
 $ curl -N -H 'Accept: text/event-stream' localhost:16396/_kdeps/runs/3f9c...

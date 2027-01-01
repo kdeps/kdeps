@@ -33,6 +33,9 @@ type Resource struct {
 	Items       []string `yaml:"items,omitempty"`
 	// Parallel lets the step run beside others, and its items beside each other.
 	Parallel Parallel `yaml:"parallel,omitempty"`
+	// Resume keeps the result of each item on disk until the run completes, so
+	// that a run that stopped goes on from there.
+	Resume Resume `yaml:"resume,omitempty"`
 
 	// Cross-cutting execution fields
 	Tool        string             `yaml:"tool,omitempty"        json:"tool,omitempty"`

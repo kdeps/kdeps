@@ -276,6 +276,7 @@ var (
 			"requires": "flow.requires",
 			"items":    "flow.items",
 			"parallel": "flow.parallel",
+			"resume":   "flow.resume",
 			"loop":     "flow.loop",
 			"onError":  "flow.onError",
 		})

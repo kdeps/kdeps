@@ -172,6 +172,7 @@ Response:
 
 ## Next steps
 
+- [Long lists that stop](/workflow/items#long-lists-that-stop) - go on from the last item that was done
 - [Items iteration](/workflow/items) - `item.prev()`, `item.next()`, skipping
 - [While-loop iteration](/workflow/loop) - iteration with no fixed limit, when you do not know the count
 - [HTTP client](/workflow/resources/http-client) - retries, auth, named connections

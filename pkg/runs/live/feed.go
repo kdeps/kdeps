@@ -58,7 +58,11 @@ func NewFeed() *Feed {
 func (f *Feed) Emit(ev events.Event) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if len(f.hist) < feedHistory {
+	last := len(f.hist) - 1
+	if last >= 0 && ev.Event == events.EventResourceProgress &&
+		f.hist[last].Event == ev.Event && f.hist[last].ActionID == ev.ActionID {
+		f.hist[last] = ev // a late subscriber needs only the newest
+	} else if len(f.hist) < feedHistory {
 		f.hist = append(f.hist, ev)
 	}
 	for ch := range f.subs {

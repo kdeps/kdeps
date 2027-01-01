@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 858 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 859 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the names of the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -417,6 +417,7 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`flow.onError.when`</span> | list | Conditions for when to apply this error handler (has access to 'error' object) |
 | <span v-pre>`flow.parallel`</span> | true or false or number | The step can run at the same time as other steps, and its items at the same time as each other. true: as many items at once as the parallel event allows (4). A number: that many items at once. |
 | <span v-pre>`flow.requires`</span> | list of text | actionIds of the steps that must run before this one. |
+| <span v-pre>`flow.resume`</span> | text | For a step with items: keeps the result of each item on disk as soon as it is done, so that a run that stopped goes on from there. true: until a run completes. A time, such as 30d: also after that, so that the next run does only new, changed and failed items. |
 
 ### httpClient
 

@@ -94,3 +94,29 @@ func (m *RunMemory) Delete(key string) {
 	}
 	delete(m.values, key)
 }
+
+// Own returns what m itself saved, as JSON: nil for a key that it deleted. The
+// values of the store that m was forked from are not in it.
+func (m *RunMemory) Own() map[string]json.RawMessage {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	own := make(map[string]json.RawMessage, len(m.values))
+	for key, data := range m.values {
+		own[key] = data
+	}
+	return own
+}
+
+// Restore saves values that Own gave. A null is a deleted key, as it is in a
+// file.
+func (m *RunMemory) Restore(values map[string]json.RawMessage) {
+	for key, data := range values {
+		if data == nil || string(data) == "null" {
+			m.Delete(key)
+			continue
+		}
+		m.mu.Lock()
+		m.values[key] = data
+		m.mu.Unlock()
+	}
+}
