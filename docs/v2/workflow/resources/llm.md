@@ -1,5 +1,5 @@
 ---
-searchWords: structured output json schema always the same json fields keys format of the answer valid json response format prompt model
+searchWords: structured output json schema always the same json fields keys format of the answer valid json response format prompt model force json answer structured output
 ---
 
 # LLM resource

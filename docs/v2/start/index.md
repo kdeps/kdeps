@@ -74,7 +74,7 @@ The [Glossary](/reference/glossary) has every term.
 
 ## Why people use it
 
-- **It runs on your hardware.** Local models are the default. Nothing leaves your network unless a step sends it.
+- **It runs on your hardware.** Models can run on your own computer, with no account. Nothing leaves your network unless a step sends it.
 - **It has no bill for each call.** kdeps is open source, and a local model costs the electricity that it uses.
 - **You can review it.** The logic is YAML in git. The steps run in a fixed order, and checks run before the model.
 - **It ships as one unit.** The same files become a container image, one binary with the model inside, or a bootable ISO.

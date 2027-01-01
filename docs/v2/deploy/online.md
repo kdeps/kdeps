@@ -1,5 +1,5 @@
 ---
-searchWords: online internet public share other people website domain name vps server hosting host caddy https put live go live publish page strangers password
+searchWords: online internet public share other people website domain name vps server hosting host caddy https put live go live publish page strangers password production checklist before production go to production webhook
 ---
 
 # Put your agent online
@@ -41,7 +41,7 @@ A new project prints nothing: go to [Set two limits](#set-two-limits). If the co
 | :--- | :--- | :--- |
 | `public: true` | Strangers can use your agent, and your model, with no token. Agents that you install, such as `chatgpt-clone`, have such routes. | Remove the line, or [put a password on the site](#a-password-for-the-whole-site). |
 | `serverType: app` | Strangers can use the app, such as a Streamlit page. kdeps asks for no token there. | [Put a password on the site](#a-password-for-the-whole-site). |
-| `webhook:` | Everyone who knows the address can start a run. | Add [`verify:`](/reference/workflow/listeners#the-keys). With kdeps 3.48.0 or older, also set `addr: "127.0.0.1:16396"`. |
+| `webhook:` | Everyone who knows the address can start a run. | Add [`verify:`](/reference/workflow/listeners#the-keys). With kdeps 3.48.0 or older, also set `addr: "127.0.0.1:16396"`. Caddy [sends the calls to it](#a-webhook). |
 | `mcp:`, `a2a:` | Programs with a token can call each route. kdeps 3.48.0 and older ask for no token here when the agent also has a web page. | With 3.48.0 or older, remove the line. |
 | `loop:`, `tools:` | The model can act for each person who writes to it, for example run a command. | Name only the tools that it needs, not `loop: true`. In step 4, add `KDEPS_PERMISSION_MODE=read-only` to the file `/etc/my-agent.env`, if [no step needs more](/reference/agent-loop/tools#limits-for-the-steps-of-a-workflow). |
 
@@ -140,6 +140,23 @@ systemctl reload caddy
 ```
 
 Open `https://agent.example.com` in a browser. The first time, the certificate can take a minute.
+
+### If the agent has a webhook {#a-webhook}
+
+A service such as GitHub calls a [`webhook:`](/workflow/input-sources#a-webhook) on a second port, 16396. Send its path to that port. Use this Caddyfile in place of the one above, with the `path:` of your webhook, then run `systemctl reload caddy`:
+
+```text
+agent.example.com {
+	handle /hooks/* {
+		reverse_proxy 127.0.0.1:16396
+	}
+	handle {
+		reverse_proxy 127.0.0.1:16395
+	}
+}
+```
+
+Give the service the address `https://agent.example.com/hooks/github`. A call without the signature gets `401`.
 
 ## 6. Give each person a token
 

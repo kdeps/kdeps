@@ -1,7 +1,7 @@
 ---
 title: Ask a person before a step runs
 description: Make a step of your agent wait until a person approves or rejects it, in the terminal, by email or with a link in a chat message.
-searchWords: approval approve approver approves reject wait for approval waiting step human in the loop person confirm confirmation notify sign off read-only agent permission two people four eyes second approver
+searchWords: approval approve approver approves reject wait for approval waiting step human in the loop person confirm confirmation notify sign off read-only agent permission two people four eyes second approver require two approvals
 ---
 
 # Ask a person before a step runs
@@ -51,7 +51,7 @@ kdeps does not send a message until you set one of these:
 
 | Way | What to do |
 | :--- | :--- |
-| Email | Set `approval_email:` in `~/.kdeps/config.yaml`. The email can have a link to a page with Approve and Reject buttons. See [Ask by email](/reference/workflow/resources#ask-by-email). |
+| Email | Set `approval_email:` in `~/.kdeps/config.yaml`, with one address or more. The email can have a link to a page with Approve and Reject buttons. See [Ask by email](/reference/workflow/resources#ask-by-email). |
 | Slack or another chat | Send the message with a step that runs before the step that waits. See [Approval](/reference/workflow/resources#approval). |
 
 ## Good to know

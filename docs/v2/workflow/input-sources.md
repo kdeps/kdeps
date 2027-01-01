@@ -149,9 +149,11 @@ component:
 
 </div>
 
+The line `signature:` is a template for the headers of the call. Templates of a listener have [their own functions](/reference/workflow/listeners), not the `input()` and `get()` of a step.
+
 `kdeps test` tries it with no model, no token and no call to GitHub. `input('NAME')` reads a field of the JSON that the service sends. The service gets its answer at once, and the run goes on after that.
 
-The service must reach your computer: give it a public address of a server or a tunnel. [Listeners](/reference/workflow/listeners) has the signature of other services and every key of `webhook:`.
+The service must reach the webhook. On a server, [Put your agent online](/deploy/online#a-webhook) shows the HTTPS address for it. To try it on your own computer, use a tunnel to port 16396. [Listeners](/reference/workflow/listeners) has the signature of other services and every key of `webhook:`.
 
 ## Read next
 

@@ -1,5 +1,5 @@
 ---
-searchWords: permissions permission mode read-only agent read only readonly tools
+searchWords: permissions permission mode read-only agent read only readonly tools limit what the agent may do read-only agent limits
 ---
 
 # Built-in tools

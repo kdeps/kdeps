@@ -194,6 +194,25 @@ component:
 
 This agent reads each new file and moves it to the folder for its kind. `kdeps run --tick inbox` does it for one file, so you can try it. `kdeps run` does it for each file that is there, and then for each new one. A move replaces a file with the same name in the new folder, so try it with copies of your files first.
 
+To write a result file for each new file in place of the move, use this as the last step. Its output goes in `results/` of the project:
+
+<div v-pre>
+
+```yaml
+# resources/save.yaml
+actionId: save                     # also set targetActionId: save
+flow:
+  requires: [sort]
+component:
+  name: file
+  with:
+    operation: write
+    path: "results/{{ input('name') }}.txt"
+    content: "{{ get('sort').choice }}"
+```
+
+</div>
+
 With kdeps 3.48.0 and older, write the whole path in `path:` of a step, such as `/home/ann/Sorted/...`. There, `~/` in a step makes a folder with the name `~` in the project.
 
 - The input is `path` (the whole path), `name`, `size`, `modified` and `watch`.

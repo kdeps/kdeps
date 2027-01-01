@@ -201,7 +201,7 @@ chat:
 
 </div>
 
-Use a model that calls tools: `kdeps model qwen3.5:4b`. With no model set, PyBot answers, and it calls no tools.
+Keep a model that calls tools, such as `ministral3` or `qwen3.5:4b`. With no model set, PyBot answers, and it calls no tools.
 
 To let the model add an order, give it a step with a fixed statement as a tool, not SQL of its own. See [the project's own steps as tools](/reference/resources/llm).
 

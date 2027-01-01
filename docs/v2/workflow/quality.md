@@ -24,6 +24,8 @@ chat:
     judges: auto                    # one call picks up to 3 judges for each request
 ```
 
+For an answer that always has the same JSON fields, see [Structured output](/workflow/resources/llm#structured-output-always-the-same-json-fields).
+
 | Key | What it does | Cost | Details |
 |---|---|---|---|
 | `harness.sections` | Adds the agent loop's system-prompt sections | tokens | [Harness sections](/reference/resources/llm#harness-sections) |
