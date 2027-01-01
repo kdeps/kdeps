@@ -20,12 +20,18 @@ package docker
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
+	"time"
+
+	"golang.org/x/mod/semver"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	gh "github.com/kdeps/kdeps/v3/pkg/infra/github"
+	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 	"github.com/kdeps/kdeps/v3/pkg/version"
 )
 
@@ -33,7 +39,12 @@ const (
 	kdepsReleaseRepo  = "kdeps/kdeps"
 	ollamaReleaseRepo = "ollama/ollama"
 	uvReleaseRepo     = "astral-sh/uv"
-	versionLatest     = "latest"
+
+	// alpineOllamaRepo is an image of Docker Hub, not a GitHub repo. It gets a
+	// new Ollama some days after its release, and not each one.
+	alpineOllamaRepo = "alpine/ollama"
+
+	versionLatest = "latest"
 )
 
 // latestReleaseTagFunc fetches the latest release tag (semver without v) for a GitHub repo.
@@ -48,7 +59,57 @@ func latestReleaseTag(ctx context.Context, repo string) (string, error) {
 	if repo == kdepsReleaseRepo {
 		return gh.LatestStableReleaseTag(ctx, repo)
 	}
+	if repo == alpineOllamaRepo {
+		if tag, err := newestHubTag(ctx, dockerHubURL, repo); err == nil {
+			return tag, nil
+		}
+		repo = ollamaReleaseRepo
+	}
 	return gh.LatestReleaseTag(ctx, repo)
+}
+
+const (
+	dockerHubURL     = "https://hub.docker.com"
+	dockerHubTimeout = 30 * time.Second
+)
+
+// newestHubTag is the highest X.Y.Z tag among the newest tags of a Docker Hub image.
+func newestHubTag(ctx context.Context, hub, image string) (string, error) {
+	kdeps_debug.Log("enter: newestHubTag")
+	ctx, cancel := context.WithTimeout(ctx, dockerHubTimeout)
+	defer cancel()
+	url := hub + "/v2/repositories/" + image + "/tags?page_size=100"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := (&http.Client{Transport: nethosts.Own{}}).Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	var page struct {
+		Results []struct {
+			Name string `json:"name"`
+		} `json:"results"`
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("docker hub answered %s for the tags of %s", resp.Status, image)
+	}
+	if err = json.NewDecoder(resp.Body).Decode(&page); err != nil {
+		return "", fmt.Errorf("read the tags of %s: %w", image, err)
+	}
+	newest := ""
+	for _, tag := range page.Results {
+		v := "v" + tag.Name
+		if semver.Canonical(v) == v && semver.Prerelease(v) == "" && semver.Compare(v, "v"+newest) > 0 {
+			newest = tag.Name
+		}
+	}
+	if newest == "" {
+		return "", fmt.Errorf("no version among the tags of %s", image)
+	}
+	return newest, nil
 }
 
 // SetLatestReleaseTagFunc overrides GitHub latest-release resolution (tests only).
@@ -68,6 +129,7 @@ func LatestReleaseTagFunc() func(context.Context, string) (string, error) {
 func resolvePackageVersions(
 	ctx context.Context,
 	needOllama, needUV bool,
+	ollamaRepo string,
 	pins *domain.PackageVersions,
 ) (*domain.PackageVersions, error) {
 	kdeps_debug.Log("enter: resolvePackageVersions")
@@ -81,7 +143,7 @@ func resolvePackageVersions(
 	}
 	var ollama, uv string
 	if needOllama {
-		if ollama, err = resolvePackageVersion(ctx, "ollama", ollamaReleaseRepo, pins.Ollama); err != nil {
+		if ollama, err = resolvePackageVersion(ctx, "ollama", ollamaRepo, pins.Ollama); err != nil {
 			return nil, err
 		}
 	}

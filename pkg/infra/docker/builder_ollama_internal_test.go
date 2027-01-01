@@ -19,6 +19,8 @@
 package docker
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"testing"
 
@@ -102,4 +104,37 @@ func TestImageEnv_DefaultBackend(t *testing.T) {
 	no := false
 	plain.Settings.AgentSettings.InstallOllama = &no
 	assert.NotContains(t, imageEnv(plain), "KDEPS_DEFAULT_BACKEND")
+}
+
+// alpine/ollama gets a new Ollama later than GitHub, so its own tags decide.
+func TestNewestHubTag(t *testing.T) {
+	answer := `{"results":[{"name":"latest"},{"name":"0.9.0"},{"name":"0.40.25"},{"name":"0.41.0-rc1"},{"name":"878dde6"}]}`
+	status := http.StatusOK
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/v2/repositories/alpine/ollama/tags", r.URL.Path)
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(answer))
+	}))
+	defer hub.Close()
+
+	tag, err := newestHubTag(t.Context(), hub.URL, alpineOllamaRepo)
+	require.NoError(t, err)
+	assert.Equal(t, "0.40.25", tag)
+
+	answer = `{"results":[{"name":"latest"}]}`
+	_, err = newestHubTag(t.Context(), hub.URL, alpineOllamaRepo)
+	require.ErrorContains(t, err, "no version")
+	answer = `not json`
+	_, err = newestHubTag(t.Context(), hub.URL, alpineOllamaRepo)
+	require.Error(t, err)
+	status = http.StatusTooManyRequests
+	_, err = newestHubTag(t.Context(), hub.URL, alpineOllamaRepo)
+	require.ErrorContains(t, err, "429")
+	_, err = newestHubTag(t.Context(), "http://127.0.0.1:1", alpineOllamaRepo)
+	require.Error(t, err)
+	_, err = newestHubTag(t.Context(), "://", alpineOllamaRepo)
+	require.Error(t, err)
+
+	assert.Equal(t, alpineOllamaRepo, ollamaVersionRepo(baseOSAlpine))
+	assert.Equal(t, ollamaReleaseRepo, ollamaVersionRepo(baseOSUbuntu))
 }

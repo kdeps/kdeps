@@ -71,7 +71,7 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 	if prepackagedAMD64 && prepackagedARM64 {
 		pins = pinToThisKdeps(pins)
 	}
-	resolved, err := resolvePackageVersions(ctx, installOllama, installUV, pins)
+	resolved, err := resolvePackageVersions(ctx, installOllama, installUV, ollamaVersionRepo(b.BaseOS), pins)
 	if err != nil {
 		return nil, err
 	}
@@ -260,6 +260,14 @@ func ResolveOllamaImageTag(gpuType, semverTag string) string {
 		return "rocm"
 	}
 	return semverTag
+}
+
+// ollamaVersionRepo is where the newest version of the Ollama base image is found.
+func ollamaVersionRepo(baseOS string) string {
+	if baseOS == baseOSAlpine {
+		return alpineOllamaRepo
+	}
+	return ollamaReleaseRepo
 }
 
 func resolveBaseImage(baseOS string, installOllama bool, ollamaTag string) string {
