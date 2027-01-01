@@ -394,9 +394,9 @@ func (j *Job) schema(tasks, decisions int) map[string]any {
 	text, number := map[string]any{"type": "string"}, map[string]any{"type": "integer"}
 	who := text
 	if len(j.People) > 0 {
-		names := make([]any, 0, len(j.People)+1)
-		for _, name := range j.People {
-			names = append(names, name)
+		names := make([]any, len(j.People))
+		for i, name := range j.People {
+			names[i] = name
 		}
 		who = map[string]any{"type": "string", "enum": append(names, nobody)}
 	}
