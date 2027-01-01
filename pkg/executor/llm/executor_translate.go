@@ -170,10 +170,22 @@ type translateSettings struct {
 }
 
 func (s *translateSettings) value(name string, setting any) (any, error) {
-	text, ok := setting.(string)
-	if !ok || text == "" {
-		return setting, nil
+	switch v := setting.(type) {
+	case []any, map[string]any:
+		out, err := (&writer{evaluator: s.evaluator, env: s.env}).value(v)
+		if err != nil {
+			return nil, fmt.Errorf(".%s: %w", name, err)
+		}
+		return out, nil
+	case string:
+		if v != "" {
+			return s.expression(name, v)
+		}
 	}
+	return setting, nil
+}
+
+func (s *translateSettings) expression(name, text string) (any, error) {
 	value, err := executor.EvaluateExpression(s.evaluator, s.env, text)
 	if name == "have" && errors.Is(err, fs.ErrNotExist) {
 		return "", nil // the first time, there is no translation yet

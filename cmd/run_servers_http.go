@@ -58,13 +58,7 @@ func startHTTPServerWithEngine(
 		fmt.Fprintln(os.Stdout, "  Dev mode: File watching enabled")
 	}
 
-	httpServer, err := createHTTPServerWithEngineFunc(
-		eng,
-		workflow,
-		workflowPath,
-		devMode,
-		debugMode,
-	)
+	httpServer, err := createHTTPServerWithEngineFunc(eng, workflow, workflowPath, devMode, debugMode)
 	if err != nil {
 		return err
 	}
@@ -76,9 +70,7 @@ func startHTTPServerWithEngine(
 			serverStarts(addr)
 			return start(httpServer, addr, devMode)
 		},
-		func(ctx context.Context) error {
-			return shutdown(httpServer, ctx)
-		},
+		func(ctx context.Context) error { return shutdown(httpServer, ctx) },
 		"Server",
 		nil,
 	))
@@ -95,13 +87,7 @@ func startBothServersWithEngine(
 	if err := http.CheckAPIAuthToken(workflow); err != nil {
 		return err
 	}
-	httpServer, err := createHTTPServerWithEngineFunc(
-		eng,
-		workflow,
-		workflowPath,
-		devMode,
-		debugMode,
-	)
+	httpServer, err := createHTTPServerWithEngineFunc(eng, workflow, workflowPath, devMode, debugMode)
 	if err != nil {
 		return err
 	}
@@ -149,9 +135,7 @@ func startBothServersWithEngine(
 			}
 			return nil
 		},
-		func(ctx context.Context) error {
-			return shutdown(httpServer, ctx)
-		},
+		func(ctx context.Context) error { return shutdown(httpServer, ctx) },
 		"Server",
 		func() { webServer.Stop(processRoot()) },
 	))

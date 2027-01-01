@@ -165,7 +165,15 @@ func (e *Executor) executeTool(
 		return e.runToolComponent(tool, args, ctx)
 	}
 
-	// kdeps resource tool
+	return e.runToolResource(tool, args, ctx)
+}
+
+// runToolResource runs the kdeps resource of a tool with the model's
+// arguments. A later step reads the last result with get(), as for any other
+// step.
+func (e *Executor) runToolResource(
+	tool domain.Tool, args map[string]any, ctx *executor.ExecutionContext,
+) (interface{}, error) {
 	if scriptErr := e.validateToolScript(tool); scriptErr != nil {
 		return nil, scriptErr
 	}
@@ -190,7 +198,6 @@ func (e *Executor) executeTool(
 		return nil, fmt.Errorf("tool resource execution failed: %w", err)
 	}
 
-	// A later step reads the last result with get(), as for any other step.
 	ctx.SetOutput(resource.ActionID, result)
 
 	return e.normalizeToolResult(result), nil

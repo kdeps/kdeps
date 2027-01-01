@@ -42,14 +42,9 @@ func (e *Engine) runWorkflowResource(
 	}
 	// First, so that nothing of a step of another route counts for this request.
 	if reqCtx != nil && !e.MatchesRestrictions(resource, reqCtx) {
-		e.logger.Debug("Skipping resource (route/method restriction)",
-			"actionID", resource.ActionID)
-		e.emitRun(ctx, events.ResourceStarted(
-			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
-		))
-		e.emitRun(ctx, events.ResourceSkipped(
-			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
-		))
+		e.logger.Debug("Skipping resource (route/method restriction)", "actionID", resource.ActionID)
+		e.emitRun(ctx, events.ResourceStarted(workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource)))
+		e.emitRun(ctx, events.ResourceSkipped(workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource)))
 		return nil
 	}
 

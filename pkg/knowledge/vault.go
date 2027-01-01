@@ -35,6 +35,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
+
 	kgnotes "github.com/kdeps/kartographer/notes"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
@@ -166,7 +168,7 @@ func DefaultVault() string {
 	}
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
-		return filepath.Join(os.TempDir(), "kdeps-notes")
+		return datadir.Temp("kdeps-notes")
 	}
 	return filepath.Join(home, ".kdeps", "notes")
 }
@@ -188,7 +190,7 @@ func knowledgeStateRoot() string {
 	}
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
-		return filepath.Join(os.TempDir(), "kdeps-knowledge")
+		return datadir.Temp("kdeps-knowledge")
 	}
 	return filepath.Join(home, ".kdeps", "knowledge")
 }

@@ -20,7 +20,6 @@ package fformat
 
 import (
 	"bytes"
-	"regexp"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -33,68 +32,21 @@ func validateMarkdown(input string) Result {
 	return Result{Valid: true}
 }
 
-var sqlKeywords = regexp.MustCompile(
-	`(?i)^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|WITH|EXPLAIN|SHOW|DESCRIBE|USE|BEGIN|COMMIT|ROLLBACK|TRUNCATE|MERGE|CALL|EXEC|PRAGMA)\b`,
-)
-
-func validateSQL(input string) Result {
-	trimmed := strings.TrimSpace(input)
-	if trimmed == "" {
-		return Result{Valid: false, Error: "empty SQL input"}
-	}
-	if !sqlKeywords.MatchString(trimmed) {
-		return Result{Valid: false, Error: "SQL must begin with a recognized keyword (SELECT, INSERT, UPDATE, ...)"}
-	}
-	return Result{Valid: true}
-}
-
-// sqlIndentKeywords are clauses that get their own indented line.
-var sqlIndentKeywords = regexp.MustCompile(
-	`(?i)\b(FROM|WHERE|AND|OR|ORDER BY|GROUP BY|HAVING|LIMIT|OFFSET|JOIN|LEFT JOIN|RIGHT JOIN|INNER JOIN|ON|SET|VALUES|RETURNING)\b`,
-)
-
-func formatSQL(input string) Result {
-	if v := validateSQL(input); !v.Valid {
-		return v
-	}
-	// Uppercase SQL keywords and add newlines before major clauses.
-	out := sqlIndentKeywords.ReplaceAllStringFunc(input, func(m string) string {
-		return "\n" + strings.ToUpper(m)
-	})
-	// Normalize whitespace
-	lines := strings.Split(out, "\n")
-	var result []string
-	for _, l := range lines {
-		if t := strings.TrimSpace(l); t != "" {
-			result = append(result, t)
-		}
-	}
-	return Result{Valid: true, Output: strings.Join(result, "\n")}
-}
-
 func validateHTML(input string) Result {
-	trimmed := strings.TrimSpace(input)
-	if trimmed == "" {
-		return Result{Valid: false, Error: "empty HTML input"}
+	if strings.TrimSpace(input) == "" {
+		return Result{Error: "empty HTML input"}
 	}
-	_, err := html.Parse(strings.NewReader(trimmed))
-	if err != nil {
-		return Result{Valid: false, Error: err.Error()}
-	}
-	return Result{Valid: true}
+	return check(html.Parse(strings.NewReader(input)))
 }
 
 func formatHTML(input string) Result {
-	if v := validateHTML(input); !v.Valid {
+	doc, err := html.Parse(strings.NewReader(input))
+	if v := validateHTML(input); err != nil || !v.Valid {
 		return v
 	}
-	doc, err := htmlParse(strings.NewReader(input))
-	if err != nil {
-		return Result{Valid: false, Error: err.Error()}
-	}
 	var buf bytes.Buffer
-	if renderErr := htmlRender(&buf, doc); renderErr != nil {
-		return Result{Error: renderErr.Error()}
+	if err = html.Render(&buf, doc); err != nil {
+		return failed(err)
 	}
 	return Result{Valid: true, Output: buf.String()}
 }

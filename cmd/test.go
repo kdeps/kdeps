@@ -220,6 +220,23 @@ func fullAccessWarning(project string, now time.Time) string {
 	return notices.Text("permission.unrestricted_default")
 }
 
+// setupEvalRun sets up what the evals of workflow need: the environment,
+// the other agents of an agency and, only when an eval can reach it, the
+// model (the template evals check /health and rejected requests, and need no
+// model download).
+func setupEvalRun(ctx context.Context, workflow *domain.Workflow) error {
+	if err := setupEnvironmentFunc(ctx, workflow); err != nil {
+		return fmt.Errorf("environment setup failed: %w", err)
+	}
+	if err := setupOtherAgents(ctx, workflow); err != nil {
+		return err
+	}
+	if evalsNeedModel(workflow) {
+		return prepareLLMBackend(workflow)
+	}
+	return nil
+}
+
 // runWorkflowTests runs the evals of one workflow file.
 func runWorkflowTests(
 	cmd *cobra.Command, workflowPath string, flags *TestFlags, logLevel slog.Level, debugMode bool,
@@ -256,18 +273,8 @@ func runWorkflowTests(
 		return nil // finish reports a --run that no workflow has a case for
 	}
 	useTimezone(os.Stdout, workflow)
-	if setupErr := setupEnvironmentFunc(cmd.Context(), workflow); setupErr != nil {
-		return fmt.Errorf("environment setup failed: %w", setupErr)
-	}
-	if setupErr := setupOtherAgents(cmd.Context(), workflow); setupErr != nil {
+	if setupErr := setupEvalRun(cmd.Context(), workflow); setupErr != nil {
 		return setupErr
-	}
-	// The model starts only when an eval can reach it: the template evals
-	// check /health and rejected requests, and need no model download.
-	if evalsNeedModel(workflow) {
-		if llmErr := prepareLLMBackend(workflow); llmErr != nil {
-			return llmErr
-		}
 	}
 
 	authToken, err := ensureTestAuthToken()

@@ -340,26 +340,6 @@ func TestConvertFromJSON_CSV_Invalid(t *testing.T) {
 	}
 }
 
-func TestNormalizeForJSON(t *testing.T) {
-	tests := []struct {
-		name  string
-		input interface{}
-	}{
-		{"string map", map[string]interface{}{"key": "value"}},
-		{"iface map", map[interface{}]interface{}{"key": "value"}},
-		{"slice", []interface{}{map[interface{}]interface{}{"nested": "val"}}},
-		{"scalar", 42},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := normalizeForJSON(tt.input)
-			if result == nil {
-				t.Error("normalizeForJSON returned nil")
-			}
-		})
-	}
-}
-
 func TestConvertToJSON_Markdown_Unsupported(t *testing.T) {
 	r := ConvertToJSON(Markdown, "# Title")
 	if r.Valid {
@@ -489,35 +469,35 @@ func TestValidateSQL_NonKeyword(t *testing.T) {
 }
 
 func TestTomlToJSON_WithQuotedKeys(t *testing.T) {
-	r := tomlToJSON("\"key\" = \"value\"\n'key2' = 'val2'")
+	r := ConvertToJSON(TOML, "\"key\" = \"value\"\n'key2' = 'val2'")
 	if !r.Valid {
 		t.Fatalf("expected valid, got: %s", r.Error)
 	}
 }
 
 func TestTomlToJSON_WithSection(t *testing.T) {
-	r := tomlToJSON("[section]\nkey = \"value\"")
+	r := ConvertToJSON(TOML, "[section]\nkey = \"value\"")
 	if !r.Valid {
 		t.Fatalf("expected valid TOML with section, got: %s", r.Error)
 	}
 }
 
 func TestTomlToJSON_WithComment(t *testing.T) {
-	r := tomlToJSON("# comment\nkey = \"value\"")
+	r := ConvertToJSON(TOML, "# comment\nkey = \"value\"")
 	if !r.Valid {
 		t.Fatalf("expected valid TOML with comment, got: %s", r.Error)
 	}
 }
 
 func TestXMLToJSON_Invalid(t *testing.T) {
-	r := xmlToJSON("<open>")
+	r := ConvertToJSON(XML, "<open>")
 	if r.Valid {
 		t.Error("expected invalid XML->JSON for malformed XML")
 	}
 }
 
 func TestYAMLToJSON_Invalid(t *testing.T) {
-	r := yamlToJSON(": bad")
+	r := ConvertToJSON(YAML, ": bad")
 	if r.Valid {
 		t.Error("expected invalid YAML->JSON")
 	}
@@ -588,21 +568,21 @@ func TestValidateString_Default(t *testing.T) {
 
 func TestXMLToJSON_FlatWithAttrs(t *testing.T) {
 	// Flat XML (not nested) so attrs and CharData aren't consumed as inner tokens
-	r := xmlToJSON(`<elem key1="val1" key2="val2">text</elem>`)
+	r := ConvertToJSON(XML, `<elem key1="val1" key2="val2">text</elem>`)
 	if !r.Valid {
 		t.Fatalf("expected valid, got: %s", r.Error)
 	}
 }
 
 func TestXMLToJSON_FlatNoAttrs(t *testing.T) {
-	r := xmlToJSON("<elem>text</elem>")
+	r := ConvertToJSON(XML, "<elem>text</elem>")
 	if !r.Valid {
 		t.Fatalf("expected valid, got: %s", r.Error)
 	}
 }
 
 func TestXMLToJSON_FlatEmptyElement(t *testing.T) {
-	r := xmlToJSON("<elem/>")
+	r := ConvertToJSON(XML, "<elem/>")
 	if !r.Valid {
 		t.Fatalf("expected valid, got: %s", r.Error)
 	}
@@ -616,14 +596,14 @@ func TestValidateTOML_InvalidLine(t *testing.T) {
 }
 
 func TestTomlToJSON_NoEquals(t *testing.T) {
-	r := tomlToJSON("justkey")
-	if !r.Valid {
-		t.Fatalf("expected valid, got: %s", r.Error)
+	r := ConvertToJSON(TOML, "justkey")
+	if r.Valid {
+		t.Fatal("expected an error: a key without a value is no TOML")
 	}
 }
 
 func TestTomlToJSON_UnquotedValue(t *testing.T) {
-	r := tomlToJSON("port = 8080\nactive = true")
+	r := ConvertToJSON(TOML, "port = 8080\nactive = true")
 	if !r.Valid {
 		t.Fatalf("expected valid, got: %s", r.Error)
 	}

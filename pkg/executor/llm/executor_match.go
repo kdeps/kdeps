@@ -72,7 +72,7 @@ func (e *Executor) executeMatch(ctx *executor.ExecutionContext, config *domain.C
 	}
 	result, err := job.Run()
 	if err != nil {
-		if strings.EqualFold(resolved.Model, defaultBuiltinModel) {
+		if errors.Is(err, errNotJSON) && strings.EqualFold(resolved.Model, defaultBuiltinModel) {
 			err = fmt.Errorf("%w. %s", err, notices.Text("run.pybot_hint"))
 		}
 		return nil, fmt.Errorf("%s: %w", matchKey, err)
