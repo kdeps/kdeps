@@ -307,13 +307,13 @@ part_recipe() {
 
 # The section Kubernetes of the page, in a throwaway kind cluster: kind load
 # stands for docker push.
+exec 3>&1 # check hides what its command prints: this goes past it
 rollout() { # NAME SECONDS
     local t0=$SECONDS
     kubectl rollout status "deployment/$1" --timeout="$2s" > "$WORK/rollout" 2>&1
     local done=$?
-    tail -2 "$WORK/rollout"
-    note "$1: $((SECONDS - t0)) s until ready (status $done)"
-    [ "$done" = 0 ] || { kubectl get pods; kubectl describe pods | tail -30; kubectl logs "deployment/$1" --tail=20; }
+    { tail -2 "$WORK/rollout"; note "$1: $((SECONDS - t0)) s until ready (status $done)"; } >&3
+    [ "$done" = 0 ] || { kubectl get pods; kubectl describe pods | tail -30; kubectl logs "deployment/$1" --tail=20; } >&3
     return "$done"
 }
 # ask_pod: asks the agent in the cluster. The reply is in $WORK/body.
@@ -376,10 +376,10 @@ part_kubernetes() {
     sleep 15 # the old pod still serves for some seconds
     ask_pod
     check "with the key the agent answers" grep -q Paris "$WORK/body"
+    kubectl exec deployment/kdeps-llm-ollama -- touch /root/.ollama/mark
     kubectl delete pod -l app.kubernetes.io/name=kdeps-llm-ollama
     check "the new pod is ready" rollout kdeps-llm-ollama 300
-    kubectl logs deployment/kdeps-llm-ollama > pod.log
-    grep -i pull pod.log | tr '\r' '\n' | tail -5 | cut -c1-200
+    check "the new pod has the volume of the old one" kubectl exec deployment/kdeps-llm-ollama -- test -f /root/.ollama/mark
     ask_pod
     check "the agent answers after a new start" grep -q Paris "$WORK/body"
     kubectl delete -f llm.yaml
