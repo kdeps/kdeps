@@ -169,7 +169,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the reply comes back"},
 		},
 		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps config", "kdeps doctor", "kdeps build", "kdeps env", "kdeps model-server client-config"},
-		Code:   []string{"kdeps (agent loop)", "config.PromptAndSaveLLMKey", "config.assetProviders"},
+		Code:   []string{"kdeps (agent loop)", "config.LoadWithAgent", "config.assetProviders"},
 	},
 	"recipes": {
 		Mode: "cli",
