@@ -188,7 +188,7 @@ flow:
 component:
   name: exec
   with:
-    command: "poll-service.sh"
+    command: "sh ./poll-service.sh"
 after:
   - set('done', output('poll').stdout contains 'ready')   # output('poll') is what this iteration returned
 ```
@@ -221,8 +221,8 @@ flow:
     while: "loop.index() < 2"
     maxIterations: 10
     at:
-      - "2026-03-15T10:00:00Z"   # RFC3339 absolute timestamp
-      - "2026-03-15T14:30:00Z"
+      - "10:00"                  # the next 10:00, local time
+      - "14:30"
 before:
   - "{{ set('tick', loop.count()) }}"
 apiResponse:
@@ -237,11 +237,11 @@ apiResponse:
 
 | Format | Example | Behaviour |
 |--------|---------|-----------|
-| RFC3339 (UTC) | `"2026-03-15T10:00:00Z"` | Fire at that exact instant |
-| RFC3339 (offset) | `"2026-03-15T10:00:00+02:00"` | Fire at that exact instant |
-| Local datetime | `"2026-03-15T10:00:00"` | Treated as local time |
+| RFC3339 (UTC) | `"2030-03-15T10:00:00Z"` | Fire at that exact instant |
+| RFC3339 (offset) | `"2030-03-15T10:00:00+02:00"` | Fire at that exact instant |
+| Local datetime | `"2030-03-15T10:00:00"` | Treated as local time |
 | Time of day | `"10:00"` or `"10:00:00"` | Next occurrence of that time today; tomorrow if already past |
-| Date only | `"2026-03-15"` | Midnight (00:00:00) of that date, local time |
+| Date only | `"2030-03-15"` | Midnight (00:00:00) of that date, local time |
 
 The loop fires one time for each entry, then it ends. To run a workflow every day, use a
 [`schedule` listener](/reference/workflow/listeners) with an `at` time.
@@ -343,7 +343,7 @@ flow:
 component:
   name: exec
   with:
-    command: "check-condition.sh"
+    command: "sh ./check-condition.sh"
 after:
   - set('done', output('check').stdout contains 'ok')
 apiResponse:

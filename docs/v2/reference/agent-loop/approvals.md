@@ -11,6 +11,8 @@ Name `approval_request` in `loop.tools`, or use `loop: true`, which offers every
 
 ```yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   loop:
     tools: [read_file, bash_exec, approval_request]
 ```

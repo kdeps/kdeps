@@ -87,7 +87,7 @@ validations:
     - get('q') == '' || get('q') == null
     # Skip based on item value (in items iteration)
     - get('current') == 'skip_this'
-    # Skip if previous resource failed
+    # Skip if the previous resource did not run
     - get('previousResource') == null
 ```
 
@@ -107,10 +107,10 @@ validations:
   check:
     - get('q') != ''
     - get('userId') != null
-    - len(get('q')) > 3
+    - len(get('q')) >= 3
   error:
     code: 400
-    message: Query parameter 'q' is required and must be at least 3 characters
+    message: Query parameter 'q' must have at least 3 characters, and userId is required
 chat:
   context:
     prompt: "{{ get('q') }}"

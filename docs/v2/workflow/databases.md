@@ -189,6 +189,8 @@ kdeps runs the new file at the next start, and the data stays. A change in a fil
 # resources/ask.yaml
 actionId: ask
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('question') }}"
   loop:

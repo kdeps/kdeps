@@ -12,6 +12,8 @@ Give the file to a chat in `files:`. This agent answers a question about a file 
 # resources/answer.yaml
 actionId: answer
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "{{ get('question') }}"
     files:
@@ -94,6 +96,8 @@ A PDF does not say what is a table. kdeps finds one by the places of the texts. 
 # resources/text.yaml
 actionId: text
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "Write a report of one page about {{ get('topic') }}. Use Markdown with a title, short paragraphs and a table."
 ```

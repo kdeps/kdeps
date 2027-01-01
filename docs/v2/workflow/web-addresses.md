@@ -167,11 +167,13 @@ It writes the scheme and the host in small letters, removes the port of the sche
 | `sort: true` | Puts the query values in the order of the alphabet, so `?a=1&b=2` and `?b=2&a=1` are the same text. |
 | `fragment: true` | Keeps the part after `#`. |
 
-To skip the pages that an agent has seen, clean each link first:
+To skip the pages that an agent has seen, clean each link first. The list `seen` stays for the next run:
 
 ```yaml
 before:
-  - set('new', filter(map(get('links'), urlClean(#)), # not in get('seen', 'session')))
+  - |
+    set('new', difference(unique(map(get('links'), urlClean(#))), get('seen', 'saved', [])))
+  - set('seen', union(get('seen', 'saved', []), get('new')), 'saved')
 ```
 
 ## Query values

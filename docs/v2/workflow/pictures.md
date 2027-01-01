@@ -62,7 +62,7 @@ This step answers only for photos of this year:
 # resources/answer.yaml (part)
 validations:
   skip:
-    - "!((get('photo').taken ?? '') startsWith '2026')"
+    - "!((get('photo').taken ?? '') startsWith formatDate(now(), 'YYYY'))"
 ```
 
 </div>

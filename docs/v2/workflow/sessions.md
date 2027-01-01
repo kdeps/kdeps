@@ -43,15 +43,6 @@ session:
 
 Saves to a file. The data stays after a restart. In a container, keep the file on a mounted volume. One process at a time can open it, so two containers cannot share it.
 
-```yaml
-# workflow.yaml
-session:
-  type: sqlite
-  path: "/data/sessions.db"   # absolute or relative path
-  ttl: "24h"                  # how long a session lives without activity
-  cleanupInterval: "1h"       # how often expired sessions are purged
-```
-
 ### Memory
 
 The values last from one request to the next, until the `ttl` ends or the workflow stops.
@@ -135,8 +126,8 @@ validations:
 before:
   # A new session ID for the login
   - renewSession()
-  # Validate credentials (simplified)
-  - set('authenticated', get('username') == 'admin', 'session')
+  # One user. Save the password with: kdeps secret set admin_password
+  - set('authenticated', get('username') == 'admin' && secureEqual(get('password'), secret('admin_password')), 'session')
   - set('user', get('username'), 'session')
   - set('login_time', info('timestamp'), 'session')
 
@@ -219,7 +210,7 @@ apiResponse:
     total: sum(map(get('cart', 'session'), .price))
 ```
 
-`+` joins two lists. A cart that is not there yet counts as an empty list, so the first item needs no special case.
+`+` joins two lists when one of them is written with `[ ]`. To join two saved lists, use `concat(a, b)`. A cart that is not there yet counts as an empty list, so the first item needs no special case.
 
 ### User preferences
 
@@ -249,7 +240,8 @@ chat:
   context:
     prompt: |
       Respond in {{ get('language', 'session') }}.
-      Current time in {{ get('timezone', 'session') }}: {{ info('timestamp') }}
+      Current time of the user: {{ formatDate(now(), 'dddd HH:mm', get('timezone', 'session')) }}
+      Question: {{ get('q') }}
 ```
 
 </div>
@@ -273,14 +265,7 @@ The cookie `kdeps_session_id` holds the session ID. Each reply sends it again wi
 
 ## Cleanup
 
-kdeps automatically removes expired sessions at the `cleanupInterval`:
-
-```yaml
-# workflow.yaml
-session:
-  ttl: "30m"              # Sessions expire after 30 minutes
-  cleanupInterval: "5m"   # Check for expired sessions every 5 minutes
-```
+kdeps removes expired sessions at each `cleanupInterval`.
 
 ## Docker considerations
 

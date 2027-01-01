@@ -115,6 +115,8 @@ validations:
   skip:
     - changes(get('lastText'), get('pageText')).same
 chat:
+  model:
+    name: ministral3
   context:
     prompt: |
       The terms of our supplier changed. Say what changed, in two sentences.

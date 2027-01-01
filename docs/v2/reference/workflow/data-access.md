@@ -83,7 +83,7 @@ before:
 ```yaml
 # resources/example.yaml
 content: file('doc.pdf')    # file uploaded with the request
-images: file('*.jpg')       # glob pattern -- returns first match
+image: file('*.jpg')        # glob pattern -- returns first match
 ```
 
 ## info() - request metadata

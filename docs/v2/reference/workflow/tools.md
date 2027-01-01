@@ -27,6 +27,8 @@ D -> E
 ```yaml
 # resources/chat.yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('q') }}"
   tools:
@@ -90,6 +92,8 @@ component:
 # The LLM that uses the tool
 actionId: llmWithTools
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('q') }}"
   tools:
@@ -176,6 +180,8 @@ kdeps evaluates the <span v-pre>`{{ }}`</span> expressions in each `mcp:` value 
 ```yaml
 # resources/example.yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('q') }}"
   tools:
@@ -240,6 +246,8 @@ Define multiple tools for different capabilities:
 ```yaml
 # resources/example.yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('q') }}"
   tools:
@@ -336,6 +344,8 @@ A tool with no `script` or `mcp` is the kdeps tool of that name. Its description
 ```yaml
 # resources/research.yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('q') }}"
   tools:
@@ -356,6 +366,8 @@ A chat can use an OpenRouter free model (`backend: openrouter`, an id ending in 
 
 ```yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "Review {{ get('path') }} for security issues."
   tools:
@@ -378,6 +390,8 @@ Expose shipped or installed components as LLM function-calling tools:
 ```yaml
 # resources/example.yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "Research {{ get('q') }} and summarize the findings."
   tools:

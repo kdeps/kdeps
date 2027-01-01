@@ -212,6 +212,8 @@ The steps of a workflow can use the same memory. No flag or setting is necessary
 
 ```yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   loop:
     tools: [read_file, memory_save, memory_query]
     memory: true

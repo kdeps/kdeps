@@ -119,6 +119,8 @@ Give the name of a database in place of files, not its address. It is a name in 
 # resources/ask.yaml
 actionId: ask
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "{{ get('question') }}"
   harness:
@@ -149,6 +151,8 @@ actionId: ask
 flow:
   requires: [load]
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "{{ get('question') }}"
   harness:
@@ -172,6 +176,8 @@ The names of columns do not say everything. Tell the model what your company kno
 # resources/ask.yaml
 actionId: ask
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "{{ get('question') }}"
   harness:

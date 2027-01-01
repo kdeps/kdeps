@@ -19,6 +19,8 @@ This agent asks a model for a report and answers with a web page.
 # resources/text.yaml
 actionId: text
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "Write a short report about {{ get('topic') }}. Use Markdown with a title, short paragraphs and a table."
 ```
@@ -139,6 +141,8 @@ actionId: answer
 flow:
   requires: [fetch]
 chat:
+  model:
+    name: ministral3
   context:
     prompt: |
       {{ get('question') }}

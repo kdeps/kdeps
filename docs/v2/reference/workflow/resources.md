@@ -62,7 +62,7 @@ chat: { ... }        # send a prompt to an LLM; reply text at .message.content
 agent: { ... }       # run another agent's full workflow; output is its apiResponse
 apiResponse: { ... } # build the HTTP response returned to the caller
 component:           # call a shipped or installed component:
-  name: http_request #   make an HTTP request; output is the parsed response body
+  name: http_request #   make an HTTP request; the JSON of the answer is at .data
   with:
     method: GET
     url: https://api.example.com/data

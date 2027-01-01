@@ -17,7 +17,7 @@ deploy:
         methods: [POST]
     cors:
       allowOrigins:
-        - http://localhost:16395
+        - http://localhost:5173      # your web page in development
         - https://myapp.com
       allowMethods:
         - GET
@@ -49,57 +49,25 @@ By default, kdeps accepts all origins, without credentials (cookies). This suits
 
 kdeps compares the `Origin` of the request with your `allowOrigins` list, and answers with that origin in `Access-Control-Allow-Origin`.
 
-```yaml
-# Default behavior (no config needed)
-cors:
-  allowOrigins: ["*"]
-```
-
 ### Production: specific origins
 
 For production, limit the origins to specific domains:
 
 ```yaml
 # workflow.yaml
-cors:
-  allowOrigins:
-    - https://myapp.com
-    - https://www.myapp.com
-    - https://admin.myapp.com
-  allowMethods:
-    - GET
-    - POST
-    - PUT
-    - DELETE
-  allowHeaders:
-    - Content-Type
-    - Authorization
-    - X-Requested-With
-  exposeHeaders:
-    - X-Request-Id
-    - Retry-After
-  allowCredentials: true
-  maxAge: "24h"
+deploy:
+  apiServer:
+    cors:
+      allowOrigins:
+        - https://myapp.com
+        - https://admin.myapp.com
+      allowMethods: [GET, POST]
+      allowHeaders: [Content-Type, Authorization]
+      allowCredentials: true
+      maxAge: "24h"
 ```
 
-### Multiple environments
-
-You can configure different CORS settings for different environments:
-
-```yaml
-# Development
-cors:
-  allowOrigins:
-    - http://localhost:16395
-  allowCredentials: true
-
-# Production
-cors:
-  allowOrigins:
-    - https://myapp.com
-  allowCredentials: true
-  maxAge: "24h"
-```
+`http://localhost:5173` and `https://myapp.com` are two origins. To use one file for development and production, put both in the list.
 
 ## How CORS works
 
@@ -150,47 +118,6 @@ If you see CORS errors in the browser console:
 - **"Method not allowed"**: HTTP method not in `allowMethods`.
 - **"Header not allowed"**: Custom header not in `allowHeaders`.
 - **"Credentials not allowed"**: The request uses credentials with a wildcard origin (`"*"`).
-
-## Example: full configuration
-
-```yaml
-# workflow.yaml
-apiVersion: kdeps.io/v1
-kind: Workflow
-
-metadata:
-  name: cors-example
-  version: "1.0.0"
-  targetActionId: apiHandler
-
-deploy:
-  apiServer:
-    hostIp: "127.0.0.1"
-    portNum: 16395
-    routes:
-      - path: /api/v1/data
-        methods: [GET, POST, PUT, DELETE]
-    cors:
-      allowOrigins:
-        - https://myapp.com
-        - https://admin.myapp.com
-      allowMethods:
-        - GET
-        - POST
-        - PUT
-        - DELETE
-        - OPTIONS
-      allowHeaders:
-        - Content-Type
-        - Authorization
-        - X-Requested-With
-        - X-API-Key
-      exposeHeaders:
-        - X-Request-Id
-        - Retry-After
-      allowCredentials: true
-      maxAge: "24h"
-```
 
 ## See also
 

@@ -24,6 +24,8 @@ Give the zip to a chat in `files:`. This agent answers a question about a zip th
 # resources/answer.yaml
 actionId: answer
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "{{ get('question') }}"
     files:
