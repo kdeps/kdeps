@@ -87,8 +87,8 @@ func TestStrings_OfASequenceOfSteps(t *testing.T) {
 		collectValidationStrings(&domain.ValidationsConfig{Expr: []domain.Expression{{Raw: "e"}}}))
 	assert.Equal(t, []string{" a "}, expressionTexts("{{ a }} {{ 'b"))
 	assert.Equal(t, "object", typeName(map[string]any{}))
-	assert.Equal(t, filepath.Join(string(filepath.Separator), "x"),
-		webFile(&domain.Workflow{Dir: "d"}, filepath.Join(string(filepath.Separator), "x")))
+	file := filepath.Join(t.TempDir(), "x") // on Windows, \x is not a full path
+	assert.Equal(t, file, webFile(&domain.Workflow{Dir: "d"}, file))
 	assert.Empty(t, chatFieldProblem("output", "a", "message", "zzzzzzzzzz"))
 	comp := &domain.Component{KeyWarnings: []string{"a key"}}
 	assert.Equal(t, "component c: a key", ComponentDeprecations("c", comp)[0].Message)
