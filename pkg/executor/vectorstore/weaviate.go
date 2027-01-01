@@ -150,11 +150,11 @@ func (s *weaviateStore) SimilaritySearch(
       nearVector: { vector: %s }
       limit: %d
     ) {
-      text
+      %s
       _additional { id distance }
     }
   }
-}`, s.className, float64SliceToJSON(vectorJSON), numDocuments)
+}`, s.className, float64SliceToJSON(vectorJSON), numDocuments, strings.Join(s.propertyNames(ctx), " "))
 
 	payload, marshalErr := json.Marshal(map[string]string{"query": gqlQuery})
 	if marshalErr != nil {
@@ -206,6 +206,36 @@ func (s *weaviateStore) SimilaritySearch(
 		})
 	}
 	return docs, nil
+}
+
+// propertyNames gives the plain properties of the class, so that a search returns the metadata
+// of a document together with its text. When the server does not give the class, the answer is the text only.
+func (s *weaviateStore) propertyNames(ctx context.Context) []string {
+	names := []string{"text"}
+	resp, err := s.doRequest(ctx, http.MethodGet, s.baseURL+"/v1/schema/"+s.className, nil)
+	if err != nil {
+		return names
+	}
+	defer resp.Body.Close()
+	var class struct {
+		Properties []struct {
+			Name     string   `json:"name"`
+			DataType []string `json:"dataType"`
+		} `json:"properties"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&class) != nil {
+		return names
+	}
+	for _, p := range class.Properties {
+		if p.Name == "text" || len(p.DataType) == 0 {
+			continue
+		}
+		switch strings.TrimSuffix(p.DataType[0], "[]") {
+		case "text", "string", "int", "number", "boolean", "date", "uuid":
+			names = append(names, p.Name)
+		}
+	}
+	return names
 }
 
 // float64SliceToJSON renders a float64 slice as a compact JSON array string.

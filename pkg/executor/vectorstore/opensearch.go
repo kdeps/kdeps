@@ -40,6 +40,7 @@ const basicAuthPartCount = 2
 type openSearchStore struct {
 	baseURL  string
 	index    string
+	elastic  bool // an Elasticsearch server: its own field type and its own search form
 	username string
 	password string
 	embedder lcemb.Embedder
@@ -53,6 +54,7 @@ func newOpenSearchStore(cfg *domain.VectorStoreConfig, embedder lcemb.Embedder) 
 	s := &openSearchStore{
 		baseURL:  strings.TrimSuffix(cfg.URL, "/"),
 		index:    cfg.Collection,
+		elastic:  cfg.Provider == providerElasticsearch,
 		embedder: embedder,
 		client:   http.DefaultClient,
 	}
@@ -91,6 +93,10 @@ func (s *openSearchStore) AddDocuments(
 		return nil, errors.New("opensearch: embedder returned wrong number of vectors")
 	}
 
+	if indexErr := s.ensureIndex(ctx, len(vectors[0])); indexErr != nil {
+		return nil, indexErr
+	}
+
 	// Build NDJSON bulk body.
 	var buf bytes.Buffer
 	ids := make([]string, len(docs))
@@ -116,16 +122,98 @@ func (s *openSearchStore) AddDocuments(
 		buf.WriteByte('\n')
 	}
 
-	resp, addErr := s.doRequest(ctx, http.MethodPost, s.baseURL+"/_bulk", buf.Bytes(), "application/x-ndjson")
+	bulkURL := s.baseURL + "/_bulk?refresh=true"
+	resp, addErr := s.doRequest(ctx, http.MethodPost, bulkURL, buf.Bytes(), "application/x-ndjson")
 	if addErr != nil {
 		return nil, addErr
 	}
 	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		b, _ := io.ReadAll(resp.Body)
 		return nil, fmt.Errorf("opensearch: bulk index: status %d: %s", resp.StatusCode, string(b))
 	}
+	// The server answers 200 also when it refused each document.
+	var answer struct {
+		Errors bool `json:"errors"`
+	}
+	if json.Unmarshal(b, &answer) == nil && answer.Errors {
+		return nil, fmt.Errorf("opensearch: bulk index: the server refused documents: %s", string(b))
+	}
 	return ids, nil
+}
+
+// ensureIndex makes the index when the server does not have it, with a vector field of the
+// size of the embedding model. Without it the server stores the vectors as plain numbers
+// and a search fails.
+func (s *openSearchStore) ensureIndex(ctx context.Context, size int) error {
+	indexURL := fmt.Sprintf("%s/%s", s.baseURL, s.index)
+	head, headErr := s.doRequest(ctx, http.MethodHead, indexURL, nil, "application/json")
+	if headErr != nil {
+		return headErr
+	}
+	_ = head.Body.Close()
+	if head.StatusCode != http.StatusNotFound {
+		return nil
+	}
+
+	payload, _ := json.Marshal(s.indexDefinition(size))
+	resp, putErr := s.doRequest(ctx, http.MethodPut, indexURL, payload, "application/json")
+	if putErr != nil {
+		return putErr
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("opensearch: create index %s: status %d: %s", s.index, resp.StatusCode, string(b))
+	}
+	return nil
+}
+
+func (s *openSearchStore) indexDefinition(size int) map[string]interface{} {
+	text := map[string]interface{}{"type": "text"}
+	if s.elastic {
+		return map[string]interface{}{
+			"mappings": map[string]interface{}{"properties": map[string]interface{}{
+				"text": text,
+				"vector": map[string]interface{}{
+					"type": "dense_vector", "dims": size, "index": true, "similarity": "cosine",
+				},
+			}},
+		}
+	}
+	return map[string]interface{}{
+		"settings": map[string]interface{}{"index": map[string]interface{}{"knn": true}},
+		"mappings": map[string]interface{}{"properties": map[string]interface{}{
+			"text":   text,
+			"vector": map[string]interface{}{"type": "knn_vector", "dimension": size},
+		}},
+	}
+}
+
+// searchBody gives the search request in the form of the server.
+func (s *openSearchStore) searchBody(vector []float32, numDocuments int) map[string]interface{} {
+	if s.elastic {
+		return map[string]interface{}{
+			"size": numDocuments,
+			"knn": map[string]interface{}{
+				"field":          "vector",
+				"query_vector":   vector,
+				"k":              numDocuments,
+				"num_candidates": numDocuments * elasticCandidatesPerResult,
+			},
+		}
+	}
+	return map[string]interface{}{
+		"size": numDocuments,
+		"query": map[string]interface{}{
+			"knn": map[string]interface{}{
+				"vector": map[string]interface{}{
+					"vector": vector,
+					"k":      numDocuments,
+				},
+			},
+		},
+	}
 }
 
 func (s *openSearchStore) SimilaritySearch(
@@ -141,17 +229,7 @@ func (s *openSearchStore) SimilaritySearch(
 
 	numDocuments = normalizeTopK(numDocuments)
 
-	payload, marshalErr := json.Marshal(map[string]interface{}{
-		"size": numDocuments,
-		"query": map[string]interface{}{
-			"knn": map[string]interface{}{
-				"vector": map[string]interface{}{
-					"vector": vector,
-					"k":      numDocuments,
-				},
-			},
-		},
-	})
+	payload, marshalErr := json.Marshal(s.searchBody(vector, numDocuments))
 	if marshalErr != nil {
 		return nil, fmt.Errorf("opensearch: marshal query: %w", marshalErr)
 	}

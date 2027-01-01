@@ -84,8 +84,11 @@ func TestBuildStore_Chroma_UnreachableServerErrors(t *testing.T) {
 		EmbedBackend: "openai",
 	}
 	store, err := buildStore(t.Context(), cfg)
+	require.NoError(t, err)
+	store.(*chromaStore).embedder = &stubVectorEmbedder{vectors: [][]float32{{0.1, 0.2, 0.3}}}
+	// The store is reached when the step adds or searches, in the same run.
+	_, err = store.AddDocuments(t.Context(), []schema.Document{{PageContent: "a"}})
 	require.Error(t, err)
-	assert.Nil(t, store)
 	assert.Contains(t, err.Error(), "vectorstore chroma")
 }
 

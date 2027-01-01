@@ -399,13 +399,9 @@ func TestBuildStore_Chroma_DefaultURL(t *testing.T) {
 		EmbedModel:   "text-embedding-ada-002",
 		EmbedBackend: "openai",
 	}
-	// No chroma server runs on the default port in tests, so the default URL is
-	// exercised through the connection error it produces.
-	_, err := buildStore(t.Context(), cfg)
-	if err == nil {
-		t.Skip("a chroma server is listening on localhost:8000")
-	}
-	assert.Contains(t, err.Error(), "vectorstore chroma")
+	store, err := buildStore(t.Context(), cfg)
+	require.NoError(t, err)
+	assert.Equal(t, "http://localhost:8000", store.(*chromaStore).baseURL)
 }
 
 func TestBuildStore_Chroma_MissingCollection(t *testing.T) {
@@ -1153,5 +1149,20 @@ func TestBuildStore_SQLProviders_UnreachableServerErrors(t *testing.T) {
 		require.Error(t, err, provider)
 		assert.Nil(t, store, provider)
 		assert.Contains(t, err.Error(), "vectorstore", provider)
+	}
+}
+
+// A local Ollama has no key. The client of the embedder refuses an empty key,
+// so the step failed with "missing the OpenAI API key".
+func TestBuildEmbedder_OllamaNeedsNoKey(t *testing.T) {
+	t.Setenv("OPENAI_API_KEY", "")
+	embedder, err := buildEmbedder(t.Context(), &domain.VectorStoreConfig{
+		EmbedBackend: "ollama", EmbedModel: "all-minilm",
+	})
+	if err != nil {
+		t.Fatalf("ollama with no key: %v", err)
+	}
+	if embedder == nil {
+		t.Fatal("no embedder")
 	}
 }
