@@ -10,7 +10,7 @@
 
       <div class="diff-block kd-play">
         <div class="diff-head">git show HEAD - resources/llm.yaml</div>
-        <pre class="diff"><code><span class="ctx" style="--i: 0">validations:</span>
+        <pre class="diff" tabindex="0"><code><span class="ctx" style="--i: 0">validations:</span>
 <span class="ctx" style="--i: 1">  check:</span>
 <span class="ctx" style="--i: 2">    - get('q') != ''</span>
 <span class="add" style="--i: 3">+    - len(get('q')) &lt; 2000      # reject prompts over 2000 characters</span>

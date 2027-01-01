@@ -417,8 +417,10 @@ div[class*='language-'] > span.lang,
   max-width: 20em;
 }
 
+/* A name or a command breaks only between its words. A long error message in
+   nowrap made the table wider than the page. */
 .vp-doc td:first-child code {
-  white-space: nowrap;
+  white-space: normal;
 }
 
 /* In the other columns a long code span, such as a path or a list of test
@@ -438,9 +440,10 @@ div[class*='language-'] > span.lang,
     overflow-wrap: break-word;
   }
   .vp-doc td:first-child { min-width: 0; }
-  /* The first column stays as wide as its longest name. In the other
-     columns a long code span can break, so the table fits. */
-  .vp-doc td:first-child code { white-space: normal; overflow-wrap: break-word; }
+  /* A long name in the first column breaks, so that the explanation next to
+     it is on the screen. Short names stay whole: the column has a minimum. */
+  .vp-doc td:first-child:has(code) { min-width: min(9em, 31vw); }
+  .vp-doc td:first-child code { overflow-wrap: anywhere; }
   .vp-doc td:not(:first-child) code,
   .vp-doc th code { white-space: normal; overflow-wrap: anywhere; }
 }
@@ -522,7 +525,8 @@ div[class*='language-'] > span.lang,
 .dark .custom-block.info    { background: rgba(var(--kd-ink), 0.03); }
 
 .custom-block.tip .custom-block-title    { color: var(--vp-c-brand-1); }
-.custom-block.warning .custom-block-title { color: rgba(255, 200, 0, 0.8); }
+.custom-block.warning .custom-block-title { color: #7a5b00; }
+.dark .custom-block.warning .custom-block-title { color: rgba(255, 200, 0, 0.8); }
 .custom-block.danger .custom-block-title  { color: rgba(220, 80, 80, 0.9); }
 .custom-block.info .custom-block-title    { color: var(--vp-c-text-2); }
 
@@ -977,6 +981,8 @@ html {
 .vp-doc span[style*='--shiki-light:#AB5E3F'] { --shiki-light: #a0573a !important; }
 .vp-doc span[style*='--shiki-dark:#666666'] { --shiki-dark: #8a8a8a !important; }
 .vp-doc span[style*='--shiki-dark:#758575'] { --shiki-dark: #8a9a8a !important; }
+.vp-doc span[style*='--shiki-dark:#C98A7D77'] { --shiki-dark: #a8766b !important; }
+.vp-doc span[style*='--shiki-dark:#B8A96577'] { --shiki-dark: #968a53 !important; }
 .vp-doc span[style*='--shiki-dark:#6872AB'] { --shiki-dark: #7a84bd !important; }
 
 /* ── SCREENSHOTS AND RECORDINGS IN DOC PAGES ─────────── */
@@ -987,8 +993,9 @@ html {
   border: 1px solid var(--vp-c-divider);
   border-radius: 10px;
 }
-.vp-doc .doc-shot figcaption,
-.vp-doc .cast figcaption { font-size: 13.5px; color: var(--vp-c-text-2); }
+.vp-doc .doc-shot figcaption { font-size: 13.5px; color: var(--vp-c-text-2); }
+/* A recording is dark in both themes, so its caption is light in both. */
+.vp-doc .cast figcaption { font-size: 13.5px; color: rgba(255, 255, 255, 0.65); }
 .vp-doc .doc-shot figcaption { margin-top: 8px; }
 .vp-doc .cast { margin: 20px 0; }
 
@@ -1012,3 +1019,65 @@ html {
 .vp-doc div.language-text.line-numbers-mode:not(:has(code .line:nth-child(2))) code {
   padding-left: 24px;
 }
+
+/* Inline code on a striped table row: the page color behind it, or the two
+   grays add up and the text has too little contrast. */
+html:not(.dark) .vp-doc tr:nth-child(2n) code { background: var(--vp-c-bg); }
+
+/* =====================================================
+   CODE BLOCKS ON A PHONE
+   The line numbers took a fifth of the width, and no page refers to them.
+   All tabs of a code group show: the last one is often Windows.
+   ===================================================== */
+@media (max-width: 640px) {
+  .vp-doc div[class*='language-'] .line-numbers-wrapper { display: none; }
+  .vp-doc div[class*='language-'].line-numbers-mode { padding-left: 0; }
+  .vp-doc div[class*='language-'] code { font-size: 13px; }
+  .vp-code-group .tabs { flex-wrap: wrap; overflow: visible; }
+  .vp-code-group .tabs label { line-height: 22px; }
+}
+
+/* A touch screen has no hover, so the copy button always shows there, in the
+   place of the language name. The space at the end of the code keeps the
+   button off the end of a long line. */
+@media (hover: none) {
+  .vp-doc div[class*='language-'] > span.lang { display: none; }
+  .vp-doc div[class*='language-'] > button.copy {
+    top: 8px;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+    opacity: 1;
+  }
+  .vp-doc div[class*='language-'] code { padding-right: 56px; }
+}
+
+/* Keyboard: the tab that has the focus has a ring. */
+.vp-code-group .tabs input:focus-visible + label {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: -4px;
+}
+
+/* Phones: the search button is an icon like the menu button next to it. */
+@media (max-width: 767.98px) {
+  .VPNavBarSearch .DocSearch-Button {
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+}
+
+/* The search box was blank until the index was there, which takes seconds on
+   a slow connection. Say what to type, and that the search is loading. */
+.VPLocalSearchBox .results:empty::before {
+  display: block;
+  padding: 16px 8px;
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+  content: 'Loading the search...';
+  animation: kd-late 0.2s 0.5s both;
+}
+.VPLocalSearchBox:has(.search-input:placeholder-shown) .results:empty::before {
+  content: 'Type a word, a command or an error message.';
+  animation: none;
+}
+@keyframes kd-late { from { opacity: 0; } to { opacity: 1; } }

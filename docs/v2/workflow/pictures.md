@@ -234,7 +234,7 @@ A model in an [agent loop](/workflow/agent-loop/) has the same two as tools: `im
 
 ## Limits
 
-| | |
+| Limit | Value |
 |---|---|
 | The largest file | 256 MiB |
 | The largest picture | 100 million pixels |
