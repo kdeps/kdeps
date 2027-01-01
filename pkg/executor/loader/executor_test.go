@@ -19,6 +19,7 @@
 package loader
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -321,4 +322,10 @@ func TestLoadDocuments_NamesTheSourceOfASingleFile(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, docs)
 	assert.Equal(t, p, docs[0].Metadata["source"])
+}
+
+// loadDocuments is loadDocumentsNoted without the files that gave no document.
+func loadDocuments(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, error) {
+	docs, _, err := loadDocumentsNoted(ctx, cfg)
+	return docs, err
 }

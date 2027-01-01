@@ -749,6 +749,22 @@ var (
 
 var sqlReturningWord = regexp.MustCompile(`(?i)\bRETURNING\b`)
 
+// SQL Server writes OUTPUT INSERTED.id where other databases write RETURNING id.
+var (
+	sqlOutputRows = regexp.MustCompile(`(?i)\bOUTPUT\b[^;]*?\b(INSERTED|DELETED)\s*\.`)
+	sqlOutputEnd  = regexp.MustCompile(`(?i)\b(INTO|VALUES|SELECT|DEFAULT|FROM|WHERE)\b`)
+)
+
+// sqlOutputsRows reports whether code has an OUTPUT clause that gives rows.
+// OUTPUT ... INTO puts them in a table and gives none.
+func sqlOutputsRows(code string) bool {
+	at := sqlOutputRows.FindStringIndex(code)
+	if at == nil {
+		return false
+	}
+	return !strings.EqualFold(sqlOutputEnd.FindString(code[at[1]:]), "INTO")
+}
+
 // sqlSelectCap is limit for a statement that only reads. A change runs to its
 // end: SQLite stops it when the rows are not read.
 func sqlSelectCap(query string, limit int) int {
@@ -769,7 +785,7 @@ func sqlOnlyReads(query string) bool {
 
 func sqlReturnsRows(query string) bool {
 	code := sqlCode(query)
-	return sqlRowWords.MatchString(code) || sqlReturningWord.MatchString(code)
+	return sqlRowWords.MatchString(code) || sqlReturningWord.MatchString(code) || sqlOutputsRows(code)
 }
 
 // sqlQuerier is the statement surface shared by a connection and a

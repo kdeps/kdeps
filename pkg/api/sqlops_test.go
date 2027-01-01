@@ -491,6 +491,22 @@ func TestSQLOps_ReturningAndComments(t *testing.T) {
 	require.Equal(t, 0, sqlSelectCap("WITH a AS (SELECT 1) INSERT INTO t SELECT * FROM a RETURNING id", 5))
 }
 
+// SQL Server has OUTPUT where other databases have RETURNING.
+func TestSQLReturnsRows_Output(t *testing.T) {
+	for query, want := range map[string]bool{
+		"INSERT INTO orders (item) OUTPUT INSERTED.id, INSERTED.item VALUES ($1)":      true,
+		"INSERT INTO orders (item) OUTPUT 'new', inserted.id SELECT item FROM old":     true,
+		"UPDATE orders SET quantity = 1 OUTPUT DELETED.quantity WHERE id = 1":          true,
+		"DELETE FROM orders OUTPUT DELETED.* WHERE id = 1":                             true,
+		"INSERT INTO orders (item) OUTPUT INSERTED.id INTO @new VALUES ($1)":           false,
+		"DELETE FROM orders OUTPUT DELETED.id, DELETED.item INTO archive WHERE id = 1": false,
+		"UPDATE jobs SET output = 'inserted.' WHERE id = 1":                            false,
+		"INSERT INTO orders (item) VALUES ($1)":                                        false,
+	} {
+		require.Equal(t, want, sqlReturnsRows(query), query)
+	}
+}
+
 func TestSQLOps_ListAndNamedParams(t *testing.T) {
 	stubSQLConnections(t, map[string]string{"main": sqliteTestDB(t)})
 	count := func(params any, query string) any {
