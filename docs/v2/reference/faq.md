@@ -1,5 +1,5 @@
 ---
-searchWords: help question questions answer answers is it free cost price payment no api key account requirements
+searchWords: help question questions answer answers is it free cost price payment no api key account requirements compare alternative langchain n8n dify commercial license memory ram gpu hardware
 ---
 
 # Frequently asked questions
@@ -10,10 +10,12 @@ Short answers, each with a link to the page that has the rest.
 
 | Question | Answer |
 | :--- | :--- |
-| Is kdeps free? | Yes. It is open source under the Apache 2.0 license. |
+| Is kdeps free? | Yes, with all its features. It is open source under the Apache 2.0 license, also for commercial use. |
+| Does kdeps fit my task? | [Why kdeps?](/start/why-kdeps) says when it does, when another tool is better, and how mature it is. |
 | Do I need an account or an API key? | No. A local model needs none. A cloud model needs the key of its provider. |
 | Do I need to write code? | No. You write YAML. Python and shell are optional, in [`python`](/reference/resources/python) and [`exec`](/reference/resources/exec) steps. |
-| Do I need a GPU? | No. The local models run on a CPU. A larger model is faster with a GPU. |
+| Do I need a GPU? | No. The local models run on a CPU, but an [agent loop](/workflow/agent-loop/) then needs minutes for an answer. |
+| How much memory do I need? | 4 GB for the smallest language model, 8 GB for [the others that we suggest](/start/local-models#select-a-model). |
 | Do I need Python? | Only for PyBot, the chatbot of a new project, and for steps that run Python. Releases after 3.48.0 download one for PyBot. |
 | Do I need Docker? | No. You need Docker only to build a container image. |
 | Does it need the internet? | Only to download kdeps, a model and the components that you use, one time. After that, an agent with a local model runs offline. |
@@ -58,9 +60,12 @@ Run `kdeps upgrade --self`. With Homebrew or Scoop, it prints the command to run
 
 Yes. A workflow needs no `chat` step. Steps that call an API, read a database or run a script work with no model at all.
 
-## How is kdeps different from LangChain or a Python script?
+## How is kdeps different from LangChain, n8n or a Python script? {#how-is-kdeps-different-from-langchain-or-a-python-script}
 
-LangChain is a library: you write a program that calls it. kdeps is one program, and you write a YAML file that it runs. The order of the steps, retries, input checks, sessions, the HTTP API and its token come with it, so you do not write them.
+- **LangChain** is a library: you write a program that calls it. kdeps is one program, and you write YAML files that it runs. The order of the steps, retries, input checks, sessions, the HTTP API and its token come with it.
+- **n8n** and **Dify** have a visual editor, and keep the flow in a database. kdeps has no visual editor, and keeps the flow in files.
+
+[How kdeps compares](/start/why-kdeps#how-kdeps-compares) has the full table. To bring over what you have, see [Move a script or a flow to kdeps](/workflow/move-to-kdeps).
 
 ## Can one agent call another?
 

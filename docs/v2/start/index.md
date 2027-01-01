@@ -44,6 +44,8 @@ kdeps run chatgpt-clone --dev    # then open the address that it prints
 
 | Your question | Read |
 | :--- | :--- |
+| Does kdeps fit my task, and what does it cost? | [Why kdeps?](/start/why-kdeps) |
+| Can I bring my Python script or my n8n flow? | [Move a script or a flow to kdeps](/workflow/move-to-kdeps) |
 | How do I change the model? | [Change the model](/workflow/customize#change-the-model), [Choose a model](/start/local-models) |
 | How do I add a step that fetches something? | [Look something up](/workflow/customize#look-something-up), [Find a component](/workflow/components) |
 | Can an AI assistant write it for me? | [Build an agent with an AI assistant](/workflow/ai-assistant) |
@@ -77,7 +79,7 @@ The [Glossary](/reference/glossary) has every term.
 - **You can review it.** The logic is YAML in git. The steps run in a fixed order, and checks run before the model.
 - **It ships as one unit.** The same files become a container image, one binary with the model inside, or a bootable ISO.
 
-kdeps is not the best tool for each task. It has no visual editor, and a local model is weaker than the largest cloud models. [Why kdeps?](/start/why-kdeps) says when another tool is better.
+kdeps is not the best tool for each task. It has no visual editor, and a small local model makes more mistakes than a large cloud model. [Why kdeps?](/start/why-kdeps) says when another tool is better.
 
 You can also use a cloud model, such as Claude or GPT. That is one setting on your machine.
 

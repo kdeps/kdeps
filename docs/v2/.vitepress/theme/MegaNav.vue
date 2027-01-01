@@ -64,7 +64,7 @@ const categories: MenuCategory[] = [
         { title: 'Choose a model', desc: 'Local models by size, and how to change the model', link: '/start/local-models' },
         { title: 'Tutorials', desc: 'Build a useful agent from an empty folder, one step at a time', link: '/tutorials/' },
         { title: 'Examples', desc: 'Complete projects that you can copy', link: '/examples/' },
-        { title: 'Why kdeps?', desc: 'When it is the correct tool, and when another is better', link: '/start/why-kdeps' },
+        { title: 'Why kdeps?', desc: 'Cost, hardware, limits, and a comparison with n8n, Dify and LangChain', link: '/start/why-kdeps' },
       ],
     }],
   },
