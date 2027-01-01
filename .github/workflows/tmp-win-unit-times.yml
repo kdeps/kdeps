@@ -1,0 +1,74 @@
+# Temporary: per-test times of the Windows unit shards. Removed before a PR.
+name: tmp-win-unit-times
+on:
+  push:
+    branches: [claude/project-thread-7rvbid]
+permissions:
+  contents: read
+jobs:
+  times:
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3, 4, 5, 6]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          cache: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.gocache.outputs.dir }}
+          key: go-windows-${{ hashFiles('go.sum') }}-
+          restore-keys: |
+            go-windows-${{ hashFiles('go.sum') }}-
+            go-windows-
+      - shell: bash
+        run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+      - shell: pwsh
+        env:
+          UV_INSTALL_DIR: ${{ github.workspace }}\..\uv-bin
+        run: |
+          irm https://astral.sh/uv/0.11.20/install.ps1 | iex
+          "$env:UV_INSTALL_DIR" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - shell: bash
+        run: python3 -m pip install --quiet pyyaml requests beautifulsoup4
+      - shell: pwsh
+        run: Get-CimInstance Win32_Processor | Format-List Name,NumberOfLogicalProcessors,MaxClockSpeed
+      - name: cmd tests with times
+        shell: bash
+        env:
+          KDEPS_MEMORY_DB_PATH: ":memory:"
+        run: |
+          start=$SECONDS
+          go test -p 1 -short -parallel 1 -count=1 -timeout=20m -json ./cmd/... ./pkg/agent/ > times.json || echo "go test exit $?"
+          echo "wall $((SECONDS - start)) s"
+          python3 - <<'PY'
+          import json, collections
+          el = {}; pk = {}
+          for l in open('times.json', encoding='utf-8', errors='replace'):
+              try: e = json.loads(l)
+              except ValueError: continue
+              if e.get('Action') in ('pass', 'fail', 'skip'):
+                  p = e['Package'].split('/v3/')[-1]
+                  if e.get('Test'):
+                      if '/' not in e['Test']: el[(p, e['Test'])] = e.get('Elapsed', 0)
+                  else: pk[p] = e.get('Elapsed', 0)
+          print('packages', pk)
+          for p in pk:
+              v = [x for (q, _), x in el.items() if q == p]
+              print(p, len(v), 'tests, sum %.0f, >=1s: %d sum %.0f, >=0.2s: %d sum %.0f' % (sum(v), len([x for x in v if x >= 1]), sum(x for x in v if x >= 1), len([x for x in v if x >= .2]), sum(x for x in v if x >= .2)))
+          for (p, t), x in sorted(el.items(), key=lambda i: -i[1])[:120]:
+              print('TIME %6.2f %s %s' % (x, p, t))
+          PY
