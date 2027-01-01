@@ -40,5 +40,10 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(f => f.isDi
   const D = await open(desk, 'light', '/workflow/quickstart');
   await t('mega menu, Escape', async () => { const m = D.locator('.mega-nav button').nth(1); await m.click(); await D.waitForTimeout(300); await shot(D, 'desk-mega'); const a = await m.getAttribute('aria-expanded'); await D.keyboard.press('Escape'); await D.waitForTimeout(200); return [a, await m.getAttribute('aria-expanded'), await m.evaluate(e => document.activeElement === e)]; });
   await t('Control+K search', async () => { await D.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k'); await D.waitForSelector('.VPLocalSearchBox input', { timeout: 4000 }); return 'ok'; });
+  // One small picture of all screenshots, in the log: artifacts cannot be read everywhere.
+  const names = fs.readdirSync(out).filter(f => f.endsWith('.png'));
+  for (const k of ['phone', 'desk']) { const pg = await b.newPage({ viewport: { width: 1500, height: 800 } });
+    await pg.setContent('<body style="margin:0;background:red;display:flex;flex-wrap:wrap;gap:6px">' + names.filter(f => f.startsWith(k)).map(f => `<img width="${k === 'phone' ? 290 : 740}" src="data:image/png;base64,${fs.readFileSync(path.join(out, f)).toString('base64')}">`).join('')); await pg.waitForTimeout(800);
+    const j = await pg.screenshot({ fullPage: true, type: 'jpeg', quality: 55 }); console.log('SHEET', k, names.filter(f => f.startsWith(k)).join(' ')); for (const l of j.toString('base64').match(/.{1,4000}/g)) console.log('B64' + k + ':' + l); await pg.close(); }
   await b.close(); server.close();
 })().catch(e => { console.log('CRASH', e); process.exit(1); });
