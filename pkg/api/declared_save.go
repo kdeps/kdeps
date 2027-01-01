@@ -26,6 +26,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
 )
 
 // SaveSpec is the save: of an http: or exec: block: the tool makes a file (a
@@ -82,7 +84,7 @@ func (s *SaveSpec) file(r declaredRenderer) (string, error) {
 // newMediaFile makes an empty file for the tool in the temporary folder of
 // kdeps, and removes the files there that are older than a day.
 func newMediaFile(tool, ext string) (string, error) {
-	dir := filepath.Join(os.TempDir(), mediaDirName)
+	dir := datadir.Temp(mediaDirName)
 	if err := os.MkdirAll(dir, mediaDirPerm); err != nil {
 		return "", fmt.Errorf("%s: %w", tool, err)
 	}

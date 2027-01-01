@@ -53,9 +53,12 @@ evals: [{name: one, input: {}}]
 	assert.Equal(t, []string{"one", "two", "three"}, names)
 
 	for body, want := range map[string]string{
-		"hello":      "want a list of eval cases",
-		"cases: []":  "want a list of eval cases",
-		"- {name: [": "evals/empty.yaml",
+		"hello":                                "want a list of eval cases",
+		"cases: []":                            "want a list of eval cases",
+		"- {name: [":                           "evals/empty.yaml",
+		"{{ nope(":                             "evals/empty.yaml",
+		"{% nope %}":                           "evals/empty.yaml",
+		"- {name: 1, inputs: {a: 1}, what: x}": "evals/empty.yaml",
 	} {
 		write("evals/empty.yaml", body)
 		_, err = newTestParser(t).ParseWorkflow(filepath.Join(dir, "workflow.yaml"))

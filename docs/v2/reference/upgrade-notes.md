@@ -50,6 +50,10 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - A search for words with signs, such as `start(`, gives the correct place in a file that has letters such as `İ`.
 - On a Mac with an Apple chip and no Command Line Tools, a llamafile model now starts, and macOS does not ask you to install the tools. The model runs on the processor only until you install them with `xcode-select --install`. Before, the chat failed with an error that named that command.
 - `filePaths('docs')` also finds the files of the project when you start kdeps in another folder, as with `kdeps run ../my-agent`. Before, it stopped with `filePaths: there is no folder docs in .`. The folder where kdeps runs still comes first.
+- Two users of one Linux computer can both run kdeps. Each has an own folder for uploads, media and Python environments: the second user gets for example `/tmp/kdeps-uploads-1001`. Before, the uploads of the second user failed.
+- The tools of the agent that convert JSON, YAML, TOML, CSV, XML and SQL lose no data: nested XML, TOML tables, large numbers, comments and key order of YAML, and the order of CSV columns stay. Input that is not correct is an error. Before, some conversions dropped it with no message.
+- `formatMoney`, `formatPercent` and the other number functions stop with an error when the number comes from a division by zero. Before, the text was `€NaN`.
+- The agent takes the correct context size for a version of a known model that is not in its list, such as a new `gpt-4-turbo`. Before, it could take the smaller size of `gpt-4`, and then it shortened the conversation too early.
 
 ## 3.48.0
 

@@ -15,7 +15,7 @@ Runs lint, the security scans, and the unit, integration and E2E suites on Linux
 - **Push to main**: nothing again when the same source tree already passed with every suite on its PR or in the merge queue (`scripts/ci-already-tested.sh`). A PR that merged behind main has a new tree, so the suites run. A push that only updates the model catalogs skips the Windows suites.
 - **Push to a branch without a PR**: nothing.
 
-The `coverage` job adds up the coverage of the unit and the integration tests and fails below the percentage in `.coverage-floor` (`scripts/coverage-merge.sh`).
+The `coverage` job adds up the coverage of the unit and the integration tests and fails below the percentage in `.coverage-floor` (`scripts/coverage-merge.sh`). The code in `tests/` does not count.
 
 Two jobs on a push to main only save caches for the pull request runs, once a day or week: `lint-cache` (the Go caches and the golangci-lint results that `lint` reads) and `windows-go-cache`.
 
