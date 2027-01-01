@@ -64,7 +64,7 @@ func read(passages []citation.Passage) ([]sentence, string) {
 	var out []sentence
 	var title []string
 	block := 0
-	for at, passage := range passages {
+	for at, passage := range withoutPageLines(passages) {
 		heading, start := "", len(out)
 		lines := citation.Lines(passage.Text)
 		for i, line := range lines {
