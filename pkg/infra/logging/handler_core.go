@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
 func (h *PrettyHandler) Enabled(_ context.Context, level slog.Level) bool {
@@ -73,7 +74,7 @@ func (h *PrettyHandler) Handle(ctx context.Context, r slog.Record) error {
 		buf.WriteString("\n")
 	}
 
-	_, err := h.writer.Write([]byte(buf.String()))
+	_, err := h.writer.Write([]byte(secrets.Hide(buf.String())))
 	return err
 }
 

@@ -146,10 +146,17 @@ func TestDispatcher_EnqueueAfterCancelKeepsEvent(t *testing.T) {
 
 func TestBoundWebhookAddr(t *testing.T) {
 	t.Setenv(WebhookAddrsEnv, "")
+	t.Setenv(BindHostEnv, "")
 	assert.Equal(t, ":16396", boundWebhookAddr(":16396"))
 	t.Setenv(WebhookAddrsEnv, ":1=127.0.0.1:5,:16396=127.0.0.1:7")
 	assert.Equal(t, "127.0.0.1:7", boundWebhookAddr(":16396"))
 	assert.Equal(t, ":9", boundWebhookAddr(":9"))
+
+	// The server is for this computer only, so the webhook is too.
+	t.Setenv(BindHostEnv, "127.0.0.1")
+	assert.Equal(t, "127.0.0.1:9", boundWebhookAddr(":9"))
+	assert.Equal(t, "127.0.0.1:7", boundWebhookAddr(":16396"), "the map of the front wins")
+	assert.Equal(t, "0.0.0.0:9", boundWebhookAddr("0.0.0.0:9"), "the workflow names a host")
 }
 
 func TestWakeAddrs(t *testing.T) {

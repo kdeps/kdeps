@@ -6,7 +6,7 @@ searchWords: restart reboot crash boot always running service systemd daemon bac
 
 `kdeps run` stops when you close the terminal. Give the agent to the service manager of your system: it starts the agent with the computer, starts it again after a failure, and keeps its log.
 
-To put an agent on a new server for other people, with HTTPS, follow [Put your agent online](/deploy/online).
+To put an agent on a new server for other people, with HTTPS, follow [Put your agent online](/deploy/online). Its [first step](/deploy/online#_1-check-who-can-use-it) is a list of what to check when other people can reach the agent.
 
 Do [the first step](#port-and-token), then go to your system: [Linux](#linux-systemd), [macOS](#macos-launchd) or [Windows](#windows-task-scheduler). For a container, go to [Docker](#docker) or [Kubernetes](#kubernetes).
 

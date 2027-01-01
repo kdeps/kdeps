@@ -105,7 +105,7 @@ component:
 
 </div>
 
-An unknown name fails the resource with `secret not found: NAME` and the files it read. kdeps never prints a value in an error.
+An unknown name fails the resource with `secret not found: NAME` and the files it read. In the releases after 3.48.0, kdeps also replaces each value that `secret()` gave with `[redacted]` in its log, in a [recorded session](/deploy/operate#see-the-data-of-each-step) and in the error of an `http_request`. A value of less than 8 characters stays as it is. In 3.48.0 and older, a secret in the `url:` of an `http_request` that fails is in the log: put it in a header.
 
 A secret in a chat prompt goes to the model. Pass secrets to tools and HTTP headers, not to prompts.
 

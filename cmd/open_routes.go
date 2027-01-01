@@ -29,6 +29,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/security/deployenv"
 )
 
 // loopbackOnly reports whether hostIp keeps the workflow on its own computer.
@@ -67,8 +68,20 @@ func printOpenRoutes(w io.Writer, workflow *domain.Workflow, container bool) {
 	if routes := publicRoutes(workflow); len(routes) > 0 {
 		fmt.Fprintln(w, notices.Text("build.open_routes", "routes", strings.Join(routes, ", ")))
 	}
+	printPasswordsInEnv(w, workflow)
 	if container && loopbackOnly(workflow) {
 		fmt.Fprintln(w, notices.Text("build.this_computer_only", "host", workflow.Settings.GetHostIP()))
+	}
+}
+
+// printPasswordsInEnv names the runtime.env entries whose password anyone can
+// read who has the image or the manifests.
+func printPasswordsInEnv(w io.Writer, workflow *domain.Workflow) {
+	if workflow == nil {
+		return
+	}
+	if keys := deployenv.KeysWithPassword(workflow.Settings.AgentSettings.Env); len(keys) > 0 {
+		fmt.Fprintln(w, notices.Text("build.password_in_env", "keys", strings.Join(keys, ", ")))
 	}
 }
 

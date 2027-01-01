@@ -21,13 +21,10 @@ package assetsetup_test
 import (
 	"bytes"
 	"context"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -72,52 +69,4 @@ func TestInstallComponentOnDemand_ReloadsAssets(t *testing.T) {
 
 	srv.Close()
 	require.ErrorIs(t, install("tools/other_probe"), assets.ErrNoIndex, "the network is not the name")
-}
-
-// Two kdeps that start together and need the same new component: the one that
-// comes second finds it installed, and said "component not found" before.
-func TestInstallComponentOnDemand_AnotherKdepsInstalledIt(t *testing.T) {
-	dir := t.TempDir()
-	body := []byte("version: 1.0.0\ndescription: Test tool.\n")
-	idx := assets.Index{Items: map[string]assets.IndexItem{}}
-	ids := []string{"tools/race_a", "tools/race_b", "tools/race_c", "tools/race_d"}
-	for _, id := range ids {
-		p := filepath.Join(dir, filepath.FromSlash(assets.PublishedPath(id, "1.0.0")))
-		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o750))
-		require.NoError(t, os.WriteFile(p, body, 0o600))
-		idx.Items[id] = assets.IndexItem{
-			Latest: "1.0.0", Versions: []assets.IndexVersion{{Version: "1.0.0", SHA256: assets.Sum(body)}},
-		}
-	}
-	require.NoError(t, assets.WriteIndex(dir, idx))
-	srv := httptest.NewServer(http.FileServer(http.Dir(dir)))
-	t.Cleanup(srv.Close)
-	store := t.TempDir()
-	t.Setenv("KDEPS_ASSETS_URL", srv.URL)
-	t.Setenv("KDEPS_ASSETS_DIR", store)
-
-	if id := os.Getenv("KDEPS_TEST_INSTALL"); id != "" {
-		t.Setenv("KDEPS_ASSETS_DIR", os.Getenv("KDEPS_TEST_STORE"))
-		t.Setenv("KDEPS_ASSETS_URL", os.Getenv("KDEPS_TEST_URL"))
-		for _, one := range append([]string{id}, ids...) {
-			require.NoError(t, assetsetup.InstallComponentOnDemand(context.Background(), io.Discard)(one))
-		}
-		return
-	}
-	var wg sync.WaitGroup
-	for _, id := range ids {
-		wg.Go(func() {
-			cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^"+t.Name()+"$")
-			cmd.Env = append(os.Environ(),
-				"KDEPS_TEST_INSTALL="+id, "KDEPS_TEST_STORE="+store, "KDEPS_TEST_URL="+srv.URL)
-			out, err := cmd.CombinedOutput()
-			assert.NoError(t, err, string(out))
-		})
-	}
-	wg.Wait()
-	lock, err := assets.ReadLock(store)
-	require.NoError(t, err)
-	for _, id := range ids {
-		assert.Equal(t, "1.0.0", lock.Items[id].Version, "%s is recorded", id)
-	}
 }

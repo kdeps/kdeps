@@ -78,12 +78,13 @@ func (e *Executor) executeRequestWithRetry(
 		return resp, nil
 	}
 
-	return nil, fmt.Errorf("HTTP request failed after all retries: %w", lastErr)
+	return nil, fmt.Errorf("HTTP request failed after all retries: %w", withoutKeys(lastErr))
 }
 
 // requestError says that the request failed and, behind the proxy of a company,
 // what to do.
 func requestError(err error) error {
+	err = withoutKeys(err)
 	if netenv.Refused(err) {
 		return fmt.Errorf("HTTP request failed: %w. %s", err, netenv.Advice(err))
 	}

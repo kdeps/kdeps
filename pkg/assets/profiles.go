@@ -166,7 +166,6 @@ func Select(ctx context.Context, root string, c *Client, profile string, targets
 	if err != nil {
 		return nil, err
 	}
-	defer holdStore(root)()
 	lock, err := ReadLock(root)
 	if err != nil {
 		return changes, err

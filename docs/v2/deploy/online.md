@@ -23,13 +23,36 @@ In the commands, replace `agent.example.com` with your name, and `203.0.113.10` 
 
 ## 1. Check who can use it
 
-The pages in `public/` are open to everyone. The API needs a token, unless a route has `public: true`. Look for such routes in the project folder:
+The pages in `public/` are open to everyone. The API needs a token. Some lines in the project open more, so look for them in the project folder:
 
 ```bash
-grep -n "public: true" workflow.yaml
+grep -rnE "public: true|serverType: app|webhook:|mcp:|a2a:|loop:|tools:" workflow.yaml resources/
 ```
 
-If the command prints nothing, go on. If it prints a line, strangers can use your agent, and your model, with no token. Agents that you install, such as `chatgpt-clone`, have such routes. Remove the line, or [put a password on the site](#a-password-for-the-whole-site).
+A new project prints nothing: go on with step 2. If the command prints a line, find it here:
+
+| Line | What it opens | Do this |
+| :--- | :--- | :--- |
+| `public: true` | Strangers can use your agent, and your model, with no token. Agents that you install, such as `chatgpt-clone`, have such routes. | Remove the line, or [put a password on the site](#a-password-for-the-whole-site). |
+| `serverType: app` | Strangers can use the app, such as a Streamlit page. kdeps asks for no token there. | [Put a password on the site](#a-password-for-the-whole-site). |
+| `webhook:` | Everyone who knows the address can start a run. | Add [`verify:`](/reference/workflow/listeners#the-keys). With kdeps 3.48.0 or older, also set `addr: "127.0.0.1:16396"`. |
+| `mcp:`, `a2a:` | Programs with a token can call each route. kdeps 3.48.0 and older ask for no token here when the agent also has a web page. | With 3.48.0 or older, remove the line. |
+| `loop:`, `tools:` | The model can act for each person who writes to it, for example run a command. | Name only the tools that it needs, not `loop: true`. In step 4, add `KDEPS_PERMISSION_MODE=read-only` to the file `/etc/my-agent.env`, if [no step needs more](/reference/agent-loop/tools#limits-for-the-steps-of-a-workflow). |
+
+Then add two limits to `workflow.yaml`. Keep the lines that are there:
+
+```yaml
+# workflow.yaml
+deploy:
+  limits:
+    tokens: {day: 200000}            # the model stops at this number: a limit for your costs
+  apiServer:
+    trustedProxies: ["127.0.0.1"]    # Caddy: kdeps then counts the requests of each visitor apart
+```
+
+Without `trustedProxies`, all visitors share one [rate limit](/reference/security#rate-limiting), and one of them can lock out the others.
+
+Keep keys and passwords out of `workflow.yaml` and `public/`: see [Secrets on a server](/workflow/secrets#on-a-server).
 
 ## 2. Copy the project to the server
 
@@ -93,7 +116,7 @@ The first start downloads the model. Look at the log until it says `Server ready
 journalctl -u my-agent -f
 ```
 
-`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet.
+`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet. In a kdeps release after 3.48.0, it also closes the port of a webhook.
 
 ## 5. Open it to the internet
 

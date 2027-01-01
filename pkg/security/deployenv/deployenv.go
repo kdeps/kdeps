@@ -20,6 +20,7 @@ package deployenv
 
 import (
 	"fmt"
+	"net/url"
 	"sort"
 	"strings"
 )
@@ -46,6 +47,24 @@ func ValidateK8sEnv(env map[string]string) error {
 		}
 	}
 	return nil
+}
+
+// KeysWithPassword names the env keys whose value is an address with a password
+// in it, such as postgres://app:secret@db/shop. The name of such a key
+// (DATABASE_URL) does not say that it holds a secret.
+func KeysWithPassword(env map[string]string) []string {
+	var keys []string
+	for key, value := range env {
+		address, err := url.Parse(strings.TrimSpace(value))
+		if err != nil || address.User == nil {
+			continue
+		}
+		if password, _ := address.User.Password(); password != "" {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 // PartitionK8sEnv splits env into plain values and secret-like keys for Kubernetes export.

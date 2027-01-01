@@ -776,33 +776,19 @@ func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) 
 			return assets.ErrNoSuchItem // not a name that an asset can have
 		}
 		for _, ch := range changes {
-			if ch.ID == id {
-				return firstUseResult(w, ch)
+			if ch.ID == id && ch.Action == assets.ActionInstall {
+				if namedInProject(id) {
+					fmt.Fprintf(w, "Installed %s %s (first use).\n", id, ch.To)
+				}
+				onChange()
+				return nil
+			}
+			if ch.ID == id && ch.Action == assets.ActionFailed && ch.Note != assets.ErrNoSuchItem.Error() {
+				return errors.New(ch.Note)
 			}
 		}
 		return assets.ErrNoSuchItem
 	}
-}
-
-// firstUseResult reads the asset sets again when the item of ch is there now,
-// and is the error of the install when it is not.
-func firstUseResult(w io.Writer, ch assets.Change) error {
-	switch ch.Action {
-	case assets.ActionInstall:
-		if namedInProject(ch.ID) {
-			fmt.Fprintf(w, "Installed %s %s (first use).\n", ch.ID, ch.To)
-		}
-		onChange()
-		return nil
-	case assets.ActionCurrent: // another kdeps installed it a moment ago
-		onChange()
-		return nil
-	case assets.ActionFailed:
-		if ch.Note != assets.ErrNoSuchItem.Error() {
-			return errors.New(ch.Note)
-		}
-	}
-	return assets.ErrNoSuchItem
 }
 
 // namedInProject reports whether a person writes the name of this item in a

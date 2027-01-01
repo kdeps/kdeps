@@ -19,10 +19,12 @@
 package logging
 
 import (
+	"io"
 	"log/slog"
 	"os"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
 // NewLogger creates a new logger with pretty formatting.
@@ -43,9 +45,20 @@ func NewLoggerAt(level slog.Level, debug bool) *slog.Logger {
 		opts.Level = slog.LevelDebug
 	}
 	if JSONFormat() {
-		return slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: opts.Level, AddSource: debug}))
+		jsonOpts := &slog.HandlerOptions{Level: opts.Level, AddSource: debug}
+		return slog.New(slog.NewJSONHandler(hidingWriter{os.Stderr}, jsonOpts))
 	}
 	return newPrettyLogger(opts)
+}
+
+// hidingWriter takes the secrets out of each log line.
+type hidingWriter struct{ io.Writer }
+
+func (w hidingWriter) Write(line []byte) (int, error) {
+	if _, err := io.WriteString(w.Writer, secrets.Hide(string(line))); err != nil {
+		return 0, err
+	}
+	return len(line), nil
 }
 
 // LogFormatEnv names the log format: json writes one JSON object per line

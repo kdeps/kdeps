@@ -120,18 +120,28 @@ func publicAPIRequest(api *domain.APIServerConfig, method, path string) bool {
 	return routeFor(api, method, path).Public
 }
 
+// routesWithProtocols are the routes, and the paths of MCP and A2A. Each of
+// these two paths runs the other routes, so it needs the token like a route
+// that is not public, also next to a web page on / or a public /:name.
+func routesWithProtocols(api *domain.APIServerConfig) []domain.Route {
+	routes := slices.Clone(api.Routes)
+	if api.MCP != nil {
+		routes = append(routes, domain.Route{Path: api.MCP.PathOrDefault()})
+	}
+	if api.A2A != nil {
+		routes = append(routes, domain.Route{Path: api.A2A.PathOrDefault()})
+	}
+	return routes
+}
+
 // routeFor is the route that answers method on path, or a route with no path.
 func routeFor(api *domain.APIServerConfig, method, path string) domain.Route {
 	if api == nil {
 		return domain.Route{}
 	}
-	routes := api.Routes
-	if api.MCP != nil {
-		routes = append(slices.Clone(routes), domain.Route{Path: api.MCP.PathOrDefault()})
-	}
 	var best domain.Route
 	bestTakes := false
-	for _, route := range routes {
+	for _, route := range routesWithProtocols(api) {
 		if !domain.MatchRoute(route.Path, path) {
 			continue
 		}
@@ -185,8 +195,8 @@ func apiRoutePatterns(api *domain.APIServerConfig) []string {
 	if api == nil {
 		return nil
 	}
-	patterns := make([]string, 0, len(api.Routes))
-	for _, route := range api.Routes {
+	var patterns []string
+	for _, route := range routesWithProtocols(api) {
 		patterns = append(patterns, route.Path)
 	}
 	return patterns

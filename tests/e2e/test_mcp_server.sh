@@ -33,7 +33,8 @@ MS_DIR=$(mktemp -d)
 MS_PID=""
 trap 'kill $MS_PID 2>/dev/null; rm -rf "$MS_DIR"' EXIT
 PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
-mkdir -p "$MS_DIR/resources"
+mkdir -p "$MS_DIR/resources" "$MS_DIR/public"
+echo "<h1>Triage</h1>" > "$MS_DIR/public/index.html"
 cat > "$MS_DIR/workflow.yaml" <<YAML
 apiVersion: kdeps.io/v1
 kind: Workflow
@@ -51,6 +52,10 @@ deploy:
         methods: [POST]
         description: Give a support ticket a priority
     mcp: {}
+    a2a: {}
+  webServer:
+    routes:
+      - {path: /, serverType: static, publicPath: ./public}
   scale: {min: 1, max: 1}
 YAML
 cat > "$MS_DIR/resources/reply.yaml" <<'YAML'
@@ -109,12 +114,21 @@ else
     test_failed "mcp server - tools/call" "$OUT $(tail -10 "$MS_DIR/run.log")"
 fi
 
-CODE=$(command curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST \
-    --data '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' "http://127.0.0.1:${PORT}/mcp")
-if [ "$CODE" = "401" ]; then
-    test_passed "mcp server - /mcp needs the API auth token"
+# The page on / is open to everyone. The two paths that run each route are not.
+for MS_PATH in mcp a2a; do
+    CODE=$(command curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST \
+        --data '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' "http://127.0.0.1:${PORT}/${MS_PATH}")
+    if [ "$CODE" = "401" ]; then
+        test_passed "mcp server - /$MS_PATH needs the API auth token next to a web page"
+    else
+        test_failed "mcp server - auth of /$MS_PATH" "code $CODE"
+    fi
+done
+CODE=$(command curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:${PORT}/")
+if [ "$CODE" = "200" ]; then
+    test_passed "mcp server - the web page needs no token"
 else
-    test_failed "mcp server - auth" "code $CODE"
+    test_failed "mcp server - the web page" "code $CODE"
 fi
 
 kill "$MS_PID" 2>/dev/null

@@ -320,7 +320,7 @@ kubectl apply -f k8s.yaml
 
 ## Env secrets
 
-Secret-like keys in `runtime.env` (for example `OPENAI_API_KEY`) are not baked into the manifest. kdeps knows them by the name only: a value such as a database address with a password under a name like `DATABASE_URL` is written as plain text. `kdeps build` stops with an error for a secret-like name. Export emits `secretKeyRef` entries against `{metadata.name}-env` instead:
+Secret-like keys in `runtime.env` (for example `OPENAI_API_KEY`) are not baked into the manifest. kdeps knows them by the name only: a value such as a database address with a password under a name like `DATABASE_URL` is written as plain text, and a kdeps release after 3.48.0 warns about it. `kdeps build` stops with an error for a secret-like name. Export emits `secretKeyRef` entries against `{metadata.name}-env` instead:
 
 ```yaml
 # deploy/env-secret.yaml

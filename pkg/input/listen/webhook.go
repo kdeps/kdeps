@@ -69,6 +69,21 @@ func boundWebhookAddr(addr string) string {
 			return to
 		}
 	}
+	return HostAddr(addr)
+}
+
+// BindHostEnv is the address of the server, in place of the one in
+// workflow.yaml. A webhook address with no host (:16396) takes it too: the port
+// of a webhook is then not open wider than the port of the server.
+const BindHostEnv = "KDEPS_BIND_HOST"
+
+// HostAddr is addr with the host of KDEPS_BIND_HOST when addr has none.
+func HostAddr(addr string) string {
+	if port, ok := strings.CutPrefix(addr, ":"); ok {
+		if host := os.Getenv(BindHostEnv); host != "" {
+			return net.JoinHostPort(host, port)
+		}
+	}
 	return addr
 }
 

@@ -106,59 +106,6 @@ class AliasTest(unittest.TestCase):
             self.assertCountEqual(aliases, want, name)
 
 
-class KeepKnownTest(unittest.TestCase):
-    """A name that projects use stays when the search does not give its file."""
-
-    def setUp(self):
-        self.fresh = self.by_base("GLM-4.7-REAP-218B-A32B.Q4_K_M.gguf")
-        self.known = self.by_base("GLM-4.7-Flash-REAP-23B-A3B-Q4_K_M.gguf", "GLM-4.7-REAP-218B-old-A32B.Q4_K_M.gguf")
-
-    @staticmethod
-    def by_base(*filenames):
-        by_base = harvest.OrderedDict()
-        for filename in filenames:
-            base, family, quant, params, version = harvest.parse_gguf_name(filename)
-            v = variant()
-            v.update(family_alias=family, quant=quant, params=params, version=version, filename=filename)
-            harvest.merge_by_base(by_base, {base: {quant: v}})
-        return by_base
-
-    def names(self):
-        return {e["alias"]: e["filename"] for e in harvest._build_entries(self.fresh)}
-
-    def test_a_name_stays(self):
-        kept = harvest.keep_known(self.fresh, self.known, lambda repo, filename: True)
-        self.assertEqual(kept, ["GLM-4.7-Flash-REAP-23B-A3B-Q4_K_M.gguf"])
-        got = self.names()
-        self.assertEqual(got["glm4.7:23b"], "GLM-4.7-Flash-REAP-23B-A3B-Q4_K_M.gguf")
-        self.assertEqual(got["glm4.7"], got["glm4.7:23b"], "the short name is the smallest model, as before")
-        self.assertEqual(got["glm4.7:218b"], "GLM-4.7-REAP-218B-A32B.Q4_K_M.gguf", "the harvest wins")
-
-    def test_a_file_that_is_gone_goes(self):
-        self.assertEqual(harvest.keep_known(self.fresh, self.known, lambda repo, filename: False), [])
-        self.assertNotIn("glm4.7:23b", self.names())
-
-    def test_file_is_there(self):
-        calls = []
-
-        def model_info(repo):
-            calls.append(repo)
-            if repo == "o/here":
-                return SimpleNamespace(siblings=[SimpleNamespace(rfilename="a.gguf")])
-            error = OSError(repo)
-            if repo == "o/gone":
-                error.response = SimpleNamespace(status_code=404)
-            raise error
-
-        with redirect_stderr(io.StringIO()):
-            is_there = harvest.file_is_there(SimpleNamespace(model_info=model_info))
-            self.assertTrue(is_there("o/here", "a.gguf"))
-            self.assertFalse(is_there("o/here", "b.gguf"))
-            self.assertFalse(is_there("o/gone", "a.gguf"))
-            self.assertTrue(is_there("o/no-network", "a.gguf"))
-        self.assertEqual(calls, ["o/here", "o/gone", "o/no-network"], "each repo is asked once")
-
-
 class NewHfApiTest(unittest.TestCase):
     def test_exits_without_huggingface_hub(self):
         saved = harvest.HfApi

@@ -30,7 +30,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -148,8 +147,6 @@ type onDemandFS struct {
 var (
 	// onDemandTried has one install attempt per item.
 	onDemandTried sync.Map
-	// storeHeld is true while this process holds the lock of its store.
-	storeHeld atomic.Bool
 	// builtSets are the sets of the store that this process built, by root
 	// and set (see storeSet); builtMu guards them.
 	builtMu   sync.Mutex
