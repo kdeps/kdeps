@@ -29,6 +29,8 @@ scoop install kdeps
 
 Each of these commands installs the newest stable release. The scripts put it into `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows) and add that folder to your `PATH`.
 
+On macOS or Linux, use Homebrew if you have it, and the script if you do not.
+
 On Windows, pick the PowerShell script: it needs no other program, and `kdeps upgrade --self` updates it. Pick Scoop if you already use it. The script does not work in the Command Prompt (`cmd.exe`): open PowerShell. In Git Bash, use the script for macOS or Linux.
 
 ## Check the install
@@ -39,6 +41,8 @@ kdeps doctor        # checks the setup: config, Python, disk, memory, port, netw
 ```
 
 If the shell does not find `kdeps`, open a new terminal.
+
+Then do the [Quickstart](/workflow/quickstart). The rest of this page is for later.
 
 ## What kdeps needs
 

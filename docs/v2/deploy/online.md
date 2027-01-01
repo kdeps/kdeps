@@ -14,7 +14,7 @@ browser -> https://agent.example.com -> Caddy (HTTPS) -> kdeps (this server only
 
 ## What you need
 
-- **An agent that works on your computer**, for example the one from `kdeps new my-agent`.
+- **An agent that works on your computer**, for example the one of the [Quickstart](/workflow/quickstart).
 - **A Linux server** that you rent from a hosting provider, with Ubuntu 24.04 or Debian 12, or newer. 1 GB of memory is sufficient for the built-in chatbot. A local model needs about 2 GB more than its size: 4 GB for `llama3.2`.
 - **A domain name.** At the provider of the name, add an `A` record for `agent.example.com` with the IP address of the server.
 - **Ports 80 and 443 open**, if your provider has a firewall. Do not open 16395.
@@ -29,7 +29,13 @@ The pages in `public/` are open to everyone. The API needs a token. Some lines i
 grep -rnE "public: true|serverType: app|webhook:|mcp:|a2a:|loop:|tools:" workflow.yaml resources/
 ```
 
-A new project prints nothing: go on with step 2. If the command prints a line, find it here:
+In PowerShell on Windows:
+
+```powershell
+Get-ChildItem workflow.yaml, resources -Recurse -File | Select-String "public: true|serverType: app|webhook:|mcp:|a2a:|loop:|tools:"
+```
+
+A new project prints nothing: go to [Set two limits](#set-two-limits). If the command prints a line, find it here:
 
 | Line | What it opens | Do this |
 | :--- | :--- | :--- |
@@ -39,7 +45,9 @@ A new project prints nothing: go on with step 2. If the command prints a line, f
 | `mcp:`, `a2a:` | Programs with a token can call each route. kdeps 3.48.0 and older ask for no token here when the agent also has a web page. | With 3.48.0 or older, remove the line. |
 | `loop:`, `tools:` | The model can act for each person who writes to it, for example run a command. | Name only the tools that it needs, not `loop: true`. In step 4, add `KDEPS_PERMISSION_MODE=read-only` to the file `/etc/my-agent.env`, if [no step needs more](/reference/agent-loop/tools#limits-for-the-steps-of-a-workflow). |
 
-Then add two limits to `workflow.yaml`. Keep the lines that are there:
+### Set two limits
+
+Your `workflow.yaml` has `deploy:` and `apiServer:` already. Add the three other lines below them:
 
 ```yaml
 # workflow.yaml
@@ -149,7 +157,7 @@ To stop one person, remove the line with the name from `/home/agent/.kdeps/confi
 
 ## Check it from outside
 
-On your computer, not on the server:
+On your computer, not on the server. In PowerShell, write `curl.exe` in place of `curl`:
 
 ```bash
 curl https://agent.example.com/health

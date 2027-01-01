@@ -25,8 +25,8 @@ validate -> package -> build an image or a binary -> run
 
 ```bash
 kdeps validate workflow.yaml               # fails when a connection or API key is not set
-kdeps build --to package .                     # -> my-agent-1.0.0.kdeps, and a docker-compose.yml
-kdeps build my-agent-1.0.0.kdeps    # -> Docker image my-agent:1.0.0
+kdeps build --to package .                 # -> my-agent-1.0.0.kdeps, and a docker-compose.yml
+kdeps build my-agent-1.0.0.kdeps           # -> Docker image my-agent:1.0.0
 kdeps build --to binary my-agent-1.0.0.kdeps --arch linux-amd64   # or one binary, no Docker
 ```
 

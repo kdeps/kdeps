@@ -31,6 +31,7 @@ an event starts a run  ->  the steps run  ->  the answer goes out
 2. [Do the quickstart](/workflow/quickstart) - a working agent in about five minutes.
 3. [Make that agent your own](/workflow/customize) - its role, its model, its page and what it knows.
 4. [Do a tutorial](/tutorials/) - build a useful agent from an empty folder, one step at a time.
+5. [Put your agent online](/deploy/online) - a server, a web address, and a token for each person.
 
 To try kdeps before you write something, run a ready-made agent. [kdeps.io](https://kdeps.io/examples) has more of them:
 
@@ -48,7 +49,6 @@ kdeps run chatgpt-clone --dev    # then open the address that it prints
 | Can an AI assistant write it for me? | [Build an agent with an AI assistant](/workflow/ai-assistant) |
 | How do I build an agent for my task? | [Find a guide](/workflow/#find-a-guide) |
 | What does this error mean? | [Troubleshooting](/reference/troubleshooting) |
-| How do I put it online? | [Put your agent online](/deploy/online) |
 | How do I share it? | [Share your own agent](/registry/#share-your-own-agent) |
 | How do I update kdeps? | [Update kdeps](/start/installation#update-or-remove) |
 
