@@ -120,7 +120,7 @@ customize() {
     python3 "$HERE/customize.py" "$ROOT/docs/v2/workflow/customize.md" role
     kdeps validate
     start_server .
-    for q in "What can I make with eggs and spinach?" "Who are you?" "How do I change a car tire?"; do
+    for q in "What can I make with eggs and spinach?" "Who are you?" "A quick dinner for two?"; do
         ask POST /api/v1/chat "{\"q\":\"$q\"}"
     done
     stop_server
@@ -130,7 +130,7 @@ customize() {
     python3 "$HERE/customize.py" "$ROOT/docs/v2/workflow/customize.md" prompt
     kdeps validate
     start_server .
-    for q in "Do I need a coat?" "What is the temperature in Amsterdam now?"; do
+    for q in "What can I cook in this weather?" "What is the temperature in Amsterdam now?"; do
         ask POST /api/v1/chat "{\"q\":\"$q\"}"
     done
     stop_server

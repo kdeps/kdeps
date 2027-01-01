@@ -33,7 +33,7 @@ Open `resources/llm.yaml`. Write your own text below `scenario:`:
         prompt: |
           You are Nora, a cook who helps people decide what to make for dinner.
           Answer in at most three short sentences.
-          If a question is not about food, say that you only know about food.
+          Name the cooking time of each dish.
     prompt: "{{ get('q') }}"
 ```
 
@@ -43,7 +43,7 @@ Open `resources/llm.yaml`. Write your own text below `scenario:`:
 - **Start each line of the text at the same column**, with spaces and not with tabs.
 - **No `scenario:` in your file?** Your project is from an older template. Add the lines above `prompt:`, and delete the line `role: user` if it is there.
 
-Save the file and ask a question on the page. Short, clear rules work best with a small model. If it does not obey a rule, use a [larger model](#change-the-model).
+Save the file and ask a question on the page. Short, clear rules work best. A small model such as `llama3.2` does not obey each rule each time, for example the rule to talk about food only. If a rule is important, use a [larger model](#change-the-model).
 
 ## Change the model
 
@@ -117,7 +117,7 @@ The command writes `resources/weather.yaml`. `--before llm` makes the step run b
 
 </div>
 
-Save the file and ask: `Do I need a coat?`
+Save the file and ask: `What can I cook in this weather?`
 
 - **`get('weather').data`** is the JSON answer of the API. For a page that is not JSON, use `toMarkdown(get('weather').body)`.
 - **In a prompt, an expression needs <span v-pre>`{{ }}`</span>.** In `response.yaml`, it does not.
