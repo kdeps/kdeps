@@ -47,11 +47,12 @@ const (
 var AppFS = afero.NewOsFs()
 
 //nolint:gochecknoglobals // test-replaceable
-var httpGet = func(ctx context.Context, url string) (*stdhttp.Response, error) {
+var httpGet = func(ctx context.Context, url string, header stdhttp.Header) (*stdhttp.Response, error) {
 	req, err := stdhttp.NewRequestWithContext(ctx, stdhttp.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
+	req.Header = header
 	return ownClient().Do(req)
 }
 

@@ -410,11 +410,15 @@ kdeps profile                         # choose the profile again, or tick sets a
 
 ## Local model list {#kdeps-llamafile}
 
-The list of the local models that kdeps knows by name. Covers llamafile, GGUF (llama.cpp), and Ollama models. Aliases like `llama3.2:1b` resolve to cached model files in `~/.kdeps/models/`. kdeps downloads models on first use with aria2c (fast parallel downloads with resume) or built-in HTTP. Ctrl+C cancels a download immediately.
+The list of the local models that kdeps knows by name. Covers llamafile, GGUF (llama.cpp), and Ollama models. Aliases like `llama3.2:1b` resolve to cached model files in `~/.kdeps/models/`. kdeps downloads models on first use with aria2c (fast parallel downloads), or without it when aria2c is not installed. Ctrl+C cancels a download immediately.
 
-An interrupted aria2c download stops. It does not start again through the HTTP fallback. kdeps keeps the partial file, so the next attempt continues from it.
+When the connection breaks, kdeps waits a moment and continues the download from the point where it stopped. It does the same when a connection stays open and brings no data for one minute. You do not need aria2c for this. After five tries with no new data, kdeps stops and keeps the part that it has.
 
-A download that stops halfway fails the chat step with the cause, for example `model llama3.2: the download stopped: ... unexpected EOF`. `kdeps run` prints the same cause at startup. The next chat request downloads the model again.
+The next attempt also continues from there: after Ctrl+C, after a download that stopped, or after a restart of the computer. The part is in the models folder, with the end `.part`. kdeps never uses it as a model. `kdeps clean models` removes it.
+
+kdeps continues a file only when the server has the same version of it. When the file on the server changed, or when the server cannot send a part of a file, the download starts from the beginning. kdeps compares each complete file with the sha256 in the model list, when the list has one.
+
+A download that stops fails the chat step with the cause, for example `model llama3.2: the download stopped: the connection closed before the whole file arrived`. `kdeps run` prints the same cause at startup. The next chat request continues the download.
 
 ```bash
 kdeps model --list         # one row for each model (LF + GGUF) with size, quant and source

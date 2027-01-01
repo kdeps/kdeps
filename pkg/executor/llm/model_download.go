@@ -25,7 +25,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	stdhttp "net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -71,7 +70,7 @@ func downloadModelFile(
 	}
 	dest := filepath.Join(modelsDir, basename)
 
-	unlock, err := lockDownload(ctx, dest)
+	unlock, locked, err := lockDownload(ctx, dest)
 	if err != nil {
 		return "", fmt.Errorf("download of %s: %w", rawURL, ErrDownloadInterrupted)
 	}
@@ -84,19 +83,8 @@ func downloadModelFile(
 
 	logger.DebugContext(ctx, "downloading model", "url", rawURL, "dest", dest)
 
-	if err = downloadWithResumeFunc(ctx, dest, rawURL); err != nil {
-		// A Ctrl+C / canceled download must abort, not silently restart via
-		// the plain HTTP downloader.
-		if ctx.Err() != nil || errors.Is(err, ErrDownloadInterrupted) {
-			return "", fmt.Errorf("download of %s: %w", rawURL, ErrDownloadInterrupted)
-		}
-		logger.DebugContext(ctx, "fast download failed, falling back to HTTP", "err", err)
-		if fallbackErr := downloadViaHTTP(ctx, rawURL, dest, basename); fallbackErr != nil {
-			return "", fallbackErr
-		}
-		// The HTTP fallback wrote a complete file; drop any stale aria2c
-		// control file so the model is no longer considered partial.
-		_ = fs.Remove(dest + ".aria2")
+	if err = fetchModelFile(ctx, newHTTPDownload(rawURL, dest, basename, locked), logger, fs); err != nil {
+		return "", err
 	}
 	if checkErr := checkDownload(fs, dest, rawURL); checkErr != nil {
 		return "", checkErr
@@ -106,6 +94,33 @@ func downloadModelFile(
 	return dest, nil
 }
 
+// fetchModelFile gets the file with aria2c, or without it when it is not there
+// or fails. What a download without aria2c began, it also ends: aria2c would
+// start from zero.
+func fetchModelFile(ctx context.Context, d *httpDownload, logger *slog.Logger, fs afero.Fs) error {
+	if d.note.Done == 0 || isPartialDownload(fs, d.dest) {
+		err := downloadWithResumeFunc(ctx, d.dest, d.note.URL)
+		if err == nil {
+			_ = fs.Remove(d.dest + partSuffix + resumeSuffix)
+			_ = fs.Remove(d.dest + partSuffix)
+			return nil
+		}
+		// A Ctrl+C / canceled download must abort, not silently restart via
+		// the plain HTTP downloader.
+		if ctx.Err() != nil || errors.Is(err, ErrDownloadInterrupted) {
+			return d.interrupted()
+		}
+		logger.DebugContext(ctx, "fast download failed, falling back to HTTP", "err", err)
+	}
+	if err := downloadViaHTTP(ctx, d); err != nil {
+		return err
+	}
+	// The HTTP fallback wrote a complete file; drop any stale aria2c
+	// control file so the model is no longer considered partial.
+	_ = fs.Remove(d.dest + ".aria2")
+	return nil
+}
+
 // downloadLockPoll is how often a waiting call looks if the download ended.
 const downloadLockPoll = 200 * time.Millisecond
 
@@ -113,45 +128,22 @@ const downloadLockPoll = 200 * time.Millisecond
 // dest, and returns the function that lets the next one go on. Two requests for
 // a model that is not there yet would else write the same temporary file and
 // break it. The error is the one of ctx, when it ends first. In a folder that
-// can have no lock file, the download goes on without a lock.
-func lockDownload(ctx context.Context, dest string) (func(), error) {
+// can have no lock file, the download goes on without a lock (false).
+func lockDownload(ctx context.Context, dest string) (func(), bool, error) {
 	for {
 		unlock, err := filelock.Take(dest+".lock", 0, downloadLockPoll)
 		if err == nil {
-			return unlock, nil
+			return unlock, true, nil
 		}
 		if !errors.Is(err, filelock.ErrBusy) {
-			return func() {}, nil
+			return func() {}, false, nil
 		}
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return nil, false, ctx.Err()
 		case <-time.After(downloadLockPoll):
 		}
 	}
-}
-
-// downloadViaHTTP is the plain HTTP fallback used when aria2c is unavailable
-// or failed for a reason other than an interrupt.
-func downloadViaHTTP(ctx context.Context, rawURL, dest, basename string) error {
-	resp, httpErr := httpGet(ctx, rawURL)
-	if httpErr != nil {
-		return &DownloadError{URL: rawURL, Err: httpErr}
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != stdhttp.StatusOK {
-		return &DownloadError{URL: rawURL, Status: resp.StatusCode}
-	}
-	body := newProgressReader(resp.Body, resp.ContentLength, basename)
-	if writeErr := writeDownloadToFile(dest, body); writeErr != nil {
-		if ctx.Err() != nil {
-			return fmt.Errorf("download of %s: %w", rawURL, ErrDownloadInterrupted)
-		}
-		return &DownloadError{
-			URL: rawURL, Err: writeErr, Stopped: true, Dir: filepath.Dir(dest), Size: resp.ContentLength,
-		}
-	}
-	return nil
 }
 
 // isPartialDownload reports whether dest is an incomplete aria2c download.

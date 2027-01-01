@@ -19,7 +19,8 @@
 
 # E2E tests for the model download check: kdeps compares a download with the
 # sha256 in the catalog, keeps a file that matches and records it in
-# downloads.jsonl, and removes a file that does not match.
+# downloads.jsonl, and removes a file that does not match. Also for a download
+# whose connection breaks: kdeps continues it, in the same run and in the next.
 
 set -uo pipefail
 
@@ -32,7 +33,12 @@ echo "Testing the model download check..."
 KDEPS_BIN="${KDEPS_BIN:-kdeps}"
 SUM_DIR=$(mktemp -d)
 SUM_PID=""
+CUT_PID=""
 sum_cleanup() {
+    if [ -n "$CUT_PID" ]; then
+        kill "$CUT_PID" 2>/dev/null || true
+        wait "$CUT_PID" 2>/dev/null || true
+    fi
     if [ -n "$SUM_PID" ]; then
         kill "$SUM_PID" 2>/dev/null || true
         wait "$SUM_PID" 2>/dev/null || true
@@ -140,5 +146,69 @@ YAML
     fi
 }
 
+# cut_server writes a model server that ends each of the first connections
+# after 3000 of the 10000 bytes, and logs the Range of each request.
+cut_server() {
+    cat >"$SUM_DIR/cut.py" <<'PY'
+import http.server, sys
+DATA = bytes((i * 31 + i // 251) % 256 for i in range(10000))
+folder, breaks = sys.argv[1], int(sys.argv[2])
+open(folder + "/cut.gguf", "wb").write(DATA)
+class Host(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        global breaks
+        asked = self.headers.get("Range")
+        start = int(asked[6:-1]) if asked and self.headers.get("If-Range") == '"v1"' else 0
+        print("ASKED", asked, flush=True)
+        self.send_response(206 if start else 200)
+        self.send_header("ETag", '"v1"')
+        self.send_header("Content-Length", str(len(DATA) - start))
+        if start:
+            self.send_header("Content-Range", f"bytes {start}-{len(DATA) - 1}/{len(DATA)}")
+        self.end_headers()
+        breaks -= 1
+        self.wfile.write(DATA[start:start + 3000] if breaks >= 0 else DATA[start:])
+    def log_message(self, *args):
+        pass
+server = http.server.HTTPServer(("127.0.0.1", 0), Host)
+print("port", server.server_port, flush=True)
+server.serve_forever()
+PY
+}
+
+cut_main() {
+    local port out name
+    name="model download - a connection that breaks continues where it stopped"
+    command -v python3 >/dev/null 2>&1 || { test_skipped "$name (no python3)"; return 0; }
+    if command -v aria2c >/dev/null 2>&1; then
+        test_skipped "$name (aria2c is here, and kdeps uses it)"
+        return 0
+    fi
+    cut_server
+    python3 -u "$SUM_DIR/cut.py" "$SUM_DIR" 2 >"$SUM_DIR/cut.log" 2>&1 &
+    CUT_PID=$!
+    port=""
+    for _ in $(seq 1 20); do
+        port=$(grep -oE 'port [0-9]+' "$SUM_DIR/cut.log" 2>/dev/null | head -1 | grep -oE '[0-9]+')
+        [ -n "$port" ] && break
+        sleep 0.5
+    done
+    printf 'ggufs:\n  - alias: "e2e-cut"\n    url: "http://127.0.0.1:%s/e2e-cut.gguf"\n' "$port" \
+        >"$SUM_DIR/home/.kdeps/gguf_versions.yaml"
+    if ! sum_project e2e-cut e2e-cut; then
+        test_failed "$name" "kdeps build --to package failed"
+        return 0
+    fi
+    out=$(sum_prepackage e2e-cut)
+    if cmp -s "$SUM_DIR/cut.gguf" "$SUM_DIR/models/e2e-cut.gguf" &&
+        grep -qF "ASKED bytes=3000-" "$SUM_DIR/cut.log" && grep -qF "ASKED bytes=6000-" "$SUM_DIR/cut.log" &&
+        [ ! -e "$SUM_DIR/models/e2e-cut.gguf.part" ] && [ ! -e "$SUM_DIR/models/e2e-cut.gguf.part.resume" ]; then
+        test_passed "$name"
+    else
+        test_failed "$name" "$(tail -8 <<<"$out") host: $(cat "$SUM_DIR/cut.log")"
+    fi
+}
+
 sum_main
+cut_main
 cd / || true
