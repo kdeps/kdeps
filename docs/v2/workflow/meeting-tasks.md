@@ -227,9 +227,8 @@ The words in `when` must be in the text, or the task has no `due`.
 
 ## Which model
 
-We tried ten meetings, email threads and chats of 10 to 30 lines, in English, Dutch, German and French. `ministral3` (3 billion parameters) found 34 of 42 tasks with the right person, and 33 of those with the right day. It misses some tasks, and now and then lists one that is done already, or one task two times. Each text took 1 to 4 minutes on a computer with 4 processor cores and no graphics card.
-
-`llama3.2` (1 billion) is too small for this, and kdeps says so in the log. A larger model finds more.
+- Use `ministral3` or a larger model. It found 34 of 42 tasks with the right person, in 1 to 4 minutes for a text of 10 to 30 lines: see [the test](/reference/model-tests#tasks-from-a-meeting). `llama3.2` is too small for this, and kdeps says so in the log.
+- It misses some tasks, and now and then lists one that is done already, or one task two times. So let a person read the list before it goes out.
 
 ## Read next
 

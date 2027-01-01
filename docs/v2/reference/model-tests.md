@@ -9,6 +9,7 @@ How well the small local models do the jobs of `harness.output`, on texts that w
 | [Scores](#scores) | [`score`](/workflow/score) |
 | [Themes](#themes) | [`themes`](/workflow/themes) |
 | [Corrections](#corrections) | [`correct`](/workflow/correct-texts) |
+| [Tasks from a meeting](#tasks-from-a-meeting) | [`tasks`](/workflow/meeting-tasks) |
 
 ## Questions about tables
 
@@ -81,3 +82,16 @@ We wrote 58 sentences with the right text for each: 42 in English, 10 in Dutch a
 - Use `ministral3` or a larger model. It can also make a mistake of its own: it changed `kdeps` to `kdep`, and the Dutch `bakkie` to `bakje`. Put such words in `keep`.
 - In most of the other sentences a part of the mistakes is gone. What the model does not see stays in the text, so a person still has to read an important letter.
 - With only the instruction "Correct the spelling and grammar" in the prompt, `ministral3` gave a letter a subject line and a company name that were not there. `llama3.2` listed corrections that it did not make.
+
+## Tasks from a meeting
+
+`harness.output.tasks` needs a kdeps release after 3.48.0. We wrote ten meetings, email threads and chats of 10 to 30 lines, in English, Dutch, German and French, with 42 tasks:
+
+| Model | Tasks found, with the right person | Of those, with the right day | For each text |
+|---|---|---|---|
+| `ministral3` | 34 of 42 | 33 of 34 | 1 to 4 minutes |
+
+- We changed the questions and the checks of kdeps on most of these texts, so your own texts can do worse.
+- `ministral3` also listed some tasks that are done already, and some tasks two times.
+- On a slow moment of the computer, some answers came too late. kdeps then asked for fewer lines, and found 3 of 5 tasks in place of all 5. So give a slow computer a longer `timeout`.
+- `llama3.2` is too small: its list was empty, or had every line of the text.
