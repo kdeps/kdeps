@@ -38,6 +38,7 @@ type talk struct {
 	id      string
 	mock    *string
 	items   map[string]any
+	run     *Executor // shared by the messages that come at once
 }
 
 func (c *talk) say(t *testing.T, message string) (map[string]any, error) {
@@ -54,7 +55,11 @@ func (c *talk) say(t *testing.T, message string) (map[string]any, error) {
 	if c.items != nil {
 		ctx.Items = c.items
 	}
-	out, err := NewExecutor("").Execute(ctx, &domain.ChatConfig{
+	run := c.run
+	if run == nil {
+		run = NewExecutor("")
+	}
+	out, err := run.Execute(ctx, &domain.ChatConfig{
 		Model: "gpt-4o", Backend: "openai", BaseURL: c.server.URL + "/v1", Knowledge: &off, ActionID: "collect",
 		Prompt: "{{ get('message') }}", Collect: c.collect, MockReply: c.mock,
 	})
@@ -226,7 +231,7 @@ func TestCollect_Errors(t *testing.T) {
 func TestCollect_TwoYesAtOnce(t *testing.T) {
 	home(t)
 	mock := `{"name": "Ann"}`
-	c := &talk{id: "visitor", mock: &mock, collect: &domain.Collect{
+	c := &talk{run: NewExecutor(""), id: "visitor", mock: &mock, collect: &domain.Collect{
 		Session: "{{ get('chat') }}", Confirm: true, Change: "What is wrong?",
 		Fields: domain.CollectFields{{Name: "name"}},
 	}, server: newChatServer(t)}

@@ -33,7 +33,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/intake"
 	"github.com/kdeps/kdeps/v3/pkg/jsonutil"
-	"github.com/kdeps/kdeps/v3/pkg/keylock"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
@@ -62,11 +61,8 @@ type collector struct {
 	unlock    func()
 }
 
-// conversations lets one message of a conversation in at a time: two of them
-// at once would both complete it.
-var conversations = keylock.New() //nolint:gochecknoglobals // shared by the executors of a process
-
-// lock waits until no other message of this conversation is in progress.
+// lock waits until no other message of this conversation is in progress: two
+// of them at once would both complete it.
 func (c *collector) lock() error {
 	id := c.session
 	if id == "" {
@@ -79,7 +75,7 @@ func (c *collector) lock() error {
 	if c.ctx.Workflow != nil {
 		workflow = c.ctx.Workflow.Metadata.Name
 	}
-	unlock, err := conversations.Lock(c.ctx.Ctx, strings.Join([]string{workflow, c.name, id}, "\x00"))
+	unlock, err := c.e.conversations.Lock(c.ctx.Ctx, strings.Join([]string{workflow, c.name, id}, "\x00"))
 	if err == nil {
 		c.unlock = unlock
 	}

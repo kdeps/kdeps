@@ -65,10 +65,10 @@ func (e *Engine) executeAPIResponse(
 		if fileErr != nil {
 			return nil, fileErr
 		}
-		if file != nil {
+		if file.Path != "" {
 			metaMap[responseFileKey] = file
 		}
-		if file != nil && evaluatedResponse == nil {
+		if file.Path != "" && evaluatedResponse == nil {
 			apiResponse[contextFieldData] = file.Path
 		}
 	}

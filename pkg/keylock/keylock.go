@@ -25,7 +25,7 @@ import (
 )
 
 // Locks are locks by name. A name that nobody holds or waits for takes no
-// memory.
+// memory. The zero value is ready.
 type Locks struct {
 	mu    sync.Mutex
 	names map[string]*lock
@@ -36,9 +36,6 @@ type lock struct {
 	users int           // who hold it or wait for it
 }
 
-// New returns locks that nobody holds.
-func New() *Locks { return &Locks{names: map[string]*lock{}} }
-
 // Lock waits for the lock of name, or until ctx ends. Call unlock one time.
 func (l *Locks) Lock(ctx context.Context, name string) (func(), error) {
 	if ctx == nil {
@@ -48,6 +45,9 @@ func (l *Locks) Lock(ctx context.Context, name string) (func(), error) {
 	one, ok := l.names[name]
 	if !ok {
 		one = &lock{held: make(chan struct{}, 1)}
+		if l.names == nil {
+			l.names = map[string]*lock{}
+		}
 		l.names[name] = one
 	}
 	one.users++

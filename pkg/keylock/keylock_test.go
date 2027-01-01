@@ -29,7 +29,7 @@ import (
 )
 
 func TestLock_OneAtATimeForEachName(t *testing.T) {
-	locks := New()
+	var locks Locks
 	count := 0
 	var all sync.WaitGroup
 	for range 50 {
@@ -47,8 +47,9 @@ func TestLock_OneAtATimeForEachName(t *testing.T) {
 }
 
 func TestLock_AnotherNameAndAnEndedContext(t *testing.T) {
-	locks := New()
-	unlock, err := locks.Lock(nil, "a") //nolint:staticcheck // a run can have no context
+	var locks Locks
+	var none context.Context // a run can have no context
+	unlock, err := locks.Lock(none, "a")
 	require.NoError(t, err)
 	other, err := locks.Lock(t.Context(), "b")
 	require.NoError(t, err)

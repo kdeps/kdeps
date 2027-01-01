@@ -36,7 +36,7 @@ import (
 var startsWithCall = regexp.MustCompile(`^\s*[A-Za-z_]\w*\(`)
 
 // responseFile evaluates the file: of an apiResponse to the file the caller
-// gets. It is nil when an expression gives no path and the apiResponse has a
+// gets. It has no path when an expression gives no path and the apiResponse has a
 // response: too, so one step answers a route with a file and another with JSON.
 func (e *Engine) responseFile(
 	config *domain.APIResponseConfig, env map[string]interface{}, ctx *ExecutionContext,
@@ -50,7 +50,7 @@ func (e *Engine) responseFile(
 		}
 	}
 	if computed && config.Response != nil && (value == nil || value == "") {
-		return nil, nil //nolint:nilnil // no file: the caller gets the response
+		return &domain.ResponseFile{}, nil
 	}
 	path, ok := value.(string)
 	if path = strings.TrimSpace(path); !ok || path == "" {
