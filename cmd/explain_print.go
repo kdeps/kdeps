@@ -268,11 +268,11 @@ func samePath(path string) string { return path }
 
 // stepWorkKeys are the keys that say what a step does, the ones that most
 // projects use first.
-//
-//nolint:gochecknoglobals // fixed list
-var stepWorkKeys = []string{
-	"chat", "httpClient", "exec", "python", "component", "tool", "agent", "loader",
-	"searchLocal", "embedding", "vectorStore", "approval", "apiResponse",
+func stepWorkKeys() []string {
+	return []string{
+		"chat", "httpClient", "exec", "python", "component", "tool", "agent", "loader",
+		"searchLocal", "embedding", "vectorStore", "approval", "apiResponse",
+	}
 }
 
 // explainTopNames are the names of the first keys of a file, in the order of
@@ -297,7 +297,7 @@ func explainTopNames(index *explainIndex, file string) ([]string, []string) {
 func printExplainNames(out io.Writer, index *explainIndex) {
 	names, _ := explainTopNames(index, domain.FileResource)
 	var work, other []string
-	for _, name := range stepWorkKeys {
+	for _, name := range stepWorkKeys() {
 		if slices.Contains(names, name) {
 			work = append(work, name)
 		}

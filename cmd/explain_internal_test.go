@@ -71,7 +71,7 @@ func TestExplainCmd_Names(t *testing.T) {
 	for _, name := range names {
 		assert.Regexp(t, `\b`+name+`\b`, out)
 	}
-	for _, name := range stepWorkKeys {
+	for _, name := range stepWorkKeys() {
 		assert.Contains(t, names, name, "stepWorkKeys has a key that a step does not have")
 	}
 }
