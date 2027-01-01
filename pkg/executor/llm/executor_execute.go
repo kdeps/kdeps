@@ -61,6 +61,9 @@ func (e *Executor) Execute(
 	if config.Query != nil {
 		return e.executeQuery(ctx, config)
 	}
+	if config.Themes != nil {
+		return e.executeThemes(ctx, config)
+	}
 	return e.executeOnce(ctx, config)
 }
 

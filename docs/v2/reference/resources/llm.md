@@ -435,6 +435,44 @@ The output of the step is `{"answer": "There are 600 orders.", "found": true, "q
 
 `query: data/orders.csv` is short for a map with only `files`. Without a `temperature`, the chat uses 0. `query` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.47.0. See [Ask questions about your tables](/workflow/ask-tables) for a guide.
 
+### Themes of a list
+
+`themes` finds what a list of comments is about. The model names the themes and sorts each comment, and kdeps counts them:
+
+<div v-pre>
+
+```yaml
+# resources/find.yaml
+chat:
+  context:
+    prompt: What do our customers talk about?
+  harness:
+    output:
+      themes:
+        from: "{{ fromCSV(file('comments.csv')) }}"
+        field: comment
+```
+
+</div>
+
+The output of the step is `{"themes": [{"name": "Delivery", "about": "orders that come late", "count": 18, "share": 0.21, "new": true, "quotes": ["Shipping is way too slow"]}], "items": [{"id": 1, "comment": "Shipping is way too slow", "theme": "Delivery"}], "total": 84, "other": 3, "empty": 2, "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `from` | The comments: a list of texts, a list of records, or a text with a comment on each line. |
+| `field` | The field of a record that has the comment. The default is the field with the longest texts. |
+| `known` | Themes that you have: `name: what it is about`, a list of names, or the themes of an earlier run. |
+| `onlyKnown` | `true`: no other themes than `known`. |
+| `many` | `true`: a comment can have more than one theme. Its record then has `themes`, a list. |
+| `most` | The most themes. The default is 8, and the most is 30. |
+| `least` | The fewest comments of a new theme. The default is 2. |
+| `quotes` | How many comments to show for each theme. The default is 3. |
+| `sample` | The most comments to read, from all parts of the list. |
+| `note` | More for the model about the comments. |
+| `language` | The language of the names. The default is that of the comments. |
+
+`themes:` with an expression is short for a map with only `from`. The model gets one question for each different comment. Without a `temperature`, the chat uses 0. `themes` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.47.0. See [Find the themes in feedback](/workflow/themes) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml

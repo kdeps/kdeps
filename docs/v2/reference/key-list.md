@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 811 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 823 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -176,6 +176,18 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.output.query.tables`</span> | text or list of text | The tables that a query may read. The default is all of them. |
 | <span v-pre>`chat.harness.output.query.tries`</span> | number | How many queries the model may write, when one has an error. The default is 3. |
 | <span v-pre>`chat.harness.output.schema`</span> | names of your own | JSON Schema of the answer. |
+| <span v-pre>`chat.harness.output.themes`</span> | text or group of keys | Finds what a list of comments, reviews or answers is about. The model names the themes and sorts each comment, and kdeps counts them, so the numbers are exact. The prompt says what you want to know. The output is {themes: [{name, about, count, share, new, quotes}], items, total, other, empty, check}. Write an expression with the comments, or a map. |
+| <span v-pre>`chat.harness.output.themes.field`</span> | text | The field of a record that has the comment. The default is the field with the longest texts. |
+| <span v-pre>`chat.harness.output.themes.from`</span> | text or list | Required. <span v-pre>The comments: a list of texts, or records with a text, such as "{{ fromCSV(file('comments.csv')) }}".</span> |
+| <span v-pre>`chat.harness.output.themes.known`</span> | text or list or names of your own | Themes that you have already: name: what it is about, a list of names, or the themes of an earlier run. The model looks for others in the comments that fit none of them. |
+| <span v-pre>`chat.harness.output.themes.language`</span> | text | The language of the names of the themes, such as nl or German. The default is that of the comments. |
+| <span v-pre>`chat.harness.output.themes.least`</span> | number | The fewest comments of a new theme. The default is 2. |
+| <span v-pre>`chat.harness.output.themes.many`</span> | true or false | true: a comment can have more than one theme. Its record then has themes, a list, in place of theme. |
+| <span v-pre>`chat.harness.output.themes.most`</span> | number | The most themes. The default is 8. |
+| <span v-pre>`chat.harness.output.themes.note`</span> | text | More about the comments for the model, such as: they are about our app for bus tickets. |
+| <span v-pre>`chat.harness.output.themes.onlyKnown`</span> | true or false | true: only the themes of known, with no new ones. |
+| <span v-pre>`chat.harness.output.themes.quotes`</span> | number | How many comments to show for each theme. The default is 3. |
+| <span v-pre>`chat.harness.output.themes.sample`</span> | number | The most comments to read, from all parts of the list. The default is all of them. |
 | <span v-pre>`chat.harness.output.translate`</span> | text or group of keys | Translates the prompt, a text or a file: Markdown, HTML, JSON, YAML, .po, .properties, .strings, strings.xml of Android, subtitles. Only the texts go to the model. Write the language, or a mapping with more settings. The output is {translation, language, translated, reused, check}. |
 | <span v-pre>`chat.harness.output.translate.format`</span> | text | The format of the prompt, when kdeps does not see it: text, markdown, html, json, yaml, po, properties, strings, android, srt or vtt. |
 | <span v-pre>`chat.harness.output.translate.from`</span> | text | The language of the prompt. The model sees it by itself. |
