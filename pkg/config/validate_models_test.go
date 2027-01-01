@@ -26,7 +26,7 @@ import (
 
 func warningsOf(t *testing.T, yaml string) string {
 	t.Helper()
-	for _, name := range []string{"OPENAI_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", EnvDefaultBackend, envLLMBaseURL} {
+	for _, name := range []string{"OPENAI_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", EnvDefaultBackend, EnvLLMBaseURL} {
 		t.Setenv(name, "")
 	}
 	path := filepath.Join(t.TempDir(), "config.yaml")

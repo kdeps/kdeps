@@ -140,7 +140,7 @@ func resolveLlamafileModels(workflow *domain.Workflow, installOllama bool) []Lla
 	}
 	var models []LlamafileModel
 	seen := make(map[string]bool)
-	for _, m := range domain.ChatModels(workflow) {
+	for _, m := range domain.ChatModels(chatsOnModelFiles(workflow)) {
 		if seen[m] {
 			continue
 		}
@@ -154,6 +154,31 @@ func resolveLlamafileModels(workflow *domain.Workflow, installOllama bool) []Lla
 		}
 	}
 	return models
+}
+
+// chatsOnModelFiles is workflow with only the chat steps whose model runs in
+// the container. A step with another backend, or with the model server that
+// runtime.env names, needs no model file in the image.
+func chatsOnModelFiles(workflow *domain.Workflow) *domain.Workflow {
+	env := workflow.Settings.AgentSettings.Env
+	fallback := env[config.EnvDefaultBackend]
+	if fallback == "" && env[config.EnvLLMBaseURL] == "" {
+		fallback = llm.BackendFile
+	}
+	local := &domain.Workflow{}
+	for _, r := range workflow.Resources {
+		if r.Chat == nil {
+			continue
+		}
+		backend := r.Chat.Backend
+		if backend == "" || domain.IsSystemSentinel(backend) {
+			backend = fallback
+		}
+		if backend == llm.BackendFile {
+			local.Resources = append(local.Resources, r)
+		}
+	}
+	return local
 }
 
 // osPackages are the packages of the workflow as the image names them.
@@ -315,10 +340,7 @@ func pybotArchive(workflow *domain.Workflow, installOllama bool) *PybotArchive {
 		return nil
 	}
 	uses := false
-	for _, r := range workflow.Resources {
-		if r.Chat == nil || r.Chat.Backend != "" && r.Chat.Backend != llm.BackendFile {
-			continue
-		}
+	for _, r := range chatsOnModelFiles(workflow).Resources {
 		if llm.IsPybotModel(r.Chat.Model) || r.Chat.Model == "" && os.Getenv("KDEPS_LLM_MODELS") == "" {
 			uses = true
 		}

@@ -125,6 +125,40 @@ func TestBuilder_GenerateDockerfile_bakesPybotForChatWithoutModel(t *testing.T) 
 	}
 }
 
+// A model file of 1 GB has no use in an image whose chats call another server.
+func TestBuilder_GenerateDockerfile_noModelFileForAModelServer(t *testing.T) {
+	for _, name := range []string{"KDEPS_LLM_MODELS", "KDEPS_DEFAULT_BACKEND", "KDEPS_LLM_ROUTER"} {
+		t.Setenv(name, "")
+	}
+	own := map[string]string{"KDEPS_DEFAULT_BACKEND": "openai", "KDEPS_LLM_BASE_URL": "http://llm:8000/v1"}
+	tests := []struct {
+		name, backend string
+		env           map[string]string
+		baked         bool
+	}{
+		{"default", "", nil, true},
+		{"step on a cloud backend", "openai", nil, false},
+		{"server of runtime.env", "", own, false},
+		{"step on a model file", "file", own, true},
+	}
+	for _, tt := range tests {
+		for _, model := range []string{"llama3.2", "pybot"} {
+			builder := &docker.Builder{BaseOS: "alpine"}
+			workflow := &domain.Workflow{
+				Metadata: domain.WorkflowMetadata{Name: "test", Version: "1.0.0"},
+				Resources: []*domain.Resource{
+					{ActionID: "llm", Chat: &domain.ChatConfig{Prompt: "hi", Model: model, Backend: tt.backend}},
+				},
+			}
+			workflow.Settings.AgentSettings.Env = tt.env
+			dockerfile, err := builder.GenerateDockerfile(t.Context(), workflow)
+			require.NoError(t, err)
+			baked := strings.Contains(dockerfile, ".llamafile\"") || strings.Contains(dockerfile, "huggingface/pybot")
+			assert.Equal(t, tt.baked, baked, tt.name+" "+model)
+		}
+	}
+}
+
 // The page and the API of a new project share one port: the image names it once.
 func TestBuilder_GenerateDockerfile_onePortIsExposedOnce(t *testing.T) {
 	for _, base := range []string{"alpine", "ubuntu"} {

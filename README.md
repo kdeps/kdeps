@@ -95,7 +95,7 @@ The answer is from PyBot, not from a language model. The reply also has a `meta`
 
 ```bash
 kdeps test                    # run the tests of the project: no model, no token
-kdeps add http_request fetch  # add a step; kdeps info components lists the others
+kdeps add http_request fetch  # add a step, then set its url; kdeps info components lists the others
 kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
 kdeps doctor                  # check the setup if something does not work
 ```
@@ -257,7 +257,7 @@ Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO,
 
 ```bash
 kdeps build .                                          # container image
-kdeps build --to binary my-agent-1.0.0.kdeps --include-models # binary with the model
+kdeps build --to binary . --include-models              # one binary with the model
 ```
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.

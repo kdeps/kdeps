@@ -99,6 +99,22 @@ func TestDeployFilesNameWhatTheStepsRead(t *testing.T) {
 	assert.Equal(t, names[:1], deployEnvNames(pkg.Workflow), "an own server needs no key")
 }
 
+// A model server of your own may ask for a key: the pod gets it when the
+// secret has it, and starts without it.
+func TestKeyOfYourOwnModelServerIsOptional(t *testing.T) {
+	dir := connectorProject(t)
+	pkg, err := LoadWorkflowPackage(dir, LoadWorkflowPackageOpts{})
+	require.NoError(t, err)
+	defer pkg.Cleanup()
+	assert.NotContains(t, optionalEnvNames(pkg.Workflow), "OPENAI_API_KEY", "the key of the cloud is required")
+
+	pkg.Workflow.Settings.AgentSettings.Env = map[string]string{
+		"KDEPS_DEFAULT_BACKEND": "openai", "KDEPS_LLM_BASE_URL": "http://kdeps-llm-ollama:8000/v1",
+	}
+	assert.Equal(t, []string{"SHOP_URL"}, deployEnvNames(pkg.Workflow))
+	assert.Equal(t, []string{"OPENAI_API_KEY"}, optionalEnvNames(pkg.Workflow))
+}
+
 func TestLoopToolsNeedTheirTokens(t *testing.T) {
 	dir := connectorProject(t)
 	require.NoError(t, addConnector(&strings.Builder{}, dir, "crm"))

@@ -88,7 +88,7 @@ Open it signed in (the link works once, on this computer, for 10 minutes):
 
 With `--dev`, kdeps loads the project again each time you save a file. Stop the server with `Ctrl+C`.
 
-<TermCast name="quickstart" title="kdeps new my-agent, kdeps run --dev, curl" label="Terminal recording of steps 2 to 4: kdeps new my-agent makes the project, kdeps run --dev starts the server and prints the curl command and the browser link, and the curl command gets a JSON answer from PyBot." :width="1082" :height="830" lazy>Steps 2 to 4, recorded with the kdeps nightly release of 2026-12-31. The answer is from PyBot, a rule-based chatbot, not a language model.</TermCast>
+<TermCast name="quickstart" title="kdeps new my-agent, kdeps run --dev, curl" label="Terminal recording of steps 2 to 4: kdeps new my-agent makes the project, kdeps run --dev starts the server and prints the curl command and the browser link, and the curl command gets a JSON answer from PyBot." :width="1082" :height="830" lazy>Steps 2 to 4, recorded with kdeps 3.48.0. The answer is from PyBot, a rule-based chatbot, not a language model.</TermCast>
 
 ## 4. Ask a question
 

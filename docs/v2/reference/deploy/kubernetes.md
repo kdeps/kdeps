@@ -392,7 +392,7 @@ kdeps model-server export k8s --engine ollama --image REG/llm:1 --model llama3.2
 kubectl apply -f llm.yaml
 ```
 
-Client hosts set `llm.backend: openai` and `llm.base_url`. See [LLM server appliance](/llm-server/).
+An agent in the cluster gets the address of the server from `runtime.env`. See [LLM server on Kubernetes](/reference/llm-server/#kubernetes).
 
 ## HTTPS / custom domain
 

@@ -6,7 +6,8 @@
 # Each check prints "CHECK ok" or "CHECK FAIL". It checks what the server and
 # kdeps did, not how good an answer is.
 #
-# Usage: llm_server.sh REPO_ROOT [ollama|llamacpp|coordinator|recipe ...]
+# Usage: llm_server.sh REPO_ROOT [ollama|llamacpp|coordinator|recipe|kubernetes ...]
+# The part kubernetes needs kind and kubectl too. It is not in the default list.
 # It needs Docker, curl, python3, 15 GB of free disk and the network.
 
 ROOT=$(cd "$1" && pwd)
@@ -304,6 +305,98 @@ part_recipe() {
     stop_servers
 }
 
+# The section Kubernetes of the page, in a throwaway kind cluster: kind load
+# stands for docker push.
+rollout() { # NAME SECONDS
+    local t0=$SECONDS
+    kubectl rollout status "deployment/$1" --timeout="$2s" > "$WORK/rollout" 2>&1
+    local done=$?
+    tail -2 "$WORK/rollout"
+    note "$1: $((SECONDS - t0)) s until ready (status $done)"
+    [ "$done" = 0 ] || { kubectl get pods; kubectl describe pods | tail -30; kubectl logs "deployment/$1" --tail=20; }
+    return "$done"
+}
+# ask_pod: asks the agent in the cluster. The reply is in $WORK/body.
+ask_pod() {
+    kubectl port-forward service/my-agent 16395:16395 > /dev/null 2>&1 &
+    local forward=$!
+    for _ in $(seq 30); do
+        curl -fs -o /dev/null http://127.0.0.1:16395/health && break
+        sleep 1
+    done
+    note "status $(code -X POST http://127.0.0.1:16395/api/v1/chat -H 'Authorization: Bearer tok' \
+        -H 'Content-Type: application/json' -d '{"q":"What is the capital of France? One word."}'): $(cut -c1-500 "$WORK/body")"
+    kill "$forward"
+    wait "$forward" 2> /dev/null
+}
+part_kubernetes() {
+    title "Kubernetes: a model server and an agent in one cluster"
+    new_home
+    cd "$WORK" || exit 1
+    local llm=registry.example.com/llm
+    kdeps model-server build --engine ollama --model llama3.2 --tag $llm:1 > build.log 2>&1
+    check "the image of the model server is built" docker image inspect $llm:1
+    kind create cluster --name llm --wait 120s 2>&1 | tail -3
+    kind load docker-image $llm:1 --name llm
+    show kdeps model-server export k8s --engine ollama --image $llm:1 --model llama3.2 -o llm.yaml
+    show kubectl apply -f llm.yaml
+    check "the model server downloads its model and is ready" rollout kdeps-llm-ollama 900
+    kubectl get pods,service
+
+    note "an agent in the same cluster"
+    kdeps new my-agent < /dev/null > /dev/null 2>&1
+    cd my-agent || exit 1
+    sed -i 's/^    name: pybot/    name: llama3.2/' resources/llm.yaml
+    sed -i 's|^deploy:|&\n  scale: {min: 1, max: 1}\n  runtime:\n    env:\n      KDEPS_DEFAULT_BACKEND: openai\n      KDEPS_LLM_BASE_URL: http://kdeps-llm-ollama:8000/v1|' workflow.yaml
+    check "the project is valid" kdeps validate .
+    kdeps build . > ../agent.log 2>&1 || tail -20 ../agent.log
+    docker image ls my-agent
+    docker run --rm --entrypoint sh my-agent:1.0.0 -c 'ls /app/.kdeps/models 2> /dev/null' > ../models.txt
+    check "the image of the agent has no model file" not grep -q llamafile ../models.txt
+    kind load docker-image my-agent:1.0.0 --name llm
+    show kdeps build --to k8s . --output k8s.yaml
+    kubectl create secret generic my-agent-auth --from-literal=api-token=tok
+    kubectl apply -f k8s.yaml
+    check "the agent is ready" rollout my-agent 180
+    ask_pod
+    check "the agent answers with the model server" grep -q Paris "$WORK/body"
+
+    note "a key, and a volume for the model"
+    cd "$WORK" || exit 1
+    kubectl create secret generic llm-key --from-literal=api-key=my-key
+    show kdeps model-server export k8s --engine ollama --image $llm:1 --model llama3.2 \
+        --storage 10Gi --api-key-secret llm-key -o llm.yaml
+    show kubectl apply -f llm.yaml
+    check "the model server with a key and a volume is ready" rollout kdeps-llm-ollama 900
+    ask_pod
+    check "without the key the agent gets no answer" not grep -q Paris "$WORK/body"
+    kubectl create secret generic my-agent-env --from-literal=OPENAI_API_KEY=my-key
+    kubectl rollout restart deployment/my-agent
+    check "the agent with the key is ready" rollout my-agent 180
+    sleep 15 # the old pod still serves for some seconds
+    ask_pod
+    check "with the key the agent answers" grep -q Paris "$WORK/body"
+    kubectl delete pod -l app.kubernetes.io/name=kdeps-llm-ollama
+    check "the new pod is ready" rollout kdeps-llm-ollama 300
+    kubectl logs deployment/kdeps-llm-ollama > pod.log
+    grep -i pull pod.log | tr '\r' '\n' | tail -5 | cut -c1-200
+    ask_pod
+    check "the agent answers after a new start" grep -q Paris "$WORK/body"
+    kubectl delete -f llm.yaml
+
+    note "a model in the image: no --model"
+    kdeps model-server build --engine llama-server --model "$GGUF_URL" --tag $llm:2 > build.log 2>&1
+    check "the image with the model is built" docker image inspect $llm:2
+    kind load docker-image $llm:2 --name llm
+    # The name of the first server, so the agent finds it.
+    show kdeps model-server export k8s --engine llama-server --image $llm:2 --name kdeps-llm-ollama -o llm.yaml
+    kubectl apply -f llm.yaml
+    check "the server with the model in the image is ready" rollout kdeps-llm-ollama 300
+    ask_pod
+    check "the agent answers with the second server" grep -q Paris "$WORK/body"
+    kind delete cluster --name llm
+}
+
 title "The computer"
 kdeps --version
 docker --version
@@ -311,11 +404,11 @@ echo "CPUs: $(nproc)"
 free -g | head -2
 df -h "$HOME" | tail -1
 python3 -m venv "$WORK/venv" && "$WORK/venv/bin/pip" -q install openai
-trap 'stop_servers; rm -rf "$WORK"' EXIT
+trap 'kind delete cluster --name llm > /dev/null 2>&1; stop_servers; rm -rf "$WORK"' EXIT
 
 for part in $PARTS; do
     case $part in
-        ollama | llamacpp | coordinator | recipe) "part_$part" ;;
+        ollama | llamacpp | coordinator | recipe | kubernetes) "part_$part" ;;
         *) echo "unknown part: $part" ;;
     esac
 done
