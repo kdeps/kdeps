@@ -13,7 +13,7 @@ $env:KDEPS_YES = '1'
 function Ask { '{"q":"Hello!"}' | curl.exe -s -X POST http://localhost:16395/api/v1/chat -H "Authorization: Bearer $(kdeps config --token)" -H "Content-Type: application/json" --data-binary '@-'; Write-Host "" }
 function Run-Agent([string]$exe) {
   Remove-Item "$work\run.log","$work\run.err" -ErrorAction SilentlyContinue
-  $p = Start-Process -FilePath $exe -ArgumentList 'run' -RedirectStandardOutput "$work\run.log" -RedirectStandardError "$work\run.err" -PassThru -NoNewWindow
+  $p = Start-Process -FilePath $exe -ArgumentList 'run','--dev' -RedirectStandardOutput "$work\run.log" -RedirectStandardError "$work\run.err" -PassThru -NoNewWindow
   $i = 0; while ($i -lt 180) { if (Select-String -Path "$work\run.log","$work\run.err" -Pattern 'Server ready' -Quiet -ErrorAction SilentlyContinue) { break }; Start-Sleep 1; $i++ }
   Write-Host "ready after $i s"
   if ($i -ge 180) { Get-Content "$work\run.log","$work\run.err" -Tail 30 | Out-Host }
@@ -74,7 +74,7 @@ New-Item -ItemType Directory -Force $bin | Out-Null; Copy-Item $build "$bin\kdep
 Set-Location "$work\my-agent"
 Try-It 'kdeps upgrade --self --target-version 3.47.0'; Try-It 'kdeps --version'
 $p = Run-Agent "$bin\kdeps.exe"; Show
-Try-It 'kdeps upgrade --self --target-version 3.46.0'; Try-It 'kdeps --version'
+Try-It 'kdeps upgrade --self --target-version 3.48.0'; Try-It 'kdeps --version'
 Try-It 'kdeps upgrade --self --target-version 3.47.0'; Try-It 'kdeps --version'
 Get-ChildItem -Force $bin | Format-Table Name,Length | Out-Host
 Stop-All; Remove-Item -Force "$bin\.kdeps.exe.*"
