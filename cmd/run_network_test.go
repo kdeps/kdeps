@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -160,4 +161,27 @@ func TestCheckPortAvailable_IPv6InUse(t *testing.T) {
 		return (&net.ListenConfig{}).Listen(ctx, network, addr)
 	}
 	require.Error(t, CheckPortAvailable("127.0.0.1", port))
+}
+
+// A port that kdeps must take and cannot: the error gives the fix.
+func TestListenError(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer ln.Close()
+	port := ln.Addr().(*net.TCPAddr).Port
+	_, inUse := net.Listen("tcp", ln.Addr().String())
+	require.Error(t, inUse)
+	got := listenError(inUse)
+	assert.Contains(t, got.Error(), fmt.Sprintf("port %d is in use", port))
+	assert.Contains(t, got.Error(), "KDEPS_BIND_PORT")
+
+	low := &net.OpError{Op: "listen", Addr: &net.TCPAddr{Port: 443}, Err: syscall.EACCES}
+	assert.Contains(t, listenError(low).Error(), "port 443 is below 1024")
+
+	other := errors.New("other")
+	assert.Same(t, other, listenError(other))
+	noAddr := &net.OpError{Op: "listen", Err: syscall.EADDRINUSE}
+	assert.Equal(t, error(noAddr), listenError(noAddr))
+	high := &net.OpError{Op: "listen", Addr: &net.TCPAddr{Port: 5000}, Err: syscall.EACCES}
+	assert.Equal(t, error(high), listenError(high))
 }

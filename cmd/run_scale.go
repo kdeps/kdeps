@@ -314,7 +314,7 @@ func (f *scaleFront) listen(ctx context.Context) ([]net.Listener, error) {
 		ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", p.addr)
 		if err != nil {
 			closeListeners(lns)
-			return nil, fmt.Errorf("server cannot start: %w", err)
+			return nil, fmt.Errorf("server cannot start: %w", listenError(err))
 		}
 		lns = append(lns, ln)
 	}

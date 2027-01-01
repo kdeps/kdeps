@@ -87,6 +87,8 @@ If it is an agent on kdeps.io, install it first: kdeps install chatgpt-clone
 
 `kdeps run` starts a project folder, a `workflow.yaml` or an agent that is installed on this computer. It does not install an agent.
 
+Releases up to 3.48.0 print only the first part, up to `(see kdeps list)`.
+
 Fix: correct the name. For an agent on kdeps.io, run `kdeps install NAME` first. `kdeps list` shows the installed agents.
 
 ### failed to parse YAML
@@ -117,10 +119,16 @@ Warning: port 16395 in use, using port 16396 instead
 This is not an error. A different program, or a second `kdeps run`, has the port, so kdeps uses the next free one. Use the address that `kdeps run` prints. To get the first port back, stop the other program.
 
 ```
-Error: server cannot start: port 80 is below 1024, and this system keeps those ports for the administrator.
+Error: server cannot start: port 16395 is in use: another program, or another kdeps run, has it.
 ```
 
-On Linux, only an administrator may open a port below 1024. Set a higher `portNum` in `workflow.yaml`, or run `kdeps run --port 16395`.
+`KDEPS_BIND_PORT` is set, in the shell or in `.env`. Then kdeps takes no other port. Stop the program that has the port, or set another port. To find the program, run `lsof -i :16395` on macOS or Linux, or `Get-NetTCPConnection -LocalPort 16395` in PowerShell. Releases up to 3.48.0 print `bind: address already in use`, or `Only one usage of each socket address` on Windows.
+
+```
+Error: port 80 is below 1024, and this system keeps those ports for the administrator.
+```
+
+On Linux, only an administrator may open a port below 1024. Set a higher `portNum` in `workflow.yaml`, or run `kdeps run --port 16395`. For a service on port 443, see [Keep an agent running](/deploy/keep-running#linux-systemd). Releases up to 3.48.0 print `no available port found in range 80-179` or `bind: permission denied`.
 
 ### The disk is full
 
@@ -140,6 +148,8 @@ If `kdeps new` stopped halfway, add `--force` to the next try: the folder is the
 Error: failed to generate project: failed to create directory: mkdir my-agent: permission denied
 Your account may not use /opt. Work in a folder of your own, such as one in your home folder.
 ```
+
+Releases up to 3.48.0 print only the first line.
 
 Fix: go to a folder of your own (`cd ~`) and run the command again. Do not run kdeps with `sudo`: the files that it makes then belong to the administrator, and the next run without `sudo` fails. If that happened, make them yours again: `sudo chown -R "$(id -un)" ~/.kdeps`.
 
@@ -228,7 +238,7 @@ Mistakes in the YAML of a file come first. kdeps checks the rules between steps,
 | `preflightCheck` | `validations.check` and `validations.error` |
 | `sql`, `git`, `file` | `component: {name: sql, with: ...}` (and so on) |
 
-The same warning comes for a key inside a step: `unknown key httpClient.body (did you mean httpClient.data?)`. An [editor](/reference/editors) can mark such a key while you type.
+The same warning comes for a wrong key under `validations:`: `unknown key validations.method (did you mean validations.methods?)`. For a wrong input of a component, the warning lists its inputs: `component "http_request" has no input "body" (inputs: url, query, method, timeout, headers, data, ...)`. A wrong key under `chat:` or `component:` is an error: `chat: Additional property modell is not allowed; did you mean "model"?`. An [editor](/reference/editors) can mark such a key while you type.
 
 A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: resources/test.yaml:5:1: requires is now flow.requires`. Write it under `flow:`. `kdeps validate --fix` makes these changes for you. See [Update an old project](/workflow/update-project).
 
@@ -269,7 +279,7 @@ Fix: send the field with the type that the message expects. See [Validation](/wo
 ### Preflight check failed
 
 ```json
-{"success":false,"error":{"code":"PREFLIGHT_FAILED","message":"'q' is required","resourceId":"llm"}}
+{"success":false,"error":{"code":"PREFLIGHT_FAILED","message":"'q' is required"}}
 ```
 
 An expression under `validations.check` gave false. The message and the status code are those of `validations.error` in the same step.
@@ -287,7 +297,7 @@ Error: resources/llm.yaml:12:7: an expression calls Get(), which is not a functi
 ### Step x failed: response field has an error
 
 ```json
-{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step response failed: response field \"answer\" has an error: cannot fetch content from <nil> (1:19) ..."}}
+{"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step response failed: response field \"answer\" has an error: cannot fetch name from <nil> (1:26) ..."}}
 ```
 
 kdeps cannot evaluate an expression of the step that the message names. The message has three parts: the step (`response`), the place of the expression in that step (the field `answer` of `apiResponse.response`; a field inside a field is `user.name` or `items[0].id`), and the cause. For an expression in another place, the middle part names that place, such as `failed to evaluate prompt` or `failed to evaluate URL`.
@@ -299,13 +309,13 @@ The terminal of `kdeps run --dev` shows the same error on lines of its own, with
 ```
 [ERROR] workflow execution failed
   error:
-    step response failed: response field "answer" has an error: cannot fetch content from <nil> (1:19)
-     | get('llm').mesage.content
-     | ..................^ (get("llm") has the keys done, message, model, usage)
+    step response failed: response field "answer" has an error: cannot fetch name from <nil> (1:26)
+     | get('fetch').data.author.name
+     | .........................^ (get("fetch") has the keys body, data, headers, status, statusCode)
 ```
 
 Common causes:
-- **Nil access**: the most frequent cause; see [cannot fetch X from &lt;nil&gt;](#cannot-fetch-x-from-lt-nil-gt). `lower(get('name'))` fails when name is nil: use `lower(get('name') ?? '')`
+- **Nil access**: the most frequent cause; see [cannot fetch X from &lt;nil&gt;](#cannot-fetch-x-from-lt-nil-gt). `lower(get('title'))` fails when the request has no `title`: use `lower(get('title') ?? '')`
 - **Type mismatch**: `get('age') > 'old'` (comparing number to string)
 - **Unknown function**: `kdeps validate` names it and the closest correct name
 
@@ -319,38 +329,38 @@ cannot fetch message from <nil> (1:13)
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
 
-- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no resource; did you mean get('llm')?` A read with no field after it, such as `get('lmm')`, can be a value of the request, so it gets this warning only when the step names `llm` in `flow.requires` and does not read it: `get('lmm') names no step; did you mean get('llm')?` For a name that is close to no step, such as a step that you removed, the warning lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`), and the warning goes. If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
-- **has the keys ...**: the value is there, and the field name after it is wrong. Use one of the keys that the note lists.
+- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no resource; did you mean get('llm')?` A read with no field after it, such as `get('lmm')`, can be a value of the request, so it gets this warning only when the step names `llm` in `flow.requires` and does not read it: `get('lmm') names no step; did you mean get('llm')?` (in releases after 3.48.0). For a name that is close to no step, such as a step that you removed, the warning lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`), and the warning goes. If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
+- **has the keys ...**: the value is there, and a field name after it is wrong or has no value. The note lists the keys of the first level. In `get('fetch').data.author.name`, `data` is there and `author` is not. To see the whole value, [record the run](#record-a-session-for-a-model-to-debug).
 
-With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Internal server error` and the log has the message.
+With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Step response failed` and the log has the message.
 
 ### A field of the answer is null
 
 ```json
-{"data":{"answer":null,"model":"pybot"},"success":true}
+{"data":{"answer":null},"success":true}
 ```
 
-The request has no error, but a field has no value. The usual cause is a wrong field name at the end of an expression. `get('llm').message.contnt` gives no value, because the message has `content` and no `contnt`.
+The request has no error, but a field has no value. The usual cause is a wrong field name at the end of an expression. `get('fetch').data.titel` gives no value, because the data that the step `fetch` got has `title` and no `titel`.
 
 `kdeps test` shows a `note:` line below the failed case:
 
 ```text
-  FAIL  answers a question: jsonPath "$.data.answer": expected "Hi there!", got null
+  FAIL  reads the title: jsonPath "$.data.answer": expected "T", got null
         status: 200
-        body: {"data":{"answer":null,"model":"pybot"},"success":true}
-        note: get('llm').message.contnt is empty: get('llm').message has no field contnt; did you mean content? (it has content, role)
+        body: {"data":{"answer":null},"success":true}
+        note: get('fetch').data.titel is empty: get('fetch').data has no field titel; did you mean title? (it has n, title)
 ```
 
 The terminal of `kdeps run` shows the same text as a warning, one time for each request:
 
 ```text
 [ WARN] An expression gave no value
-  expression: "get('llm').message.contnt"  cause: "get('llm').message has no field contnt; did you mean content? (it has content, role)"
+  expression: "get('fetch').data.titel"  cause: "get('fetch').data has no field titel; did you mean title? (it has n, title)"
 ```
 
 Fix: use one of the fields that the note lists.
 
-For the reply of a chat step, `kdeps validate` finds the mistake before a run:
+For the reply of a chat step, `kdeps validate`, `kdeps test` and `kdeps run` stop with the mistake before a request:
 
 ```text
 Error: resources/response.yaml:13:10: get('llm').message.contnt: message of the chat step llm has no field contnt; did you mean get('llm').message.content?
@@ -447,7 +457,7 @@ The warning is not an error: `kdeps validate` still ends with code `0`.
 
 <div v-pre>
 
-If `{{ get('missingKey') }}` renders as empty string, the key does not exist in any data source. Use `default(get('missingKey'), 'fallback')` to provide a default.
+If `{{ get('missingKey') }}` leaves a gap in a text, or gives `null` when it is the whole value, the key does not exist in any data source. Use `default(get('missingKey'), 'fallback')` to provide a default.
 
 </div>
 
