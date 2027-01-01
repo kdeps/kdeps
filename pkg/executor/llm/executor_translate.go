@@ -65,13 +65,7 @@ func (e *Executor) executeTranslation(ctx *executor.ExecutionContext, config *do
 	job.Ask = func(instruction, prompt string, numbers []string) (map[string]any, error) {
 		return e.askTranslation(ctx, translationChat(resolved, instruction, prompt, numbers))
 	}
-	job.Each = func(n int, run func(i int) error) error {
-		atOnce := parallel.Limit()
-		if isLocalBackend(resolveBackend(resolved)) {
-			atOnce = min(atOnce, max(modelSlots(), 1))
-		}
-		return parallel.RunN(n, atOnce, nil, run)
-	}
+	job.Each = e.eachPart(resolved)
 	result, err := job.Run(file)
 	if err != nil {
 		if errors.Is(err, translation.ErrNone) && resolved.Model == defaultBuiltinModel {
@@ -80,6 +74,17 @@ func (e *Executor) executeTranslation(ctx *executor.ExecutionContext, config *do
 		return nil, fmt.Errorf("%s: %w", key, err)
 	}
 	return e.translated(job, file, result)
+}
+
+// eachPart runs the questions of a job, as many at a time as the model can take.
+func (e *Executor) eachPart(config *domain.ChatConfig) func(n int, run func(i int) error) error {
+	return func(n int, run func(i int) error) error {
+		atOnce := parallel.Limit()
+		if isLocalBackend(resolveBackend(config)) {
+			atOnce = min(atOnce, max(modelSlots(), 1))
+		}
+		return parallel.RunN(n, atOnce, nil, run)
+	}
 }
 
 // translated is the output: the file in the other language, and what a person
