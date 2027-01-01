@@ -30,13 +30,6 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-func stubRename(t *testing.T, fn func(string, string) error) {
-	t.Helper()
-	orig := renameFunc
-	renameFunc = fn
-	t.Cleanup(func() { renameFunc = orig })
-}
-
 // runCopy starts the program at path and returns a func that ends it.
 func runCopy(t *testing.T, path string) func() {
 	t.Helper()
@@ -65,7 +58,7 @@ func TestUpdateWhileOldVersionsRun(t *testing.T) {
 		name = "kdeps.exe"
 	}
 	target := filepath.Join(dir, name)
-	require.NoError(t, os.WriteFile(target, program, 0o755)) //nolint:gosec // a program
+	require.NoError(t, os.WriteFile(target, program, 0o755))
 	opts := selfupdate.Options{TargetPath: target}
 	update := func() error {
 		moveOldAside(target)
@@ -142,10 +135,9 @@ func TestMoveOldAside_GivesUp(t *testing.T) {
 	old := filepath.Join(dir, ".kdeps.old")
 	require.NoError(t, os.WriteFile(old, []byte("v"), 0o600))
 	stubRemove(t, func(string) error { return errors.New("Access is denied") })
-	stubRename(t, func(string, string) error { return errors.New("Access is denied") })
-	assert.False(t, moveOldAside(filepath.Join(dir, "kdeps")), "the rename failed")
+	denied := func(string, string) error { return errors.New("Access is denied") }
+	assert.False(t, moveOldAsideWith(filepath.Join(dir, "kdeps"), denied), "the rename failed")
 
-	stubRename(t, os.Rename)
 	for n := 1; n <= maxOldBinaries; n++ {
 		require.NoError(t, os.WriteFile(old+"."+strconv.Itoa(n), []byte("v"), 0o600))
 	}

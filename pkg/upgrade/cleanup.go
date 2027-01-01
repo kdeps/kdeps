@@ -35,11 +35,6 @@ var executableFunc = os.Executable
 //nolint:gochecknoglobals // test-replaceable hook
 var removeFunc = os.Remove
 
-// renameFunc is os.Rename, overridable in tests.
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var renameFunc = os.Rename
-
 // CleanupOldBinary removes the leftover ".<exe>.old" files next to the
 // running executable, saved by earlier Perform() runs. Perform never asks
 // minio/selfupdate to keep a permanent backup (Options.OldSavePath is
@@ -75,6 +70,11 @@ func CleanupOldBinary() {
 // the guard is gone. The guard and its model keep running. It reports
 // whether the name is free.
 func moveOldAside(target string) bool {
+	return moveOldAsideWith(target, os.Rename)
+}
+
+// moveOldAsideWith is moveOldAside with the rename passed in, for tests.
+func moveOldAsideWith(target string, rename func(from, to string) error) bool {
 	dir, name := filepath.Split(target)
 	old := filepath.Join(dir, "."+name+".old")
 	if err := removeFunc(old); err == nil || os.IsNotExist(err) {
@@ -89,7 +89,7 @@ func moveOldAside(target string) bool {
 				continue
 			}
 		}
-		return renameFunc(old, aside) == nil
+		return rename(old, aside) == nil
 	}
 	return false
 }

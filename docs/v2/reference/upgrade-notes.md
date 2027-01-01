@@ -19,7 +19,16 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the old version again: `kdeps upgrade --self --target-version 3.46.0`.
 
-## After 3.47.0 (in the nightly build, not in a release yet)
+## After 3.48.0 (in the nightly build, not in a release yet)
+
+**You must do:** nothing.
+
+**Changed:**
+
+- On Windows, `kdeps upgrade --self` works more than once while an agent or its model server runs. Before, the second update failed with `rename kdeps.exe .kdeps.exe.old: Access is denied` and kept the version that you had. The running agent keeps its version until you start it again.
+- New: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/start/installation#remove-kdeps).
+
+## 3.48.0
 
 **You must do:** nothing, unless your project reads a request field that has the name of one of its steps. See the first line of "Changed".
 
