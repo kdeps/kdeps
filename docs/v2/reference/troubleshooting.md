@@ -582,7 +582,7 @@ error: APE is running on WIN32 inside WSL. You need to run: sudo sh -c 'echo -1 
 
 kdeps starts a llamafile in a way that works on WSL 1 and WSL 2, so you only see this when you run the file yourself. You do not need the command in the error.
 
-Fix: put `sh` before the file, such as `sh ~/.kdeps/models/<model>.llamafile --version`. This also helps with an `exec format error` on Linux.
+Fix: put `sh` before the file, such as `sh ~/.kdeps/models/<model>.llamafile --version`. The same helps when a program of yours, such as a Python script or a systemd unit, starts the file and gets `Exec format error` on Linux.
 
 ### Missing API key
 
