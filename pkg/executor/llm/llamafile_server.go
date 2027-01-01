@@ -318,15 +318,20 @@ func openServerLog(modelPath string) (*os.File, error) {
 // tailServerLog returns the last few lines written by a model server, used to
 // explain why it never became healthy. Returns "" when no log is available.
 func tailServerLog(modelPath string) string {
-	data, err := afero.ReadFile(AppFS, serverLogPath(modelPath))
-	if err != nil {
-		return ""
-	}
-	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	lines := strings.Split(strings.TrimSpace(readServerLog(modelPath)), "\n")
 	if len(lines) > serverLogTailLines {
 		lines = lines[len(lines)-serverLogTailLines:]
 	}
 	return strings.TrimSpace(strings.Join(lines, "; "))
+}
+
+// readServerLog is the log of the last start of a model server, or "".
+func readServerLog(modelPath string) string {
+	data, err := afero.ReadFile(AppFS, serverLogPath(modelPath))
+	if err != nil {
+		return ""
+	}
+	return string(data)
 }
 
 // serverLogTailLines is how many trailing log lines are quoted in start errors.
@@ -411,6 +416,9 @@ func serveLocalProcess(
 	defer untrackProcessExit(pid)
 	if healthErr := waitForHealthy(ctx, serverURL, port, pid, cfg.timeout()); healthErr != nil {
 		dropGuard(ctx, pid) // a retry starts a new one
+		if ranOutOfMemory(healthErr, readServerLog(key)) {
+			healthErr = &NoMemoryError{Err: healthErr}
+		}
 		if tail := tailServerLog(key); tail != "" {
 			return 0, fmt.Errorf("%w (%s output: %s)", healthErr, cfg.label, tail)
 		}

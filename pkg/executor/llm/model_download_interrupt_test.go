@@ -423,7 +423,7 @@ func TestDownloadModelFile_StoppedDownloadSaysSo(t *testing.T) {
 
 	dir := t.TempDir()
 	_, err := downloadModelFile(t.Context(), "http://example.invalid/m.llamafile", "m.llamafile", dir, nil, AppFS)
-	require.ErrorContains(t, err, "the download stopped: download write failed: unexpected EOF")
+	require.ErrorContains(t, err, "the download stopped: the connection closed before the whole file arrived")
 	_, statErr := os.Stat(filepath.Join(dir, "m.llamafile"))
 	assert.True(t, os.IsNotExist(statErr), "no partial model file is served later")
 }
