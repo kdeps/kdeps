@@ -225,7 +225,7 @@ func TestStepEdit_DamagedProject(t *testing.T) {
 	var out bytes.Buffer
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "answer.yaml.txt"), nil, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "evals"), nil, 0o600)) // a file, not a folder
-	if runtime.GOOS != "windows" { // there, it is a folder that is not there
+	if runtime.GOOS != "windows" {                                            // there, it is a folder that is not there
 		require.Error(t, renameStep(&out, dir, "llm", "answer"))
 		require.Error(t, removeStep(&out, dir, "llm"))
 		assert.FileExists(t, filepath.Join(dir, "resources", "llm.yaml"))
