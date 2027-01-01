@@ -79,14 +79,16 @@ func ResourcePackageName(key string) string {
 }
 
 var (
-	siteLink  = regexp.MustCompile(`\]\(/`)
-	vitePress = regexp.MustCompile(`(?m)^</?div( v-pre)?>\n`)
+	siteLink    = regexp.MustCompile(`\]\(/`)
+	vitePress   = regexp.MustCompile(`(?m)^</?div( v-pre)?>\n`)
+	frontMatter = regexp.MustCompile(`(?s)\A---\n.*?\n---\n+`)
 )
 
 // ResourceDoc is a docs page made self-contained for the registry:
-// site-relative links point at DocsSite and VitePress-only wrappers are gone.
+// site-relative links point at DocsSite, and the front matter and the
+// VitePress-only wrappers are gone.
 func ResourceDoc(page []byte) []byte {
-	out := vitePress.ReplaceAll(page, nil)
+	out := vitePress.ReplaceAll(frontMatter.ReplaceAll(page, nil), nil)
 	return siteLink.ReplaceAll(out, []byte("]("+DocsSite+"/"))
 }
 

@@ -37,7 +37,7 @@ func ResolveInstallOllama(workflow *Workflow) bool {
 		return *workflow.Settings.AgentSettings.InstallOllama
 	}
 
-	if NeedsOllamaAtRuntime(workflow) {
+	if NeedsOllamaAtRuntime(workflow) || hasOllamaChat(workflow) {
 		return true
 	}
 
@@ -46,6 +46,17 @@ func ResolveInstallOllama(workflow *Workflow) bool {
 		return true
 	}
 
+	return false
+}
+
+// hasOllamaChat reports whether a chat step names the ollama backend itself and
+// no address of a server that runs elsewhere.
+func hasOllamaChat(workflow *Workflow) bool {
+	for _, resource := range workflow.Resources {
+		if resource.Chat != nil && resource.Chat.Backend == backendOllama && resource.Chat.BaseURL == "" {
+			return true
+		}
+	}
 	return false
 }
 
