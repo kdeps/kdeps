@@ -15,7 +15,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its action runs: compact, truncate, block, cap or force an answer", Here: true},
 			{Label: "the agent loop continues"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps new", "kdeps validate", "kdeps build", "kdeps install", "kdeps list", "kdeps test"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps new", "kdeps validate", "kdeps build", "kdeps install", "kdeps list", "kdeps replay"},
 		Code:   []string{"kdeps (agent loop)", "agent.UseProjectAssets", "agent.ActionByName"},
 	},
 	"codegraph": {
@@ -45,7 +45,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the executor defaults fill it in", Here: true},
 			{Label: "the executor runs the resource"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps export mcp", "kdeps build"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps run", "kdeps validate", "kdeps export mcp", "kdeps build", "kdeps replay"},
 		Code:   []string{"kdeps (agent loop)", "config.GetDefaults"},
 	},
 	"docker": {
@@ -114,7 +114,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its transport (poll, websocket, ...) starts"},
 			{Label: "each event runs the workflow once"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps replay"},
 		Code:   []string{"kdeps (agent loop)", "listen.WakeAddrs", "listen.readListenerAsset"},
 	},
 	"memory": {
