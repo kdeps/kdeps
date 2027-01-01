@@ -125,7 +125,7 @@ kdeps model llama3.2     # switch each chat step to llama3.2
 | `llama3.2` | 1.1 GB | A small language model, offline |
 | `ministral3` | 3.2 GB | Better answers and tool calls, offline |
 
-## Put it online
+## Deployment
 
 https://kdeps.com/deploy/online has each step: a server, your domain name with
 HTTPS, and a token for each person. Before other people can reach the agent:
@@ -142,7 +142,7 @@ kdeps bundle package .                                   # -> {{ name }}-{{ vers
 kdeps bundle prepackage {{ name }}-{{ version }}.kdeps   # one binary per OS, no Docker (--arch linux-amd64 for one)
 kdeps bundle build {{ name }}-{{ version }}.kdeps        # or a Docker image {{ name }}:{{ version }}
 
-# Try the image on this computer only
+# Run the image with the token of this computer
 export KDEPS_API_AUTH_TOKEN="$(kdeps config --token)"
-docker run -p 127.0.0.1:{{ port }}:{{ port }} -e KDEPS_API_AUTH_TOKEN {{ name }}:{{ version }}
+docker run -p {{ port }}:{{ port }} -e KDEPS_API_AUTH_TOKEN {{ name }}:{{ version }}
 ```

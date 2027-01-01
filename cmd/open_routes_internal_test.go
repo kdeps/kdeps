@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -103,7 +104,7 @@ func TestWarnExampleToken(t *testing.T) {
 			t.Setenv("KDEPS_BIND_HOST", tc.bind)
 			var out bytes.Buffer
 			warnExampleToken(&out, tc.workflow)
-			assert.Equal(t, tc.warns, bytes.Contains(out.Bytes(), []byte("an example from the kdeps documentation")), out.String())
+			assert.Equal(t, tc.warns, strings.Contains(out.String(), "an example from the kdeps documentation"))
 			assert.NotContains(t, out.String(), "a-long-random-text")
 		})
 	}
