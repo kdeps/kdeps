@@ -119,7 +119,37 @@ func (s *webdavServer) do(
 		return reply, nil
 	}
 	defer reply.Body.Close()
+	if slash := folderAddress(to, reply); slash != nil && rewind(body) {
+		return s.do(ctx, method, slash, head, body, size)
+	}
 	return nil, s.statusError(reply)
+}
+
+// folderAddress is the address that a server such as Apache sends a request
+// for a folder to: the same address with a slash at the end. It is nil for
+// each other answer.
+func folderAddress(to *url.URL, reply *http.Response) *url.URL {
+	if reply.StatusCode >= http.StatusBadRequest || strings.HasSuffix(to.Path, "/") {
+		return nil
+	}
+	next, err := to.Parse(reply.Header.Get("Location"))
+	if err != nil || next.Host != to.Host || next.Scheme != to.Scheme || next.Path != to.Path+"/" {
+		return nil
+	}
+	return next
+}
+
+// rewind reports whether the body of a request can go out a second time.
+func rewind(body io.Reader) bool {
+	if body == nil {
+		return true
+	}
+	again, ok := body.(io.Seeker)
+	if !ok {
+		return false
+	}
+	_, err := again.Seek(0, io.SeekStart)
+	return err == nil
 }
 
 func (s *webdavServer) statusError(reply *http.Response) error {

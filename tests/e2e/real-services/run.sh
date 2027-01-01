@@ -16,7 +16,7 @@ docker run -d --name ora -e ORACLE_PASSWORD=secret -p 1521:1521 gvenzl/oracle-fr
 docker run -d --name mail -e GREENMAIL_OPTS='-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled' -p 3025:3025 -p 3143:3143 greenmail/standalone:2.1.2 >/dev/null
 docker run -d --name sftp -p 2222:22 atmoz/sftp ann:secret:1001:100:out >/dev/null
 docker run -d --name ftp -e FTP_USER=ann -e FTP_PASS=secret -p 20-21:20-21 -p 40000-40009:40000-40009 garethflowers/ftp-server >/dev/null
-docker run -d --name minio -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin -p 9000:9000 minio/minio server /data >/dev/null
+docker run -d --name minio -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin -p 9000:9000 quay.io/minio/minio server /data >/dev/null
 docker run -d --name dav -e AUTH_TYPE=Basic -e USERNAME=ann -e PASSWORD=secret -p 8081:80 bytemark/webdav >/dev/null
 wait_log() { for i in $(seq 1 90); do docker logs "$1" 2>&1 | grep -q "$2" && { echo "$1 ready after $((i*2)) s"; return; }; sleep 2; done; echo "$1 NOT ready"; docker logs "$1" 2>&1 | tail -5; }
 wait_log pg 'database system is ready to accept connections'
@@ -83,7 +83,7 @@ m = EmailMessage(); m['From'] = 'bob@example.com'; m['To'] = 'ann@example.com'; 
 m['Message-ID'] = '<q7@example.com>'; m.set_content('Hello, when does order 7 arrive?')
 smtplib.SMTP('localhost', 3025).send_message(m); print('bob sent a question')
 P
-(cd inbox && timeout 150 kdeps run > run.log 2>&1; echo "[exit $?] after the time limit"; grep -v '^\s*$' run.log | tail -25 | cut -c1-300)
+(cd inbox && timeout 45 kdeps run > run.log 2>&1; echo "[exit $?] after the time limit"; grep -v '^\s*$' run.log | tail -25 | cut -c1-300)
 python3 - <<'P'
 import imaplib, email
 for who in ('bob@example.com', 'ann@example.com'):
