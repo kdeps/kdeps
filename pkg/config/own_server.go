@@ -20,8 +20,8 @@ import (
 	"strings"
 )
 
-// envLLMBaseURL holds llm.base_url.
-const envLLMBaseURL = "KDEPS_LLM_BASE_URL"
+// EnvLLMBaseURL holds llm.base_url.
+const EnvLLMBaseURL = "KDEPS_LLM_BASE_URL"
 
 // keylessToken is the key kdeps sends to an own server that has no key set.
 // Most of them read no key, and the client library refuses an empty one.
@@ -34,7 +34,7 @@ const keylessToken = "no-key"
 func DefaultBaseURL(backend string) string {
 	def := os.Getenv(EnvDefaultBackend)
 	if def == "" || backend == "" || def == backend {
-		return os.Getenv(envLLMBaseURL)
+		return os.Getenv(EnvLLMBaseURL)
 	}
 	return ""
 }
@@ -97,7 +97,7 @@ func ProviderToken(backend, baseURL string) (string, error) {
 // OwnServer reports whether the calls to backend go to a server of
 // the user's own: llm.base_url in cfg or KDEPS_LLM_BASE_URL.
 func OwnServer(cfg *Config, backend string) bool {
-	def, base := os.Getenv(EnvDefaultBackend), os.Getenv(envLLMBaseURL)
+	def, base := os.Getenv(EnvDefaultBackend), os.Getenv(EnvLLMBaseURL)
 	if cfg != nil {
 		if def == "" {
 			def = cfg.LLM.Backend

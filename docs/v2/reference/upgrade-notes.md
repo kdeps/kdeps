@@ -33,6 +33,8 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - On Windows, an agent that Task Scheduler starts with `kdeps.exe` as the program, with no window, now serves requests. Before, it ran but never answered. See [Keep an agent running](/deploy/keep-running#windows-task-scheduler).
 - When `KDEPS_BIND_PORT` names a port that is in use, or that only an administrator may open, the error of `kdeps run` says so and gives the fix. Before, it was the text of the system, such as `bind: address already in use`.
 - New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
+- `kdeps build` puts no model file into the image when the chat step has another `backend`, or when `runtime.env` has the address of [a model server](/reference/llm-server/#kubernetes). Before, the image of such an agent was about 1 GB larger, with a model that it never used.
+- The files of `kdeps build --to k8s` and `--to package` also take the API key of a model server of your own, when you give one. Before, kdeps left it out, and a server with a key answered 401.
 - On SQL Server, a change with `OUTPUT INSERTED.id` or `OUTPUT DELETED.id` gives the rows in `data`, as `RETURNING` does on PostgreSQL. Before, it gave `{rowsAffected, lastInsertID, success}` without the rows. A step that reads `success` of such a statement must read `rowsAffected`.
 
 **Good to know:**
