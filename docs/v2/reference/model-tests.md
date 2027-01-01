@@ -30,7 +30,7 @@ We asked 21 questions about two CSV files:
 
 We wrote three sets of texts and decided on the right entries ourselves, before the test. The model did not see them. Some texts have no entry in the list:
 
-| | 24 payments, 25 customers | 30 order lines, 40 products | 28 questions, 99 products | For each text |
+| Test | 24 payments, 25 customers | 30 order lines, 40 products | 28 questions, 99 products | For each text |
 |---|---|---|---|---|
 | `ministral3` | 23 right, 1 wrong | 26 right, 1 wrong | 28 right | 3 to 5 seconds |
 | `closest()` with `least: 0.3`, no model | 21 right | 14 right | 20 right | no time |
@@ -80,7 +80,7 @@ Read some comments of each theme before you show the numbers to others. Put the 
 
 We wrote 58 sentences with the right text for each: 42 in English, 10 in Dutch and 6 in German. In 14 of them there is no mistake. A sentence counts as right when all of it is right:
 
-| | English, with mistakes | Dutch, with mistakes | German, with mistakes | No mistake, and not changed | For each sentence |
+| Test | English, with mistakes | Dutch, with mistakes | German, with mistakes | No mistake, and not changed | For each sentence |
 |---|---|---|---|---|---|
 | `ministral3` | 25 of 32 | 4 of 7 | 2 of 5 | 12 of 14 | 3 to 4 seconds |
 | `llama3.2` | 17 of 32 | 1 of 7 | 3 of 5 | 14 of 14 | 1 second |

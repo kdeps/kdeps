@@ -62,7 +62,7 @@ W -> L: "when a step is an agent"
 
 ## How kdeps compares
 
-| | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
+| What you compare | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
 | :--- | :--- | :--- | :--- | :--- |
 | You write | YAML files | A flow in a web editor | Python or TypeScript | Settings in a web console |
 | The logic lives in | Git | The database of the tool | Git | The servers of the vendor |
