@@ -250,6 +250,7 @@ var (
 			"write":                     "harness.output.write",
 			"query":                     "harness.output.query",
 			"themes":                    "harness.output.themes",
+			"score":                     "harness.output.score",
 			"tools":                     "tools.list",
 			"componentTools":            "tools.components",
 			"toolChoice":                "tools.choice",

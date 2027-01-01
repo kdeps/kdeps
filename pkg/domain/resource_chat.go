@@ -158,6 +158,8 @@ type ChatConfig struct {
 	Query *AskTables `yaml:"query,omitempty"`
 	// Themes finds what a list of comments is about, and counts them.
 	Themes *Themes `yaml:"themes,omitempty"`
+	// Score gives texts a score on criteria, and puts the best first.
+	Score *Score `yaml:"score,omitempty"`
 	// AnswerForm tells the model what to do and the form of its answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`
