@@ -95,6 +95,8 @@ filePaths('invoices/**/*.pdf')     # also the folders in it
 
 The list is empty when no file matches. A folder that does not exist is an error. Hidden files are left out.
 
+The function looks in the folder where kdeps runs and then in the project, like `file()`. Release 3.48.0 looks only in the folder where kdeps runs: with it, start `kdeps run` and `kdeps test` in the folder of the project.
+
 ### Info(field)
 Retrieves request metadata.
 
