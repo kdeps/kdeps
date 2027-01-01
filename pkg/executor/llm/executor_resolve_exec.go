@@ -270,3 +270,11 @@ func reportRoute(ctx *executor.ExecutionContext, cfg *domain.ChatConfig) {
 	}
 	ctx.AnsweredBy(cfg.Model, resolveBackend(cfg))
 }
+
+// reportAnswered reports the route that answered a chat with fallback routes:
+// a route that failed gave its place to the next one.
+func reportAnswered(ctx *executor.ExecutionContext, cfg *domain.ChatConfig, routes []kdepsconfig.ModelEntry) {
+	if len(routes) > 1 {
+		reportRoute(ctx, cfg)
+	}
+}

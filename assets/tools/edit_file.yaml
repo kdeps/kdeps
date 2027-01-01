@@ -3,13 +3,13 @@ category: code
 aliases: [edit, str_replace_editor, str_replace_based_edit_tool, replace_in_file, edit_text_file]  # other names a model may call it by
 description: |-
   Change one line of an existing file. Use read_file first to get the line number.
-  The safe call gives three things: line (the number of the line), match (the old words on that line, copied exactly) and text (the new words). Only those words change. When the words are not on that line, the nearest line within 3 lines that has them is edited, and otherwise the call fails and changes nothing. Keep match short: the old value alone is enough. Example: {"file_path": "/repo/server.py", "line": 12, "match": "8080", "text": "9090"} changes 8080 to 9090 on line 12 and keeps the rest of the line.
+  The safe call gives three things: line (the number of the line), match (the old words on that line, copied exactly) and text (the new words). Only those words change. When the words are not on that line and exactly one line within 3 lines has them, that line is edited. Otherwise the call fails and changes nothing. Keep match short: the old value alone is enough. Example: {"file_path": "/repo/server.py", "line": 12, "match": "8080", "text": "9090"} changes 8080 to 9090 on line 12 and keeps the rest of the line.
   Other calls:
   - line and text, no match: text replaces the whole line. Write the full new line, not only the value that changes. text may span several lines. Unindented text keeps the indentation of the line it replaces.
   - match and text, no line: the first line that contains match.
   - append: text inserted after the line (after the end of the file when neither line nor match is given).
   To create a file or rewrite a whole file, use write_file.
-constraints: give exactly one of text or append; the file must exist; with both line and match, that line or one line within 3 lines of it must contain match
+constraints: give exactly one of text or append; the file must exist; with both line and match, that line must contain match, or exactly one line within 3 lines of it
 outputFormat: the edited line number, the line as it was, and the line(s) as they now read with the line before and after
 seeAlso: read_file, write_file
 parameters:
@@ -60,11 +60,11 @@ python:
         target = line - 1
         if match and match not in lines[target]:
             # A model often gives a line number that is one or two off. The
-            # words say which line it means, when one line near it has them.
+            # words say which line it means, when exactly one line near it has them.
             has = [i for i, l in enumerate(lines) if match in l]
-            near = sorted((abs(i - target), i) for i in has if abs(i - target) <= 3)
-            if near and (len(near) == 1 or near[0][0] < near[1][0]):
-                target = near[0][1]
+            near = [i for i in has if abs(i - target) <= 3]
+            if len(near) == 1:
+                target = near[0]
             else:
                 where = ", ".join(str(i + 1) for i in has[:10]) or "no line"
                 sys.exit("edit_file: line %d does not contain %r. Line %d is: %s\nLines that contain it: %s"

@@ -211,10 +211,7 @@ func (e *Executor) executeChat(
 	}
 	e.parseReply(resolvedConfig, response)
 	usage.addTo(response)
-	if len(fallbackRoutes) > 1 {
-		// A route that failed gave its place to the next one.
-		reportRoute(ctx, resolvedConfig)
-	}
+	reportAnswered(ctx, resolvedConfig, fallbackRoutes)
 
 	result, err := e.formatExecuteResult(response, resolvedConfig, e.resolveMaxOutputBytes(), callErr)
 	if err != nil {

@@ -40,7 +40,8 @@ func routedMeta(t *testing.T, strategy string, models ...kdepsconfig.ModelEntry)
 	t.Setenv("KDEPS_LLM_ROUTER", string(raw))
 	off := false
 	cfg := &domain.ChatConfig{Model: "router", Prompt: "hi", Knowledge: &off}
-	ctx, err := executor.NewExecutionContext(t.Context(), &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "w"}})
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "w"}}
+	ctx, err := executor.NewExecutionContext(t.Context(), wf)
 	require.NoError(t, err)
 	ctx.LLMMetadata = &executor.LLMMetadata{Model: "router", Backend: "file"}
 	_, err = NewExecutor("").Execute(ctx, cfg)
@@ -72,7 +73,8 @@ func TestRouterChatWithOverrideURLKeepsWhatTheEngineSet(t *testing.T) {
 	s, _ := routeServer(t, nil)
 	fallbackEnv(t, "http://127.0.0.1:1")
 	t.Setenv(OverrideURLEnv, s.URL)
-	meta := routedMeta(t, "round_robin", kdepsconfig.ModelEntry{Model: "b", Backend: "groq", BaseURL: "http://127.0.0.1:1"})
+	route := kdepsconfig.ModelEntry{Model: "b", Backend: "groq", BaseURL: "http://127.0.0.1:1"}
+	meta := routedMeta(t, "round_robin", route)
 	assert.Equal(t, executor.LLMMetadata{Model: "router", Backend: "file"}, *meta)
 }
 
