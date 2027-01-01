@@ -376,3 +376,16 @@ func TestWithInputFlag_ReadmeOfANewProject(t *testing.T) {
 		"kdeps add http_request fetch --with url=https://example.com   # writes resources/fetch.yaml\n")
 	assert.NotContains(t, text, "set its url")
 }
+
+// A new project shows where the role of the agent goes, and its README says so.
+func TestNewProject_HasTheRoleOfTheAgent(t *testing.T) {
+	dir := filepath.Join("..", "assets", "templates", "api-service")
+	llm, err := os.ReadFile(filepath.Join(dir, "resources", "llm.yaml.j2"))
+	require.NoError(t, err)
+	assert.Contains(t, string(llm), "    scenario:\n")
+	assert.Contains(t, string(llm), "      - role: system\n        prompt: |\n")
+	assert.NotContains(t, string(llm), "    role: user\n", "a line that looks like the place for the role")
+	readme, err := os.ReadFile(filepath.Join(dir, "README.md.j2"))
+	require.NoError(t, err)
+	assert.Contains(t, string(readme), "## Make it yours")
+}

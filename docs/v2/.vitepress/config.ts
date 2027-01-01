@@ -89,6 +89,7 @@ const readingPath: [string, string, string][] = [
   ['Start', 'Why kdeps?', '/start/why-kdeps'],
   ['Start', 'Installation', '/start/installation'],
   ['Start', 'Quickstart', '/workflow/quickstart'],
+  ['Start', 'Make your first agent your own', '/workflow/customize'],
   ['Start', 'Concepts', '/start/concepts'],
   ['Tutorials', 'Tutorials', '/tutorials/'],
   ['Tutorials', 'Page summarizer', '/tutorials/page-summary'],
@@ -361,6 +362,7 @@ export default defineConfig({
             { text: 'Why kdeps?', link: '/start/why-kdeps' },
             { text: 'Installation', link: '/start/installation' },
             { text: 'Quickstart', link: '/workflow/quickstart' },
+            { text: 'Make your first agent your own', link: '/workflow/customize' },
             { text: 'Concepts overview', link: '/start/concepts' },
             { text: 'Tutorials', link: '/tutorials/' },
             { text: 'Local models', link: '/start/local-models' },
@@ -549,6 +551,7 @@ export default defineConfig({
           items: [
             { text: 'Overview', link: '/workflow/' },
             { text: 'Quickstart', link: '/workflow/quickstart' },
+            { text: 'Make your first agent your own', link: '/workflow/customize' },
             { text: 'Resource catalog', link: '/workflow/resources' },
             { text: 'Find a component', link: '/workflow/components' },
             { text: 'Execution flow', link: '/workflow/execution-flow' },

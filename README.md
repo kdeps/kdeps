@@ -100,6 +100,8 @@ kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
 kdeps doctor                  # check the setup if something does not work
 ```
 
+To give the agent its own role, edit the text below `scenario:` in `resources/llm.yaml`. [Make your first agent your own](https://kdeps.com/workflow/customize) shows this and the other first changes: the model, the page, and a step that looks something up.
+
 The project is a folder of YAML files:
 
 ```text

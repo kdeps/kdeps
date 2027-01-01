@@ -1,0 +1,155 @@
+---
+title: Make your first agent your own
+description: Change the project that kdeps new made. Give the agent a role, a different model, your own page, and a step that looks something up.
+searchWords: customize customise change personalize role persona personality instructions system prompt character tone rename title color page first agent next after quickstart
+---
+
+# Make your first agent your own
+
+`kdeps new` makes an agent that answers each question in a general way. This page shows the four changes that make it yours. Do them in any order.
+
+| You want to change | Do this |
+| :--- | :--- |
+| Who the agent is, and how it answers | [Write its role](#give-it-a-role) in `resources/llm.yaml` |
+| How good the answers are | [Select a model](#change-the-model) with `kdeps model` |
+| The name, the text and the color of the page | [Edit the page](#change-the-page), `public/index.html` |
+| What the agent knows | [Add a step](#look-something-up) that gets data for the model |
+
+You need the project of the [Quickstart](/workflow/quickstart). Run `kdeps run --dev` in its folder and keep it open: it loads each file again when you save it. Use a second terminal, in the same folder, for the commands.
+
+## Give it a role
+
+The role is a text that the model reads before each question. A language model follows it. PyBot does not: it has fixed answers. If your agent still uses PyBot, do [Change the model](#change-the-model) first.
+
+Open `resources/llm.yaml`. Write your own text below `scenario:`:
+
+<div v-pre>
+
+```yaml
+# resources/llm.yaml, the last part
+  context:
+    scenario:
+      - role: system
+        prompt: |
+          You are Nora, a cook who helps people decide what to make for dinner.
+          Answer in at most three short sentences.
+          Name the cooking time of each dish.
+    prompt: "{{ get('q') }}"
+```
+
+</div>
+
+- **Change only the text below `prompt: |`.** Leave `role: system` as it is: it tells the model that the text is an instruction.
+- **Start each line of the text at the same column**, with spaces and not with tabs.
+- **No `scenario:` in your file?** Your project is from an older template. Add the lines above `prompt:`, and delete the line `role: user` if it is there.
+
+Save the file and ask a question on the page. Short, clear rules work best. A small model such as `llama3.2` does not obey each rule each time, for example the rule to talk about food only. If a rule is important, use a [larger model](#change-the-model).
+
+## Change the model
+
+Run this in the project folder:
+
+```bash
+kdeps model llama3.2
+```
+
+The command writes the name in each chat step. It also says how large the download is, and if the disk and the memory are sufficient. The next question waits for the download.
+
+| Model | Download | Use it for |
+| :--- | :--- | :--- |
+| `llama3.2` | 1.1 GB | A first language model, on most computers |
+| `ministral3` | 3.2 GB | Better answers, and roles with more rules |
+
+`kdeps model --list` shows the others, and `kdeps model` alone shows the model that you have now. For a cloud model such as Claude, see [LLM backends](/workflow/resources/llm-backends).
+
+## Change the page
+
+The page is one file, `public/index.html`. Open it in an editor and search for these texts:
+
+| Search for | It is |
+| :--- | :--- |
+| `<title>` | The name in the tab of the browser |
+| `<h1>` | The name at the top of the page |
+| `Ask your agent a question.` | The line below the name |
+| `value="Hello!"` | The question that is in the field at the start |
+| `--accent:` | The color of the button and the links. The first one is for a light screen, the second one for a dark screen |
+
+Save the file and reload the page in the browser. The page needs no build step.
+
+To show one more value on the page, add it to `response:` in `resources/response.yaml`. The script of the page reads it as `body.data.NAME`, next to `body.data.answer`.
+
+## Look something up
+
+A model knows nothing about today, and nothing about your own data. Add a step that gets the data before the model runs, then put the data in the prompt. This example gives the agent the weather in Amsterdam, from an API that needs no key.
+
+```text
+question -> weather (gets the data) -> llm (reads it) -> response
+```
+
+Add the step:
+
+::: code-group
+
+```bash [macOS or Linux]
+kdeps add http_request weather --before llm \
+  --with "url=https://api.open-meteo.com/v1/forecast?latitude=52.37&longitude=4.89&current=temperature_2m,rain"
+```
+
+```powershell [Windows (PowerShell)]
+kdeps add http_request weather --before llm `
+  --with "url=https://api.open-meteo.com/v1/forecast?latitude=52.37&longitude=4.89&current=temperature_2m,rain"
+```
+
+:::
+
+The command writes `resources/weather.yaml`. `--before llm` makes the step run before the step `llm`. The step does not change the answer until the prompt reads it. In `resources/llm.yaml`, change the line `prompt: "{{ get('q') }}"` to these lines:
+
+<div v-pre>
+
+```yaml
+    prompt: |
+      The weather in Amsterdam now:
+      temperature {{ get('weather').data.current.temperature_2m }} degrees Celsius,
+      rain {{ get('weather').data.current.rain }} mm.
+
+      Question: {{ get('q') }}
+```
+
+</div>
+
+Save the file and ask: `What can I cook in this weather?`
+
+- **`get('weather').data`** is the JSON answer of the API. For a page that is not JSON, use `toMarkdown(get('weather').body)`.
+- **In a prompt, an expression needs <span v-pre>`{{ }}`</span>.** In `response.yaml`, it does not.
+- **Give the model only what it needs.** A small model gets lost in a long text.
+- **`kdeps test` now makes the request too.** To test with no network, add `weather: {data: {current: {temperature_2m: 7, rain: 0}}}` below `mock:` in `workflow.yaml`.
+
+Other steps work in the same way:
+
+| The agent needs | Command | In the new file, set |
+| :--- | :--- | :--- |
+| An article about the subject of the question | `kdeps add wikipedia lookup --before llm` | <span v-pre>`query: "{{ get('q') }}"`</span> |
+| The results of a web search | `kdeps add web_search lookup --before llm` | <span v-pre>`query: "{{ get('q') }}"`</span> |
+
+Both give text. Put it in the prompt with <span v-pre>`{{ get('lookup') }}`</span>. [Find a component](/workflow/components) lists the other steps.
+
+A text file of your own needs no step. Put `notes.txt` in the project folder, and <span v-pre>`{{ file('notes.txt') }}`</span> in the prompt. For many files or long ones, see [Answer from your own documents](/workflow/answer-from-documents).
+
+## If it does not work
+
+Run `kdeps validate` first. It names the file, the line and the correction.
+
+| You see | Do this |
+| :--- | :--- |
+| The role has no effect | Look at the note below the answer. If it names PyBot, run `kdeps model llama3.2`. |
+| `Additional property system is not allowed` | The role goes in `scenario:`, as in [Give it a role](#give-it-a-role). |
+| `mapping values are not allowed in this context` | A text with a colon is on the line of `prompt:`. Write `prompt: \|`, and the text on the next lines. |
+| The agent does not use the data of the new step | Make sure that `prompt:` in `resources/llm.yaml` has the `get('NAME')` of the step. |
+| The page is the same as before | Reload the page. Make sure that you edited the file in the folder where `kdeps run --dev` runs. |
+
+## Read next
+
+- [Tutorials](/tutorials/) - build a useful agent from an empty folder
+- [A chat page that remembers the conversation](/examples/chat-web-app) - the starter answers each question by itself
+- [Test a workflow](/workflow/testing) - keep the answers correct after a change
+- [Publish your agent](https://kdeps.io/publish) - put it on kdeps.io

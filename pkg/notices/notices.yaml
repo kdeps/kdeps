@@ -343,7 +343,7 @@ add.next: "  read its output in {target}: {read}\n  kdeps validate"
 # main one), and of one whose result is text.
 add.next_fields: "  read its output in {target}: {read} (all fields: kdeps explain {component})\n  kdeps validate"
 add.next_text: "  read its output, a text, in {target}: {read}\n  kdeps validate"
-add.next_chat: "  read its answer in {target}: get('{id}').message.content\n  kdeps validate"
+add.next_chat: "  read its answer in {target}: {read}\n  kdeps validate"
 # kdeps add of a component whose tool needs a key that is not set ({need}:
 # the tool's own message, naming the variable and the vault secret).
 add.tool_env: "  before kdeps run: {need}"

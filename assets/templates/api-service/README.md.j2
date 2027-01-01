@@ -24,6 +24,19 @@
      -d '{"q": "Hello!"}'
    ```
 
+## Make it yours
+
+Keep `kdeps run --dev` open: it loads each file again when you save it.
+
+| To change | Do this |
+|---|---|
+| Who the agent is, and how it answers | Edit the text below `scenario:` in `resources/llm.yaml`. It needs a language model: PyBot has fixed answers |
+| The model | Run `kdeps model llama3.2` in this folder. See [Model](#model) |
+| The page | Edit `public/index.html`: the name is in `<title>` and `<h1>`, the first question in `value="Hello!"`. Then reload the page |
+| What the agent knows | Add a step that gets the data, and put its output in the prompt. See [Add a step](#add-a-step) |
+
+With examples: https://kdeps.com/workflow/customize
+
 ## Evals
 
 `kdeps test` runs the evals at the end of `workflow.yaml`, in-process.
@@ -40,6 +53,15 @@ kdeps add http_request fetch   # writes resources/fetch.yaml; set its url:
 The command makes `response` require the new step; read its output there
 with `get('fetch')`. `kdeps info components` lists the other components,
 and `kdeps add chat NAME` adds another model step.
+
+To give the data to the model, add `--before llm` to the command. Then put
+the output in `prompt:` of `resources/llm.yaml`, where it needs `{% raw %}{{ }}{% endraw %}`:
+
+```yaml
+    prompt: |
+      Use this data: {% raw %}{{ get('fetch').body }}{% endraw %}
+      Question: {% raw %}{{ get('q') }}{% endraw %}
+```
 
 ## Editor
 

@@ -168,6 +168,11 @@ chat:
   model:
     name: pybot               # the model that answers
   context:
+    scenario:                 # who the agent is, for a language model
+      - role: system
+        prompt: |
+          You are a helpful assistant.
+          Answer in a few short sentences.
     prompt: "{{ get('q') }}"  # q is a field of the JSON body
 ```
 
@@ -307,6 +312,22 @@ kdeps run --dev
 
 [Local models](/start/local-models) has the full list.
 
+## 10. Make it yours
+
+With a language model, the agent can have its own role. Open `resources/llm.yaml` and write your text below `scenario:`:
+
+```yaml
+    scenario:
+      - role: system
+        prompt: |
+          You are Nora, a cook who helps people decide what to make for dinner.
+          Answer in at most three short sentences.
+```
+
+Save the file and ask again. If your file has no `scenario:` lines, your project is from an older template: write them above `prompt:`, with the same indent.
+
+[Make your first agent your own](/workflow/customize) shows this change and three more: a different model, your own page, and a step that looks something up for the model.
+
 ## If something does not work
 
 | You see | Do this |
@@ -320,7 +341,8 @@ kdeps run --dev
 
 ## Read next
 
-- [Tutorials](/tutorials/) - the best next step: build a useful agent from an empty folder, one file at a time
+- [Make your first agent your own](/workflow/customize) - its role, its model, its page and the data it knows
+- [Tutorials](/tutorials/) - the best next step after that: build a useful agent from an empty folder, one file at a time
 - [Concepts overview](/start/concepts) - the parts of a project
 - [Chat bots](/workflow/chat-bots) - a bot for Telegram, Slack, Discord or WhatsApp
 - [Watch for changes](/workflow/watch) - run on a schedule, or when a page, a feed or a folder changes

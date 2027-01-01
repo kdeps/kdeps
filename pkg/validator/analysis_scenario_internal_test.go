@@ -48,3 +48,27 @@ func TestDetectScenarioInstructions(t *testing.T) {
 	assert.Empty(t, scenarioIssues("system", "user", "assistant"))
 	assert.Empty(t, scenarioIssues())
 }
+
+func TestDetectUnknownChatRole(t *testing.T) {
+	issues := func(role, scenarioRole string) []AnalysisIssue {
+		return detectUnknownChatRole(&domain.Workflow{Resources: []*domain.Resource{
+			nil, {ActionID: "none"},
+			{ActionID: "llm", Chat: &domain.ChatConfig{
+				Role: role, Scenario: []domain.ScenarioItem{{Role: scenarioRole, Prompt: "text"}},
+			}},
+		}})
+	}
+	// The line role: user of a new project, with the role of the agent in it.
+	got := issues("You are Nora, a cook", "system")
+	require.Len(t, got, 1)
+	assert.Equal(t, severityWarning, got[0].Severity)
+	assert.Contains(t, got[0].Message, `chat.context.role: "You are Nora, a cook" is not a role`)
+	assert.Contains(t, got[0].Message, "scenario: [{role: system, prompt:")
+
+	got = issues("user", "cook")
+	require.Len(t, got, 1)
+	assert.Contains(t, got[0].Message, `chat.context.scenario: role: "cook" is not a role`)
+
+	assert.Empty(t, issues("", "assistant"))
+	assert.Empty(t, issues("{{ get('role') }}", "get('role')"))
+}
