@@ -783,6 +783,10 @@ func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) 
 				onChange()
 				return nil
 			}
+			if ch.ID == id && ch.Action == assets.ActionCurrent {
+				onChange() // another kdeps installed it a moment ago
+				return nil
+			}
 			if ch.ID == id && ch.Action == assets.ActionFailed && ch.Note != assets.ErrNoSuchItem.Error() {
 				return errors.New(ch.Note)
 			}

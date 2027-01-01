@@ -21,7 +21,18 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 ## After 3.48.0 (in the nightly build, not in a release yet)
 
-**You must do:** nothing, unless a project uses the `vector_store` component with an `embedModel` that is not the default model of its backend. Then fill a new collection (first item below).
+We ran 126 projects with 3.48.0 and with the code after it: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. No project file needs a change for the new version to read it.
+
+**You must do:** nothing in most projects. Look if one of these is yours. "Changed" has the details of each.
+
+| Your project | What to do |
+|---|---|
+| Runs in a container, and `hostIp` is `127.0.0.1` | Set `hostIp: "0.0.0.0"` if other computers must reach the container directly. |
+| Has `cors:` with names of origins, and a page with another address sends changes | Add the address of the page to `allowOrigins`. |
+| Has a path that starts with `~/` | Move the files from the folder with the name `~` in the working directory to your home folder. |
+| Uses `vector_store` with an `embedModel` that is not the default model of its backend | Fill a new collection. |
+| Reads `success` of a SQL Server change with `OUTPUT` | Read `rowsAffected`. |
+| Has a test that expects an empty value from `before:` of a step that it mocks | Write the real value in the test. |
 
 **Changed:**
 
@@ -30,7 +41,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - The `vector_store` component works with more databases. It makes a Qdrant collection, a Chroma collection, or an OpenSearch or Elasticsearch index that is not there, works with a Chroma server from 1.0, with pgvector, MariaDB and Dolt, and takes a local Ollama model with no key. It also sends the `embedModel` of the step. Before, each backend got its default model (for `openai`, `text-embedding-ada-002`), so a collection that an older kdeps filled holds the vectors of that model. If your `embedModel` has a different name, fill a new collection. See [What was run](/reference/resources/vector-store#what-was-run).
 - PyBot, the built-in model of a new project, needs no Python on the computer. When no Python 3 on `PATH` starts, kdeps downloads one for PyBot only (about 25 MB). With a Python 3 on `PATH`, nothing changes. Steps that run Python still use the Python of the computer.
 - The first start of the built-in PyBot model may take up to 4 minutes. Before, kdeps gave up after 1 minute and said "pybot did not start", which occurred on an Intel Mac.
-- A nightly build downloads the parts (schemas, components, tools) of the release in its name. Before, `3.48.0-nightly...` counted as older than 3.48.0 and got older parts, so a project with a newer key stopped with an error such as `Additional property choices is not allowed`. After the upgrade, run `kdeps upgrade` once.
+- A nightly build downloads the parts (schemas, components, tools) of the release in its name and the newer ones, so the features of the next release work in it. Before, `3.48.0-nightly...` counted as older than 3.48.0 and got older parts, so a project with a newer key stopped with an error such as `Additional property choices is not allowed`. After the upgrade, run `kdeps upgrade` once.
 - An image with `versions.kdeps: latest` gets the newest stable release. Before, it got a nightly build on most days. The install scripts, Homebrew and Scoop changed in the same way: see [Nightly builds](/reference/start/installation#nightly-builds).
 - On Windows, `kdeps upgrade --self` works more than once while an agent or its model server runs. Before, the second update failed with `rename kdeps.exe .kdeps.exe.old: Access is denied` and kept the version that you had. The running agent keeps its version until you start it again.
 - kdeps reads a `.env` file that Windows PowerShell wrote: UTF-16 text from `echo "KEY=value" > .env`, and UTF-8 text with a byte order mark. Before, the first gave the warning `could not read .env`, and the second lost its first variable with no message.
@@ -45,13 +56,19 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - A chat with `loop:` whose model gives no answer fails the step, so its `onError` applies. Before, the answer was the text "The model ended the turn without answering or calling a tool".
 - An `apiResponse` with `file:` and `response:` gives the response when the expression in `file:` gives nothing. Before, the caller got a 404.
 - On SQL Server, a change with `OUTPUT INSERTED.id` or `OUTPUT DELETED.id` gives the rows in `data`, as `RETURNING` does on PostgreSQL. Before, it gave `{rowsAffected, lastInsertID, success}` without the rows. A step that reads `success` of such a statement must read `rowsAffected`.
-
 - If `hostIp` is `127.0.0.1`, the `docker run` line of `kdeps build` and the `docker-compose.yml` of `kdeps build --to package` open the port for that computer only (`-p 127.0.0.1:16395:16395`). Before, they opened it to every computer that can reach the server, also for routes with `public: true`, which need no token. If other computers must reach the container directly, set `hostIp: "0.0.0.0"`. The port of Ollama (11434), which has no token, is also for that computer only.
+- `kdeps validate` warns about a `role:` of a chat message that no model knows, such as `role: You are a cook`. The model never got that text as its instructions. The warning shows the `scenario:` to write.
+- The `meta` of an answer names the model and the backend that gave it, when the chat has `model: router`. Before, it said `"model":"router"`. A program that looks for that word must change.
 - `kdeps build` and `kdeps build --to k8s` print the routes that need no token.
 - `kdeps run` warns when the API token is an example from this documentation, such as `dev-token`. The agent still starts.
 
 **Good to know:**
 
+- Two kdeps that start at the same time and need the same new component both get it. Before, one of them could stop with `component "exec" not found`, and the next run worked.
+- A model name of `backend: gguf` keeps working when its model is no longer one of the most downloaded. The list of models lost `glm4.7:23b` in this way on 2027-01-01, also for kdeps 3.48.0, and `glm4.7` became a model of 218B. If you see `gguf model "glm4.7:23b" not found`, run `kdeps upgrade models`.
+- A model download that breaks continues from where it stopped, also in the next run and with no aria2. The part is in the models folder, with the end `.part`. See [Downloads that stop](/reference/cli-machine#kdeps-llamafile).
+- `harness.output.cite` cuts a text into sentences at better places: after a short word such as "The rent goes up.", and before a rule with a number such as 4.2. A test that compares the sentences of a real answer can need the new text.
+- The tool `edit_file` of an agent loop shows the line before and after the change. When the line number is wrong by 3 lines or less, and only one line there has the words, it changes that line. Before, the call failed.
 - kdeps installs the newest version of a component, tool or template that it can load together with what that version requires. Before, it took the newest version by its own kdeps number, and the install failed with `needs schemas/v1 >=..., which is not published for this kdeps` when that version required schemas of a newer kdeps.
 - A component that kdeps downloads on first use is checked against the schemas that came with it. Before, the first run after an upgrade of kdeps could stop with `component validation failed`. If a component of kdeps still fails this check, the error now ends with `To get the parts of this kdeps, run: kdeps upgrade`.
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
