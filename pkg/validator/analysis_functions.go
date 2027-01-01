@@ -763,6 +763,9 @@ func tableNames(name string) string {
 	case "actionitems", "action_items", "extracttasks", "findtasks", "gettasks", "todos", "todolist", "minutes",
 		"meetingminutes", "meetingnotes", "decisions":
 		return "a chat step with harness.output.tasks"
+	case "summarize", "summarise", "summary", "summarizetext", "summarisetext", "tldr", "keypoints", "key_points",
+		"mainpoints", "highlights":
+		return "a chat step with harness.output.summary"
 	case "translate", "translatetext", "totranslate", "translation", "t", "i18n":
 		return "a chat step with harness.output.translate"
 	case "comparetranslations", "translationcheck", "missingtranslations", "untranslated", "checktranslations",

@@ -29,6 +29,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 	"github.com/kdeps/kdeps/v3/pkg/translation"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 	"github.com/kdeps/kdeps/v3/pkg/writing"
 )
 
@@ -99,7 +100,8 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 	problems = append(problems, scoreProblems(chat)...)
 	problems = append(problems, matchProblems(chat)...)
 	problems = append(problems, correctProblems(chat)...)
-	return append(problems, tasksProblems(chat)...)
+	problems = append(problems, tasksProblems(chat)...)
+	return append(problems, summaryProblems(chat)...)
 }
 
 // maxVotes is the most calls for one answer.
@@ -442,6 +444,25 @@ func tasksProblems(chat *domain.ChatConfig) []string {
 	return append(problems, formProblems(chat, "tasks")...)
 }
 
+// summaryProblems reports the settings that do not go with
+// harness.output.summary.
+func summaryProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output.summary"
+	if chat.Summary == nil {
+		return nil
+	}
+	var problems []string
+	if points := valuetext.Of(chat.Summary.Points); chat.Summary.Points != nil && !isExpression(points) {
+		if _, err := domain.SummaryPoints(points); err != nil {
+			problems = append(problems, fmt.Sprintf("%s.points: %v", key, err))
+		}
+	}
+	if len(chat.Tools) > 0 {
+		problems = append(problems, "chat.tools does not go with "+key)
+	}
+	return append(problems, formProblems(chat, "summary")...)
+}
+
 // formProblems reports the settings that do not go with own, a key of
 // harness.output that sets the form of the answer.
 func formProblems(chat *domain.ChatConfig, own string) []string {
@@ -454,14 +475,15 @@ func formProblems(chat *domain.ChatConfig, own string) []string {
 		{key + "choices", !chat.Choices.IsZero()},
 		{key + "translate", chat.Translate != nil},
 		{key + "collect", chat.Collect != nil && own != "translate"}, // it is reported for collect
-		{key + "extract", chat.Extract != nil && slices.Contains([]string{"cite", "write", "query", "themes", "score", "match", "correct", "tasks"}, own)},
-		{key + "cite", chat.Cite != nil && slices.Contains([]string{"write", "query", "themes", "score", "match", "correct", "tasks"}, own)},
-		{key + "write", chat.Write != nil && slices.Contains([]string{"query", "themes", "score", "match", "correct", "tasks"}, own)},
-		{key + "query", chat.Query != nil && slices.Contains([]string{"themes", "score", "match", "correct", "tasks"}, own)},
-		{key + "themes", chat.Themes != nil && slices.Contains([]string{"score", "match", "correct", "tasks"}, own)},
-		{key + "score", chat.Score != nil && slices.Contains([]string{"match", "correct", "tasks"}, own)},
-		{key + "match", chat.Match != nil && (own == "correct" || own == "tasks")},
-		{key + "correct", chat.Correct != nil && own == "tasks"},
+		{key + "extract", chat.Extract != nil && slices.Contains([]string{"cite", "write", "query", "themes", "score", "match", "correct", "tasks", "summary"}, own)},
+		{key + "cite", chat.Cite != nil && slices.Contains([]string{"write", "query", "themes", "score", "match", "correct", "tasks", "summary"}, own)},
+		{key + "write", chat.Write != nil && slices.Contains([]string{"query", "themes", "score", "match", "correct", "tasks", "summary"}, own)},
+		{key + "query", chat.Query != nil && slices.Contains([]string{"themes", "score", "match", "correct", "tasks", "summary"}, own)},
+		{key + "themes", chat.Themes != nil && slices.Contains([]string{"score", "match", "correct", "tasks", "summary"}, own)},
+		{key + "score", chat.Score != nil && slices.Contains([]string{"match", "correct", "tasks", "summary"}, own)},
+		{key + "match", chat.Match != nil && slices.Contains([]string{"correct", "tasks", "summary"}, own)},
+		{key + "correct", chat.Correct != nil && (own == "tasks" || own == "summary")},
+		{key + "tasks", chat.Tasks != nil && own == "summary"},
 		{key + "schema", len(chat.JSONSchema) > 0},
 		{key + "keys", len(chat.JSONResponseKeys) > 0},
 		{key + "parser", chat.OutputParser != ""},

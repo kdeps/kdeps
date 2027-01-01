@@ -73,6 +73,9 @@ func (e *Executor) Execute(
 	if config.Tasks != nil {
 		return e.executeTasks(ctx, config)
 	}
+	if config.Summary != nil {
+		return e.executeSummary(ctx, config)
+	}
 	if config.Match != nil {
 		return e.executeMatch(ctx, config)
 	}

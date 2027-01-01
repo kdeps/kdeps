@@ -218,7 +218,7 @@ write:
 
 </div>
 
-A document that is too long for the model goes to the model in parts first: see [Long documents in parts](/reference/resources/llm#long-documents-in-parts).
+For the main points of a document of more than a page, each with the sentences that it comes from, use [`harness.output.summary`](/workflow/summaries).
 
 ## Check a text that is there
 
