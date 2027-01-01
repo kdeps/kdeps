@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel, windows-latest, windows-11-arm]
+        os: [macos-latest, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults: {run: {shell: bash}}
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-go@v5
         with: {go-version-file: go.mod}
       - run: |
-          CGO_ENABLED=0 go build -o "$RUNNER_TEMP/bin/" . && ls "$RUNNER_TEMP/bin"
+          go build -o "$RUNNER_TEMP/bin/" . && ls "$RUNNER_TEMP/bin"
       - name: run with no Python
         env: {KDEPS_API_AUTH_TOKEN: tok}
         run: |
