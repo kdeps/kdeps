@@ -174,16 +174,9 @@ component:
 
 ## How good is it?
 
-We wrote 58 sentences with the right text for each: 42 in English, 10 in Dutch and 6 in German. In 14 of them there is no mistake. A sentence counts as right when all of it is right. This is on a computer with 4 processors and no graphics card:
-
-| | English, with mistakes | Dutch, with mistakes | German, with mistakes | No mistake, and not changed | For each sentence |
-|---|---|---|---|---|---|
-| `ministral3` | 25 of 32 | 4 of 7 | 2 of 5 | 12 of 14 | 3 to 4 seconds |
-| `llama3.2` | 17 of 32 | 1 of 7 | 3 of 5 | 14 of 14 | 1 second |
-
-- Use `ministral3` or a larger model. It can also make a mistake of its own: it changed `kdeps` to `kdep`, and the Dutch `bakkie` to `bakje`. Put such words in `keep`.
-- In most of the other sentences a part of the mistakes is gone. What the model does not see stays in the text, so a person still has to read an important letter.
-- With only the instruction "Correct the spelling and grammar" in the prompt, `ministral3` gave a letter a subject line and a company name that were not there. `llama3.2` listed corrections that it did not make.
+- Use `ministral3` or a larger model. It corrected 25 of 32 English sentences completely: see [the test](/reference/model-tests#corrections), also for Dutch and German.
+- It can make a mistake of its own: it changed `kdeps` to `kdep`. Put such words in `keep`.
+- What the model does not see stays in the text, so a person still has to read an important letter.
 
 ## Test it with no model
 

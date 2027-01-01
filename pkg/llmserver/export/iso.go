@@ -19,6 +19,7 @@
 package export
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -119,14 +120,8 @@ func GenerateLinuxKitYAML(opts ISOOptions) (string, error) {
 	if err := checkISOOptions(opts); err != nil {
 		return "", err
 	}
-	hostname := opts.Hostname
-	if hostname == "" {
-		hostname = "kdeps-llm"
-	}
-	arch := opts.Arch
-	if arch == "" {
-		arch = "amd64"
-	}
+	hostname := cmp.Or(opts.Hostname, "kdeps-llm")
+	arch := cmp.Or(opts.Arch, "amd64")
 	cmdline := "console=ttyS0 console=tty0"
 	if arch == "arm64" {
 		cmdline = "console=ttyAMA0 console=tty0"

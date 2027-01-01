@@ -181,11 +181,7 @@ func (s *pineconeStore) SimilaritySearch(
 				meta[k] = v
 			}
 		}
-		docs[i] = schema.Document{
-			PageContent: text,
-			Metadata:    meta,
-			Score:       m.Score,
-		}
+		docs[i] = schema.Document{PageContent: text, Metadata: meta, Score: m.Score}
 	}
 	return docs, nil
 }

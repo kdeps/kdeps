@@ -10,6 +10,8 @@ kdeps approve apt-1
 
 Then tell the agent to go on. The token covers one call.
 
+To make a step of a workflow wait for a person, use [`approval:`](/workflow/approvals) on the step.
+
 ## Read next
 
 - [Approval tokens reference](/reference/agent-loop/approvals) - every key, option and detail

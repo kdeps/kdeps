@@ -25,6 +25,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/idempotency"
 
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -114,13 +115,24 @@ func ID(spec domain.ListenSpec, index int) string {
 // Run starts every listener and blocks until ctx ends or a listener fails to
 // start. A failed run is logged; the listener goes on. When ctx ends, the
 // listeners stop and the queued and running events get opts.Drain to finish.
+// resolveAll resolves every spec, with the webhook of its schedule ticks.
+func resolveAll(specs []domain.ListenSpec) ([]domain.ListenSpec, error) {
+	resolved := make([]domain.ListenSpec, len(specs))
+	for i, spec := range specs {
+		full, err := resolve(spec)
+		if err != nil {
+			return nil, err
+		}
+		resolved[i] = tickWebhook(full, ID(spec, i))
+	}
+	return resolved, nil
+}
+
 func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 	if len(specs) == 0 {
 		return nil
 	}
-	if opts.Logger == nil {
-		opts.Logger = slog.Default()
-	}
+	opts.Logger = cmp.Or(opts.Logger, slog.Default())
 	if opts.Out == nil {
 		opts.Out = os.Stdout
 	}
@@ -136,13 +148,9 @@ func Run(ctx context.Context, specs []domain.ListenSpec, opts Options) error {
 	var wg sync.WaitGroup
 	hub := newWebhookHub()
 	hub.drain = opts.Drain
-	resolved := make([]domain.ListenSpec, len(specs))
-	for i, spec := range specs {
-		full, err := resolve(spec)
-		if err != nil {
-			return err
-		}
-		resolved[i] = tickWebhook(full, ID(spec, i))
+	resolved, err := resolveAll(specs)
+	if err != nil {
+		return err
 	}
 	store, runStore, closeStores, err := openStores(resolved, opts.ProjectDir)
 	if err != nil {

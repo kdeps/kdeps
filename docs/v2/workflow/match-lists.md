@@ -165,21 +165,9 @@ It knows typing errors, short forms, another order of the words, accents, and in
 
 ## How good is it?
 
-We wrote three sets of texts and decided on the right entries ourselves, before the test. The model did not see them. Some texts have no entry in the list. This is on a computer with 4 processors and no graphics card:
-
-| | 24 payments, 25 customers | 30 order lines, 40 products | 28 questions, 99 products | For each text |
-|---|---|---|---|---|
-| `ministral3` | 23 right, 1 wrong | 26 right, 1 wrong | 28 right | 3 to 5 seconds |
-| `closest()` with `least: 0.3`, no model | 21 right | 14 right | 20 right | no time |
-| `llama3.2` | 15 right, 1 wrong | 10 right, 8 wrong | 9 right, 2 wrong | 1 second |
-
-The other texts of a model got no match, though one is there.
-
-- Use `ministral3` or a larger model. `llama3.2` is too small for this: `closest()` is faster and better.
+- Use `ministral3` or a larger model. It had 77 of 82 texts right and 2 wrong: see [the test](/reference/model-tests#matches-between-two-lists). `llama3.2` is too small for this: `closest()` is faster and better.
 - A text with no match is easy to see, and `closest` often has the right entry. A wrong match is not easy to see. Let a person look before money moves.
 - Save the right entry for 20 texts of your own, and count how many are right before you trust a long list.
-
-A text with the same words as an entry gets its match without the model, and the same text goes to the model only once.
 
 ## Test it with no model
 

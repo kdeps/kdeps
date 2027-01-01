@@ -303,24 +303,48 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 	return err
 }
 
-func (f *scaleFront) serve(ctx context.Context) error {
+// listen opens the listeners of the ports that take requests (not the
+// schedule ticks). On an error it closes the ones it opened.
+func (f *scaleFront) listen(ctx context.Context) ([]net.Listener, error) {
 	lns := make([]net.Listener, 0, len(f.ports))
-	closeAll := func() {
-		for _, ln := range lns {
-			_ = ln.Close()
-		}
-	}
 	for _, p := range f.ports {
 		if p.tick != nil {
 			continue
 		}
 		ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", p.addr)
 		if err != nil {
-			closeAll()
-			return fmt.Errorf("server cannot start: %w", listenError(err))
+			closeListeners(lns)
+			return nil, fmt.Errorf("server cannot start: %w", listenError(err))
 		}
 		lns = append(lns, ln)
 	}
+	return lns, nil
+}
+
+func closeListeners(lns []net.Listener) {
+	for _, ln := range lns {
+		_ = ln.Close()
+	}
+}
+
+// listenersWhere is " on <addresses>" of lns, or empty without listeners.
+func listenersWhere(lns []net.Listener) string {
+	if len(lns) == 0 {
+		return ""
+	}
+	names := make([]string, len(lns))
+	for i, ln := range lns {
+		names[i] = ln.Addr().String()
+	}
+	return " on " + strings.Join(names, ", ")
+}
+
+func (f *scaleFront) serve(ctx context.Context) error {
+	lns, err := f.listen(ctx)
+	if err != nil {
+		return err
+	}
+	closeAll := func() { closeListeners(lns) }
 	stops, err := newStopHub(ctx, f.workerState)
 	if err != nil {
 		closeAll()
@@ -347,15 +371,8 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	}
 	f.release()
 	modelsNotRunning = readModelsNotRunning(f.notRunning)
-	names := make([]string, len(lns))
-	for i, ln := range lns {
-		names[i] = ln.Addr().String()
-	}
-	where := ""
-	if len(names) > 0 {
-		where = " on " + strings.Join(names, ", ")
-	}
-	fmt.Fprintf(os.Stdout, "  Scale to zero%s: the workflow stops after %s with no request\n", where, f.idle)
+	fmt.Fprintf(os.Stdout, "  Scale to zero%s: the workflow stops after %s with no request\n",
+		listenersWhere(lns), f.idle)
 	fmt.Fprintln(os.Stdout, "  The next request or schedule tick after that starts it again")
 	printServerReady(os.Stdout)
 	if len(lns) > 0 {

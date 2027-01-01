@@ -128,18 +128,9 @@ func composeUnedited(content string) bool {
 
 // dockerComposeBody is the docker-compose.yml for workflow, without the
 // marker line.
-func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
-	image := docker.ImageName(workflow)
-	service, _, _ := strings.Cut(image, ":")
-	if service == "" {
-		service = "agent"
-	}
-	port := workflow.Settings.GetPortNum()
-
-	var b strings.Builder
-	b.WriteString("# docker compose up -d runs the image that kdeps build makes.\n")
-	fmt.Fprintf(&b, "services:\n  %s:\n    image: %s\n", service, image)
-	fmt.Fprintf(&b, "    ports:\n      - \"%d:%d\"\n", port, port)
+// writeComposeEnv writes the environment list of the compose service: usage
+// limits, the API token, secrets and the variables the steps read.
+func writeComposeEnv(b *strings.Builder, workflowDir string, workflow *domain.Workflow) {
 	workflowFile := cmp.Or(manifest.Workflow(workflowDir), filepath.Join(workflowDir, manifest.WorkflowYAML))
 	secretNames := workflowSecretNames(workflowFile)
 	envNames := deployEnvNames(workflow)
@@ -151,7 +142,7 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 	if len(limits) > 0 {
 		b.WriteString("      # For deploy.limits: where to count the model calls, and what they cost.\n")
 		for _, env := range limits {
-			fmt.Fprintf(&b, "      - '%s'\n", strings.ReplaceAll(env, "'", "''"))
+			fmt.Fprintf(b, "      - '%s'\n", strings.ReplaceAll(env, "'", "''"))
 		}
 	}
 	if workflow.Settings.APIServer != nil {
@@ -164,21 +155,36 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 		b.WriteString("      # secret('NAME') reads KDEPS_SECRET_<NAME>: set each in the shell or in .env.\n")
 		for _, n := range secretNames {
 			env := secrets.EnvName(n)
-			fmt.Fprintf(&b, "      - \"%s=${%s:?set %s, for secret('%s')}\"\n", env, env, env, n)
+			fmt.Fprintf(b, "      - \"%s=${%s:?set %s, for secret('%s')}\"\n", env, env, env, n)
 		}
 	}
 	if len(envNames) > 0 {
 		b.WriteString("      # What the steps read: set each in the shell or in .env.\n")
 		for _, n := range envNames {
-			fmt.Fprintf(&b, "      - \"%s=${%s:?set %s}\"\n", n, n, n)
+			fmt.Fprintf(b, "      - \"%s=${%s:?set %s}\"\n", n, n, n)
 		}
 	}
 	if len(optional) > 0 {
 		b.WriteString("      # These have a default: a value in the shell or in .env wins.\n")
 		for _, n := range optional {
-			fmt.Fprintf(&b, "      - %s\n", n)
+			fmt.Fprintf(b, "      - %s\n", n)
 		}
 	}
+}
+
+func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
+	image := docker.ImageName(workflow)
+	service, _, _ := strings.Cut(image, ":")
+	if service == "" {
+		service = "agent"
+	}
+	port := workflow.Settings.GetPortNum()
+
+	var b strings.Builder
+	b.WriteString("# docker compose up -d runs the image that kdeps build makes.\n")
+	fmt.Fprintf(&b, "services:\n  %s:\n    image: %s\n", service, image)
+	fmt.Fprintf(&b, "    ports:\n      - \"%d:%d\"\n", port, port)
+	writeComposeEnv(&b, workflowDir, workflow)
 	volumes := databaseVolumes(workflow)
 	writeServiceVolumes(&b, volumes, databasesWithoutVolume(workflow))
 	b.WriteString("    restart: unless-stopped\n")

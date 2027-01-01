@@ -24,7 +24,7 @@ The `.kdeps` file of `kdeps build --to package` is the whole project in one file
 kdeps run my-agent-1.0.0.kdeps
 ```
 
-The file leaves out hidden files such as `.env`. The other person sets `KDEPS_API_AUTH_TOKEN` and the keys of the models on their computer.
+The file leaves out hidden files such as `.env`. The other person sets `KDEPS_API_AUTH_TOKEN` and the keys of the models on their computer. To try it on their own computer with no token, they add `--dev`.
 
 ## One binary for each target
 

@@ -193,6 +193,8 @@ chat:
 
 </div>
 
+`llama3.2-vision` is a model of [Ollama](https://ollama.com), and kdeps does not download it. [Image analysis](/examples/vision) shows how to set it up. A hosted model with vision works too.
+
 The services of models take JPEG, PNG, GIF and WebP, and each has a limit for the size of a picture. kdeps sends a picture that they take as it is. It changes the others, so that you do not have to:
 
 | The picture | What the model gets |
