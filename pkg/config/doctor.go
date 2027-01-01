@@ -253,7 +253,7 @@ func (r *doctorRunner) python(ctx context.Context) {
 		r.add("Python", HealthPass, path+" available")
 		return
 	}
-	r.addFix("Python", HealthWarn, "no Python 3 that starts is on PATH — python resources and PyBot will fail",
+	r.addFix("Python", HealthWarn, "no Python 3 that starts is on PATH — steps that run Python will fail",
 		PythonInstallCommand(runtimeGOOS))
 }
 
@@ -290,7 +290,7 @@ func (r *doctorRunner) backendKey(cfg *Config) {
 	if OwnServer(cfg, backend) {
 		r.add("Backend/API key", HealthPass,
 			fmt.Sprintf("backend=%s at %s (no API key set; most own servers need none)",
-				backend, cmp.Or(osGetenv(envLLMBaseURL), cfg.LLM.BaseURL)))
+				backend, cmp.Or(osGetenv(EnvLLMBaseURL), cfg.LLM.BaseURL)))
 		return
 	}
 	fix := ""
@@ -385,7 +385,7 @@ func effectiveBackend(cfg *Config) string {
 func ollamaDialAddr(cfg *Config) string {
 	host := ""
 	if effectiveBackend(cfg) == ollamaBackendStr {
-		host = osGetenv(envLLMBaseURL)
+		host = osGetenv(EnvLLMBaseURL)
 		if host == "" && cfg != nil {
 			host = cfg.LLM.BaseURL
 		}

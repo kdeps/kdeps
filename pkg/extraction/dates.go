@@ -228,3 +228,41 @@ func monthNames() map[string]int {
 	names["sept"] = names["sep"]
 	return names
 }
+
+// DayReader reads dates in other texts than a document, such as the header of
+// an email.
+type DayReader struct{ c calendar }
+
+// NewDayReader is a reader for the dates of a text, which shows whether the
+// day or the month comes first.
+func NewDayReader(text string) *DayReader {
+	return &DayReader{calendar{order: dateOrder(text, ""), months: monthNames()}}
+}
+
+// Day reads the date in words. A date with no year is in the year that puts it
+// nearest to near. It is false when the words have no date.
+func (r *DayReader) Day(words string, near time.Time) (time.Time, bool) {
+	if !strings.ContainsFunc(words, unicode.IsDigit) {
+		return time.Time{}, false
+	}
+	found, ok := r.c.readDay(words)
+	if ok && found.noYear {
+		found = nearestYear(found, near)
+	}
+	return found.at, ok
+}
+
+// Days are all dates in the text, as Day reads them.
+func (r *DayReader) Days(text string, near time.Time) []time.Time {
+	var out []time.Time
+	for _, found := range r.c.days(text) {
+		if found.noYear {
+			found = nearestYear(found, near)
+		}
+		out = append(out, found.at)
+	}
+	return out
+}
+
+// Month is the number of the month with this name in any language, or 0.
+func (r *DayReader) Month(name string) int { return r.c.monthOf(name) }

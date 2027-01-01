@@ -23,6 +23,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/kdeps/kdeps/v3/pkg/amount"
@@ -224,6 +225,11 @@ func (d *document) yearFor(found day, fallback day) day {
 	if at := slices.IndexFunc(d.days, func(have day) bool { return !have.noYear }); at >= 0 {
 		near = d.days[at].at
 	}
+	return nearestYear(found, near)
+}
+
+// nearestYear puts a date with no year in the year nearest to near.
+func nearestYear(found day, near time.Time) day {
 	best := found.at
 	for _, year := range []int{near.Year() - 1, near.Year(), near.Year() + 1} {
 		at, ok := newDay(year, int(found.at.Month()), found.at.Day())

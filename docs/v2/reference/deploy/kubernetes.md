@@ -96,7 +96,7 @@ Your cluster must run the engine:
 
 The cluster scales the pods, so each pod serves its port directly: the manifests set `KDEPS_SCALE_DIRECT=1`.
 
-All three outputs were run on a throwaway cluster with a new project and the default model: a fixed count, Knative Serving with Kourier, and KEDA 2.21 with HTTP add-on 0.16. With `idle: 30s`, the last pod went away in less than 3 minutes, and the next call got its answer in about 10 seconds. An image with a GPU (`--gpu`) and a model server in the pod were not run on a cluster.
+All three outputs were run on a throwaway cluster with a new project and the default model: a fixed count, Knative Serving with Kourier, and KEDA 2.21 with HTTP add-on 0.16. With `idle: 30s`, the last pod went away in less than 3 minutes, and the next call got its answer in about 10 seconds. An agent with [a model server in the same cluster](/reference/llm-server/#kubernetes) was run too, with llama3.2 on the processor. An image with a GPU (`--gpu`) was not run on a cluster.
 
 `min: 0` needs one HTTP port to wake on. `kdeps build --to k8s` fails, and names the cause, when:
 
@@ -392,7 +392,7 @@ kdeps model-server export k8s --engine ollama --image REG/llm:1 --model llama3.2
 kubectl apply -f llm.yaml
 ```
 
-Client hosts set `llm.backend: openai` and `llm.base_url`. See [LLM server appliance](/llm-server/).
+An agent in the cluster gets the address of the server from `runtime.env`. See [LLM server on Kubernetes](/reference/llm-server/#kubernetes).
 
 ## HTTPS / custom domain
 

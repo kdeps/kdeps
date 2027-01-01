@@ -45,7 +45,7 @@ func deployEnvNames(wf *domain.Workflow) []string {
 		names = append(names, agent.DeclaredToolEnvNames(tool)...)
 	}
 	for _, backend := range refs.backends {
-		if config.OwnServer(cfg, backend) {
+		if config.OwnServer(cfg, backend) || backend == ownServerBackend(wf) {
 			continue // a server that takes the calls with no key
 		}
 		if p, ok := config.LookupProvider(backend); ok {
@@ -69,8 +69,9 @@ func deployEnvNames(wf *domain.Workflow) []string {
 }
 
 // optionalEnvNames lists the variables that the templates of wf read and that
-// have a default there, and those that put a database server in the place of a
-// database of the project: a container gets those that are set.
+// have a default there, those that put a database server in the place of a
+// database of the project, and the key of a model server of your own, which may
+// ask for none: a container gets those that are set.
 func optionalEnvNames(wf *domain.Workflow) []string {
 	var names []string
 	required := deployEnvNames(wf)
@@ -82,7 +83,26 @@ func optionalEnvNames(wf *domain.Workflow) []string {
 	for name := range wf.Databases {
 		names = append(names, api.DatabaseConnectionEnv(name))
 	}
+	if p, ok := config.LookupProvider(ownServerBackend(wf)); ok {
+		names = append(names, p.EnvVar)
+	}
 	return namesToPass(wf, names)
+}
+
+// ownServerBackend is the backend of the model server of your own that the
+// chat steps of wf call. runtime.env names the server, or the settings of this
+// computer do. It is empty when there is none.
+func ownServerBackend(wf *domain.Workflow) string {
+	setting := func(name string) string {
+		if v := wf.Settings.AgentSettings.Env[name]; v != "" {
+			return v
+		}
+		return os.Getenv(name)
+	}
+	if !domain.HasChatResources(wf) || setting(config.EnvLLMBaseURL) == "" {
+		return ""
+	}
+	return setting(config.EnvDefaultBackend)
 }
 
 // usageLimitEnv is what a container of wf needs to keep deploy.limits: the

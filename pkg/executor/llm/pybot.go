@@ -30,7 +30,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -38,9 +37,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	kdepsconfig "github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
-	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -94,8 +91,11 @@ func loadPybotSpec() (pybotSpec, error) {
 // IsPybotModel reports whether model names PyBot.
 func IsPybotModel(model string) bool { return model == PybotModel }
 
-//nolint:gochecknoglobals // one PyBot download at a time
-var pybotMu sync.Mutex
+//nolint:gochecknoglobals // one PyBot download at a time, and a test hook
+var (
+	pybotMu         sync.Mutex
+	thisPybotPython = pybotPythonHere // the Python build for this computer
+)
 
 // ensurePybot returns PyBot's folder under modelsDir, downloading and
 // extracting the pinned tarball the first time. It writes the serve script
@@ -285,29 +285,14 @@ func writeTarEntry(r io.Reader, target string) error {
 	return copyErr
 }
 
-// PythonMissingError says that PyBot has no Python 3 to run on.
-type PythonMissingError struct{}
-
-func (*PythonMissingError) Error() string {
-	return "pybot needs Python 3, and no Python 3 on PATH starts"
-}
-
-// NextStep is the command that installs Python on this system.
-func (*PythonMissingError) NextStep() string {
-	return notices.Text("model.python_missing", "command", kdepsconfig.PythonInstallCommand(runtime.GOOS))
-}
-
 // pybotStartTimeout is how long the start of PyBot may take. The first one
 // compiles about 500 Python modules: 20 seconds on a fast computer, more than a
 // minute on an Intel Mac. A server that stops is noticed at once.
 const pybotStartTimeout = 4 * time.Minute
 
 // startPybotServer starts PyBot's serve script for the folder dir on port.
-func startPybotServer(ctx context.Context, dir string, port int) (int, error) {
-	python, err := kdepsconfig.FindPython(ctx, kdepsconfig.PythonNames()...)
-	if errors.Is(err, kdepsconfig.ErrNoPython) {
-		return 0, &PythonMissingError{}
-	}
+func startPybotServer(ctx context.Context, dir string, port int, offline bool) (int, error) {
+	python, err := findPybotPython(ctx, filepath.Dir(dir), offline)
 	if err != nil {
 		return 0, err
 	}
@@ -331,17 +316,20 @@ func (m *ModelManager) servePybot(ctx context.Context, port int) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	dir, err := ensurePybot(ctx, modelsDir, m.offlineMode.Load() || os.Getenv("KDEPS_OFFLINE_MODE") == "true")
+	offline := m.offlineMode.Load() || os.Getenv("KDEPS_OFFLINE_MODE") == "true"
+	dir, err := ensurePybot(ctx, modelsDir, offline)
 	if err != nil {
 		return 0, err
 	}
 	return serveLocalProcess(ctx, m.logger, localProcessConfig{
-		mu:          &servedPybotMu,
-		served:      servedPybot,
-		pids:        servedPybotPIDs,
-		startServer: startPybotServer,
-		timeout:     func() time.Duration { return pybotStartTimeout },
-		label:       "pybot server",
+		mu:     &servedPybotMu,
+		served: servedPybot,
+		pids:   servedPybotPIDs,
+		startServer: func(ctx context.Context, dir string, port int) (int, error) {
+			return startPybotServer(ctx, dir, port, offline)
+		},
+		timeout: func() time.Duration { return pybotStartTimeout },
+		label:   "pybot server",
 	}, dir, port)
 }
 

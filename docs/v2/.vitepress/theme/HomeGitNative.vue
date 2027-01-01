@@ -16,8 +16,8 @@
 <span class="add" style="--i: 3">+    - len(get('q')) &lt; 2000      # reject prompts over 2000 characters</span>
 <span class="ctx" style="--i: 4">chat:</span>
 <span class="ctx" style="--i: 5">  model:</span>
-<span class="del" style="--i: 6">-    name: llama3.2:1b</span>
-<span class="add" style="--i: 7">+    name: qwen2.5:7b</span>
+<span class="del" style="--i: 6">-    name: llama3.2</span>
+<span class="add" style="--i: 7">+    name: ministral3</span>
 <span class="ctx" style="--i: 8">  context:</span>
 <span class="ctx" style="--i: 9">    prompt: "&lcub;&lcub; get('q') &rcub;&rcub;"</span></code></pre>
         <p class="diff-caption">One commit, two behavior changes.</p>

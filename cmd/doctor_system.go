@@ -81,9 +81,12 @@ type doctorProbe struct {
 	totalRAM   func() uint64
 	portFree   func(port int) bool
 	lookPython func(ctx context.Context) bool
-	dial       func(ctx context.Context, host string, timeout time.Duration) error
-	getenv     func(string) string
-	goos       string
+	// ownPython reports whether kdeps has a Python for PyBot on this system,
+	// and whether it is downloaded.
+	ownPython func(modelsDir string) (bool, bool)
+	dial      func(ctx context.Context, host string, timeout time.Duration) error
+	getenv    func(string) string
+	goos      string
 }
 
 //nolint:gochecknoglobals // test-replaceable hook
@@ -104,6 +107,7 @@ var newDoctorProbe = func() doctorProbe {
 			_, err := config.FindPython(ctx, config.PythonNames()...)
 			return err == nil
 		},
+		ownPython: llm.PybotPython,
 		dial: func(ctx context.Context, host string, timeout time.Duration) error {
 			// A request, as a download makes it: through the proxy, and with the
 			// certificate of the server. Each answer says that the host is there.
@@ -197,8 +201,18 @@ func portCheck(spec doctorSystemSpec, p doctorProbe) config.HealthCheck {
 
 func pybotCheck(ctx context.Context, p doctorProbe, modelsDir string, ready bool) config.HealthCheck {
 	c := config.HealthCheck{Name: "PyBot"}
+	python := p.lookPython(ctx)
+	download := false // kdeps downloads a Python for PyBot
+	if !python {
+		available, downloaded := p.ownPython(modelsDir)
+		python = downloaded
+		download = available && !downloaded && p.getenv("KDEPS_OFFLINE_MODE") != "true"
+	}
 	switch {
-	case !p.lookPython(ctx):
+	case download:
+		c.Status = config.HealthPass
+		c.Message = "no Python 3 on PATH: the next kdeps run downloads one for PyBot"
+	case !python:
 		c.Status = config.HealthFail
 		c.Message = "needs python3 on PATH: a new project runs on PyBot"
 		c.Fix = config.PythonInstallCommand(p.goos)

@@ -760,6 +760,9 @@ func tableNames(name string) string {
 	case "spellcheck", "spell_check", "checkspelling", "correct", "correctspelling", "autocorrect", "fixspelling",
 		"fixgrammar", "checkgrammar", "grammarcheck", "proofread", "proofreadtext":
 		return "a chat step with harness.output.correct"
+	case "actionitems", "action_items", "extracttasks", "findtasks", "gettasks", "todos", "todolist", "minutes",
+		"meetingminutes", "meetingnotes", "decisions":
+		return "a chat step with harness.output.tasks"
 	case "translate", "translatetext", "totranslate", "translation", "t", "i18n":
 		return "a chat step with harness.output.translate"
 	case "comparetranslations", "translationcheck", "missingtranslations", "untranslated", "checktranslations",

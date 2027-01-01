@@ -22,7 +22,7 @@ import (
 )
 
 func TestDefaultBaseURL_BelongsToTheDefaultBackend(t *testing.T) {
-	t.Setenv(envLLMBaseURL, "http://own:8000/v1")
+	t.Setenv(EnvLLMBaseURL, "http://own:8000/v1")
 	t.Setenv(EnvDefaultBackend, "openai")
 	assert.Equal(t, "http://own:8000/v1", DefaultBaseURL("openai"))
 	assert.Empty(t, DefaultBaseURL("groq"))
@@ -63,7 +63,7 @@ func TestProviderToken(t *testing.T) {
 func TestOwnServerNeedsNoKey(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv(EnvDefaultBackend, "")
-	t.Setenv(envLLMBaseURL, "")
+	t.Setenv(EnvLLMBaseURL, "")
 	own := &Config{LLM: LLMKeys{Backend: "openai", BaseURL: "http://own:8000/v1"}}
 	src, _ := LLMKeySource(own, "openai")
 	assert.Equal(t, SourceConfig, src)

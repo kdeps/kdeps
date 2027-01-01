@@ -67,7 +67,7 @@ curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        # Windows PowerShell
 ```
 
-**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB), which needs `python3`.
+**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB).
 
 ```bash
 kdeps new my-agent && cd my-agent
@@ -95,7 +95,7 @@ The answer is from PyBot, not from a language model. The reply also has a `meta`
 
 ```bash
 kdeps test                    # run the tests of the project: no model, no token
-kdeps add http_request fetch  # add a step; kdeps info components lists the others
+kdeps add http_request fetch  # add a step, then set its url; kdeps info components lists the others
 kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
 kdeps doctor                  # check the setup if something does not work
 ```
@@ -163,6 +163,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | An agent that corrects the spelling of letters and Word files, and shows each change | [Correct spelling and grammar](https://kdeps.com/workflow/correct-texts) |
 | An agent that translates texts, the language files of an app, subtitles or a Word file | [Translate texts and files](https://kdeps.com/workflow/translations) |
 | An agent that answers from all the pages of a website, or finds its broken links | [Read a whole website](https://kdeps.com/workflow/websites) |
+| An agent that finds who does what before when in a meeting, an email thread or a chat | [Tasks and decisions from a meeting](https://kdeps.com/workflow/meeting-tasks) |
 | The minutes of a recorded meeting, or subtitles for a video | [Recordings, transcripts and subtitles](https://kdeps.com/workflow/recordings) |
 | An agent that fetches and sends files on SFTP, FTP, S3 or Nextcloud | [Files on a server](https://kdeps.com/workflow/file-servers) |
 | An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
@@ -257,7 +258,7 @@ Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO,
 
 ```bash
 kdeps build .                                          # container image
-kdeps build --to binary my-agent-1.0.0.kdeps --include-models # binary with the model
+kdeps build --to binary . --include-models              # one binary with the model
 ```
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.

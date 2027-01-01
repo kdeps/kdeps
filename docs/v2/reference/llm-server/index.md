@@ -228,9 +228,26 @@ kubectl apply -f llm.yaml
 
 The file has a Deployment and a Service (ClusterIP). The probes use the health path of the recipe, and the pod has one hour for the first download. Add `--gpu cuda` for a GPU, `--storage 50Gi` to keep the model when the pod starts again, and `--api-key-secret` for a key.
 
-```bash
-kdeps model-server client-config --url http://kdeps-llm-ollama:8000/v1 --model llama3.2
+Each pod asks the cluster for 8 GB of memory. To change that, set `memory:` in `llm.yaml`.
+
+An agent [in the same cluster](/deploy/kubernetes) finds the server by the name of the Service. Put the address in the `workflow.yaml` of the agent, and the name of the model in its chat step:
+
+```yaml
+# workflow.yaml
+deploy:
+  runtime:
+    env:
+      KDEPS_DEFAULT_BACKEND: openai
+      KDEPS_LLM_BASE_URL: http://kdeps-llm-ollama:8000/v1
 ```
+
+If the server asks for a key, give it to the agent in the secret `NAME-env`, where NAME is the name of the agent:
+
+```bash
+kubectl create secret generic my-agent-env --from-literal=OPENAI_API_KEY=my-key
+```
+
+The agent reads this secret in a kdeps release after 3.48.0. Older releases read it only when the chat step has `backend: openai`, and they also put the model file into the image of the agent.
 
 ## Distributed inference
 

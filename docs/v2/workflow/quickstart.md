@@ -13,7 +13,7 @@ install kdeps -> kdeps new -> kdeps run --dev -> ask a question
 ## Before you start
 
 - A terminal on macOS, Linux or Windows. On Windows, that is PowerShell, not the Command Prompt (`cmd.exe`); Git Bash and WSL work with the macOS or Linux commands.
-- `python3`. The first project answers with PyBot, a rule-based chatbot (14 MB), and PyBot needs `python3`. If you do not have it: on Windows, run `winget install Python.Python.3.12`; on a Mac, run `xcode-select --install`. Then open a new terminal.
+- Nothing else, with the newest kdeps. The first project answers with PyBot, a rule-based chatbot (14 MB). If your computer has no Python 3, kdeps downloads one for PyBot (about 25 MB more). kdeps 3.48.0 and older need `python3`: on Windows, run `winget install Python.Python.3.12`; on a Mac, run `xcode-select --install`. Then open a new terminal.
 
 ## 1. Install kdeps
 
@@ -88,7 +88,7 @@ Open it signed in (the link works once, on this computer, for 10 minutes):
 
 With `--dev`, kdeps loads the project again each time you save a file. Stop the server with `Ctrl+C`.
 
-<TermCast name="quickstart" title="kdeps new my-agent, kdeps run --dev, curl" label="Terminal recording of steps 2 to 4: kdeps new my-agent makes the project, kdeps run --dev starts the server and prints the curl command and the browser link, and the curl command gets a JSON answer from PyBot." :width="1082" :height="830" lazy>Steps 2 to 4, recorded with the kdeps nightly release of 2026-12-31. The answer is from PyBot, a rule-based chatbot, not a language model.</TermCast>
+<TermCast name="quickstart" title="kdeps new my-agent, kdeps run --dev, curl" label="Terminal recording of steps 2 to 4: kdeps new my-agent makes the project, kdeps run --dev starts the server and prints the curl command and the browser link, and the curl command gets a JSON answer from PyBot." :width="1082" :height="830" lazy>Steps 2 to 4, recorded with kdeps 3.48.0. The answer is from PyBot, a rule-based chatbot, not a language model.</TermCast>
 
 ## 4. Ask a question
 
