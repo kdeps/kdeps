@@ -48,7 +48,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now my-agent
 ```
 
-The agent starts in some seconds. Read its log and check it:
+The agent starts in about 15 seconds. Read its log and check it:
 
 ```bash
 journalctl -u my-agent -n 20 --no-pager
@@ -106,7 +106,7 @@ curl http://localhost:16395/health
 |---|---|
 | Restart, after a change of the project | `sudo launchctl kickstart -k system/my-agent` |
 | Stop until the next start of the computer | `sudo launchctl bootout system/my-agent` |
-| Start again | `sudo launchctl bootstrap system /Library/LaunchDaemons/my-agent.plist` |
+| Start again | `sudo launchctl bootstrap system /Library/LaunchDaemons/my-agent.plist`. If it says `Bootstrap failed: 5`, the agent is still stopping: wait some seconds and run it again. |
 | Remove | Stop it, then `sudo rm /Library/LaunchDaemons/my-agent.plist` |
 
 - **The project folder** must not be in Documents, Desktop or Downloads. macOS keeps background programs out of these folders.
