@@ -55,6 +55,21 @@ curl -X POST http://localhost:16395/api/v1/chat \
 
 :::
 
+## On a server
+
+On a server, run the container in the background, start it again with the server, and open its port for the server only:
+
+```bash
+docker run -d --name my-agent --restart unless-stopped \
+  -p 127.0.0.1:16395:16395 -e KDEPS_API_AUTH_TOKEN my-agent:1.0.0
+```
+
+Then put HTTPS in front of it: see [Open it to the internet](/deploy/online#_5-open-it-to-the-internet).
+
+- **The port.** `-p 16395:16395` opens the port to everyone, with no HTTPS. Docker opens it also when `ufw`, the firewall of Ubuntu, blocks it.
+- **Routes with `public: true`** need no token, and in a container `hostIp: "127.0.0.1"` does not close them. With `-p 127.0.0.1:...` they stay on the server. A kdeps release after 3.48.0 prints this form, and writes it in `docker-compose.yml`, when `hostIp` is `127.0.0.1`.
+- **The processor.** Build the image on the server, or on a computer with the same type of processor. An image from a Mac with an Apple chip does not start on most servers (`exec format error`).
+
 ## What is in the image
 
 - **In:** `workflow.yaml` and the folders `resources/`, `data/`, `public/` and `components/` of the project, and its own limits and prompts (`events/`, `harness/`, `actions/`, `presets/`).
@@ -76,6 +91,7 @@ curl -X POST http://localhost:16395/api/v1/chat \
 
 | You see | Do this |
 | :--- | :--- |
+| `exec format error` | The image is for another type of processor. Build it on the server. |
 | `cannot reach Docker` | Start Docker (Docker Desktop, or the docker service), then build again. With no Docker, build [one binary](/deploy/binaries): `kdeps build --to binary`. |
 | The container stops after a few seconds with exit code 1 | Set `KDEPS_API_AUTH_TOKEN`. `docker logs` shows `apiServer requires KDEPS_API_AUTH_TOKEN`. |
 | The data is gone after a restart | The agent stores data in a database of its own and has no volume. Use the `docker run` line that the build prints: it has the `-v` flag. See [Keep the data when you deploy](/workflow/databases#keep-the-data-when-you-deploy). |

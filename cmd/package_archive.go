@@ -183,7 +183,7 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 	var b strings.Builder
 	b.WriteString("# docker compose up -d runs the image that kdeps build makes.\n")
 	fmt.Fprintf(&b, "services:\n  %s:\n    image: %s\n", service, image)
-	fmt.Fprintf(&b, "    ports:\n      - \"%d:%d\"\n", port, port)
+	fmt.Fprintf(&b, "    ports:\n      - \"%s\"\n", publishedPort(workflow, port))
 	writeComposeEnv(&b, workflowDir, workflow)
 	volumes := databaseVolumes(workflow)
 	writeServiceVolumes(&b, volumes, databasesWithoutVolume(workflow))
