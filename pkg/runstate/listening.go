@@ -18,12 +18,6 @@
 
 package runstate
 
-//nolint:gochecknoglobals // process-wide, as the count of runs
-var (
-	listening     []string
-	listenWatches []func(addr string)
-)
-
 // Listening records that a server of this process holds addr. Call it after
 // the listen succeeded. A scale worker tells its front, which then sends it
 // requests: another process that has the port cannot pass for the worker.

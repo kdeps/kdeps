@@ -18,16 +18,19 @@
 
 // Package runstate counts the work in progress in this process: workflow
 // runs and listener events that wait in a queue. Scale to zero and the model
-// guard read it, so an idle stop never ends a job before it finishes.
+// guard read it, so an idle stop never ends a job before it finishes. It also
+// keeps the addresses that this process holds, for the scale-to-zero front.
 package runstate
 
 import "sync"
 
-//nolint:gochecknoglobals // process-wide count
+//nolint:gochecknoglobals // process-wide state
 var (
-	mu      sync.Mutex
-	active  int
-	watches []func(busy bool)
+	mu            sync.Mutex
+	active        int
+	watches       []func(busy bool)
+	listening     []string // the addresses that this process holds
+	listenWatches []func(addr string)
 )
 
 // Begin records one piece of work. The returned func ends it; it is safe to
