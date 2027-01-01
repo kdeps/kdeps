@@ -24,7 +24,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -135,30 +134,40 @@ type part struct {
 	tasks []Task
 	made  []Decision
 	check []Doubt
+	// lost is the number of lines without an answer, and failed says why.
+	lost   int
+	failed error
+}
+
+// own is the number of lines that count.
+func (p *part) own() int { return p.lines[len(p.lines)-1].nr - p.from + 1 }
+
+// lose notes that there is no answer about the lines of the part.
+func (p *part) lose(err error) {
+	first := p.lines[len(p.lines)-p.own()]
+	p.lost, p.failed = p.own(), err
+	p.check = []Doubt{{What: valuetext.Cut(first.String(), quoted), Reason: fmt.Sprintf(
+		"The model gave no good answer about line %d to %d, from here.", first.nr, first.nr+p.lost-1)}}
 }
 
 // Run asks the model, and checks what it says.
 func (j *Job) Run() (*Result, error) {
 	parts := j.parts()
-	var mutex sync.Mutex
-	failed := 0
-	err := j.Each(len(parts), func(i int) error {
-		err := j.findIn(parts[i])
-		if err == nil || !errors.Is(err, errNoAnswer) && !errors.Is(err, ErrTooMuch) {
-			return err
-		}
-		mutex.Lock()
-		defer mutex.Unlock()
-		if failed++; failed*2 > len(parts) {
-			return err
-		}
-		first, last := parts[i].lines[0], parts[i].lines[len(parts[i].lines)-1]
-		parts[i].check = []Doubt{{What: valuetext.Cut(first.String(), quoted), Reason: fmt.Sprintf(
-			"The model gave no good answer about line %d to %d, from here.", first.nr, last.nr)}}
-		return nil
-	})
-	if err != nil {
+	if err := j.Each(len(parts), func(i int) error { return j.findIn(parts[i]) }); err != nil {
 		return nil, err
+	}
+	// A few lines without an answer do not stop the others.
+	const half = 2
+	all, lost := 0, 0
+	var failed error
+	for _, p := range parts {
+		all += p.own()
+		if lost += p.lost; p.failed != nil {
+			failed = p.failed
+		}
+	}
+	if lost*half > all {
+		return nil, failed
 	}
 	out := &Result{People: j.People}
 	for _, p := range parts {
@@ -202,7 +211,12 @@ const tries = 2
 const reasonNobody = "Nobody takes it on yet."
 
 // ask asks again when the answer is not the JSON that it must be.
-func (j *Job) ask(prompt string, schema map[string]any, limit int, good func(map[string]any) bool) (map[string]any, error) {
+func (j *Job) ask(
+	prompt string,
+	schema map[string]any,
+	limit int,
+	good func(map[string]any) bool,
+) (map[string]any, error) {
 	for range tries {
 		answer, err := j.Ask(role, prompt, schema, limit)
 		if err != nil {
@@ -221,13 +235,18 @@ var ErrTooMuch = errors.New("the model needs more time than it has: set a longer
 
 // findIn fills a part, or its halves when it is too much for one question.
 func (j *Job) findIn(p *part) error {
-	own := p.lines[len(p.lines)-1].nr - p.from + 1
+	own := p.own()
 	// What was too much one time is too much for the next part too.
 	err := ErrTooMuch
 	if enough := j.tooMuch.Load(); enough == 0 || own < int(enough) || own <= linesBefore {
 		err = j.find(p)
 	}
-	if !errors.Is(err, ErrTooMuch) || own <= linesBefore {
+	late := errors.Is(err, ErrTooMuch)
+	if errors.Is(err, errNoAnswer) || late && own <= linesBefore {
+		p.lose(err)
+		return nil
+	}
+	if !late {
 		return err
 	}
 	j.tooMuch.Store(int64(own))
@@ -240,7 +259,16 @@ func (j *Job) findIn(p *part) error {
 		if err = j.findIn(half); err != nil {
 			return err
 		}
-		p.tasks, p.made, p.check = append(p.tasks, half.tasks...), append(p.made, half.made...), append(p.check, half.check...)
+		if p.lost += half.lost; half.failed != nil {
+			p.failed = half.failed
+		}
+		p.tasks, p.made, p.check = append(
+			p.tasks,
+			half.tasks...), append(
+			p.made,
+			half.made...), append(
+			p.check,
+			half.check...)
 	}
 	return nil
 }
@@ -282,7 +310,10 @@ func (j *Job) find(p *part) error {
 			j.addTask(p, one)
 			continue
 		}
-		p.made = append(p.made, Decision{What: oneLine(one[fieldWhat]), Said: said.String(), Clock: said.Clock, nr: said.nr})
+		p.made = append(
+			p.made,
+			Decision{What: oneLine(one[fieldWhat]), Said: said.String(), Clock: said.Clock, nr: said.nr},
+		)
 	}
 	return nil
 }
@@ -359,7 +390,7 @@ func (j *Job) question(tasks, decisions []string) string {
 }
 
 func (j *Job) schema(tasks, decisions int) map[string]any {
-	const most = 40
+	const most, more = 40, 2
 	text, number := map[string]any{"type": "string"}, map[string]any{"type": "integer"}
 	who := text
 	if len(j.People) > 0 {
@@ -376,7 +407,7 @@ func (j *Job) schema(tasks, decisions int) map[string]any {
 		fieldLine: number, fieldWhat: text, fieldWho: who, fieldWhen: text,
 	}, fieldLine, fieldWhat, fieldWho, fieldWhen)
 	return object(map[string]any{
-		fieldTasks: list(min(tasks, 1), min(tasks+2, most), item),
+		fieldTasks: list(min(tasks, 1), min(tasks+more, most), item),
 		// With more room, more tasks end up under the decisions.
 		fieldDecisions: list(min(decisions, 1), min(max(decisions, 1), most), item),
 	}, fieldTasks, fieldDecisions)
@@ -427,7 +458,8 @@ func (p *part) line(record map[string]any) *line {
 	for i, one := range p.lines {
 		texts[i] = one.String()
 	}
-	near := alike.New(texts).Nearest(oneLine(record[fieldWhat]), 1, func(at int) bool { return p.lines[at].nr >= p.from })
+	near := alike.New(texts).
+		Nearest(oneLine(record[fieldWhat]), 1, func(at int) bool { return p.lines[at].nr >= p.from })
 	if len(near) == 0 {
 		return &p.lines[p.from-first]
 	}

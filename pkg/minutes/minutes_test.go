@@ -117,7 +117,10 @@ func TestRead(t *testing.T) {
 
 func TestLinesOf(t *testing.T) {
 	lines := linesOf([]Turn{
-		{Who: "Ann", Text: "That is fine, let us do it this way. 500 copies. And I will send the text to the printer tomorrow."},
+		{
+			Who:  "Ann",
+			Text: "That is fine, let us do it this way. 500 copies. And I will send the text to the printer tomorrow.",
+		},
 		{Text: strings.Repeat("word ", 250)},
 		{Who: "Bo", Text: "Yes."},
 	})
@@ -184,7 +187,11 @@ func TestRun(t *testing.T) {
 		task(99, "Dana", "Write the newsletter", "on Tuesday"),
 		"no record", map[string]any{"line": 1},
 	}, []any{
-		map[string]any{"line": 6, "what": "Give Hansen ten percent"}, map[string]any{"line": 6, "what": "Hansen gets ten percent"},
+		map[string]any{
+			"line": 6,
+			"what": "Give Hansen ten percent",
+		},
+		map[string]any{"line": 6, "what": "Hansen gets ten percent"},
 		map[string]any{"line": 5, "what": "Book three hotel rooms"},
 	})
 	j.Ask = func(instruction, prompt string, schema map[string]any, limit int) (map[string]any, error) {

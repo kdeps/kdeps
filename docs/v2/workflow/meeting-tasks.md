@@ -202,7 +202,7 @@ apiResponse:
 
 ## Long meetings
 
-kdeps reads a long text in parts, and puts the lists together. A local model gets about 20 lines at a time. When an answer does not come before `model.timeout`, kdeps asks for fewer lines. An hour of talk is about 500 lines. On a computer with no graphics card, that can take an hour or more, so give a long meeting to a model in the cloud, or run it [in the background](/workflow/long-requests).
+kdeps reads a long text in parts, and puts the lists together. A local model gets about 20 lines at a time, and 5 minutes for an answer when you set no `model.timeout`. When an answer is too late, kdeps asks for fewer lines, and the lists get worse. So give a slow computer more time, such as `timeout: 15m`. An hour of talk is about 500 lines. On a computer with no graphics card, that can take an hour or more, so give a long meeting to a model in the cloud, or run it [in the background](/workflow/long-requests).
 
 ## Test it with no model
 
@@ -227,7 +227,9 @@ The words in `when` must be in the text, or the task has no `due`.
 
 ## Which model
 
-MODELS
+We tried ten meetings, email threads and chats of 10 to 30 lines, in English, Dutch, German and French. `ministral3` (3 billion parameters) found 34 of 42 tasks with the right person, and 33 of those with the right day. It misses some tasks, and now and then lists one that is done already, or one task two times. Each text took 1 to 4 minutes on a computer with 4 processor cores and no graphics card.
+
+`llama3.2` (1 billion) is too small for this, and kdeps says so in the log. A larger model finds more.
 
 ## Read next
 

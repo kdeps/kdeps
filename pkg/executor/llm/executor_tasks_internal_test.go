@@ -107,6 +107,11 @@ func TestTooMuch(t *testing.T) {
 	require.ErrorIs(t, tooMuch(open, late), minutes.ErrTooMuch)
 	require.ErrorIs(t, tooMuch(open, &ModelError{Timeout: true, Err: late}), minutes.ErrTooMuch)
 	assert.NotErrorIs(t, tooMuch(open, assert.AnError), minutes.ErrTooMuch)
-	assert.NotErrorIs(t, tooMuch(&executor.ExecutionContext{Ctx: over}, late), minutes.ErrTooMuch, "the request is over")
+	assert.NotErrorIs(
+		t,
+		tooMuch(&executor.ExecutionContext{Ctx: over}, late),
+		minutes.ErrTooMuch,
+		"the request is over",
+	)
 	assert.NoError(t, tooMuch(open, nil))
 }

@@ -19,11 +19,11 @@
 package extraction
 
 import (
-	"time"
 	"math"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/kdeps/kdeps/v3/pkg/amount"

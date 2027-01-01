@@ -73,9 +73,12 @@ func newDates(text string) *dates {
 	// The words have no accents and no signs here. English, Dutch, German,
 	// French, Spanish, Italian and Portuguese, in this order.
 	add(`day after tomorrow|overmorgen|ubermorgen|apres demain|pasado manana|dopodomani|depois de amanha`, inDays(1+1))
-	add(`today|tonight|this (?:morning|afternoon|evening)|end of (?:the )?day|vandaag|van(?:middag|avond|ochtend|morgen)|`+
-		`heute|aujourd hui|ce (?:matin|soir)|cet apres midi|hoy|esta (?:tarde|noche|manana)|oggi|stasera|`+
-		`questo pomeriggio|hoje|hoje a (?:tarde|noite)|esta noite`, inDays(0))
+	add(
+		`today|tonight|this (?:morning|afternoon|evening)|end of (?:the )?day|vandaag|van(?:middag|avond|ochtend|morgen)|`+
+			`heute|aujourd hui|ce (?:matin|soir)|cet apres midi|hoy|esta (?:tarde|noche|manana)|oggi|stasera|`+
+			`questo pomeriggio|hoje|hoje a (?:tarde|noite)|esta noite`,
+		inDays(0),
+	)
 	add(`next week|volgende week|nachsten? woche|semaine prochaine|proxima semana|semana que (?:viene|vem)|`+
 		`prossima settimana|settimana prossima`, weekEnd(1))
 	d.nextWeek = d.phrases[len(d.phrases)-1].re
@@ -124,10 +127,12 @@ func newDates(text string) *dates {
 
 // rePast is the words for a time that is over.
 func rePast() *regexp.Regexp {
-	return regexp.MustCompile(`(?:^| )(?:yesterday|last (?:week|month|night|\pL+day)|ago|gisteren|(?:vorige|afgelopen) (?:week|maand|nacht|\pL+dag)|geleden|` +
-		`gestern|vorgestern|` +
-		`letzte[nr]? (?:woche|monat|nacht|\pL+tag)|hier|(?:semaine|mois) derniere?|ayer|(?:semana|mes) pasad[ao]|` +
-		`ieri|(?:settimana|mese) scors[ao]|ontem|(?:semana|mes) passad[ao])(?: |$)`)
+	return regexp.MustCompile(
+		`(?:^| )(?:yesterday|last (?:week|month|night|\pL+day)|ago|gisteren|(?:vorige|afgelopen) (?:week|maand|nacht|\pL+dag)|geleden|` +
+			`gestern|vorgestern|` +
+			`letzte[nr]? (?:woche|monat|nacht|\pL+tag)|hier|(?:semaine|mois) derniere?|ayer|(?:semana|mes) pasad[ao]|` +
+			`ieri|(?:settimana|mese) scors[ao]|ontem|(?:semana|mes) passad[ao])(?: |$)`,
+	)
 }
 
 func smallNumbers() map[string]int {
@@ -254,8 +259,10 @@ func reUnit() *regexp.Regexp {
 }
 
 func reSoon() *regexp.Regexp {
-	return regexp.MustCompile(`(?:^| )(?:soon|asap|possible|immediately|later|snel|spoedig|mogelijk|meteen|direct|bald|moglich|` +
-		`sofort|vite|tot|pronto|posible|presto|prima|possibile|subito|breve|possivel|logo)(?: |$)`)
+	return regexp.MustCompile(
+		`(?:^| )(?:soon|asap|possible|immediately|later|snel|spoedig|mogelijk|meteen|direct|bald|moglich|` +
+			`sofort|vite|tot|pronto|posible|presto|prima|possibile|subito|breve|possivel|logo)(?: |$)`,
+	)
 }
 
 // month reads February and the first week of February.

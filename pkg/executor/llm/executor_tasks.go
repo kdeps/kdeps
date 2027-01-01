@@ -43,6 +43,9 @@ const tasksKey = "harness.output.tasks"
 const (
 	tasksLocalLines = 20
 	tasksCloudLines = 100
+
+	// tasksLocalTime is the time for one answer of a local model.
+	tasksLocalTime = "5m"
 )
 
 // executeTasks finds who does what before when in the prompt.
@@ -110,6 +113,10 @@ func (w *writer) minutes(settings *domain.Tasks, text string) (*minutes.Job, err
 			// The same question takes the same time on the same computer.
 			none := 0
 			w.config.Retries = &none
+		}
+		if w.config.Timeout == "" {
+			// The lists are better when kdeps need not cut the text in smaller parts.
+			w.config.Timeout = tasksLocalTime
 		}
 	}
 	job.Language = writing.Wanted(settingText(values["language"]), text).Name

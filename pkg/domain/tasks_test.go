@@ -34,7 +34,10 @@ func TestTasks(t *testing.T) {
 	}
 	require.NoError(t, yaml.Unmarshal([]byte("tasks: true"), &chat))
 	assert.Equal(t, &domain.Tasks{}, chat.Tasks)
-	require.NoError(t, yaml.Unmarshal([]byte(`tasks: {date: "{{ a }}", people: [Ann, "{{ b }}"], language: nl, note: n}`), &chat))
+	require.NoError(
+		t,
+		yaml.Unmarshal([]byte(`tasks: {date: "{{ a }}", people: [Ann, "{{ b }}"], language: nl, note: n}`), &chat),
+	)
 	assert.Equal(t, []string{"nl", "n", "{{ a }}", "Ann", "{{ b }}"}, chat.Tasks.Texts())
 	assert.Nil(t, (*domain.Tasks)(nil).Texts())
 	for _, bad := range []string{"tasks: false", "tasks: meeting.vtt", "tasks: {note: [a]}", "tasks: [a]"} {
