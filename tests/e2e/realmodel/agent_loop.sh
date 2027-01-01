@@ -7,7 +7,7 @@
 # Each check prints "CHECK ok" or "CHECK FAIL". A small local model can fail to
 # call a tool: read the answer and the log above a FAIL before you blame kdeps.
 #
-# Usage: [MODEL=qwen3.5:4b] agent_loop.sh REPO_ROOT [tools|limit|modes|approval|memory|subagent|skills|judges ...]
+# Usage: [MODEL=qwen3.5:4b] [EXTRA_RULE='one more line for each system prompt'] agent_loop.sh REPO_ROOT [tools|limit|modes|approval|memory|subagent|skills|judges ...]
 # With no name it runs all parts (about 2 hours on 4 CPUs). It needs kdeps on
 # the PATH, curl, python3, script(1), 10 GB of free disk and the network.
 
@@ -148,6 +148,8 @@ YAML
         printf 'actionId: helper\nvalidations:\n  required: [question]\nchat:\n  model:\n    name: %s\n' "$MODEL"
         printf '  context:\n    scenario:\n      - role: system\n        prompt: |\n'
         printf '%s\n' "$1" | sed 's/^/          /'
+        # EXTRA_RULE: one more line for each system prompt, to try a rule.
+        [ -n "${EXTRA_RULE:-}" ] && printf '          %s\n' "$EXTRA_RULE"
         printf '    prompt: "{{ get('"'"'question'"'"') }}"\n'
         [ -n "$2" ] && printf '%s\n' "$2"
         [ -n "${3:-}" ] && printf '%s\n' "$3"

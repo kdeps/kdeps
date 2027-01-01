@@ -25,11 +25,38 @@ jobs:
       fail-fast: false
       matrix:
         part: [tools, limit, modes, approval, memory, subagent, skills, judges]
+        variant: [release]
+        include:
+          # Temporary, for this pull request: the build of the branch, and a
+          # rule against ask_question.
+          - part: approval
+            variant: branch
+            build: branch
+          - part: skills
+            variant: rule
+            rule: "Never call the tool ask_question. Give the answer as plain text."
+          - part: modes
+            variant: rule
+            rule: "Never call the tool ask_question. Give the answer as plain text."
+          - part: memory
+            variant: rule
+            rule: "Never call the tool ask_question. Give the answer as plain text."
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps, as the Quickstart says
         run: |
           curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: matrix.build == 'branch'
+        with:
+          go-version-file: go.mod
+      - name: Use the kdeps of this branch
+        if: matrix.build == 'branch'
+        run: |
+          go build -o "$HOME/branch-bin/kdeps" .
+          echo "$HOME/branch-bin" >> "$GITHUB_PATH"
       - name: Follow the page
+        env:
+          EXTRA_RULE: ${{ matrix.rule }}
         run: bash tests/e2e/realmodel/agent_loop.sh "$GITHUB_WORKSPACE" ${{ matrix.part }}
