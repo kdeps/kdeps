@@ -242,6 +242,13 @@ func TestComponentResult_Read(t *testing.T) {
 	assert.Equal(t, "get('fetch').body", resultOf(assetComponent(t, "http_request")).readExample("fetch"))
 	assert.Equal(t, "get('doc')", resultOf(assetComponent(t, "read_file")).readExample("doc"))
 	assert.Empty(t, resultOf(assetComponent(t, "read_file")).fieldList())
+
+	// A list: the read is of a field of its first item.
+	mail := resultOf(assetComponent(t, "email_read"))
+	assert.Equal(t, "get('mail')[0].text", mail.readExample("mail"))
+	assert.Contains(t, mail.read(), "and a field of the item, such as get('ID')[0].text, where")
+	assert.True(t, strings.HasPrefix(mail.fieldList(), "Fields of each item: text, subject, from, "), mail.fieldList())
+	assert.True(t, componentResult{ItemFields: []string{"a"}}.known())
 }
 
 // A component of a project has no tool of kdeps that says what it gives: its

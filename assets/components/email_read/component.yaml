@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: email_read
   description: "Read emails of a mailbox over IMAP, as a list. Needs a mailbox: EMAIL_ADDRESS and EMAIL_PASSWORD"
-  version: "1.0.1"
+  version: "1.1.0"
 interface:
   inputs:
     - name: unread
@@ -49,6 +49,7 @@ interface:
       description: 'Cut the text of each email after this many characters'
   # The answer, parsed from JSON. No EMAIL_ADDRESS or EMAIL_PASSWORD (or vault secret) is an error.
   output: "{{ fromJSON(output('call').body) }}"
+  outputItemFields: [text, subject, from, from_name, to, cc, date, id, message_id, in_reply_to, attachments, unread]
 resources:
   - actionId: call
     name: Read emails

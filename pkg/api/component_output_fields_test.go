@@ -29,6 +29,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/office"
 	"github.com/kdeps/kdeps/v3/pkg/website"
 )
 
@@ -185,4 +186,66 @@ func TestComponentOutputFields_OfTheSiteTools(t *testing.T) {
 	assert.Subset(t, componentOutputFields(t, toolSitePages), []string{"from"})
 	assert.ElementsMatch(t, componentOutputFields(t, toolSiteCheck),
 		[]string{"broken", "count", "notChecked", argPages, "links", "more"})
+}
+
+// compare_files and office_texts: each answer of the handler has only fields
+// of the list.
+func TestComponentOutputFields_OfCompareAndOfficeTexts(t *testing.T) {
+	dir := t.TempDir()
+	file := func(name, text string) string {
+		path := filepath.Join(dir, name)
+		require.NoError(t, os.WriteFile(path, []byte(text), 0o600))
+		return path
+	}
+	oldText, newText := file("v1.txt", "Price: 10\nColour: red\n"), file("v2.txt", "Price: 12\nColour: red\n")
+	oldRows, newRows := file("old.csv", "sku,price\nA1,10\nB2,45\n"), file("new.csv", "sku,price\nA1,12\n")
+	assertFieldsKnown(t, toolCompareFiles, pictureCall(t, CompareFiles,
+		map[string]any{"old_path": oldText, "new_path": newText}))
+	assertFieldsKnown(t, toolCompareFiles, pictureCall(t, CompareFiles,
+		map[string]any{"old_path": oldText, "new_path": oldText}))
+	assertFieldsKnown(t, toolCompareFiles, pictureCall(t, CompareFiles,
+		map[string]any{"old_path": oldRows, "new_path": newRows, "key": "sku", "limit": 1.0}))
+	assert.Subset(t, componentOutputFields(t, toolCompareFiles), []string{"similarity", "by", "rows", "more", "notes"})
+
+	doc, err := office.NewDocument("# Hello")
+	require.NoError(t, err)
+	source := filepath.Join(dir, "a.docx")
+	require.NoError(t, os.WriteFile(source, doc, 0o600))
+	assertFieldsKnown(t, toolOfficeTexts, pictureCall(t, OfficeTexts, map[string]any{"file_path": source}))
+	assertFieldsKnown(t, toolOfficeTexts, pictureCall(t, OfficeTexts, map[string]any{
+		"file_path": source, "texts": []any{"Hallo"}, "save_as": filepath.Join(dir, "b.docx"),
+	}))
+}
+
+// email_send, email_read and jev_decide are tools with no Go handler: the
+// file of each names the fields of its answer.
+func TestComponentOutputFields_OfTheToolsInAFile(t *testing.T) {
+	tool := func(name string) string {
+		data, err := os.ReadFile(filepath.Join("..", "..", "assets", "tools", name+".yaml"))
+		require.NoError(t, err)
+		return string(data)
+	}
+	for _, field := range componentOutputFields(t, "email_send") {
+		assert.Contains(t, tool("email_send"), `"`+field+`": `, field)
+	}
+	assert.Len(t, componentOutputFields(t, "email_send"), 4)
+	assert.Contains(t, tool("jev_decide"), `{"choice": {{json $a.choice}}, "confidence": {{json $a.confidence}}, `+
+		`"probabilities": {{json $a.probabilities}}, "model": {{json .response.model}}}`)
+	assert.Equal(t, []string{"choice", "confidence", "probabilities", "model"}, componentOutputFields(t, "jev_decide"))
+
+	// email_read gives a list: outputItemFields has the fields of one email.
+	data, err := os.ReadFile(filepath.Join("..", "..", "assets", "components", "email_read", "component.yaml"))
+	require.NoError(t, err)
+	var component struct {
+		Interface struct {
+			OutputFields     []string `yaml:"outputFields"`
+			OutputItemFields []string `yaml:"outputItemFields"`
+		} `yaml:"interface"`
+	}
+	require.NoError(t, yaml.Unmarshal(data, &component))
+	assert.Empty(t, component.Interface.OutputFields)
+	assert.Len(t, component.Interface.OutputItemFields, 12)
+	for _, field := range component.Interface.OutputItemFields {
+		assert.Contains(t, tool("email_read"), `"`+field+`": `, field)
+	}
 }

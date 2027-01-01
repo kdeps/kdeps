@@ -88,6 +88,10 @@ When you configure `apiServer`, kdeps does not start without `KDEPS_API_AUTH_TOK
 ```text
 Plan for my-agent v1.0.0, nothing is started:
   Runs: a server on 0.0.0.0:16395 (free now)
+  Steps, in the order they run:
+    fetch     calls http_request
+    llm       asks the model ministral3; reads fetch
+    response  gives the answer; reads llm
   Models:
     llm: ministral3, a local llamafile, 3.2 GB, kdeps downloads it on the first run
       Disk: 54.0 GB free in /home/me/.kdeps/models, enough for the 3.2 GB download
@@ -103,6 +107,7 @@ Next: kdeps run workflow.yaml without --plan starts it
 ```
 
 - **Runs** is how the workflow takes requests. For a server, it shows the address and whether the port is free now. If the port is in use, `kdeps run` takes the next free port.
+- **Steps** lists the steps in the order of a run, each with what it does and the steps that it lists in `requires:`, so you need not open each file of `resources/` to know them. A step that no step on the way to the last one lists in `requires:` is named in a line `Not in this order`: it does not run. The names are the ones that [`kdeps rename`](#kdeps-rename), [`kdeps remove`](#kdeps-remove) and `kdeps add --before` take. The words `steps` and `status` after `kdeps` are no commands: the error for them names `kdeps run --plan`. This list needs a kdeps release after 3.48.0.
 - **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule. For a poll, it shows the tool and the interval.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
 - **Connects to** lists the hosts that the steps name, with the steps that use each: where the data of a run goes. A host that [`deploy.allowedHosts`](/reference/workflow/configuration#allowed-hosts) does not allow shows `REFUSED`.
@@ -127,9 +132,21 @@ $ kdeps add
 Error: kdeps add needs COMPONENT, chat or agent
 For example:
   kdeps add http_request fetch     # call an HTTP API
-  kdeps add web_search search      # search the web (DuckDuckGo, no key)
+  kdeps add chat summarize         # ask a model
   kdeps add python transform       # run a Python script
 Run kdeps add --help for more
+```
+
+`kdeps rename` and `kdeps remove` with no name list the steps of the project:
+
+```text
+$ kdeps remove
+Error: kdeps remove needs STEP
+For example:
+  kdeps remove fetch               # the step fetch of this project
+  kdeps remove fetch --dir agents/helper
+The steps of this project: fetch, llm, response
+Run kdeps remove --help for more
 ```
 
 A command with one argument too many names it: `kdeps doctor does not use "b"`.
@@ -172,7 +189,8 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 - Business rules
 - Static analysis (unreachable resources, bad expression refs, missing component inputs, chat tools that no resource runs)
 - A wrong field on the reply of a chat step: `get('llm').message.contnt` and `get('llm').content` are mistakes that name the correct read, `get('llm').message.content`. kdeps checks a chat step that gives the reply of the model as it is. A chat with `harness.output` (JSON, choices, extract, cite) has the fields of its own data, and kdeps does not check those
-- A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, the write tools such as `sheet_write` and `pdf_write`, and a component of your own with `interface.outputFields`; `kdeps explain NAME` shows the fields): `get('fetch').boddy` is an error that names `get('fetch').body`. kdeps checks the first field only, so `get('fetch').data.title` is not checked below `data`
+- A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, the write tools such as `sheet_write` and `pdf_write`, `email_send`, `compare_files`, `office_texts`, `jev_decide`, the `later_` and `file_server_` tools, and a component of your own with `interface.outputFields`; `kdeps explain NAME` shows the fields): `get('fetch').boddy` is an error that names `get('fetch').body`. kdeps checks the first field only, so `get('fetch').data.title` is not checked below `data`
+- A field read on the result of a component that gives a list (`email_read`, and a component of your own with `interface.outputItemFields`): `get('mail').subject` is an error that names `get('mail')[0].subject`, and `get('mail')[0].subjct` is an error that names the field `subject`. At a run the first read fails with `cannot fetch subject from []interface {}`. This check needs a kdeps release after 3.48.0
 - A field read on the result of a component that gives a text (`read_file`, `list_files`, `sql_query`, `web_scraper` and each component whose `interface.output` is the answer of its tool as it came): `get('page').content` is an error that names `get('page')`. At a run such a read fails with `cannot fetch content from string`. This check needs a kdeps release after 3.47.0
 - A read of a step that the project does not have: `get('summarize').message` gets a warning with the list of the steps, for example after `kdeps remove summarize`. A value of the request can have fields too, so this is a warning. A name under `validations` (`required`, `rules`, `params`, `headers`) gets none
 - A step with the name `llm`, `python`, `exec` or `http` that an expression reads as a name alone: <span v-pre>`{{ llm.message.content }}`</span> gets a warning that names <span v-pre>`{{ get('llm').message.content }}`</span>. `llm` alone is a value of kdeps (`llm.response('ID')`), not the step, so the read is empty. This check needs a kdeps release after 3.47.0
@@ -414,7 +432,22 @@ $ kdeps explain read_file
     the step.
 ```
 
-A component with no `Fields:` line and no such sentence has fields that change with its inputs or with the service that it calls, such as `github_get`. `kdeps explain NAME --json` has the names as the list `fields`.
+A component whose result is a list, such as `email_read`, has a line `Fields of each item:` and a read of a field of the first item, `get('ID')[0].text`.
+
+A component with no `Fields:` line and no such sentence has fields that change with its inputs or with the service that it calls, such as `github_get`. `kdeps explain NAME --json` has the names as the list `fields`, or `itemFields` for a list.
+
+`kdeps explain` also takes the name of a step of your project, so you can ask about a step by the name that you gave it. It says what the step does and how a later step reads it, and shows the component or the key that the step uses:
+
+```text
+$ kdeps explain page
+page is a step of this project (resources/page.yaml): it calls http_request. A later step reads it with get('page').body.
+
+http_request
+  In the component http_request: a step calls it with component:
+...
+```
+
+A key or a component with that name wins: in a project with a step `chat`, `kdeps explain chat` shows the key. When the name is also a word in the text of some keys, kdeps prints the sentence, a line `Its keys: kdeps explain NAME`, and those keys. This needs a kdeps release after 3.48.0.
 
 `kdeps info sheet_read` shows the same text under "Result". Every component of kdeps says what it gives. A component of your own shows its fields when its `component.yaml` names them with [`interface.outputFields`](/reference/agencies/component-reference). The `Fields:` line, the sentence for a text and `get('ID')` in place of `output('ID')` need a kdeps release after 3.47.0.
 
@@ -560,10 +593,10 @@ Add a step to a project. Run it in the project folder.
 
 ```bash
 kdeps add http_request fetch     # call an HTTP API
-kdeps add web_search search      # search the web (DuckDuckGo, no key)
+kdeps add chat summarize         # ask a model
 kdeps add python transform       # run a Python script
+kdeps add web_search search      # search the web (DuckDuckGo, no key)
 kdeps add http_request fetch --with url=https://example.com   # with its url set
-kdeps add chat summarize         # another model step
 kdeps add http_request fetch --before llm   # the step llm reads it, not the last step
 kdeps add ../mycomp ask          # a component you wrote, from its folder
 kdeps add connector crm          # a new connector to a web service of your own
@@ -593,6 +626,7 @@ The line `read its output` has an expression that works as it is. For a componen
 - `--with` writes the value into the new file, so the step is ready with no edit: `kdeps add http_request fetch --with url=https://example.com` gives a project that `kdeps validate` accepts, and an open `kdeps run --dev` loads it at once. The next steps then have no "fill in" line. A text input gets the value as text. An input of a different type gets the value as YAML: `--with failOnError=true`, `--with 'query={q: kdeps}'`. A name that is not an input of the component is an error that names the closest input and lists them all, and kdeps writes no file. A `chat` step has no inputs: edit its file.
 - An input that the component gives a value for a new step is written with that value, not as a comment: `kdeps add http_request` writes `failOnError: true`, so an answer such as 404 stops the run at the new step. `--with failOnError=false` writes your value. See [A response that is an error](/reference/resources/http-client#a-response-that-is-an-error).
 - In a terminal, `kdeps add` asks for each required input that no `--with` sets: `url (URL to request; Enter to set it later):`. Type the value, or press Enter to fill it in later. A script, a pipe or a coding agent gets no question.
+- The Tab key completes the name of a step after `--before`, as it does for `kdeps rename` and `kdeps remove`, and the name of a component for `kdeps add`, `kdeps explain` and `kdeps info`, also one that kdeps has not downloaded yet.
 - For `chat`, the next steps say `get('NAME').message.content`: the text of the answer is in `message.content`.
 - The first argument is a component (one in `components/`, or a kdeps component) or `chat`. `kdeps info components` lists the kdeps components, each with its purpose and with `not installed` for one that kdeps downloads on its first use, and `kdeps info components/NAME` shows the inputs of one.
 - A name that no component has gives an error with the closest name, also for a component that is not on this computer yet: `no component named "htp_request" (did you mean "http_request"?)`. A word that is part of other names gives those names: `kdeps add email` answers `with "email" in the name: email_read, email_send`. `kdeps validate` gives the same help for a `component:` name in a resource file. A correct name needs no install: kdeps downloads the component the first time a project uses it.

@@ -53,6 +53,9 @@ parents: chat.loop.maxRounds. A key of workflow.yaml, component.yaml or
 agency.yaml can have the name of its file in front: workflow.metadata. The
 name of a component shows its inputs: http_request, http_request.retry.
 
+The name of a step of the project (--dir) shows what that step does, how a
+later step reads it, and the component or the key that it uses.
+
 With other words, kdeps explain prints the keys that have every word in
 their name or description, and the components that have them.
 
@@ -70,6 +73,9 @@ Examples:
   # The inputs of a component
   kdeps explain http_request
 
+  # A step of this project, by its actionId
+  kdeps explain fetch
+
   # Find a key by its name or by what it does
   kdeps explain timeout
   kdeps explain retry attempts
@@ -86,13 +92,16 @@ Examples:
 				_, err = io.WriteString(out, explainMarkdown(index))
 				return err
 			}
+			if !asJSON && explainProjectStep(out, index, dir, args) {
+				return nil
+			}
 			return runExplain(out, index, args, asJSON)
 		},
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false,
 		"Print the keys as JSON: file, path, type, description, values, default, required, keys;"+
-			" gives, fields, read, notes for a component")
-	cmd.Flags().StringVar(&dir, "dir", ".", "Project folder whose components/ kdeps explain knows too")
+			" gives, fields, itemFields, read, notes for a component")
+	cmd.Flags().StringVar(&dir, "dir", ".", "Project folder whose components/ and steps kdeps explain knows too")
 	cmd.Flags().BoolVar(&asMarkdown, "markdown", false, "Print the key list page of the docs")
 	_ = cmd.Flags().MarkHidden("markdown")
 	return cmd
@@ -184,6 +193,9 @@ type explainJSONKey struct {
 	// Fields are the names of all fields of the result, when it has a fixed
 	// list of them: the one that a step reads most is first.
 	Fields []string `json:"fields,omitempty"`
+	// ItemFields are the names of all fields of an item, when the result is
+	// a list.
+	ItemFields []string `json:"itemFields,omitempty"`
 	// Read is how a later step reads that result.
 	Read string `json:"read,omitempty"`
 	// Notes are the limits of the component.
@@ -196,7 +208,7 @@ func explainJSON(out io.Writer, index *explainIndex, keys []editorschema.Key) er
 		list[i].Key = key
 		if result := index.resultOf(key); result.known() {
 			list[i].Gives, list[i].Read, list[i].Notes = result.Gives, result.read(), result.Notes
-			list[i].Fields = result.Fields
+			list[i].Fields, list[i].ItemFields = result.Fields, result.ItemFields
 		}
 	}
 	encoder := json.NewEncoder(out)

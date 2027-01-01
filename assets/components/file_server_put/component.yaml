@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: file_server_put
   description: "Send files to a server (upload): SFTP, FTP, WebDAV (Nextcloud) or an S3 bucket. Needs the address and sign-in of your server in FILE_SERVER_URL"
-  version: "1.0.1"
+  version: "1.1.0"
 interface:
   inputs:
     - name: files
@@ -21,6 +21,7 @@ interface:
       description: 'The name of the server, when more than one is set: supplier is the one in FILE_SERVER_SUPPLIER_URL. Leave it out for the one in FILE_SERVER_URL'
   # The answer of the tool, parsed from JSON
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [files, paths, count]
 resources:
   - actionId: call
     name: Call file_server_put

@@ -148,6 +148,7 @@ func commandFlagNames() map[string]names {
 		"worker --model":          modelNames,
 		"knowledge build --model": modelNames,
 		"usage --agent":           agentNames,
+		"add --before":            projectStepNames,
 		"config --agent":          agentNames,
 	}
 }
@@ -322,8 +323,9 @@ func described(value, about string) string {
 	return value + "\t" + about
 }
 
-// componentNames are the components that a step in dir can use.
-func componentNames(dir string) []string {
+// publishedComponentNames are the components of kdeps: the ones on this
+// computer, and the ones that kdeps downloads on their first use.
+func publishedComponentNames() []string {
 	var out []string
 	for _, name := range yamlparser.AssetComponentNames() {
 		if comp, err := yamlparser.InstalledAssetComponent(name); err == nil {
@@ -346,6 +348,12 @@ func componentNames(dir string) []string {
 			}
 		}
 	}
+	return out
+}
+
+// componentNames are the components that a step in dir can use.
+func componentNames(dir string) []string {
+	out := publishedComponentNames()
 	for _, name := range listLocalComponents(filepath.Join(dir, "components")) {
 		out = append(out, described(name, "a component of this project"))
 	}
@@ -415,11 +423,9 @@ func infoNames(cmd *cobra.Command, typed string) []string {
 	if strings.Contains(typed, "/") {
 		return out
 	}
-	for _, name := range yamlparser.AssetComponentNames() {
-		if comp, err := yamlparser.InstalledAssetComponent(name); err == nil {
-			out = append(out, described(name, comp.Metadata.Description))
-		}
-	}
+	// The components of kdeps, also the ones that kdeps has not downloaded
+	// yet: kdeps info NAME downloads one to show it.
+	out = append(out, publishedComponentNames()...)
 	return append(out, formulaNames(cmd, typed)...)
 }
 

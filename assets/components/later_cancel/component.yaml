@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: later_cancel
   description: "Cancel a reminder or a job that waits"
-  version: "1.0.0"
+  version: "1.1.0"
 interface:
   inputs:
     - name: id
@@ -14,6 +14,7 @@ interface:
       type: string
       description: "The owner that later_add got, when it got one"
   output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [cancelled, id, job, note]
 resources:
   - actionId: call
     name: Call later_cancel

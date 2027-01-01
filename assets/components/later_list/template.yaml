@@ -1,6 +1,6 @@
-version: 1.0.0
+version: 1.1.0
 kdeps: ">=3.47.0"
 # kdeps installs these with this component: its schema and the kdeps API tool it calls
 requires:
-  schemas/v1: any
+  schemas/v1: ">=2.59.0"  # interface.outputFields
   tools/later_list: any

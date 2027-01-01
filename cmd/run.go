@@ -164,7 +164,8 @@ Examples:
 		"Load the project again on each save, make an API token when there is none, "+
 			"and show the cause of a failed request")
 	runCmd.Flags().BoolVar(&flags.Plan, "plan", false,
-		"Show what kdeps run would do, and start nothing. It shows the server and its port, Python, each chat "+
+		"Show what kdeps run would do, and start nothing. It shows the server and its port, the steps in the order "+
+			"of a run, Python, each chat "+
 			"model with a disk and RAM check, and missing configuration. It downloads nothing and changes no project file.")
 	runCmd.Flags().BoolVar(&flags.MCP, "mcp", false,
 		"Serve each POST route of apiServer as an MCP tool on stdin and stdout, for an MCP client "+

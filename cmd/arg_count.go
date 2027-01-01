@@ -21,6 +21,7 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -54,7 +55,11 @@ func argCountError(c *cobra.Command, args []string, check cobra.PositionalArgs) 
 		lines = append(lines, examples...)
 	}
 	if names := argNames(c, args); len(names) > 0 {
-		lines = append(lines, notices.Text("args.names", "names", strings.Join(names, ", ")))
+		key := "args.names"
+		if slices.Contains([]string{"kdeps rename", "kdeps remove"}, path) {
+			key = "args.names.steps"
+		}
+		lines = append(lines, notices.Text(key, "names", strings.Join(names, ", ")))
 	}
 	return errors.New(strings.Join(append(lines, notices.Text("args.help", "command", path)), "\n"))
 }
