@@ -38,8 +38,9 @@ type lock struct {
 
 // Lock waits for the lock of name, or until ctx ends. Call unlock one time.
 func (l *Locks) Lock(ctx context.Context, name string) (func(), error) {
-	if ctx == nil {
-		ctx = context.Background()
+	var ended <-chan struct{}
+	if ctx != nil {
+		ended = ctx.Done()
 	}
 	l.mu.Lock()
 	one, ok := l.names[name]
@@ -58,7 +59,7 @@ func (l *Locks) Lock(ctx context.Context, name string) (func(), error) {
 			<-one.held
 			l.leave(name, one)
 		}, nil
-	case <-ctx.Done():
+	case <-ended:
 		l.leave(name, one)
 		return nil, ctx.Err()
 	}
