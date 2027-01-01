@@ -41,15 +41,8 @@ const lspDelay = 300 * time.Millisecond
 // lspLevels is how many folders above a file the server looks for a project.
 const lspLevels = 8
 
-// newLspCmd is the language server. It is not in the lists of commands: an
-// editor starts it, and a person types it one time, in a setting.
-func newLspCmd() *cobra.Command {
-	var vscode string
-	cmd := &cobra.Command{
-		Use:    "lsp",
-		Short:  "Show the mistakes of kdeps validate in an editor, while you type",
-		Hidden: true,
-		Long: `Show the mistakes that kdeps validate finds in an editor, while you type.
+// lspLong is the help of kdeps lsp.
+const lspLong = `Show the mistakes that kdeps validate finds in an editor, while you type.
 
 An editor starts this command: it is a language server (LSP) that reads from
 the standard input and writes to the standard output. You do not type it in a
@@ -65,8 +58,12 @@ that this computer does not have, such as an API key, is a warning.
 A mistake that says "did you mean" has a quick fix: the editor writes the
 text that kdeps proposes (Ctrl+. in VS Code).
 
-The YAML language server gives completion and descriptions. Use the two
-together.
+On the name of a step, the editor can go to the step, list every line that
+names it, and show what it does. In get('...') and in requires:, it offers the
+names of the steps.
+
+The YAML language server gives completion and descriptions of the keys.
+Use the two together.
 
 Examples:
   # Add kdeps to VS Code, Cursor or VSCodium (one time)
@@ -74,8 +71,18 @@ Examples:
   kdeps lsp --vscode=cursor
 
   # What an editor runs
-  kdeps lsp`,
-		Args: cobra.NoArgs,
+  kdeps lsp`
+
+// newLspCmd is the language server. It is not in the lists of commands: an
+// editor starts it, and a person types it one time, in a setting.
+func newLspCmd() *cobra.Command {
+	var vscode string
+	cmd := &cobra.Command{
+		Use:    "lsp",
+		Short:  "Show the mistakes of kdeps validate in an editor, while you type",
+		Hidden: true,
+		Long:   lspLong,
+		Args:   cobra.NoArgs,
 		// No assets, no config: each check is a kdeps validate of its own.
 		PersistentPreRunE: func(*cobra.Command, []string) error { return nil },
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -90,10 +97,14 @@ Examples:
 				Validate: func(ctx context.Context, dir string) ([]lsp.Problem, error) {
 					return validateForEditor(ctx, self, dir)
 				},
-				Root:    editorProject,
-				Delay:   lspDelay,
-				Version: c.Root().Version,
-				Log:     c.ErrOrStderr(),
+				Root: editorProject,
+				Steps: func(file string, read func(string) ([]byte, error)) []lsp.Step {
+					return editorSteps(file, read)
+				},
+				WantsStep: wantsStep,
+				Delay:     lspDelay,
+				Version:   c.Root().Version,
+				Log:       c.ErrOrStderr(),
 			}
 			return server.Serve(c.Context(), c.InOrStdin(), c.OutOrStdout())
 		},

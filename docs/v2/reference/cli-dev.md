@@ -10,6 +10,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Add a step to a project | [`kdeps add python`](#kdeps-add) |
 | Rename a step in every file that names it | [`kdeps rename llm answer`](#kdeps-rename) |
 | Remove a step | [`kdeps remove fetch`](#kdeps-remove) |
+| See the steps of a project, or draw them | [`kdeps map`](#kdeps-map) |
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
 | Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
@@ -109,7 +110,7 @@ Next: kdeps run workflow.yaml without --plan starts it
 ```
 
 - **Runs** is how the workflow takes requests. For a server, it shows the address and whether the port is free now. If the port is in use, `kdeps run` takes the next free port.
-- **Steps** lists the steps in the order of a run, each with what it does and the steps that it lists in `requires:`, so you need not open each file of `resources/` to know them. A step that no step on the way to the last one lists in `requires:` is named in a line `Not in this order`: it does not run. The names are the ones that [`kdeps rename`](#kdeps-rename), [`kdeps remove`](#kdeps-remove) and `kdeps add --before` take. The words `steps` and `status` after `kdeps` are no commands: the error for them names `kdeps run --plan`. This list needs a kdeps release after 3.48.0.
+- **Steps** lists the steps in the order of a run, each with what it does and the steps that it lists in `requires:`, so you need not open each file of `resources/` to know them. A step that no step on the way to the last one lists in `requires:` is named in a line `Not in this order`: it does not run. The steps that a chat gives to its model are in a line `A model can call as a tool`. The names are the ones that [`kdeps rename`](#kdeps-rename), [`kdeps remove`](#kdeps-remove) and `kdeps add --before` take. The words `steps` and `status` after `kdeps` are no commands: the error for them names `kdeps map`, which also shows where each step is and who reads it. This list needs a kdeps release after 3.48.0.
 - **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule. For a poll, it shows the tool and the interval.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
 - **Connects to** lists the hosts that the steps name, with the steps that use each: where the data of a run goes. A host that [`deploy.allowedHosts`](/reference/workflow/configuration#allowed-hosts) does not allow shows `REFUSED`.
@@ -141,7 +142,7 @@ A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port
 
 `kdeps` with no command runs a workflow, as `kdeps run` does: the one at `path`, or `./workflow.yaml` in the current folder. With neither, it prints help.
 
-A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"instal" is not a kdeps command or a file. Did you mean kdeps install?`. For a word that people try, such as `init`, `steps`, `components` or `keys`, it names the command that does it: for `steps`, the line is `To see the steps of a project: kdeps run --plan. To add one: kdeps add. The keys of a step: kdeps explain`. `kdeps help` with such a word says the same. An unknown subcommand of a group, such as `kdeps model-server nosuch`, also fails with exit 1.
+A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"instal" is not a kdeps command or a file. Did you mean kdeps install?`. For a word that people try, such as `init`, `steps`, `components` or `keys`, it names the command that does it: for `steps`, the line is `To see the steps of a project: kdeps map. To see what a run does: kdeps run --plan. To add a step: kdeps add. The keys of a step: kdeps explain`. `kdeps help` with such a word says the same. An unknown subcommand of a group, such as `kdeps model-server nosuch`, also fails with exit 1.
 
 A command with a missing argument says what it needs, shows examples, and names what fits on this computer when the list is short. Type the command alone when you do not know its arguments:
 
@@ -726,6 +727,29 @@ The line `read its output` has an expression that works as it is. For a componen
 | Flag | Description | Default |
 |---|---|---|
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+
+---
+
+## `kdeps map`
+
+Show how the steps of a project fit together, as a list, a diagram or a picture. Nothing runs, and no key or model is necessary. See [See how the steps fit together](/workflow/see-the-steps). This command needs a kdeps release after 3.48.0.
+
+```bash
+kdeps map                                # the steps of the project in this folder
+kdeps map my-agency/ --output steps.svg  # a picture of an agency
+kdeps map --output README.md             # a diagram in the README
+kdeps map --output README.md --check     # fail when the diagram is old
+```
+
+The argument is a folder, a `workflow.yaml`, an `agency.yaml`, a `.kdeps` or `.kagency` package, or the name of an installed agent. The default is the current folder.
+
+| Flag | Description | Default |
+|---|---|---|
+| `--output`, `-o` | Write this file. `.md` gets a diagram between two comment lines, and the rest of the file stays. `.svg` is a picture, `.mmd` is Mermaid text, `.json` has everything | stdout |
+| `--format` | `text`, `mermaid`, `svg` or `json` | `text`, or from the name of `--output` |
+| `--check` | With `--output`: write nothing, and fail when the file is not as kdeps would write it now | `false` |
+
+A project with a mistake shows the steps that kdeps can read, and the error below them.
 
 ---
 
