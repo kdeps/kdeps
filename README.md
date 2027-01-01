@@ -67,7 +67,7 @@ curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        # Windows PowerShell
 ```
 
-**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB), which needs `python3`.
+**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB).
 
 ```bash
 kdeps new my-agent && cd my-agent

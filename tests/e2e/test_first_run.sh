@@ -195,7 +195,7 @@ else
     test_failed "doctor - a new user is not told to start Ollama" "$OUT"
 fi
 
-# No python3 on PATH: PyBot fails, with one install command.
+# No python3 on PATH in offline mode: PyBot fails, with one install command.
 NOPY="$FR_DIR/nopy"
 mkdir -p "$NOPY"
 ln -s "$KDEPS_BIN_ABS" "$NOPY/kdeps"
@@ -206,6 +206,16 @@ if [ "$rc" -ne 0 ] && output_grep_fixed "[FAIL] PyBot: needs python3" "$OUT" &&
     test_passed "doctor - no python3 fails with one install command"
 else
     test_failed "doctor - no python3 fails with one install command" "exit $rc: $OUT"
+fi
+
+# With a network, kdeps downloads a Python for PyBot, so PyBot does not fail.
+OUT=$(fr_env "$H3" PATH="$NOPY" "$NOPY/kdeps" doctor --verbose 2>&1) || true
+if compgen -G "/lib/ld-musl-*" >/dev/null; then
+    test_skipped "doctor - no python3: kdeps downloads one for PyBot (no build for musl)"
+elif output_grep_fixed "[PASS] PyBot: no Python 3 on PATH: the next kdeps run downloads one for PyBot" "$OUT"; then
+    test_passed "doctor - no python3: kdeps downloads one for PyBot"
+else
+    test_failed "doctor - no python3: kdeps downloads one for PyBot" "$OUT"
 fi
 
 # A busy default port: a warning with a kdeps run --port fix.

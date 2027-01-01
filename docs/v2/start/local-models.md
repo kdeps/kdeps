@@ -18,7 +18,7 @@ kdeps model NAME -> first run: download -> runs offline
 
 | Model | Size | Use it for |
 | :--- | :--- | :--- |
-| `pybot` | 14 MB | A first test. It is a rule-based chatbot, not a language model. It needs `python3`. |
+| `pybot` | 14 MB | A first test. It is a rule-based chatbot, not a language model. If the computer has no Python 3, kdeps downloads one for it (about 25 MB more). |
 | `llama3.2` | 1.1 GB | Short answers and summaries on a small computer. It does not call tools. |
 | `ministral3` | 3.2 GB | Better answers, and JSON with fixed fields, such as a category for a message. |
 | `qwen3.5:4b` | 3.9 GB | Tool calls. Use it for an [agent loop](/workflow/agent-loop/). With no graphics card, an answer with tool calls needs minutes. |

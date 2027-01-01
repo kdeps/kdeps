@@ -1,0 +1,29 @@
+# The Python that kdeps downloads for PyBot when no Python 3 on the computer
+# starts. Only PyBot runs on it: a python step uses the Python of the computer.
+# The builds are of https://github.com/astral-sh/python-build-standalone, the
+# ones that uv installs. Each needs no install and no administrator rights.
+# To change the version, change each sha256 and size too: the release page of
+# the tag lists them.
+version: 3.13.18
+url: "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-{target}-install_only_stripped.tar.gz"
+builds:
+  darwin/arm64:
+    target: aarch64-apple-darwin
+    sha256: d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8
+    size: 22986874
+  darwin/amd64:
+    target: x86_64-apple-darwin
+    sha256: f42a1c210e73a27dcbecb5bafc0ef6733b5d9f2606c73fc714ecef3e3428cfc0
+    size: 22515558
+  linux/amd64:
+    target: x86_64-unknown-linux-gnu
+    sha256: ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7
+    size: 31647691
+  linux/arm64:
+    target: aarch64-unknown-linux-gnu
+    sha256: 6ba18019c976442543df14609e3c8d32943a85dff417900cea3fc9290a61748d
+    size: 27388148
+  windows/amd64:
+    target: x86_64-pc-windows-msvc
+    sha256: 8eeb270d51cc9cd544cb6c314719f170b251859b61016ec7915494d016ef5932
+    size: 22419587

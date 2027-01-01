@@ -49,6 +49,7 @@ func healthyProbe(t *testing.T) doctorProbe {
 		totalRAM:   func() uint64 { return 16 << 30 },
 		portFree:   func(int) bool { return true },
 		lookPython: func(context.Context) bool { return true },
+		ownPython:  func(string) (bool, bool) { return false, false },
 		dial:       func(context.Context, string, time.Duration) error { return nil },
 		getenv:     func(string) string { return "" },
 		goos:       "linux",
@@ -108,6 +109,30 @@ func TestDoctorSystemChecks_EachFailurePrintsOneFix(t *testing.T) {
 			assert.NotContains(t, c.Fix, "\n", "one fix command")
 		})
 	}
+}
+
+// No Python on the computer is no problem when kdeps has one for PyBot.
+func TestDoctorSystemChecks_PybotBringsItsPython(t *testing.T) {
+	p := healthyProbe(t)
+	p.lookPython = func(context.Context) bool { return false }
+	p.ownPython = func(string) (bool, bool) { return true, false }
+	c := checkNamed(t, doctorSystemChecks(context.Background(), p), "PyBot")
+	assert.Equal(t, config.HealthPass, c.Status)
+	assert.Contains(t, c.Message, "downloads one for PyBot")
+
+	online := p.getenv
+	p.getenv = func(name string) string {
+		if name == "KDEPS_OFFLINE_MODE" {
+			return "true"
+		}
+		return online(name)
+	}
+	c = checkNamed(t, doctorSystemChecks(context.Background(), p), "PyBot")
+	assert.Equal(t, config.HealthFail, c.Status, "offline mode downloads nothing")
+
+	p.ownPython = func(string) (bool, bool) { return true, true }
+	c = checkNamed(t, doctorSystemChecks(context.Background(), p), "PyBot")
+	assert.Equal(t, config.HealthPass, c.Status, "already downloaded")
 }
 
 func TestDoctorSystemChecks_WindowsFixes(t *testing.T) {

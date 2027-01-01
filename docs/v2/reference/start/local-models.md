@@ -33,7 +33,7 @@ kdeps also checks the `llama-server` archive that it installs for the GGUF backe
 
 ## PyBot (the model when a chat names none)
 
-A `chat` with no `model:` runs on [PyBot](https://github.com/huggingface/pybot). PyBot is a rule-based chatbot in plain Python, with no model weights. kdeps downloads a pinned copy (14 MB) on first use and runs it on a local port. It needs `python3`. During the download, `kdeps run` prints the percent and the time left (GitHub sends the archive with no size, so the percent comes from the size kdeps expects and says "about"). If PyBot cannot be downloaded or started, a served chat answers 503 `MODEL_NOT_STARTED` and points to `kdeps doctor`. In a log or a pipe, it prints one line at most every 5 seconds. `kdeps doctor` tells you if `python3` is missing and if PyBot is downloaded.
+A `chat` with no `model:` runs on [PyBot](https://github.com/huggingface/pybot). PyBot is a rule-based chatbot in plain Python, with no model weights. kdeps downloads a pinned copy (14 MB) on first use and runs it on a local port. During the download, `kdeps run` prints the percent and the time left (GitHub sends the archive with no size, so the percent comes from the size kdeps expects and says "about"). If PyBot cannot be downloaded or started, a served chat answers 503 `MODEL_NOT_STARTED` and points to `kdeps doctor`. In a log or a pipe, it prints one line at most every 5 seconds. `kdeps doctor` tells you if PyBot is downloaded.
 
 ```yaml
 chat:
@@ -41,6 +41,7 @@ chat:
     prompt: "{{ get('q') }}"   # no model: -> pybot answers; set model: for a language model
 ```
 
+- PyBot runs on the `python3` of the computer. If no Python 3 on `PATH` starts, kdeps downloads one for it (about 25 MB, from the [python-build-standalone](https://github.com/astral-sh/python-build-standalone) releases on `github.com`, checked against its sha256). It goes into `pybot-python-<version>` in the models folder, and nothing else on the computer uses it. A `python` step still needs a Python of your own. kdeps has no such download for Alpine Linux, and makes none in offline mode: install `python3` there.
 - PyBot reads only the user turns. It ignores system prompts.
 - PyBot does not call tools. A chat with `loop:` on PyBot only answers, and kdeps logs a warning. Set `model:` (for example `ministral3`) for an agent.
 - An image built for such a workflow contains PyBot, so it answers offline.
