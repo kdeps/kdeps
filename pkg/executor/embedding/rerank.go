@@ -121,13 +121,22 @@ func cohereRerank(ctx context.Context, cfg *domain.EmbeddingConfig) (map[string]
 		return nil, fmt.Errorf("embedding rerank: parse response: %w", unmarshalErr)
 	}
 
+	return map[string]interface{}{
+		"model":   model,
+		"results": rerankResults(cohereResp, cfg.RerankDocuments),
+	}, nil
+}
+
+// rerankResults are Cohere's results with the text of each document: the
+// text that Cohere returned, else the document at the result's index.
+func rerankResults(cohereResp cohereRerankResponse, documents []string) []RerankResult {
 	results := make([]RerankResult, 0, len(cohereResp.Results))
 	for _, r := range cohereResp.Results {
 		doc := ""
 		if r.Document != nil {
 			doc = r.Document.Text
-		} else if r.Index < len(cfg.RerankDocuments) {
-			doc = cfg.RerankDocuments[r.Index]
+		} else if r.Index < len(documents) {
+			doc = documents[r.Index]
 		}
 		results = append(results, RerankResult{
 			Index:          r.Index,
@@ -135,9 +144,5 @@ func cohereRerank(ctx context.Context, cfg *domain.EmbeddingConfig) (map[string]
 			Document:       doc,
 		})
 	}
-
-	return map[string]interface{}{
-		"model":   model,
-		"results": results,
-	}, nil
+	return results
 }

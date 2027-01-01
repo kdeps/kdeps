@@ -94,20 +94,30 @@ func isoServiceEnv(opts ISOOptions) []string {
 	return env
 }
 
+// checkISOOptions refuses options that cannot make an appliance: no recipe
+// or image, a recipe that does not validate, or an API key for an engine
+// that does not check one.
+func checkISOOptions(opts ISOOptions) error {
+	if opts.Recipe == nil {
+		return errors.New("recipe is required")
+	}
+	if strings.TrimSpace(opts.Image) == "" {
+		return errors.New("image is required")
+	}
+	if err := recipe.Validate(opts.Recipe); err != nil {
+		return err
+	}
+	if opts.APIKey != "" && opts.Recipe.Engine.APIKey == "" {
+		return image.NoKeyCheckError(opts.Recipe)
+	}
+	return nil
+}
+
 // GenerateLinuxKitYAML builds a fat LinuxKit config that runs the LLM container.
 // Callers still need linuxkit CLI to produce the ISO (same as agent export).
 func GenerateLinuxKitYAML(opts ISOOptions) (string, error) {
-	if opts.Recipe == nil {
-		return "", errors.New("recipe is required")
-	}
-	if strings.TrimSpace(opts.Image) == "" {
-		return "", errors.New("image is required")
-	}
-	if err := recipe.Validate(opts.Recipe); err != nil {
+	if err := checkISOOptions(opts); err != nil {
 		return "", err
-	}
-	if opts.APIKey != "" && opts.Recipe.Engine.APIKey == "" {
-		return "", image.NoKeyCheckError(opts.Recipe)
 	}
 	hostname := opts.Hostname
 	if hostname == "" {
@@ -167,10 +177,6 @@ func GenerateLinuxKitYAML(opts ISOOptions) (string, error) {
 	}
 	header := fmt.Sprintf(
 		"# kdeps model-server appliance: engine=%s image=%s\n# Client: backend openai, base_url http://HOST:%d%s\n",
-		opts.Recipe.ID,
-		opts.Image,
-		opts.Recipe.API.Port,
-		opts.Recipe.API.BasePath,
-	)
+		opts.Recipe.ID, opts.Image, opts.Recipe.API.Port, opts.Recipe.API.BasePath)
 	return header + string(data), nil
 }

@@ -556,15 +556,18 @@ func (e *Executor) executeIndexed(
 		results = boostByGraph(execContext(execCtx), config, results)
 	}
 
-	// Apply limit
+	return buildSearchResult(config.Path, indexedRows(results, config)), nil
+}
+
+// indexedRows turns the first config.Limit results (all when 0) into the
+// rows of the result.
+func indexedRows(results []kgsearch.SearchResult, config *domain.SearchLocalConfig) []map[string]interface{} {
 	limit := config.Limit
 	if limit <= 0 || limit > len(results) {
 		limit = len(results)
 	}
-
 	output := make([]map[string]interface{}, 0, limit)
 	for _, r := range results[:limit] {
-		snippet := indexedSnippet(r.Document, config.Query)
 		output = append(output, map[string]interface{}{
 			"path":       r.Document.Path,
 			"name":       filepath.Base(r.Document.Path),
@@ -572,11 +575,10 @@ func (e *Executor) executeIndexed(
 			"isDir":      false,
 			"score":      r.Score,
 			"matchCount": r.MatchCount,
-			"snippet":    snippet,
+			"snippet":    indexedSnippet(r.Document, config.Query),
 		})
 	}
-
-	return buildSearchResult(config.Path, output), nil
+	return output
 }
 
 // filterByGlob keeps the results whose file name matches glob; "" keeps all.
