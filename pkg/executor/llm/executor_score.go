@@ -176,7 +176,7 @@ func (w *writer) askJSON(instruction, prompt string, schema map[string]any, limi
 		return nil, context.Cause(w.ctx.Ctx)
 	}
 	chat := *w.config
-	chat.Themes, chat.Score, chat.Streaming, chat.Files = nil, nil, false, nil
+	chat.Themes, chat.Score, chat.Match, chat.Streaming, chat.Files = nil, nil, nil, false, nil
 	chat.Prompt, chat.LiteralPrompt, chat.PromptVars, chat.GoTemplate = prompt, true, nil, false
 	chat.AnswerForm, chat.JSONResponse, chat.JSONSchema, chat.CompactJSON = instruction, true, schema, true
 	if chat.Temperature == nil {
@@ -200,15 +200,10 @@ func (w *writer) askJSON(instruction, prompt string, schema map[string]any, limi
 // output is the items with the best first: the fields of each record, and its
 // score.
 func (s *scorer) output(job *scoring.Job, result *scoring.Result) map[string]any {
-	items := make([]any, len(result.Items))
-	check := slices.Clone(result.Check)
-	replaced := map[string]bool{}
+	rows, found := make([]any, len(result.Items)), make([]map[string]any, len(result.Items))
 	for i, item := range result.Items {
-		record, isRecord := job.Rows[item.At].(map[string]any)
-		if record = maps.Clone(record); !isRecord {
-			record = map[string]any{"text": job.Rows[item.At]}
-		}
-		found := map[string]any{
+		rows[i] = job.Rows[item.At]
+		found[i] = map[string]any{
 			"rank": item.Rank, "score": item.Score, "levels": item.Levels,
 			"out": anyList(item.Out), "check": anyList(item.Check),
 		}
@@ -217,9 +212,29 @@ func (s *scorer) output(job *scoring.Job, result *scoring.Result) map[string]any
 			for name, quote := range item.Quotes {
 				quotes[name] = quote
 			}
-			found["quotes"] = quotes
+			found[i]["quotes"] = quotes
 		}
-		for name, value := range found {
+	}
+	items, replaced := withFields(rows, found)
+	check := append(slices.Clone(result.Check), replaced...)
+	if s.e.logger != nil && len(check) > 0 {
+		s.e.logger.Warn("Look at the scores: see check in the output", "first", valuetext.Of(check[0]))
+	}
+	return map[string]any{"items": items, "total": len(items), "check": anyList(check)}
+}
+
+// withFields are the records with the fields that kdeps found. A row that is no
+// record has its value in text. A note says which fields of the records are
+// gone, because they have the same name.
+func withFields(rows []any, found []map[string]any) ([]any, []string) {
+	items := make([]any, len(rows))
+	replaced := map[string]bool{}
+	for i, row := range rows {
+		record, isRecord := row.(map[string]any)
+		if record = maps.Clone(record); !isRecord {
+			record = map[string]any{"text": row}
+		}
+		for name, value := range found[i] {
 			if _, has := record[name]; has {
 				replaced[name] = true
 			}
@@ -227,12 +242,9 @@ func (s *scorer) output(job *scoring.Job, result *scoring.Result) map[string]any
 		}
 		items[i] = record
 	}
-	if len(replaced) > 0 {
-		check = append(check, fmt.Sprintf("Your records have a field with this name too, and it is replaced: %s. "+
-			"Give it another name to keep it.", strings.Join(slices.Sorted(maps.Keys(replaced)), ", ")))
+	if len(replaced) == 0 {
+		return items, nil
 	}
-	if s.e.logger != nil && len(check) > 0 {
-		s.e.logger.Warn("Look at the scores: see check in the output", "first", valuetext.Of(check[0]))
-	}
-	return map[string]any{"items": items, "total": len(items), "check": anyList(check)}
+	return items, []string{fmt.Sprintf("Your records have a field with this name too, and it is replaced: %s. "+
+		"Give it another name to keep it.", strings.Join(slices.Sorted(maps.Keys(replaced)), ", "))}
 }

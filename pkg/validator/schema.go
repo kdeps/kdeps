@@ -101,6 +101,9 @@ type SchemaValidator struct {
 	// docs holds each schema as parsed JSON, by schema type ("resource",
 	// ...), for the keys an unknown key is checked against.
 	docs map[string]map[string]interface{}
+	// installed says the schemas came from the schemas asset set on this
+	// computer, which a download in the same run can replace.
+	installed bool
 }
 
 // NewSchemaValidator creates a new schema validator.
@@ -110,7 +113,11 @@ func NewSchemaValidator() (*SchemaValidator, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newSchemaValidatorFromFS(fsys)
+	sv, err := newSchemaValidatorFromFS(fsys)
+	if sv != nil {
+		sv.installed = true
+	}
+	return sv, err
 }
 
 // SchemaJSON returns the JSON schema named name ("resource", "workflow",
@@ -386,7 +393,19 @@ func (sv *SchemaValidator) ValidateResource(data map[string]interface{}) error {
 // ValidateComponent validates component data against the component schema.
 func (sv *SchemaValidator) ValidateComponent(data map[string]interface{}) error {
 	kdeps_debug.Log("enter: ValidateComponent")
-	return sv.validateAgainstSchema(sv.componentSchema, data, "component validation failed", "component")
+	const failed = "component validation failed"
+	err := sv.validateAgainstSchema(sv.componentSchema, data, failed, "component")
+	if err == nil || !sv.installed {
+		return err
+	}
+	// A component that kdeps downloads on first use can bring newer schemas
+	// with it (its requires:). This validator read the schemas before that
+	// download, so the check is done again with the schemas now on disk.
+	fresh, freshErr := NewSchemaValidator()
+	if freshErr != nil {
+		return err
+	}
+	return fresh.validateAgainstSchema(fresh.componentSchema, data, failed, "component")
 }
 
 // ValidateAgency validates agency data against the agency schema.

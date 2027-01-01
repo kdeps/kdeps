@@ -187,6 +187,10 @@ func (l *Locator) FromIssues(issues []AnalysisIssue) []Problem {
 		if issue.File != "" {
 			file = filepath.Join(l.Dir, filepath.FromSlash(issue.File))
 			p.Message = strings.Replace(p.Message, " ("+issue.File+")", "", 1)
+		} else if issue.ActionID != "" && (file == "" || stepNode(l.load(file), issue.ActionID) == nil) {
+			if found := l.componentWith(issue.ActionID); found != "" {
+				file = found
+			}
 		}
 		l.place(&p, file, issue)
 		problems = append(problems, p)
@@ -220,6 +224,32 @@ func (l *Locator) place(p *Problem, file string, issue AnalysisIssue) {
 	if node != nil {
 		p.Line, p.Column = node.Line, node.Column
 	}
+}
+
+// componentWith returns the component.yaml of the project that has the step:
+// the one of the folder, or of a folder of components/. With more than one,
+// the file is not known.
+func (l *Locator) componentWith(step string) string {
+	candidates := []string{manifest.Component(l.Dir)}
+	entries, _ := os.ReadDir(filepath.Join(l.Dir, "components"))
+	for _, entry := range entries {
+		candidates = append(candidates, manifest.Component(filepath.Join(l.Dir, "components", entry.Name())))
+	}
+	found := ""
+	for _, file := range candidates {
+		if file == "" {
+			continue
+		}
+		doc := l.load(file)
+		if doc == nil || scalarAt(doc, "actionId") == step || stepNode(doc, step) == nil {
+			continue
+		}
+		if found != "" {
+			return ""
+		}
+		found = file
+	}
+	return found
 }
 
 func (l *Locator) evalFiles() []string {

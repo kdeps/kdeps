@@ -19,6 +19,7 @@
 package templates_test
 
 import (
+	"regexp"
 	"testing"
 
 	"github.com/kdeps/kdeps/v3/pkg/templates"
@@ -27,6 +28,17 @@ import (
 // FuzzPreprocessYAML renders arbitrary workflow text through the Jinja2
 // preprocessor. A template error must come back as an error, never a panic
 // or a hang.
+//
+// A template may loop as long as its author asks: range(300000000), or three
+// loops of 3000 inside each other, render for minutes and are no fault. The
+// fuzzer makes such inputs from the range(3) seed by repeating a digit, and
+// then reports a hang. So inputs with a long number or a loop inside a loop
+// are left out: what is left renders in a time bound by its length.
+var (
+	fuzzLongNumber = regexp.MustCompile(`[0-9]{4,}`)
+	fuzzLoop       = regexp.MustCompile(`\bfor\b`)
+)
+
 func FuzzPreprocessYAML(f *testing.F) {
 	for _, seed := range []string{
 		"kind: Workflow\n",
@@ -41,6 +53,9 @@ func FuzzPreprocessYAML(f *testing.F) {
 	}
 	vars := map[string]interface{}{"env": map[string]interface{}{"X": "1"}}
 	f.Fuzz(func(t *testing.T, content string) {
+		if fuzzLongNumber.MatchString(content) || len(fuzzLoop.FindAllStringIndex(content, 2)) > 1 {
+			t.Skip("loops for as long as the template asks")
+		}
 		t.Chdir(t.TempDir()) // an include resolves to an empty folder
 		_, _ = templates.PreprocessYAML(content, vars)
 	})

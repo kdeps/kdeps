@@ -105,6 +105,11 @@ archives:
       - goos: windows
         formats:
           - zip
+    # NOTICE has the license of the llamafile loader in the Mac build.
+    files:
+      - LICENSE
+      - NOTICE
+      - README.md
 
 changelog:
   sort: asc

@@ -259,8 +259,8 @@ func (r *doctorRunner) python(ctx context.Context) {
 
 func (r *doctorRunner) appleTools(ctx context.Context) {
 	if AppleToolsMissing(ctx) {
-		r.addFix("Apple tools", HealthWarn,
-			"the Command Line Tools of Apple are not installed — local language models need them", AppleToolsInstall)
+		r.add("Apple tools", HealthPass,
+			"local language models run on the processor; to use the graphics chip, run "+AppleToolsInstall)
 	}
 }
 

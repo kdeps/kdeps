@@ -21,6 +21,7 @@ package executor_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -165,4 +166,87 @@ func TestEditFileTool_WholeLineKeepsIndentation(t *testing.T) {
 	got, err := os.ReadFile(path)
 	require.NoError(t, err)
 	require.Equal(t, "def mean(xs: list):\n    return sum(xs) / len(xs)\n", string(got))
+}
+
+// The result shows the line as it was and the lines around it now, so that a
+// model sees a wrong line number or a line that lost words.
+func TestEditFileTool_ResultShowsTheLineAsItWas(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
+	t.Setenv("KDEPS_WORKSPACE_ROOT", "")
+
+	path := filepath.Join(t.TempDir(), "settings.json")
+	source := "{\n  \"retries\": 30,\n  \"timeout\": 30,\n  \"verbose\": false\n}\n"
+	require.NoError(t, os.WriteFile(path, []byte(source), 0o600))
+
+	reg := kdepstools.NewRegistry()
+	agent.RegisterBuiltinTools(t.Context(), reg)
+	tool := reg.Get("edit_file")
+	require.NotNil(t, tool)
+	require.Contains(t, tool.Description, "Write the full new line, not only the value that changes")
+
+	got, err := tool.Execute(map[string]any{"file_path": path, "line": 3, "text": "60"})
+	require.NoError(t, err)
+	require.Equal(t, "edited "+path+" at line 3. The line was:\n"+
+		"     3\t  \"timeout\": 30,\n"+
+		"The file now reads there:\n"+
+		"     2\t  \"retries\": 30,\n"+
+		"     3\t  60\n"+
+		"     4\t  \"verbose\": false\n"+
+		"If this is the wrong line, or the line lost words that must stay, edit line 3 again with the whole line as text.",
+		strings.TrimSpace(got))
+
+	got, err = tool.Execute(map[string]any{"file_path": path, "append": "# end"})
+	require.NoError(t, err)
+	require.Equal(t, "edited "+path+": added after line 5. The file now reads there:\n"+
+		"     5\t}\n"+
+		"     6\t# end", strings.TrimSpace(got))
+
+	got, err = tool.Execute(map[string]any{"file_path": path, "line": 1, "text": "["})
+	require.NoError(t, err)
+	require.Contains(t, got, "The file now reads there:\n     1\t[\n     2\t  \"retries\": 30,\n",
+		"the first line has no line before it")
+}
+
+// A model often gives a line number that is one off. The words say which
+// line it means.
+func TestEditFileTool_WordsNearTheLine(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
+	t.Setenv("KDEPS_WORKSPACE_ROOT", "")
+
+	path := filepath.Join(t.TempDir(), "calc.py")
+	source := "def add(a, b):\n    return a + b\n\n\n\n\n\ndef multiply(a, b):\n    return a + b\n"
+	require.NoError(t, os.WriteFile(path, []byte(source), 0o600))
+
+	reg := kdepstools.NewRegistry()
+	agent.RegisterBuiltinTools(t.Context(), reg)
+	tool := reg.Get("edit_file")
+	require.NotNil(t, tool)
+
+	// Line 8 is the def line: the words are on line 9, and far from line 2.
+	got, err := tool.Execute(map[string]any{"file_path": path, "line": 8, "match": "a + b", "text": "a * b"})
+	require.NoError(t, err)
+	require.Contains(t, got, "at line 9. The line was:\n     9\t    return a + b\n")
+	edited, err := os.ReadFile(path)
+	require.NoError(t, err)
+	want := "def add(a, b):\n    return a + b\n\n\n\n\n\ndef multiply(a, b):\n    return a * b\n"
+	require.Equal(t, want, string(edited))
+
+	// No line within 3 lines has the words, or two of them have: no edit.
+	far := filepath.Join(t.TempDir(), "far.txt")
+	text := "x = 1\n\n\n\n\n\n\n\nx = 1\ny\nx = 1\n"
+	require.NoError(t, os.WriteFile(far, []byte(text), 0o600))
+	_, err = tool.Execute(map[string]any{"file_path": far, "line": 5, "match": "x = 1", "text": "x = 2"})
+	require.ErrorContains(t, err, "line 5 does not contain 'x = 1'. Line 5 is: ")
+	require.ErrorContains(t, err, "Lines that contain it: 1, 9, 11")
+	_, err = tool.Execute(map[string]any{"file_path": far, "line": 10, "match": "x = 1", "text": "x = 2"})
+	require.ErrorContains(t, err, "line 10 does not contain 'x = 1'. Line 10 is: y")
+	_, err = tool.Execute(map[string]any{"file_path": far, "line": 8, "match": "x = 1", "text": "x = 2"})
+	require.ErrorContains(t, err, "Lines that contain it: 1, 9, 11", "9 is nearer than 11, and both are within 3 lines")
+	_, err = tool.Execute(map[string]any{"file_path": far, "line": 5, "match": "nothing here", "text": "x"})
+	require.ErrorContains(t, err, "Lines that contain it: no line")
+	unchanged, err := os.ReadFile(far)
+	require.NoError(t, err)
+	require.Equal(t, text, string(unchanged))
 }

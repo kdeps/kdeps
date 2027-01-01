@@ -170,7 +170,8 @@ kdeps upgrade --self
 This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps upgrade --self`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
 
 - With `--target-version`, kdeps asks before it installs. With an install from Homebrew or Scoop, it installs nothing: it prints the commands that get that version.
-- On Windows, you can update kdeps while an agent runs, also more than once. A running agent and its local model keep the version that they started with until you start the agent again. This needs a kdeps release after 3.48.0. On 3.48.0 and older, the second update in a row fails with `Access is denied` and keeps the version that you had: stop your agents, wait 10 seconds, then run the command again.
+- With Scoop, the command is `scoop update kdeps`. With Homebrew, it is `brew update && brew upgrade kdeps`.
+- On Windows with kdeps 3.48.0 or older, update with no agent running: stop your agents and wait 10 seconds. The first update while an agent runs works, but the next one fails with `Access is denied` and keeps the version that you had. Releases after 3.48.0 update any number of times while an agent runs. The agent and its local model keep the version that they started with until you start the agent again.
 
 ## Uninstall kdeps {#remove-kdeps}
 
@@ -195,6 +196,7 @@ This installs the newest stable release, or prints the command of your package m
 
    - `Still runs, a running agent uses it: pybot` means that an agent is still up. The command does not stop a model that an agent uses. Stop that agent, then run the command again.
    - `kdeps model --stop` needs a kdeps release after 3.48.0. On 3.48.0 and older, wait 10 seconds after the last agent stopped. If a file is still in use, `Stop-Process -Name kdeps` in PowerShell stops every kdeps program.
+   - If you removed `kdeps.exe` before this step, wait 10 seconds, or run `Stop-Process -Name kdeps`.
 
 3. Remove the binary the way you installed it:
 
@@ -361,6 +363,16 @@ Then reload your shell:
 ```bash
 source ~/.bashrc  # or source ~/.zshrc
 ```
+
+In PowerShell on Windows, the message is `The term 'kdeps' is not recognized as the name of a cmdlet`. `install.ps1` puts `kdeps.exe` in `%USERPROFILE%\.local\bin`. To add that folder to the `PATH` of your Windows user:
+
+```powershell
+$dir = "$env:USERPROFILE\.local\bin"
+$old = [Environment]::GetEnvironmentVariable('Path', 'User')
+[Environment]::SetEnvironmentVariable('Path', ($old.TrimEnd(';') + ";$dir"), 'User')
+```
+
+Then open a new terminal.
 
 ### Docker permission issues (Linux)
 

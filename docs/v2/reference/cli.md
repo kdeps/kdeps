@@ -46,6 +46,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps functions` | [Dev commands](/reference/cli-dev#kdeps-functions) | List the functions of expressions, find one by a word, and show its example |
 | `kdeps explain` | [Dev commands](/reference/cli-dev#kdeps-explain) | Show what a key of a workflow or a step does and the keys below it, find a key by a word, and show the inputs of a component |
 | `kdeps schema` | [Dev commands](/reference/cli-dev#kdeps-schema) | Print the JSON Schema of a kdeps file, for an [editor](/reference/editors) |
+| `kdeps lsp` | [Dev commands](/reference/cli-dev#kdeps-lsp) | Show the mistakes of `kdeps validate` in an [editor](/reference/editors#every-mistake-while-you-type), while you type (releases after 3.48.0) |
 | `kdeps test` | [Dev commands](/reference/cli-dev#kdeps-test) | Run the `evals:` of a workflow or a component in-process, no port bound |
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call or a chat |
@@ -179,6 +180,8 @@ Without `deploy.scale` in `workflow.yaml`, the file holds a Knative Service, so 
 | `1` | An error: a file that does not validate, a test case that fails, a run that cannot start, a command that kdeps does not know |
 
 `kdeps doctor` gives `1` when a check has the FAIL status. A script can thus use `kdeps validate && kdeps test` as a gate.
+
+`TestExitCodeContract` in `exit_codes_test.go` checks these codes on each change: help, an unknown command, and `kdeps validate` of a valid and of a broken project.
 
 ## Environment variables
 

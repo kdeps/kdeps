@@ -323,6 +323,7 @@ scenario test_publish_examples.sh
 scenario test_completion_cmd.sh
 scenario test_license_cmd.sh
 scenario test_command_names.sh
+scenario test_lsp.sh
 scenario test_features_clone_info.sh
 scenario test_formula_registries.sh
 scenario test_examples_component_cli.sh
@@ -392,6 +393,7 @@ scenario test_write.sh
 scenario test_ask_tables.sh
 scenario test_themes.sh
 scenario test_score.sh
+scenario test_match.sh
 scenario test_later.sh
 scenario test_long_requests.sh
 

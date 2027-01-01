@@ -151,6 +151,36 @@ func (e *Executor) loopCompact(
 	return false, nil
 }
 
+// loopSettings are the loop: settings that are read per request.
+type loopSettings struct {
+	session string
+	compact bool
+	keep    time.Duration
+}
+
+// loopSettingsFor reads and checks loop.session, loop.compact,
+// loop.subagents and loop.keep.
+func (e *Executor) loopSettingsFor(
+	evaluator *expression.Evaluator, ctx *executor.ExecutionContext, config *domain.ChatConfig,
+) (loopSettings, error) {
+	session, err := e.loopSession(evaluator, ctx, config)
+	if err != nil {
+		return loopSettings{}, err
+	}
+	compact, err := e.loopCompact(evaluator, ctx, config)
+	if err != nil {
+		return loopSettings{}, err
+	}
+	if err = config.Loop.Subagents.Check(); err != nil {
+		return loopSettings{}, err
+	}
+	keep, err := config.Loop.KeepDuration()
+	if err != nil {
+		return loopSettings{}, err
+	}
+	return loopSettings{session: session, compact: compact, keep: keep}, nil
+}
+
 // executeLoop runs a chat resource with a loop: block through the agent loop.
 // The result has the same shape as a plain chat: message.content.
 func (e *Executor) executeLoop(
@@ -174,21 +204,11 @@ func (e *Executor) executeLoop(
 	}
 	backend, baseURL := resolveBackendAndBaseURL(resolved)
 	nextModel := subagentRoutes(e.logger, &asWritten, model, backend, baseURL)
-	session, err := e.loopSession(evaluator, ctx, resolved)
+	ls, err := e.loopSettingsFor(evaluator, ctx, resolved)
 	if err != nil {
 		return nil, chatRun{}, err
 	}
-	compact, err := e.loopCompact(evaluator, ctx, resolved)
-	if err != nil {
-		return nil, chatRun{}, err
-	}
-	if err = resolved.Loop.Subagents.Check(); err != nil {
-		return nil, chatRun{}, err
-	}
-	keep, err := resolved.Loop.KeepDuration()
-	if err != nil {
-		return nil, chatRun{}, err
-	}
+	session := ls.session
 	applyThinkingDefault(resolved, model)
 	files, err := e.readChatFiles(evaluator, ctx, resolved.Files)
 	if err != nil {
@@ -217,8 +237,8 @@ func (e *Executor) executeLoop(
 		Own:       e.ownTools(ctx, resolved),
 		MaxRounds: resolved.Loop.MaxRounds,
 		Session:   session,
-		Keep:      keep,
-		Compact:   compact,
+		Keep:      ls.keep,
+		Compact:   ls.compact,
 		Subagent:  resolved.Subagent,
 		Subagents: resolved.Loop.Subagents,
 		NextModel: nextModel,

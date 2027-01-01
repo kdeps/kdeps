@@ -32,7 +32,7 @@ To use a different model, run `kdeps model NAME` in the project folder. See [Loc
 The tutorials work in PowerShell, also in Windows PowerShell 5.1.
 
 - For a `curl` command, select the tab **Windows (PowerShell)**. In Git Bash and WSL, use the tab **macOS or Linux**.
-- Make `.env` and the YAML files with an editor, such as Notepad or VS Code. A `.env` from `echo ... > .env` in Windows PowerShell 5.1 gives `could not read .env`.
+- Make `.env` and the YAML files with an editor, such as Notepad or VS Code. On kdeps 3.48.0 or older, a `.env` from `echo ... > .env` in Windows PowerShell 5.1 gives `could not read .env`: see [Errors in PowerShell on Windows](/reference/troubleshooting#errors-in-powershell-on-windows).
 
 ## What each tutorial shows
 

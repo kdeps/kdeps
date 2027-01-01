@@ -211,6 +211,7 @@ evals:
 ## Read next
 
 - [LLM resource](/reference/resources/llm#scores-for-a-list) - every key of `score`
+- [Match two lists](/workflow/match-lists) - which entry of another list is the same thing
 - [Lists of records](/workflow/lists) - filter, sort and group the items
 - [Excel, Word and PowerPoint files](/workflow/office-files) - read and save the list as a table
 - [Answer quality](/workflow/quality) - judges that review the answers of the agent itself

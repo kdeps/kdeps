@@ -249,6 +249,27 @@ func TestNext(t *testing.T) {
 	assert.Less(t, time.Since(begin), 5*time.Second)
 }
 
+// Next gives the same time as a count of each step from the first one.
+func TestNext_SameAsEachStep(t *testing.T) {
+	first := time.Date(2027, 1, 29, 9, 0, 0, 0, time.UTC) // a Friday, and a day that February does not have
+	for _, repeat := range []string{"hourly", "daily", "weekdays", "weekly", "monthly", "yearly", "90 minutes"} {
+		step, weekdays, err := stepOf(repeat)
+		require.NoError(t, err)
+		for _, now := range []time.Time{
+			first.Add(-time.Hour), first, first.Add(time.Minute), first.AddDate(0, 0, 1),
+			first.AddDate(0, 1, 3), first.AddDate(1, 2, 0), first.AddDate(3, 0, 1),
+		} {
+			want := first
+			for n := 1; !want.After(now) || weekdays && isWeekend(want); n++ {
+				want = step(first, n)
+			}
+			got, nextErr := Next(repeat, first, now)
+			require.NoError(t, nextErr)
+			assert.Equal(t, want, got, "%s after %s", repeat, now)
+		}
+	}
+}
+
 func TestStart(t *testing.T) {
 	saturday := time.Date(2027, time.January, 9, 9, 0, 0, 0, time.UTC)
 	at, err := Start("weekdays", saturday)

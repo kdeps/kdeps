@@ -42,6 +42,9 @@ const askQuestion = "ask_question"
 // loadTools loads tool definitions for one loop: each loop has its own.
 const loadTools = "load_tools"
 
+// readFile is the tool that a subagent needs before it changes a file.
+const readFile = "read_file"
+
 // Settings are the subagent's limits, prompt, tool policy and definition.
 // Agent mode installs them at startup from the subagent-max-rounds event, the
 // subagent-system harness, the permission policy and the subagent tool asset.
@@ -189,12 +192,22 @@ func Tools(available, names []string) ([]string, error) {
 }
 
 // AllTools picks the tools of a subagent that works: every tool of the caller,
-// or the named ones. It never starts a subagent or asks a question.
+// or the named ones. It never starts a subagent or asks a question. With
+// named tools it still has read_file when the caller has it: a model often
+// names only edit_file for a task that changes a file, and the subagent then
+// edits a file that it cannot read.
 func AllTools(available, names []string) ([]string, error) {
 	allowed := slices.DeleteFunc(slices.Clone(available), func(n string) bool {
 		return n == Name || n == askQuestion || n == loadTools
 	})
-	return pick(available, allowed, names, "not a tool here")
+	picked, err := pick(available, allowed, names, "not a tool here")
+	if err != nil || len(names) == 0 {
+		return picked, err
+	}
+	if slices.Contains(allowed, readFile) && !slices.Contains(picked, readFile) {
+		picked = append(picked, readFile)
+	}
+	return picked, nil
 }
 
 // pick is the allowed tools, or the named ones of them. why says what is wrong
