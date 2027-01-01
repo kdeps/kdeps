@@ -319,3 +319,6 @@ memory
 
 # Written by the docs build (kdeps schema)
 docs/v2/public/schemas/
+
+# make test-e2e-coverage
+/coverage-e2e/

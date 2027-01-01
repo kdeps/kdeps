@@ -40,23 +40,25 @@ func Next(repeat string, first, now time.Time) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	at, n := first, 0
-	if !at.After(now) {
-		// Halve the range of steps: a job each minute can be years old, which
-		// is millions of steps.
-		high := 1
-		for !step(first, high).After(now) {
-			high *= 2
-		}
-		n = sort.Search(high, func(i int) bool { return step(first, i).After(now) })
-		at = step(first, n)
+	// A job each minute can be years old: search, do not walk. step grows
+	// with n, and twice the estimate is past now also for months of
+	// different lengths.
+	n := 0
+	if one := step(first, 1).Sub(first); one > 0 && now.After(first) {
+		most := (int(now.Sub(first)/one) + 1) * searchSlack
+		n = sort.Search(most, func(i int) bool { return step(first, i).After(now) })
 	}
-	for weekdays && isWeekend(at) {
+	at := step(first, n)
+	for !at.After(now) || weekdays && isWeekend(at) {
 		n++
 		at = step(first, n)
 	}
 	return at, nil
 }
+
+// searchSlack times the count of first steps that fit before now is past
+// now for every repeat: a month is at most 31 days and at least 28.
+const searchSlack = 2
 
 // Start is the first moment of a job that repeats: one on weekdays that would
 // start in a weekend starts on Monday.
