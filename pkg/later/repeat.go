@@ -20,6 +20,7 @@ package later
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -39,13 +40,18 @@ func Next(repeat string, first, now time.Time) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	at := first
-	// Start close to now: a job each minute can be years old.
-	n := 0
-	if one := step(first, 1).Sub(first); one > 0 {
-		n = max(int(now.Sub(first)/one)-1-int(now.Sub(first)/one)/10, 0)
+	at, n := first, 0
+	if !at.After(now) {
+		// Halve the range of steps: a job each minute can be years old, which
+		// is millions of steps.
+		high := 1
+		for !step(first, high).After(now) {
+			high *= 2
+		}
+		n = sort.Search(high, func(i int) bool { return step(first, i).After(now) })
+		at = step(first, n)
 	}
-	for !at.After(now) || weekdays && isWeekend(at) {
+	for weekdays && isWeekend(at) {
 		n++
 		at = step(first, n)
 	}
