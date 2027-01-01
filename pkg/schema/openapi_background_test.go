@@ -38,3 +38,14 @@ func TestGenerateOpenAPI_BackgroundRoute(t *testing.T) {
 	workflow.Settings.APIServer.Routes[0].Background = false
 	assert.NotContains(t, schema.GenerateOpenAPI(workflow).Paths, "/_kdeps/runs/{run}")
 }
+
+func TestGenerateOpenAPI_Feedback(t *testing.T) {
+	api := &domain.APIServerConfig{Routes: []domain.Route{{Path: "/ask", Methods: []string{"POST"}}}}
+	workflow := &domain.Workflow{Settings: domain.WorkflowSettings{APIServer: api}}
+	assert.NotContains(t, schema.GenerateOpenAPI(workflow).Paths, "/_kdeps/feedback/{answer}")
+	api.Feedback = true
+	rate := schema.GenerateOpenAPI(workflow).Paths["/_kdeps/feedback/{answer}"]["post"]
+	require.NotNil(t, rate)
+	assert.Equal(t, []string{"good"}, rate.RequestBody.Content["application/json"].Schema.Required)
+	assert.Equal(t, []map[string][]string{{}}, rate.Security)
+}

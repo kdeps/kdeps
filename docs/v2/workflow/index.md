@@ -79,6 +79,7 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 - [Secrets and API keys](/workflow/secrets) - also the key of a hosted model
 - [Test a workflow](/workflow/testing) - with no model and no API key
 - [Find the better model or prompt](/workflow/compare-models) - two models, or your change and the last commit, next to each other
+- [Hear when an answer is wrong](/workflow/feedback) - people rate the answers, and you read what they say
 - [Usage and cost](/workflow/usage) - tokens and money
 - [Your data on disk](/workflow/data-on-disk) - what kdeps keeps, and how to delete it
 - [Put your agent online](/deploy/online) - a page that other people can open, with HTTPS

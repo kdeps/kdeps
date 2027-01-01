@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/feedback"
 	"github.com/kdeps/kdeps/v3/pkg/idempotency"
 	"github.com/kdeps/kdeps/v3/pkg/infra/fs"
 	"github.com/kdeps/kdeps/v3/pkg/parser/yaml"
@@ -150,6 +151,8 @@ type Server struct {
 	signIn *pageSignIn
 	// background holds the runs of the routes with background: true.
 	background backgroundRuns
+	// rateable are the answers that a person can rate (apiServer.feedback).
+	rateable feedback.Open
 }
 
 // FileWatcher watches for file changes.

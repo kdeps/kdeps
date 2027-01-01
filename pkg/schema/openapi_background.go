@@ -105,3 +105,36 @@ func addRunPaths(spec *OpenAPISpec, api *domain.APIServerConfig) {
 	cancel.Responses["409"] = errorResponse("The run is already over")
 	spec.Paths[runPath+"/cancel"] = OpenAPIPathItem{"post": cancel}
 }
+
+// feedbackPath is where a person says if an answer was good.
+const feedbackPath = "/_kdeps/feedback/{answer}"
+
+// addFeedbackPath adds the address that each answer has in meta.feedback, when
+// the server has feedback: true.
+func addFeedbackPath(spec *OpenAPISpec, api *domain.APIServerConfig) {
+	if api == nil || !api.Feedback {
+		return
+	}
+	properties := map[string]*OpenAPISchema{
+		"good":    {Type: "boolean"},
+		"comment": {Type: fieldTypeString, Description: "What was wrong, 2000 characters at most"},
+	}
+	body := &OpenAPISchema{Type: schemaTypeObject, Properties: properties, Required: []string{"good"}}
+	spec.Paths[feedbackPath] = OpenAPIPathItem{"post": &OpenAPIOperation{
+		OperationID: "rateAnswer",
+		Summary:     "Say if an answer was good. meta.feedback of the answer is this address",
+		Parameters: []*OpenAPIParameter{
+			{Name: "answer", In: "path", Required: true, Schema: &OpenAPISchema{Type: fieldTypeString}},
+		},
+		RequestBody: &OpenAPIRequestBody{Required: true, Content: map[string]*OpenAPIMediaType{
+			mediaTypeJSON: {Schema: body},
+		}},
+		Responses: map[string]*OpenAPIResponse{
+			"200": jsonResponse("What kdeps kept", properties),
+			"400": errorResponse("good is missing"),
+			"404": errorResponse("No such answer, or it is too old to rate"),
+		},
+		// The address is the right to rate the answer: no token.
+		Security: []map[string][]string{{}},
+	}}
+}

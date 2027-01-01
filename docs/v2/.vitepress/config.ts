@@ -181,6 +181,7 @@ const readingPath: [string, string, string][] = [
   ['Control flow', 'Sessions', '/workflow/sessions'],
   ['Control flow', 'CORS', '/workflow/cors'],
   ['Control flow', 'Make a web page for your agent', '/workflow/web-page'],
+  ['Control flow', 'Hear when an answer is wrong', '/workflow/feedback'],
   ['Control flow', 'Call your agent from a program', '/workflow/call-your-agent'],
   ['Control flow', 'Use your agent in Claude and Cursor', '/workflow/use-in-apps'],
   ['Resources', 'API response', '/workflow/resources/api-response'],
@@ -742,6 +743,7 @@ export default defineConfig({
             { text: 'Answer quality', link: '/workflow/quality' },
             { text: 'Test a workflow', link: '/workflow/testing' },
             { text: 'Find the better model or prompt', link: '/workflow/compare-models' },
+            { text: 'Hear when an answer is wrong', link: '/workflow/feedback' },
             { text: 'Usage and cost', link: '/workflow/usage' },
           ]
         },

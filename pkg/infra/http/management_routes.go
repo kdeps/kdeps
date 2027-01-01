@@ -45,6 +45,7 @@ func (s *Server) SetupManagementRoutes() {
 	debugEnter("SetupManagementRoutes")
 	s.registerManagementRoute(methodGet, "/status", s.HandleManagementStatus)
 	s.registerManagementRoute(methodGet, "/usage", s.HandleManagementUsage)
+	s.registerManagementRoute(methodGet, "/feedback", s.HandleManagementFeedback)
 	s.registerManagementRoute(methodGet, "/openapi", s.HandleManagementOpenAPI)
 	s.registerManagementRoute(methodGet, "/schema", s.HandleManagementSchema)
 	s.registerManagementRoute(methodPut, "/workflow", s.HandleManagementUpdateWorkflow)

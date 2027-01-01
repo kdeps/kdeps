@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 862 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 863 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the names of the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -621,6 +621,7 @@ workflow.yaml.
 | <span v-pre>`deploy.apiServer.cors.allowOrigins`</span> | list | Addresses of the pages that can call the API, such as https://app.example.com. |
 | <span v-pre>`deploy.apiServer.cors.exposeHeaders`</span> | list | Response headers that such a page can read. |
 | <span v-pre>`deploy.apiServer.cors.maxAge`</span> | text | How long a browser remembers the answer of a CORS check, such as 24h. |
+| <span v-pre>`deploy.apiServer.feedback`</span> | true or false | People can say if an answer was good. kdeps feedback shows what they said. |
 | <span v-pre>`deploy.apiServer.hostIp`</span> | text | Address to listen on. Default 0.0.0.0: every network interface. 127.0.0.1 is this machine only. |
 | <span v-pre>`deploy.apiServer.idempotency`</span> | group of keys | A request that repeats an Idempotency-Key gets the first result, and the workflow does not run again. |
 | <span v-pre>`deploy.apiServer.idempotency.header`</span> | text | Request header with the key. Default Idempotency-Key. |
