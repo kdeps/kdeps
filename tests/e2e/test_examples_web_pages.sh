@@ -14,7 +14,7 @@
 # limitations under the License.
 
 # E2E: the web pages of the published examples. The server gives the page, the
-# route of its form needs no token, other websites cannot read the answers, and
+# route of its form needs no token, kdeps refuses a form of another website, and
 # it listens on this computer only. No two published examples use the same port.
 
 set -uo pipefail
@@ -95,7 +95,7 @@ check_page() {
     fi
 
     # command curl: the curl of common.sh adds the token.
-    out=$(command curl -s -i --max-time 120 -H "Content-Type: application/json" -H "Origin: https://example.com" \
+    out=$(command curl -s -i --max-time 120 -H "Content-Type: application/json" -H "Origin: $url" \
         -d "{\"$field\": $value}" "$url$route" | tr -d '\0\r')
     # Not "echo | grep -q": grep stops at the match, and pipefail then reports
     # the broken pipe of a long answer (a sound) as no match.
@@ -104,10 +104,13 @@ check_page() {
     else
         test_failed "Example pages - $name answers its page without a token" "${out:0:600}"
     fi
-    if grep -aqi "^access-control-allow-origin" <<< "$out"; then
-        test_failed "Example pages - $name hides its answers from other websites" "$(grep -ai '^access-control' <<< "$out")"
+    # text/plain: a browser sends it to another website without asking first.
+    out=$(command curl -s -i --max-time 120 -H "Content-Type: text/plain" -H "Origin: https://example.com" \
+        -d "{\"$field\": $value}" "$url$route" | tr -d '\0\r')
+    if grep -aq "^HTTP/1.1 403" <<< "$out" && ! grep -aqi "^access-control-allow-origin" <<< "$out"; then
+        test_passed "Example pages - $name refuses other websites"
     else
-        test_passed "Example pages - $name hides its answers from other websites"
+        test_failed "Example pages - $name refuses other websites" "${out:0:600}"
     fi
 
     if grep -q "Starting .*server on 127\.0\.0\.1:$port" "$WP_LOG"; then
