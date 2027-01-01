@@ -67,6 +67,7 @@ func argumentNames() map[string]names {
 		"instrument show": sessionNames,
 		"knowledge move":  lostProjectNames,
 		// A text of your own: the files of the folder are not it.
+		"commands":          noNames,
 		"forget":            noNames,
 		"knowledge add":     noNames,
 		"knowledge explain": noNames,

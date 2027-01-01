@@ -19,7 +19,8 @@ run: compact               # summarize the old turns
 You do not have to write an event to start. kdeps has a set of them with good defaults, for example a limit on rounds and a summary of old turns when the context fills up. Write a file only to change one.
 
 ```bash
-kdeps info events                 # the list
+kdeps info events                 # the names
+kdeps info events --verbose       # each with its version, and where kdeps uses them
 kdeps info events/auto-compact    # one event
 ```
 

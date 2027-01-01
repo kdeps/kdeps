@@ -35,7 +35,7 @@ Each is a top-level `kdeps` command.
 | Command | Description |
 |---|---|
 | `kdeps search` | Search the formulas of every registry: `TEXT` matches a name, description or tag without case; `/REGEX/` is a regular expression; without either, it lists the published agents and components; `--type` and `--limit` narrow the list |
-| `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`, `kdeps info events`), a formula and where it comes from, an installed agent or component (its version, source and inputs), or a GitHub repo's README |
+| `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`), the names of a set of assets (`kdeps info events`, and `--verbose` for a line for each), a formula and where it comes from, an installed agent or component (its version, source and inputs), or a GitHub repo's README |
 | `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`); `--group` installs one group of an asset pack. See [What kdeps installs](#what-kdeps-installs) |
 | `kdeps uninstall` | Remove assets, or an installed agent or component. The databases of an agent stay, unless you add `--delete-data` |
 | `kdeps run NAME` | Run an installed agent from any folder. `--dev` is as in `kdeps run --dev` |

@@ -243,32 +243,90 @@ func setShortHelp(root *cobra.Command) {
 	})
 }
 
-// newCommandsCmd is kdeps commands: every command with its summary.
+// newCommandsCmd is kdeps commands: the names of the commands by task, so
+// that the list fits a screen. --verbose has the summary of each, and a word
+// finds the commands for it.
 func newCommandsCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newCommandsCmd")
 	return &cobra.Command{
-		Use:   "commands",
-		Short: "List every kdeps command with its summary, by task",
-		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			printCommands(cmd.OutOrStdout(), cmd.Root())
+		Use:   "commands [WORD]",
+		Short: "List the kdeps commands by task, or find one by a word",
+		Long: `List the names of the kdeps commands, by task.
+
+With a word, list the commands that have the word in their name, their summary
+or their task, each with its summary. --verbose lists every command with its
+summary.`,
+		Example: `  kdeps commands             # the names, by task
+  kdeps commands backup      # the commands for a word, with what each does
+  kdeps commands --verbose   # every command with what it does`,
+		Args: cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			w, root := cmd.OutOrStdout(), cmd.Root()
+			verbose, _ := cmd.Flags().GetBool("verbose")
+			switch {
+			case len(args) == 1:
+				return findCommands(w, root, args[0])
+			case verbose:
+				printCommands(w, root, nil)
+			default:
+				printCommandNames(w)
+			}
 			return nil
 		},
 	}
 }
 
-func printCommands(w io.Writer, root *cobra.Command) {
+// printCommandNames is the short list: two lines for each task.
+func printCommandNames(w io.Writer) {
+	for _, section := range commandSections() {
+		fmt.Fprintf(w, "%s:\n  %s\n", section.title, strings.Join(section.names, ", "))
+	}
+	fmt.Fprint(w, `
+What one does: kdeps help NAME
+Find one by a word: kdeps commands WORD
+Each with its summary: kdeps commands --verbose
+`)
+}
+
+// findCommands lists the commands that have word in their name or summary,
+// and all commands of a task that has it in its title.
+func findCommands(w io.Writer, root *cobra.Command, word string) error {
+	word = strings.ToLower(word)
+	found := printCommands(w, root, func(section commandSection, name, short string) bool {
+		return strings.Contains(strings.ToLower(section.title), word) ||
+			strings.Contains(name, word) || strings.Contains(strings.ToLower(short), word)
+	})
+	if found == 0 {
+		return fmt.Errorf("no kdeps command has %q in its name or summary\nSee all of them: kdeps commands", word)
+	}
+	return nil
+}
+
+// printCommands lists the commands that keep takes (nil: all) with their
+// summaries, below their tasks, and returns how many it listed.
+func printCommands(
+	w io.Writer, root *cobra.Command, keep func(section commandSection, name, short string) bool,
+) int {
 	short := map[string]string{}
 	for _, c := range root.Commands() {
 		short[c.Name()] = strings.TrimSuffix(c.Short, ".")
 	}
-	for i, section := range commandSections() {
-		if i > 0 {
+	found := 0
+	for _, section := range commandSections() {
+		var lines []string
+		for _, name := range section.names {
+			if keep == nil || keep(section, name, short[name]) {
+				lines = append(lines, fmt.Sprintf("%-12s %s\n", name, short[name]))
+			}
+		}
+		if len(lines) == 0 {
+			continue
+		}
+		if found > 0 {
 			fmt.Fprintln(w)
 		}
-		fmt.Fprintf(w, "%s:\n", section.title)
-		for _, name := range section.names {
-			fmt.Fprintf(w, "%-12s %s\n", name, short[name])
-		}
+		found += len(lines)
+		fmt.Fprintf(w, "%s:\n%s", section.title, strings.Join(lines, ""))
 	}
+	return found
 }

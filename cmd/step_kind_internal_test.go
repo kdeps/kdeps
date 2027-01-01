@@ -95,8 +95,24 @@ func TestPlanWorkflow_ListsTheStepsOfAProjectWithAMistake(t *testing.T) {
 		"  fetch     calls http_request\n"+
 		"  response  gives the answer; reads llm, fetch\n", out.String())
 
+	// kdeps validate shows the same steps above its error.
+	out.Reset()
+	require.ErrorContains(t, validatePaths(&out, formatText, true, []string{path}), `requires input "url"`)
+	assert.Contains(t, out.String(), "- Schema validation passed\n\nSteps of plan-test, in the order they run:\n"+
+		"  llm       asks the model llama3.2\n"+
+		"  fetch     calls http_request\n"+
+		"  response  gives the answer; reads llm, fetch\n\n")
+	out.Reset()
+	require.Error(t, validatePaths(&out, formatJSON, true, []string{path}))
+	assert.NotContains(t, out.String(), "Steps of", "the JSON of the problems has no step list")
+
 	// A file that does not parse: the other files are read alone.
 	require.NoError(t, os.WriteFile(fetch, []byte("actionId: fetch\nname: [oops\n"), 0o600))
+	out.Reset()
+	require.Error(t, validatePaths(&out, formatText, true, []string{path}))
+	assert.Contains(t, out.String(), "workflow.yaml\n\nSteps of plan-test, in the order they run:\n"+
+		"  llm       asks the model llama3.2\n"+
+		"  fetch     resources/fetch.yaml has a mistake, so kdeps cannot read it\n")
 	out.Reset()
 	require.Error(t, planWorkflow(&out, path, &RunFlags{}))
 	assert.Equal(t, "Steps of plan-test, in the order they run:\n"+

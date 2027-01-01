@@ -31,7 +31,8 @@ With `read_file`, `search_local` and `load_document`, the model can answer from 
 To see all the tools, or what the model is told about one tool:
 
 ```bash
-kdeps info tools             # the full list
+kdeps info tools             # the names
+kdeps info tools --verbose   # each with what the model is told about it
 kdeps info tools/read_file   # one tool
 ```
 

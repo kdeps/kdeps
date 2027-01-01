@@ -81,6 +81,7 @@ func TestLLMEngineTypo(t *testing.T) {
 	if err := runLLMModels(
 		"",
 		"no-such-model-name",
+		false,
 	); err == nil ||
 		!strings.Contains(err.Error(), "no model name contains") {
 		t.Errorf("no match: %v", err)

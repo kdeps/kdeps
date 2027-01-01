@@ -153,11 +153,15 @@ kdeps secret edit            # decrypt into your editor, encrypt again on exit
 
 ## `kdeps commands`
 
-List every command with its one-line summary, by task. `kdeps`, `kdeps help` and `kdeps --help` print the short help: the five commands to start with, and where to find the others. `kdeps help COMMAND` and `kdeps COMMAND -h` print the short help of one command: what it does, a few examples and the flags that you need most. `kdeps COMMAND --help` prints every flag and example.
+List the names of the commands by task, two lines for each task, so that the list fits a screen. With a word, list the commands that have the word in their name, their summary or their task, each with its summary. `--verbose` lists every command with its summary.
 
 ```bash
-kdeps commands
+kdeps commands             # the names, by task
+kdeps commands backup      # the commands for a word, with what each does
+kdeps commands --verbose   # every command with what it does
 ```
+
+`kdeps`, `kdeps help` and `kdeps --help` print the short help: the five commands to start with, and where to find the others. `kdeps help COMMAND` and `kdeps COMMAND -h` print the short help of one command: what it does, a few examples and the flags that you need most. `kdeps COMMAND --help` prints every flag and example.
 
 ---
 
@@ -409,7 +413,9 @@ An interrupted aria2c download stops. It does not start again through the HTTP f
 A download that stops halfway fails the chat step with the cause, for example `model llama3.2: the download stopped: ... unexpected EOF`. `kdeps run` prints the same cause at startup. The next chat request downloads the model again.
 
 ```bash
-kdeps model --list         # all known names (LF + GGUF) with size, quant and source
+kdeps model --list         # one row for each model (LF + GGUF) with size, quant and source
+kdeps model --list gemma2  # each size of the models with gemma2 in the name
+kdeps model --list --verbose   # every name
 kdeps upgrade models       # refresh the registries (llamafile + GGUF) from kdeps.io
 ```
 
