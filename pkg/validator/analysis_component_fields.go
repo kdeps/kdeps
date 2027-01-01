@@ -39,10 +39,10 @@ var reItemField = regexp.MustCompile(
 
 // reListField matches a field read below a field of the output of a step,
 // with or without the number of an item: get('feed').items[0].title,
-// get('feed').items.title. The last group is "(" when the name is called.
+// get('feed').items.title, get('feed')?.items?.[0]?.title. The last group is "(" when the name is called.
 var reListField = regexp.MustCompile(
 	`(?:^|[^\w.])((get|output)\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)\s*\??\.([A-Za-z_][A-Za-z0-9_]*)` +
-		`\s*(\[[^\]]*\])?)\s*\??\.([A-Za-z_][A-Za-z0-9_]*)\s*(\()?`)
+		`\s*((?:\?\.)?\[[^\]]*\])?)\s*\??\.([A-Za-z_][A-Za-z0-9_]*)\s*(\()?`)
 
 // detectComponentFieldMistakes finds get('ID').FIELD where ID is a step that
 // calls a component whose result has a fixed list of fields
@@ -57,10 +57,9 @@ var reListField = regexp.MustCompile(
 func detectComponentFieldMistakes(workflow *domain.Workflow) []AnalysisIssue {
 	known := map[string]stepFields{}
 	for _, r := range workflow.Resources {
-		if fields := componentOutputFields(workflow, r); len(fields) > 0 {
+		if fields := componentOutputFields(workflow, r); len(fields) > 0 || len(componentListFields(workflow, r)) > 0 {
 			known[r.ActionID] = stepFields{
-				component: r.Component.Name, fields: fields,
-				lists: resultInterface(workflow, r).OutputListFields,
+				component: r.Component.Name, fields: fields, lists: componentListFields(workflow, r),
 			}
 		} else if items := componentItemFields(workflow, r); len(items) > 0 {
 			known[r.ActionID] = stepFields{component: r.Component.Name, items: items}
@@ -93,6 +92,14 @@ type stepFields struct {
 	lists map[string][]string
 }
 
+// firstFieldKnown reports whether field can be a first field of the result.
+func (s stepFields) firstFieldKnown(field string) bool {
+	if len(s.fields) == 0 && !s.text && len(s.items) == 0 {
+		return true
+	}
+	return slices.Contains(s.fields, field)
+}
+
 // componentOutputFields lists the fields of the result of the step r, or nil
 // when they are not known: r calls no component, the component names no
 // fields, or the step gives another value (a list with items: or loop:, the
@@ -100,6 +107,15 @@ type stepFields struct {
 func componentOutputFields(workflow *domain.Workflow, r *domain.Resource) []string {
 	if face := resultInterface(workflow, r); face != nil {
 		return face.OutputFields
+	}
+	return nil
+}
+
+// componentListFields has the fields of the result of the step r that are
+// lists, each with the fields of an item of it (interface.outputListFields).
+func componentListFields(workflow *domain.Workflow, r *domain.Resource) map[string][]string {
+	if face := resultInterface(workflow, r); face != nil {
+		return face.OutputListFields
 	}
 	return nil
 }
@@ -155,7 +171,10 @@ func componentFieldMessages(r *domain.Resource, known map[string]stepFields) []s
 	}
 	for _, s := range slices.Concat(resourceExpressionStrings(r), stepStrings(r), bareExpressions(r)) {
 		for _, m := range reStepFields.FindAllStringSubmatch(s, -1) {
-			if step, isKnown := known[m[2]]; isKnown && !slices.Contains(step.fields, m[3]) {
+			// A component that names its list fields alone does not say
+			// which other fields its result has.
+			step, isKnown := known[m[2]]
+			if isKnown && !step.firstFieldKnown(m[3]) {
 				add(componentFieldProblem(m[1], m[2], m[3], step))
 			}
 		}
@@ -176,13 +195,15 @@ func componentFieldMessages(r *domain.Resource, known map[string]stepFields) []s
 // or a field of an item read on the list itself. It is "" for a correct
 // read, for a field that is no list, and for a name that is called.
 func listFieldProblem(m []string, step stepFields) string {
-	id, list, index, field := m[3], m[4], m[5], m[6]
+	id, list, index, field := m[3], m[4], strings.TrimPrefix(m[5], "?."), m[6]
 	path := fmt.Sprintf("%s('%s').%s%s", m[2], id, list, index)
 	fields := step.lists[list]
 	if len(fields) == 0 || m[7] != "" {
 		return ""
 	}
 	known := slices.Contains(fields, field)
+	// With no number of an item, only a field of an item is a sure mistake:
+	// another name can be one that the expression language has for a list.
 	if index == "" {
 		if !known {
 			return ""

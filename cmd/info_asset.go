@@ -237,7 +237,7 @@ func setItemLines(set string, catalog map[string]assets.IndexItem) []setItemLine
 		state := it.Version
 		switch {
 		case it.Removed:
-			state = "removed"
+			state = removedState
 		case state == "":
 			state = notInstalledState
 		}
@@ -253,6 +253,9 @@ func setItemLines(set string, catalog map[string]assets.IndexItem) []setItemLine
 	sort.Slice(lines, func(i, j int) bool { return lines[i].id < lines[j].id })
 	return lines
 }
+
+// removedState marks an item that the person removed from this computer.
+const removedState = "removed"
 
 // notInstalledState marks an item that kdeps downloads on its first use.
 const notInstalledState = "not installed"
@@ -274,6 +277,9 @@ func writeAssetSet(b *strings.Builder, set string, info assets.SetInfo, verbose 
 // one line for each family of names (file_server_get, file_server_put), so
 // that the list fits a screen. A person picks a family, then asks about one.
 func writeComponentNames(b *strings.Builder, lines []setItemLine) {
+	// A component that was removed from this computer is in the long list
+	// only: kdeps info NAME and kdeps add NAME do not take it.
+	lines = slices.DeleteFunc(slices.Clone(lines), func(l setItemLine) bool { return l.state == removedState })
 	if len(lines) == 0 {
 		fmt.Fprintf(b, "No items installed yet. Run `kdeps install %s` to load the catalog.\n", componentsAssetSet)
 		return
@@ -286,9 +292,6 @@ func writeComponentNames(b *strings.Builder, lines []setItemLine) {
 	for _, l := range lines {
 		name := strings.TrimPrefix(l.id, componentsAssetSet+"/")
 		family, _, _ := strings.Cut(name, "_")
-		if l.state == "removed" {
-			name += " (removed)"
-		}
 		if families[family] == nil {
 			order = append(order, family)
 		}
