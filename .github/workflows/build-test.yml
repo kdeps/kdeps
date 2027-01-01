@@ -640,25 +640,14 @@ jobs:
       if: matrix.suite == 'race'
       run: go test -race -count=1 -timeout=10m -run 'Parallel|DevReload' ./pkg/executor_test/ ./pkg/infra/http/ ./tests/integration/cmd/
       timeout-minutes: 15
-    # Every test of every package under pkg/. pkg/agent and pkg/assetsetup
-    # take minutes each under -race, so each has a step of its own, which
-    # keeps this one's timeout meaningful.
+    # Every test of every package under pkg/, in one command: pkg/agent and
+    # pkg/assetsetup had steps of their own and ran one after the other, with
+    # most of the runner idle (65 to 70 seconds longer on the same processor).
+    # The timeout of go test counts for each package, not for all of them.
     - name: Test packages (-race)
       if: matrix.suite == 'race'
-      run: |
-        go test -race -short -count=1 -timeout=20m $(go list ./pkg/... |
-          grep -vE '/pkg/(agent|assetsetup)$')
-      timeout-minutes: 25
-    - name: Test asset setup (-race)
-      if: matrix.suite == 'race'
-      run: go test -race -short -count=1 -timeout=10m ./pkg/assetsetup/
-      timeout-minutes: 15
-    # Every test of pkg/agent: subagents and judge panels start loops in
-    # parallel. About 45 seconds locally under -race.
-    - name: Test agent (-race)
-      if: matrix.suite == 'race'
-      run: go test -race -short -count=1 -timeout=15m ./pkg/agent/
-      timeout-minutes: 20
+      run: go test -race -short -count=1 -timeout=20m ./pkg/...
+      timeout-minutes: 30
 
     - name: Upload unit coverage artifact
       if: matrix.suite == 'go'
