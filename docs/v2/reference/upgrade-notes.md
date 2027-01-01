@@ -19,6 +19,15 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
+## After 3.49.0 (in the nightly build, not in a release yet)
+
+**You must do:** nothing in most projects.
+
+**Changed:**
+
+- A chat step with `backend: ollama` and no `baseURL` now puts Ollama in the image, so the image is larger. Before, you had to set `installOllama: true`. If your Ollama runs somewhere else, give the step its `baseURL`, or set `installOllama: false`. See [Docker](/reference/deploy/docker).
+- `kdeps validate` now reads `KDEPS_DEFAULT_BACKEND` from `deploy.runtime.env` when your shell does not set it. Before, it refused a model name of Ollama in such a project, though `kdeps run` started it.
+
 ## 3.49.0
 
 We ran 126 projects with 3.48.0 and with the code of 3.49.0: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. No project file needs a change for the new version to read it.
