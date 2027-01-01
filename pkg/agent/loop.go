@@ -2277,6 +2277,29 @@ type roundOutcome struct {
 	result string
 }
 
+// toolCallsJSON is the tool_calls list of the assistant turn. A call without
+// an ID gets one: text-salvaged calls (a literal <invoke> block the model
+// wrote) carry no backend-assigned ID, and strict OpenAI-schema backends
+// reject the replayed history with a 422 when `id` is empty. executeToolCalls
+// then answers it with a matching tool_call_id.
+func toolCallsJSON(toolCalls []domain.StreamedToolCall) []map[string]any {
+	tcJSON := make([]map[string]any, len(toolCalls))
+	for i := range toolCalls {
+		if toolCalls[i].ID == "" {
+			toolCalls[i].ID = synthToolCallID()
+		}
+		tcJSON[i] = map[string]any{
+			"id":   toolCalls[i].ID,
+			"type": "function",
+			"function": map[string]any{
+				"name":      toolCalls[i].Name,
+				"arguments": toolCalls[i].Arguments,
+			},
+		}
+	}
+	return tcJSON
+}
+
 func (l *Loop) appendToolRoundTrip(
 	ctx context.Context,
 	cfg *domain.ChatConfig,
@@ -2305,30 +2328,10 @@ func (l *Loop) appendToolRoundTrip(
 		})
 	}
 
-	// Build tool_calls JSON for the assistant turn.
-	tcJSON := make([]map[string]any, len(toolCalls))
-	for i := range toolCalls {
-		if toolCalls[i].ID == "" {
-			// Text-salvaged calls (a literal <invoke> block the model wrote)
-			// carry no backend-assigned ID. Strict OpenAI-schema backends
-			// reject the replayed history with a 422 when `id` is empty, so
-			// synthesize one -- executeToolCalls then answers it with a
-			// matching tool_call_id.
-			toolCalls[i].ID = synthToolCallID()
-		}
-		tcJSON[i] = map[string]any{
-			"id":   toolCalls[i].ID,
-			"type": "function",
-			"function": map[string]any{
-				"name":      toolCalls[i].Name,
-				"arguments": toolCalls[i].Arguments,
-			},
-		}
-	}
 	assistant := map[string]any{
 		"role":           RoleAssistant,
 		toolParamContent: assistantContent,
-		"tool_calls":     tcJSON,
+		"tool_calls":     toolCallsJSON(toolCalls),
 	}
 	// Carry the turn's reasoning alongside its content. DeepSeek-family models
 	// reject a thinking-mode conversation whose assistant turns do not replay

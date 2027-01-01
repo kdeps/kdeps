@@ -171,3 +171,30 @@ func (e *Executor) buildCacheKey(
 
 	return key
 }
+
+// cachedResponse looks up a request with cache: set. It returns the body
+// (read once to make its digest), the cache key ("" without cache:) and the
+// cached result when there is one.
+func (e *Executor) cachedResponse(
+	ctx *executor.ExecutionContext,
+	cfg *domain.HTTPClientConfig,
+	urlStr, method string,
+	headers map[string]string,
+	body io.Reader,
+) (io.Reader, string, interface{}, error) {
+	if cfg.Cache == nil {
+		return body, "", nil, nil
+	}
+	body, digest, err := digestBody(body, headers["Content-Type"])
+	if err != nil {
+		return nil, "", nil, err
+	}
+	cacheKey := e.buildCacheKey(cfg.Cache, urlStr, method, headers, digest)
+	if cfg.Pages.On() {
+		cacheKey += fmt.Sprintf("|pages:%+v", *cfg.Pages)
+	}
+	if cached, found := e.checkCache(ctx, cacheKey); found {
+		return body, cacheKey, cached, nil
+	}
+	return body, cacheKey, nil, nil
+}

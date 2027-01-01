@@ -57,22 +57,7 @@ func newInstrumentCmd() *cobra.Command {
 		Use:   "list",
 		Short: "Saved instrumented sessions, newest first",
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			list, err := instrument.List()
-			if err != nil {
-				return err
-			}
-			out := cmd.OutOrStdout()
-			if len(list) == 0 {
-				fmt.Fprintln(out, "No instrumented sessions: start one with kdeps --instrument=<name>")
-				return nil
-			}
-			for _, s := range list {
-				fmt.Fprintf(out, "%-32s %s  %6.1f KB  %s\n", s.Name, s.Started.Format("2006-01-02 15:04"),
-					float64(s.Bytes)/1024, s.Dir) //nolint:mnd // bytes to KB
-			}
-			return nil
-		},
+		RunE:  runInstrumentList,
 	})
 	show := &cobra.Command{
 		Use: "show <name>",
@@ -81,20 +66,7 @@ func newInstrumentCmd() *cobra.Command {
   kdeps instrument show slow-start --steps   # what each step received and returned`,
 		Short: "Print a session for a model to read, or with --steps the data of each step for a person",
 		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			dir, err := instrument.Dir(args[0])
-			if err != nil {
-				return err
-			}
-			if steps, _ := cmd.Flags().GetBool("steps"); steps {
-				return printSessionSteps(cmd.OutOrStdout(), args[0], dir)
-			}
-			files := []string{instrument.SessionFile, instrument.EventsFile}
-			if trace, _ := cmd.Flags().GetBool("trace"); trace {
-				files = append(files, instrument.TraceFile)
-			}
-			return printSessionFiles(cmd.OutOrStdout(), dir, files)
-		},
+		RunE:  runInstrumentShow,
 	}
 	show.Flags().Bool("steps", false,
 		"print a short list for a person: each step, what it received and what it returned")
@@ -138,4 +110,39 @@ func printSessionFiles(w io.Writer, dir string, files []string) error {
 		fmt.Fprintf(w, "==> %s <==\n%s\n", filepath.Join(dir, f), data)
 	}
 	return nil
+}
+
+// runInstrumentList prints the saved sessions, newest first.
+func runInstrumentList(cmd *cobra.Command, _ []string) error {
+	list, err := instrument.List()
+	if err != nil {
+		return err
+	}
+	out := cmd.OutOrStdout()
+	if len(list) == 0 {
+		fmt.Fprintln(out, "No instrumented sessions: start one with kdeps --instrument=<name>")
+		return nil
+	}
+	for _, s := range list {
+		fmt.Fprintf(out, "%-32s %s  %6.1f KB  %s\n", s.Name, s.Started.Format("2006-01-02 15:04"),
+			float64(s.Bytes)/1024, s.Dir) //nolint:mnd // bytes to KB
+	}
+	return nil
+}
+
+// runInstrumentShow prints one session: its files for a model, or with
+// --steps the data of each step for a person.
+func runInstrumentShow(cmd *cobra.Command, args []string) error {
+	dir, err := instrument.Dir(args[0])
+	if err != nil {
+		return err
+	}
+	if steps, _ := cmd.Flags().GetBool("steps"); steps {
+		return printSessionSteps(cmd.OutOrStdout(), args[0], dir)
+	}
+	files := []string{instrument.SessionFile, instrument.EventsFile}
+	if trace, _ := cmd.Flags().GetBool("trace"); trace {
+		files = append(files, instrument.TraceFile)
+	}
+	return printSessionFiles(cmd.OutOrStdout(), dir, files)
 }

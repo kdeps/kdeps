@@ -172,29 +172,8 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// 5. get('id').field where id is a near miss of an actionId.
 	wa.Issues = append(wa.Issues, detectGetTypos(workflow, actionIDs, componentNames)...)
 
-	// 5a. get('id').field where id is a chat step with no such field.
-	wa.Issues = append(wa.Issues, detectChatFieldMistakes(workflow)...)
-	wa.Issues = append(wa.Issues, detectComponentFieldMistakes(workflow)...)
-	wa.Issues = append(wa.Issues, detectAccessorNameReads(workflow)...)
-
-	// 5b. get('id') of a step that this step does not require.
-	wa.Issues = append(wa.Issues, detectUnrequiredReads(workflow)...)
-
-	// 5b2. get('id') of a step that does not run on every request.
-	wa.Issues = append(wa.Issues, detectSkippedStoredReads(workflow)...)
-
-	// 5c. get('NAME', 'env'), which does not read the environment.
-	wa.Issues = append(wa.Issues, detectGetEnv(workflow)...)
-
-	// 5d. file('PATH') of a fixed path that the project does not have.
-	wa.Issues = append(wa.Issues, detectMissingFileReads(workflow)...)
-
-	// 6. items entries written as an expression without {{ }}.
-	wa.Issues = append(wa.Issues, detectBareItemExpressions(workflow)...)
-
-	// 6b. set() with a storage that does not exist, or that the next run does not have.
-	wa.Issues = append(wa.Issues, detectStorageMistakes(workflow)...)
-	wa.Issues = append(wa.Issues, detectLaterMistakes(workflow)...)
+	// 5a-6b. Reads of other steps, the environment, files and storage.
+	wa.Issues = append(wa.Issues, detectReadMistakes(workflow)...)
 
 	// 7. chat keys that a chat with loop: does not use.
 	wa.Issues = append(wa.Issues, detectLoopIgnoredKeys(workflow)...)
@@ -230,4 +209,34 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 
 	wa.Issues = withFiles(workflow, wa.Issues)
 	return wa
+}
+
+// detectReadMistakes checks how steps read other steps (5a-5b2), the
+// environment (5c), files (5d), items (6) and storage (6b).
+func detectReadMistakes(workflow *domain.Workflow) []AnalysisIssue {
+	var issues []AnalysisIssue
+	// 5a. get('id').field where id is a chat step with no such field.
+	issues = append(issues, detectChatFieldMistakes(workflow)...)
+	issues = append(issues, detectComponentFieldMistakes(workflow)...)
+	issues = append(issues, detectAccessorNameReads(workflow)...)
+
+	// 5b. get('id') of a step that this step does not require.
+	issues = append(issues, detectUnrequiredReads(workflow)...)
+
+	// 5b2. get('id') of a step that does not run on every request.
+	issues = append(issues, detectSkippedStoredReads(workflow)...)
+
+	// 5c. get('NAME', 'env'), which does not read the environment.
+	issues = append(issues, detectGetEnv(workflow)...)
+
+	// 5d. file('PATH') of a fixed path that the project does not have.
+	issues = append(issues, detectMissingFileReads(workflow)...)
+
+	// 6. items entries written as an expression without {{ }}.
+	issues = append(issues, detectBareItemExpressions(workflow)...)
+
+	// 6b. set() with a storage that does not exist, or that the next run does not have.
+	issues = append(issues, detectStorageMistakes(workflow)...)
+	issues = append(issues, detectLaterMistakes(workflow)...)
+	return issues
 }

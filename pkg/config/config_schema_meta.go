@@ -58,9 +58,7 @@ func staticSettingMeta() map[string]settingMeta {
 		},
 		"llm.ollama_host": {
 			suggestions: []string{
-				"http://localhost:11434",
-				"http://127.0.0.1:11434",
-				"http://host.docker.internal:11434",
+				"http://localhost:11434", "http://127.0.0.1:11434", "http://host.docker.internal:11434",
 			},
 			help: "Address of the Ollama server.",
 		},
@@ -92,9 +90,7 @@ func staticSettingMeta() map[string]settingMeta {
 			suggestions: []string{".example.com,10.0.0.0/8"},
 			help:        "Hosts that kdeps reaches without the proxy, with commas between them.",
 		},
-		pathNetworkCAFile: {
-			help: "File with the root certificate of your company, for a proxy that opens HTTPS.",
-		},
+		pathNetworkCAFile: {help: "File with the root certificate of your company, for a proxy that opens HTTPS."},
 		"defaults.timezone": {
 			suggestions: []string{"UTC"},
 			help:        "IANA timezone, e.g. Europe/Amsterdam.",
