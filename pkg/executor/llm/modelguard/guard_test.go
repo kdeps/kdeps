@@ -264,3 +264,39 @@ func TestLease_SilentPortIsNotAGuard(t *testing.T) {
 	assert.False(t, ok)
 	assert.Less(t, time.Since(start), 15*time.Second)
 }
+
+func TestGuard_StopUnused_StopsAGuardWithNoLease(t *testing.T) {
+	r := start(t, time.Hour, 0, "")
+	assert.Equal(t, modelguard.UnusedStopped, modelguard.StopUnused(t.Context(), r.port))
+	assert.Equal(t, modelguard.ReasonStop, r.wait(t))
+}
+
+func TestGuard_StopUnused_LeavesAGuardThatAProcessUses(t *testing.T) {
+	r := start(t, time.Hour, 0, "")
+	release, _, ok := modelguard.Lease(t.Context(), r.port, false)
+	require.True(t, ok)
+	assert.Equal(t, modelguard.UnusedInUse, modelguard.StopUnused(t.Context(), r.port))
+	select {
+	case reason := <-r.done:
+		t.Fatalf("the guard stopped with a lease: %s", reason)
+	case <-time.After(300 * time.Millisecond):
+	}
+	release()
+	// The lease ends a moment after release returns.
+	require.Eventually(t, func() bool {
+		return modelguard.StopUnused(t.Context(), r.port) == modelguard.UnusedStopped
+	}, 5*time.Second, 20*time.Millisecond)
+	assert.Equal(t, modelguard.ReasonStop, r.wait(t))
+}
+
+func TestStopUnused_NotAGuardThatKnowsIt(t *testing.T) {
+	// A guard of kdeps 3.47 sends the path to its model server.
+	old := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		w.WriteHeader(stdhttp.StatusNotFound)
+	}))
+	defer old.Close()
+	_, port, _ := net.SplitHostPort(old.Listener.Addr().String())
+	n, _ := strconv.Atoi(port)
+	assert.Equal(t, modelguard.UnusedOldGuard, modelguard.StopUnused(t.Context(), n))
+	assert.Equal(t, modelguard.UnusedNone, modelguard.StopUnused(t.Context(), freePort(t)))
+}

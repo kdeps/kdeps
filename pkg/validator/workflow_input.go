@@ -135,15 +135,7 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 			return err
 		}
 	}
-	set := 0
-	for _, ok := range []bool{
-		spec.Listener != "", spec.Fifo != nil, spec.File != nil, spec.Folder != nil, spec.Poll != nil,
-		spec.Schedule != nil, spec.Later != nil, spec.Webhook != nil, spec.Websocket != nil,
-	} {
-		if ok {
-			set++
-		}
-	}
+	set := listenSourcesSet(spec)
 	if set != 1 {
 		return listenError(
 			fmt.Sprintf(
@@ -153,6 +145,25 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 			),
 		)
 	}
+	return validateListenSource(id, spec)
+}
+
+// listenSourcesSet counts the event sources a listen entry sets.
+func listenSourcesSet(spec domain.ListenSpec) int {
+	set := 0
+	for _, ok := range []bool{
+		spec.Listener != "", spec.Fifo != nil, spec.File != nil, spec.Folder != nil, spec.Poll != nil,
+		spec.Schedule != nil, spec.Later != nil, spec.Webhook != nil, spec.Websocket != nil,
+	} {
+		if ok {
+			set++
+		}
+	}
+	return set
+}
+
+// validateListenSource checks the one event source a listen entry sets.
+func validateListenSource(id string, spec domain.ListenSpec) error {
 	switch {
 	case spec.Listener != "":
 		return nil // the listener asset is read and checked when kdeps run starts

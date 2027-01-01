@@ -139,14 +139,16 @@ func TestMemory_ValidationAndFallback(t *testing.T) {
 		err.Error() != "memory_save: boom" {
 		t.Fatal(err)
 	}
+}
 
+func TestMemory_RejectsNilAndCanceledContext(t *testing.T) {
 	var noCtx context.Context
-	if _, err = MemorySave(noCtx, nil); err == nil || !strings.Contains(err.Error(), "nil context") {
+	if _, err := MemorySave(noCtx, nil); err == nil || !strings.Contains(err.Error(), "nil context") {
 		t.Fatal(err)
 	}
 	canceled, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err = MemoryDelete(canceled, nil); err == nil || !strings.Contains(err.Error(), "canceled") {
+	if _, err := MemoryDelete(canceled, nil); err == nil || !strings.Contains(err.Error(), "canceled") {
 		t.Fatal(err)
 	}
 }

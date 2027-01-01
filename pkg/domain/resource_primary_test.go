@@ -322,52 +322,28 @@ func TestComponentBackedInlineAction(t *testing.T) {
 		t.Fatal("component inline action reported as component-backed")
 	}
 
-	action, component, ok := domain.ComponentBackedInlineAction(&domain.ActionConfig{
-		SearchLocal: &domain.SearchLocalConfig{Path: "/data", Query: "q"},
-	})
-	if !ok || action != "searchLocal" || component != "search_local" {
-		t.Fatalf("ComponentBackedInlineAction() = (%q, %q, %v)", action, component, ok)
-	}
-
-	action, component, ok = domain.ComponentBackedInlineAction(&domain.ActionConfig{
-		Exec: &domain.ExecConfig{Command: "true"},
-	})
-	if !ok || action != "exec" || component != "exec" {
-		t.Fatalf("ComponentBackedInlineAction() = (%q, %q, %v)", action, component, ok)
-	}
-
-	action, component, ok = domain.ComponentBackedInlineAction(&domain.ActionConfig{
-		Python: &domain.PythonConfig{Script: "print(1)"},
-	})
-	if !ok || action != "python" || component != "python" {
-		t.Fatalf("ComponentBackedInlineAction() = (%q, %q, %v)", action, component, ok)
-	}
-
-	action, component, ok = domain.ComponentBackedInlineAction(&domain.ActionConfig{
-		Embedding: &domain.EmbeddingConfig{Operation: "index", Text: "hello"},
-	})
-	if !ok || action != "embedding" || component != "embedding" {
-		t.Fatalf("ComponentBackedInlineAction() = (%q, %q, %v)", action, component, ok)
-	}
-
-	action, component, ok = domain.ComponentBackedInlineAction(&domain.ActionConfig{
-		HTTPClient: &domain.HTTPClientConfig{Method: "GET", URL: "https://example.com"},
-	})
-	if !ok || action != "httpClient" || component != "http_request" {
-		t.Fatalf("ComponentBackedInlineAction() = (%q, %q, %v)", action, component, ok)
-	}
-
-	action, component, ok = domain.ComponentBackedInlineAction(&domain.ActionConfig{
-		Loader: &domain.LoaderConfig{Type: "text", Source: "/data/note.txt"},
-	})
-	if !ok || action != "loader" || component != "load_document" {
-		t.Fatalf("ComponentBackedInlineAction() = (%q, %q, %v)", action, component, ok)
-	}
-
-	action, component, ok = domain.ComponentBackedInlineAction(&domain.ActionConfig{
-		VectorStore: &domain.VectorStoreConfig{Collection: "docs", Operation: "similarity_search"},
-	})
-	if !ok || action != "vectorStore" || component != "vector_store" {
-		t.Fatalf("ComponentBackedInlineAction() = (%q, %q, %v)", action, component, ok)
+	for _, tt := range []struct {
+		cfg       *domain.ActionConfig
+		action    string
+		component string
+	}{
+		{&domain.ActionConfig{SearchLocal: &domain.SearchLocalConfig{Path: "/data", Query: "q"}},
+			"searchLocal", "search_local"},
+		{&domain.ActionConfig{Exec: &domain.ExecConfig{Command: "true"}}, "exec", "exec"},
+		{&domain.ActionConfig{Python: &domain.PythonConfig{Script: "print(1)"}}, "python", "python"},
+		{&domain.ActionConfig{Embedding: &domain.EmbeddingConfig{Operation: "index", Text: "hello"}},
+			"embedding", "embedding"},
+		{&domain.ActionConfig{HTTPClient: &domain.HTTPClientConfig{Method: "GET", URL: "https://example.com"}},
+			"httpClient", "http_request"},
+		{&domain.ActionConfig{Loader: &domain.LoaderConfig{Type: "text", Source: "/data/note.txt"}},
+			"loader", "load_document"},
+		{&domain.ActionConfig{VectorStore: &domain.VectorStoreConfig{Collection: "docs", Operation: "similarity_search"}},
+			"vectorStore", "vector_store"},
+	} {
+		action, component, ok := domain.ComponentBackedInlineAction(tt.cfg)
+		if !ok || action != tt.action || component != tt.component {
+			t.Fatalf("ComponentBackedInlineAction() = (%q, %q, %v), want (%q, %q, true)",
+				action, component, ok, tt.action, tt.component)
+		}
 	}
 }
