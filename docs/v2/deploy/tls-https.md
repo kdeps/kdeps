@@ -1,3 +1,7 @@
+---
+searchWords: self-signed certificate ssl
+---
+
 # TLS and HTTPS (custom domains)
 
 kdeps serves the API server and web server over HTTPS for a custom domain, with your certificate files.

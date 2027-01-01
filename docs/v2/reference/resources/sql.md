@@ -112,7 +112,7 @@ params:
 | `INSERT` / `UPDATE` / `DELETE` | `{rowsAffected, lastInsertID, success: true}` |
 | `queries`, or `transaction: true` | A list: each statement's rows, or its `{rowsAffected, lastInsertID}` |
 
-Columns are in the order of the query. Dates come back as ISO 8601 strings and decimals as strings.
+`kdeps validate` finds a wrong name such as `output('orders').rows`. Columns are in the order of the query. Dates come back as ISO 8601 strings and decimals as strings.
 
 Some results are different for each database:
 

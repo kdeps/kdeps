@@ -1,4 +1,4 @@
-# Speech components
+# Text to speech (speak components)
 
 Two kdeps components turn text into a sound file. `speak_text` calls a speech API (ElevenLabs, Groq, or a server of your own). `speak_text_offline` runs `espeak-ng` on your computer, with no API key and no network. The output is the path of the file.
 

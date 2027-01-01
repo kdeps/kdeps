@@ -105,14 +105,7 @@ The answer has the query that made it:
 | `check` | What a person should look at. It is empty when nothing is strange. |
 | `tries` | How many queries the model wrote. |
 
-kdeps looks at each query before you get the answer:
-
-- If a query has an error, the model gets the error and advice, such as the table that has the column. It then writes another query, up to `tries` times.
-- If a query looks for `status = 'Berlin'`, and Berlin is a city, the model gets that as advice.
-- If the question names a value such as "paid", and the query does not use it, the model writes the query again. It also does so for "how many orders" without a count, for "per city" without a group, and for a percentage of only the rows that the query picked.
-- If no row has the text that the query looks for, `check` says so: `No row has country = 'Poland'.`
-- If the answer in words has a number that is not in the rows, the model writes the answer again. If it is still wrong, `answer` has the rows themselves. If there are more rows than one, the answer must also name each of them.
-- With no rows, more than 20 rows, or more than one row with three columns or more, `answer` has the rows and not the words of the model. A small model makes mistakes with those.
+kdeps tests each query before you get the answer. When something is wrong, the model writes the query or the answer again, up to `tries` times: see [what kdeps checks](/reference/resources/llm#what-kdeps-checks-in-a-query). With no rows, more than 20 rows, or more than one row with three columns or more, `answer` has the rows and not the words of the model.
 
 When the model wrote its last query and something is still strange, you get the rows, and `check` says what is strange. A query can still count the wrong thing, such as all orders when you mean paid orders. Show the query to people who can read it, and use [`note` and `examples`](#explain-your-tables) for the words of your company.
 
@@ -241,16 +234,8 @@ query:
 
 ## Which model
 
-We asked 21 questions about two CSV files, on a computer with 4 cores and no graphics card:
-
-| Model | Right | Time for a question |
-|---|---|---|
-| `ministral3` | 20 of 21 | 15 to 50 seconds |
-| `llama3.2` | 14 of 21 | 3 to 11 seconds |
-
-- `ministral3` had one question that ran out of time, because the computer did other work. We changed kdeps after the first questions that went wrong, so your own questions can do worse.
-- `llama3.2` is good for one table and one condition. Of its 7 wrong results, 6 had a warning in `check`. One did not: the five largest orders, sorted by the wrong column.
-- For questions that join tables or that have a period, use `ministral3` or a larger model.
+- Use `ministral3` or a larger model for questions that join tables or that have a period. It had 20 of 21 questions right, in 15 to 50 seconds each on a computer with no graphics card: see [the test](/reference/model-tests#questions-about-tables).
+- `llama3.2` is good for one table and one condition. It had 14 of 21 right, and one wrong answer had no warning in `check`.
 
 ## Test it
 

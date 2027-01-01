@@ -1,5 +1,5 @@
 ---
-searchWords: uninstall kdeps remove kdeps delete kdeps upgrade kdeps update kdeps
+searchWords: uninstall kdeps remove kdeps delete kdeps upgrade kdeps update kdeps go back to old version downgrade
 ---
 
 # Installation reference
@@ -279,6 +279,8 @@ no GPU, no API key. The alias `llama3.2:1b` (~1.1 GB) downloads on its first run
 kdeps model --list      # see all known model aliases
 kdeps upgrade models       # newest registry (harvested nightly from HuggingFace)
 ```
+
+On a Mac with an Apple chip and no Command Line Tools of Apple, a llamafile model such as `llama3.2` runs on the processor only. With the tools, it also uses the graphics chip: `xcode-select --install`. kdeps 3.48.0 and older need the tools to start such a model.
 
 ## First-run setup
 
