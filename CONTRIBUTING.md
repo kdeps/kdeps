@@ -225,7 +225,10 @@ or `assets/` counts as code, because it needs the higher version.
   published release has no binaries after 80 minutes. Release the tag by
   hand: Actions > Release > Run workflow, branch `main`, the tag as input.
 - **Nightly releases** run daily at 02:00 UTC: update Go modules, validate,
-  commit `go.mod` and `go.sum`, and publish a `nightly-YYYYMMDD-HHMM` release.
+  commit `go.mod` and `go.sum`, and publish a `vX.Y.Z-nightlyYYYYMMDDHHMM`
+  pre-release. A nightly build does not pass the release gate, so it is never
+  the latest release: the install commands in the docs, Homebrew and Scoop
+  give the newest stable one.
 - **Agents with local `gh`**: `scripts/agent-pr.sh pr TITLE [BODY]` opens a
   pull request from the current branch (or `--branch NAME`) and enables
   auto-merge (squash). It merges when required checks pass.

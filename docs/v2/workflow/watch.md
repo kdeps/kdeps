@@ -144,24 +144,57 @@ A `folder:` listener starts one run for each file that comes into a folder, or t
 <div v-pre>
 
 ```yaml
-# workflow.yaml (part)
-listen:
-  - id: inbox
-    folder:
-      path: ~/Scans
-      match: "*.pdf"               # or a list: ["*.pdf", "*.docx"]
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: tidy
+  version: "1.0.0"
+  targetActionId: move
+deploy:
+  input:
+    listen:
+      - id: inbox
+        folder:
+          path: ~/Scans
+          match: ["*.pdf", "*.docx", "*.txt"]
 ```
 
 ```yaml
-# resources/read.yaml
-actionId: read
+# resources/sort.yaml
+actionId: sort
+chat:
+  model:
+    name: ministral3             # llama3.2 puts more files in the wrong folder
+  context:
+    prompt: "The file {{ input('name') }}:"
+    files: ["{{ input('path') }}"]   # the model reads the text of the file
+  harness:
+    output:
+      choices:
+        invoices: an invoice, a bill or a receipt
+        letters: a letter to a person
+        other: none of these
+```
+
+```yaml
+# resources/move.yaml
+actionId: move
+flow:
+  requires: [sort]
 component:
-  name: load_document
+  name: file
   with:
+    operation: move
     source: "{{ input('path') }}"
+    path: "~/Sorted/{{ get('sort').choice }}/{{ input('name') }}"
 ```
 
 </div>
+
+This agent reads each new file and moves it to the folder for its kind. `kdeps run --tick inbox` does it for one file, so you can try it. `kdeps run` does it for each file that is there, and then for each new one. A move replaces a file with the same name in the new folder, so try it with copies of your files first.
+
+With kdeps 3.48.0 and older, write the whole path in `path:` of a step, such as `/home/ann/Sorted/...`. There, `~/` in a step makes a folder with the name `~` in the project.
 
 - The input is `path` (the whole path), `name`, `size`, `modified` and `watch`.
 - kdeps waits until a file stops growing. It leaves out hidden files and unfinished downloads (`.part`, `.crdownload`, `.tmp`).

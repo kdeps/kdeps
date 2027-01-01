@@ -52,7 +52,7 @@ component:
 | Input | Operation | Description |
 |---|---|---|
 | `operation` | all | `read`, `write`, `patch`, `list`, `delete`, `exists`, `mkdir`, `copy`, `move`, `append` (required) |
-| `path` | all | Target file or directory; the destination for `copy` and `move` |
+| `path` | all | Target file or directory; the destination for `copy` and `move`. `~/` is your home folder (in a release after 3.48.0) |
 | `source` | copy, move | Source path |
 | `content` | write, append | Text to write or append |
 | `patch` | patch | Unified diff to apply |

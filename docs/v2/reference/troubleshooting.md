@@ -324,7 +324,7 @@ Common causes:
 ```
 cannot fetch message from <nil> (1:13)
  | get('llmm').message.content
- | ............^ (get("llmm") is empty: no step with that actionId has run and the request has no field llmm. If llmm is a step, add it to flow.requires of this step, so that it runs first)
+ | ............^ (get("llmm") is empty: no step with that actionId has run and the request has no field llmm. If llmm is a step, add it to flow.requires of this step, so that it runs first. If it is there already, its routes, methods or skip left it out of this run: write get("llmm")?.field)
 ```
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
@@ -375,7 +375,7 @@ Error: resources/response.yaml:14:12: get('fetch').boddy: the output of the step
 The result of some components is a text, such as the result of `read_file`, `list_files`, `sql_query` and `web_scraper`. A read of a field on it fails at a run with `cannot fetch content from string`. `kdeps validate` finds that read too:
 
 ```text
-Error: resources/response.yaml:15:12: get('page').content: the output of the step page (read_file) is text, which has no field content. Read get('page')
+Error: resources/response.yaml:15:12: get('page').content: the output of the step page (read_file) is text, which has no field content. Read get('page'), or fromJSON(get('page')) for a field of a text with JSON
 ```
 
 If the step got an answer such as 404 and has no `failOnError`, the note says so: `the step fetch got HTTP 404 and the run went on`. The result is then the error page of the server, not your data. See [HTTP client](/reference/resources/http-client).
@@ -493,6 +493,7 @@ Fix:
 - **unknown model**: `kdeps model --list` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
 - **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). When a proxy or a certificate of a company is the cause, the line below the failure says so
 - **download failed (HTTP 404)**: no file is at the address of the model. The message has the full address. Set a model name from `kdeps model --list`
+- **the address gives a web page or JSON**: the address is the page of the model file, not the file. On Hugging Face, the link of the file has `/resolve/` where the link of its page has `/blob/`. kdeps 3.48.0 and older save the page as the model, and the error is `server process exited (code 127)`. On these, also delete the file of that name in `~/.kdeps/models`
 - **the download stopped**: the connection ended before the whole file came. kdeps tried to continue for about 30 seconds, and the connection did not come back. Run again, or send a chat request. The line below the failure says how much of the file is there already: kdeps continues from that point. When the line says that the download starts from the beginning, the server cannot send the rest of a file
 - **no space left on device**: the model does not fit on the disk. See [The disk is full](#the-disk-is-full)
 - **not enough memory**: the model is larger than the free memory. Close other programs, or pick a smaller model. `kdeps model --list` shows the size of each, and a model needs about 2 GB more than its size. PyBot needs almost none: `kdeps model pybot`

@@ -22,7 +22,7 @@ permissions:
 jobs:
   # A release published on GitHub is the latest at once, about 30 minutes
   # before GoReleaser has uploaded its files. In that time every download of
-  # the latest release would fail. So the newest release that has its files
+  # the latest release would fail. So the newest stable release that has its files
   # stays the latest until this one has them too (the last step below). When
   # the gate stops the release, it never becomes the latest.
   hold-latest:
@@ -43,6 +43,7 @@ jobs:
             exit 0
           fi
           ID=$(jq -r 'first(.[] | select((.draft or .prerelease | not) and .tag_name != env.TAG
+            and (.tag_name | contains("-nightly") | not)
             and any(.assets[]; .name | endswith("_checksums.txt")))) | .id' releases.json)
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -f make_latest=true \
             --jq '"The latest release until \(env.TAG) has its files: \(.tag_name)"'

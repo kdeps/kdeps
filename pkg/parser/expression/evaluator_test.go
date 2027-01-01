@@ -1740,8 +1740,11 @@ func TestEvaluator_FileExists(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "model.bin")
 	require.NoError(t, os.WriteFile(file, []byte("x"), 0o600))
+	t.Setenv("HOME", dir)
+	t.Setenv("USERPROFILE", dir)
 	evaluator := expression.NewEvaluator(&domain.UnifiedAPI{})
 	for raw, want := range map[string]interface{}{
+		"fileExists('~/model.bin')":                               true,
 		"fileExists('" + filepath.ToSlash(file) + "')":            true,
 		"fileExists('" + filepath.ToSlash(dir) + "')":             true,
 		"fileExists('" + filepath.ToSlash(dir) + "/missing.bin')": false,

@@ -87,7 +87,7 @@ func TestDetectComponentFieldMistakes(t *testing.T) {
 			"Its fields: statusCode, body, data",
 		"get('fetch').status_code == 200": "did you mean get('fetch').statusCode?",
 		"{{ get('read').content }}": "get('read').content: the output of the step read (read_file) is text, " +
-			"which has no field content. Read get('read')",
+			"which has no field content. Read get('read'), or fromJSON(get('read')) for a field of a text with JSON",
 		"{{ get('mail').subject }}": "get('mail').subject: the output of the step mail (email_read) is a list, " +
 			"which has no field subject. Read it from an item: get('mail')[0].subject",
 		"get('mail').count": "get('mail').count: the output of the step mail (email_read) is a list, which has no " +

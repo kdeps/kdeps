@@ -76,7 +76,9 @@ func downloadModelFile(
 	}
 	defer unlock()
 
-	if _, statErr := fs.Stat(dest); statErr == nil && !isPartialDownload(fs, dest) {
+	// A kdeps of before may have saved a web page as the model: get it again.
+	_, statErr := fs.Stat(dest)
+	if statErr == nil && !isPartialDownload(fs, dest) && removePage(fs, dest, rawURL) == nil {
 		logger.DebugContext(ctx, "model already cached", "path", dest)
 		return dest, nil
 	}
@@ -86,12 +88,43 @@ func downloadModelFile(
 	if err = fetchModelFile(ctx, newHTTPDownload(rawURL, dest, basename, locked), logger, fs); err != nil {
 		return "", err
 	}
+	if pageErr := removePage(fs, dest, rawURL); pageErr != nil {
+		return "", pageErr
+	}
 	if checkErr := checkDownload(fs, dest, rawURL); checkErr != nil {
 		return "", checkErr
 	}
 
 	logger.InfoContext(ctx, "model downloaded", "path", dest)
 	return dest, nil
+}
+
+// pageHead is how much of a file isPage reads.
+const pageHead = 512
+
+// isPage reports whether the file at path is a web page or JSON, and so no
+// model. A file that it cannot read is no page: the next reader reports it.
+func isPage(fs afero.Fs, path string) bool {
+	f, err := fs.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	head, _ := io.ReadAll(io.LimitReader(f, pageHead))
+	text := strings.TrimLeft(strings.TrimPrefix(string(head), "\xef\xbb\xbf"), " \t\r\n")
+	return text != "" && strings.ContainsAny(text[:1], "<{[")
+}
+
+// removePage removes the file at dest when it is a web page or JSON, and returns
+// the error that says so. A link to the page of a file, or a server that answers
+// with an error text and status 200, gives such a file, and it would start as a
+// shell script.
+func removePage(fs afero.Fs, dest, rawURL string) error {
+	if !isPage(fs, dest) {
+		return nil
+	}
+	_ = fs.Remove(dest)
+	return &DownloadError{URL: rawURL, Page: true}
 }
 
 // fetchModelFile gets the file with aria2c, or without it when it is not there

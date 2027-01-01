@@ -272,8 +272,8 @@ jobs:
           RELEASE_NOTES="$CURRENT_BODY"$'\n\n'"---"$'\n\n'"### Build Status"$'\n'"- Linting: ${{ steps.lint.outputs.result }}"$'\n'"- Build: ${{ steps.build.outcome }}"
           gh api -X PATCH repos/${{ github.repository }}/releases/$RELEASE_ID \
             -f body="$RELEASE_NOTES" \
-            -f prerelease=false \
-            -f make_latest=true
+            -F prerelease=true \
+            -f make_latest=false
 
       - name: Summary
         run: |

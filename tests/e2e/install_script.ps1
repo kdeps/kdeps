@@ -18,13 +18,14 @@ function global:Invoke-RestMethod {
     if ($Uri -like "*/latest") { return [pscustomobject]@{ tag_name = $global:latest } }
     return @(
         [pscustomobject]@{ tag_name = "v3.3.0"; assets = @() },
+        [pscustomobject]@{ tag_name = "v3.2.0-nightly202701010948"; assets = @([pscustomobject]@{ name = "kdeps_3.2.0-nightly202701010948_checksums.txt" }) },
         [pscustomobject]@{ tag_name = "v3.2.0"; assets = @([pscustomobject]@{ name = "kdeps_3.2.0_checksums.txt" }) }
     )
 }
 function global:Invoke-WebRequest {
     param($Uri, $OutFile, [switch]$UseBasicParsing)
-    if ($Uri -like "*/v3.2.0/*.zip") { Copy-Item $global:zip $OutFile; return }
-    if ($Uri -like "*/kdeps_3.2.0_checksums.txt") {
+    if ($Uri -like "*/v3.2.0/*.zip" -or $Uri -like "*/v3.2.0-nightly202701010948/*.zip") { Copy-Item $global:zip $OutFile; return }
+    if ($Uri -like "*/kdeps_3.2.0*_checksums.txt") {
         Set-Content -Path $OutFile -Value "$global:sum  kdeps_Windows_x86_64.zip"
         return
     }
@@ -55,6 +56,13 @@ try {
     $message = ""
     try { & $block -BinDir (Join-Path $Work "d") -Tag v3.3.0 6>&1 | Out-Null } catch { $message = "$_" }
     Check "a named release with no files is an error" (-not (Test-Path (Join-Path $Work "d")) -and $message -like "There is no kdeps to download*")
+
+    $global:latest = "v3.2.0-nightly202701010948"
+    $out = & $block -BinDir (Join-Path $Work "f") 6>&1 | Out-String
+    Check "installs the stable release when a nightly build is the latest" ($out -like "*Installed kdeps 3.2.0 in*")
+
+    $out = & $block -BinDir (Join-Path $Work "g") -Tag nightly 6>&1 | Out-String
+    Check "the word nightly installs the newest nightly build" ($out -like "*Installed kdeps 3.2.0-nightly202701010948 in*")
 
     $global:sum = "00"
     $message = ""
