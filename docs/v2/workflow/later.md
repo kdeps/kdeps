@@ -66,7 +66,7 @@ At that time the whole workflow runs, with this input:
 
 ## A bot that reminds you
 
-Start with `kdeps new my-bot --template telegram-bot` ([Chat bots](/workflow/chat-bots)). Add the listener from above, give the model the three tools, and send the reminder to the chat it came from:
+Start with `kdeps new my-bot --template telegram-bot` ([Chat bots](/workflow/chat-bots)). The `llama3.2` of the template does not call tools, so set `name: ministral3` in `resources/llm.yaml`. Add the listener from above, give the model the three tools, and send the reminder to the chat it came from:
 
 <div v-pre>
 

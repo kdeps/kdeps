@@ -85,18 +85,6 @@ component:
 
 </div>
 
-**Logging complex objects:**
-```yaml
-# resources/example.yaml
-before:
-  - |
-    set('debugLog', json({
-      "request": get('q'),
-      "response": get('llmResource'),
-      "duration": info('timestamp')
-    }))
-```
-
 ## Safe()
 
 Safely accesses nested properties with no errors. Returns `nil` if any part of the path is missing.
@@ -136,15 +124,7 @@ before:
   - set('city', default(safe(get('user'), 'profile.address.city'), 'Unknown'))
 ```
 
-**Accessing API response data:**
-```yaml
-# resources/example.yaml
-before:
-  - set('errorMessage', safe(get('apiResponse'), 'error.details.message'))
-  - set('items', safe(get('apiResponse'), 'data.items'))
-```
-
-**Handling optional configuration:**
+**With a number as the fallback:**
 ```yaml
 # resources/example.yaml
 before:
@@ -175,24 +155,12 @@ debug(data)
 # resources/example.yaml
 before:
   - set('debugInfo', debug(get('llmResource')))
-  # Result (formatted with indentation):
+  # Result, with one field on each line:
   # {
-  #   "response": "...",
-  #   "model": "llama3.2",
-  #   "tokens": 150
+  #   "message": {
+  #     "content": "...",
+  #   ...
   # }
-```
-
-**Debug request context:**
-```yaml
-# resources/example.yaml
-before:
-  - |
-    set('requestDebug', debug({
-      "query": get('q'),
-      "headers": get('Authorization'),
-      "session": get('userId', 'session')
-    }))
 ```
 
 **Include in API response to debug:**
@@ -248,13 +216,6 @@ before:
         'default-key'
       )
     ))
-```
-
-**With safe() for nested access:**
-```yaml
-# resources/example.yaml
-before:
-  - set('email', default(safe(get('user'), 'contact.email'), 'no-email@example.com'))
 ```
 
 **Configuration defaults:**

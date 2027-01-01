@@ -260,6 +260,8 @@ The files that are there at the first look start no run. `kdeps run --tick order
 # resources/assistant.yaml
 actionId: assistant
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('message') }}"
   loop:

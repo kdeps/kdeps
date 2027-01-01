@@ -14,7 +14,7 @@ actionId: answer
 chat:
   model:
     name: llama3.2  # leave out: the default model
-    timeout: 60s                  # one call fails with no answer in 60s; 3 retries follow
+    timeout: 60s                  # the call fails when there is no answer in 60s
   context:
     prompt: "{{ get('q') }}"      # the request's q value
 ```

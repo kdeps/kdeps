@@ -39,64 +39,7 @@ When a step has `methods:`:
 - For another method, kdeps skips the step.
 - If no route of `workflow.yaml` takes the method, the caller gets a `METHOD_NOT_ALLOWED` error, and no step runs.
 
-### Common patterns
-
-**CRUD Operations:**
-
-```yaml
-# resources/create-item.yaml
-# Create - POST only
-actionId: createItem
-validations:
-  methods: [POST]
-component:
-  name: sql
-  with:
-    connectionName: main
-    query: "INSERT INTO items (name) VALUES (?)"
-    params: ["{{ get('name') }}"]
-
----
-# resources/get-item.yaml
-# Read - GET only
-actionId: getItem
-validations:
-  methods: [GET]
-component:
-  name: sql
-  with:
-    connectionName: main
-    query: "SELECT * FROM items WHERE id = ?"
-    params: ["{{ get('id') }}"]
-
----
-# resources/update-item.yaml
-# Update - PUT/PATCH
-actionId: updateItem
-validations:
-  methods: [PUT, PATCH]
-component:
-  name: sql
-  with:
-    connectionName: main
-    query: "UPDATE items SET name = ? WHERE id = ?"
-    params:
-      - "{{ get('name') }}"
-      - "{{ get('id') }}"
-
----
-# resources/delete-item.yaml
-# Delete - DELETE only
-actionId: deleteItem
-validations:
-  methods: [DELETE]
-component:
-  name: sql
-  with:
-    connectionName: main
-    query: "DELETE FROM items WHERE id = ?"
-    params: ["{{ get('id') }}"]
-```
+[RESTful API example](#restful-api-example) has a step for each method: GET, POST, PUT and DELETE.
 
 ## Route restrictions
 
@@ -142,8 +85,10 @@ actionId: apiV1Handler
 validations:
   routes: [/api/v1/*]
 chat:
+  model:
+    name: llama3.2
   context:
-    prompt: "V1 API: {{ get('q') }}"
+    prompt: "{{ get('q') }}"
 
 ---
 # resources/api-v2-handler.yaml
@@ -152,8 +97,10 @@ actionId: apiV2Handler
 validations:
   routes: [/api/v2/*]
 chat:
+  model:
+    name: ministral3
   context:
-    prompt: "V2 API with enhanced model: {{ get('q') }}"
+    prompt: "{{ get('q') }}"
 ```
 
 </div>
@@ -217,7 +164,7 @@ component:
 actionId: userGet
 validations:
   methods: [GET]
-  routes: [/api/users/*]
+  routes: [/api/users/:id]
 
 component:
   name: sql

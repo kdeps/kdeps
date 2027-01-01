@@ -50,6 +50,8 @@ The model calls `subagent` when a task needs a second opinion with no shared ass
 ```yaml
 # resources/team.yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   loop:
     tools: [read_file, edit_file, bash_exec]
     subagents:

@@ -54,13 +54,13 @@ resources:
       requires: [fetchData]            # runs only after fetchData succeeds
     chat:
       context:
-        prompt: "Analyze: {{ get('fetchData') }}"
+        prompt: "Analyze: {{ get('fetchData').body }}"
 
   - actionId: respond
     flow:
       requires: [analyzeData]          # runs only after analyzeData succeeds
     apiResponse:
-      response: "{{ get('analyzeData') }}"
+      response: "{{ get('analyzeData').message.content }}"
 ```
 
 </div>
@@ -85,12 +85,12 @@ The engine resolves the full transitive closure. If A requires B, and B requires
   flow: {requires: [C]}
   chat:
     context:
-      prompt: "Build on: {{ get('C') }}"
+      prompt: "Build on: {{ get('C').stdout }}"
 
 - actionId: A
   flow: {requires: [B]}
   apiResponse:
-    response: "{{ get('B') }}"
+    response: "{{ get('B').message.content }}"
 ```
 
 </div>
@@ -114,19 +114,19 @@ Resources that do not depend on each other run in parallel, a maximum of 4 at th
   flow: {requires: [draft]}
   chat:
     context:
-      prompt: "Review the scope: {{ get('draft') }}"
+      prompt: "Review the scope: {{ get('draft').message.content }}"
 
 - actionId: reviewRisks
   flow: {requires: [draft]}
   chat:
     context:
-      prompt: "Review the risks: {{ get('draft') }}"
+      prompt: "Review the risks: {{ get('draft').message.content }}"
 
 - actionId: report
   flow: {requires: [reviewScope, reviewRisks]}       # starts when both reviews finish
   chat:
     context:
-      prompt: "Merge: {{ get('reviewScope') }} {{ get('reviewRisks') }}"
+      prompt: "Merge: {{ get('reviewScope').message.content }} {{ get('reviewRisks').message.content }}"
 ```
 
 </div>

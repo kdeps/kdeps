@@ -9,6 +9,8 @@ The [agent loop](/workflow/agent-loop/) can call a set of built-in tools: files,
 ```yaml
 # resources/assistant.yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   loop:
     tools: [read_file, edit_file, bash_exec]
 ```

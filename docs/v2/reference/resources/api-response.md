@@ -256,7 +256,7 @@ apiResponse:
 # resources/login.yaml
 actionId: login
 before:
-  - set('ok', get('password') == 'secret', 'memory')
+  - set('ok', secureEqual(get('password'), secret('site_password')), 'memory')
 apiResponse:
   success: "{{ get('ok') }}"
   statusCode: "{{ get('ok') ? 200 : 401 }}"

@@ -145,14 +145,14 @@ deploy:
 # resources/reply.yaml
 actionId: reply
 flow:
-  requires: [answer]               # the step that writes the reply
+  requires: [answer]               # the chat that writes the reply
 component:
   name: telegram_post
   with:
     path: sendMessage
     body:
       chat_id: "{{ input('message').chat.id }}"
-      text: "{{ get('answer') }}"
+      text: "{{ get('answer').message.content }}"
 ```
 
 </div>

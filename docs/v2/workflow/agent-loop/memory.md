@@ -22,6 +22,8 @@ Turn it on for a chat with `loop:`:
 
 ```yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ input('message') }}"
   loop:

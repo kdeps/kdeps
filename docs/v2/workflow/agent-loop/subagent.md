@@ -62,6 +62,8 @@ Then name the workers in the chat:
 ```yaml
 # resources/team.yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   loop:
     subagents:
       tools: all

@@ -12,6 +12,7 @@ component:
   name: embedding                   # from the components asset set; a components/embedding/ of your own wins
   with:
     operation: index                # required: index | search | upsert | replace | delete | vectorize | embed_query | rerank
+    collection: notes               # the name of the list of texts; default: default
     text: "{{ get('text') }}"       # text to index, search for, upsert or delete
 ```
 
@@ -30,7 +31,7 @@ component:
   name: embedding
   with:
     operation: search
-    collection: notes          # the same name in the two steps
+    collection: notes          # the same name as in the first step
     text: "compiled language"
 ```
 
@@ -44,7 +45,7 @@ apiResponse:
     count: get('find').count        # the number of matches
 ```
 
-Add `collection: notes` to the `index` step too. With no `collection`, the two steps use the collection `default`. The store is a file on your computer, so it needs no key and no network.
+The store is a file on your computer, so it needs no key and no network.
 
 ## Put many texts in the store
 

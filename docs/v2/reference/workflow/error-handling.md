@@ -67,6 +67,7 @@ component:
   with:
     url: "https://api.example.com/data"
     method: GET
+    failOnError: true   # an answer such as 404 or 500 is a failure too
 
 flow:
   onError:
@@ -116,6 +117,7 @@ component:
   with:
     url: "https://flaky-api.example.com/data"
     method: GET
+    failOnError: true   # an answer such as 404 or 500 is a failure too
 
 flow:
   onError:
@@ -262,13 +264,15 @@ A request with no response (refused, reset, timed out) always fails the resource
 # resources/llm-enhancement.yaml
 actionId: llmEnhancement
 chat:
+  model: {name: ministral3}
   context:
     prompt: "Enhance this text: {{ get('text') }}"
 
 flow:
   onError:
     action: continue
-    fallback: "{{ get('text') }}"  # Return original text on failure
+    fallback:
+      message: {content: "{{ get('text') }}"}   # the original text, in the place where the answer of a chat is
 ```
 
 </div>
@@ -278,29 +282,31 @@ flow:
 ```yaml
 # resources/external-service.yaml
 actionId: externalService
-# Check circuit breaker state first
 validations:
   skip:
-  - get('circuitOpen', 'session') == true
+    - get('openUntil', 'saved', 0) > now().Unix()     # the service had a pause: do not call it
 
 component:
   name: http_request
   with:
     url: "https://api.example.com/data"
     method: GET
+    failOnError: true
+after:
+  - set('failures', 0, 'saved')                       # it answered: count from 0 again
 
 flow:
   onError:
     action: continue
     expr:
-      # Increment failure count
-      - set('failCount', default(get('failCount', 'session'), 0) + 1, 'session')
-      # Open circuit after 5 failures
-      - set('circuitOpen', get('failCount', 'session') >= 5, 'session')
+      - set('failures', get('failures', 'saved', 0) + 1, 'saved')
+      # after 5 failures in a row, no call for 60 seconds
+      - "set('openUntil', get('failures', 'saved') >= 5 ? now().Unix() + 60 : 0, 'saved')"
     fallback:
       error: true
-      circuitBreaker: "open"
 ```
+
+`'saved'` counts the failures of all callers. During the pause the step does not run, so `get('externalService')` gives nothing.
 
 ### Database fallback
 

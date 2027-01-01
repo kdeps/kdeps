@@ -91,6 +91,8 @@ actionId: minutes
 flow:
   requires: [transcribe]
 chat:
+  model:
+    name: ministral3
   context:
     prompt: |
       Write the minutes of this meeting: the decisions, and who does what before when.
@@ -171,6 +173,8 @@ To translate subtitles, give the file to a chat with [`translate`](/workflow/tra
 # resources/dutch.yaml
 actionId: dutch
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "{{ file('video.srt') }}"
   harness:

@@ -25,6 +25,8 @@ chat prompt -> recall (no model) -> up to 8 matching notes (name + summary) -> m
 ```yaml
 # resources/answer.yaml
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "{{ get('q') }}"
   rag:

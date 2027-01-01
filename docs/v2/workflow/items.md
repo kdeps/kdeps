@@ -51,6 +51,8 @@ When kdeps processes items, special getters are available:
 flow:
   items: ["apple", "banana"]
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "Describe {{ item }}"       # "Describe apple", then "Describe banana"
 ```
@@ -126,6 +128,8 @@ flow:
   items: ["{{ input('tickets') }}"]
   parallel: true
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "{{ item }}"
   harness:
@@ -250,6 +254,7 @@ component:
   with:
     url: "{{ item }}"
     method: GET
+    failOnError: true            # an answer such as 404 is a failure too
 ```
 
 </div>

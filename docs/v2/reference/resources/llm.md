@@ -5,6 +5,8 @@ This page lists every field and option. The [overview](/workflow/resources/llm) 
 
 The `chat:` resource sends a prompt to a language model and stores the response as the resource's output. The output is the raw response object - the reply text is at `get('id').message.content`. With `json: true` under `harness.output` the output is the parsed JSON object instead.
 
+An example on this page with no `model:` uses your default model ([how kdeps chooses](#model-resolution-order)). With no model installed or chosen, that is PyBot, a small chatbot with fixed rules: it cannot follow a task, give JSON or call tools. Choose a model with `kdeps model`, or add `model: {name: ministral3}` to the chat.
+
 ## Where it runs
 
 The workflow runs this resource as a step.
@@ -841,7 +843,7 @@ In an [eval](/reference/workflow/testing), the `prompt` of `assert.steps` is wha
 ```yaml
 chat:
   context:
-    prompt: "Summarize {{ get('url') }}."
+    prompt: "Summarize this text: {{ get('text') }}"
   harness:
     sections: [accuracy, honesty, output]   # assets/harness/<name>.yaml, kind: preamble-section
 ```
@@ -873,7 +875,7 @@ The first request always sends the full sections. A summary line is the section'
 # resources/assistant.yaml
 chat:
   model:
-    name: llama3.2
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('q') }}"
   loop:
@@ -897,7 +899,7 @@ chat:
 ```yaml
 chat:
   model:
-    name: llama3.2
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('q') }}"
   loop: true
@@ -966,6 +968,8 @@ request -> chat (loop) -> tool rounds -> reply -> next resource
 
 ```yaml
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   loop:
     subagents:
       tools: all        # read-only (default) | all
@@ -985,6 +989,8 @@ The [subagents reference](/reference/agent-loop/subagent#settings-of-the-subagen
 # resources/support.yaml
 actionId: support
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ input('message') }}"
   loop:

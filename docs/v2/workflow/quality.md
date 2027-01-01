@@ -10,7 +10,7 @@ prompt -> model call -> tool loop (promptMode) -> judges (review, revise) -> out
 # resources/answer.yaml
 chat:
   model:
-    name: llama3.2
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('q') }}"
   harness:

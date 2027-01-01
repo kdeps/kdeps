@@ -91,13 +91,16 @@ What you get depends on the `( )` in the pattern:
 | Several `( )` | A list with the text of each part |
 | Parts with a name, `(?P<name>...)` | A record with a field for each name |
 
-When nothing matches, `match` gives nothing. Test it, or give a default:
+When nothing matches, `match` gives nothing. Give a default:
 
 ```yaml
-# resources/invoice.yaml
-actionId: invoice
-before:
-  - set('invoice', match(get('mail'), 'invoice (\d+)') ?? 'none')
+set('invoice', match(get('mail'), 'invoice (\d+)') ?? 'none')
+```
+
+Or skip the step:
+
+```yaml
+# resources/invoice.yaml (part)
 validations:
   skip:
     - match(get('mail'), 'invoice \d+') == nil

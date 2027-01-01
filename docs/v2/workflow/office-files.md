@@ -19,6 +19,8 @@ Give the file to a chat in `files:`. This agent answers a question about a file 
 # resources/answer.yaml
 actionId: answer
 chat:
+  model:
+    name: ministral3
   context:
     prompt: "{{ get('question') }}"
     files:
@@ -185,6 +187,8 @@ Give a chat with a `loop:` the tools:
 # resources/assistant.yaml
 actionId: assistant
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('message') }}"
     scenario:

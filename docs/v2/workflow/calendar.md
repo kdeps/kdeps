@@ -284,6 +284,8 @@ apiResponse:
 # resources/assistant.yaml
 actionId: assistant
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('q') }}"
     scenario:

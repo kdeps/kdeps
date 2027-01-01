@@ -213,6 +213,8 @@ A chat with other tools can use `table_query` as one of them. The model writes t
 # resources/assistant.yaml
 actionId: assistant
 chat:
+  model:
+    name: ministral3               # a model that calls tools
   context:
     prompt: "{{ get('message') }}"
     scenario:

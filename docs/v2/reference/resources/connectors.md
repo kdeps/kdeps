@@ -189,14 +189,14 @@ component:
 actionId: notify
 name: Post the summary
 flow:
-  requires: [summary]             # the step that writes the summary
+  requires: [summary]             # the chat that writes the summary
 component:
   name: slack_post
   with:
     path: chat.postMessage
     body:                              # sent as JSON
       channel: C0123
-      text: "{{ get('summary') }}"
+      text: "{{ get('summary').message.content }}"
 ```
 
 </div>

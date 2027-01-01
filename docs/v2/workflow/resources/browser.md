@@ -11,6 +11,7 @@ component:
     url: "https://example.com/login"
     actions:
       - {action: fill, selector: "#user", value: "{{ get('user') }}"}
+      - {action: fill, selector: "#password", value: "{{ secret('site_password') }}"}   # kdeps secret set site_password
       - {action: click, selector: "button[type=submit]"}
     extract: "main"                 # the output text is this element's text
 ```
