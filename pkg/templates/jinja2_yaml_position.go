@@ -130,14 +130,14 @@ func (y *yamlPosition) nextQuoted(c byte) {
 // nextPlain handles a character outside of quotes, block texts and comments.
 func (y *yamlPosition) nextPlain(c byte) {
 	spaceBefore := y.prev == ' ' || y.prev == '\t' || y.prev == 0
-	switch {
-	case c == '#' && spaceBefore:
+	if c == '#' && spaceBefore {
 		y.comment = true
-	case y.flow > 0 && c == ',':
-		y.inValue = false
-	case y.flow > 0 && (c == ']' || c == '}'):
-		y.flow--
-		y.inValue = true
+		return
+	}
+	if y.flow > 0 && y.flowPunct(c) {
+		return
+	}
+	switch {
 	case y.inValue:
 		// inside a plain value
 	case c == '[' || c == '{':
@@ -149,9 +149,30 @@ func (y *yamlPosition) nextPlain(c byte) {
 	case c == '-' && y.flow == 0:
 		y.keyColumn = y.column + 1 // "- " starts an item; "-5" is a value too
 	default:
-		if y.prev == ' ' && y.keyColumn == y.column-1 {
-			y.keyColumn = y.column
-		}
-		y.inValue = true
+		y.startValue()
 	}
+}
+
+// flowPunct handles a comma or closing bracket inside a flow collection,
+// and reports whether c was one.
+func (y *yamlPosition) flowPunct(c byte) bool {
+	switch c {
+	case ',':
+		y.inValue = false
+	case ']', '}':
+		y.flow--
+		y.inValue = true
+	default:
+		return false
+	}
+	return true
+}
+
+// startValue marks the start of a plain value, moving the key column to a
+// key that follows a space.
+func (y *yamlPosition) startValue() {
+	if y.prev == ' ' && y.keyColumn == y.column-1 {
+		y.keyColumn = y.column
+	}
+	y.inValue = true
 }

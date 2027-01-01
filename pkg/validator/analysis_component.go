@@ -196,18 +196,14 @@ func isRequestBody(component, input string) bool {
 // type typ. An expression, an empty text and no value always fit: only a run
 // knows what they are.
 func fitsInputType(value any, typ string) bool {
-	text, isText := value.(string)
-	if value == nil || isText && (strings.TrimSpace(text) == "" || strings.Contains(text, "{{")) {
+	if onlyRunKnows(value) {
 		return true
 	}
+	text, isText := value.(string)
 	text = strings.TrimSpace(text)
 	switch typ {
 	case string(domain.FieldTypeInteger):
-		if f, isFloat := value.(float64); isFloat {
-			return f == math.Trunc(f)
-		}
-		_, err := strconv.Atoi(text)
-		return isInteger(value) || isText && err == nil
+		return fitsInteger(value, text, isText)
 	case string(domain.FieldTypeNumber):
 		_, isFloat := value.(float64)
 		_, err := strconv.ParseFloat(text, 64)
@@ -227,6 +223,23 @@ func fitsInputType(value any, typ string) bool {
 	default:
 		return true
 	}
+}
+
+// onlyRunKnows reports whether a value is unset, empty or an expression,
+// whose type only a run can tell.
+func onlyRunKnows(value any) bool {
+	text, isText := value.(string)
+	return value == nil || isText && (strings.TrimSpace(text) == "" || strings.Contains(text, "{{"))
+}
+
+// fitsInteger reports whether a value can be an integer input: a whole
+// number, or a text that parses as one.
+func fitsInteger(value any, text string, isText bool) bool {
+	if f, isFloat := value.(float64); isFloat {
+		return f == math.Trunc(f)
+	}
+	_, err := strconv.Atoi(text)
+	return isInteger(value) || isText && err == nil
 }
 
 func isInteger(value any) bool {

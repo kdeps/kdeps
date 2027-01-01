@@ -35,34 +35,64 @@ func routedOptions() K8sOptions {
 	}
 }
 
+// routedDeployment is the part of the generated Deployment the router tests read.
+type routedDeployment struct {
+	Kind string `yaml:"kind"`
+	Spec struct {
+		Replicas int `yaml:"replicas"`
+		Template struct {
+			Metadata struct {
+				Labels map[string]string `yaml:"labels"`
+			} `yaml:"metadata"`
+			Spec struct {
+				Containers []struct {
+					Env          []map[string]string `yaml:"env"`
+					Ports        []map[string]any    `yaml:"ports"`
+					VolumeMounts []map[string]string `yaml:"volumeMounts"`
+					Resources    struct {
+						Limits map[string]int `yaml:"limits"`
+					} `yaml:"resources"`
+				} `yaml:"containers"`
+				Volumes []map[string]any `yaml:"volumes"`
+			} `yaml:"spec"`
+		} `yaml:"template"`
+	} `yaml:"spec"`
+}
+
+// routerValues is the part of the generated router Helm values the tests read.
+type routerValues struct {
+	Router struct {
+		InferencePool map[string]bool `yaml:"inferencePool"`
+		ModelServers  struct {
+			Type        string            `yaml:"type"`
+			MatchLabels map[string]string `yaml:"matchLabels"`
+			TargetPorts []map[string]int  `yaml:"targetPorts"`
+		} `yaml:"modelServers"`
+		ExtraServicePorts []map[string]any `yaml:"extraServicePorts"`
+	} `yaml:"router"`
+}
+
+// routerValuesOf generates and parses the router Helm values for opts.
+func routerValuesOf(t *testing.T, opts K8sOptions) routerValues {
+	t.Helper()
+	out, err := GenerateRouterValues(opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v routerValues
+	if err = yaml.Unmarshal([]byte(out), &v); err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
 func TestRoutedPodsMatchTheRouter(t *testing.T) {
 	opts := routedOptions()
 	manifests, err := GenerateK8sManifests(opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var d struct {
-		Kind string `yaml:"kind"`
-		Spec struct {
-			Replicas int `yaml:"replicas"`
-			Template struct {
-				Metadata struct {
-					Labels map[string]string `yaml:"labels"`
-				} `yaml:"metadata"`
-				Spec struct {
-					Containers []struct {
-						Env          []map[string]string `yaml:"env"`
-						Ports        []map[string]any    `yaml:"ports"`
-						VolumeMounts []map[string]string `yaml:"volumeMounts"`
-						Resources    struct {
-							Limits map[string]int `yaml:"limits"`
-						} `yaml:"resources"`
-					} `yaml:"containers"`
-					Volumes []map[string]any `yaml:"volumes"`
-				} `yaml:"spec"`
-			} `yaml:"template"`
-		} `yaml:"spec"`
-	}
+	var d routedDeployment
 	if err = yaml.Unmarshal([]byte(manifests), &d); err != nil {
 		t.Fatal(err)
 	}
@@ -80,24 +110,7 @@ func TestRoutedPodsMatchTheRouter(t *testing.T) {
 		t.Errorf("no shared memory for the GPU processes:\n%s", manifests)
 	}
 
-	out, err := GenerateRouterValues(opts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var v struct {
-		Router struct {
-			InferencePool map[string]bool `yaml:"inferencePool"`
-			ModelServers  struct {
-				Type        string            `yaml:"type"`
-				MatchLabels map[string]string `yaml:"matchLabels"`
-				TargetPorts []map[string]int  `yaml:"targetPorts"`
-			} `yaml:"modelServers"`
-			ExtraServicePorts []map[string]any `yaml:"extraServicePorts"`
-		} `yaml:"router"`
-	}
-	if err = yaml.Unmarshal([]byte(out), &v); err != nil {
-		t.Fatal(err)
-	}
+	v := routerValuesOf(t, opts)
 	labels := d.Spec.Template.Metadata.Labels
 	if want := v.Router.ModelServers.MatchLabels; labels["app.kubernetes.io/name"] != want["app.kubernetes.io/name"] ||
 		len(want) != 1 {
