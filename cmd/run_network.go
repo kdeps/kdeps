@@ -96,6 +96,31 @@ func needsAdmin(port int, err error) bool {
 	return port < firstOpenPort && errors.Is(err, fs.ErrPermission)
 }
 
+// winAddrInUse is WSAEADDRINUSE, the "address already in use" of Windows.
+const winAddrInUse = syscall.Errno(10048)
+
+// listenError gives the fix for a server that could not open its port: the
+// port is in use, or only an administrator may open it. Another error comes
+// back as it is.
+func listenError(err error) error {
+	var opErr *net.OpError
+	if !errors.As(err, &opErr) {
+		return err
+	}
+	addr, ok := opErr.Addr.(*net.TCPAddr)
+	if !ok {
+		return err
+	}
+	switch {
+	case errors.Is(err, syscall.EADDRINUSE), errors.Is(err, winAddrInUse):
+		return errors.New(notices.Text("run.port_in_use", "port", strconv.Itoa(addr.Port)))
+	case needsAdmin(addr.Port, err):
+		return errors.New(notices.Text("run.low_port",
+			"port", strconv.Itoa(addr.Port), "first", strconv.Itoa(firstOpenPort)))
+	}
+	return err
+}
+
 // FindAvailablePort returns the first available port starting from the given port,
 // incrementing by 1 up to maxPortScanRange ports. Prints a notice when the
 // configured port is in use and a different port is selected.

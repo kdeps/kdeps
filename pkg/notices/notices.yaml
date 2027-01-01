@@ -382,6 +382,8 @@ file.denied: "Your account may not use {path}. Work in a folder of your own, suc
 run.install_first: "\nIf it is an agent on kdeps.io, install it first: kdeps install {name}"
 # kdeps run: a port that only an administrator may open.
 run.low_port: "port {port} is below {first}, and this system keeps those ports for the administrator. Set deploy.apiServer.portNum (or webServer.portNum) in workflow.yaml to a higher port, such as 16395, or run: kdeps run --port 16395"
+# kdeps run with a fixed port (KDEPS_BIND_PORT) that another program has.
+run.port_in_use: "port {port} is in use: another program, or another kdeps run, has it. Stop that program, or set another port in KDEPS_BIND_PORT"
 # What to correct in a line that is not correct YAML.
 yaml.tab: "the line starts with a tab; indent with spaces"
 yaml.sign: "a value that starts with a sign such as @ or ` needs quotes around it"
