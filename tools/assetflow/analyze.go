@@ -51,7 +51,7 @@ var loaders = map[string]bool{"Open": true, "ReadBundleFile": true}
 
 // workflowCommands are the commands whose use of a set makes it a workflow-mode set.
 var workflowCommands = map[string]bool{
-	"kdeps run": true, "kdeps serve": true, "kdeps validate": true, 
+	"kdeps run": true, "kdeps serve": true, "kdeps validate": true,
 	"kdeps package": true, "kdeps export": true, "kdeps new": true, "kdeps scaffold": true,
 }
 
@@ -89,55 +89,9 @@ func analyze(dir string, entries map[string]string) (map[string]Flow, *callgraph
 	cg.DeleteSyntheticNodes()
 	addAPIHops(cg, fns)
 
-	slash := slashCommands(pkgs)
-	labelOf := func(fn *ssa.Function) (string, bool) {
-		if l, ok := entries[fn.String()]; ok {
-			return l, true
-		}
-		if l, ok := slash[methodKey(fn)]; ok {
-			return l, true
-		}
-		if fn.Name() == "init" || strings.HasPrefix(fn.Name(), "init#") {
-			return startupName, true
-		}
-		return "", false
-	}
-
-	type load struct {
-		fn   *ssa.Function
-		call ssa.Value
-	}
-	loads := map[string][]load{}
-	readers := map[*ssa.Global][]*ssa.Function{}
-	writers := map[*ssa.Global]map[*ssa.Function]bool{}
-	for fn := range fns {
-		for _, b := range fn.Blocks {
-			for _, ins := range b.Instrs {
-				if set := loadedSet(ins); set != "" {
-					if v, ok := ins.(ssa.Value); ok {
-						loads[set] = append(loads[set], load{fn, v})
-					}
-				}
-				if st, isStore := ins.(*ssa.Store); isStore {
-					if g, isG := st.Addr.(*ssa.Global); isG {
-						if writers[g] == nil {
-							writers[g] = map[*ssa.Function]bool{}
-						}
-						writers[g][fn] = true
-					}
-					continue
-				}
-				for _, op := range ins.Operands(nil) {
-					if op == nil || *op == nil {
-						continue
-					}
-					if g, ok := (*op).(*ssa.Global); ok {
-						readers[g] = append(readers[g], fn)
-					}
-				}
-			}
-		}
-	}
+	labelOf := entryLabeler(entries, slashCommands(pkgs))
+	sc := scanFunctions(fns)
+	loads := sc.loads
 	stories, err := storiesIn(fns)
 	if err != nil {
 		return nil, nil, err
@@ -150,19 +104,7 @@ func analyze(dir string, entries map[string]string) (map[string]Flow, *callgraph
 		}
 	}
 	for set, ls := range loads {
-		var loadFns, uses []*ssa.Function
-		for _, l := range ls {
-			loadFns = append(loadFns, l.fn)
-			for _, g := range storedGlobals(cg, l.fn, l.call) {
-				for _, r := range readers[g] {
-					// A reader that also writes the variable updates the set
-					// (a merge, a reload), it does not use it.
-					if !isInit(r) && !writers[g][r] {
-						uses = append(uses, r)
-					}
-				}
-			}
-		}
+		loadFns, uses := sc.usesOf(cg, ls)
 		fl, ferr := flowFor(cg, uses, sortedFuncs(loadFns), labelOf, set, stories[set])
 		if ferr != nil {
 			problems = append(problems, ferr.Error())
@@ -174,6 +116,97 @@ func analyze(dir string, entries map[string]string) (map[string]Flow, *callgraph
 		return out, cg, errors.New(strings.Join(problems, "\n"))
 	}
 	return out, cg, nil
+}
+
+// entryLabeler returns the command label of an entry function: a cobra
+// command, a slash command, or startup for package init.
+func entryLabeler(entries, slash map[string]string) func(*ssa.Function) (string, bool) {
+	return func(fn *ssa.Function) (string, bool) {
+		if l, ok := entries[fn.String()]; ok {
+			return l, true
+		}
+		if l, ok := slash[methodKey(fn)]; ok {
+			return l, true
+		}
+		if fn.Name() == "init" || strings.HasPrefix(fn.Name(), "init#") {
+			return startupName, true
+		}
+		return "", false
+	}
+}
+
+// setLoad is a call that loads an asset set, in the function that makes it.
+type setLoad struct {
+	fn   *ssa.Function
+	call ssa.Value
+}
+
+// scan holds what scanFunctions finds: each set's loads, and which
+// functions read and write each package variable.
+type scan struct {
+	loads   map[string][]setLoad
+	readers map[*ssa.Global][]*ssa.Function
+	writers map[*ssa.Global]map[*ssa.Function]bool
+}
+
+// scanFunctions goes through every instruction of fns once.
+func scanFunctions(fns map[*ssa.Function]bool) scan {
+	sc := scan{
+		loads:   map[string][]setLoad{},
+		readers: map[*ssa.Global][]*ssa.Function{},
+		writers: map[*ssa.Global]map[*ssa.Function]bool{},
+	}
+	for fn := range fns {
+		for _, b := range fn.Blocks {
+			for _, ins := range b.Instrs {
+				sc.add(fn, ins)
+			}
+		}
+	}
+	return sc
+}
+
+func (sc scan) add(fn *ssa.Function, ins ssa.Instruction) {
+	if set := loadedSet(ins); set != "" {
+		if v, ok := ins.(ssa.Value); ok {
+			sc.loads[set] = append(sc.loads[set], setLoad{fn, v})
+		}
+	}
+	if st, isStore := ins.(*ssa.Store); isStore {
+		if g, isG := st.Addr.(*ssa.Global); isG {
+			if sc.writers[g] == nil {
+				sc.writers[g] = map[*ssa.Function]bool{}
+			}
+			sc.writers[g][fn] = true
+		}
+		return
+	}
+	for _, op := range ins.Operands(nil) {
+		if op == nil || *op == nil {
+			continue
+		}
+		if g, ok := (*op).(*ssa.Global); ok {
+			sc.readers[g] = append(sc.readers[g], fn)
+		}
+	}
+}
+
+// usesOf returns the functions that load a set and those that use it.
+func (sc scan) usesOf(cg *callgraph.Graph, ls []setLoad) ([]*ssa.Function, []*ssa.Function) {
+	var loadFns, uses []*ssa.Function
+	for _, l := range ls {
+		loadFns = append(loadFns, l.fn)
+		for _, g := range storedGlobals(cg, l.fn, l.call) {
+			for _, r := range sc.readers[g] {
+				// A reader that also writes the variable updates the set
+				// (a merge, a reload), it does not use it.
+				if !isInit(r) && !sc.writers[g][r] {
+					uses = append(uses, r)
+				}
+			}
+		}
+	}
+	return loadFns, uses
 }
 
 // sortedFuncs is fs without duplicates, by name.
@@ -307,8 +340,47 @@ func flowFor(cg *callgraph.Graph, uses, loads []*ssa.Function, labelOf func(*ssa
 	// Map order would pick a different one of two equally short paths on
 	// each run: the walk goes by name, so the output is stable.
 	uses = sortedFuncs(uses)
-	toward := map[*ssa.Function]*callgraph.Edge{} // caller -> its call toward the use
-	depth := map[*ssa.Function]int{}
+	toward, depth, reached := walkCallers(cg, uses, labelOf)
+	usedBy := focusedUsers(reached, depth)
+	fl := Flow{Mode: modeOf(usedBy), UsedBy: usedBy}
+	if len(usedBy) > 0 {
+		fl.Path = pathFrom(reached[usedBy[0]], toward)
+		fl.Code = codeOf(usedBy[0], fl.Path)
+	}
+	switch {
+	case len(stories) == 0:
+		return fl, fmt.Errorf("%s has no //kdeps:flow story: add one to the function where kdeps uses it (%s)",
+			set, funcLabel(uses[0]))
+	case len(stories) > 1:
+		return fl, fmt.Errorf("%s has %d //kdeps:flow stories (%s, %s): keep one", set, len(stories),
+			funcLabel(stories[0].fn), funcLabel(stories[1].fn))
+	}
+	st := stories[0]
+	if _, leads := depth[st.fn]; !leads {
+		return fl, fmt.Errorf("the //kdeps:flow story of %s is on %s, which does not lead to a use of %s "+
+			"(move it to where kdeps uses the set, e.g. %s)", set, funcLabel(st.fn), set, funcLabel(uses[0]))
+	}
+	fl.Steps = st.steps
+	// The code path leads to the function the story is on, from the first
+	// user that reaches it.
+	for _, u := range usedBy {
+		if p := forwardPath(cg, reached[u], st.fn); p != nil {
+			fl.Path = p
+			fl.Code = codeOf(u, p)
+			break
+		}
+	}
+	return fl, nil
+}
+
+// walkCallers goes breadth first from uses up through their callers in
+// kdeps, stopping at command entries. It gives each caller's call toward a
+// use, each function's distance from one, and the entries reached by label.
+func walkCallers(cg *callgraph.Graph, uses []*ssa.Function, labelOf func(*ssa.Function) (string, bool)) (
+	toward map[*ssa.Function]*callgraph.Edge, depth map[*ssa.Function]int, reached map[string]*ssa.Function,
+) {
+	toward = map[*ssa.Function]*callgraph.Edge{} // caller -> its call toward the use
+	depth = map[*ssa.Function]int{}
 	var queue []*ssa.Function
 	for _, f := range uses {
 		if _, seen := depth[f]; !seen {
@@ -316,7 +388,7 @@ func flowFor(cg *callgraph.Graph, uses, loads []*ssa.Function, labelOf func(*ssa
 			queue = append(queue, f)
 		}
 	}
-	reached := map[string]*ssa.Function{} // entry label -> its function
+	reached = map[string]*ssa.Function{} // entry label -> its function
 	for len(queue) > 0 {
 		f := queue[0]
 		queue = queue[1:]
@@ -353,36 +425,7 @@ func flowFor(cg *callgraph.Graph, uses, loads []*ssa.Function, labelOf func(*ssa
 			queue = append(queue, caller)
 		}
 	}
-	usedBy := focusedUsers(reached, depth)
-	fl := Flow{Mode: modeOf(usedBy), UsedBy: usedBy}
-	if len(usedBy) > 0 {
-		fl.Path = pathFrom(reached[usedBy[0]], toward)
-		fl.Code = codeOf(usedBy[0], fl.Path)
-	}
-	switch {
-	case len(stories) == 0:
-		return fl, fmt.Errorf("%s has no //kdeps:flow story: add one to the function where kdeps uses it (%s)",
-			set, funcLabel(uses[0]))
-	case len(stories) > 1:
-		return fl, fmt.Errorf("%s has %d //kdeps:flow stories (%s, %s): keep one", set, len(stories),
-			funcLabel(stories[0].fn), funcLabel(stories[1].fn))
-	}
-	st := stories[0]
-	if _, leads := depth[st.fn]; !leads {
-		return fl, fmt.Errorf("the //kdeps:flow story of %s is on %s, which does not lead to a use of %s "+
-			"(move it to where kdeps uses the set, e.g. %s)", set, funcLabel(st.fn), set, funcLabel(uses[0]))
-	}
-	fl.Steps = st.steps
-	// The code path leads to the function the story is on, from the first
-	// user that reaches it.
-	for _, u := range usedBy {
-		if p := forwardPath(cg, reached[u], st.fn); p != nil {
-			fl.Path = p
-			fl.Code = codeOf(u, p)
-			break
-		}
-	}
-	return fl, nil
+	return toward, depth, reached
 }
 
 // forwardPath is the shortest call path from entry to target (calls into
@@ -686,37 +729,7 @@ func slashCommands(pkgs []*packages.Package) map[string]string {
 					return true
 				}
 				for _, st := range fn.Body.List {
-					ret, isRet := st.(*ast.ReturnStmt)
-					if !isRet || len(ret.Results) != 1 {
-						continue
-					}
-					lit, isLit := ret.Results[0].(*ast.CompositeLit)
-					if !isLit {
-						continue
-					}
-					for _, elt := range lit.Elts {
-						kv, isKV := elt.(*ast.KeyValueExpr)
-						if !isKV {
-							continue
-						}
-						key, isKey := kv.Key.(*ast.BasicLit)
-						if !isKey || key.Kind != token.STRING {
-							continue
-						}
-						op, err := strconv.Unquote(key.Value)
-						if err != nil || op == "" {
-							continue
-						}
-						ast.Inspect(kv.Value, func(m ast.Node) bool {
-							if sel, isSel := m.(*ast.SelectorExpr); isSel {
-								if id, isID := sel.X.(*ast.Ident); isID && id.Name == "r" && strings.HasPrefix(sel.Sel.Name, "cmd") {
-									key := "REPL." + sel.Sel.Name
-									names[key] = append(names[key], "/"+op)
-								}
-							}
-							return true
-						})
-					}
+					addSlashOps(st, names)
 				}
 				return true
 			})
@@ -728,6 +741,47 @@ func slashCommands(pkgs []*packages.Package) map[string]string {
 		out[k] = v[0]
 	}
 	return out
+}
+
+// addSlashOps adds to names the slash command of each entry of the table
+// that st returns, when st is such a return.
+func addSlashOps(st ast.Stmt, names map[string][]string) {
+	ret, isRet := st.(*ast.ReturnStmt)
+	if !isRet || len(ret.Results) != 1 {
+		return
+	}
+	lit, isLit := ret.Results[0].(*ast.CompositeLit)
+	if !isLit {
+		return
+	}
+	for _, elt := range lit.Elts {
+		kv, isKV := elt.(*ast.KeyValueExpr)
+		if !isKV {
+			continue
+		}
+		key, isKey := kv.Key.(*ast.BasicLit)
+		if !isKey || key.Kind != token.STRING {
+			continue
+		}
+		op, err := strconv.Unquote(key.Value)
+		if err != nil || op == "" {
+			continue
+		}
+		addCmdCalls(kv.Value, op, names)
+	}
+}
+
+// addCmdCalls records op as the slash command of each r.cmdX call in value.
+func addCmdCalls(value ast.Node, op string, names map[string][]string) {
+	ast.Inspect(value, func(m ast.Node) bool {
+		if sel, isSel := m.(*ast.SelectorExpr); isSel {
+			if id, isID := sel.X.(*ast.Ident); isID && id.Name == "r" && strings.HasPrefix(sel.Sel.Name, "cmd") {
+				key := "REPL." + sel.Sel.Name
+				names[key] = append(names[key], "/"+op)
+			}
+		}
+		return true
+	})
 }
 
 // apiHops are the kdeps API client calls and the route handler each reaches.

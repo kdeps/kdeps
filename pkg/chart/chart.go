@@ -97,7 +97,8 @@ func (s *Spec) Points() int {
 
 // Check fills the defaults and says what is wrong with the spec, in words
 // for the person or the model that wrote it.
-func (s *Spec) Check() error {
+// normalizeType maps chart type aliases onto the five chart types.
+func (s *Spec) normalizeType() error {
 	s.Type = strings.ToLower(strings.TrimSpace(s.Type))
 	switch s.Type {
 	case "":
@@ -115,6 +116,13 @@ func (s *Spec) Check() error {
 	case Bar, Line, Area, Pie, Scatter:
 	default:
 		return fmt.Errorf("type %q is not a chart: use %s", s.Type, strings.Join(Types(), ", "))
+	}
+	return nil
+}
+
+func (s *Spec) Check() error {
+	if err := s.normalizeType(); err != nil {
+		return err
 	}
 	if s.Width == 0 {
 		s.Width = defaultWidth

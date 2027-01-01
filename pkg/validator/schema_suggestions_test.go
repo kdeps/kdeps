@@ -229,8 +229,6 @@ func TestSchemaValidator_ErrorSuggestions(t *testing.T) {
 }
 
 // TestSchemaValidator_DirectFunctionCoverage tests specific code paths that are hard to reach through normal validation.
-//
-//nolint:gocognit // test function with multiple subtests for coverage
 func TestSchemaValidator_DirectFunctionCoverage(t *testing.T) {
 	validator, err := validator.NewSchemaValidator()
 	if err != nil {
@@ -362,6 +360,16 @@ func TestSchemaValidator_DirectFunctionCoverage(t *testing.T) {
 			})
 		}
 	})
+}
+
+// TestSchemaValidator_SuggestionHelpers covers the required-field, range and enum suggestion helpers.
+//
+//nolint:gocognit // test function with multiple subtests for coverage
+func TestSchemaValidator_SuggestionHelpers(t *testing.T) {
+	validator, err := validator.NewSchemaValidator()
+	if err != nil {
+		t.Fatalf("Failed to create validator: %v", err)
+	}
 
 	t.Run("getRequiredFieldSuggestion with generic example (not included)", func(t *testing.T) {
 		// Test case where getFieldExamples returns generic fallback (not included in message)
