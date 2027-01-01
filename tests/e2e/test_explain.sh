@@ -64,5 +64,26 @@ else
     test_failed "explain - a wrong name gets the nearest key and exit code 1" "Exit $BAD_CODE: $BAD_OUT"
 fi
 
+# The name of a step of the project: what the step does, then its component.
+mkdir -p "$WORK_DIR/resources"
+cat > "$WORK_DIR/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: explain-step
+  version: "1.0.0"
+  targetActionId: zzpage
+YAML
+cat > "$WORK_DIR/resources/zzpage.yaml" <<'YAML'
+actionId: zzpage
+component:
+  name: http_request
+  with:
+    url: https://example.com
+YAML
+explain_has "explain zzpage - says what a step of the project does" \
+    "zzpage is a step of this project (resources/zzpage.yaml): it calls http_request. A later step reads it with get('zzpage').body." zzpage
+explain_has "explain zzpage - shows the component of the step" "name: http_request" zzpage
+
 echo ""
 echo "explain E2E tests complete."
