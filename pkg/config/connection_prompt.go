@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/spf13/afero"
@@ -171,10 +172,13 @@ func promptSecret(w *fmtWriter, in *bufio.Reader, label string) (string, error) 
 // the file does not exist, a new minimal file is created.
 func editConfigFile(path string, edit func(doc *yaml.Node)) error {
 	var root yaml.Node
-	if data, err := afero.ReadFile(AppFS, path); err == nil {
-		if unmarshalErr := yaml.Unmarshal(data, &root); unmarshalErr != nil {
-			return fmt.Errorf("parse %s: %w", path, unmarshalErr)
-		}
+	data, readErr := afero.ReadFile(AppFS, path)
+	if readErr != nil && !errors.Is(readErr, os.ErrNotExist) {
+		// Without the text that is there, a write would replace all of it.
+		return fmt.Errorf("read %s: %w", path, readErr)
+	}
+	if err := yaml.Unmarshal(data, &root); err != nil {
+		return fmt.Errorf("parse %s: %w", path, err)
 	}
 
 	edit(ensureMappingDocument(&root))
@@ -230,10 +234,16 @@ func ensureMappingDocument(root *yaml.Node) *yaml.Node {
 	}
 	doc := root.Content[0]
 	if doc.Kind != yaml.MappingNode {
-		doc.Kind = yaml.MappingNode
-		doc.Content = nil
+		makeMapping(doc)
 	}
 	return doc
+}
+
+// makeMapping makes n an empty mapping. The comments on it stay.
+func makeMapping(n *yaml.Node) {
+	*n = yaml.Node{
+		Kind: yaml.MappingNode, HeadComment: n.HeadComment, LineComment: n.LineComment, FootComment: n.FootComment,
+	}
 }
 
 // nodeFromValue marshals v to YAML and returns it as a mapping node.
@@ -259,8 +269,7 @@ func findOrCreateMapEntry(m *yaml.Node, key string) *yaml.Node {
 		if m.Content[i].Value == key {
 			val := m.Content[i+1]
 			if val.Kind != yaml.MappingNode {
-				val.Kind = yaml.MappingNode
-				val.Content = nil
+				makeMapping(val)
 			}
 			return val
 		}

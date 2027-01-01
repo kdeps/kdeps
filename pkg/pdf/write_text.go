@@ -483,7 +483,7 @@ func (w *writer) columnWidths(rows [][]tableCell, room float64) []float64 {
 		sumWhole += whole[i]
 	}
 	widest := share(least, room)
-	if widest < cellSides+w.doc.Size {
+	if sumLeast > room && widest < cellSides+w.doc.Size {
 		w.note("a table has more columns than there is room for: use landscape, or a smaller size")
 	}
 	out := make([]float64, len(least))

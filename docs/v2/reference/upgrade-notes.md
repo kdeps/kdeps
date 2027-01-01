@@ -32,6 +32,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
 - `kdeps test` prints the whole full access warning one time in a day for a project, and one short line after that.
+- When kdeps cannot read `~/.kdeps/config.yaml` (wrong permissions, for example), adding a connection now stops with the reason. Before, it replaced the file with only the new connection.
 
 ## 3.48.0
 
