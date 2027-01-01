@@ -123,10 +123,13 @@ cd docs/v2
 npm ci            # one time, and after a change to package-lock.json
 npm run build     # VitePress build - catches dead links and broken D2 blocks
 python3 scripts/check-section-links.py   # links to a #section that does not exist
+python3 scripts/check-menus.py           # menu links, and pages that are in no menu
 python3 scripts/check-accessibility.py   # alt text, link text, headings, lang
 cd ../..
 go test ./cmd/ -run 'TestDocs' -count=1
 ```
+
+Put a new page in a side menu in `.vitepress/config.ts`. A new task guide goes in a group of "Build an agent that..." there, and in the table [Find a guide](/workflow/#find-a-guide).
 
 The Go tests read the pages. The first one gives each whole YAML example to `kdeps validate`. The second one compares the [CLI reference](/reference/cli) with the commands and flags of kdeps: each command and flag on the page must exist, and each command and each flag of a command with its own section must be on the page. The accessibility check reads each built page for the faults that a screen reader or a keyboard user hits: an image or icon with no text, a link with no text, a page with no language or title, an id used two times, and headings that jump a level. Give an image alt text (`![Login form](…)`), and go down one heading level at a time. The docs build in CI runs these checks, so a change to docs only does not need the full test suites.
 

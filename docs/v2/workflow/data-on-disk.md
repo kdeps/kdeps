@@ -1,3 +1,7 @@
+---
+searchWords: where are my files where is my data folder location kdeps folder storage
+---
+
 # Your data on disk
 
 This page says where kdeps keeps files on your computer, and how to free space, delete personal data, make a backup and move to another computer.

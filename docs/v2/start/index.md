@@ -29,8 +29,29 @@ an event starts a run  ->  the steps run  ->  the answer goes out
 
 1. [Install kdeps](/start/installation) - one command, no administrator rights.
 2. [Do the quickstart](/workflow/quickstart) - a working agent in about five minutes.
-3. [Read the concepts](/start/concepts) - the parts of a project and how data moves.
+3. [Make that agent your own](/workflow/customize) - its role, its model, its page and what it knows.
 4. [Do a tutorial](/tutorials/) - build a useful agent from an empty folder, one step at a time.
+
+To try kdeps before you write something, run a ready-made agent. [kdeps.io](https://kdeps.io/examples) has more of them:
+
+```bash
+kdeps install chatgpt-clone      # a private chat page
+kdeps run chatgpt-clone --dev    # then open the address that it prints
+```
+
+## Find an answer
+
+| Your question | Read |
+| :--- | :--- |
+| How do I change the model? | [Change the model](/workflow/customize#change-the-model), [Choose a model](/start/local-models) |
+| How do I add a step that fetches something? | [Look something up](/workflow/customize#look-something-up), [Find a component](/workflow/components) |
+| How do I build an agent for my task? | [Find a guide](/workflow/#find-a-guide) |
+| What does this error mean? | [Troubleshooting](/reference/troubleshooting) |
+| How do I put it online? | [Put your agent online](/deploy/online) |
+| How do I share it? | [Share your own agent](/registry/#share-your-own-agent) |
+| How do I update kdeps? | [Update kdeps](/start/installation#update-or-remove) |
+
+The [FAQ](/reference/faq) has more.
 
 ## The words you need
 
@@ -62,4 +83,5 @@ You can also use a cloud model, such as Claude or GPT. That is one setting on yo
 ## Read next
 
 - [Why kdeps?](/start/why-kdeps) - when a workflow is the correct tool
+- [Concepts](/start/concepts) - the parts of a project and how data moves
 - [Examples](/examples/) - complete projects that you can copy

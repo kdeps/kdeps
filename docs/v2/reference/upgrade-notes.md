@@ -21,7 +21,21 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 ## After 3.48.0 (in the nightly build, not in a release yet)
 
-**You must do:** nothing, unless a project uses the `vector_store` component with an `embedModel` that is not the default model of its backend. Then fill a new collection (first item below). If a program calls `/mcp` or `/a2a` of your agent with no token, give it a token: see the next item.
+We ran 126 projects with 3.48.0 and with the code after it: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. No project file needs a change for the new version to read it.
+
+**You must do:** nothing in most projects. Look if one of these is yours. "Changed" has the details of each.
+
+| Your project | What to do |
+|---|---|
+| Has `mcp:` or `a2a:`, and a program that calls `/mcp` or `/a2a` with no token | Give the program a [token](/deploy/online#_6-give-each-person-a-token). |
+| Has a `webhook:`, and `KDEPS_BIND_HOST` is `127.0.0.1` | Write `addr: "0.0.0.0:16396"` if a service must reach the webhook directly. |
+| Runs in a container, and `hostIp` is `127.0.0.1` | Set `hostIp: "0.0.0.0"` if other computers must reach the container directly. |
+| Was deployed with `docker stack deploy` from the `docker-compose.yml` of `kdeps build --to package` | Run both commands again, so that the agent gets your API token. |
+| Has `cors:` with names of origins, and a page with another address sends changes | Add the address of the page to `allowOrigins`. |
+| Has a path that starts with `~/` | Move the files from the folder with the name `~` in the working directory to your home folder. |
+| Uses `vector_store` with an `embedModel` that is not the default model of its backend | Fill a new collection. |
+| Reads `success` of a SQL Server change with `OUTPUT` | Read `rowsAffected`. |
+| Has a test that expects an empty value from `before:` of a step that it mocks | Write the real value in the test. |
 
 **Changed:**
 
@@ -35,7 +49,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - The `vector_store` component works with more databases. It makes a Qdrant collection, a Chroma collection, or an OpenSearch or Elasticsearch index that is not there, works with a Chroma server from 1.0, with pgvector, MariaDB and Dolt, and takes a local Ollama model with no key. It also sends the `embedModel` of the step. Before, each backend got its default model (for `openai`, `text-embedding-ada-002`), so a collection that an older kdeps filled holds the vectors of that model. If your `embedModel` has a different name, fill a new collection. See [What was run](/reference/resources/vector-store#what-was-run).
 - PyBot, the built-in model of a new project, needs no Python on the computer. When no Python 3 on `PATH` starts, kdeps downloads one for PyBot only (about 25 MB). With a Python 3 on `PATH`, nothing changes. Steps that run Python still use the Python of the computer.
 - The first start of the built-in PyBot model may take up to 4 minutes. Before, kdeps gave up after 1 minute and said "pybot did not start", which occurred on an Intel Mac.
-- A nightly build downloads the parts (schemas, components, tools) of the release in its name. Before, `3.48.0-nightly...` counted as older than 3.48.0 and got older parts, so a project with a newer key stopped with an error such as `Additional property choices is not allowed`. After the upgrade, run `kdeps upgrade` once.
+- A nightly build downloads the parts (schemas, components, tools) of the release in its name and the newer ones, so the features of the next release work in it. Before, `3.48.0-nightly...` counted as older than 3.48.0 and got older parts, so a project with a newer key stopped with an error such as `Additional property choices is not allowed`. After the upgrade, run `kdeps upgrade` once.
 - An image with `versions.kdeps: latest` gets the newest stable release. Before, it got a nightly build on most days. The install scripts, Homebrew and Scoop changed in the same way: see [Nightly builds](/reference/start/installation#nightly-builds).
 - On Windows, `kdeps upgrade --self` works more than once while an agent or its model server runs. Before, the second update failed with `rename kdeps.exe .kdeps.exe.old: Access is denied` and kept the version that you had. The running agent keeps its version until you start it again.
 - kdeps reads a `.env` file that Windows PowerShell wrote: UTF-16 text from `echo "KEY=value" > .env`, and UTF-8 text with a byte order mark. Before, the first gave the warning `could not read .env`, and the second lost its first variable with no message.
@@ -51,8 +65,9 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - A chat with `loop:` whose model gives no answer fails the step, so its `onError` applies. Before, the answer was the text "The model ended the turn without answering or calling a tool".
 - An `apiResponse` with `file:` and `response:` gives the response when the expression in `file:` gives nothing. Before, the caller got a 404.
 - On SQL Server, a change with `OUTPUT INSERTED.id` or `OUTPUT DELETED.id` gives the rows in `data`, as `RETURNING` does on PostgreSQL. Before, it gave `{rowsAffected, lastInsertID, success}` without the rows. A step that reads `success` of such a statement must read `rowsAffected`.
-
 - If `hostIp` is `127.0.0.1`, the `docker run` line of `kdeps build` and the `docker-compose.yml` of `kdeps build --to package` open the port for that computer only (`-p 127.0.0.1:16395:16395`). Before, they opened it to every computer that can reach the server, also for routes with `public: true`, which need no token. If other computers must reach the container directly, set `hostIp: "0.0.0.0"`. The port of Ollama (11434), which has no token, is also for that computer only.
+- `kdeps validate` warns about a `role:` of a chat message that no model knows, such as `role: You are a cook`. The model never got that text as its instructions. The warning shows the `scenario:` to write.
+- The `meta` of an answer names the model and the backend that gave it, when the chat has `model: router`. Before, it said `"model":"router"`. A program that looks for that word must change.
 - If you deployed the `docker-compose.yml` of `kdeps build --to package` with `docker stack deploy`, run both again. Before, the API token of such an agent was the text `hex 32 makes one)` and not your token. `docker compose up` always used your token. See [Docker Swarm](/reference/deploy/docker-reference#docker-swarm).
 - `kdeps build` and `kdeps build --to k8s` print the routes that need no token.
 - `kdeps run` warns when the API token is an example from this documentation, such as `dev-token`. The agent still starts.
@@ -86,6 +101,11 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - A search for words with signs, such as `start(`, gives the correct place in a file that has letters such as `İ`.
 - On a Mac with an Apple chip and no Command Line Tools, a llamafile model now starts, and macOS does not ask you to install the tools. The model runs on the processor only until you install them with `xcode-select --install`. Before, the chat failed with an error that named that command.
 - `filePaths('docs')` also finds the files of the project when you start kdeps in another folder, as with `kdeps run ../my-agent`. Before, it stopped with `filePaths: there is no folder docs in .`. The folder where kdeps runs still comes first.
+- Two kdeps that start at the same time and need the same new component both get it. Before, one of them could stop with `component "exec" not found`, and the next run worked.
+- A model name of `backend: gguf` keeps working when its model is no longer one of the most downloaded. The list of models lost `glm4.7:23b` in this way on 2027-01-01, also for kdeps 3.48.0, and `glm4.7` became a model of 218B. If you see `gguf model "glm4.7:23b" not found`, run `kdeps upgrade models`.
+- A model download that breaks continues from where it stopped, also in the next run and with no aria2. The part is in the models folder, with the end `.part`. See [Downloads that stop](/reference/cli-machine#kdeps-llamafile).
+- `harness.output.cite` cuts a text into sentences at better places: after a short word such as "The rent goes up.", and before a rule with a number such as 4.2. A test that compares the sentences of a real answer can need the new text.
+- The tool `edit_file` of an agent loop shows the line before and after the change. When the line number is wrong by 3 lines or less, and only one line there has the words, it changes that line. Before, the call failed.
 - Two users of one Linux computer can both run kdeps. Each has an own folder for uploads, media and Python environments: the second user gets for example `/tmp/kdeps-uploads-1001`. Before, the uploads of the second user failed.
 - The tools of the agent that convert JSON, YAML, TOML, CSV, XML and SQL lose no data: nested XML, TOML tables, large numbers, comments and key order of YAML, and the order of CSV columns stay. Input that is not correct is an error. Before, some conversions dropped it with no message.
 - `formatMoney`, `formatPercent` and the other number functions stop with an error when the number comes from a division by zero. Before, the text was `€NaN`.

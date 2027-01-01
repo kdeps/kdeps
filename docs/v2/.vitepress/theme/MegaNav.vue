@@ -51,16 +51,32 @@ const version = (theme.value as Record<string, string>).docsVersion || ''
 
 const categories: MenuCategory[] = [
   {
+    key: 'start',
+    label: 'Start',
+    link: '/start/',
+    groups: [{
+      items: [
+        { title: 'What is kdeps?', desc: 'What you can make with it, and the words you need', link: '/start/' },
+        { title: 'Installation', desc: 'One command for macOS, Linux or Windows', link: '/start/installation' },
+        { title: 'Quickstart', desc: 'Your first agent in about five minutes', link: '/workflow/quickstart' },
+        { title: 'Make your first agent your own', desc: 'Its role, its model, its page and what it knows', link: '/workflow/customize' },
+        { title: 'Choose a model', desc: 'Local models by size, and how to change the model', link: '/start/local-models' },
+        { title: 'Tutorials', desc: 'Build a useful agent from an empty folder, one step at a time', link: '/tutorials/' },
+        { title: 'Examples', desc: 'Complete projects that you can copy', link: '/examples/' },
+        { title: 'Why kdeps?', desc: 'When it is the correct tool, and when another is better', link: '/start/why-kdeps' },
+      ],
+    }],
+  },
+  {
     key: 'workflow',
-    label: 'AI Workflows',
+    label: 'Workflows',
     link: '/workflow/',
     groups: [
       {
         label: 'Build',
         items: [
           { title: 'Overview', desc: 'A deterministic YAML pipeline. The same input always runs the same steps', link: '/workflow/' },
-          { title: 'Quickstart', desc: 'Build your first workflow', link: '/workflow/quickstart' },
-          { title: 'Tutorials', desc: 'Build a useful agent from an empty folder, one step at a time', link: '/tutorials/' },
+          { title: 'Find a component', desc: 'Each ready-made step, sorted by the task that you have', link: '/workflow/components' },
           { title: 'Resource catalog', desc: 'LLM, RAG, SQL, HTTP, Python, exec, OCR, and more', link: '/workflow/resources' },
           { title: 'Listeners', desc: 'One run for each chat message, webhook, MCP tool call, A2A message, websocket message, new line, or schedule tick', link: '/workflow/input-sources' },
           { title: 'Connectors', desc: 'Calls from a step to GitHub, Slack, Telegram, Notion, Jira, Stripe, any MCP server and more', link: '/workflow/resources/connectors' },
@@ -72,13 +88,14 @@ const categories: MenuCategory[] = [
       {
         label: 'Common tasks',
         items: [
+          { title: 'Find a guide', desc: 'All the guides, sorted by what the agent does', link: '/workflow/#find-a-guide' },
+          { title: 'Run on a schedule', desc: 'A job each morning, or when a page, a feed or a folder changes', link: '/workflow/watch' },
           { title: 'Chat bots', desc: 'An agent that answers on Telegram, Slack, Discord or WhatsApp', link: '/workflow/chat-bots' },
-          { title: 'Stores data', desc: 'A SQLite or Postgres database that stays after a restart', link: '/workflow/databases' },
+          { title: 'Store data', desc: 'A SQLite or Postgres database that stays after a restart', link: '/workflow/databases' },
           { title: 'Test a workflow', desc: 'Evals with no model and no API key', link: '/workflow/testing' },
           { title: 'Usage and cost', desc: 'Tokens and money for each agent, model and day', link: '/workflow/usage' },
           { title: 'Secrets vault', desc: 'API keys encrypted in secrets.age. Read them with secret()', link: '/workflow/secrets' },
           { title: 'Error handling (onError)', desc: 'Retry and fallback control for each resource', link: '/workflow/error-handling' },
-          { title: 'Debug on your computer', desc: 'See what each step received and returned, and try again', link: '/workflow/debug' },
         ],
       },
     ],
@@ -100,7 +117,7 @@ const categories: MenuCategory[] = [
   },
   {
     key: 'agencies',
-    label: 'AI Agencies',
+    label: 'Agencies',
     link: '/agencies/',
     groups: [{
       items: [
@@ -113,13 +130,15 @@ const categories: MenuCategory[] = [
     }],
   },
   {
-    key: 'platform',
-    label: 'Platform',
+    key: 'deploy',
+    label: 'Deploy',
     link: '/deploy/',
     groups: [
       {
         label: 'Deploy',
         items: [
+          { title: 'Overview', desc: 'Which way to ship fits what you have', link: '/deploy/' },
+          { title: 'Put your agent online', desc: 'A server, a domain name, HTTPS, and a token for each person', link: '/deploy/online' },
           { title: 'Keep an agent running', desc: 'One server with systemd: start at boot, restart, stop', link: '/deploy/keep-running' },
           { title: 'Look after a running agent', desc: 'Health check, logs of a failed run, limits', link: '/deploy/operate' },
           { title: 'Docker', desc: 'Build an image with no Dockerfile', link: '/deploy/docker' },
@@ -163,21 +182,21 @@ const categories: MenuCategory[] = [
         { title: 'Function calling', desc: 'The tools: block on a workflow chat resource', link: '/reference/workflow/tools' },
         { title: 'Security reference', desc: 'The chain of auth, rate-limit, and validation gates', link: '/reference/security' },
         { title: 'Management API', desc: 'HTTP endpoints to operate a kdeps host that runs', link: '/reference/management-api' },
-        { title: 'Glossary', desc: 'Terms and concepts', link: '/reference/glossary' },
       ],
     }],
   },
   {
-    key: 'explore',
+    key: 'help',
     label: 'Help',
-    link: '/start/',
+    link: '/reference/troubleshooting',
     groups: [{
       items: [
-        { title: 'Why kdeps', desc: 'The purpose and history of kdeps', link: '/start/why-kdeps' },
-        { title: 'Documentation', desc: 'Start here', link: '/start/' },
-        { title: 'Installation', desc: 'Install, update or remove kdeps', link: '/start/installation' },
-        { title: 'Troubleshooting', desc: 'Fixes for the usual first problems', link: '/reference/troubleshooting' },
+        { title: 'Troubleshooting', desc: 'What an error message means, and how to fix it', link: '/reference/troubleshooting' },
         { title: 'FAQ', desc: 'Short answers to common questions', link: '/reference/faq' },
+        { title: 'Debug on your computer', desc: 'See what each step received and returned, and try again', link: '/workflow/debug' },
+        { title: 'Update kdeps', desc: 'Get a newer version, go back, or uninstall', link: '/start/installation#update-or-remove' },
+        { title: 'Upgrade notes', desc: 'What each version changes for a project that you have', link: '/reference/upgrade-notes' },
+        { title: 'Glossary', desc: 'Terms and concepts', link: '/reference/glossary' },
         { title: version ? `Changelog (v${version})` : 'Changelog', desc: 'Releases on GitHub', link: 'https://github.com/kdeps/kdeps/releases' },
         { title: 'Contributing', desc: 'How to send a change', link: 'https://github.com/kdeps/kdeps/blob/main/CONTRIBUTING.md' },
         { title: 'GitHub', desc: 'Source code', link: 'https://github.com/kdeps/kdeps' },
@@ -203,8 +222,22 @@ function scheduleClose() {
   cancelClose()
   closeTimer = setTimeout(() => { openKey.value = null }, 150)
 }
+// A mouse opens the menu when it comes over the button, so the click that
+// follows must not close it. A finger and the keyboard have only the click.
+let hoverKey: string | null = null
+function onEnter(e: PointerEvent, key: string) {
+  if (e.pointerType !== 'mouse') return
+  hoverKey = key
+  openMenu(key)
+}
+function onLeave(e: PointerEvent) {
+  if (e.pointerType !== 'mouse') return
+  hoverKey = null
+  scheduleClose()
+}
 function toggleMenu(key: string) {
-  openKey.value = openKey.value === key ? null : key
+  if (hoverKey === key) openMenu(key)
+  else openKey.value = openKey.value === key ? null : key
 }
 function closeMenu() {
   cancelClose()
@@ -239,8 +272,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
       v-for="cat in categories"
       :key="cat.key"
       class="mega-nav-item"
-      @mouseenter="openMenu(cat.key)"
-      @mouseleave="scheduleClose"
+      @pointerenter="onEnter($event, cat.key)"
+      @pointerleave="onLeave"
     >
       <button
         type="button"
@@ -258,8 +291,6 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
         <div
           v-if="openKey === cat.key"
           class="mega-panel"
-          @mouseenter="openMenu(cat.key)"
-          @mouseleave="scheduleClose"
         >
           <div class="mega-panel-inner">
             <div v-for="(group, gi) in cat.groups" :key="gi" class="mega-col">

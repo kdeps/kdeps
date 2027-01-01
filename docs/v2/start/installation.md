@@ -1,5 +1,5 @@
 ---
-searchWords: install setup set up download brew homebrew scoop windows linux macos mac upgrade update uninstall remove kdeps delete kdeps rollback roll back downgrade older version pin version
+searchWords: requirements new version newer version latest version install setup set up download brew homebrew scoop windows linux macos mac upgrade update uninstall remove kdeps delete kdeps rollback roll back downgrade older version pin version
 ---
 
 # Installation

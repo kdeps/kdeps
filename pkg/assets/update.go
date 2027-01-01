@@ -107,6 +107,9 @@ func Update(ctx context.Context, root string, c *Client, args []string, check bo
 	if err != nil {
 		return nil, err
 	}
+	if !check {
+		defer holdStore(root)()
+	}
 	local, err := localItems(root)
 	if err != nil {
 		return nil, err

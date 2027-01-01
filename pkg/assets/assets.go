@@ -39,6 +39,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -337,9 +338,22 @@ func Compatible(rng string) bool {
 
 // compatibleWith takes a nightly build as the release in its name: the code of
 // "X.Y.Z-nightly<time>" is newer than X.Y.Z, where semver has it as older.
+// What came after X.Y.Z asks for the release that comes next, which has no
+// number yet: a nightly build also takes the parts of X.Y+1.0.
 func compatibleWith(rng, current string) bool {
-	release, _, _ := strings.Cut(current, "-nightly")
-	return strings.Contains(current, "-dev") || inRange(rng, release)
+	release, _, nightly := strings.Cut(current, "-nightly")
+	return strings.Contains(current, "-dev") || inRange(rng, release) || nightly && inRange(rng, nextMinor(release))
+}
+
+// nextMinor is X.Y+1.0 for X.Y.Z, and v itself when it is no such version.
+func nextMinor(v string) string {
+	major, rest, _ := strings.Cut(v, ".")
+	minor, _, _ := strings.Cut(rest, ".")
+	n, err := strconv.Atoi(minor)
+	if err != nil {
+		return v
+	}
+	return fmt.Sprintf("%s.%d.0", major, n+1)
 }
 
 // inRange reports whether version v is in rng (">=X.Y.Z", or "" for any).

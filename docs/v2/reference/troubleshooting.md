@@ -28,6 +28,7 @@ kdeps run --dev --debug   # runs with the full log
 | `permission denied` | [Your account may not use a folder](#your-account-may-not-use-a-folder) |
 | `NAME does not exist` after `kdeps run` | [kdeps run: the name does not exist](#kdeps-run-the-name-does-not-exist) |
 | A model that does not start or is not found | [LLM / chat errors](#llm-chat-errors) |
+| `not enough memory`, `out of memory`, or a model that stops by itself | [Not enough memory](#the-computer-runs-out-of-memory) |
 | `504` with `MODEL_TIMEOUT` | [The model did not answer in time](#the-model-did-not-answer-in-time) |
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
@@ -496,9 +497,19 @@ Fix:
 - **the address gives a web page or JSON**: the address is the page of the model file, not the file. On Hugging Face, the link of the file has `/resolve/` where the link of its page has `/blob/`. kdeps 3.48.0 and older save the page as the model, and the error is `server process exited (code 127)`. On these, also delete the file of that name in `~/.kdeps/models`
 - **the download stopped**: the connection ended before the whole file came. kdeps tried to continue for about 30 seconds, and the connection did not come back. Run again, or send a chat request. The line below the failure says how much of the file is there already: kdeps continues from that point. When the line says that the download starts from the beginning, the server cannot send the rest of a file
 - **no space left on device**: the model does not fit on the disk. See [The disk is full](#the-disk-is-full)
-- **not enough memory**: the model is larger than the free memory. Close other programs, or pick a smaller model. `kdeps model --list` shows the size of each, and a model needs about 2 GB more than its size. PyBot needs almost none: `kdeps model pybot`
+- **not enough memory**: the model is larger than the free memory. See [The computer runs out of memory](#the-computer-runs-out-of-memory)
 - **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
 - **needs Python 3**: the stand-in model PyBot is a Python program, and the computer has no Python 3 that starts. kdeps then downloads one for PyBot, but not in offline mode and not on Alpine Linux, and the download can fail (the message then says why). kdeps 3.48.0 and older never download one. The line below the failure has the command that installs Python. Open a new terminal after the install. Or select a language model, which needs no Python: `kdeps model llama3.2`. On Windows, a `python3` that only opens the Microsoft Store is not Python; kdeps 3.47.0 and older take it for Python also when Python is installed, so there, turn it off: Settings, Apps, Advanced app settings, App execution aliases
+
+### The computer runs out of memory
+
+```
+- llama3.2 did not start: not enough memory: ...
+```
+
+The model is larger than the free memory of the computer. A model needs about 2 GB more than its size.
+
+Fix: close other programs, or pick a smaller model. `kdeps model --list` shows the size of each. PyBot needs almost no memory: `kdeps model pybot`.
 
 ### The model did not answer in time
 
