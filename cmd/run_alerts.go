@@ -42,7 +42,7 @@ func personWatches() bool { return term.IsTerminal(int(os.Stderr.Fd())) }
 
 // openAlerts returns the watcher of workflow.
 func openAlerts(workflow *domain.Workflow, logger *slog.Logger) *alerts.Watcher {
-	opts := alerts.Options{Agent: workflow.Metadata.Name, Logger: logger}
+	opts := alerts.Options{Agent: workflow.Metadata.Name, Logger: logger, Root: processRoot}
 	opts.Settings, _ = alerts.Load() // printAlerts shows the error
 	if set := workflow.Settings.Alerts; set != nil {
 		opts.After = set.After

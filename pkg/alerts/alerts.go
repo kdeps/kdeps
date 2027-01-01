@@ -109,6 +109,9 @@ type Options struct {
 	After    int           // failures in a row before a message; 0 is 1
 	Remind   time.Duration // 0 is DefaultRemind
 	Logger   *slog.Logger
+	// Root returns the context that the messages derive from. It is the one of
+	// the process, not of a run: a message goes out after the run ended.
+	Root func() context.Context
 }
 
 // Watcher follows the runs of one agent. A nil Watcher does nothing.
@@ -381,7 +384,7 @@ func (w *Watcher) tell(n *Notice) {
 		w.sending.Add(1)
 		w.timer = time.AfterFunc(w.gather, func() {
 			defer w.sending.Done()
-			w.flush(context.Background(), w.retries)
+			w.flush(w.Root(), w.retries)
 		})
 	}
 }
@@ -437,7 +440,7 @@ func (w *Watcher) Close() {
 	if w == nil {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), closeWait)
+	ctx, cancel := context.WithTimeout(w.Root(), closeWait)
 	defer cancel()
 	w.mu.Lock()
 	if w.timer != nil && w.timer.Stop() {
@@ -476,7 +479,7 @@ func (w *Watcher) Serve() func() {
 	quit, done := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(done)
-		ctx, cancel := context.WithCancel(context.Background())
+		ctx, cancel := context.WithCancel(w.Root())
 		defer cancel()
 		go func() {
 			<-quit

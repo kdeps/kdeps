@@ -62,6 +62,7 @@ func newDesk(t *testing.T, opts Options) *desk {
 func (d *desk) open(opts Options) {
 	opts.Agent = "digest"
 	opts.Logger = slog.New(slog.DiscardHandler)
+	opts.Root = d.t.Context
 	if opts.Settings.To == nil {
 		opts.Settings.To = []Target{{kind: kindSlack}}
 	}
