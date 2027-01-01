@@ -365,6 +365,8 @@ func sqlSetPlaceholder(dialect sqlDialect, n int) string {
 		return "$" + strconv.Itoa(n)
 	case sqlDriverOracle:
 		return ":" + strconv.Itoa(n)
+	case sqlDriverMSSQL:
+		return "@p" + strconv.Itoa(n) // SQL Server refuses a bare ?
 	default:
 		return "?"
 	}

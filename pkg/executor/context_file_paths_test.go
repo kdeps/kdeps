@@ -74,3 +74,44 @@ func TestFilePaths(t *testing.T) {
 	_, err = ctx.FilePaths("in/{a")
 	require.ErrorContains(t, err, "is not a pattern")
 }
+
+// kdeps run ../my-agent and kdeps test PATH run in another folder than the
+// project, and file() finds the files of the project there.
+func TestFilePaths_RunFromAnotherFolder(t *testing.T) {
+	project, work := t.TempDir(), t.TempDir()
+	write := func(dir, name string) {
+		file := filepath.Join(dir, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o755))
+		require.NoError(t, os.WriteFile(file, []byte("x"), 0o600))
+	}
+	write(project, "docs/a.txt")
+	write(project, "docs/b.txt")
+	write(project, "orders.csv")
+	t.Chdir(work)
+	ctx, err := executor.NewExecutionContext(t.Context(), &domain.Workflow{
+		Metadata: domain.WorkflowMetadata{Name: "x"}, Dir: project,
+	})
+	require.NoError(t, err)
+	for pattern, want := range map[string][]any{
+		"docs":       {"docs/a.txt", "docs/b.txt"},
+		"docs/*.txt": {"docs/a.txt", "docs/b.txt"},
+		"docs/a.txt": {"docs/a.txt"},
+		"*.csv":      {"orders.csv"},
+		"docs/*.pdf": {},
+	} {
+		found, findErr := ctx.FilePaths(pattern)
+		require.NoError(t, findErr, pattern)
+		assert.Equal(t, want, found, pattern)
+	}
+	text, err := ctx.File("docs/a.txt")
+	require.NoError(t, err)
+	assert.Equal(t, "x", text)
+	_, err = ctx.FilePaths("nothere")
+	require.ErrorContains(t, err, project)
+
+	// The working directory comes first, as for file().
+	write(work, "docs/c.txt")
+	found, err := ctx.FilePaths("docs/*.txt")
+	require.NoError(t, err)
+	assert.Equal(t, []any{"docs/c.txt"}, found)
+}

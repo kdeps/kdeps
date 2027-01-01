@@ -119,7 +119,21 @@ func TestSQLBind_PlaceholderStyles(t *testing.T) {
 			name: "sqlserver named params", dialect: ms,
 			query:  "SELECT * FROM t WHERE a = @p1 AND b = @p2",
 			params: []any{"x", "y"},
-			want:   "SELECT * FROM t WHERE a = ? AND b = ?",
+			want:   "SELECT * FROM t WHERE a = @p1 AND b = @p2",
+			args:   []any{"x", "y"},
+		},
+		{
+			name: "sqlserver from the postgres style", dialect: ms,
+			query:  "INSERT INTO t (a, b) VALUES ($1, $2)",
+			params: []any{"x", "y"},
+			want:   "INSERT INTO t (a, b) VALUES (@p1, @p2)",
+			args:   []any{"x", "y"},
+		},
+		{
+			name: "sqlserver from question marks", dialect: ms,
+			query:  "SELECT * FROM t WHERE a = ? AND b = ?",
+			params: []any{"x", "y"},
+			want:   "SELECT * FROM t WHERE a = @p1 AND b = @p2",
 			args:   []any{"x", "y"},
 		},
 		{
