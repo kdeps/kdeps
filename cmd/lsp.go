@@ -41,12 +41,6 @@ const lspDelay = 300 * time.Millisecond
 // lspLevels is how many folders above a file the server looks for a project.
 const lspLevels = 8
 
-// lspProgramFunc returns the kdeps program that checks a project. Tests give
-// another one.
-//
-//nolint:gochecknoglobals // set by tests
-var lspProgramFunc = os.Executable
-
 // newLspCmd is the language server. It is not in the lists of commands: an
 // editor starts it, and a person types it one time, in a setting.
 func newLspCmd() *cobra.Command {
@@ -85,7 +79,7 @@ Examples:
 			if c.Flags().Changed("vscode") {
 				return installVSCode(c, vscode)
 			}
-			self, err := lspProgramFunc()
+			self, err := os.Executable()
 			if err != nil {
 				return err
 			}

@@ -23,7 +23,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -45,7 +44,7 @@ func lspScript(t *testing.T, name, body string) string {
 		t.Skip("the test program is a shell script")
 	}
 	path := filepath.Join(t.TempDir(), name)
-	require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\n"+body+"\n"), 0o755)) //nolint:gosec // a program
+	require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\n"+body+"\n"), 0o700))
 	return path
 }
 
@@ -76,14 +75,6 @@ func TestLsp_AnswersAnEditor(t *testing.T) {
 	require.NoError(t, root.Execute())
 	assert.Contains(t, out.String(), `"serverInfo":{"name":"kdeps"`)
 	assert.Contains(t, out.String(), `"id":2,"result":null`)
-
-	orig := lspProgramFunc
-	t.Cleanup(func() { lspProgramFunc = orig })
-	lspProgramFunc = func() (string, error) { return "", errors.New("no program") }
-	root = NewRootCmd()
-	root.SetErr(io.Discard)
-	root.SetArgs([]string{"lsp"})
-	require.EqualError(t, root.Execute(), "no program")
 }
 
 func TestEditorProject(t *testing.T) {

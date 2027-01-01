@@ -33,9 +33,9 @@ import (
 const maxOverlayFiles = 5000
 
 // notInOverlay are folders that no check reads.
-//
-//nolint:gochecknoglobals // fixed list
-var notInOverlay = []string{".git", "node_modules", ".venv", "__pycache__"}
+func notInOverlay() []string {
+	return []string{".git", "node_modules", ".venv", "__pycache__"}
+}
 
 var errTooLarge = errors.New("the project has too many files to check before a save")
 
@@ -65,7 +65,7 @@ func overlay(root string, unsaved map[string]string) (string, func(), error) {
 		}
 		target := filepath.Join(dir, rel)
 		if entry.IsDir() {
-			if rel != "." && slices.Contains(notInOverlay, entry.Name()) {
+			if rel != "." && slices.Contains(notInOverlay(), entry.Name()) {
 				return filepath.SkipDir
 			}
 			return os.MkdirAll(target, 0o700)

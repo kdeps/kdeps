@@ -68,10 +68,10 @@ type Server struct {
 	out     io.Writer
 
 	mu        sync.Mutex
-	docs      map[string]string             // the text of each open file, by path
-	pending   map[string]context.CancelFunc // the check that waits or runs, by manifest
-	published map[string][]string           // the files with marks, by manifest
-	runMu     sync.Mutex                    // one check at a time
+	docs      map[string]string        // the text of each open file, by path
+	pending   map[string]chan struct{} // closed to stop the check that waits or runs, by manifest
+	published map[string][]string      // the files with marks, by manifest
+	runMu     sync.Mutex               // one check at a time
 	checks    sync.WaitGroup
 }
 
@@ -128,7 +128,7 @@ func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 	defer cancel()
 	s.out = out
 	s.docs = map[string]string{}
-	s.pending = map[string]context.CancelFunc{}
+	s.pending = map[string]chan struct{}{}
 	s.published = map[string][]string{}
 	reader := bufio.NewReader(in)
 	shutdown := false
@@ -206,23 +206,29 @@ func (s *Server) changed(ctx context.Context, method string, doc *textDocument) 
 		return
 	}
 	s.mu.Lock()
-	if stop := s.pending[manifest]; stop != nil {
-		stop() // a newer text makes the result of the old check wrong
+	if old := s.pending[manifest]; old != nil {
+		close(old) // a newer text makes the result of the old check wrong
 	}
-	checkCtx, stop := context.WithCancel(ctx) //nolint:gosec // the function below calls stop
-	s.pending[manifest] = stop
+	stopped := make(chan struct{})
+	s.pending[manifest] = stopped
 	s.mu.Unlock()
-	s.checks.Add(1)
-	go func() {
-		defer s.checks.Done()
+	s.checks.Go(func() {
+		checkCtx, stop := context.WithCancel(ctx)
 		defer stop()
+		go func() {
+			select {
+			case <-stopped:
+				stop()
+			case <-checkCtx.Done():
+			}
+		}()
 		select {
 		case <-checkCtx.Done():
 			return
 		case <-time.After(s.Delay):
 		}
 		s.check(checkCtx, manifest)
-	}()
+	})
 }
 
 // check validates the project of manifest with the text of the open files,
