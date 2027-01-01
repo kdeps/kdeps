@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: calendar_free
   description: Find free times for an appointment in a calendar
-  version: "1.3.0"
+  version: "1.4.0"
 interface:
   inputs:
     - name: calendar
@@ -42,6 +42,8 @@ interface:
       description: 'The time zone for the times, such as Europe/Amsterdam. Without it, the time zone of the workflow'
   output: "{{ fromJSON(output('call').body) }}"
   outputFields: [slots, from, to, timezone, notes]
+  outputListFields:
+    slots: [start, end]
 resources:
   - actionId: call
     name: Call calendar_free

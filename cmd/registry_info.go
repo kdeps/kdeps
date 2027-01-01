@@ -79,7 +79,8 @@ func doRegistryInfo(cmd *cobra.Command, ref string) error {
 		return nil
 	}
 
-	if text, ok := assetInfo(ref); ok {
+	verbose, _ := cmd.Flags().GetBool("verbose")
+	if text, ok := assetInfo(ref, verbose); ok {
 		fmt.Fprint(cmd.OutOrStdout(), renderMarkdown(text))
 		return nil
 	}

@@ -31,7 +31,7 @@ import (
 )
 
 func TestAssetInfo(t *testing.T) {
-	text, ok := assetInfo("tools/read_file")
+	text, ok := assetInfo("tools/read_file", true)
 	assert.True(t, ok)
 	assert.Contains(t, text, "# tools/read_file")
 	assert.Contains(t, text, "- Set: tools, used in workflows and the agent loop")
@@ -42,14 +42,14 @@ func TestAssetInfo(t *testing.T) {
 	assert.Regexp(t, `In the code: kdeps \(agent loop\) -> .*agent\.definedAs`, text, "and the code path to it")
 	assert.Contains(t, text, "Installed:")
 
-	text, ok = assetInfo("events")
+	text, ok = assetInfo("events", true)
 	assert.True(t, ok)
 	assert.Contains(t, text, "# events")
 	assert.Contains(t, text, "<- events")
 
-	_, ok = assetInfo("jjuliano/my-agent")
+	_, ok = assetInfo("jjuliano/my-agent", true)
 	assert.False(t, ok, "not an asset set: a GitHub repository")
-	_, ok = assetInfo("scraper")
+	_, ok = assetInfo("scraper", true)
 	assert.False(t, ok, "a registry package")
 }
 
@@ -93,7 +93,7 @@ func TestAssetInfoListsTheCatalog(t *testing.T) {
 		"tools/zz_other_set":     {Latest: "1.0.0", Description: "A tool, not a component"},
 	})
 
-	text, ok := assetInfo("components")
+	text, ok := assetInfo("components", true)
 	assert.True(t, ok)
 	assert.Contains(t, text, "- `components/zz_not_here` not installed - Send a test thing",
 		"a published component that is not on this computer is in the list")
@@ -101,7 +101,7 @@ func TestAssetInfoListsTheCatalog(t *testing.T) {
 	assert.Contains(t, text, "Add one to a project: `kdeps add NAME ID`")
 	assert.Equal(t, 1, strings.Count(text, "zz_not_here"))
 
-	text, ok = assetInfo("components/zz_not_here")
+	text, ok = assetInfo("components/zz_not_here", true)
 	assert.True(t, ok)
 	assert.Contains(t, text, "Send a test thing", "the purpose of an item that is not installed is from the catalog")
 	assert.Contains(t, text, "- Installed: no - `kdeps install components/zz_not_here`")
@@ -113,10 +113,41 @@ func TestAssetInfoListsTheCatalog(t *testing.T) {
 	assert.True(t, ok)
 	assert.Contains(t, text, "# tools/zz_other_set")
 
-	text, ok = assetInfo("tools")
+	text, ok = assetInfo("tools", true)
 	assert.True(t, ok)
 	assert.Contains(t, text, "- `tools/zz_other_set` not installed - A tool, not a component")
 	assert.NotContains(t, text, "kdeps add NAME ID", "the add hint is for components only")
+}
+
+// kdeps info components is short: the names alone, a line for each family
+// of names, and how to see more. --verbose has a line for each.
+func TestAssetInfo_ComponentsIsAShortListOfNames(t *testing.T) {
+	serveCatalog(t, map[string]assets.IndexItem{
+		"components/zz_not_here": {Latest: "1.0.0", Description: "Send a test thing"},
+		"components/zz_or_here":  {Latest: "1.0.0", Description: "Send another"},
+		"components/zzalone":     {Latest: "1.0.0", Description: "With no family"},
+	})
+	text, ok := assetInfo("components", false)
+	assert.True(t, ok)
+	assert.Contains(t, text, " components. Add one to a project: `kdeps add NAME ID`. What one does and its inputs: "+
+		"`kdeps info NAME`. Find one by a word: `kdeps explain WORD`. "+
+		"All with what they do: `kdeps info components --verbose`.\n\n")
+	assert.Contains(t, text, "- zz_not_here, zz_or_here\n")
+	assert.True(t, strings.HasSuffix(text, "zzalone\n"), "the names with no family are the last line")
+	assert.NotContains(t, text, "not installed")
+	assert.NotContains(t, text, "Where it runs")
+	assert.Less(t, strings.Count(text, "\n"), 60)
+
+	text, ok = assetInfo("tools", false)
+	assert.True(t, ok)
+	assert.Contains(t, text, "## Where it runs", "the other sets are as before")
+
+	var b strings.Builder
+	writeComponentNames(&b, nil)
+	assert.Contains(t, b.String(), "No items installed yet")
+	b.Reset()
+	writeComponentNames(&b, []setItemLine{{id: "components/old_one", state: "removed"}})
+	assert.Contains(t, b.String(), "- old_one (removed)\n")
 }
 
 func TestAssetInfoWithNoCatalog(t *testing.T) {
@@ -124,7 +155,7 @@ func TestAssetInfoWithNoCatalog(t *testing.T) {
 
 	lines := setItemLines("tools", nil)
 	assert.NotEmpty(t, lines)
-	text, ok := assetInfo("tools")
+	text, ok := assetInfo("tools", true)
 	assert.True(t, ok)
 	for _, l := range lines {
 		assert.Contains(t, text, "`"+l.id+"`", "the items on this computer are listed with no catalog")

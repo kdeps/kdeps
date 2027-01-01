@@ -83,6 +83,7 @@ func planAgency(w io.Writer, agencyPath string, flags *RunFlags) error {
 func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 	workflow, err := ParseWorkflowFile(workflowPath)
 	if err != nil {
+		planBrokenSteps(w, nil, filepath.Dir(workflowPath))
 		return err
 	}
 	defer joinAgency(workflow, workflowPath)()
@@ -91,6 +92,7 @@ func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 		return portErr
 	}
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
+		planBrokenSteps(w, workflow, filepath.Dir(workflowPath))
 		return fmt.Errorf("workflow validation failed: %w", validateErr)
 	}
 	useTimezone(w, workflow)

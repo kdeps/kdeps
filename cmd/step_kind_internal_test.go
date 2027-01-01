@@ -22,6 +22,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -68,6 +69,64 @@ func TestPlanWorkflow_ListsTheSteps(t *testing.T) {
 		"    llm       asks the model llama3.2\n"+
 		"    response  gives the answer; reads llm\n"+
 		"    Not in this order, because no step above lists it in requires: extra\n")
+}
+
+// A project with a mistake has no plan, but kdeps run --plan still shows its
+// steps above the error: the names are what a person needs to fix it.
+func TestPlanWorkflow_ListsTheStepsOfAProjectWithAMistake(t *testing.T) {
+	dir := planProject(t, mustFreePort(t), "llama3.2")
+	path := filepath.Join(dir, "workflow.yaml")
+	fetch := filepath.Join(dir, "resources", "fetch.yaml")
+	response, err := os.ReadFile(filepath.Join(dir, "resources", "response.yaml"))
+	require.NoError(t, err)
+	require.Contains(t, string(response), "requires: [llm]")
+	wire := func(requires string) {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "response.yaml"),
+			[]byte(strings.Replace(string(response), "requires: [llm]", "requires: ["+requires+"]", 1)), 0o600))
+	}
+
+	// A step that does not validate: the steps are in the order of a run.
+	wire("llm, fetch")
+	require.NoError(t, os.WriteFile(fetch, []byte("actionId: fetch\ncomponent:\n  name: http_request\n"), 0o600))
+	var out bytes.Buffer
+	require.ErrorContains(t, planWorkflow(&out, path, &RunFlags{}), `requires input "url"`)
+	assert.Equal(t, "Steps of plan-test, in the order they run:\n"+
+		"  llm       asks the model llama3.2\n"+
+		"  fetch     calls http_request\n"+
+		"  response  gives the answer; reads llm, fetch\n", out.String())
+
+	// A file that does not parse: the other files are read alone.
+	require.NoError(t, os.WriteFile(fetch, []byte("actionId: fetch\nname: [oops\n"), 0o600))
+	out.Reset()
+	require.Error(t, planWorkflow(&out, path, &RunFlags{}))
+	assert.Equal(t, "Steps of plan-test, in the order they run:\n"+
+		"  llm       asks the model llama3.2\n"+
+		"  fetch     resources/fetch.yaml has a mistake, so kdeps cannot read it\n"+
+		"  response  gives the answer; reads llm, fetch\n", out.String())
+
+	// A requires: of no step: the steps have no order, so they are by name.
+	require.NoError(t, os.Remove(fetch))
+	wire("llm, nope")
+	out.Reset()
+	require.ErrorContains(t, planWorkflow(&out, path, &RunFlags{}), "nope")
+	assert.Equal(t, "Steps of plan-test:\n"+
+		"  llm       asks the model llama3.2\n"+
+		"  response  gives the answer; reads llm, nope\n", out.String())
+}
+
+func TestPlanBrokenSteps_NothingWithNoSteps(t *testing.T) {
+	var out bytes.Buffer
+	planBrokenSteps(&out, nil, t.TempDir())
+	planBrokenSteps(&out, &domain.Workflow{}, t.TempDir())
+	assert.Empty(t, out.String())
+
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "resources"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("kind: Workflow\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "a.yaml"),
+		[]byte("actionId: a\ntool: calc\n"), 0o600))
+	planBrokenSteps(&out, nil, dir)
+	assert.Equal(t, "Steps of this project:\n  a  runs the tool calc\n", out.String())
 }
 
 func TestPlanStepList_NothingForAProjectItCannotOrder(t *testing.T) {
