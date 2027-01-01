@@ -114,7 +114,7 @@ func TestQuery_FilesMocksAndErrors(t *testing.T) {
 	for want, query := range map[string]domain.AskTables{
 		"harness.output.query needs tables":          {},
 		"query.files: 3 is no path":                  {Files: []any{3}},
-		"no such file":                               {Files: "nowhere.csv"},
+		"harness.output.query: nowhere.csv: ":        {Files: "nowhere.csv"},
 		"about: there is no column price":            {Files: file, About: map[string]string{"price": "x"}},
 		"from.x: it is no list of records":           {From: map[string]any{"x": "{{ get('q') }}"}},
 		"query.dates":                                {Files: file, Dates: "{{ nothing( }}"},
