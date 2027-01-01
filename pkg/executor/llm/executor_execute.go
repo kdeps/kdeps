@@ -169,9 +169,7 @@ func (e *Executor) executeChat(
 	if err != nil {
 		return nil, chatRun{}, err
 	}
-	requestConfig := e.resolveChatRequestConfig(resolvedConfig, allTools)
-	requestConfig.ToolChoice = resolvedConfig.ToolChoice
-	requestConfig.Live = newLiveReply(ctx, resolvedConfig)
+	requestConfig := e.chatRequestConfig(ctx, resolvedConfig, allTools)
 	timeout := e.resolveTimeout(resolvedConfig)
 
 	raw, forget, err := e.remembered(resolvedConfig, (&modelCalls{
@@ -204,13 +202,34 @@ func (e *Executor) executeChat(
 	usage.addTo(response)
 	reportAnswered(ctx, resolvedConfig, fallbackRoutes)
 
-	result, err := e.formatExecuteResult(response, resolvedConfig, e.resolveMaxOutputBytes(), callErr)
+	result, err := e.chatResult(ctx, resolvedConfig, promptStr, response, callErr, forget)
+	return result, chatRun{cfg: resolvedConfig, prompt: promptStr, call: raw}, err
+}
+
+// chatRequestConfig is the request of the step's first model call.
+func (e *Executor) chatRequestConfig(
+	ctx *executor.ExecutionContext, cfg *domain.ChatConfig, tools []domain.Tool,
+) ChatRequestConfig {
+	requestConfig := e.resolveChatRequestConfig(cfg, tools)
+	requestConfig.ToolChoice = cfg.ToolChoice
+	requestConfig.Live = newLiveReply(ctx, cfg)
+	return requestConfig
+}
+
+// chatResult is the step's result for the final response. A result that
+// fails is forgotten (not remembered for the next run); one that passes is
+// logged.
+func (e *Executor) chatResult(
+	ctx *executor.ExecutionContext, cfg *domain.ChatConfig, prompt string,
+	response map[string]interface{}, callErr error, forget func(),
+) (interface{}, error) {
+	result, err := e.formatExecuteResult(response, cfg, e.resolveMaxOutputBytes(), callErr)
 	if err != nil {
 		forget()
 	} else {
-		logWorkflowRun(ctx, resolvedConfig, promptStr, result)
+		logWorkflowRun(ctx, cfg, prompt, result)
 	}
-	return result, chatRun{cfg: resolvedConfig, prompt: promptStr, call: raw}, err
+	return result, err
 }
 
 // offeredTools is every tool the chat offers the model, and the conversation

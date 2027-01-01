@@ -97,7 +97,31 @@ func (s *openSearchStore) AddDocuments(
 		return nil, indexErr
 	}
 
-	// Build NDJSON bulk body.
+	body, ids := s.bulkBody(docs, texts, vectors)
+
+	bulkURL := s.baseURL + "/_bulk?refresh=true"
+	resp, addErr := s.doRequest(ctx, http.MethodPost, bulkURL, body, "application/x-ndjson")
+	if addErr != nil {
+		return nil, addErr
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("opensearch: bulk index: status %d: %s", resp.StatusCode, string(b))
+	}
+	// The server answers 200 also when it refused each document.
+	var answer struct {
+		Errors bool `json:"errors"`
+	}
+	if json.Unmarshal(b, &answer) == nil && answer.Errors {
+		return nil, fmt.Errorf("opensearch: bulk index: the server refused documents: %s", string(b))
+	}
+	return ids, nil
+}
+
+// bulkBody is the NDJSON body of a _bulk request that indexes docs with new
+// ids, and the ids.
+func (s *openSearchStore) bulkBody(docs []schema.Document, texts []string, vectors [][]float32) ([]byte, []string) {
 	var buf bytes.Buffer
 	ids := make([]string, len(docs))
 	for i, d := range docs {
@@ -122,24 +146,7 @@ func (s *openSearchStore) AddDocuments(
 		buf.WriteByte('\n')
 	}
 
-	bulkURL := s.baseURL + "/_bulk?refresh=true"
-	resp, addErr := s.doRequest(ctx, http.MethodPost, bulkURL, buf.Bytes(), "application/x-ndjson")
-	if addErr != nil {
-		return nil, addErr
-	}
-	defer resp.Body.Close()
-	b, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("opensearch: bulk index: status %d: %s", resp.StatusCode, string(b))
-	}
-	// The server answers 200 also when it refused each document.
-	var answer struct {
-		Errors bool `json:"errors"`
-	}
-	if json.Unmarshal(b, &answer) == nil && answer.Errors {
-		return nil, fmt.Errorf("opensearch: bulk index: the server refused documents: %s", string(b))
-	}
-	return ids, nil
+	return buf.Bytes(), ids
 }
 
 // ensureIndex makes the index when the server does not have it, with a vector field of the

@@ -209,11 +209,7 @@ func (e *Executor) executeLoop(
 		return nil, chatRun{}, err
 	}
 	applyThinkingDefault(resolved, model)
-	files, err := e.readChatFiles(evaluator, ctx, resolved.Files)
-	if err != nil {
-		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
-	}
-	chat, system, err := e.loopChat(evaluator, ctx, resolved, files)
+	files, chat, system, err := e.loopInputs(evaluator, ctx, resolved)
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", err)
 	}
@@ -246,15 +242,33 @@ func (e *Executor) executeLoop(
 		Thinking:   resolved.Thinking,
 		Live:       newLiveReply(ctx, resolved),
 		Approve:    e.loopApprover(ctx),
-		OnToolCall: func(tool string, took time.Duration, err error) {
-			e.logToolCall(ctx, tool, took, err)
-		},
+		OnToolCall: e.toolCallLogger(ctx),
 	})
 	if err != nil {
 		return nil, chatRun{}, fmt.Errorf("chat loop: %w", tooLongStep(err))
 	}
 	result, err := e.loopResult(resolved, model, reply, used)
 	return result, chatRun{cfg: resolved, prompt: prompt}, err
+}
+
+// loopInputs reads the step's files and splits its chat into what goes on
+// every model call and the system text.
+func (e *Executor) loopInputs(
+	evaluator *expression.Evaluator, ctx *executor.ExecutionContext, resolved *domain.ChatConfig,
+) (chatFiles, *domain.ChatConfig, string, error) {
+	files, err := e.readChatFiles(evaluator, ctx, resolved.Files)
+	if err != nil {
+		return chatFiles{}, nil, "", err
+	}
+	chat, system, err := e.loopChat(evaluator, ctx, resolved, files)
+	return files, chat, system, err
+}
+
+// toolCallLogger logs each tool call of the loop for the step.
+func (e *Executor) toolCallLogger(ctx *executor.ExecutionContext) func(string, time.Duration, error) {
+	return func(tool string, took time.Duration, err error) {
+		e.logToolCall(ctx, tool, took, err)
+	}
 }
 
 // loopCallContext is the context of the loop's model calls: the workflow and

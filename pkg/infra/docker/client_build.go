@@ -60,16 +60,7 @@ func (c *Client) BuildImage(
 		NoCache:    noCache,
 	}
 
-	args, warning := netenv.ImageBuildArgs()
-	if warning != "" {
-		fmt.Fprintln(os.Stderr, "Warning: "+warning)
-	}
-	if len(args) > 0 {
-		buildOptions.BuildArgs = make(map[string]*string, len(args))
-		for name, value := range args {
-			buildOptions.BuildArgs[name] = &value
-		}
-	}
+	buildOptions.BuildArgs = networkBuildArgs()
 
 	resp, err := c.Cli.ImageBuild(ctx, buildContext, buildOptions)
 	if err != nil {
@@ -78,9 +69,7 @@ func (c *Client) BuildImage(
 		}
 		return fmt.Errorf("start docker build: %w", err)
 	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
+	defer func() { _ = resp.Body.Close() }()
 
 	scanner := bufio.NewScanner(resp.Body)
 	for scanner.Scan() {
@@ -103,4 +92,22 @@ func (c *Client) BuildImage(
 	}
 
 	return nil
+}
+
+// networkBuildArgs are the proxy and CA settings for the build, as build
+// args (nil when there are none). It prints the warning of a setting that it
+// cannot pass.
+func networkBuildArgs() map[string]*string {
+	args, warning := netenv.ImageBuildArgs()
+	if warning != "" {
+		fmt.Fprintln(os.Stderr, "Warning: "+warning)
+	}
+	if len(args) == 0 {
+		return nil
+	}
+	buildArgs := make(map[string]*string, len(args))
+	for name, value := range args {
+		buildArgs[name] = &value
+	}
+	return buildArgs
 }

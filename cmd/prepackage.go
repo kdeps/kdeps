@@ -102,15 +102,7 @@ var httpDownloadClient = &http.Client{
 	Transport: nethosts.Own{},
 } //nolint:exhaustruct // only Timeout matters
 
-// newPrePackageCmd constructs the cobra.Command for "kdeps build --to binary".
-func newPrePackageCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newPrePackageCmd")
-	flags := &PrePackageFlags{}
-
-	cmd := &cobra.Command{
-		Use:   "prepackage [.kdeps-file]",
-		Short: "Bundle a .kdeps package into standalone executables",
-		Long: `Bundle a .kdeps package with the entire kdeps runtime into a single executable per architecture.
+const prePackageLong = `Bundle a .kdeps package with the entire kdeps runtime into a single executable per architecture.
 
 The produced binaries are fully self-contained - no separate kdeps installation is required.
 When executed they automatically detect the embedded .kdeps package and run it.
@@ -138,8 +130,18 @@ Examples:
   kdeps build --to binary myagent-1.0.0.kdeps --include-models
 
   # Agencies work the same way
-  kdeps build --to binary my-agency-1.0.0.kagency --include-models`,
-		Args: cobra.MaximumNArgs(1),
+  kdeps build --to binary my-agency-1.0.0.kagency --include-models`
+
+// newPrePackageCmd constructs the cobra.Command for "kdeps build --to binary".
+func newPrePackageCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newPrePackageCmd")
+	flags := &PrePackageFlags{}
+
+	cmd := &cobra.Command{
+		Use:   "prepackage [.kdeps-file]",
+		Short: "Bundle a .kdeps package into standalone executables",
+		Long:  prePackageLong,
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cobraCmd *cobra.Command, args []string) error {
 			args, err := orCurrentPackage(args)
 			if err != nil {
