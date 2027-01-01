@@ -50,9 +50,11 @@ class Model(http.server.BaseHTTPRequestHandler):
         if "no time to read" in text:
             answer = {"1": 0, "2": 3, "3": 2, "4": 1, "5": 3}
         elif "made this mistake" in text:
-            answer = {"1": "The loss is 999 euros."}
+            answer = {"point": "The loss is 999 euros."}
+        elif "The year ended" in text:
+            answer = {"point": "The loss is 400 euros."}
         else:
-            answer = {"1": "The rent rises by 4 percent on 1 July.", "2": "The loss is 400 euros."}
+            answer = {"point": "The rent rises by 4 percent on 1 July."}
         out = json.dumps({"choices": [{"message": {"role": "assistant", "content": json.dumps(answer)}, "finish_reason": "stop"}]}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

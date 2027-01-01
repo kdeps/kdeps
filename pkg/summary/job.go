@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -31,6 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/alike"
 	"github.com/kdeps/kdeps/v3/pkg/citation"
 	"github.com/kdeps/kdeps/v3/pkg/minutes"
+	"github.com/kdeps/kdeps/v3/pkg/translation"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 	"github.com/kdeps/kdeps/v3/pkg/writing"
 )
@@ -40,9 +42,8 @@ type Job struct {
 	Passages []citation.Passage
 	// Points is how many points to give. 0 is for the length of the text.
 	Points int
-	// Language is the name of the language to write in, or empty for the one of
-	// the text.
-	Language string
+	// Language is the language to write in. Without one, it is that of the text.
+	Language translation.Language
 	// Want is what the reader wants to know, and Note more about the text.
 	Want, Note string
 	// Lines is the most sentences of one question.
@@ -108,6 +109,15 @@ func (j *Job) ask(
 func (j *Job) Sentences() int {
 	if j.all == nil {
 		j.all, j.title = read(j.Passages)
+		if j.Language.Name == "" {
+			texts := make([]string, len(j.all))
+			for i, one := range j.all {
+				texts[i] = one.text
+			}
+			if code := writing.LanguageIn(strings.Join(texts, " ")); code != "" {
+				j.Language = translation.LanguageOf(code)
+			}
+		}
 		if len(j.all) > 0 {
 			j.title = cmp.Or(j.title, j.Passages[j.all[0].passage].Source)
 		}
@@ -142,12 +152,7 @@ func (j *Job) Run() (*Result, error) {
 	if len(found) == 0 {
 		found = groups(j.all, levelNothing)
 	}
-	if len(found) > count {
-		if err := j.compare(found); err != nil {
-			return nil, err
-		}
-	}
-	found = choose(j.all, found, count)
+	found = choose(j.all, join(j.all, found, count), count)
 	for i := range found {
 		found[i] = context(j.all, found[i])
 	}
@@ -211,10 +216,7 @@ const (
 // level asks about some sentences, or about each half of them when the answer
 // is too late.
 func (j *Job) level(part span) error {
-	levels, err := j.rate(part.to-part.from, func(i int) (string, string) {
-		one := j.all[part.from+i]
-		return one.text, j.place(one)
-	}, sentenceQuestion)
+	err := j.rate(j.all[part.from:part.to])
 	const half = 2
 	if size := part.to - part.from; errors.Is(err, ErrTooMuch) && size >= fewest {
 		middle := part.from + size/half
@@ -223,10 +225,7 @@ func (j *Job) level(part span) error {
 	if err != nil {
 		return err
 	}
-	for i, level := range levels {
-		j.all[part.from+i].level = level
-	}
-	if done := j.done.Add(int64(len(levels))); j.Done != nil {
+	if done := j.done.Add(int64(part.to - part.from)); j.Done != nil {
 		j.Done(int(done), len(j.all))
 	}
 	return nil
@@ -235,20 +234,15 @@ func (j *Job) level(part span) error {
 // A list of levels, one for each sentence, goes better than a list with the
 // numbers of the best ones: a small model then names the sentence next to it.
 const (
-	levelList = `3 = must know: a decision, a large amount of money, a big change, a serious problem, how long something lasts and how it ends, or what the reader must do and before when
-2 = good to know: explains something that is a 3
-1 = detail, or what a word means
-0 = nothing: thanks, a greeting, how the document is made
-`
-	sentenceQuestion = "Somebody has no time to read this document. Say for each sentence how much this person needs it:\n" +
-		levelList + "Most sentences are 1."
-	groupQuestion = "These are the most important parts of a document. Somebody has time for only a few of them. " +
-		"Say for each part how much this person needs it, and compare it with the others:\n" + levelList +
-		"At most one in three is a 3. When two say the same, the second is 0."
+	question = `Somebody must decide something about this document and has no time to read it. Say for each sentence how bad it is for this person not to know it:
+3 = very bad: it costs money, it ties them for a long time, it takes a right away, it has a last day, or it is a big change, a result or a problem
+2 = bad
+1 = not bad: a detail, or what a word means
+0 = it does not matter: thanks, a greeting, how the document is made`
 )
 
-// rate gets a level for each of n texts.
-func (j *Job) rate(n int, text func(i int) (string, string), question string) ([]int, error) {
+// rate gets a level for each of the sentences.
+func (j *Job) rate(part []sentence) error {
 	const perLine, least = 8, 40
 	var b strings.Builder
 	if j.title != "" {
@@ -256,16 +250,15 @@ func (j *Job) rate(n int, text func(i int) (string, string), question string) ([
 	}
 	before := ""
 	level := map[string]any{"type": "integer", "enum": []any{levelNothing, levelDetail, levelGood, levelMust}}
-	properties, names := map[string]any{}, make([]string, n)
-	for i := range n {
-		line, place := text(i)
-		if place != before {
-			b.WriteString("\n" + place + "\n")
+	properties, names := map[string]any{}, make([]string, len(part))
+	for i, one := range part {
+		if place := j.place(one); place != before {
+			b.WriteString("\n# " + place + "\n") // 1. Rent is no sentence
 			before = place
 		}
 		names[i] = strconv.Itoa(i + 1)
 		properties[names[i]] = level
-		b.WriteString(names[i] + ". " + line + "\n")
+		b.WriteString(names[i] + ". " + one.text + "\n")
 	}
 	b.WriteString("\n" + question)
 	if j.Want != "" {
@@ -275,40 +268,21 @@ func (j *Job) rate(n int, text func(i int) (string, string), question string) ([
 		b.WriteString("\n" + j.Note)
 	}
 	b.WriteString("\nGive only JSON with the number of each one, in this form: {\"1\":1,\"2\":1}")
-	answer, err := j.ask(b.String(), object(properties, names), least+perLine*n, func(answer map[string]any) bool {
-		const half = 2
-		return len(answer)*half >= n
-	})
+	answer, err := j.ask(b.String(), object(properties, names), least+perLine*len(part),
+		func(answer map[string]any) bool {
+			const half = 2
+			return len(answer)*half >= len(part)
+		})
 	if err != nil {
-		return nil, err
-	}
-	out := make([]int, n)
-	for i, name := range names {
-		out[i] = levelDetail
-		if value, convErr := strconv.Atoi(valuetext.Of(answer[name])); convErr == nil {
-			out[i] = min(max(value, levelNothing), levelMust)
-		}
-	}
-	return out, nil
-}
-
-// compare gives the groups a level among each other. When the model has no time
-// for it, the levels of the sentences decide.
-func (j *Job) compare(found []group) error {
-	parts := spans(len(found), max(j.Lines, 1))
-	return j.Each(len(parts), func(i int) error {
-		one := parts[i]
-		levels, err := j.rate(one.to-one.from, func(at int) (string, string) {
-			return core(j.all, found[one.from+at]), ""
-		}, groupQuestion)
-		if errors.Is(err, ErrTooMuch) || errors.Is(err, errNoAnswer) {
-			return nil
-		}
-		for at, level := range levels {
-			found[one.from+at].again = level
-		}
 		return err
-	})
+	}
+	for i, name := range names {
+		part[i].level = levelDetail
+		if value, convErr := strconv.Atoi(valuetext.Of(answer[name])); convErr == nil {
+			part[i].level = min(max(value, levelNothing), levelMust)
+		}
+	}
+	return nil
 }
 
 func object(properties map[string]any, required []string) map[string]any {
@@ -321,45 +295,49 @@ func object(properties map[string]any, required []string) map[string]any {
 	}
 }
 
-// write lets the model write a point for each group, and checks it.
+// write lets the model write a point for each group, and checks it. Each one is
+// a question of its own: with more in one question, a small model puts words of
+// one part in the point of another.
 func (j *Job) write(out *Result, found []group) error {
-	const atOnce = 6
-	parts := spans(len(found), atOnce)
-	texts := make([]string, len(found))
-	err := j.Each(len(parts), func(i int) error {
-		part := found[parts[i].from:parts[i].to]
-		answer, err := j.points(part, "")
-		copy(texts[parts[i].from:], answer)
-		return late(err)
-	})
-	if err != nil {
+	points, doubts := make([]Point, len(found)), make([]*Doubt, len(found))
+	if err := j.Each(len(found), func(i int) error {
+		var err error
+		points[i], doubts[i], err = j.pointOf(found[i])
 		return err
-	}
-	reasons := make([]string, len(found))
-	wrong := make([]string, len(found))
-	if err = j.Each(len(found), func(i int) error {
-		if wrong[i] = j.problem(found[i], texts[i]); wrong[i] == "" {
-			return nil
-		}
-		better, askErr := j.points(found[i:i+1], wrong[i])
-		if askErr == nil && j.problem(found[i], better[0]) == "" {
-			texts[i] = better[0]
-			return nil
-		}
-		reasons[i] = wrong[i] + " So this point has the words of the document."
-		return late(askErr)
 	}); err != nil {
 		return err
 	}
-	for i, one := range found {
-		point := j.point(one, texts[i])
-		if reasons[i] != "" {
-			point.Text = core(j.all, one)
-			out.Check = append(out.Check, Doubt{Text: cmp.Or(texts[i], point.Text), Reason: reasons[i]})
+	out.Points = points
+	for _, doubt := range doubts {
+		if doubt != nil {
+			out.Check = append(out.Check, *doubt)
 		}
-		out.Points = append(out.Points, point)
 	}
 	return nil
+}
+
+// pointOf writes one point. When it is wrong two times, the sentences of the
+// document are the point.
+func (j *Job) pointOf(one group) (Point, *Doubt, error) {
+	text, err := j.sayShort(one, "")
+	if late(err) != nil {
+		return Point{}, nil, err
+	}
+	wrong := j.problem(one, text)
+	if wrong == "" {
+		return j.point(one, text), nil, nil
+	}
+	better, err := j.sayShort(one, wrong)
+	if late(err) != nil {
+		return Point{}, nil, err
+	}
+	if j.problem(one, better) == "" {
+		return j.point(one, better), nil, nil
+	}
+	said := core(j.all, one)
+	return j.point(one, said), &Doubt{
+		Text: cmp.Or(text, said), Reason: wrong + " So this point has the words of the document.",
+	}, nil
 }
 
 // late leaves out the errors after which the sentences of the document are the
@@ -378,24 +356,18 @@ func (j *Job) point(one group, text string) Point {
 	}
 }
 
-// points writes a point for each group.
-func (j *Job) points(found []group, wrong string) ([]string, error) {
-	const perPoint, least = 110, 40
+// reRuleNumber is the 4.2 of a rule, which says nothing in a point.
+var reRuleNumber = regexp.MustCompile(`(^|\s)\d{1,3}(?:\.\d{1,3})+\.?\s+(\p{Lu})`)
+
+// sayShort lets the model write a point. wrong is what was wrong with the one
+// before. The part is at the end, so that the model reads the rest only once.
+func (j *Job) sayShort(one group, wrong string) (string, error) {
+	const field, most = "point", 150
 	var b strings.Builder
-	properties, names := map[string]any{}, make([]string, len(found))
-	for i, one := range found {
-		names[i] = strconv.Itoa(i + 1)
-		properties[names[i]] = map[string]any{"type": "string"}
-		b.WriteString(names[i] + ". ")
-		if place := j.place(j.all[one.from]); place != "" {
-			b.WriteString("(" + place + ") ")
-		}
-		b.WriteString(textOf(j.all, one) + "\n\n")
-	}
-	language := cmp.Or(j.Language, "the language of the document")
 	b.WriteString(
-		"Each part above is from one document. Write for each part one or two short sentences, at most 40 words, in " +
-			language + ", with what matters most in it: the numbers, the dates, and what the reader must do. " +
+		"Below is a part of a document. Write one or two short but full sentences, at most 40 words together, in " +
+			cmp.Or(j.Language.Name, "the language of the document") +
+			", with what matters most in it: the numbers, the dates, and what the reader must do. " +
 			"Stay close to the words of the part, add nothing, and keep what is still to come in the future. " +
 			"Somebody who does not know the document must understand it.",
 	)
@@ -405,21 +377,24 @@ func (j *Job) points(found []group, wrong string) ([]string, error) {
 	if j.Note != "" {
 		b.WriteString("\n" + j.Note)
 	}
+	b.WriteString("\nGive only JSON in this form: {\"" + field + "\":\"...\"}")
 	if wrong != "" {
 		b.WriteString("\nBe careful. Another writer made this mistake: " + wrong)
 	}
-	b.WriteString("\nGive only JSON in this form: {\"1\":\"...\"}")
-	out := make([]string, len(found))
-	answer, err := j.ask(b.String(), object(properties, names), least+perPoint*len(found),
-		func(answer map[string]any) bool { return len(answer) > 0 })
-	if err != nil {
-		return out, err
+	b.WriteString("\n\n")
+	if place := j.place(j.all[one.from]); place != "" {
+		b.WriteString("(" + place + ") ")
 	}
-	for i, name := range names {
-		text, _ := answer[name].(string)
-		out[i] = strings.Join(strings.Fields(writing.Clean(text, writing.Form{})), " ")
-	}
-	return out, nil
+	b.WriteString(reRuleNumber.ReplaceAllString(textOf(j.all, one), "$1$2"))
+	text := ""
+	_, err := j.ask(b.String(), object(map[string]any{field: map[string]any{"type": "string"}}, []string{field}), most,
+		func(answer map[string]any) bool {
+			said, isText := answer[field].(string)
+			said = strings.ReplaceAll(said, "**", "") // also half of a bold text
+			text = strings.Join(strings.Fields(writing.Clean(said, writing.Form{})), " ")
+			return isText
+		})
+	return text, err
 }
 
 // problem says what is wrong with a point, or is empty.
@@ -428,12 +403,18 @@ func (j *Job) problem(one group, text string) string {
 		return "The model wrote no text."
 	}
 	first := j.all[one.from]
-	sources := []string{textOf(j.all, one), first.heading, j.title, j.Passages[first.passage].Place}
-	numbers := slices.DeleteFunc(citation.NewNumbers(text, sources...), func(number string) bool {
-		return inWords(number, sources[0])
-	})
-	if len(numbers) > 0 {
-		return "The document does not say " + strings.Join(numbers, ", ") + " there."
+	said := textOf(j.all, one)
+	rules := writing.Rules{
+		Language: j.Language, CheckNumbers: true,
+		Facts: []string{said, first.heading, j.title, j.Passages[first.passage].Place},
+	}
+	for _, wrong := range rules.Check(text) {
+		switch {
+		case wrong.Rule != writing.RuleNumbers:
+			return wrong.Reason
+		case !inWords(wrong.Said, said):
+			return "The document does not say " + wrong.Said + " there."
+		}
 	}
 	return ""
 }

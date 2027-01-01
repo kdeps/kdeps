@@ -30,8 +30,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/summary"
+	"github.com/kdeps/kdeps/v3/pkg/translation"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
-	"github.com/kdeps/kdeps/v3/pkg/writing"
 )
 
 const summaryKey = "harness.output.summary"
@@ -112,11 +112,9 @@ func (w *writer) summary(settings *domain.Summary) (*summary.Job, error) {
 	} else {
 		job.Want = strings.TrimSpace(prompt)
 	}
-	texts := make([]string, len(job.Passages))
-	for i, one := range job.Passages {
-		texts[i] = one.Text
+	if language := settingText(values["language"]); language != "" {
+		job.Language = translation.LanguageOf(language)
 	}
-	job.Language = writing.Wanted(settingText(values["language"]), strings.Join(texts, "\n")).Name
 	if isLocalBackend(resolveBackend(w.config)) {
 		job.Lines = summaryLocalLines
 		w.moreTime()

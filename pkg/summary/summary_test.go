@@ -65,10 +65,14 @@ func job(text string, level func(sentence string) any, write func(part string) a
 		Ask: func(_, prompt string, schema map[string]any, _ int) (map[string]any, error) {
 			prompts = append(prompts, prompt)
 			give, out := level, map[string]any{}
-			if strings.Contains(prompt, "Write for each part") {
+			if strings.Contains(prompt, "Below is a part") {
 				give = write
 			}
 			properties, _ := schema["properties"].(map[string]any)
+			if _, one := properties["point"]; one {
+				_, part, _ := strings.Cut(prompt, "\n\n")
+				return map[string]any{"point": give(part[strings.Index(part, ") ")+1:])}, nil
+			}
 			for line := range strings.Lines(prompt) {
 				number, rest, _ := strings.Cut(strings.TrimSpace(line), ". ")
 				if _, has := properties[number]; has && out[number] == nil {
@@ -110,8 +114,8 @@ func TestRun(t *testing.T) {
 			Said: "The year ended with a loss of 310,000 euros. That is less than the board feared in May."},
 	}, out.Points)
 	assert.Empty(t, out.Check)
-	require.Len(t, *prompts, 2, "two points, so there is nothing to choose")
-	assert.Contains(t, (*prompts)[0], "1. Repairs\n1. We got 2,340 requests")
+	require.Len(t, *prompts, 3, "two points, so there is nothing to choose")
+	assert.Contains(t, (*prompts)[0], "# 1. Repairs\n1. We got 2,340 requests")
 }
 
 func TestRun_Chooses(t *testing.T) {
@@ -138,7 +142,7 @@ func TestRun_Chooses(t *testing.T) {
 	assert.Contains(t, out.Points[0].Text, "107")
 	assert.Contains(t, out.Points[1].Text, "121")
 	assert.Equal(t, 2, asked)
-	assert.Contains(t, (*prompts)[2], "compare it with the others")
+	assert.Len(t, *prompts, 4)
 }
 
 func TestRun_HowMany(t *testing.T) {
@@ -158,13 +162,13 @@ func TestRun_Numbers(t *testing.T) {
 	writes := 0
 	j.Points = 1
 	j.Ask = func(role, prompt string, schema map[string]any, limit int) (map[string]any, error) {
-		if !strings.Contains(prompt, "Write for each part") {
+		if !strings.Contains(prompt, "Below is a part") {
 			return ask(role, prompt, schema, limit)
 		}
 		*prompts = append(*prompts, prompt)
 		writes++
 		return map[string]any{
-			"1": []any{"", "A loss of 400,000 euros.", "A loss of 310,000 euros in 2026."}[writes],
+			"point": []any{"", "A loss of 400,000 euros.", "A loss of 310,000 euros in 2026."}[writes],
 		}, nil
 	}
 	out, err := j.Run()
@@ -188,7 +192,7 @@ func TestRun_TooMuch(t *testing.T) {
 	ask := j.Ask
 	j.Ask = func(role, prompt string, schema map[string]any, limit int) (map[string]any, error) {
 		properties, _ := schema["properties"].(map[string]any)
-		if len(properties) > 10 || strings.Contains(prompt, "compare it") {
+		if len(properties) > 10 {
 			return nil, summary.ErrTooMuch
 		}
 		return ask(role, prompt, schema, limit)
@@ -228,7 +232,7 @@ func TestRun_Errors(t *testing.T) {
 	assert.Empty(t, j.Quote([]string{"a"}).Points)
 
 	broken := errors.New("the line is down")
-	for _, when := range []string{"no time to read", "compare it", "Write for each part", "made this mistake"} {
+	for _, when := range []string{"no time to read", "Below is a part", "made this mistake"} {
 		j, _ = job(strings.Repeat("The price of the tea goes up a little.\n\n", 20), func(string) any { return 2 },
 			func(string) any { return "It is 99 percent." })
 		ask := j.Ask
@@ -241,4 +245,74 @@ func TestRun_Errors(t *testing.T) {
 		_, err = j.Run()
 		require.ErrorIs(t, err, broken, when)
 	}
+}
+
+func TestRun_JoinsRules(t *testing.T) {
+	const contract = `1. Term
+
+1.1 The contract starts on 1 March and runs for 36 months.
+1.2 After that it is renewed for 24 months each time.
+1.3 The supplier can end it with a notice of 90 days.
+
+2. Fees
+
+2.1 The customer pays 4,200 euros for each month of use.
+2.2 The office has a green door and a nice view.
+2.3 The supplier can raise the fees by 8 percent each year.
+`
+	levels := byWord(map[string]any{"runs": 3, "renewed": 3, "notice": 3, "pays": 3, "raise": 3, "door": 0})
+	for count, want := range map[int][]string{
+		2: {"1.1 The contract starts on 1 March and runs for 36 months. 1.2 After that", "2.1 The customer pays"},
+		5: {"1.1", "1.2", "1.3", "2.1", "2.3"},
+	} {
+		j, _ := job(contract, levels, same)
+		j.Points = count
+		out, err := j.Run()
+		require.NoError(t, err)
+		require.Len(t, out.Points, count)
+		for i, start := range want {
+			assert.True(t, strings.HasPrefix(out.Points[i].Said, start), "%d %+v", count, out.Points)
+		}
+	}
+}
+
+func TestRun_Language(t *testing.T) {
+	const text = "The fee is 40 euros for each of the Irish users, and it is for the whole year.\n"
+	tries := 0
+	j, prompts := job(text, func(string) any { return 3 }, func(string) any {
+		return []any{"Le client et la cliente paient une somme de 40 euros pour les utilisateurs.",
+			"**The fee is **40 euros for a year."}[min(tries, 1)]
+	})
+	ask := j.Ask
+	j.Ask = func(role, prompt string, schema map[string]any, limit int) (map[string]any, error) {
+		answer, err := ask(role, prompt, schema, limit)
+		if strings.Contains(prompt, "Below is a part") {
+			tries++
+		}
+		return answer, err
+	}
+	out, err := j.Run()
+	require.NoError(t, err)
+	assert.Equal(t, "The fee is 40 euros for a year.", out.Points[0].Text)
+	assert.Contains(t, (*prompts)[1], "in English")
+	assert.Contains(t, (*prompts)[2], "The text is in French, and must be in English.")
+}
+
+func TestRun_KeepsParagraphs(t *testing.T) {
+	const letter = `Dear reader,
+
+The sewer in your street is from 1961. It has many cracks since a few years. This is why we replace all of it. The work costs a lot of money.
+
+You cannot park in the street then. For the other place you need a card. Ask for it on our website soon. The card is free for each house.
+`
+	j, _ := job(letter, func(string) any { return 2 }, same)
+	j.Points = 1
+	out, err := j.Run()
+	require.NoError(t, err)
+	require.Len(t, out.Points, 1)
+	assert.Equal(
+		t,
+		"The sewer in your street is from 1961. It has many cracks since a few years. This is why we replace all of it. The work costs a lot of money.",
+		out.Points[0].Said,
+	)
 }

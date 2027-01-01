@@ -121,8 +121,6 @@ func isAlone(lines []citation.Line, at int) bool {
 // the ones that matter.
 type group struct {
 	from, to int // the first sentence, and the one after the last
-	score    int
-	again    int // the level among the other groups
 }
 
 const (
@@ -131,35 +129,68 @@ const (
 	levelGood    = 2
 	levelMust    = 3
 
-	// most sentences of a group: one point cannot say more.
-	longestGroup = 5
+	// The most sentences of a group: one point cannot say more.
+	longestGroup = 8
+	// The most of a group of more than one paragraph, and of each of these
+	// paragraphs: rules go together, and the parts of a letter do not.
+	longestJoin  = 5
+	longestRules = 3
 )
 
-// groups puts the sentences of a paragraph that matter together. Lines with one
-// sentence each, such as the rules of a contract, go together when they follow
-// each other.
+// groups puts the sentences of a paragraph that matter together.
 func groups(all []sentence, least int) []group {
 	var out []group
 	for i, one := range all {
 		if one.level < least {
 			continue
 		}
+		next := group{from: i, to: i + 1}
 		last := len(out) - 1
-		if last < 0 || !together(all, out[last], i) {
-			out = append(out, group{from: i, to: i + 1, score: one.level - 1})
+		if last >= 0 && all[out[last].to-1].block == one.block && near(all, out[last], next, longestGroup) {
+			out[last].to = next.to
 			continue
 		}
-		out[last].to = i + 1
-		out[last].score += one.level - 1
+		out = append(out, next)
 	}
 	return out
 }
 
-func together(all []sentence, have group, at int) bool {
+// near is true when two groups can be one, of at most most sentences.
+func near(all []sentence, a, b group, most int) bool {
 	const gap = 2 // one detail between two sentences that matter
-	before := all[have.to-1]
-	return at-have.to < gap && at-have.from < longestGroup &&
-		before.passage == all[at].passage && before.block == all[at].block
+	last, first := all[a.to-1], all[b.from]
+	return b.from-a.to < gap && b.to-a.from <= most &&
+		last.passage == first.passage && last.heading == first.heading
+}
+
+// join makes one group of two next to each other below the same heading, the
+// shortest first, until there are count: a point with two rules of a contract
+// is better than one rule that is not there.
+func join(all []sentence, found []group, count int) []group {
+	size := map[int]int{}
+	for _, one := range all {
+		size[one.block]++
+	}
+	canJoin := func(a, b group) bool {
+		return size[all[a.from].block] <= longestRules && size[all[b.from].block] <= longestRules &&
+			near(all, a, b, longestJoin)
+	}
+	out := slices.Clone(found)
+	for len(out) > count {
+		best := -1
+		for i := range len(out) - 1 {
+			if canJoin(out[i], out[i+1]) && (best < 0 || out[i+1].to-out[i].from < out[best+1].to-out[best].from) {
+				best = i
+			}
+		}
+		if best < 0 {
+			break
+		}
+		next := best + 1
+		out[best].to = out[next].to
+		out = slices.Delete(out, next, next+1)
+	}
+	return out
 }
 
 // highest is the highest level of the sentences of a group.
@@ -171,18 +202,40 @@ func highest(all []sentence, one group) int {
 	return best
 }
 
-// choose takes the count groups that matter most, in the order of the text. The
-// level among the others and the level of the sentences count the same: each of
-// them is wrong now and then.
+// choose takes the count groups that matter most, in the order of the text. A
+// second point below the same heading counts less, so that the summary is about
+// the whole text.
 func choose(all []sentence, from []group, count int) []group {
-	out := slices.Clone(from)
-	slices.SortStableFunc(out, func(a, b group) int {
-		return cmp.Or(
-			cmp.Compare(b.again+highest(all, b), a.again+highest(all, a)),
-			cmp.Compare(b.score, a.score),
-		)
-	})
-	out = out[:min(count, len(out))]
+	const must, enough, again = 3, 9, 2
+	worth := make([]int, len(from))
+	for i, one := range from {
+		for _, s := range all[one.from:one.to] {
+			switch s.level {
+			case levelMust:
+				worth[i] += must
+			case levelGood:
+				worth[i]++
+			}
+		}
+		worth[i] = min(worth[i], enough)
+	}
+	var out []group
+	taken := make([]bool, len(from))
+	for len(out) < min(count, len(from)) {
+		best := -1
+		for i := range from {
+			if !taken[i] && (best < 0 || worth[i] > worth[best]) {
+				best = i
+			}
+		}
+		taken[best] = true
+		out = append(out, from[best])
+		for i := range from {
+			if all[from[i].from].heading == all[from[best].from].heading {
+				worth[i] -= again
+			}
+		}
+	}
 	slices.SortFunc(out, func(a, b group) int { return cmp.Compare(a.from, b.from) })
 	return out
 }

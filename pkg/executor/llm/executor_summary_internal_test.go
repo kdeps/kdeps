@@ -32,7 +32,7 @@ const reportText = "Thank you all for the nice year together.\n\nThe rent goes u
 	"This pays for the new lift in block C.\n\nThe garden party was on a sunny day in June."
 
 func TestSummary_Run(t *testing.T) {
-	s := newChatServer(t, `{"1":0,"2":3,"3":2,"4":1}`, `{"1":"The rent rises by 4 percent on 1 July."}`)
+	s := newChatServer(t, `{"1":0,"2":3,"3":2,"4":1}`, `{"point":"The rent rises by 4 percent on 1 July."}`)
 	out, err := s.run(t, &domain.ChatConfig{
 		Model: "llama3.2", Prompt: "What changes for me?",
 		Summary: &domain.Summary{
@@ -61,8 +61,8 @@ func TestSummary_Check(t *testing.T) {
 	s := newChatServer(
 		t,
 		`{"1":0,"2":3,"3":2,"4":1}`,
-		`{"1":"The rent rises by 9 percent."}`,
-		`{"1":"It is 8 percent."}`,
+		`{"point":"The rent rises by 9 percent."}`,
+		`{"point":"It is 8 percent."}`,
 	)
 	out, err := s.run(t, &domain.ChatConfig{Prompt: reportText, Summary: &domain.Summary{Points: 1}}, nil)
 	require.NoError(t, err)
