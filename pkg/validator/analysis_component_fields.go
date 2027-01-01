@@ -202,6 +202,8 @@ func listFieldProblem(m []string, step stepFields) string {
 		return ""
 	}
 	known := slices.Contains(fields, field)
+	// With no number of an item, only a field of an item is a sure mistake:
+	// another name can be one that the expression language has for a list.
 	if index == "" {
 		if !known {
 			return ""

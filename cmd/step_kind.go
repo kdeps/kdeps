@@ -211,6 +211,10 @@ func requiresInText(text string) []string {
 		}
 		var names []string
 		for _, next := range lines[i+1:] {
+			// YAML takes an empty line and a comment between the names.
+			if trimmed := strings.TrimSpace(next); trimmed == "" || strings.HasPrefix(trimmed, "#") {
+				continue
+			}
 			item := reRequiresItem.FindStringSubmatch(strings.TrimRight(next, "\r"))
 			if item == nil {
 				break

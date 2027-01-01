@@ -118,6 +118,7 @@ func TestPlanWorkflow_ListsTheStepsOfAProjectWithAMistake(t *testing.T) {
 		"  response  resources/response.yaml has a mistake, so kdeps cannot read it; reads llm, fetch\n",
 		out.String())
 	assert.Equal(t, []string{"a", "b"}, requiresInText("x: 1\nrequires: [a, 'b'] # two\n"))
+	assert.Equal(t, []string{"a", "b"}, requiresInText("requires:\n  # first\n\n  - a\n  - b\nname: x\n"))
 	assert.Nil(t, requiresInText("requires:\nname: x\n"))
 	assert.Nil(t, requiresInText("name: x\n"))
 
