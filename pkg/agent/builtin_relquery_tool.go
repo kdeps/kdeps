@@ -19,6 +19,7 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -34,6 +35,10 @@ import (
 
 // defaultRelQueryMaxRows applies when the memory-query-rows-max event is off.
 const defaultRelQueryMaxRows = 500
+
+// defaultRelQueryLimit is the limit of memory_query.yaml, for a computer
+// that does not have the file yet.
+const defaultRelQueryLimit = 50
 
 // The call route lives in pkg/api. This package owns the memory, so the handlers
 // reach it through the setters.
@@ -141,7 +146,7 @@ func resolveQueryLimit(raw any) int {
 		limit = v
 	}
 	if limit <= 0 {
-		limit = api.ParamDefaultInt("memory_query", "limit")
+		limit = cmp.Or(api.ParamDefaultInt("memory_query", "limit"), defaultRelQueryLimit)
 	}
 	return min(limit, itemsOr(eventMemoryQueryRowsMax, defaultRelQueryMaxRows))
 }

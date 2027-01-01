@@ -28,6 +28,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
@@ -71,6 +72,7 @@ func (v *validation) runtimeConfig(workflows ...*domain.Workflow) error {
 // models folder is that of this computer.
 func (v *validation) localModels(dir string, workflow *domain.Workflow) error {
 	var issues []validator.AnalysisIssue
+	workflowBackend := backendOfWorkflowEnv(workflow)
 	for _, r := range workflow.Resources {
 		if r == nil || r.Chat == nil {
 			continue
@@ -78,6 +80,9 @@ func (v *validation) localModels(dir string, workflow *domain.Workflow) error {
 		for _, model := range domain.ChatModels(&domain.Workflow{Resources: []*domain.Resource{r}}) {
 			var unknown *llm.ModelNotFoundError
 			check := &domain.ChatConfig{Model: model, Backend: r.Chat.Backend, BaseURL: r.Chat.BaseURL}
+			if check.Backend == "" {
+				check.Backend = workflowBackend
+			}
 			if !errors.As(llm.UnknownLocalModel(check), &unknown) {
 				continue
 			}
@@ -101,6 +106,16 @@ func (v *validation) localModels(dir string, workflow *domain.Workflow) error {
 		problems[i].File = validator.ShownPath(problems[i].File)
 	}
 	return &validator.ProblemsError{Problems: problems}
+}
+
+// backendOfWorkflowEnv is the backend that deploy.runtime.env sets for the chat
+// steps, or "" when it sets none or the shell sets one: that one wins in
+// SetupEnvironment too.
+func backendOfWorkflowEnv(workflow *domain.Workflow) string {
+	if _, set := os.LookupEnv(config.EnvDefaultBackend); set {
+		return ""
+	}
+	return workflow.Settings.AgentSettings.Env[config.EnvDefaultBackend]
 }
 
 // secrets is checkWorkflowSecrets. With skipEnv a missing secret is a warning.

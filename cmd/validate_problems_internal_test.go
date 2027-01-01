@@ -302,3 +302,24 @@ func TestValidate_UnknownLocalModel(t *testing.T) {
 	_, err = validateText(t, formatText, ".")
 	require.NoError(t, err)
 }
+
+// kdeps run takes the backend of deploy.runtime.env, so a model name of Ollama
+// is no mistake there. The shell wins over the workflow.
+func TestValidate_BackendOfWorkflowEnv(t *testing.T) {
+	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
+	t.Setenv("KDEPS_LLM_OVERRIDE_URL", "")
+	t.Setenv("KDEPS_CONFIG_PATH", filepath.Join(t.TempDir(), "config.yaml"))
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "") // puts the old value back after the test
+	require.NoError(t, os.Unsetenv("KDEPS_DEFAULT_BACKEND"))
+	writePlaces(t, map[string]string{
+		"workflow.yaml": strings.Replace(placesWorkflow, "targetActionId: answer", "targetActionId: llm", 1) +
+			"  runtime:\n    env:\n      KDEPS_DEFAULT_BACKEND: ollama\n",
+		"resources/llm.yaml": "actionId: llm\nchat:\n  model:\n    name: llama3.2-vision\n  context:\n    prompt: hi\n",
+	})
+	_, err := validateText(t, formatText, ".")
+	require.NoError(t, err)
+
+	t.Setenv("KDEPS_DEFAULT_BACKEND", "file")
+	_, err = validateText(t, formatText, ".")
+	require.ErrorContains(t, err, `model "llama3.2-vision" is no model name of kdeps`)
+}

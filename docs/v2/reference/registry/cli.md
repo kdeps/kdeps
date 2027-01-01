@@ -253,7 +253,7 @@ $ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
 ```
 
 1. **Sign in.** `kdeps store seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission: GitHub shows the request as "Access public information (read-only)". Kdeps cannot see your private repositories, and it cannot change anything in your account. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
-2. **Set up payouts.** `kdeps store seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them. To change your bank account or your details later, run `kdeps store seller payouts` again: it prints the address of your own page at Stripe, which works one time and for a few minutes.
+2. **Set up payouts.** `kdeps store seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them. To change your bank account or your details later, run `kdeps store seller payouts` again: it prints the address of your own page at Stripe, which works one time and for a few minutes. This needs a kdeps release after 3.49.0: 3.49.0 only says that payouts are ready.
 3. **Publish.** `kdeps publish` uploads the archive and prints the formula, with the price, your seller name and the checksum. Give `--monthly` for a subscription or `--one-time` for a price that the buyer pays one time. The lowest price is 5 US dollars.
 4. **Open a pull request.** Add the formula as `formulas/<name>.yaml` to `kdeps/registry`, from your own GitHub account: a check refuses a paid formula whose seller is not the author of the pull request. The package is for sale when the pull request is merged.
 
@@ -266,6 +266,16 @@ When Stripe has checked your identity and asks for nothing more, kdeps.io shows 
 kdeps.io checks each archive when you upload it. It refuses an archive that is not a gzip tar file (the `.kdeps`, `.kagency` and `.komponent` files of `kdeps build --to package` are), that is larger than 50 MB, that has a path out of its folder or a link, or that has a file that can hold your own keys (`.env`, a private key). A `.env.example` is fine. A version does not change after you publish it: give a new archive a new version.
 
 kdeps.io also refuses an archive with a file named `KDEPS-LICENSE.txt` at the top. kdeps.io writes that file itself into the copy of each buyer.
+
+### The page of a paid package {#the-page-of-a-paid-package}
+
+A paid package has no public repository. Its page on kdeps.io shows the `README.md` at the top of the archive that you uploaded. You upload nothing else.
+
+- **Pictures.** Name a picture with a relative path, and put the file in the package: `![The inbox](screenshots/inbox.png)`. The page shows the first picture at its top.
+- **A demo video.** Write it as a picture: `![A one minute demo](screenshots/demo.mp4)`. The page shows a player. Keep the video small, because it is part of the archive (50 MB at most) and each buyer downloads it.
+- The file types are PNG, JPEG, WebP, GIF, MP4 and WebM, and a README can show 40 files at most.
+
+**The README and the files it shows are public** when the pull request is merged. Every other file of the archive is only for buyers: a link in the README to one of them is shown as plain text. A file that your `.kdepsignore` leaves out of the package cannot be shown.
 
 ### When a copy is shared {#when-a-copy-is-shared}
 
