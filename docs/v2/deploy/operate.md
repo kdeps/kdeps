@@ -27,7 +27,7 @@ curl http://localhost:16395/health
 | How the agent runs | Where the log is |
 |---|---|
 | systemd | `journalctl -u my-agent` (add `--since "yesterday"` or `-f`) |
-| Windows Task Scheduler | `agent.log` in the project folder, as in [Keep an agent running](/deploy/keep-running#windows-task-scheduler) |
+| macOS launchd, Windows Task Scheduler | `agent.log` in the project folder. It only grows: delete it now and then while the agent is stopped |
 | Docker | `docker compose logs` |
 | Kubernetes | `kubectl logs` |
 
