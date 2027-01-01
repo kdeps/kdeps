@@ -8,7 +8,7 @@ validations:
     code: 404
     message: Ask for a quiz first
 before:
-  - set('right', filter(0..len(get('quiz', 'session'))-1, get('quiz', 'session')[#].correct == get('answers')[#]))
+  - set('right', filter(0..len(get('quiz', 'session'))-1, get('quiz', 'session')[#].correct == get('quiz', 'session')[#].options[get('answers')[#]]))
 apiResponse:
   response:
     score: "{{ len(get('right')) }}"

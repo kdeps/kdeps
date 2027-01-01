@@ -6,14 +6,9 @@ grep -rl "name: llama3.2" . | xargs sed -i "s/name: llama3.2/name: $M/"
 t() { echo; echo "##### $* (at ${SECONDS}s)"; }
 srv() { (cd "$1" && exec kdeps run --dev > /tmp/srv.log 2>&1) & for _ in $(seq 600); do curl -s -o /dev/null "localhost:$2/health" && break; sleep 1; done; H="Authorization: Bearer $(kdeps config --token)"; }
 post() { t "POST $1 $2"; curl -s -m 400 -b /tmp/cj -c /tmp/cj -H "$H" -H 'Content-Type: application/json' "localhost:$1" -d "$2"; }
-t tidy; mkdir -p ~/Scans
-printf 'Invoice 2026-118\nJansen Plumbing\nRepair of a tap 85.00\nTotal 102.85 EUR, please pay before 1 February.\n' > ~/Scans/a.txt
-printf 'Dear Ann,\nThank you for the lovely weekend at the sea. We hope to see you again in June.\nLove, Piet\n' > ~/Scans/b.txt
-printf 'Opening hours of the library\nMonday 9-17\nTuesday 9-17\nClosed on Sunday\n' > ~/Scans/c.txt
-for _ in 1 2 3; do (cd tidy && kdeps run --tick inbox 2>&1 | grep -v WARN); done; find ~/Sorted -type f
 t quiz; srv quiz 16396
 post 16396/quiz '{"text":"Tea comes from the plant Camellia sinensis. It was first used in China as a medicine. Dutch traders brought it to Europe in 1610. Black tea is fully oxidized and green tea is not."}'
-post 16396/answers '{"answers":[0,1,2]}'
+post 16396/answers '{"answers":[0,0,0]}'
 tail -5 /tmp/srv.log; pkill kdeps
 t issues; (cd issues && kdeps test)
 exit 0

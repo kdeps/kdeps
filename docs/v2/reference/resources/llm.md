@@ -214,7 +214,7 @@ chat:
               properties:
                 question: {type: string}
                 options: {type: array, items: {type: string}}
-                correct: {type: integer, description: "the number of the right option, from 0"}
+                correct: {type: string, description: "the right option, word for word"}
 ```
 
 A later step reads `get('quiz').questions[0].question`. Do not leave out `type: object` and `properties:` at the top: without them the schema checks nothing, and a small model gives the schema back as its answer. `kdeps validate` warns about it in a release after 3.48.0.

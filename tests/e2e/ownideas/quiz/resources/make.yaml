@@ -21,6 +21,6 @@ chat:
               properties:
                 question: {type: string}
                 options: {type: array, items: {type: string}}
-                correct: {type: integer, description: "the number of the right option, from 0"}
+                correct: {type: string, description: "the right option, word for word"}
 after:
   - set('quiz', get('make').questions, 'session')

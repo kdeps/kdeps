@@ -2,4 +2,4 @@ actionId: response
 flow:
   requires: [make, score]
 apiResponse:
-  response: "{{ get('score')?.data ?? omit(get('make').questions, 'correct') }}"
+  response: "{{ get('score')?.data ?? get('make').questions }}"
