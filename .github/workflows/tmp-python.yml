@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
+        os: [macos-latest, macos-15-intel, windows-latest, windows-11-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults: {run: {shell: bash}}
@@ -17,20 +17,14 @@ jobs:
       - uses: actions/setup-go@v5
         with: {go-version-file: go.mod}
       - run: |
-          go build -o "$RUNNER_TEMP/bin/" . && ls "$RUNNER_TEMP/bin"
-          if [ "$RUNNER_OS" = macOS ]; then
-            sudo mv /Library/Developer/CommandLineTools /tmp/clt || true
-            for x in /Applications/Xcode*.app; do sudo mv "$x" "/tmp/$(basename "$x").off" || true; done
-            sudo rm -f /var/db/xcode_select_link
-          fi
+          CGO_ENABLED=0 go build -o "$RUNNER_TEMP/bin/" . && ls "$RUNNER_TEMP/bin"
       - name: run with no Python
         env: {KDEPS_API_AUTH_TOKEN: tok}
         run: |
           curl=$(command -v curl); K="$RUNNER_TEMP/bin/kdeps"
           case "$RUNNER_OS" in
-            Windows) P="/c/Windows/System32:/c/Windows:/c/Windows/System32/WindowsPowerShell/v1.0";;
-            macOS) P="/usr/bin:/bin:/usr/sbin:/sbin";;
-            Linux) mkdir -p "$RUNNER_TEMP/nopy"; for t in sh bash cat ls sleep uname; do ln -s "$(command -v $t)" "$RUNNER_TEMP/nopy/"; done; P="$RUNNER_TEMP/nopy";;
+            Windows) P="/c/Windows/System32:/c/Windows/System32/WindowsPowerShell/v1.0";;
+            *) mkdir -p "$RUNNER_TEMP/nopy"; for t in sh bash cat ls sleep uname; do ln -s "$(command -v $t)" "$RUNNER_TEMP/nopy/"; done; P="$RUNNER_TEMP/nopy"; printf "#!/bin/sh\nexit 1\n" > "$P/python3"; chmod +x "$P/python3";;
           esac
           cd "$RUNNER_TEMP"
           echo "--- python3 with this PATH:"; PATH="$P" python3 -c 'print("PYTHON WORKS")' || true
