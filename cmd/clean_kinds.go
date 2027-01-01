@@ -163,8 +163,10 @@ func itemsIn(dir string, match *regexp.Regexp, before time.Time) []keptItem {
 			continue
 		}
 		item := keptItem{name: e.Name(), paths: []string{path}, size: size, used: used}
-		if _, lockErr := os.Lstat(path + ".lock"); lockErr == nil {
-			item.paths = append(item.paths, path+".lock")
+		for _, side := range []string{".lock", ".resume"} { // .resume: the note of a download that stopped
+			if _, sideErr := os.Lstat(path + side); sideErr == nil {
+				item.paths = append(item.paths, path+side)
+			}
 		}
 		out = append(out, item)
 	}
@@ -257,7 +259,7 @@ func strayItems(before time.Time) []keptItem {
 	}
 	out := itemsIn(os.TempDir(), strayFile, before)
 	for _, sub := range []string{"kdeps-uploads", "kdeps-media", "kdeps-browser"} {
-		for _, item := range itemsIn(filepath.Join(os.TempDir(), sub), venvFolder, before) {
+		for _, item := range itemsIn(datadir.Temp(sub), venvFolder, before) {
 			item.name = sub + "/" + item.name
 			out = append(out, item)
 		}

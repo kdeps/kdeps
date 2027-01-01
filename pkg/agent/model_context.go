@@ -146,11 +146,13 @@ func ContextWindowForModel(model string) int {
 	if ctx, ok := modelContextWindows[model]; ok {
 		return ctx
 	}
-	// Check without version suffixes
+	// Without a version suffix. The longest name counts: "gpt-4-turbo-x" is a
+	// gpt-4-turbo, not a gpt-4.
+	longest, window := 0, 0
 	for name, ctx := range modelContextWindows {
-		if strings.HasPrefix(model, name) {
-			return ctx
+		if len(name) > longest && strings.HasPrefix(model, name) {
+			longest, window = len(name), ctx
 		}
 	}
-	return 0
+	return window
 }

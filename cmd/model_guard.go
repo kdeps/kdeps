@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"syscall"
 
 	"github.com/spf13/cobra"
 
@@ -31,7 +32,7 @@ func newModelGuardCmd() *cobra.Command {
 			var exitErr *exec.ExitError
 			if errors.As(err, &exitErr) {
 				// kdeps reads the server's exit code to explain a crash.
-				os.Exit(exitErr.ExitCode())
+				os.Exit(serverExitCode(exitErr))
 			}
 			if err != nil {
 				return err
@@ -49,4 +50,17 @@ func newModelGuardCmd() *cobra.Command {
 	_ = cmd.MarkFlagRequired("listen")
 	_ = cmd.MarkFlagRequired("target")
 	return cmd
+}
+
+// signalExit plus the number of a signal is the exit code of a program that
+// the signal ended, as shells report it: 137 for one that the system killed.
+const signalExit = 128
+
+// serverExitCode is the exit code of the model server. Go gives -1 for a
+// server that a signal ended, which does not say which signal.
+func serverExitCode(err *exec.ExitError) int {
+	if status, ok := err.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+		return signalExit + int(status.Signal())
+	}
+	return err.ExitCode()
 }

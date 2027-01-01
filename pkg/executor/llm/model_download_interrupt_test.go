@@ -159,7 +159,7 @@ func TestDownloadModelFile_InterruptedNoFallback(t *testing.T) {
 	var httpCalled atomic.Bool
 	origGet := httpGet
 	t.Cleanup(func() { httpGet = origGet })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		httpCalled.Store(true)
 		return nil, errors.New("should not be called")
 	}
@@ -185,7 +185,7 @@ func TestDownloadModelFile_CanceledCtxNoFallback(t *testing.T) {
 	var httpCalled atomic.Bool
 	origGet := httpGet
 	t.Cleanup(func() { httpGet = origGet })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		httpCalled.Store(true)
 		return nil, errors.New("should not be called")
 	}
@@ -212,7 +212,7 @@ func TestDownloadModelFile_GenericErrorStillFallsBack(t *testing.T) {
 	var httpCalled atomic.Bool
 	origGet := httpGet
 	t.Cleanup(func() { httpGet = origGet })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		httpCalled.Store(true)
 		return nil, errors.New("network down")
 	}
@@ -416,14 +416,14 @@ func TestDownloadModelFile_StoppedDownloadSaysSo(t *testing.T) {
 	downloadWithResumeFunc = func(_ context.Context, _, _ string) error { return errors.New("aria2c not found") }
 	origGet := httpGet
 	t.Cleanup(func() { httpGet = origGet })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		body := io.NopCloser(&cutReader{})
 		return &stdhttp.Response{StatusCode: stdhttp.StatusOK, ContentLength: 4096, Body: body}, nil
 	}
 
 	dir := t.TempDir()
 	_, err := downloadModelFile(t.Context(), "http://example.invalid/m.llamafile", "m.llamafile", dir, nil, AppFS)
-	require.ErrorContains(t, err, "the download stopped: download write failed: unexpected EOF")
+	require.ErrorContains(t, err, "the download stopped: the connection closed before the whole file arrived")
 	_, statErr := os.Stat(filepath.Join(dir, "m.llamafile"))
 	assert.True(t, os.IsNotExist(statErr), "no partial model file is served later")
 }

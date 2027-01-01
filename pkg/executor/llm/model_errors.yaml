@@ -66,6 +66,12 @@ not_downloaded:
   status: 503
   code: MODEL_NOT_STARTED
   next_step: "kdeps could not get the model {model}. The output of kdeps run on this machine names the fix (https://kdeps.com/reference/troubleshooting#model-not-found-or-not-started)"
+# The model is larger than the free memory of this computer. Same status and
+# code as not_started.
+no_memory:
+  status: 503
+  code: MODEL_NOT_STARTED
+  next_step: "This machine has too little free memory for {model}. Close other programs, or pick a smaller model with: kdeps model --list"
 # Any other provider status.
 default:
   status: 502

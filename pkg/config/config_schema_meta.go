@@ -18,7 +18,10 @@
 
 package config
 
-import "strings"
+import (
+	"maps"
+	"strings"
+)
 
 type settingMeta struct {
 	options     []string
@@ -51,16 +54,14 @@ func byteSuggestions() []string {
 }
 
 func staticSettingMeta() map[string]settingMeta {
-	return map[string]settingMeta{
+	meta := map[string]settingMeta{
 		pathLLMStrategy: {
 			options: []string{"token_threshold", "fallback", "cost_optimized", "round_robin", strategyAuto},
 			help:    "How the router picks a model from the models list. Empty disables routing.",
 		},
 		"llm.ollama_host": {
 			suggestions: []string{
-				"http://localhost:11434",
-				"http://127.0.0.1:11434",
-				"http://host.docker.internal:11434",
+				"http://localhost:11434", "http://127.0.0.1:11434", "http://host.docker.internal:11434",
 			},
 			help: "Address of the Ollama server.",
 		},
@@ -68,22 +69,7 @@ func staticSettingMeta() map[string]settingMeta {
 			suggestions: []string{"https://api.openai.com/v1", "http://localhost:1234/v1", "http://localhost:8080/v1"},
 			help:        "Override the API endpoint (OpenAI-compatible servers, proxies).",
 		},
-		"llm.ctx_size":        {suggestions: ctxSuggestions(), help: "Context window in tokens for local models."},
-		"approval_email.to":   {help: "Who gets an email when a step waits for approval (comma-separated)."},
-		"approval_email.from": {help: "Sender address. Default: smtp_username."},
-		"approval_email.link_url": {
-			suggestions: []string{"http://localhost:16395"},
-			help:        "Public URL of this kdeps server; the email then links to an Approve/Reject page.",
-		},
-		"approval_email.smtp_host": {
-			suggestions: []string{"smtp.gmail.com", "smtp.office365.com", "email-smtp.us-east-1.amazonaws.com"},
-			help:        "SMTP server. Approval email is off until smtp_host and to are set.",
-		},
-		"approval_email.smtp_port": {
-			suggestions: []string{"587", "465", "25"},
-			help:        "587 uses STARTTLS, 465 uses TLS. Default 587.",
-		},
-		"approval_email.smtp_username": {help: "SMTP login. Empty sends without logging in."},
+		"llm.ctx_size": {suggestions: ctxSuggestions(), help: "Context window in tokens for local models."},
 		pathNetworkProxy: {
 			suggestions: []string{"http://proxy.example.com:8080"},
 			help:        "The proxy that every request has to use, also those of Python, curl and git.",
@@ -92,9 +78,7 @@ func staticSettingMeta() map[string]settingMeta {
 			suggestions: []string{".example.com,10.0.0.0/8"},
 			help:        "Hosts that kdeps reaches without the proxy, with commas between them.",
 		},
-		pathNetworkCAFile: {
-			help: "File with the root certificate of your company, for a proxy that opens HTTPS.",
-		},
+		pathNetworkCAFile: {help: "File with the root certificate of your company, for a proxy that opens HTTPS."},
 		"defaults.timezone": {
 			suggestions: []string{"UTC"},
 			help:        "IANA timezone, e.g. Europe/Amsterdam.",
@@ -122,6 +106,29 @@ func staticSettingMeta() map[string]settingMeta {
 			suggestions: []string{"3.9", "3.10", "3.11", "3.12", "3.13"},
 			help:        "Python version used for python resources.",
 		},
+	}
+	maps.Copy(meta, approvalEmailMeta())
+	return meta
+}
+
+// approvalEmailMeta is the metadata of the approval_email settings.
+func approvalEmailMeta() map[string]settingMeta {
+	return map[string]settingMeta{
+		"approval_email.to":   {help: "Who gets an email when a step waits for approval (comma-separated)."},
+		"approval_email.from": {help: "Sender address. Default: smtp_username."},
+		"approval_email.link_url": {
+			suggestions: []string{"http://localhost:16395"},
+			help:        "Public URL of this kdeps server; the email then links to an Approve/Reject page.",
+		},
+		"approval_email.smtp_host": {
+			suggestions: []string{"smtp.gmail.com", "smtp.office365.com", "email-smtp.us-east-1.amazonaws.com"},
+			help:        "SMTP server. Approval email is off until smtp_host and to are set.",
+		},
+		"approval_email.smtp_port": {
+			suggestions: []string{"587", "465", "25"},
+			help:        "587 uses STARTTLS, 465 uses TLS. Default 587.",
+		},
+		"approval_email.smtp_username": {help: "SMTP login. Empty sends without logging in."},
 	}
 }
 

@@ -38,13 +38,7 @@ const functionsWidth = 78
 // functionsDocs is the page of the docs with every function.
 const functionsDocs = "https://kdeps.com/reference/function-list"
 
-func newFunctionsCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newFunctionsCmd")
-	var asJSON, asMarkdown bool
-	cmd := &cobra.Command{
-		Use:   "functions [NAME | WORD...]",
-		Short: "List the functions of expressions, find one, and show an example",
-		Long: `List the functions that an expression can call, find the one for a task, and
+const functionsLong = `List the functions that an expression can call, find the one for a task, and
 show what a function takes, what it gives and an example.
 
 With no argument, kdeps functions prints every name, group by group. With the
@@ -70,7 +64,15 @@ Examples:
   kdeps functions "web addresses"
 
   # Every function as JSON, for a script or an editor
-  kdeps functions --json`,
+  kdeps functions --json`
+
+func newFunctionsCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newFunctionsCmd")
+	var asJSON, asMarkdown bool
+	cmd := &cobra.Command{
+		Use:   "functions [NAME | WORD...]",
+		Short: "List the functions of expressions, find one, and show an example",
+		Long:  functionsLong,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
 			docs := expression.Catalog()

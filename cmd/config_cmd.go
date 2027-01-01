@@ -32,16 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/version"
 )
 
-// newConfigCmd is "kdeps config": where kdeps keeps things and what it uses.
-func newConfigCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newConfigCmd")
-	var edit, token bool
-	var client, agentName string
-	var set []string
-	c := &cobra.Command{
-		Use:   "config",
-		Short: "Show the kdeps setup: version, backend, model, folders and registries",
-		Long: `Show what kdeps uses: its version and platform, the LLM backend and models
+const configLong = `Show what kdeps uses: its version and platform, the LLM backend and models
 from ~/.kdeps/config.yaml, the folders it keeps assets, models and registries
 in, the asset profile, and each registry with when it was last downloaded.
 Below them is each setting that has a value, and where the value is from: a
@@ -67,8 +58,19 @@ api_auth_token in config.yaml) and nothing else, so a command can use it:
 --add-client makes a token for one user or program, saves it under api_clients
 in config.yaml, and prints it. Each client has its own rate limit, and steps
 read its name with info('client'). Remove its line to take the token away.
-Restart kdeps run after a change.`,
-		Args: cobra.NoArgs,
+Restart kdeps run after a change.`
+
+// newConfigCmd is "kdeps config": where kdeps keeps things and what it uses.
+func newConfigCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newConfigCmd")
+	var edit, token bool
+	var client, agentName string
+	var set []string
+	c := &cobra.Command{
+		Use:   "config",
+		Short: "Show the kdeps setup: version, backend, model, folders and registries",
+		Long:  configLong,
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if edit {
 				return editConfig(cmd.OutOrStdout())

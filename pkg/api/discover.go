@@ -31,6 +31,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
 )
 
 // Running kdeps processes advertise their kdeps API in one file each, so
@@ -63,7 +65,7 @@ func (s *Server) Addr() string { return s.addr }
 func AdvertiseDir() string {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
-		return filepath.Join(os.TempDir(), "kdeps-run")
+		return datadir.Temp("kdeps-run")
 	}
 	return filepath.Join(home, ".kdeps", advertiseDir)
 }

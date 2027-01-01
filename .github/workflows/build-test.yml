@@ -620,10 +620,9 @@ jobs:
       if: matrix.suite == 'race'
       run: go test -race -count=1 -timeout=10m -run 'Parallel|DevReload' ./pkg/executor_test/ ./pkg/infra/http/ ./tests/integration/cmd/
       timeout-minutes: 15
-    # Every test of every package under pkg/, except pkg/agent: it is too
-    # slow whole under -race, and a later step runs its concurrent tests.
-    # pkg/assetsetup takes about 4 minutes under -race, so it has a step of
-    # its own, which keeps this one's timeout meaningful.
+    # Every test of every package under pkg/. pkg/agent and pkg/assetsetup
+    # take minutes each under -race, so each has a step of its own, which
+    # keeps this one's timeout meaningful.
     - name: Test packages (-race)
       if: matrix.suite == 'race'
       run: |
@@ -634,11 +633,12 @@ jobs:
       if: matrix.suite == 'race'
       run: go test -race -short -count=1 -timeout=10m ./pkg/assetsetup/
       timeout-minutes: 15
-    # Subagents and judge panels start loops in parallel.
-    - name: Test agent concurrency (-race)
+    # Every test of pkg/agent: subagents and judge panels start loops in
+    # parallel. About 45 seconds locally under -race.
+    - name: Test agent (-race)
       if: matrix.suite == 'race'
-      run: go test -race -short -count=1 -timeout=10m -run 'Subagent|Judge|Parallel|Round_|Concurren' ./pkg/agent/
-      timeout-minutes: 15
+      run: go test -race -short -count=1 -timeout=15m ./pkg/agent/
+      timeout-minutes: 20
 
     - name: Upload unit coverage artifact
       if: matrix.suite == 'go'
@@ -648,9 +648,20 @@ jobs:
         path: coverage.out
         retention-days: 1
 
+    # Both servers are on the runner image, and are off until started.
+    - name: Start PostgreSQL and MySQL
+      if: matrix.suite == 'integration'
+      run: |
+        sudo systemctl start postgresql mysql
+        sudo -u postgres psql -c "CREATE USER kdeps PASSWORD 'kdeps'" -c "CREATE DATABASE kdeps_test OWNER kdeps"
+        mysql -uroot -proot -e "CREATE DATABASE kdeps_test"
+      timeout-minutes: 3
+
     - name: Test Integration
       if: matrix.suite == 'integration'
       env:
+        KDEPS_TEST_POSTGRES_URL: postgres://kdeps:kdeps@127.0.0.1:5432/kdeps_test
+        KDEPS_TEST_MYSQL_URL: mysql://root:root@127.0.0.1:3306/kdeps_test
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # the Docker deploy test reads releases/latest; no token hits the rate limit
       run: make test-integration
       timeout-minutes: 15

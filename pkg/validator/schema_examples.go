@@ -24,9 +24,9 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
-func (sv *SchemaValidator) getFieldExamples(field, expectedType string) string {
-	kdeps_debug.Log("enter: getFieldExamples")
-	examples := map[string]string{
+// fieldExamples are example values of fields, by their path.
+func fieldExamples() map[string]string {
+	return map[string]string{
 		// Metadata fields
 		"apiVersion":        `"kdeps.io/v1"`,
 		"kind":              `"Resource" or "Workflow"`,
@@ -70,6 +70,11 @@ func (sv *SchemaValidator) getFieldExamples(field, expectedType string) string {
 		"deploy.apiServer.portNum":     `16395`,
 		"deploy.apiServer.routes.path": `"/api/users"`,
 	}
+}
+
+func (sv *SchemaValidator) getFieldExamples(field, expectedType string) string {
+	kdeps_debug.Log("enter: getFieldExamples")
+	examples := fieldExamples()
 
 	// Check exact match
 	if example, ok := examples[field]; ok {

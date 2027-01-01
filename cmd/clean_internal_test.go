@@ -109,6 +109,7 @@ func TestClean_ModelsOnlyWhatKdepsDownloaded(t *testing.T) {
 	own := putBytes(t, 5, dir, "own.gguf")
 	got := putBytes(t, 5, dir, "got.llamafile")
 	part := putBytes(t, 5, dir, "half.gguf.part")
+	note := putBytes(t, 5, dir, "half.gguf.part.resume")
 	ledger := []byte("{\"file\":\"got.llamafile\"}\n?\n")
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "downloads.jsonl"), ledger, 0o600))
 
@@ -122,6 +123,7 @@ func TestClean_ModelsOnlyWhatKdepsDownloaded(t *testing.T) {
 	require.NoError(t, err)
 	assert.NoFileExists(t, got)
 	assert.NoFileExists(t, part)
+	assert.NoFileExists(t, note)
 	assert.FileExists(t, own)
 
 	_, err = clean(t, "", "models/own.gguf")

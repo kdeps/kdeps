@@ -158,9 +158,6 @@ func TestNewLLMCmdConstructors(t *testing.T) {
 	if c := newLLMShowCmd(); c == nil {
 		t.Fatal("show")
 	}
-	if c := newLLMModelsCmd(); c == nil {
-		t.Fatal("models")
-	}
 	if c := newLLMClientConfigCmd(); c == nil {
 		t.Fatal("client-config")
 	}

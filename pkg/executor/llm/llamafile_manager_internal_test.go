@@ -44,7 +44,7 @@ func TestDownload_HTTPGetError(t *testing.T) {
 
 	origHTTP := httpGet
 	t.Cleanup(func() { httpGet = origHTTP })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		return nil, errors.New("connection refused")
 	}
 
@@ -62,7 +62,7 @@ func TestDownload_HTTPStatusError(t *testing.T) {
 
 	origHTTP := httpGet
 	t.Cleanup(func() { httpGet = origHTTP })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		return &stdhttp.Response{
 			StatusCode: stdhttp.StatusNotFound,
 			Body:       io.NopCloser(strings.NewReader("")),
@@ -86,7 +86,7 @@ func TestDownload_OpenFileError(t *testing.T) {
 
 	origHTTP := httpGet
 	t.Cleanup(func() { httpGet = origHTTP })
-	httpGet = func(_ context.Context, _ string) (*stdhttp.Response, error) {
+	httpGet = func(_ context.Context, _ string, _ stdhttp.Header) (*stdhttp.Response, error) {
 		return &stdhttp.Response{
 			StatusCode: stdhttp.StatusOK,
 			Body:       io.NopCloser(strings.NewReader("fake binary")),

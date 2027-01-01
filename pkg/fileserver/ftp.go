@@ -212,8 +212,9 @@ func (s *ftpServer) Write(_ context.Context, name string, from io.ReadSeeker, _ 
 		if err = s.rename(part, s.at(name)); err == nil {
 			return nil
 		}
-		// A folder where a sign-in may only leave files allows no new name.
-		if _, seekErr := from.Seek(0, io.SeekStart); seekErr == nil {
+		// A folder where a sign-in may only leave files allows no new name. After
+		// another error, such as a lost connection, the file stays as it was.
+		if _, seekErr := from.Seek(0, io.SeekStart); seekErr == nil && isRefusal(err) {
 			err = s.conn.Stor(s.at(name), from)
 		}
 	}

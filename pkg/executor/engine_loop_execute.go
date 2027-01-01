@@ -29,6 +29,28 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
+// ensureEvaluator makes the engine's evaluator when it has none, as when
+// ExecuteWithLoop is called outside Execute.
+func (e *Engine) ensureEvaluator(ctx *ExecutionContext) {
+	if e.evaluator != nil {
+		return
+	}
+	var api *domain.UnifiedAPI
+	if ctx != nil {
+		api = ctx.API
+	}
+	e.evaluator = expression.NewEvaluator(api)
+}
+
+// loopWhileExpr is the while: condition without its optional {{ }}.
+func loopWhileExpr(while string) string {
+	whileExpr := strings.TrimSpace(while)
+	if strings.HasPrefix(whileExpr, "{{") && strings.HasSuffix(whileExpr, "}}") {
+		whileExpr = strings.TrimSpace(whileExpr[2 : len(whileExpr)-2])
+	}
+	return whileExpr
+}
+
 func (e *Engine) ExecuteWithLoop(
 	resource *domain.Resource,
 	ctx *ExecutionContext,
@@ -36,26 +58,12 @@ func (e *Engine) ExecuteWithLoop(
 	kdeps_debug.Log("enter: ExecuteWithLoop")
 	loopCfg := resource.Loop
 
-	// Ensure the evaluator is initialised (it may not be when called outside Execute).
-	if e.evaluator == nil {
-		var api *domain.UnifiedAPI
-		if ctx != nil {
-			api = ctx.API
-		}
-		e.evaluator = expression.NewEvaluator(api)
-	}
-
-	// Determine the maximum number of iterations allowed.
+	e.ensureEvaluator(ctx)
 	maxIter := defaultLoopMaxIterations
 	if loopCfg.MaxIterations > 0 {
 		maxIter = loopCfg.MaxIterations
 	}
-
-	// Normalise the while condition string (strip optional {{ }} wrappers).
-	whileExpr := strings.TrimSpace(loopCfg.While)
-	if strings.HasPrefix(whileExpr, "{{") && strings.HasSuffix(whileExpr, "}}") {
-		whileExpr = strings.TrimSpace(whileExpr[2 : len(whileExpr)-2])
-	}
+	whileExpr := loopWhileExpr(loopCfg.While)
 
 	// Validate and parse scheduling fields (every:/at:) before the first iteration.
 	sched, schedErr := prepareLoopSchedule(loopCfg, &maxIter)

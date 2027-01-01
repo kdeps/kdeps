@@ -29,6 +29,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/api"
@@ -49,14 +50,7 @@ const (
 	addMaxArgs = 2
 )
 
-func newAddCmd() *cobra.Command {
-	var dir string
-	var with []string
-	var before string
-	c := &cobra.Command{
-		Use:   "add COMPONENT|chat|agent [ID]",
-		Short: "Add a step to a project: a component call or a chat",
-		Long: `Add a step to a project.
+const addLong = `Add a step to a project.
 
 kdeps add writes resources/ID.yaml: a call to the component with each
 required input to fill in and each optional input commented out, or with
@@ -80,7 +74,16 @@ file, components/NAME/tool.yaml, with the address, the token and the inputs.
 
 In an agency folder (it has agency.yaml), kdeps add agent NAME writes
 agents/NAME/workflow.yaml and lists it in agency.yaml. Add steps to an
-agent with --dir agents/NAME.`,
+agent with --dir agents/NAME.`
+
+func newAddCmd() *cobra.Command {
+	var dir string
+	var with []string
+	var before string
+	c := &cobra.Command{
+		Use:   "add COMPONENT|chat|agent [ID]",
+		Short: "Add a step to a project: a component call or a chat",
+		Long:  addLong,
 		Example: `  kdeps add http_request fetch     # call an HTTP API
   kdeps add chat summarize         # ask a model
   kdeps add python transform       # run a Python script
@@ -150,14 +153,8 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 			return err
 		}
 	}
-	if id == "" {
-		id = freeActionID(kind, steps)
-	}
-	if !actionIDPattern.MatchString(id) {
-		return fmt.Errorf("%q is not an actionId: use letters, digits, _ and -", id)
-	}
-	if _, taken := steps[id]; taken {
-		return fmt.Errorf("a step named %s is already in %s", id, steps[id])
+	if id, err = newStepID(id, kind, steps); err != nil {
+		return err
 	}
 	target, err := readerStep(string(wf), steps, in.before, id)
 	if err != nil {
@@ -174,19 +171,9 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	if mkErr := os.MkdirAll(resDir, 0o750); mkErr != nil {
 		return mkErr
 	}
-	body := chatStepYAML(id)
-	if comp != nil {
-		body = comp.CallYAMLWith(id, values)
-	}
-	step := editorschema.Modeline(domain.FileResource) + body
-	if writeErr := os.WriteFile(file, []byte(step), 0o600); writeErr != nil {
+	if writeErr := writeNewStep(w, dir, file, id, comp, values); writeErr != nil {
 		return writeErr
 	}
-	what := "a chat step"
-	if comp != nil {
-		what = "calls the " + comp.Metadata.Name + " component"
-	}
-	fmt.Fprintf(w, "Created %s (%s)\n", relPath(dir, file), what)
 
 	targetFile, wired, err := wireIntoTarget(wfPath, steps, target, id)
 	if err != nil {
@@ -196,6 +183,40 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 		fmt.Fprintln(w, notices.Text("add.wired", "id", id, "target", target, "file", relPath(dir, targetFile)))
 	}
 	printAddNext(w, comp, values, relPath(dir, file), target, id)
+	return nil
+}
+
+// newStepID is the actionId of the new step: id, or a free name for kind
+// when id is "". It must be a valid actionId that no step has.
+func newStepID(id, kind string, steps map[string]string) (string, error) {
+	if id == "" {
+		id = freeActionID(kind, steps)
+	}
+	if !actionIDPattern.MatchString(id) {
+		return "", fmt.Errorf("%q is not an actionId: use letters, digits, _ and -", id)
+	}
+	if _, taken := steps[id]; taken {
+		return "", fmt.Errorf("a step named %s is already in %s", id, steps[id])
+	}
+	return id, nil
+}
+
+// writeNewStep writes the step file: a call of comp with values, or a chat
+// step when comp is nil. It reports the file.
+func writeNewStep(w io.Writer, dir, file, id string, comp *domain.Component, values map[string]string) error {
+	body := chatStepYAML(id)
+	if comp != nil {
+		body = comp.CallYAMLWith(id, values)
+	}
+	step := editorschema.Modeline(domain.FileResource) + body
+	if err := os.WriteFile(file, []byte(step), 0o600); err != nil {
+		return err
+	}
+	what := "a chat step"
+	if comp != nil {
+		what = "calls the " + comp.Metadata.Name + " component"
+	}
+	fmt.Fprintf(w, "Created %s (%s)\n", relPath(dir, file), what)
 	return nil
 }
 
@@ -468,6 +489,9 @@ func insertRequires(lines []string, id string) ([]string, bool) {
 		}
 	}
 	if flowAt >= 0 {
+		if value := strings.TrimSpace(strings.TrimPrefix(lines[flowAt], "flow:")); value != "" && value[0] != '#' {
+			return extendInlineFlow(lines, flowAt, value, id)
+		}
 		child := childIndent(lines, flowAt)
 		return insertAt(lines, flowAt+1, child+"requires:", child+child+"- "+id), true
 	}
@@ -478,6 +502,36 @@ func insertRequires(lines []string, id string) ([]string, bool) {
 		}
 	}
 	return insertAt(lines, at, "flow:", "  requires:", "    - "+id), true
+}
+
+// extendInlineFlow adds id to requires: in a flow: that is written on one line,
+// such as flow: {requires: [a]}. It changes nothing when that value goes on to
+// the next lines, or has a requires: that is not a list.
+func extendInlineFlow(lines []string, i int, value, id string) ([]string, bool) {
+	var doc yaml.Node
+	if yaml.Unmarshal([]byte(value), &doc) != nil || doc.Content[0].Kind != yaml.MappingNode {
+		return lines, false
+	}
+	flow := doc.Content[0]
+	at := flowKey(flow, "requires")
+	if at < 0 {
+		flow.Content = append(flow.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: "requires"},
+			&yaml.Node{Kind: yaml.SequenceNode})
+		at = len(flow.Content) - 1
+	}
+	list := flow.Content[at]
+	if list.Kind != yaml.SequenceNode ||
+		slices.ContainsFunc(list.Content, func(n *yaml.Node) bool { return n.Value == id }) {
+		return lines, false
+	}
+	list.Content = append(list.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: id})
+	flow.Style, list.Style = yaml.FlowStyle, yaml.FlowStyle
+	text, err := yaml.Marshal(&doc)
+	if err != nil {
+		return lines, false
+	}
+	lines[i] = "flow: " + strings.TrimSpace(string(text))
+	return lines, true
 }
 
 // extendRequires adds id to the requires: on line i (indent and the text

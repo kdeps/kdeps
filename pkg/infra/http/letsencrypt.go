@@ -28,6 +28,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
+
 	"golang.org/x/crypto/acme"
 	"golang.org/x/crypto/acme/autocert"
 
@@ -58,7 +60,7 @@ func resolveLetsEncryptCacheDir(cfg *domain.LetsEncryptConfig) (string, error) {
 	}
 	home, homeErr := os.UserHomeDir()
 	if homeErr != nil {
-		dir := filepath.Join(os.TempDir(), "kdeps-letsencrypt")
+		dir := datadir.Temp("kdeps-letsencrypt")
 		if mkErr := os.MkdirAll(dir, 0o700); mkErr != nil {
 			return "", mkErr
 		}

@@ -63,17 +63,21 @@ func numberArg(function string, value any) (float64, error) {
 		return 0, fmt.Errorf("%s: the number has no value; write default(value, 0) for a value that may be empty",
 			function)
 	}
-	if _, isBool := value.(bool); !isBool {
-		if n, ok := asFloat64(numberOfText(value)); ok {
-			return n, nil
+	kind := reflect.ValueOf(value)
+	n, ok := asFloat64(numberOfText(value))
+	switch {
+	case kind.Kind() == reflect.Bool:
+	case ok:
+		if err := notANumber(n); err != nil {
+			return 0, fmt.Errorf("%s: %w", function, err) // not "€NaN" on an invoice
 		}
-		if kind := reflect.ValueOf(value); kind.CanInt() {
-			return float64(kind.Int()), nil
-		} else if kind.CanUint() {
-			return float64(kind.Uint()), nil
-		} else if kind.CanFloat() {
-			return kind.Float(), nil
-		}
+		return n, nil
+	case kind.CanInt():
+		return float64(kind.Int()), nil
+	case kind.CanUint():
+		return float64(kind.Uint()), nil
+	case kind.CanFloat():
+		return kind.Float(), nil
 	}
 	if text, isText := value.(string); isText {
 		return 0, fmt.Errorf("%s: %q is not a plain number; parseNumber(text) reads a number as people write it",

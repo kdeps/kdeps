@@ -1,5 +1,5 @@
 ---
-searchWords: error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned Windows PowerShell not recognized as the name of a cmdlet not recognized as a name of a cmdlet Cannot bind parameter Headers Access is denied Access to the path is denied instances of kdeps are still running Close them and try again Remove-Item could not read .env
+searchWords: no space left on device disk full permission denied address already in use not enough memory out of memory unexpected EOF error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned Windows PowerShell not recognized as the name of a cmdlet not recognized as a name of a cmdlet Cannot bind parameter Headers Access is denied Access to the path is denied instances of kdeps are still running Close them and try again Remove-Item could not read .env
 ---
 
 # Troubleshooting
@@ -24,6 +24,9 @@ kdeps run --dev --debug   # runs with the full log
 | `workflow.yaml not found`, or a YAML error | [Project errors](#project-errors) |
 | `400`, `404` or `405` from your API | [Validation errors](#validation-errors) and [API answers 404 or 405](#api-answers-404-not-found-or-405-method-not-allowed) |
 | `Step NAME failed` | The part after it names the cause: [HTTP client](#http-client-errors), [Python](#python-errors), [Exec](#exec-errors) or [Expression](#expression-errors) errors |
+| `no space left on device` | [The disk is full](#the-disk-is-full) |
+| `permission denied` | [Your account may not use a folder](#your-account-may-not-use-a-folder) |
+| `NAME does not exist` after `kdeps run` | [kdeps run: the name does not exist](#kdeps-run-the-name-does-not-exist) |
 | A model that does not start or is not found | [LLM / chat errors](#llm-chat-errors) |
 | `504` with `MODEL_TIMEOUT` | [The model did not answer in time](#the-model-did-not-answer-in-time) |
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
@@ -73,12 +76,26 @@ The command ran in a folder that is not a kdeps project. `kdeps run`, `kdeps tes
 
 Fix: go into the project folder (`cd my-agent`), or give its path: `kdeps run my-agent --dev`. To make a project, run `kdeps new my-agent`.
 
+### kdeps run: the name does not exist
+
+```
+Error: "my-agnt" does not exist: give a workflow.yaml, its folder, or an installed agent (see kdeps list); did you mean "my-agent"?
+Error: "chatgpt-clone" does not exist: give a workflow.yaml, its folder, or an installed agent (see kdeps list)
+If it is an agent on kdeps.io, install it first: kdeps install chatgpt-clone
+```
+
+`kdeps run` starts a project folder, a `workflow.yaml` or an agent that is installed on this computer. It does not install an agent.
+
+Fix: correct the name. For an agent on kdeps.io, run `kdeps install NAME` first. `kdeps list` shows the installed agents.
+
 ### failed to parse YAML
 
 ```
-Error: resources/llm.yaml: failed to parse YAML: could not find expected ':'
-Error: resources/llm.yaml: failed to parse YAML: found character that cannot start any token
+Error: resources/llm.yaml:3: failed to parse YAML: did not find expected key: a quote is opened on this line and not closed
+Error: resources/llm.yaml:29: failed to parse YAML: found character that cannot start any token: the line starts with a tab; indent with spaces
 ```
+
+The number after the file name is the line to correct. The last part of the message says what is wrong there. Releases up to 3.48.0 do not have that part, and can name a line above the mistake.
 
 The file is not correct YAML. The usual causes are a line with wrong indentation, a tab in the place of spaces, a key with no `:` after it, and a value that starts with a special character such as `@`, `*` or `{` with no quotes.
 
@@ -97,6 +114,33 @@ Warning: port 16395 in use, using port 16396 instead
 ```
 
 This is not an error. A different program, or a second `kdeps run`, has the port, so kdeps uses the next free one. Use the address that `kdeps run` prints. To get the first port back, stop the other program.
+
+```
+Error: server cannot start: port 80 is below 1024, and this system keeps those ports for the administrator.
+```
+
+On Linux, only an administrator may open a port below 1024. Set a higher `portNum` in `workflow.yaml`, or run `kdeps run --port 16395`.
+
+### The disk is full
+
+```
+Error: ... no space left on device
+```
+
+kdeps could not write a file. The cause is not your project or your network.
+
+Fix: free some space, then run the command again. `kdeps clean` shows what kdeps keeps and how large it is, and removes nothing until you name it: `kdeps clean models --dry-run` lists each model. To keep the models on another disk, run `kdeps config --set llm.models_dir=FOLDER`.
+
+If `kdeps new` stopped halfway, add `--force` to the next try: the folder is there already.
+
+### Your account may not use a folder
+
+```
+Error: failed to generate project: failed to create directory: mkdir my-agent: permission denied
+Your account may not use /opt. Work in a folder of your own, such as one in your home folder.
+```
+
+Fix: go to a folder of your own (`cd ~`) and run the command again. Do not run kdeps with `sudo`: the files that it makes then belong to the administrator, and the next run without `sudo` fails. If that happened, make them yours again: `sudo chown -R "$(id -un)" ~/.kdeps`.
 
 ### kdeps test: eval(s) failed
 
@@ -438,7 +482,9 @@ Fix:
 - **unknown model**: `kdeps model --list` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
 - **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). When a proxy or a certificate of a company is the cause, the line below the failure says so
 - **download failed (HTTP 404)**: no file is at the address of the model. The message has the full address. Set a model name from `kdeps model --list`
-- **the download stopped**: the connection ended before the whole file came. Run again, or send a chat request: kdeps downloads the model again
+- **the download stopped**: the connection ended before the whole file came. kdeps tried to continue for about 30 seconds, and the connection did not come back. Run again, or send a chat request. The line below the failure says how much of the file is there already: kdeps continues from that point. When the line says that the download starts from the beginning, the server cannot send the rest of a file
+- **no space left on device**: the model does not fit on the disk. See [The disk is full](#the-disk-is-full)
+- **not enough memory**: the model is larger than the free memory. Close other programs, or pick a smaller model. `kdeps model --list` shows the size of each, and a model needs about 2 GB more than its size. PyBot needs almost none: `kdeps model pybot`
 - **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
 - **needs Python 3**: the stand-in model PyBot is a Python program. The line below the failure has the command that installs Python. Open a new terminal after the install. Or select a language model, which needs no Python: `kdeps model llama3.2`. On Windows, a `python3` that only opens the Microsoft Store is not Python; kdeps 3.47.0 and older take it for Python also when Python is installed, so there, turn it off: Settings, Apps, Advanced app settings, App execution aliases
 

@@ -94,6 +94,9 @@ func RunAssetUpdate(ctx context.Context, w io.Writer, opts UpdateOptions) error 
 	}
 	for _, ch := range changes {
 		if ch.Action == assets.ActionFailed {
+			if ch.Cause != nil {
+				return fmt.Errorf("%s: %w", ch.ID, ch.Cause)
+			}
 			return fmt.Errorf("%s: %s", ch.ID, ch.Note)
 		}
 	}

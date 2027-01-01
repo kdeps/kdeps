@@ -361,7 +361,7 @@ func TestStreamChatChunked_SplitError(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestStreamChatChunked_StreamChatOnceError(t *testing.T) {
+func TestStreamChatChunked_ServerError(t *testing.T) {
 	e := NewExecutor("")
 	// Valid splitter; split will succeed and produce chunks, then streamChatOnce will fail
 	// because the backend server is not running.
@@ -460,7 +460,7 @@ func newOpenAIMockServer(content string) *httptest.Server {
 	}))
 }
 
-func TestStreamChatOnce_Success(t *testing.T) {
+func TestStreamChat_OnePart(t *testing.T) {
 	srv := newOpenAIMockServer("hello from mock")
 	defer srv.Close()
 
@@ -471,7 +471,7 @@ func TestStreamChatOnce_Success(t *testing.T) {
 		BaseURL: srv.URL,
 		Prompt:  "say hello",
 	}
-	content, toolCalls, err := e.streamChatOnce(t.Context(), cfg, os.Stdout)
+	content, toolCalls, err := e.StreamChat(t.Context(), cfg, os.Stdout)
 	require.NoError(t, err)
 	assert.Equal(t, "hello from mock", content)
 	assert.Nil(t, toolCalls)

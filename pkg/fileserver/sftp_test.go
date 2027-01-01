@@ -27,6 +27,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -205,7 +206,8 @@ func TestSFTP_Folder(t *testing.T) {
 	defer server.Close()
 	put(t, server, "x.txt", "x")
 	assert.FileExists(t, filepath.Join(dir, "a", "x.txt"))
-	if os.Symlink(filepath.Join(dir, "a", "x.txt"), filepath.Join(dir, "a", "link.txt")) == nil {
+	if runtime.GOOS != "windows" &&
+		os.Symlink(filepath.Join(dir, "a", "x.txt"), filepath.Join(dir, "a", "link.txt")) == nil {
 		require.NoError(t, os.Symlink(dir, filepath.Join(dir, "a", "loop")))
 		require.NoError(t, os.Symlink("nowhere", filepath.Join(dir, "a", "broken")))
 		assert.Equal(t, []string{"b/", "link.txt", "x.txt"}, find(t, server, "", true))

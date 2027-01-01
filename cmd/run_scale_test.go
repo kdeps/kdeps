@@ -92,6 +92,15 @@ func helloOrCrash(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	_, _ = io.WriteString(w, "hello")
 }
 
+// freeLocalPort is one port that nothing uses.
+func freeLocalPort(ctx context.Context) (int, error) {
+	ports, err := freeLocalPorts(ctx, 1)
+	if err != nil {
+		return 0, err
+	}
+	return ports[0], nil
+}
+
 func newTestFront(ctx context.Context, idle time.Duration) *scaleFront {
 	return &scaleFront{
 		ctx:          ctx,

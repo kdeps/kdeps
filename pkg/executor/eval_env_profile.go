@@ -221,6 +221,17 @@ func addEngineInputEnv(env map[string]interface{}, ctx *ExecutionContext) {
 	env["input"] = inputFunc(ctx)
 }
 
+// nilOnError gives an expression function nil where get fails.
+func nilOnError(get func(string) (interface{}, error)) func(string) interface{} {
+	return func(name string) interface{} {
+		val, err := get(name)
+		if err != nil {
+			return nil
+		}
+		return val
+	}
+}
+
 func addRichRequestEnv(env map[string]interface{}, ctx *ExecutionContext) {
 	if ctx.Request == nil {
 		return
@@ -237,27 +248,9 @@ func addRichRequestEnv(env map[string]interface{}, ctx *ExecutionContext) {
 		"baseUrl":        req.BaseURL,
 		"IP":             req.IP,
 		"ID":             req.ID,
-		"file": func(name string) interface{} {
-			val, err := ctx.GetRequestFileContent(name)
-			if err != nil {
-				return nil
-			}
-			return val
-		},
-		"filepath": func(name string) interface{} {
-			val, err := ctx.GetRequestFilePath(name)
-			if err != nil {
-				return nil
-			}
-			return val
-		},
-		"filetype": func(name string) interface{} {
-			val, err := ctx.GetRequestFileType(name)
-			if err != nil {
-				return nil
-			}
-			return val
-		},
+		"file":           nilOnError(ctx.GetRequestFileContent),
+		"filepath":       nilOnError(ctx.GetRequestFilePath),
+		"filetype":       nilOnError(ctx.GetRequestFileType),
 		"filecount": func() interface{} {
 			val, _ := ctx.Info("filecount")
 			return val

@@ -27,6 +27,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"mime"
 	"net"
 	"net/url"
@@ -35,8 +36,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/pkg/sftp"
 
 	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
@@ -259,8 +263,13 @@ func replace(from, to string, rename func(from, to string) error, remove func(na
 	if err == nil {
 		return nil
 	}
-	old := partName(to + ".old")
-	if rename(to, old) != nil {
+	// The name is new each time: an old file that a lost connection left aside
+	// is not in the way of this one.
+	old := partName(to + ".old-" + strconv.FormatInt(time.Now().UnixNano(), 36))
+	if asideErr := rename(to, old); asideErr != nil {
+		if !isRefusal(asideErr) {
+			return asideErr // the connection is lost
+		}
 		return err
 	}
 	if err = rename(from, to); err != nil {
@@ -268,6 +277,14 @@ func replace(from, to string, rename func(from, to string) error, remove func(na
 		return err
 	}
 	return remove(old)
+}
+
+// isRefusal reports an error that is an answer of the server, and not a
+// connection that is lost.
+func isRefusal(err error) bool {
+	var status *sftp.StatusError
+	return replyCode(err) != 0 || errors.As(err, &status) ||
+		errors.Is(err, fs.ErrPermission) || errors.Is(err, fs.ErrNotExist)
 }
 
 // contentType is the kind of a file by the end of its name, or "".

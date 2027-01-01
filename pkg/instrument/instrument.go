@@ -37,6 +37,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
+
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
@@ -67,7 +69,7 @@ func Root() string {
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		return filepath.Join(home, ".kdeps", "instrument")
 	}
-	return filepath.Join(os.TempDir(), "kdeps-instrument")
+	return datadir.Temp("kdeps-instrument")
 }
 
 var (

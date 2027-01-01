@@ -38,8 +38,21 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
 - `kdeps test` prints the whole full access warning one time in a day for a project, and one short line after that.
 - When kdeps cannot read `~/.kdeps/config.yaml` (wrong permissions, for example), adding a connection now stops with the reason. Before, it replaced the file with only the new connection.
+- A MySQL statement that takes longer than `timeout` ends with an error that says so. Before, the error was `invalid connection`.
+- `cite: from:` evaluates the expressions in a list of `{text, source}` records. Before, the text went to the check as it was written, with its braces.
+- `kdeps add`, `kdeps rename` and `kdeps remove` also keep a `flow:` on one line correct, such as `flow: {requires: [first]}`.
+- A step of `http` with `saveTo` that cannot put the file in its place leaves no `.part` file behind.
+- When the connection to an FTP or SFTP server is lost during an upload, the file that was there stays as it was. Before, kdeps could write half a file over it.
+- `kdeps restore` puts back all files of a backup or none. Before, one file that had no place could stop a restore half way.
+- A calendar event with a time zone that has no name keeps its hour. Before, other calendar programs could show a different hour.
+- Outlook messages in an old character set show the letters that were written, such as `ü`.
+- A search for words with signs, such as `start(`, gives the correct place in a file that has letters such as `İ`.
 - On a Mac with an Apple chip and no Command Line Tools, a llamafile model now starts, and macOS does not ask you to install the tools. The model runs on the processor only until you install them with `xcode-select --install`. Before, the chat failed with an error that named that command.
 - `filePaths('docs')` also finds the files of the project when you start kdeps in another folder, as with `kdeps run ../my-agent`. Before, it stopped with `filePaths: there is no folder docs in .`. The folder where kdeps runs still comes first.
+- Two users of one Linux computer can both run kdeps. Each has an own folder for uploads, media and Python environments: the second user gets for example `/tmp/kdeps-uploads-1001`. Before, the uploads of the second user failed.
+- The tools of the agent that convert JSON, YAML, TOML, CSV, XML and SQL lose no data: nested XML, TOML tables, large numbers, comments and key order of YAML, and the order of CSV columns stay. Input that is not correct is an error. Before, some conversions dropped it with no message.
+- `formatMoney`, `formatPercent` and the other number functions stop with an error when the number comes from a division by zero. Before, the text was `€NaN`.
+- The agent takes the correct context size for a version of a known model that is not in its list, such as a new `gpt-4-turbo`. Before, it could take the smaller size of `gpt-4`, and then it shortened the conversation too early.
 
 ## 3.48.0
 

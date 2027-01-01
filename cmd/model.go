@@ -48,14 +48,7 @@ const (
 	yamlIndent = 2
 )
 
-func newModelCmd() *cobra.Command {
-	var dir, backend string
-	var plan, list, stop bool
-	var kind string
-	c := &cobra.Command{
-		Use:   "model [NAME]",
-		Short: "Show or switch the model of each chat step in a project",
-		Long: `Show or switch the model of each chat step in a project.
+const modelLong = `Show or switch the model of each chat step in a project.
 
 With no NAME, kdeps model shows the model of each chat step in resources/.
 With NAME, it sets that model on each chat step. It changes only the model
@@ -74,7 +67,16 @@ project. kdeps upgrade models gets the newest list.
 --stop stops the local model servers on this computer that no running agent
 uses, such as PyBot or a llamafile of an agent that you stopped a moment ago.
 A model that a running agent uses keeps running. It needs no project. Use it
-before you remove kdeps on Windows: a model server keeps kdeps.exe in use.`,
+before you remove kdeps on Windows: a model server keeps kdeps.exe in use.`
+
+func newModelCmd() *cobra.Command {
+	var dir, backend string
+	var plan, list, stop bool
+	var kind string
+	c := &cobra.Command{
+		Use:   "model [NAME]",
+		Short: "Show or switch the model of each chat step in a project",
+		Long:  modelLong,
 		Example: `  kdeps model                       # show the model of each chat step
   kdeps model --list                # the local models that kdeps knows
   kdeps model llama3.2              # local 1B llamafile (1.1 GB, offline)

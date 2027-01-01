@@ -70,9 +70,6 @@ func ResolveLinuxKitFormat(format string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("unsupported format %q (supported: iso, raw, qcow2)", format)
 	}
-	if strings.HasPrefix(lk, "raw-bios") || strings.HasPrefix(format, "raw-bios") {
-		return "", fmt.Errorf("format %q is not supported for llm appliances; use iso or qcow2", format)
-	}
 	return lk, nil
 }
 
@@ -82,11 +79,22 @@ func DefaultISOOutputPath(engineID, format string) string {
 	if err != nil {
 		lk = "iso-efi"
 	}
-	ext := iso.GetFormatExtension(lk)
-	if ext == "" {
-		ext = ".iso"
+	return fmt.Sprintf("kdeps-llm-%s%s", engineID, iso.GetFormatExtension(lk))
+}
+
+// isoOutputPath is the file that BuildISO writes (the default name for the
+// recipe and format when none is set). It makes the file's folder.
+func isoOutputPath(opts ISOBuildOptions) (string, error) {
+	outPath := opts.OutputPath
+	if outPath == "" {
+		outPath = DefaultISOOutputPath(opts.Recipe.ID, opts.Format)
 	}
-	return fmt.Sprintf("kdeps-llm-%s%s", engineID, ext)
+	if d := filepath.Dir(outPath); d != "" && d != "." {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			return "", fmt.Errorf("create output dir: %w", err)
+		}
+	}
+	return outPath, nil
 }
 
 // BuildISO writes LinuxKit YAML, runs linuxkit build, and moves the artifact to OutputPath.
@@ -107,25 +115,16 @@ func BuildISO(ctx context.Context, opts ISOBuildOptions) error {
 	}
 
 	yamlOut, err := GenerateLinuxKitYAML(ISOOptions{
-		Recipe:   opts.Recipe,
-		Image:    opts.Image,
-		Hostname: opts.Hostname,
-		Arch:     opts.Arch,
-		Model:    opts.Model,
-		APIKey:   opts.APIKey,
+		Recipe: opts.Recipe, Image: opts.Image, Hostname: opts.Hostname,
+		Arch: opts.Arch, Model: opts.Model, APIKey: opts.APIKey,
 	})
 	if err != nil {
 		return err
 	}
 
-	outPath := opts.OutputPath
-	if outPath == "" {
-		outPath = DefaultISOOutputPath(opts.Recipe.ID, opts.Format)
-	}
-	if d := filepath.Dir(outPath); d != "" && d != "." {
-		if mkdirErr := os.MkdirAll(d, 0o750); mkdirErr != nil {
-			return fmt.Errorf("create output dir: %w", mkdirErr)
-		}
+	outPath, err := isoOutputPath(opts)
+	if err != nil {
+		return err
 	}
 
 	tmpDir, err := os.MkdirTemp("", "kdeps-llm-linuxkit-*")

@@ -330,9 +330,7 @@ func (j *Job) take(result *Result, fields domain.ExtractFields, answer map[strin
 				return err
 			}
 		case f.Many:
-			if err := j.takeMany(result, f, answer[f.Name]); err != nil {
-				return err
-			}
+			j.takeMany(result, f, answer[f.Name])
 		case result.Values[f.Name] == nil:
 			value, words, reason := j.value(f, answer[f.Name])
 			result.Problems = slices.DeleteFunc(result.Problems, func(p Problem) bool {
@@ -349,7 +347,7 @@ func (j *Job) take(result *Result, fields domain.ExtractFields, answer map[strin
 	return nil
 }
 
-func (j *Job) takeMany(result *Result, f *domain.ExtractField, answer any) error {
+func (j *Job) takeMany(result *Result, f *domain.ExtractField, answer any) {
 	said, isList := answer.([]any)
 	if !isList && answer != nil {
 		said = []any{answer}
@@ -365,7 +363,6 @@ func (j *Job) takeMany(result *Result, f *domain.ExtractField, answer any) error
 		}
 	}
 	result.Values[f.Name] = list
-	return nil
 }
 
 func (j *Job) takeRows(result *Result, f *domain.ExtractField, answer any, part string) error {

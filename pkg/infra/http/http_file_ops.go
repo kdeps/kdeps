@@ -22,6 +22,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
+
 	"github.com/spf13/pathologize"
 )
 
@@ -55,7 +57,7 @@ func safeFilename(name string) string {
 }
 
 func defaultUploadDir() string {
-	return filepath.Join(os.TempDir(), defaultUploadSubdir)
+	return datadir.Temp(defaultUploadSubdir)
 }
 
 func isDockerAppRoot() bool {

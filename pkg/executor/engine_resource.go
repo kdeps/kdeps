@@ -42,14 +42,9 @@ func (e *Engine) runWorkflowResource(
 	}
 	// First, so that nothing of a step of another route counts for this request.
 	if reqCtx != nil && !e.MatchesRestrictions(resource, reqCtx) {
-		e.logger.Debug("Skipping resource (route/method restriction)",
-			"actionID", resource.ActionID)
-		e.emitRun(ctx, events.ResourceStarted(
-			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
-		))
-		e.emitRun(ctx, events.ResourceSkipped(
-			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
-		))
+		e.logger.Debug("Skipping resource (route/method restriction)", "actionID", resource.ActionID)
+		e.emitRun(ctx, events.ResourceStarted(workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource)))
+		e.emitRun(ctx, events.ResourceSkipped(workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource)))
 		return nil
 	}
 
@@ -58,9 +53,7 @@ func (e *Engine) runWorkflowResource(
 		logResource = e.logger.Debug
 	}
 	started := time.Now()
-	logResource("Executing resource", withRequestID(ctx,
-		"name", resource.Name,
-		"actionID", resource.ActionID)...)
+	logResource("Executing resource", withRequestID(ctx, "name", resource.Name, "actionID", resource.ActionID)...)
 	e.emitRun(ctx, events.ResourceStarted(
 		workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
 	))
@@ -70,11 +63,7 @@ func (e *Engine) runWorkflowResource(
 
 	skip, skipErr := e.ShouldSkipResource(resource, ctx)
 	if skipErr != nil {
-		return fmt.Errorf(
-			"skip condition evaluation failed for %s: %w",
-			resource.ActionID,
-			skipErr,
-		)
+		return fmt.Errorf("skip condition evaluation failed for %s: %w", resource.ActionID, skipErr)
 	}
 	if skip {
 		e.logger.Info("Skipping resource (skip condition met)",
@@ -86,11 +75,7 @@ func (e *Engine) runWorkflowResource(
 	}
 
 	if preflightErr := e.RunPreflightCheck(resource, ctx); preflightErr != nil {
-		return fmt.Errorf(
-			"preflight check failed for %s: %w",
-			resource.ActionID,
-			preflightErr,
-		)
+		return fmt.Errorf("preflight check failed for %s: %w", resource.ActionID, preflightErr)
 	}
 
 	e.applyResourceValidationFilters(resource, ctx)

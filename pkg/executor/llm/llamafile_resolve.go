@@ -22,8 +22,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -96,39 +94,6 @@ func (m *LlamafileManager) resolveExistingPath(path, notFoundFmt string) (string
 func (m *LlamafileManager) download(ctx context.Context, rawURL string) (string, error) {
 	kdeps_debug.Log("enter: LlamafileManager.download")
 	return downloadModelFile(ctx, rawURL, "model.llamafile", m.modelsDir, m.logger, AppFS)
-}
-
-func writeDownloadToFile(dest string, body io.Reader) error {
-	tmp := dest + ".tmp"
-	f, err := AppFS.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, llamafileDownloadPerm)
-	if err != nil {
-		return fmt.Errorf("cannot create temp file %s: %w", tmp, err)
-	}
-
-	if _, copyErr := io.Copy(f, body); copyErr != nil {
-		_ = f.Close()
-		_ = AppFS.Remove(tmp)
-		return fmt.Errorf("download write failed: %w", copyErr)
-	}
-	if closeErr := closeDownloadFile(f); closeErr != nil {
-		_ = AppFS.Remove(tmp)
-		return fmt.Errorf("failed to close downloaded file: %w", closeErr)
-	}
-
-	// A stopped aria2c download leaves a partial file at dest. fileflow.Move
-	// does not replace a different file: it picks a new name (dest-1). Remove
-	// the partial file first, and fail if the move still names another path.
-	_ = AppFS.Remove(dest)
-	moved, renameErr := fileflowMoveFunc(tmp, dest)
-	if renameErr != nil {
-		_ = AppFS.Remove(tmp)
-		return fmt.Errorf("failed to move downloaded file: %w", renameErr)
-	}
-	if moved != dest {
-		_ = AppFS.Remove(moved)
-		return fmt.Errorf("failed to move downloaded file: %s exists", dest)
-	}
-	return nil
 }
 
 func (m *LlamafileManager) MakeExecutable(path string) error {

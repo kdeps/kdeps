@@ -281,14 +281,6 @@ func TestRegistryListRunE_GlobalErr(t *testing.T) {
 	require.NoError(t, registryListRunE())
 }
 
-func TestResolveInstalledAgentWorkflow_NoHome(t *testing.T) {
-	orig := userHomeDirFunc
-	t.Cleanup(func() { userHomeDirFunc = orig })
-	userHomeDirFunc = func() (string, error) { return "", errors.New("no home") }
-	_, err := resolveInstalledAgentWorkflow("agent")
-	require.Error(t, err)
-}
-
 func TestFindPackageDir_WithoutPkgManifest(t *testing.T) {
 	root := t.TempDir()
 	write := func(rel, body string) {

@@ -94,7 +94,7 @@ func (r *robots) add(key, value string) {
 		}
 	case "crawl-delay":
 		if seconds, err := strconv.ParseFloat(value, 64); err == nil && seconds > 0 {
-			r.delay = min(time.Duration(seconds*float64(time.Second)), longestDelay)
+			r.delay = time.Duration(min(seconds, longestDelay.Seconds()) * float64(time.Second))
 		}
 	}
 }
