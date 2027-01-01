@@ -2,7 +2,9 @@
 
 // The kdeps extension: it starts `kdeps lsp`, sends it the text of each YAML
 // file of the editor, and shows the mistakes that it sends back. A mistake
-// that says "did you mean" has a quick fix (the light bulb). It uses no
+// that says "did you mean" has a quick fix (the light bulb). On the name of a
+// step it goes to the step, lists who names it, says what it does, and it
+// completes the name in get('...') and in requires:. It uses no
 // package, so that kdeps can write it with no build: see `kdeps lsp --vscode`.
 'use strict';
 
@@ -66,6 +68,46 @@ async function quickFixes(doc, range) {
     return action;
   });
 }
+
+// askAt sends a request about the place of the cursor.
+function askAt(method, doc, place, more) {
+  if (!ours(doc)) return Promise.resolve(undefined);
+  return ask(method, {
+    textDocument: { uri: doc.uri.toString() },
+    position: { line: place.line, character: place.character },
+    ...more,
+  });
+}
+
+function toLocation(l) {
+  return new vscode.Location(vscode.Uri.parse(l.uri), toRange(l.range));
+}
+
+const steps = {
+  async provideDefinition(doc, place) {
+    const found = await askAt('textDocument/definition', doc, place);
+    return found ? toLocation(found) : undefined;
+  },
+  async provideReferences(doc, place, context) {
+    const found = await askAt('textDocument/references', doc, place, { context });
+    return (found || []).map(toLocation);
+  },
+  async provideHover(doc, place) {
+    const found = await askAt('textDocument/hover', doc, place);
+    return found ? new vscode.Hover(new vscode.MarkdownString(found.contents.value), toRange(found.range)) : undefined;
+  },
+  async provideCompletionItems(doc, place) {
+    const found = await askAt('textDocument/completion', doc, place);
+    return (found || []).map((i) => {
+      const item = new vscode.CompletionItem(i.label, vscode.CompletionItemKind.Reference);
+      item.detail = i.detail;
+      item.documentation = new vscode.MarkdownString(i.documentation.value);
+      item.insertText = i.textEdit.newText;
+      item.range = toRange(i.textEdit.range);
+      return item;
+    });
+  },
+};
 
 function receive(message) {
   if (message.id !== undefined && message.method === undefined) {
@@ -136,6 +178,10 @@ function activate(context) {
     vscode.languages.registerCodeActionsProvider(
       { scheme: 'file' }, { provideCodeActions: quickFixes },
       { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
+    vscode.languages.registerDefinitionProvider({ scheme: 'file' }, steps),
+    vscode.languages.registerReferenceProvider({ scheme: 'file' }, steps),
+    vscode.languages.registerHoverProvider({ scheme: 'file' }, steps),
+    vscode.languages.registerCompletionItemProvider({ scheme: 'file' }, steps, "'", '"'),
     vscode.workspace.onDidOpenTextDocument((doc) => { if (ours(doc)) opened(doc); }),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (!ours(e.document) || e.contentChanges.length === 0) return;

@@ -114,7 +114,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its transport (poll, websocket, ...) starts"},
 			{Label: "each event runs the workflow once"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps replay"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps map", "kdeps explain", "kdeps replay"},
 		Code:   []string{"kdeps (agent loop)", "listen.WakeAddrs", "listen.readListenerAsset"},
 	},
 	"memory": {

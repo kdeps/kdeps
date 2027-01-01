@@ -128,7 +128,7 @@ guess.validate: "To check a project: kdeps validate"
 guess.uninstall: "To remove a step of a project: kdeps remove STEP. To remove an installed package: kdeps uninstall NAME"
 guess.list: "To see what is installed: kdeps list"
 guess.version: "To see the version: kdeps --version"
-guess.steps: "To see the steps of a project: kdeps run --plan. To add one: kdeps add. The keys of a step: kdeps explain"
+guess.steps: "To see the steps of a project: kdeps map. To see what a run does: kdeps run --plan. To add a step: kdeps add. The keys of a step: kdeps explain"
 guess.components: "To see the components of kdeps: kdeps info components. To find one by a word: kdeps explain WORD"
 guess.keys: "To see the keys of a step and of workflow.yaml: kdeps explain"
 # kdeps run with nothing to run, and with no API token.

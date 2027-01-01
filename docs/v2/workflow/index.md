@@ -73,6 +73,7 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 - [Run on a schedule](/workflow/watch#run-on-a-schedule) - a job each morning, or when something changes
 - [More than one route](/workflow/route-restrictions#one-answer-for-each-route) - each route with its own steps and its own answer
 - [Store data](/workflow/databases) - a database that stays after a restart
+- [See how the steps fit together](/workflow/see-the-steps) - a list, or a diagram for the README
 - [Ask a person first](/workflow/approvals) - a step that waits for a yes
 - [Secrets and API keys](/workflow/secrets) - also the key of a hosted model
 - [Test a workflow](/workflow/testing) - with no model and no API key
