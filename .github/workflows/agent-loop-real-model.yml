@@ -9,7 +9,6 @@ name: Agent loop pages with a real model
 # Run workflow). Not a check of a pull request.
 
 on:
-  pull_request:
   workflow_dispatch:
     inputs:
       build:
@@ -28,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [memory, subagent, skills]
+        part: [tools, limit, modes, approval, memory, subagent, skills, judges]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps, as the Quickstart says
@@ -36,11 +35,11 @@ jobs:
           curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: true
+        if: inputs.build == 'branch'
         with:
           go-version-file: go.mod
       - name: Use the kdeps of this branch
-        if: true
+        if: inputs.build == 'branch'
         run: |
           go build -o "$HOME/branch-bin/kdeps" .
           echo "$HOME/branch-bin" >> "$GITHUB_PATH"
