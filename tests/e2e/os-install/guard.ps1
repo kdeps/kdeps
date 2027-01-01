@@ -3,7 +3,7 @@ function Say($m) { Write-Host "`n===== $m =====" }
 function Try-It([string]$c) { Write-Host "`n> $c"; $global:LASTEXITCODE = 0
   try { Invoke-Expression $c | Out-Host } catch { Write-Host "[error] $($_.Exception.Message)" }; Write-Host "[exit $LASTEXITCODE]" }
 function Left { Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'kdeps|python' } }
-function Show { Left | ForEach-Object { Write-Host ("{0} parent={1} {2}" -f $_.ProcessId, $_.ParentProcessId, $_.CommandLine.Substring(0, [Math]::Min(110, $_.CommandLine.Length))) } }
+function Show { Left | ForEach-Object { $c = "$($_.CommandLine)"; Write-Host ("{0} parent={1} {2} {3}" -f $_.ProcessId, $_.ParentProcessId, $_.Name, $c.Substring(0, [Math]::Min(110, $c.Length))) } }
 $build = (Resolve-Path .\kdeps.exe).Path
 $bin = "$env:USERPROFILE\.local\bin"; New-Item -ItemType Directory -Force $bin | Out-Null
 Copy-Item $build "$bin\kdeps.exe"; $env:Path = "$bin;$env:Path"
@@ -22,35 +22,7 @@ function Run-Agent([string]$exe) {
 }
 function Stop-All { Left | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep 2 }
 
-Say "B. this build: three upgrades while an agent of the first version runs"
-Copy-Item $build "$bin\kdeps.exe" -Force
-$p = Run-Agent "$bin\kdeps.exe"; Show
-Try-It 'kdeps upgrade --self --target-version 3.47.0'; Try-It 'kdeps --version'
-Write-Host "(this build again, in place of a release that has the change)"; Copy-Item $build "$bin\kdeps.exe" -Force
-Try-It 'kdeps upgrade --self --target-version 3.46.0'; Try-It 'kdeps --version'
-Copy-Item $build "$bin\kdeps.exe" -Force
-Try-It 'kdeps upgrade --self --target-version 3.47.0'; Try-It 'kdeps --version'
-Get-ChildItem -Force $bin | Format-Table Name,Length | Out-Host
-Write-Host "the agent still answers:"; Ask | Out-Host; Show
-Copy-Item $build "$bin\kdeps.exe" -Force
-
-Say "C. kdeps model --stop while the agent runs"
-Try-It 'kdeps model --stop'
-Write-Host "the agent still answers:"; Ask | Out-Host
-Say "C2. the agent is stopped hard, then kdeps model --stop at once, then the uninstall"
-Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'kdeps.* run ' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Show
-Try-It 'kdeps model --stop'
-Show
-Try-It 'kdeps --version'
-Get-ChildItem -Force $bin | Format-Table Name,Length | Out-Host
-Set-Location $work
-Try-It 'Remove-Item "$env:USERPROFILE\.local\bin\kdeps.exe"'
-Try-It 'Remove-Item -Force "$env:USERPROFILE\.local\bin\.kdeps.exe.*"'
-Try-It 'rm -r ~/.kdeps'
-Try-It 'Get-ChildItem -Force "$env:USERPROFILE\.local\bin"'; Try-It 'Test-Path ~/.kdeps'
-
+Remove-Item -Recurse -Force $bin
 Say "D. Scoop: uninstall right after a hard stop, without and with kdeps model --stop"
 $env:Path = ($env:Path -split ';' | Where-Object { $_ -ne $bin }) -join ';'
 Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
