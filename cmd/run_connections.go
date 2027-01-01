@@ -178,6 +178,14 @@ func ensureConnectionsAndKeys(dev, opensPort bool, workflows []*domain.Workflow)
 		return nil
 	}
 
+	return promptMissingConfig(missingConns, missingKeys, setBackend, missingToken, modelBackends)
+}
+
+// promptMissingConfig asks for each missing connection, LLM key, default
+// backend and API token in turn, and saves each answer.
+func promptMissingConfig(
+	missingConns []connRef, missingKeys []string, setBackend, missingToken bool, modelBackends []string,
+) error {
 	reader := bufio.NewReader(os.Stdin)
 	for _, r := range missingConns {
 		if promptErr := config.PromptAndSaveConnection(r.kind, r.name, os.Stdout, reader); promptErr != nil {

@@ -252,6 +252,27 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 		lcopenai.WithBaseURL(baseURL),
 	}
 
+	transport := openAICompatTransport(cfg, backend, baseURL)
+	// A provider error sent inside the stream fails the call instead of
+	// ending it with an empty answer.
+	client := withStreamErrors(transport)
+	// A busy model is sent the request again before the first data line.
+	// Free ids have their own policy: the queue and the move to the next id.
+	if !isOpenRouterFree(backend, cfg.Model) {
+		client = withRetries(client)
+	}
+	opts = append(opts, lcopenai.WithHTTPClient(&http.Client{Transport: client}))
+
+	if rf := buildOpenAIResponseFormat(cfg); rf != nil {
+		opts = append(opts, lcopenai.WithResponseFormat(rf))
+	}
+
+	return lcopenai.New(opts...)
+}
+
+// openAICompatTransport stacks the request rewrites a backend needs onto the
+// default transport.
+func openAICompatTransport(cfg *domain.ChatConfig, backend, baseURL string) http.RoundTripper {
 	// One client carries every transport: an option per client would keep
 	// only the last one.
 	transport := http.DefaultTransport
@@ -276,21 +297,7 @@ func buildOpenAICompatLLM(cfg *domain.ChatConfig, backend string) (llms.Model, e
 	if backend == backendOpenAI && baseURL == openAIBaseURL && isOpenAIReasoningModel(cfg.Model) {
 		transport = withBodyEdit(transport, reasoningModelRules(cfg))
 	}
-	// A provider error sent inside the stream fails the call instead of
-	// ending it with an empty answer.
-	client := withStreamErrors(transport)
-	// A busy model is sent the request again before the first data line.
-	// Free ids have their own policy: the queue and the move to the next id.
-	if !isOpenRouterFree(backend, cfg.Model) {
-		client = withRetries(client)
-	}
-	opts = append(opts, lcopenai.WithHTTPClient(&http.Client{Transport: client}))
-
-	if rf := buildOpenAIResponseFormat(cfg); rf != nil {
-		opts = append(opts, lcopenai.WithResponseFormat(rf))
-	}
-
-	return lcopenai.New(opts...)
+	return transport
 }
 
 // buildGoogleAILLM constructs a Google AI LLM with all provider-specific options.
