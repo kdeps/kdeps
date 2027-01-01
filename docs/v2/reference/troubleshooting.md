@@ -537,25 +537,25 @@ a local model on a Mac with an Apple chip needs the Command Line Tools of Apple:
 
 kdeps 3.48.0 gives this error on a Mac with an Apple chip (M1 or newer) that has no Command Line Tools. On kdeps 3.47.0 and older the error has `xcrun: error` or `No developer tools were found` in it. A llamafile compiles a small loader the first time it starts, and for that it needs the tools. A newer kdeps brings the loader, so the model starts without the tools.
 
-Fix: upgrade kdeps with `kdeps upgrade --self`. Or run `xcode-select --install`, finish the install in the window that opens, and send the message again.
+Fix: run `xcode-select --install`, finish the install in the window that opens, and send the message again. Or upgrade to a kdeps that came out after 3.48.0, with `kdeps upgrade --self`.
 
 On kdeps 3.47.0 and older, also run `rm ~/.kdeps/bin/.llamafile_cpu_fallback`: after the failure, that version uses only the processor, not the graphics chip, until the file is gone.
 
 ### A local model is slow on a Mac with an Apple chip
 
-A llamafile compiles its code for the graphics chip with the Command Line Tools of Apple. Without the tools, the model runs on the processor only. `kdeps doctor --verbose` tells you if this is so.
+A llamafile compiles its code for the graphics chip with the Command Line Tools of Apple. Without the tools, a kdeps that came out after 3.48.0 runs the model on the processor only, and `kdeps doctor --verbose` tells you so in the line `Apple tools`.
 
 Fix: run `xcode-select --install`, finish the install in the window that opens, and start `kdeps run` again. A GGUF model uses the graphics chip without the tools. See [GGUF backend](/reference/start/local-models#gguf-backend-llama-cpp).
 
-### llamafile will not start (exec format / run-detectors errors)
+### A llamafile that you start yourself fails (WSL, exec format error)
 
-Llamafiles are portable executables that run themselves again through `/bin/sh`.
-On some kernels (binfmt_misc misconfiguration, WSL) the trampoline fails.
+```
+error: APE is running on WIN32 inside WSL. You need to run: sudo sh -c 'echo -1 > /proc/sys/fs/binfmt_misc/WSLInterop'
+```
 
-Fix:
-- Run it through a shell explicitly: `sh ~/.kdeps/models/<model>.llamafile --version`
-- Make sure that `$HOME` is writable (the APE loader extracts to `~/.ape`)
-- Make sure the file is executable: `chmod +x ~/.kdeps/models/*.llamafile`
+kdeps starts a llamafile in a way that works on WSL 1 and WSL 2, so you only see this when you run the file yourself. You do not need the command in the error.
+
+Fix: put `sh` before the file, such as `sh ~/.kdeps/models/<model>.llamafile --version`. This also helps with an `exec format error` on Linux.
 
 ### Missing API key
 

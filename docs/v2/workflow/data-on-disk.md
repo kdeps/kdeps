@@ -40,6 +40,8 @@ These kinds come back. The next run that needs one downloads or builds it again,
 | `indexes` | The search indexes of your folders |
 | `temp` | Temporary files, older than a day, of a run that was killed |
 
+To keep the search indexes on another disk, set `KDEPS_DATA_DIR=/fast-disk/kdeps-projects`. For the models, run `kdeps config --set llm.models_dir=FOLDER`.
+
 ## Delete conversations and other personal data
 
 These kinds do not come back, so `kdeps clean` lists them and asks. `kdeps clean --all` does not take them: it removes only the kinds of the table above. In a script, add `--yes`.
