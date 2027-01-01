@@ -151,16 +151,8 @@ The model answers one short question for each comment that is different. On a co
 
 ## How good is it?
 
-We tried it with 86 comments about a web shop that we wrote ourselves, each with a right theme that the model did not see. Of these, 18 are about delivery, and 2 say nothing.
-
-| Model | What it did |
-|---|---|
-| `ministral3` | The themes were clear, such as "Shipping Delays" and "Return & Refund Problems", and 74 of 86 comments went to the theme where they belong. All 18 comments about delivery were in one theme. |
-| `llama3.2` | The themes overlapped ("Order", "Shipping" and "Delivery"), and 49 of 86 comments were in the right one. With themes from `known`, it does better. |
-
-So use `ministral3` or a larger model to find the themes. A very small model does better when you give it the themes.
-
-Read some comments of each theme before you show the numbers to others. Put the right theme of 30 comments in a column, and [`accuracy(get('find').items, 'label', 'theme')`](/workflow/categories#how-many-are-right) counts how many are right.
+- Use `ministral3` or a larger model to find the themes. It put 74 of 86 comments in the right one, and `llama3.2` 49: see [the test](/reference/model-tests#themes). A very small model does better when you give it the themes with `known`.
+- Read some comments of each theme before you show the numbers to others. Put the right theme of 30 comments in a column, and [`accuracy(get('find').items, 'label', 'theme')`](/workflow/categories#how-many-are-right) counts how many are right.
 
 ## Test it with no model
 

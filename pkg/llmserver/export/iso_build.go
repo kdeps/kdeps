@@ -99,19 +99,28 @@ func isoOutputPath(opts ISOBuildOptions) (string, error) {
 
 // BuildISO writes LinuxKit YAML, runs linuxkit build, and moves the artifact to OutputPath.
 // Requires docker image Image to exist locally and linuxkit (auto-downloaded via EnsureLinuxKit).
-func BuildISO(ctx context.Context, opts ISOBuildOptions) error {
+// isoBuildFormat checks the options of BuildISO and returns its LinuxKit format.
+func isoBuildFormat(opts ISOBuildOptions) (string, error) {
 	if opts.Recipe == nil {
-		return errors.New("recipe is required")
+		return "", errors.New("recipe is required")
 	}
 	if strings.TrimSpace(opts.Image) == "" {
-		return errors.New("image is required")
+		return "", errors.New("image is required")
 	}
 	lkFormat, err := ResolveLinuxKitFormat(opts.Format)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if strings.HasPrefix(lkFormat, "raw") {
-		return errors.New("raw formats for llm appliances are not supported yet; use --format iso or qcow2")
+		return "", errors.New("raw formats for llm appliances are not supported yet; use --format iso or qcow2")
+	}
+	return lkFormat, nil
+}
+
+func BuildISO(ctx context.Context, opts ISOBuildOptions) error {
+	lkFormat, err := isoBuildFormat(opts)
+	if err != nil {
+		return err
 	}
 
 	yamlOut, err := GenerateLinuxKitYAML(ISOOptions{

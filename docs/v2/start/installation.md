@@ -43,7 +43,7 @@ If the shell does not find `kdeps`, open a new terminal.
 ## What kdeps needs
 
 - **`python3`** for steps that run Python, and for some components. A new project needs none: if no Python 3 on your computer starts, kdeps downloads one (about 25 MB) for PyBot, the rule-based chatbot of a new project. kdeps 3.48.0 and older do not, and need `python3` for PyBot too. On Windows: `winget install Python.Python.3.12`. On a Mac: `xcode-select --install`.
-- **The Command Line Tools of Apple are optional** on a Mac with an Apple chip. Without them, a llamafile model such as `llama3.2` runs on the processor only. With them, it also uses the graphics chip: `xcode-select --install`. If you have Homebrew, you have them. kdeps 3.48.0 and older need the tools to start such a model.
+- **The Command Line Tools of Apple** make local models faster on a Mac with an Apple chip: `xcode-select --install`. If you have Homebrew, you have them. [More](/reference/start/installation#local-llms-no-install-needed).
 - **Disk space for a model**, if you use a local language model. The smallest one is 1.1 GB. `kdeps model NAME` tells you if the disk and the memory are sufficient.
 - **No account and no API key.** A cloud model needs the key of its provider.
 

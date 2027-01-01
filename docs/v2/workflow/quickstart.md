@@ -2,7 +2,7 @@
 searchWords: getting started get started first agent first steps hello world begin beginner example
 ---
 
-# Quickstart
+# Quickstart: your first agent
 
 Make an AI agent with a web page and an HTTP API on your own computer in about five minutes. You need no account, no API key and no model download.
 

@@ -106,6 +106,9 @@ const MOVED_SECTIONS: Record<string, [string, string[]]> = {
     'ready-made-listeners', 'websocket', 'watch', 'folder', 'try-a-schedule',
     'try-an-event', 'skip-an-event', 'run-status', 'fan-out',
   ]],
+  '/workflow/resources/vector-store': ['/reference/resources/vector-store', [
+    'inputs', 'supported-providers', 'mongodb', 'what-was-run', 'output',
+  ]],
   '/workflow/resources/llm-backends': ['/reference/llm-server/providers', [
     'vertex-ai-google-cloud', 'google-cached-content-and-safety-threshold',
     'openai-legacy-token-param', 'openai-web-search',

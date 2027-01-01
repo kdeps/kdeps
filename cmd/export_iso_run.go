@@ -181,14 +181,8 @@ func performISOBuild(
 
 	fmt.Fprintln(os.Stdout, "Step 2: Building bootable image with LinuxKit...")
 
-	if buildErr := isoBuilderBuildFunc(
-		isoBuilder,
-		ctx,
-		imageName,
-		workflow,
-		outputPath,
-		flags.NoCache,
-	); buildErr != nil {
+	buildErr := isoBuilderBuildFunc(isoBuilder, ctx, imageName, workflow, outputPath, flags.NoCache)
+	if buildErr != nil {
 		return fmt.Errorf("failed to build image: %w", buildErr)
 	}
 

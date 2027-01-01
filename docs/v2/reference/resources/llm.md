@@ -435,6 +435,15 @@ The output of the step is `{"answer": "There are 600 orders.", "found": true, "q
 
 `query: data/orders.csv` is short for a map with only `files`. Without a `temperature`, the chat uses 0. `query` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. See [Ask questions about your tables](/workflow/ask-tables) for a guide.
 
+#### What kdeps checks in a query
+
+- If a query has an error, the model gets the error and advice, such as the table that has the column. It then writes another query, up to `tries` times.
+- If a query looks for `status = 'Berlin'`, and Berlin is a city, the model gets that as advice.
+- If the question names a value such as "paid", and the query does not use it, the model writes the query again. It also does so for "how many orders" without a count, for "per city" without a group, and for a percentage of only the rows that the query picked.
+- If no row has the text that the query looks for, `check` says so: `No row has country = 'Poland'.`
+- If the answer in words has a number that is not in the rows, the model writes the answer again. If it is still wrong, `answer` has the rows themselves. If there are more rows than one, the answer must also name each of them.
+- With no rows, more than 20 rows, or more than one row with three columns or more, `answer` has the rows and not the words of the model. A small model makes mistakes with those.
+
 ### Themes of a list
 
 `themes` finds what a list of comments is about. The model names the themes and sorts each comment, and kdeps counts them:

@@ -169,12 +169,13 @@ const categories: MenuCategory[] = [
   },
   {
     key: 'explore',
-    label: 'Explore',
-    link: '/start/why-kdeps',
+    label: 'Help',
+    link: '/start/',
     groups: [{
       items: [
         { title: 'Why kdeps', desc: 'The purpose and history of kdeps', link: '/start/why-kdeps' },
         { title: 'Documentation', desc: 'Start here', link: '/start/' },
+        { title: 'Installation', desc: 'Install, update or remove kdeps', link: '/start/installation' },
         { title: 'Troubleshooting', desc: 'Fixes for the usual first problems', link: '/reference/troubleshooting' },
         { title: 'FAQ', desc: 'Short answers to common questions', link: '/reference/faq' },
         { title: version ? `Changelog (v${version})` : 'Changelog', desc: 'Releases on GitHub', link: 'https://github.com/kdeps/kdeps/releases' },

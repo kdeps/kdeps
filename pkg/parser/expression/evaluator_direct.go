@@ -94,12 +94,7 @@ func (e *Evaluator) evaluateDirect(
 	// Debug: Print expression evaluation
 	if e.debugMode {
 		resultJSON, _ := json.MarshalIndent(result, "", "  ")
-		fmt.Fprintf(
-			os.Stderr,
-			"DEBUG [expression] expr='%s' result=%s\n",
-			exprStr,
-			string(resultJSON),
-		)
+		fmt.Fprintf(os.Stderr, "DEBUG [expression] expr='%s' result=%s\n", exprStr, string(resultJSON))
 	}
 
 	return result, nil

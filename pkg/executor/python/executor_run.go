@@ -102,14 +102,9 @@ func (e *Executor) buildExecutionResult(
 }
 
 // executeScript runs the Python script and returns the result.
-func (e *Executor) executeScript(
-	ctx context.Context,
-	pythonPath, venvPath, workDir, scriptContent, scriptFile string,
-	args []string, env map[string]string, stdin string, timeout time.Duration, maxOutputBytes int64,
-) (interface{}, error) {
-	kdeps_debug.Log("enter: executeScript")
-	var stdout, stderr bytes.Buffer
-	cmd := e.buildPythonCommand(ctx, pythonPath, scriptContent, scriptFile, args)
+// configurePythonCommand sets the environment, folder and stdin of the
+// script's command, and makes the programs it starts end with it.
+func configurePythonCommand(cmd *exec.Cmd, venvPath, workDir string, env map[string]string, stdin string) {
 	cmd.Env = append(textenc.CommandEnv(), "VIRTUAL_ENV="+venvPath)
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)
@@ -121,8 +116,6 @@ func (e *Executor) executeScript(
 	if stdin != "" {
 		cmd.Stdin = strings.NewReader(stdin)
 	}
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
 	// A program that the script starts ends with it, and does not hold the
 	// step open.
 	cmd.WaitDelay = execx.WaitDelay
@@ -130,6 +123,19 @@ func (e *Executor) executeScript(
 	if cmd.Cancel != nil {
 		cmd.Cancel = func() error { return execx.KillProcessGroup(cmd) }
 	}
+}
+
+func (e *Executor) executeScript(
+	ctx context.Context,
+	pythonPath, venvPath, workDir, scriptContent, scriptFile string,
+	args []string, env map[string]string, stdin string, timeout time.Duration, maxOutputBytes int64,
+) (interface{}, error) {
+	kdeps_debug.Log("enter: executeScript")
+	var stdout, stderr bytes.Buffer
+	cmd := e.buildPythonCommand(ctx, pythonPath, scriptContent, scriptFile, args)
+	configurePythonCommand(cmd, venvPath, workDir, env, stdin)
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
 
 	// The timer only signals. The kill runs in a goroutine started after
 	// Start, so it reads cmd.Process only once Start has set it: reading it

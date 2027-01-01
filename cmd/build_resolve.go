@@ -358,6 +358,27 @@ func appendNew(list, items []string) []string {
 }
 
 // LoadWorkflowPackage resolves, parses, and optionally chdirs into a workflow package.
+// resolvePackageAbsPaths fills the package's absolute paths that opts asks for.
+func resolvePackageAbsPaths(pkg *WorkflowPackage, opts LoadWorkflowPackageOpts) error {
+	if !opts.ResolveAbsPaths && !opts.Chdir {
+		return nil
+	}
+	absPackageDir, err := filepathAbsFunc(pkg.PackageDir)
+	if err != nil {
+		return fmt.Errorf("failed to get absolute path: %w", err)
+	}
+	pkg.AbsPackageDir = absPackageDir
+	if !opts.ResolveAbsPaths {
+		return nil
+	}
+	absPackagePath, err := filepathAbsFunc(pkg.PackagePath)
+	if err != nil {
+		return fmt.Errorf("failed to get absolute package path: %w", err)
+	}
+	pkg.AbsPackagePath = absPackagePath
+	return nil
+}
+
 func LoadWorkflowPackage(
 	packagePath string,
 	opts LoadWorkflowPackageOpts,
@@ -383,26 +404,8 @@ func LoadWorkflowPackage(
 		PackagePath:  packagePath,
 	}
 
-	if opts.ResolveAbsPaths || opts.Chdir {
-		absPackageDir, absErr := filepathAbsFunc(packageDir)
-		if absErr != nil {
-			return abortWorkflowPackageLoad(
-				archiveCleanup,
-				fmt.Errorf("failed to get absolute path: %w", absErr),
-			)
-		}
-		pkg.AbsPackageDir = absPackageDir
-
-		if opts.ResolveAbsPaths {
-			absPackagePath, pathErr := filepathAbsFunc(packagePath)
-			if pathErr != nil {
-				return abortWorkflowPackageLoad(
-					archiveCleanup,
-					fmt.Errorf("failed to get absolute package path: %w", pathErr),
-				)
-			}
-			pkg.AbsPackagePath = absPackagePath
-		}
+	if absErr := resolvePackageAbsPaths(pkg, opts); absErr != nil {
+		return abortWorkflowPackageLoad(archiveCleanup, absErr)
 	}
 
 	var restoreDir func()

@@ -174,16 +174,7 @@ The result is in <span v-pre>`{{ get('review').items[0] }}`</span>.
 
 ## How good is it?
 
-We wrote 12 leads and 4 criteria with 3 levels each, and decided on the 48 right levels ourselves, before the test. The model did not see them. This is on a computer with 4 processors and no graphics card:
-
-| Model | Right levels | For each text |
-|---|---|---|
-| `ministral3` | 39 of 48 | 15 seconds |
-| `ministral3` with `quotes: false` | 37 of 48 | 6 seconds |
-| `llama3.2` with `quotes: false` | 31 of 48 | 1 to 2 seconds |
-| `llama3.2` | 12 of 48 | 3 seconds |
-
-- Use `ministral3` or a larger model. `llama3.2` cannot do the quotes, so set `quotes: false` with it, and use it only for a first look.
+- Use `ministral3` or a larger model. It had 39 of 48 levels right, in 15 seconds for each text: see [the test](/reference/model-tests#scores). `llama3.2` cannot do the quotes, so set `quotes: false` with it, and use it only for a first look.
 - The score is good for the order, and not for small differences. Read the best ones yourself.
 - Save your own level for 20 texts, and compare it with `levels` before you trust the numbers.
 

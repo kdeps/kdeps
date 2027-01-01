@@ -38,6 +38,21 @@ import (
 // RunEmbeddedPackage streams the embedded .kdeps/.kagency package directly from
 // execPath to a temporary file and runs it via the standard "run" CLI path.
 // Returns the exit code.
+// writeEmbeddedPayload streams the payload into tmpFile and closes it, without
+// buffering the whole payload. It logs a failure and reports whether it worked.
+func writeEmbeddedPayload(tmpFile *os.File, payload io.Reader) bool {
+	if _, copyErr := runEmbeddedIOCopyFunc(tmpFile, payload); copyErr != nil {
+		_ = tmpFile.Close()
+		kdepslog.Error("failed to extract embedded package data", "error", copyErr)
+		return false
+	}
+	if closeErr := runEmbeddedTempCloseFunc(tmpFile); closeErr != nil {
+		kdepslog.Error("failed to close embedded package temp file", "error", closeErr)
+		return false
+	}
+	return true
+}
+
 func RunEmbeddedPackage(ver, commit, execPath string) int {
 	kdeps_debug.Log("enter: RunEmbeddedPackage")
 	nethosts.Install()
@@ -79,14 +94,7 @@ func RunEmbeddedPackage(ver, commit, execPath string) int {
 	defer os.Remove(tmpPath)
 	datadir.Unpacked(tmpPath, execPath)
 
-	// Stream from the known offset/size without buffering the whole payload.
-	if _, copyErr := runEmbeddedIOCopyFunc(tmpFile, io.NewSectionReader(f, offset, size)); copyErr != nil {
-		_ = tmpFile.Close()
-		kdepslog.Error("failed to extract embedded package data", "error", copyErr)
-		return 1
-	}
-	if closeErr := runEmbeddedTempCloseFunc(tmpFile); closeErr != nil {
-		kdepslog.Error("failed to close embedded package temp file", "error", closeErr)
+	if !writeEmbeddedPayload(tmpFile, io.NewSectionReader(f, offset, size)) {
 		return 1
 	}
 

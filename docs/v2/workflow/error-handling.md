@@ -1,3 +1,7 @@
+---
+searchWords: retry retries api call fails failed fallback
+---
+
 # Error handling (onError)
 
 `onError` says what kdeps does when a step fails. With no `onError`, a failed step stops the run and the caller gets the error.

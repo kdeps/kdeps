@@ -71,13 +71,7 @@ No workflow path is required.`,
 	return cmd
 }
 
-func newLLMExportK8sCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newLLMExportK8sCmd")
-	f := &llmExportK8sFlags{}
-	cmd := &cobra.Command{
-		Use:   "k8s",
-		Short: "Write the files that run a model server on Kubernetes",
-		Long: `Generate Deployment + Service YAML for a pre-built LLM appliance image.
+const llmExportK8sLong = `Generate Deployment + Service YAML for a pre-built LLM appliance image.
 
 Build and push the image first:
   kdeps model-server build --engine ollama --model llama3.2 --tag REG/llm:1
@@ -100,8 +94,16 @@ manifests, and shows the commands that install both:
   kdeps model-server export k8s --image REG/vllm:1 --engine vllm --model Qwen/Qwen3-32B \
     --gpu cuda --gpus 2 --replicas 4 --router llm-d -o llm.yaml
 
-No workflow path is required.`,
-		Args: cobra.NoArgs,
+No workflow path is required.`
+
+func newLLMExportK8sCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newLLMExportK8sCmd")
+	f := &llmExportK8sFlags{}
+	cmd := &cobra.Command{
+		Use:   "k8s",
+		Short: "Write the files that run a model server on Kubernetes",
+		Long:  llmExportK8sLong,
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runLLMExportK8s(cmd, f)
 		},

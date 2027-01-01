@@ -54,9 +54,7 @@ func (e *Engine) runWorkflowResource(
 	}
 	started := time.Now()
 	logResource("Executing resource", withRequestID(ctx, "name", resource.Name, "actionID", resource.ActionID)...)
-	e.emitRun(ctx, events.ResourceStarted(
-		workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
-	))
+	e.emitRun(ctx, events.ResourceStarted(workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource)))
 
 	e.applyResourceValidationFilters(resource, ctx)
 	defer clearResourceValidationFilters(resource, ctx)
@@ -66,11 +64,8 @@ func (e *Engine) runWorkflowResource(
 		return fmt.Errorf("skip condition evaluation failed for %s: %w", resource.ActionID, skipErr)
 	}
 	if skip {
-		e.logger.Info("Skipping resource (skip condition met)",
-			"actionID", resource.ActionID)
-		e.emitRun(ctx, events.ResourceSkipped(
-			workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource),
-		))
+		e.logger.Info("Skipping resource (skip condition met)", "actionID", resource.ActionID)
+		e.emitRun(ctx, events.ResourceSkipped(workflow.Metadata.Name, resource.ActionID, resourceTypeName(resource)))
 		return nil
 	}
 

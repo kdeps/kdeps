@@ -17,7 +17,9 @@ The pages write their commands for macOS and Linux. Git Bash and WSL run them as
 | `\` at the end of a line | A backtick |
 | `-d '{"q": "Hello!"}'` | The JSON first, then `--data-binary '@-'` at the end |
 
-For example, the commands of the [Function calling](/examples/function-calling) page become:
+::: details The commands of one page in PowerShell
+
+The [Function calling](/examples/function-calling) page:
 
 ```powershell
 $env:KDEPS_API_AUTH_TOKEN = "dev-token"
@@ -29,6 +31,8 @@ kdeps run .
   -H "Authorization: Bearer $env:KDEPS_API_AUTH_TOKEN" `
   -H "Content-Type: application/json" --data-binary '@-'
 ```
+
+:::
 
 A file upload (`-F "file=@./report.pdf"`) and a call with no body need only `curl.exe` and the backtick. [Call your agent from a program](/workflow/call-your-agent#powershell) gives the reasons.
 
