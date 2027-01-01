@@ -296,6 +296,13 @@ func LookupSeller(ctx context.Context, token string) (SellerAccount, error) {
 type PayoutSetup struct {
 	Ready bool   `json:"ready"`
 	URL   string `json:"url"`
+	// ManageURL is the address of the seller's own pages at Stripe, where a
+	// seller that is ready changes the bank account and the details. It
+	// works one time and for a few minutes. An older kdeps.io sends none.
+	ManageURL string `json:"manage_url"`
+	// Own is true for the seller kdeps: its sales stay with Kdeps, and it
+	// has no payout account.
+	Own bool `json:"own"`
 }
 
 // SetUpPayouts asks for the payout setup of the seller.
