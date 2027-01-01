@@ -763,10 +763,12 @@ code, pre, kbd, samp, .vp-doc [class*='language-'] code {
 /* =====================================================
    SCROLLBAR: thin, monochrome
    ===================================================== */
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(var(--kd-ink), 0.09); border-radius: 0; }
-::-webkit-scrollbar-thumb:hover { background: rgba(var(--kd-ink), 0.18); }
+/* Only for boxes in the page. On the page itself, a scrollbar with a width makes
+   Safari count the window as narrower, and a 1280px screen lost its outline. */
+body ::-webkit-scrollbar { width: 5px; height: 5px; }
+body ::-webkit-scrollbar-track { background: transparent; }
+body ::-webkit-scrollbar-thumb { background: rgba(var(--kd-ink), 0.09); border-radius: 0; }
+body ::-webkit-scrollbar-thumb:hover { background: rgba(var(--kd-ink), 0.18); }
 
 /* Home section headings wrap on narrow screens: keep their lines apart. */
 .VPHome section .section-title { line-height: 1.15; }
@@ -1080,4 +1082,6 @@ html:not(.dark) .vp-doc tr:nth-child(2n) code { background: var(--vp-c-bg); }
   content: 'Type a word, a command or an error message.';
   animation: none;
 }
+/* A search result shows a part of the page: no copy button in it. */
+.VPLocalSearchBox .vp-doc button.copy { display: none; }
 @keyframes kd-late { from { opacity: 0; } to { opacity: 1; } }

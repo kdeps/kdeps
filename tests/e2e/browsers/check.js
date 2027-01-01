@@ -39,6 +39,8 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(f => f.isDi
     await H.goto(base + '/workflow/quickstart'); await H.waitForTimeout(400); await H.locator('.vp-code-group').nth(1).evaluate(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 300)); await H.waitForTimeout(300); await shot(H, `${k}-code-${th}`); }
   const D = await open(desk, 'light', '/workflow/quickstart');
   await t('mega menu, Escape', async () => { const m = D.locator('.mega-nav button').nth(1); await m.click(); await D.waitForTimeout(300); await shot(D, 'desk-mega'); const a = await m.getAttribute('aria-expanded'); await D.keyboard.press('Escape'); await D.waitForTimeout(200); return [a, await m.getAttribute('aria-expanded'), await m.evaluate(e => document.activeElement === e)]; });
+  await t('outline at 1280', () => D.locator('.VPDocAsideOutline').isVisible());
+  await t('copy in search', () => S.locator('.VPLocalSearchBox button.copy:visible').count());
   await t('Control+K search', async () => { await D.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k'); await D.waitForSelector('.VPLocalSearchBox input', { timeout: 4000 }); return 'ok'; });
   // One small picture of all screenshots, in the log: artifacts cannot be read everywhere.
   const names = fs.readdirSync(out).filter(f => f.endsWith('.png'));
