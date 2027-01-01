@@ -172,11 +172,12 @@ func instructionsFor(m Method, target string, exact bool, goarch string) string 
 		return "Installed with Homebrew. Run:\n  brew update && brew upgrade kdeps"
 	case MethodScoop:
 		if exact {
-			return "Scoop has only the newest kdeps. To get v" + target + " in its place, run:\n" +
+			return "Scoop has only the newest kdeps. To get v" + target + " in its place, stop your agents and run:\n" +
+				stopModelServers +
 				"  scoop uninstall kdeps\n" +
 				"  & ([scriptblock]::Create((irm " + scriptBase + "install.ps1))) -Tag v" + target
 		}
-		return "Installed with Scoop. Run:\n  scoop update kdeps"
+		return "Installed with Scoop. Stop your agents and run:\n" + stopModelServers + "  scoop update kdeps"
 	case MethodWinget:
 		return "Installed with winget. Run:\n  winget install Kdeps.Kdeps --version " + target
 	case MethodGoInstall:
@@ -193,6 +194,11 @@ func instructionsFor(m Method, target string, exact bool, goarch string) string 
 	}
 	return ""
 }
+
+// stopModelServers comes before a Scoop command: for some seconds after an
+// agent stopped, its model server holds kdeps.exe, and Scoop refuses to
+// replace or remove a program that runs.
+const stopModelServers = "  kdeps model --stop\n"
 
 // scriptBase is where the install scripts are.
 const scriptBase = "https://raw.githubusercontent.com/kdeps/kdeps/main/"

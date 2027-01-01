@@ -96,7 +96,7 @@ else:
         if WAY == "brew":
             t1.run("brew tap kdeps/tap", 200); git = ["git", "-C", subprocess.run(["brew", "--repo", "kdeps/tap"], capture_output=True, text=True).stdout.strip()]
         else:
-            first_install(t1, bucket_only=True); git = ["git", "-C", str(HOME / "scoop/buckets/kdeps")]
+            first_install(t1, bucket_only=True); t1.run("scoop update", 60); git = ["git", "-C", str(HOME / "scoop/buckets/kdeps")]
         out = lambda *a: subprocess.run(git + list(a), capture_output=True, text=True, encoding="utf-8").stdout
         files = [f for f in out("ls-files").splitlines() if re.search(r"kdeps\.(rb|json)$", f) and "Cask" not in f]
         old = next(c for c in out("log", "--format=%H").splitlines() if any(f'"{OLD}"' in out("show", f"{c}:{f}") or f"/v{OLD}/" in out("show", f"{c}:{f}") for f in files))
@@ -111,7 +111,7 @@ else:
     if WAY == "brew": t2.run("brew update && brew upgrade kdeps", 300)
     if WAY == "scoop":
         t2.run("scoop update kdeps", 300)
-        say("the agent is stopped"); t1.ctrl_c(); time.sleep(11); t2.run("scoop update kdeps", 300)
+        say("the agent is stopped, at once"); t1.ctrl_c(); t2.run("scoop update kdeps", 300); t2.run("kdeps model --stop"); time.sleep(11); t2.run("scoop update kdeps", 300)
     t2.run("kdeps --version")
     if WAY != "scoop": say("the old agent still answers"); t2.run(ask)
     if WAY in ("ps", "script"):
