@@ -200,7 +200,8 @@ func TestSeller_Status(t *testing.T) {
 	st.payoutsReady, st.listings = true, `[]`
 	out, err = runLicenseCmd(t, newSellerCmd(), "")
 	require.NoError(t, err)
-	assert.Contains(t, out, "Payouts: set up. To change your bank account or your details:\n  kdeps store seller payouts\n")
+	assert.Contains(t, out,
+		"Payouts: set up. To change your bank account or your details:\n  kdeps store seller payouts\n")
 	assert.Contains(t, out, "You sell no package yet")
 	assert.NotContains(t, out, "Verified seller", "an older marketplace says nothing about the badge")
 
