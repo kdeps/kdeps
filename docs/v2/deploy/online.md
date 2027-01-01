@@ -1,0 +1,189 @@
+---
+searchWords: online internet public share other people website domain name vps server hosting host caddy https put live go live publish page strangers password
+---
+
+# Put your agent online
+
+This page puts an agent on a server of your own, at an address such as `https://agent.example.com`. Other people open its page with a token that you give them.
+
+```text
+browser -> https://agent.example.com -> Caddy (HTTPS) -> kdeps (this server only)
+```
+
+[Caddy](https://caddyserver.com/) is a small web server. It gets the HTTPS certificate and renews it. kdeps listens on the server itself only, so nobody can go around the HTTPS.
+
+## What you need
+
+- **An agent that works on your computer**, for example the one from `kdeps new my-agent`.
+- **A Linux server** that you rent from a hosting provider, with Ubuntu 24.04 or Debian 12, or newer. 1 GB of memory is sufficient for the built-in chatbot. A local model needs about 2 GB more than its size: 4 GB for `llama3.2`.
+- **A domain name.** At the provider of the name, add an `A` record for `agent.example.com` with the IP address of the server.
+- **Ports 80 and 443 open**, if your provider has a firewall. Do not open 16395.
+
+In the commands, replace `agent.example.com` with your name, and `203.0.113.10` with the address of your server. For a project with another name, replace `my-agent` too.
+
+## 1. Check who can use it
+
+The pages in `public/` are open to everyone. The API needs a token, unless a route has `public: true`. Look for such routes in the project folder:
+
+```bash
+grep -n "public: true" workflow.yaml
+```
+
+If the command prints nothing, go on. If it prints a line, strangers can use your agent, and your model, with no token. Agents that you install, such as `chatgpt-clone`, have such routes. Remove the line, or [put a password on the site](#a-password-for-the-whole-site).
+
+## 2. Copy the project to the server
+
+On your computer, in the folder that contains `my-agent`:
+
+```bash
+scp -r my-agent root@203.0.113.10:/opt/
+```
+
+## 3. Install kdeps and Caddy
+
+Sign in with `ssh root@203.0.113.10`. All the next commands run on the server:
+
+```bash
+apt-get update && apt-get install -y caddy curl python3
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- -b /usr/local/bin
+```
+
+## 4. Start the agent
+
+These commands make a user with no other rights, a random token, and a service that starts the agent with the server:
+
+```bash
+useradd --create-home agent
+chown -R agent: /opt/my-agent
+
+(umask 077; cat > /etc/my-agent.env <<EOF
+KDEPS_BIND_HOST=127.0.0.1
+KDEPS_BIND_PORT=16395
+KDEPS_API_AUTH_TOKEN=$(openssl rand -hex 32)
+EOF
+)
+
+cat > /etc/systemd/system/my-agent.service <<EOF
+[Unit]
+Description=my-agent (kdeps)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=agent
+WorkingDirectory=/opt/my-agent
+EnvironmentFile=/etc/my-agent.env
+ExecStart=/usr/local/bin/kdeps run workflow.yaml
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=75
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now my-agent
+```
+
+The first start downloads the model. Look at the log until it says `Server ready!`, then press Ctrl+C:
+
+```bash
+journalctl -u my-agent -f
+```
+
+`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet.
+
+## 5. Open it to the internet
+
+Tell Caddy your domain name:
+
+```bash
+cat > /etc/caddy/Caddyfile <<EOF
+agent.example.com {
+	reverse_proxy 127.0.0.1:16395
+}
+EOF
+systemctl reload caddy
+```
+
+Open `https://agent.example.com` in a browser. The first time, the certificate can take a minute.
+
+## 6. Give each person a token
+
+Make one token for each person, and restart the agent:
+
+```bash
+cd /opt/my-agent
+sudo -u agent -H kdeps config --add-client alice
+systemctl restart my-agent
+```
+
+The command prints the token. Send it to the person with the address of the page. The page asks for it once.
+
+To stop one person, remove the line with the name from `/home/agent/.kdeps/config.yaml`, and restart the agent. Keep the token in `/etc/my-agent.env` for yourself.
+
+## Check it from outside
+
+On your computer, not on the server:
+
+```bash
+curl https://agent.example.com/health
+curl -i -X POST https://agent.example.com/api/v1/chat -d '{}'
+curl -m 5 http://203.0.113.10:16395/health
+```
+
+| Command | Correct answer |
+| :--- | :--- |
+| The first | `{"status":"ok",...}` |
+| The second | `401`: a call with no token is refused |
+| The third | No connection: nobody can go around the HTTPS |
+
+## A password for the whole site
+
+Use this for an agent with `public: true` routes, or when strangers must not see the page. Caddy then asks for a name and a password before it shows something.
+
+```bash
+caddy hash-password     # asks for the password, and prints its hash
+```
+
+Put the name and the hash in `/etc/caddy/Caddyfile`, then run `systemctl reload caddy`:
+
+```text
+agent.example.com {
+	basicauth {
+		alice PASTE-THE-HASH-HERE
+	}
+	reverse_proxy 127.0.0.1:16395 {
+		header_up -Authorization
+	}
+}
+```
+
+This is for pages that need no token. With it, a page that sends a token, such as the one of `kdeps new`, does not work.
+
+## Change the agent later
+
+Copy the project again with the `scp` command of step 2. Then, on the server:
+
+```bash
+chown -R agent: /opt/my-agent
+systemctl restart my-agent
+```
+
+## When it does not work
+
+| You see | Do this |
+| :--- | :--- |
+| The browser finds no server | Wait for the `A` record: a new one can take an hour. `ping agent.example.com` must show the address of your server. |
+| A warning about the certificate | Open ports 80 and 443 in the firewall of your provider. `journalctl -u caddy -n 20` shows the reason. |
+| `502` | The agent is not ready, or it stopped. Read `journalctl -u my-agent -n 30`. |
+| The page does not accept the token | Restart the agent after you add a person: `systemctl restart my-agent`. |
+
+## Read next
+
+- [Look after a running agent](/deploy/operate) - limits for requests and for the cost of a model, and the log
+- [Secrets on a server](/workflow/secrets#on-a-server) - the keys of cloud models
+- [A token for each client](/reference/security#a-token-for-each-client)
+- [Docker](/deploy/docker#on-a-server) - the same with a container

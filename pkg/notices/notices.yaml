@@ -133,6 +133,7 @@ guess.components: "To see the components of kdeps: kdeps info components. To fin
 guess.keys: "To see the keys of a step and of workflow.yaml: kdeps explain"
 # kdeps run with nothing to run, and with no API token.
 run.no_project: "\nTo make a project: kdeps new my-agent. If you have a project, go to its folder first, or give the folder to the command"
+run.example_token: "  Warning: KDEPS_API_AUTH_TOKEN is an example from the kdeps documentation, so anyone can guess it. Make your own: openssl rand -hex 32"
 run.no_token: "\nOn your own computer: kdeps run --dev makes a token for you. On a server: set KDEPS_API_AUTH_TOKEN"
 # kdeps env --example.
 env.example.head: |-
@@ -397,6 +398,11 @@ yaml.open_quote: "a quote is opened on this line and not closed"
 yaml.no_colon: "a key needs a colon and a space after it, as in name: value"
 yaml.indent: "the line does not start in the same column as the other keys of its group, or the line above it is not complete"
 yaml.not_keys: "this is not a kdeps file: a kdeps file has keys, such as apiVersion: and kind:, and this file is a text or a list"
+build.open_routes: |-
+
+  No token needed: {routes}
+  Everyone who can reach the port can call these routes and use your model. To put the agent online: https://kdeps.com/deploy/online
+build.this_computer_only: "The port is open for this computer only (127.0.0.1), because hostIp in workflow.yaml is {host}."
 build.no_docker: "kdeps cannot reach Docker. Start Docker (Docker Desktop, or the docker service), then run the command again. To build with no Docker: kdeps build --to binary"
 llm.k8s.no_storage: "A pod that starts again downloads the model again. Add --storage 50Gi to keep it, or build the image with --pull-at-build."
 llm.k8s.no_storage_many: "Each pod downloads the model when it starts. To put the model in the image, build it with --pull-at-build."

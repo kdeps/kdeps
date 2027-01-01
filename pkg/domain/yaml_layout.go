@@ -254,6 +254,7 @@ var (
 			"match":                     "harness.output.match",
 			"correct":                   "harness.output.correct",
 			"tasks":                     "harness.output.tasks",
+			"summary":                   "harness.output.summary",
 			"tools":                     "tools.list",
 			"componentTools":            "tools.components",
 			"toolChoice":                "tools.choice",

@@ -32,9 +32,9 @@ import (
 // commonWords are the small words that almost each text of a language has.
 func commonWords() map[string]string {
 	return map[string]string{
-		"en": "the and of to is are with for this that our you your we it on at from by have has will be not write about",
-		"nl": "de het een en van is zijn met voor dit dat ons onze je jouw wij we op bij niet ook aan door naar uw schrijf over",
-		"de": "der die das ein eine und von ist sind mit für dies unser unsere du sie wir auf bei nicht auch den dem im zum zur schreibe über",
+		"en": "the and of to is are with for this that our you your we it on at from by have has will be not write about in per",
+		"nl": "de het een en van is zijn met voor dit dat ons onze je jouw wij we op bij niet ook aan door naar uw schrijf over in per",
+		"de": "der die das ein eine und von ist sind mit für dies unser unsere du sie wir auf bei nicht auch den dem im zum zur schreibe über in",
 		"fr": "le la les un une et des du est sont avec pour ce cette notre nous vous votre sur pas aussi au aux dans à par écris",
 		"es": "el la los las un una y de del es son con para este esta nuestro nuestra tu su en no también al por se escribe sobre",
 		"it": "il lo la gli le un una e di del della è sono con per questo questa nostro nostra tuo in non anche al alla da scrivi",

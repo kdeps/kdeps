@@ -29,6 +29,25 @@ import (
 type line struct {
 	text    string
 	heading bool
+	block   int // a number for the paragraph that it is in
+}
+
+// Line is a sentence of a text, a row of a table, or a heading of Markdown.
+type Line struct {
+	Text    string
+	Heading bool
+	// Block is the same for the sentences of one paragraph.
+	Block int
+}
+
+// Lines splits a text into its sentences.
+func Lines(text string) []Line {
+	lines := linesOf(text)
+	out := make([]Line, len(lines))
+	for i, one := range lines {
+		out[i] = Line{Text: one.text, Heading: one.heading, Block: one.block}
+	}
+	return out
 }
 
 // reEnd is the end of a sentence and the space after it.
@@ -38,8 +57,22 @@ var reEnd = regexp.MustCompile(`([.!?]["'”’)\]]*)\s+|([。！？][」』”]
 // and the 1. of a list.
 var reAbbreviation = regexp.MustCompile(`(?:^|[\s(])(?:\p{L}{1,2}|\d{1,2}|(?:\p{L}\.)+\p{L}|\p{Lu}\p{Ll}{2})\.$`)
 
+// reShortWord is a word with a point after it that can also end a sentence: the
+// rent goes up. The next word then starts with a capital.
+var reShortWord = regexp.MustCompile(`(?:^|[\s(])(?:\p{Ll}{2}|May)\.$`)
+
+// goesOn is true when the point at the end of text does not end its sentence.
+func goesOn(text, next string) bool {
+	if !reAbbreviation.MatchString(text) {
+		return false
+	}
+	first, _ := utf8.DecodeRuneInString(next)
+	return !reShortWord.MatchString(text) || !unicode.IsUpper(first)
+}
+
 var (
-	reItem = regexp.MustCompile(`^\s*(?:[-*+•]|\d{1,3}[.)])\s`)
+	// reItem is the start of an item of a list, or of a rule such as 4.2 The fee is.
+	reItem = regexp.MustCompile(`^\s*(?:(?:[-*+•]|\d{1,3}[.)])\s|\d{1,3}(?:\.\d{1,3})+\.?\s+\p{Lu})`)
 	reRule = regexp.MustCompile(`^[\s|:=-]+$`) // the line below a heading or the first row of a table
 )
 
@@ -47,9 +80,11 @@ var (
 func linesOf(text string) []line {
 	var out []line
 	open := "" // a sentence or more, broken over lines
+	block := 0
 	flush := func() {
+		block++
 		for _, one := range sentences(open) {
-			out = append(out, line{text: one})
+			out = append(out, line{text: one, block: block})
 		}
 		open = ""
 	}
@@ -60,10 +95,10 @@ func linesOf(text string) []line {
 			flush()
 		case strings.HasPrefix(one, "#") && strings.HasPrefix(strings.TrimLeft(one, "#"), " "):
 			flush()
-			out = append(out, line{text: strings.TrimSpace(strings.Trim(one, "#")), heading: true})
+			out = append(out, line{text: strings.TrimSpace(strings.Trim(one, "#")), heading: true, block: block})
 		case strings.HasPrefix(one, "|") || strings.Contains(one, "\t"):
 			flush()
-			out = append(out, line{text: one})
+			out = append(out, line{text: one, block: block})
 		case open != "" && !reItem.MatchString(raw) && continues(open, one):
 			open += " " + one
 		default:
@@ -87,7 +122,7 @@ func sentences(text string) []string {
 	var out []string
 	from := 0
 	for _, at := range reEnd.FindAllStringSubmatchIndex(text, -1) {
-		if at[2] >= 0 && (reAbbreviation.MatchString(text[from:at[2]+1]) && text[at[2]] == '.') {
+		if at[2] >= 0 && text[at[2]] == '.' && goesOn(text[from:at[2]+1], text[at[1]:]) {
 			continue
 		}
 		out = append(out, strings.TrimSpace(text[from:at[1]]))

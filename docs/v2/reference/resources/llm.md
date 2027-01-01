@@ -222,7 +222,7 @@ A later step reads `get('quiz').questions[0].question`. Ask for the right option
 
 `schema` works with every provider. OpenAI and the local models also limit the model to the schema itself. For OpenAI, list all `properties` under `required`.
 
-For labels, a translation, data from a document and nine other jobs, kdeps writes the instruction and checks the answer: see [LLM output reference](/reference/resources/llm-output).
+For labels, a translation, data from a document and ten other jobs, kdeps writes the instruction and checks the answer: see [LLM output reference](/reference/resources/llm-output).
 
 ## Reasoning, few-shot, and extra sampling
 

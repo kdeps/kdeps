@@ -1287,6 +1287,41 @@
                   },
                   "additionalProperties": false
                 },
+                "summary": {
+                  "description": "Finds the most important points of the text in the prompt, in from, or in context.files. The model chooses sentences of the text, and writes each point from only those. kdeps checks the numbers. Write true, the number of points, or a mapping with settings. The output is {points: [{text, said, source, place}], text, check: [{text, reason}]}.",
+                  "type": [
+                    "boolean",
+                    "integer",
+                    "string",
+                    "object"
+                  ],
+                  "properties": {
+                    "points": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "How many points, from 1 to 30. The default depends on the length of the text."
+                    },
+                    "from": {
+                      "type": [
+                        "string",
+                        "array",
+                        "object"
+                      ],
+                      "description": "The text, such as \"{{ file('report.txt') }}\", the documents of load_document, or a list of texts. The prompt then says what matters to the reader. Without it, the prompt is the text."
+                    },
+                    "language": {
+                      "type": "string",
+                      "description": "The language to write in, such as nl. The default is the language of the text."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "More for the model, such as who reads the summary."
+                    }
+                  },
+                  "additionalProperties": false
+                },
                 "correct": {
                   "description": "Corrects the mistakes in the prompt, a text or a file, and nothing else: kdeps takes over only changes that are corrections. Write true, the language, or a mapping with more settings. The output is {text, changes: [{before, after, in}], check: [{before, after, in, reason}]}.",
                   "type": [

@@ -10,6 +10,7 @@ How well the small local models do the jobs of `harness.output`, on texts that w
 | [Themes](#themes) | [`themes`](/workflow/themes) |
 | [Corrections](#corrections) | [`correct`](/workflow/correct-texts) |
 | [Tasks from a meeting](#tasks-from-a-meeting) | [`tasks`](/workflow/meeting-tasks) |
+| [Summaries](#summaries) | [`summary`](/workflow/summaries) |
 | [Your own documents](#your-own-documents) | [RAG or the agent loop](/workflow/resources/rag#which-way-to-read-your-own-documents) |
 
 ## Questions about tables
@@ -101,6 +102,21 @@ We wrote 58 sentences with the right text for each: 42 in English, 10 in Dutch a
 - On a slow moment of the computer, some answers came too late. kdeps then asked for fewer lines, and found 3 of 5 tasks in place of all 5. So give a slow computer a longer `timeout`.
 - With only the prompt "write the minutes", a small model gives tasks to the wrong person, leaves tasks out, and works out the wrong day for "Thursday".
 - `llama3.2` is too small: its list was empty, or had every line of the text.
+
+## Summaries
+
+`harness.output.summary` needs a kdeps release after 3.48.0. We wrote three texts of one to two pages, and for each one the 8 facts that a reader must know, before the test. `ministral3` wrote 8 points for each:
+
+| Text | Main facts in the summary | Time |
+|---|---|---|
+| A yearly report, English, 2 pages | 7 of 8 | 4 minutes |
+| A contract, English, 1.5 pages | 8 of 8 | 2 minutes |
+| A letter about works in a street, Dutch, 1 page | 8 of 8 | 2 to 3 minutes |
+
+- We changed the questions and the checks of kdeps on these three texts, so your own texts can do worse.
+- Of the 24 points, 2 had a number that is not in the text. kdeps saw that, and these points have the words of the document.
+- kdeps does not see a wrong word: a lift that the board decided to replace in October "was replaced in October", and a repair within four hours was "resolved" for "answered". The sentences next to the point are right.
+- A standard of 12,000 words, with 10 points, took about 20 minutes.
 
 ## Your own documents
 

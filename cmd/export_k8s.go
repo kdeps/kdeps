@@ -162,6 +162,7 @@ func exportK8sInternal(cmd *cobra.Command, args []string, flags *K8sFlags) error
 		next = cmd.ErrOrStderr()
 	}
 	printK8sNext(next, packagePath, imageName, flags.Image != "", flags.Output, manifests)
+	printOpenRoutes(next, workflow, false)
 	for _, name := range slices.Sorted(maps.Keys(workflow.Databases)) {
 		secret := workflow.Metadata.Name + "-env"
 		command := notices.Text("export.k8s.secret", "secret", secret, "values",

@@ -64,33 +64,39 @@ func performDockerBuild(
 	fmt.Fprintf(os.Stdout, "  %s\n", kdepsInImageLine(builder, workflow, version.Version))
 	fmt.Fprintln(os.Stdout)
 
-	ports := getWorkflowPorts(workflow)
-	var portFlags []string
-	for _, p := range ports {
-		portFlags = append(portFlags, fmt.Sprintf("-p %d:%d", p, p))
-	}
-
-	// An apiServer does not start without a token: pass the host value in.
-	if workflow != nil && workflow.Settings.APIServer != nil {
-		portFlags = append(portFlags, "-e KDEPS_API_AUTH_TOKEN")
-	}
-	if workflow != nil {
-		for _, env := range usageLimitEnv(workflow) {
-			portFlags = append(portFlags, "-e '"+env+"'")
-		}
-		for _, v := range databaseVolumes(workflow) {
-			portFlags = append(portFlags, "-v "+v.name+":"+v.folder)
-		}
-	}
 	fmt.Fprintln(os.Stdout, "Run with:")
 	// -e KDEPS_API_AUTH_TOKEN passes a value that the shell must have. With
 	// none, the container stops some seconds after its start.
 	if workflow != nil && workflow.Settings.APIServer != nil && os.Getenv("KDEPS_API_AUTH_TOKEN") == "" {
 		fmt.Fprintln(os.Stdout, "  export KDEPS_API_AUTH_TOKEN=$(openssl rand -hex 32)   # the token that callers send")
 	}
-	fmt.Fprintf(os.Stdout, "  docker run %s %s\n", strings.Join(portFlags, " "), imageName)
+	fmt.Fprintf(os.Stdout, "  docker run %s %s\n", strings.Join(dockerRunFlags(workflow), " "), imageName)
+	printOpenRoutes(os.Stdout, workflow, true)
 
 	return nil
+}
+
+// dockerRunFlags are the flags of docker run that the image of workflow needs.
+func dockerRunFlags(workflow *domain.Workflow) []string {
+	ports := getWorkflowPorts(workflow)
+	var flags []string
+	for _, p := range ports {
+		flags = append(flags, "-p "+publishedPort(workflow, p))
+	}
+
+	// An apiServer does not start without a token: pass the host value in.
+	if workflow != nil && workflow.Settings.APIServer != nil {
+		flags = append(flags, "-e KDEPS_API_AUTH_TOKEN")
+	}
+	if workflow != nil {
+		for _, env := range usageLimitEnv(workflow) {
+			flags = append(flags, "-e '"+env+"'")
+		}
+		for _, v := range databaseVolumes(workflow) {
+			flags = append(flags, "-v "+v.name+":"+v.folder)
+		}
+	}
+	return flags
 }
 
 // buildDockerImage is a variable so tests can replace it without running Docker.

@@ -284,6 +284,7 @@ func TestExpressionHints(t *testing.T) {
 		"set('a', bestMatch(get('t'), get('u')))":      "write closest(text, list, 'field')",
 		"set('a', proofread(get('t')))":                "a chat step with harness.output.correct",
 		"set('a', actionItems(get('t')))":              "a chat step with harness.output.tasks",
+		"set('a', summarize(get('t')))":                "a chat step with harness.output.summary",
 		"set('a', boundingBox(get('t'), 5))":           "write bounds(place, radius)",
 		"set('a', googleMaps(get('t')))":               "write mapLink(place), or mapLink(place, {service: 'google', from: start}) for a route",
 		"set('a', geocode(get('t')))":                  "write an http_request step to a geocoding service: see https://kdeps.com/workflow/places#find-the-coordinates-of-an-address",

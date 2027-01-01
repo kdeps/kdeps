@@ -50,10 +50,17 @@ func ValidateLoopConfig(config *domain.LoopConfig) error {
 	return nil
 }
 
+// hasTextWithoutPrompt is true for a chat that has its text in another place
+// than the prompt, and knows what to do with it.
+func hasTextWithoutPrompt(config *domain.ChatConfig) bool {
+	files := len(config.Files) > 0
+	return config.Extract != nil && files || config.Summary != nil && (files || config.Summary.From != nil)
+}
+
 // ValidateChatConfig validates chat configuration.
 func (v *WorkflowValidator) ValidateChatConfig(config *domain.ChatConfig) error {
 	kdeps_debug.Log("enter: ValidateChatConfig")
-	if config.Prompt == "" && (config.Extract == nil || len(config.Files) == 0) {
+	if config.Prompt == "" && !hasTextWithoutPrompt(config) {
 		return domain.NewError(domain.ErrCodeInvalidResource, "chat.prompt is required", nil)
 	}
 	for i, t := range config.Tools {

@@ -6,6 +6,8 @@ searchWords: restart reboot crash boot always running service systemd daemon bac
 
 `kdeps run` stops when you close the terminal. Give the agent to the service manager of your system: it starts the agent with the computer, starts it again after a failure, and keeps its log.
 
+To put an agent on a new server for other people, with HTTPS, follow [Put your agent online](/deploy/online).
+
 Do [the first step](#port-and-token), then go to your system: [Linux](#linux-systemd), [macOS](#macos-launchd) or [Windows](#windows-task-scheduler). For a container, go to [Docker](#docker) or [Kubernetes](#kubernetes).
 
 ## Port and token
@@ -15,8 +17,10 @@ Put the port and the token in the `.env` file of the project, next to the model 
 ```ini
 # .env
 KDEPS_BIND_PORT=16395
-KDEPS_API_AUTH_TOKEN=a-long-random-text
+KDEPS_API_AUTH_TOKEN=PASTE-YOUR-TOKEN-HERE
 ```
+
+Make a token of your own with `openssl rand -hex 32`, or print the one of `kdeps run` with `kdeps config --token`. Everyone who knows or guesses the token can use the agent.
 
 `KDEPS_BIND_PORT` replaces the port of `workflow.yaml` and makes a port in use an error. Without it, `kdeps run` takes the next free port, and your clients do not find the agent. For a second agent, use another port, and another name in place of `my-agent` below.
 

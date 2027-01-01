@@ -109,15 +109,7 @@ func (w *writer) minutes(settings *domain.Tasks, text string) (*minutes.Job, err
 	job.Note, job.Ask, job.Each, job.Lines = settingText(values["note"]), w.askMinutes, w.each, tasksCloudLines
 	if isLocalBackend(resolveBackend(w.config)) {
 		job.Lines = tasksLocalLines
-		if w.config.Retries == nil {
-			// The same question takes the same time on the same computer.
-			none := 0
-			w.config.Retries = &none
-		}
-		if w.config.Timeout == "" {
-			// The lists are better when kdeps need not cut the text in smaller parts.
-			w.config.Timeout = tasksLocalTime
-		}
+		w.moreTime()
 	}
 	job.Language = writing.Wanted(settingText(values["language"]), text).Name
 	day, isTime := values["date"].(time.Time)
@@ -134,6 +126,19 @@ func (w *writer) minutes(settings *domain.Tasks, text string) (*minutes.Job, err
 			"people", strings.Join(job.People, ", "), "day", job.Day.Format(time.DateOnly))
 	}
 	return job, nil
+}
+
+// moreTime gives a local model the time for a long answer. The same question
+// takes the same time on the same computer, so there are no retries.
+func (w *writer) moreTime() {
+	if w.config.Retries == nil {
+		none := 0
+		w.config.Retries = &none
+	}
+	if w.config.Timeout == "" {
+		// An answer is better when kdeps need not cut the text in smaller parts.
+		w.config.Timeout = tasksLocalTime
+	}
 }
 
 // askMinutes sends one question. When the answer is too late, the job asks for
