@@ -504,7 +504,8 @@ func TestFailureText_ShowsNotes(t *testing.T) {
 func TestFailureText_ShowsTheBodyOfAFailureThatNamesNoError(t *testing.T) {
 	text := failureText(selftest.Result{
 		Name: "start", Status: 404, Err: errors.New("expected status 200, got 404"),
-		Body: `{"success":false,"error":{"message":"the workflow answered with success: false"},"data":{"error":"No plan.json"}}`,
+		Body: `{"success":false,"data":{"error":"No plan.json"},` +
+			`"error":{"message":"the workflow answered with success: false"}}`,
 	})
 	assert.Contains(t, text, "No plan.json")
 }
