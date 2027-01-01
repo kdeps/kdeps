@@ -66,7 +66,7 @@ project() {
 # ask URL: the agent answers a question with its token.
 ask() {
     local out
-    for _ in $(seq 60); do curl -fsS -o /dev/null "$1/health" 2> /dev/null && break; sleep 1; done
+    for _ in $(seq 20); do curl -fsS -m 5 -o /dev/null "$1/health" 2> /dev/null && break; sleep 1; done
     out=$(curl -sS -m 60 -X POST "$1/api/v1/chat" -H "Authorization: Bearer $TOKEN" \
         -H 'Content-Type: application/json' -d '{"q": "Hello"}')
     echo "$out" | head -c 400; echo
@@ -185,6 +185,9 @@ part_swarm() {
     block "$SWARM_PAGE" "kdeps build --to package . --output dist/" > "$WORK/stack.sh"
     cat "$WORK/stack.sh"
     timeout 400 bash -ex "$WORK/stack.sh" && pass "the commands of the page" || fail "the commands of the page"
+    for h in localhost 127.0.0.1 "[::1]" "$HOST"; do curl -s -m 5 -o /dev/null -w "$h %{http_code}\n" "http://$h:16395/health"; done
+    docker exec "$(docker ps -q --filter name=my-agent_)" curl -s -m 5 http://localhost:16395/health; echo
+    lsmod | grep ip_vs; sudo iptables -L FORWARD -n | head; docker network ls
     ask http://localhost:16395
     for _ in $(seq 60); do docker service ls | grep -q 1/1 && break; sleep 1; done
     docker service ls
