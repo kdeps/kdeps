@@ -154,6 +154,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | An agent that sorts tickets, emails or reviews into your categories, and shows how many it got right | [Sort messages into categories](https://kdeps.com/workflow/categories) |
 | An agent that reads hundreds of reviews or survey answers, and says what people talk about, with the right counts and real quotes | [Find the themes in feedback](https://kdeps.com/workflow/themes) |
 | An agent that gives leads, offers or answers a score on your criteria, puts the best first, and shows why | [Score and rank a list](https://kdeps.com/workflow/score) |
+| An agent that finds the customer of each bank payment, or your product for each order line, also when the words are different | [Match two lists](https://kdeps.com/workflow/match-lists) |
 | An agent that asks for the details of a booking or a request, one question at a time, and checks each answer | [Collect details in a chat](https://kdeps.com/workflow/collect-details) |
 | An agent that answers from your own documents, shows the sentence it comes from, and says when there is no answer | [Answer from your own documents](https://kdeps.com/workflow/answer-from-documents) |
 | An agent that takes the data out of invoices, orders and other documents, and shows which ones a person must look at | [Take data out of documents](https://kdeps.com/workflow/extract-data) |

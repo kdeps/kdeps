@@ -78,7 +78,7 @@ func TestFunctionsCmd_ListsTheNamesByGroup(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "Text forms (17)\n  slug fileName stripAccents camelCase")
 	assert.Contains(t, out, "\n\nPatterns (5)\n  match matchAll regexReplace regexSplit extract\n")
-	assert.Contains(t, out, "291 functions. Show one:  kdeps functions slug\n")
+	assert.Contains(t, out, "292 functions. Show one:  kdeps functions slug\n")
 	for _, line := range strings.Split(out, "\n") {
 		assert.LessOrEqual(t, len(line), functionsWidth, line)
 	}

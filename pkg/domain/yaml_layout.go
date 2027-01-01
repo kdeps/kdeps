@@ -251,6 +251,7 @@ var (
 			"query":                     "harness.output.query",
 			"themes":                    "harness.output.themes",
 			"score":                     "harness.output.score",
+			"match":                     "harness.output.match",
 			"tools":                     "tools.list",
 			"componentTools":            "tools.components",
 			"toolChoice":                "tools.choice",

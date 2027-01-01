@@ -455,6 +455,7 @@ var assetFreeCommands = []string{
 	"__complete",
 	"__completeNoDesc",
 	"model-guard",
+	"lsp",
 	"approve",
 	"reject",
 	"mirror",
@@ -671,6 +672,7 @@ func addSubcommands(rootCmd *cobra.Command) {
 	addDeployCommands(rootCmd)
 	rootCmd.AddCommand(newCompletionCmd())
 	rootCmd.AddCommand(newModelGuardCmd()) // hidden: kdeps starts it for each local model server
+	rootCmd.AddCommand(newLspCmd())        // hidden: an editor starts it
 }
 
 func addCommandToGroup(rootCmd *cobra.Command, groupID string, cmd *cobra.Command) {

@@ -1,6 +1,6 @@
 # Function list
 
-Every function that an expression can call: 291 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
+Every function that an expression can call: 292 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
 In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.
 
@@ -262,6 +262,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | Function | What it gives | Example |
 | :--- | :--- | :--- |
 | <span v-pre>`joinTables(rows, other, on, settings?)`</span> | The rows of a table with the fields of the rows of another table that have the same value, such as the customer of each order. on is a field that both have, or {field: 'field in other'}. The settings are keep, fields, prefix, first and ignore_case | <span v-pre>`joinTables([{order: 'A1', customer: 7}], [{id: 7, name: 'Ann'}], {customer: 'id'})`</span> gives <span v-pre>`[{"customer":7,"name":"Ann","order":"A1"}]`</span> |
+| <span v-pre>`closest(text, list, field?, settings?)`</span> | The entry of a list that is written most like a text, or null. The settings are least, from 0 to 1, and most, for a list of the closest ones | <span v-pre>`closest('Jansen bv', ['Peters', 'Jansen B.V.'])`</span> gives <span v-pre>`Jansen B.V.`</span> |
 | <span v-pre>`duplicates(list, field?, settings?)`</span> | The values that are in a list more than one time, or the groups of records with the same value in a field. The settings are ignore_case and similar | <span v-pre>`duplicates(['a', 'b', 'a'])`</span> gives <span v-pre>`["a"]`</span> |
 | <span v-pre>`totals(rows, by, sums?)`</span> | A row for each value of a field, with the count of its rows and the sum of other fields. sums is a field, a list of fields, or {name: 'sum field'} with sum, mean, median, min, max, count, first, last or list | <span v-pre>`totals([{c: 'a', n: 1}, {c: 'b', n: 5}, {c: 'a', n: 2}], 'c', 'n')`</span> gives <span v-pre>`[{"c":"a","count":2,"n":3},{"c":"b","count":1,"n":5}]`</span> |
 | <span v-pre>`pivot(rows, rowField, columnField, valueField?, how?)`</span> | A row for each value of one field and a column for each value of another one, with the sum of a third field in the cells, or the count | <span v-pre>`pivot([{p: 'tea', m: 'Jan', n: 2}, {p: 'tea', m: 'Feb', n: 3}], 'p', 'm', 'n')`</span> gives <span v-pre>`[{"Feb":3,"Jan":2,"p":"tea"}]`</span> |

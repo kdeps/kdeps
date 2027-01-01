@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 835 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 843 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the names of the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -158,6 +158,14 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.output.json`</span> | true or false | true: the answer is JSON. |
 | <span v-pre>`chat.harness.output.keys`</span> | list of text | Keys that the JSON must have. |
 | <span v-pre>`chat.harness.output.many`</span> | true or false | With choices: the answer can have more than one label, or none. The output is {choices: [LABEL, ...]}. |
+| <span v-pre>`chat.harness.output.match`</span> | group of keys | Finds for each text, such as a line of a bank statement or an order, the entry of another list that is the same thing in other words. kdeps takes the entries that are most alike, and the model chooses one of them, or none. The prompt says what the two lists are. The output is {items: [{match, alike, closest, check}], left, matched, total, check}, and each item has the fields of its record too. |
+| <span v-pre>`chat.harness.output.match.field`</span> | text or list of text | The field of a record that has the text, or a list of fields. The default is the field with the longest texts. |
+| <span v-pre>`chat.harness.output.match.from`</span> | text or list | Required. <span v-pre>The texts: a list of texts or records, such as "{{ fromCSV(file('payments.csv')) }}", or one text.</span> |
+| <span v-pre>`chat.harness.output.match.once`</span> | true or false | true: each entry of to goes to one text at most, the most alike one. The others choose again. The default is false. |
+| <span v-pre>`chat.harness.output.match.same`</span> | text or list of text or names of your own | Fields that must have the same value: a name, a list of names, or {amount: total} when the field amount has the name total in to. kdeps compares them, and the model sees only the entries that fit. |
+| <span v-pre>`chat.harness.output.match.shortlist`</span> | number | How many entries the model chooses from for each text. The default is 10. |
+| <span v-pre>`chat.harness.output.match.to`</span> | text or list | Required. <span v-pre>The list to find them in: texts or records, such as "{{ fromCSV(file('customers.csv')) }}".</span> |
+| <span v-pre>`chat.harness.output.match.toField`</span> | text or list of text | The field of an entry that has its text, or a list of fields, such as [name, city]. The default is the field with the longest texts. |
 | <span v-pre>`chat.harness.output.parser`</span> | text | Cleans up the answer, such as simple (no spaces around it) or boolean. |
 | <span v-pre>`chat.harness.output.query`</span> | text or list of text or group of keys | Answers the prompt, a question, from tables: files, records or a database. The model writes a query that only reads, and kdeps runs it, so the numbers are exact. The output is {answer, found, query, columns, rows, count, more, tries, check}. Write the path of a file, a list of paths, or a map. |
 | <span v-pre>`chat.harness.output.query.about`</span> | names of your own | What a column means, in your words: amount: in euros, without VAT. A key can also be orders.amount. |

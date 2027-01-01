@@ -67,6 +67,9 @@ func (e *Executor) Execute(
 	if config.Score != nil {
 		return e.executeScore(ctx, config)
 	}
+	if config.Match != nil {
+		return e.executeMatch(ctx, config)
+	}
 	return e.executeOnce(ctx, config)
 }
 
@@ -196,14 +199,7 @@ func (e *Executor) executeChat(
 	if !pybotAnswered && len(allTools) > 0 && (e.tools() != nil || hasDirectlyExecutableTools(allTools)) {
 		requestConfig.ToolChoice = ""
 		response, err = e.handleToolCalls(
-			ctx,
-			conv,
-			resolvedConfig,
-			allTools,
-			messages,
-			requestConfig,
-			call,
-			response,
+			ctx, conv, resolvedConfig, allTools, messages, requestConfig, call, response,
 		)
 		if err != nil {
 			return nil, chatRun{}, err
@@ -214,6 +210,7 @@ func (e *Executor) executeChat(
 	}
 	e.parseReply(resolvedConfig, response)
 	usage.addTo(response)
+	reportAnswered(ctx, resolvedConfig, fallbackRoutes)
 
 	result, err := e.formatExecuteResult(response, resolvedConfig, e.resolveMaxOutputBytes(), callErr)
 	if err != nil {

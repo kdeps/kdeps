@@ -44,15 +44,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
-// newValidateCmd creates the validate command.
-func newValidateCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newValidateCmd")
-	format := formatText
-	var skipEnv, fix, dryRun bool
-	cmd := &cobra.Command{
-		Use:   "validate [path...]",
-		Short: "Check a project for mistakes",
-		Long: `Check a project (a workflow, a component or an agency) for mistakes before you
+// validateLong is the long help of the command made by newValidateCmd.
+const validateLong = `Check a project (a workflow, a component or an agency) for mistakes before you
 run it. Each mistake names its file and line, and most say how to fix it.
 
 Validation includes:
@@ -73,7 +66,8 @@ Accepts (the current folder when no path is given):
   - A file of resources/ or evals/: its project is checked, and the mistakes of the file are shown
 
 Each mistake starts with its place, file:line:column. --format json is for a
-program, and --format github shows the mistakes on a pull request.
+program, and --format github shows the mistakes on a pull request. An editor
+can show the mistakes while you type: kdeps help lsp
 
 A variable, key or secret that the project needs and this computer does not
 have is a mistake too. With --skip-env it is a warning: use it where only the
@@ -119,7 +113,17 @@ Examples:
 
   # Update a project that was made for kdeps v2: first look, then do it
   kdeps validate --fix --dry-run
-  kdeps validate --fix`,
+  kdeps validate --fix`
+
+// newValidateCmd creates the validate command.
+func newValidateCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newValidateCmd")
+	format := formatText
+	var skipEnv, fix, dryRun bool
+	cmd := &cobra.Command{
+		Use:   "validate [path...]",
+		Short: "Check a project for mistakes",
+		Long:  validateLong,
 		RunE: func(_ *cobra.Command, args []string) error {
 			if fix || dryRun {
 				out := io.Writer(os.Stdout)

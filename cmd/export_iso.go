@@ -25,15 +25,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-// newExportISOCmd creates the export iso subcommand.
-func newExportISOCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newExportISOCmd")
-	flags := &ExportFlags{}
-
-	isoCmd := &cobra.Command{
-		Use:   "iso [path]",
-		Short: "Export workflow or agency as bootable image",
-		Long: `Export kdeps workflow or agency as a bootable image using LinuxKit
+// exportISOLong is the long help of the command made by newExportISOCmd.
+const exportISOLong = `Export kdeps workflow or agency as a bootable image using LinuxKit
 
 Creates a bootable image that runs the workflow on bare metal or VMs.
 The workflow Docker image runs as a container inside a minimal LinuxKit VM
@@ -88,8 +81,18 @@ Examples:
   kdeps build --to iso examples/chatbot --hostname my-agent
 
   # Build for ARM64 (e.g., Raspberry Pi, AWS Graviton)
-  kdeps build --to iso examples/chatbot --arch arm64`,
-		Args: cobra.MaximumNArgs(1),
+  kdeps build --to iso examples/chatbot --arch arm64`
+
+// newExportISOCmd creates the export iso subcommand.
+func newExportISOCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newExportISOCmd")
+	flags := &ExportFlags{}
+
+	isoCmd := &cobra.Command{
+		Use:   "iso [path]",
+		Short: "Export workflow or agency as bootable image",
+		Long:  exportISOLong,
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return exportISOInternal(cmd, orCurrentDir(args), flags)
 		},

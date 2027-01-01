@@ -268,3 +268,18 @@ func containsAny(s string, subs ...string) bool {
 	}
 	return false
 }
+
+// narrationRe is the line that the narration section of the prompt asks for
+// before a tool call: one sentence that starts with what the model is about
+// to do ("Reading config.yaml to check the current timeout.").
+var narrationRe = regexp.MustCompile(`^(?:Reading|Running|Checking|Updating|Editing|Changing|Searching|Listing|` +
+	`Looking|Opening|Writing|Creating|Fixing|Modifying|Replacing|Viewing|Inspecting|Examining|Fetching|Calling|` +
+	`Starting|Applying|Adding|Removing|Setting|Verifying|Testing|Finding|Getting|Loading|Executing|Using) ` +
+	`[^\n]{1,200}$`)
+
+// NarrationOnly reports whether content is only the line that goes before a
+// tool call. A small model writes that line and then ends its reply with no
+// call, so the work it announced never starts.
+func NarrationOnly(content string) bool {
+	return narrationRe.MatchString(strings.TrimSpace(content))
+}

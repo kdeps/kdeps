@@ -173,3 +173,23 @@ func TestAcknowledgesFailure(t *testing.T) {
 	assert.True(t, nudge.AcknowledgesFailure("I was unable to write the file."))
 	assert.False(t, nudge.AcknowledgesFailure("Done. The file is updated."))
 }
+
+func TestNarrationOnly(t *testing.T) {
+	for _, content := range []string{
+		"Reading settings.json to check the current timeout value.",
+		"  Running the tests to see what breaks.\n",
+		"Updating `calc.py` now",
+	} {
+		assert.True(t, nudge.NarrationOnly(content), content)
+	}
+	for _, content := range []string{
+		"",
+		"The timeout is 60 now.",
+		"Reading settings.json to check the timeout.\n\nThe timeout is 30.",
+		"Nothing to change.",
+		"reading the file",
+		"Reading " + strings.Repeat("x", 300),
+	} {
+		assert.False(t, nudge.NarrationOnly(content), content)
+	}
+}

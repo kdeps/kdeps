@@ -76,6 +76,24 @@ const (
 	linuxkitComponentTag = "v1.3.0"
 )
 
+// isoServiceEnv is the environment of the model server service in the image.
+func isoServiceEnv(opts ISOOptions) []string {
+	env := []string{
+		"LLM_SERVER_PLATFORM=iso",
+		fmt.Sprintf("LLM_API_PORT=%d", opts.Recipe.API.Port),
+	}
+	if opts.Model != "" {
+		env = append(env, "LLM_MODEL="+opts.Model)
+	}
+	for _, k := range slices.Sorted(maps.Keys(opts.Recipe.Engine.Env)) {
+		env = append(env, fmt.Sprintf("%s=%s", k, opts.Recipe.Engine.Env[k]))
+	}
+	if opts.APIKey != "" {
+		env = append(env, "LLM_AUTH_REQUIRED=true", "LLM_API_KEY="+opts.APIKey)
+	}
+	return env
+}
+
 // GenerateLinuxKitYAML builds a fat LinuxKit config that runs the LLM container.
 // Callers still need linuxkit CLI to produce the ISO (same as agent export).
 func GenerateLinuxKitYAML(opts ISOOptions) (string, error) {
@@ -104,19 +122,7 @@ func GenerateLinuxKitYAML(opts ISOOptions) (string, error) {
 		cmdline = "console=ttyAMA0 console=tty0"
 	}
 
-	env := []string{
-		"LLM_SERVER_PLATFORM=iso",
-		fmt.Sprintf("LLM_API_PORT=%d", opts.Recipe.API.Port),
-	}
-	if opts.Model != "" {
-		env = append(env, "LLM_MODEL="+opts.Model)
-	}
-	for _, k := range slices.Sorted(maps.Keys(opts.Recipe.Engine.Env)) {
-		env = append(env, fmt.Sprintf("%s=%s", k, opts.Recipe.Engine.Env[k]))
-	}
-	if opts.APIKey != "" {
-		env = append(env, "LLM_AUTH_REQUIRED=true", "LLM_API_KEY="+opts.APIKey)
-	}
+	env := isoServiceEnv(opts)
 
 	cfg := linuxKitConfig{
 		Kernel: linuxKitKernel{

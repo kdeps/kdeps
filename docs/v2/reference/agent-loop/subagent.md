@@ -39,6 +39,7 @@ The model calls `subagent` when a task needs a second opinion with no shared ass
 - `task` is the whole job: the subagent knows nothing else, so it names files by path.
 - `instructions` becomes the subagent's system prompt, for example a reviewer persona.
 - `tools` lists read-only tools (tier `T0` in `policy/permission.yaml`). The default is every read-only tool of the chat. kdeps refuses a write tool or `bash_exec` before the subagent starts, unless the chat sets [`subagents.tools: all`](#settings-of-the-subagents).
+- With `subagents.tools: all`, a subagent whose call names tools still has `read_file` when the chat has it. A model often names only `edit_file` for a task that changes a file, and the subagent must read the file first.
 - Names from other agents also work: `prompt` or `description` for `task`, `system` or `role` for `instructions`, and `task` or `spawn_agent` for the tool.
 - A subagent cannot start another subagent. For a subagent that only reads, the `subagent-max-rounds` event (20) sets the maximum number of tool rounds. With `tools: all` the limit is 200: see `maxRounds` below.
 
