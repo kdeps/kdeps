@@ -4,10 +4,6 @@ searchWords: question table spreadsheet excel csv sheet sql text-to-sql natural 
 
 # Ask questions about your tables
 
-::: info Needs a kdeps release after 3.47.0
-`harness.output.query` is new. Release 3.47.0 does not have this yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
-:::
-
 "How much did we sell in March?" "Which customer has the most orders?" The answers are in a CSV file, an Excel file or a database. This page shows how an agent answers such questions in words, with the right numbers.
 
 A model that reads a table cannot count it or add it up, and a long table does not fit in a prompt. With `harness.output.query`, the model only writes a query. kdeps runs the query, checks it, and gives the rows to the model to put them into words. The output has the query and the rows too, so you can see where a number comes from.

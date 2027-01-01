@@ -49,7 +49,7 @@ If the shell does not find `kdeps`, open a new terminal.
 
 ```bash
 kdeps upgrade --self                           # the newest release
-kdeps upgrade --self --target-version 3.47.0   # one version, also an older one
+kdeps upgrade --self --target-version 3.48.0   # one version, also an older one
 ```
 
 - On kdeps 3.46.0 or older, the command is `kdeps --upgrade`. `kdeps upgrade --self` is new in 3.47.0.

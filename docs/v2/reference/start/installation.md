@@ -50,7 +50,7 @@ The script installs the latest release into `~/.local/bin`. It checks the downlo
 To install one version, or to use another folder, put the options after `sh -s --`:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.47.0
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.48.0
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sudo sh -s -- -b /usr/local/bin   # all users
 ```
 
@@ -65,7 +65,7 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 Installs `kdeps.exe` into `%USERPROFILE%\.local\bin` and adds it to your user `PATH`. To pin a version or choose a different directory:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.47.0 -BinDir C:\tools\bin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.48.0 -BinDir C:\tools\bin
 ```
 
 ## Windows (wget in WSL or Git Bash)
@@ -122,7 +122,7 @@ kdeps --version
 
 The output is similar to this:
 ```
-kdeps version 3.47.0 (commit: 73080a67b4b74f435fc5bfe4de4a5719d2c94d5d)
+kdeps version 3.48.0 (commit: 245477dad393c0c51e098e15410013263e31a33c)
 ```
 
 ## Tab completion

@@ -19,7 +19,16 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the old version again: `kdeps upgrade --self --target-version 3.46.0`.
 
-## After 3.47.0 (in the nightly build, not in a release yet)
+## After 3.48.0 (in the nightly build, not in a release yet)
+
+**You must do:** nothing.
+
+**Good to know:**
+
+- A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
+- `kdeps test` prints the whole full access warning one time in a day for a project, and one short line after that.
+
+## 3.48.0
 
 **You must do:** nothing, unless your project reads a request field that has the name of one of its steps. See the first line of "Changed".
 
@@ -110,7 +119,7 @@ We built projects with kdeps 3.46.0, upgraded, and ran them again with 3.47.0: a
 | `get('code') reads a value that set() stores, but each step that stores it can be skipped` | Write `get('code', 'memory')` |
 | `get() reads the result of this step. When the action gives no result` | Write `output('ID')` with the id of the step |
 
-A project that you made from a tutorial or an example of 3.46.0 or older gets these warnings, because those pages used `get()` then. Releases after 3.47.0 give only the second of them: see [get() reads a value that a skipped step stores](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores).
+A project that you made from a tutorial or an example of 3.46.0 or older gets these warnings, because those pages used `get()` then. kdeps 3.48.0 and newer give only the second of them: see [get() reads a value that a skipped step stores](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores).
 
 **Good to know:**
 
