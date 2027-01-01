@@ -210,6 +210,7 @@ func (e *Executor) executeChat(
 	}
 	e.parseReply(resolvedConfig, response)
 	usage.addTo(response)
+	reportAnswered(ctx, resolvedConfig, fallbackRoutes)
 
 	result, err := e.formatExecuteResult(response, resolvedConfig, e.resolveMaxOutputBytes(), callErr)
 	if err != nil {

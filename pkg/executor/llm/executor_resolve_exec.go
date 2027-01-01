@@ -185,6 +185,7 @@ func (e *Executor) resolveModelForExecution(
 	// discovers installed local models and, failing that, a cloud model
 	// with a key set (AutoRouterPick). Checked before "router" so it never
 	// touches KDEPS_LLM_ROUTER.
+	routed := modelStr == "auto-router" || modelStr == "router"
 	if modelStr == "auto-router" {
 		if m, b, ok := autoRouterPickFunc(ctx.Ctx, AppFS); ok {
 			modelStr, resolvedConfig.Backend = m, b
@@ -205,6 +206,9 @@ func (e *Executor) resolveModelForExecution(
 	resolvedModel := *resolvedConfig
 	resolvedModel.Model = modelStr
 	askWorkflowContext(ctx.Workflow, &resolvedModel, asWritten)
+	if routed {
+		reportRoute(ctx, &resolvedModel)
+	}
 
 	if len(fallbackRoutes) > 1 {
 		// Each route makes its own model available when its turn comes.
@@ -255,4 +259,22 @@ func (e *Executor) formatExecuteResult(
 	}
 
 	return e.parseJSONResponse(response, config)
+}
+
+// reportRoute puts the route of a chat with model: router or auto-router in
+// the _meta of the answer: the model and the backend that the chat calls.
+// With KDEPS_LLM_OVERRIDE_URL no route is called, so nothing changes.
+func reportRoute(ctx *executor.ExecutionContext, cfg *domain.ChatConfig) {
+	if OverrideURL() != "" {
+		return
+	}
+	ctx.AnsweredBy(cfg.Model, resolveBackend(cfg))
+}
+
+// reportAnswered reports the route that answered a chat with fallback routes:
+// a route that failed gave its place to the next one.
+func reportAnswered(ctx *executor.ExecutionContext, cfg *domain.ChatConfig, routes []kdepsconfig.ModelEntry) {
+	if len(routes) > 1 {
+		reportRoute(ctx, cfg)
+	}
 }

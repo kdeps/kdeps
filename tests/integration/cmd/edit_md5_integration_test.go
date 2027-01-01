@@ -158,3 +158,39 @@ func TestToolStatus_EditAndToolResultsCarryMD5MemoryIDAndRetry(t *testing.T) {
 	}
 	assert.Equal(t, 2, statusKeys, "one status entry per edit_file call")
 }
+
+// A small model writes the line that goes before a tool call ("Reading a.txt
+// to check it.") and ends its reply there. The loop asks for the call.
+func TestNarrationWithoutACallIsNotTheAnswer(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	t.Cleanup(agent.WaitForBackgroundIndexing)
+	path := filepath.Join(dir, "a.txt")
+	require.NoError(t, os.WriteFile(path, []byte("hello world\n"), 0o600))
+
+	reg := tools.NewRegistry()
+	agent.RegisterBuiltinTools(t.Context(), reg)
+
+	s := &scriptedStreamer{rounds: []scriptedRound{
+		{content: "Reading a.txt to check the current text."},
+		{calls: []domain.StreamedToolCall{editToolCall(t, "1", map[string]any{
+			"file_path": path, "line": 1, "text": "goodbye world",
+		})}},
+		{content: "The file says goodbye world now."},
+	}}
+	loop := agent.New(t.Context(), executor.NewEngine(context.Background(), nil), &domain.Workflow{
+		APIVersion: "kdeps.io/v1", Kind: "Workflow",
+		Metadata: domain.WorkflowMetadata{Name: "t", Version: "1.0.0"},
+	}, reg, agent.Config{Model: "test", Streamer: s, MaxToolRounds: 10})
+
+	var buf bytes.Buffer
+	result, err := loop.RunStreaming(t.Context(), "change hello to goodbye", &buf)
+	require.NoError(t, err)
+
+	got, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, "goodbye world\n", string(got))
+	assert.Contains(t, result, "The file says goodbye world now.")
+	assert.Contains(t, strings.Join(s.prompts, "\n"), "contained no tool call",
+		"the line without a call draws the nudge")
+}

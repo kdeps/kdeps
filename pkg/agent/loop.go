@@ -2219,8 +2219,12 @@ func (l *Loop) handleTextOnlyRound(
 		_, _ = io.WriteString(w, buffered)
 		return chatCfg, false
 	}
+	// A reply with only the line that goes before a tool call ("Reading
+	// settings.json to check the timeout."), in a turn that has called no
+	// tool yet, is not an answer either: the call that it announces is missing.
 	if harnessOccurrenceAllowed("nudge-action", nudges.action) &&
-		strings.TrimSpace(stripContentToolCalls(content)) == "" {
+		(strings.TrimSpace(stripContentToolCalls(content)) == "" ||
+			!nudges.acted && nudge.NarrationOnly(stripContentToolCalls(content))) {
 		repeat := nudges.action > 0
 		nudges.action++
 		return nudgeForActionConfig(ctx, chatCfg, repeat), true
