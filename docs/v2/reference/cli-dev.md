@@ -110,11 +110,11 @@ Next: kdeps run workflow.yaml without --plan starts it
 ```
 
 - **Runs** is how the workflow takes requests. For a server, it shows the address and whether the port is free now. If the port is in use, `kdeps run` takes the next free port.
-- **Steps** lists the steps in the order of a run, each with what it does and the steps that it lists in `requires:`, so you need not open each file of `resources/` to know them. A step that no step on the way to the last one lists in `requires:` is named in a line `Not in this order`: it does not run. The steps that a chat gives to its model are in a line `A model can call as a tool`. The names are the ones that [`kdeps rename`](#kdeps-rename), [`kdeps remove`](#kdeps-remove) and `kdeps add --before` take. The words `steps` and `status` after `kdeps` are no commands: the error for them names `kdeps map`, which also shows where each step is and who reads it. `kdeps map` and the line `A model can call as a tool` need a kdeps release after 3.48.0.
+- **Steps** lists the steps in the order of a run, each with what it does and the steps that it lists in `requires:`, so you need not open each file of `resources/` to know them. A step that no step on the way to the last one lists in `requires:` is named in a line `Not in this order`: it does not run. The steps that a chat gives to its model are in a line `A model can call as a tool`. The names are the ones that [`kdeps rename`](#kdeps-rename), [`kdeps remove`](#kdeps-remove) and `kdeps add --before` take. The words `steps` and `status` after `kdeps` are no commands: the error for them names `kdeps map`, which also shows where each step is and who reads it.
 - **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule. For a poll, it shows the tool and the interval.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
 - **Connects to** lists the hosts that the steps name, with the steps that use each: where the data of a run goes. A host that [`deploy.allowedHosts`](/reference/workflow/configuration#allowed-hosts) does not allow shows `REFUSED`.
-- **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them. The block `Missing runtime configuration` above the plan has the line to type for each, and the last line is then `Next: set what is listed under "Missing runtime configuration", then kdeps run workflow.yaml without --plan starts it` (a kdeps release after 3.48.0).
+- **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them. The block `Missing runtime configuration` above the plan has the line to type for each, and the last line is then `Next: set what is listed under "Missing runtime configuration", then kdeps run workflow.yaml without --plan starts it`.
 - If the project has `.j2` templates of other files, such as `index.html.j2`, the plan counts them. `kdeps run` renders them first.
 - `--plan` reads a workflow. For an agency, run it on the `workflow.yaml` of each agent.
 
@@ -232,7 +232,7 @@ Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env n
 Error: missing runtime configuration: sql connection "main"
 ```
 
-A value that a component needs, such as the key of `exa_search`, is one line of the same block: the first variable that sets it, then the component and the other places that kdeps reads. The error names the variable and the component (a kdeps release after 3.48.0; before it, the block and the error had one long sentence for the component).
+A value that a component needs, such as the key of `exa_search`, is one line of the same block: the first variable that sets it, then the component and the other places that kdeps reads. The error names the variable and the component.
 
 ```text
 Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:
@@ -287,7 +287,7 @@ Error: resources/llm.yaml:20:5: chat.model.timeout: "60 seconds" is not a durati
 
 Each mistake has its place: file, line and column. Several mistakes are listed together. The exit code is 1 when there is an error, and 0 when there are only warnings.
 
-`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix` (kdeps releases after 3.48.0): the text `old` of that line becomes `new`. An editor offers it as a [quick fix](/reference/editors#quick-fix):
+`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix`: the text `old` of that line becomes `new`. An editor offers it as a [quick fix](/reference/editors#quick-fix):
 
 ```json
 {
@@ -331,7 +331,7 @@ kdeps schema [workflow|resource|component|agency|evals] [flags]
 
 ## `kdeps lsp`
 
-Show the mistakes of [`kdeps validate`](#kdeps-validate) in an editor, while you type. An editor starts this command: it is a language server that reads the standard input and writes the standard output. It is not in `kdeps commands`, because you name it one time, in a setting of the editor. It needs a kdeps release after 3.48.0. See [Editors](/reference/editors#every-mistake-while-you-type).
+Show the mistakes of [`kdeps validate`](#kdeps-validate) in an editor, while you type. An editor starts this command: it is a language server that reads the standard input and writes the standard output. It is not in `kdeps commands`, because you name it one time, in a setting of the editor. See [Editors](/reference/editors#every-mistake-while-you-type).
 
 ```bash
 kdeps lsp [flags]
@@ -427,7 +427,7 @@ The same list is on the [function list](/reference/function-list) page.
 
 ## `kdeps explain`
 
-Show what a key of a kdeps file does, what it holds and which keys go below it, and find the key for a task. It reads the descriptions that an [editor](/reference/editors) shows, so it needs no editor. Only a component that is not on your computer yet needs the network: kdeps downloads it when you ask for it by name. In 3.48.0 and before, `kdeps explain` knows only the components on your computer: use `kdeps info components --verbose` and `kdeps info components/NAME` for the others.
+Show what a key of a kdeps file does, what it holds and which keys go below it, and find the key for a task. It reads the descriptions that an [editor](/reference/editors) shows, so it needs no editor. Only a component that is not on your computer yet needs the network: kdeps downloads it when you ask for it by name.
 
 ```bash
 kdeps explain [KEY | WORD...] [flags]
@@ -562,7 +562,7 @@ kdeps test agency.yaml                   # The evals of each agent
 kdeps test --model ministral3 --repeat 5 # Each case 5 times with another model
 ```
 
-`--model`, `--step`, `--backend`, `--repeat` and `--timeout` need a kdeps release after 3.48.0. In that release, the result of a case also shows as soon as the case ends, not after the last one.
+The result of a case shows as soon as the case ends, not after the last one.
 
 The request path is the same one a live client gets: middleware, bearer auth, route matching, executors, and `apiResponse` formatting. If a case sends no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. When that variable is not set, `kdeps test` makes a random token for the run. No port is bound, so the token does not leave the process. Setup matches `kdeps run`: `.j2` rendering, schema validation and environment setup. The model starts only when an eval can reach a chat step: an eval of `/health`, or one that expects a 4xx or 5xx status, needs no model.
 
@@ -585,7 +585,7 @@ Running 2 eval(s) for my-agent
 
 Exits `0` when every case passes and `1` when any case fails or the workflow defines no `evals:`. A failing case prints each check that failed and its status, then the error of an error response (each line indented under it), or else the first 400 bytes of the response.
 
-When a step that can change files or run commands ran and no `KDEPS_PERMISSION_MODE` is set, a warning follows the results: the steps had [full access](/reference/safety#the-default-is-unrestricted). The first `kdeps test` of a project in a day prints the whole warning. The later ones that day print one short line, so that many runs in a row stay easy to read (a kdeps release after 3.48.0; before it, each run printed the whole warning):
+When a step that can change files or run commands ran and no `KDEPS_PERMISSION_MODE` is set, a warning follows the results: the steps had [full access](/reference/safety#the-default-is-unrestricted). The first `kdeps test` of a project in a day prints the whole warning. The later ones that day print one short line, so that many runs in a row stay easy to read:
 
 ```text
 Warning: Running with full access. Limit it: KDEPS_PERMISSION_MODE=workspace-write (https://kdeps.com/reference/safety).
@@ -693,7 +693,7 @@ Next:
   kdeps validate
 ```
 
-The line `read its output` has an expression that works as it is. For a component that names the fields of its result, it reads the field that a step needs most: `get('fetch').body` for `http_request`, `get('sheet').rows` for `sheet_read`. For a component whose result is text, such as `read_file`, the line is `read its output, a text, in response: get('doc')`. For another component it is `get('ID')`. When a chat step reads the new step (`--before llm`), the line says `read its output in the prompt of llm: {{ get('fetch').body }}`, because an expression in a prompt needs `{{ }}` (a kdeps release after 3.48.0; before it, the line had no `{{ }}`).
+The line `read its output` has an expression that works as it is. For a component that names the fields of its result, it reads the field that a step needs most: `get('fetch').body` for `http_request`, `get('sheet').rows` for `sheet_read`. For a component whose result is text, such as `read_file`, the line is `read its output, a text, in response: get('doc')`. For another component it is `get('ID')`. When a chat step reads the new step (`--before llm`), the line says `read its output in the prompt of llm: {{ get('fetch').body }}`, because an expression in a prompt needs `{{ }}`.
 
 **Flags:**
 
@@ -701,7 +701,7 @@ The line `read its output` has an expression that works as it is. For a componen
 |---|---|---|
 | `--with NAME=VALUE` | Set an input of the component. Give the flag again for each input | none |
 | `--before STEP` | The step that reads the new step | the last step (`metadata.targetActionId`) |
-| `--env-file FILE` | Read the variables from this file, to see which keys are not set yet (releases after 3.48.0) | the `.env` of the project |
+| `--env-file FILE` | Read the variables from this file, to see which keys are not set yet | the `.env` of the project |
 | `--dir` | The project folder | `.` |
 
 - kdeps 3.47.0 and older have no `--with`: run the command without it and set the value in the new file.
@@ -714,8 +714,8 @@ The line `read its output` has an expression that works as it is. For a componen
 - A name that no component has gives an error with the closest name, also for a component that is not on this computer yet: `no component named "htp_request" (did you mean "http_request"?)`. A word that is part of other names gives those names: `kdeps add email` answers `with "email" in the name: email_read, email_send`. `kdeps validate` gives the same help for a `component:` name in a resource file. A correct name needs no install: kdeps downloads the component the first time a project uses it.
 - The first argument can also be the folder of a component you wrote (`kdeps new NAME --template component`): a path with a `/`, or starting with `.` or `~`. kdeps copies it into `components/NAME/` (leaving out `.git`) and adds a step that calls it. When `components/NAME/` is already there, kdeps uses it as it is: delete it to copy the folder again.
 - `kdeps add connector NAME` writes `components/NAME/tool.yaml`, a call of a web service with a token, and a step that calls it. Edit the address, the token and the inputs in that file. See [Your own connector](/reference/resources/connectors#your-own-connector).
-- `kdeps add curl` and a curl command write an `http_request` step with the same request, and put the keys in `.env`. Its own options are `--try` (send the request now and show the fields of the answer), `--id NAME`, `--before STEP` and `--dir`; all others are those of curl. With no command, it reads one from the terminal or from stdin. An option of curl that it does not know is an error, and kdeps writes no file. New in the releases after 3.48.0: see [Use an API from its documentation](/workflow/use-an-api).
-- `kdeps add openapi FILE|URL` lists the calls of an OpenAPI 3 or Swagger 2 file. With names of calls, it writes `components/NAME/tool.yaml` and a step for each. `--chat STEP` makes them tools of a chat step in place of steps, `--name` sets the first word of the names, and `--server` the address of the service. New in the releases after 3.48.0.
+- `kdeps add curl` and a curl command write an `http_request` step with the same request, and put the keys in `.env`. Its own options are `--try` (send the request now and show the fields of the answer), `--id NAME`, `--before STEP` and `--dir`; all others are those of curl. With no command, it reads one from the terminal or from stdin. An option of curl that it does not know is an error, and kdeps writes no file. See [Use an API from its documentation](/workflow/use-an-api).
+- `kdeps add openapi FILE|URL` lists the calls of an OpenAPI 3 or Swagger 2 file. With names of calls, it writes `components/NAME/tool.yaml` and a step for each. `--chat STEP` makes them tools of a chat step in place of steps, `--name` sets the first word of the names, and `--server` the address of the service.
 - A required input that has no value is written with an empty value to fill in. `kdeps validate` fails until each one is set, and an open `kdeps run --dev` serves the last version that loaded until then. Each optional input is a comment with its description. When no input is required, the first one is written.
 - The second argument is the step's `actionId` and file name. It defaults to the component name (`chat`, `chat2`, ... for chat steps).
 - kdeps adds the step to the `requires:` of the workflow's `targetActionId` step, in that list's own style, and keeps the other lines of that file.
@@ -732,7 +732,7 @@ The line `read its output` has an expression that works as it is. For a componen
 
 ## `kdeps map`
 
-Show how the steps of a project fit together, as a list, a diagram or a picture. Nothing runs, and no key or model is necessary. See [See how the steps fit together](/workflow/see-the-steps). This command needs a kdeps release after 3.48.0.
+Show how the steps of a project fit together, as a list, a diagram or a picture. Nothing runs, and no key or model is necessary. See [See how the steps fit together](/workflow/see-the-steps).
 
 ```bash
 kdeps map                                # the steps of the project in this folder
@@ -847,7 +847,7 @@ Next: kdeps validate, then kdeps run --dev
 - For a local model with a size in the catalog, kdeps checks this computer. If the model needs a download, it compares the free disk of the models folder with the download size plus 1 GiB. It also compares the RAM with the model size plus 2 GiB. The RAM check is an estimate, not a measurement for each model.
 - A model that does not fit gives a warning. kdeps does not refuse the model. If kdeps cannot read a value, the line says "not checked".
 - `--plan` shows the same lines and the change to each file, and writes nothing.
-- `--stop` stops each local model server in the models folder that no running agent uses, and prints `Stopped: pybot`. After an agent stops, its model server stays for 10 more seconds (see [Server lifetime](/reference/start/local-models#server-lifetime)); on Windows it keeps `kdeps.exe` in use for that time. A model that a running agent uses keeps running: the line is `Still runs, a running agent uses it: pybot` and the exit code is `1`. With nothing to stop, the line is `No local model server runs.` It needs a kdeps release after 3.48.0.
+- `--stop` stops each local model server in the models folder that no running agent uses, and prints `Stopped: pybot`. After an agent stops, its model server stays for 10 more seconds (see [Server lifetime](/reference/start/local-models#server-lifetime)); on Windows it keeps `kdeps.exe` in use for that time. A model that a running agent uses keeps running: the line is `Still runs, a running agent uses it: pybot` and the exit code is `1`. With nothing to stop, the line is `No local model server runs.`
 
 | Flag | Description | Default |
 |---|---|---|
@@ -863,7 +863,7 @@ Next: kdeps validate, then kdeps run --dev
 
 ## `kdeps replay`
 
-Run a request again, from the step that failed or that you changed: [Debug an agent on your computer](/workflow/debug#run-the-request-again). `kdeps run --dev` keeps the last 20 requests of the project for it. This command needs a kdeps release after 3.48.0.
+Run a request again, from the step that failed or that you changed: [Debug an agent on your computer](/workflow/debug#run-the-request-again). `kdeps run --dev` keeps the last 20 requests of the project for it.
 
 ```bash
 kdeps replay                      # the last request, from the step that failed or changed
@@ -890,7 +890,7 @@ The command ends with code `1` when a step fails, or when there is nothing to ru
 
 ## `kdeps compare`
 
-Run the evals of a project with two or more models, or with two versions of the project, and show the results next to each other: [Find the better model or prompt](/workflow/compare-models). This command needs a kdeps release after 3.48.0.
+Run the evals of a project with two or more models, or with two versions of the project, and show the results next to each other: [Find the better model or prompt](/workflow/compare-models).
 
 ```bash
 kdeps compare [MODEL...] [flags]

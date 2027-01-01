@@ -124,7 +124,7 @@ The first start downloads the model. Look at the log until it says `Server ready
 journalctl -u my-agent -f
 ```
 
-`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet. In a kdeps release after 3.48.0, it also closes the port of a webhook.
+`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet, and the port of a webhook. In 3.48.0 and older, the port of a webhook stays open.
 
 ## 5. Open it to the internet
 

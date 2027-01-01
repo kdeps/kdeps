@@ -314,7 +314,7 @@ A workflow can skip an event: put [`validations.skip`](/reference/workflow/valid
 
 ### Run status
 
-A webhook that answers `202` names the run, so the sender can ask for its result later. This example is a webhook on the default address with no `verify`. A webhook with `verify` answers `401` to this call, because it has no signature. The default address `:16396` is every network interface of the computer: write `addr: "127.0.0.1:16396"` when a proxy on the same computer takes the calls. An `addr` with no host takes the host of `KDEPS_BIND_HOST`, when that is set (in the releases after 3.48.0):
+A webhook that answers `202` names the run, so the sender can ask for its result later. This example is a webhook on the default address with no `verify`. A webhook with `verify` answers `401` to this call, because it has no signature. The default address `:16396` is every network interface of the computer: write `addr: "127.0.0.1:16396"` when a proxy on the same computer takes the calls. An `addr` with no host takes the host of `KDEPS_BIND_HOST`, when that is set:
 
 ```bash
 $ curl -s -X POST localhost:16396/hooks/github -d '{"action":"opened"}'

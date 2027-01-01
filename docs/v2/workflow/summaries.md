@@ -6,10 +6,6 @@ searchWords: summary summarize summarise tldr key points main points highlights 
 
 Get the main points of a report, a contract or a long letter, each with the sentences that it comes from. The model gives each sentence a level. kdeps takes the sentences that matter most, the model writes each point from only those, and kdeps checks the numbers.
 
-::: info Needs a kdeps release after 3.48.0
-`harness.output.summary` is not in release 3.48.0. Until the next release, take a [nightly build](/reference/start/installation#nightly-builds).
-:::
-
 ## A text
 
 The prompt is the text itself, with no instruction:

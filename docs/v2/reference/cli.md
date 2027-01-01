@@ -46,7 +46,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps functions` | [Dev commands](/reference/cli-dev#kdeps-functions) | List the functions of expressions, find one by a word, and show its example |
 | `kdeps explain` | [Dev commands](/reference/cli-dev#kdeps-explain) | Show what a key of a workflow or a step does and the keys below it, find a key by a word, and show the inputs of a component |
 | `kdeps schema` | [Dev commands](/reference/cli-dev#kdeps-schema) | Print the JSON Schema of a kdeps file, for an [editor](/reference/editors) |
-| `kdeps lsp` | [Dev commands](/reference/cli-dev#kdeps-lsp) | Show the mistakes of `kdeps validate` in an [editor](/reference/editors#every-mistake-while-you-type), while you type (releases after 3.48.0) |
+| `kdeps lsp` | [Dev commands](/reference/cli-dev#kdeps-lsp) | Show the mistakes of `kdeps validate` in an [editor](/reference/editors#every-mistake-while-you-type), while you type |
 | `kdeps test` | [Dev commands](/reference/cli-dev#kdeps-test) | Run the `evals:` of a workflow or a component in-process, no port bound |
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call, a chat, a `curl` command or a call of an OpenAPI file |
@@ -194,7 +194,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 |---|---|
 | `KDEPS_API_AUTH_TOKEN` | The token that a client sends to the API server (`Authorization: Bearer ...`). In place of `api_auth_token` in config.yaml. `kdeps config --token` prints it |
 | `KDEPS_BIND_PORT` | The port of the server, in place of the port in `workflow.yaml` and of `--port` |
-| `KDEPS_BIND_HOST` | The address of the server, for example `127.0.0.1`, in place of the address in `workflow.yaml`. After 3.48.0, also for a webhook whose `addr` names no host |
+| `KDEPS_BIND_HOST` | The address of the server, for example `127.0.0.1`, in place of the address in `workflow.yaml`. Also for a webhook whose `addr` names no host |
 | `KDEPS_ALLOWED_HOSTS` | The only hosts that the steps can connect to, with commas between them. See [Allowed hosts](/reference/workflow/configuration#allowed-hosts) |
 | `KDEPS_CONFIG_PATH` | A config file to read in place of `~/.kdeps/config.yaml` |
 | `KDEPS_DEFAULT_BACKEND` | The LLM backend, in place of `llm.backend` in config.yaml |

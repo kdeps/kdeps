@@ -66,7 +66,7 @@ kdeps validate
 kdeps verify
 git tag v1.0.0
 git push origin HEAD v1.0.0
-kdeps publish <owner>/<repo>@v1.0.0   # after 3.48.0, kdeps publish alone is enough
+kdeps publish   # in the folder of the project
 # Then open a pull request at https://github.com/kdeps/registry with the printed formula
 ```
 

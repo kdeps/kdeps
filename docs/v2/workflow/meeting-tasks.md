@@ -6,10 +6,6 @@ searchWords: meeting minutes action items tasks to-do todo decisions follow-up w
 
 After a meeting or a long email thread, you want to know who does what before when, and what was decided. The model reads each line and finds the tasks. kdeps checks that the names and the days are in the text, and works out the dates itself.
 
-::: info Needs a kdeps release after 3.48.0
-`harness.output.tasks` is not in release 3.48.0. Until the next release, take a [nightly build](/reference/start/installation#nightly-builds).
-:::
-
 ## A meeting
 
 The prompt is the text itself, with no instruction:

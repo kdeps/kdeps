@@ -21,7 +21,7 @@ component:
 
 `kdeps add connector crm` writes `components/crm/tool.yaml`: the address, the token and the inputs of a service of your own. Steps, chats and agent loops of the project then call it by its name. See [Your own connector](/reference/resources/connectors#your-own-connector).
 
-When the service has an OpenAPI file, `kdeps add openapi` writes this file for you: see [Use an API from its documentation](/workflow/use-an-api#use-an-openapi-file) (a kdeps release after 3.48.0).
+When the service has an OpenAPI file, `kdeps add openapi` writes this file for you: see [Use an API from its documentation](/workflow/use-an-api#use-an-openapi-file).
 
 ## Read next
 

@@ -34,7 +34,7 @@ kdeps run --dev --debug   # runs with the full log
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
 
-To see what each step returned, run `kdeps replay --show`. To try again with the same input after a change, run `kdeps replay`. Both need `kdeps run --dev` and a release after 3.48.0: [Debug an agent on your computer](/workflow/debug).
+To see what each step returned, run `kdeps replay --show`. To try again with the same input after a change, run `kdeps replay`. Both need `kdeps run --dev`: [Debug an agent on your computer](/workflow/debug).
 
 ## Project errors
 
@@ -62,10 +62,10 @@ Fix: open a new terminal. If that does not help, add the install folder to `PATH
 | :--- | :--- | :--- |
 | `'irm' is not recognized as an internal or external command` | This is the Command Prompt (`cmd.exe`), and the command is for PowerShell. | Open PowerShell and run the command there. |
 | `Cannot bind parameter 'Headers'` after a `curl` command | In Windows PowerShell 5.1, `curl` is another command, `Invoke-WebRequest`. | Write `curl.exe`, and use the command that kdeps prints when the agent starts. See [PowerShell on Windows](/workflow/call-your-agent#powershell). |
-| `rename ...kdeps.exe ....kdeps.exe.old: Access is denied` from `kdeps upgrade --self` | An agent, or the model program that it left, still runs the version before the last update. kdeps kept the version that you had: nothing is broken. | Stop your agents, wait 10 seconds, then run the command again. Releases after 3.48.0 do not have this error. See [Update kdeps](/reference/start/installation#update-kdeps). |
-| `The following instances of "kdeps" are still running` from `scoop uninstall kdeps` | After `Ctrl+C`, the program that holds the local model of an agent, or PyBot, stays for 10 more seconds. | Wait 10 seconds and run the command again. In releases after 3.48.0, `kdeps model --stop` stops that program at once. See [Uninstall kdeps](/reference/start/installation#remove-kdeps). |
+| `rename ...kdeps.exe ....kdeps.exe.old: Access is denied` from `kdeps upgrade --self` | An agent, or the model program that it left, still runs the version before the last update. kdeps kept the version that you had: nothing is broken. | Stop your agents, wait 10 seconds, then run the command again. kdeps 3.49.0 and newer do not have this error. See [Update kdeps](/reference/start/installation#update-kdeps). |
+| `The following instances of "kdeps" are still running` from `scoop uninstall kdeps` | After `Ctrl+C`, the program that holds the local model of an agent, or PyBot, stays for 10 more seconds. | Wait 10 seconds and run the command again. `kdeps model --stop` stops that program at once. See [Uninstall kdeps](/reference/start/installation#remove-kdeps). |
 | `Access to the path ... is denied` from `Remove-Item` or `rm -r ~/.kdeps` | The same program has a file in `.kdeps` open. | The same fix. If you removed `kdeps.exe` already, wait 10 seconds, or run `Stop-Process -Name kdeps`. |
-| `could not read .env`, or the first variable of `.env` is missing | Windows PowerShell 5.1 writes `echo "KEY=value" > .env` as UTF-16 text, and `-Encoding UTF8` puts a mark before the first name. kdeps 3.48.0 and older do not read them. PowerShell 7 writes a file that every kdeps reads. | Releases after 3.48.0 read this file. On an older kdeps, make the file with an editor, such as Notepad, or with `Set-Content .env 'KEY=value' -Encoding ascii`. |
+| `could not read .env`, or the first variable of `.env` is missing | Windows PowerShell 5.1 writes `echo "KEY=value" > .env` as UTF-16 text, and `-Encoding UTF8` puts a mark before the first name. kdeps 3.48.0 and older do not read them. PowerShell 7 writes a file that every kdeps reads. | kdeps 3.49.0 and newer read this file. On an older kdeps, make the file with an editor, such as Notepad, or with `Set-Content .env 'KEY=value' -Encoding ascii`. |
 
 ### workflow.yaml not found
 
@@ -331,7 +331,7 @@ cannot fetch message from <nil> (1:13)
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
 
-- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no resource; did you mean get('llm')?` A read with no field after it, such as `get('lmm')`, can be a value of the request, so it gets this warning only when the step names `llm` in `flow.requires` and does not read it: `get('lmm') names no step; did you mean get('llm')?` (in releases after 3.48.0). For a name that is close to no step, such as a step that you removed, the warning lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`), and the warning goes. If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
+- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no resource; did you mean get('llm')?` A read with no field after it, such as `get('lmm')`, can be a value of the request, so it gets this warning only when the step names `llm` in `flow.requires` and does not read it: `get('lmm') names no step; did you mean get('llm')?`. For a name that is close to no step, such as a step that you removed, the warning lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`), and the warning goes. If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
 - **has the keys ...**: the value is there, and a field name after it is wrong or has no value. The note lists the keys of the first level. In `get('fetch').data.author.name`, `data` is there and `author` is not. To see the whole value, [record the run](#record-a-session-for-a-model-to-debug).
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Step response failed` and the log has the message.
@@ -582,13 +582,13 @@ a local model on a Mac with an Apple chip needs the Command Line Tools of Apple:
 
 kdeps 3.48.0 gives this error on a Mac with an Apple chip (M1 or newer) that has no Command Line Tools. On kdeps 3.47.0 and older the error has `xcrun: error` or `No developer tools were found` in it. A llamafile compiles a small loader the first time it starts, and for that it needs the tools. A newer kdeps brings the loader, so the model starts without the tools.
 
-Fix: run `xcode-select --install`, finish the install in the window that opens, and send the message again. Or upgrade to a kdeps that came out after 3.48.0, with `kdeps upgrade --self`.
+Fix: run `xcode-select --install`, finish the install in the window that opens, and send the message again. Or upgrade to kdeps 3.49.0 or newer, with `kdeps upgrade --self`.
 
 On kdeps 3.47.0 and older, also run `rm ~/.kdeps/bin/.llamafile_cpu_fallback`: after the failure, that version uses only the processor, not the graphics chip, until the file is gone.
 
 ### A local model is slow on a Mac with an Apple chip
 
-A llamafile compiles its code for the graphics chip with the Command Line Tools of Apple. Without the tools, a kdeps that came out after 3.48.0 runs the model on the processor only, and `kdeps doctor --verbose` tells you so in the line `Apple tools`.
+A llamafile compiles its code for the graphics chip with the Command Line Tools of Apple. Without the tools, kdeps 3.49.0 and newer run the model on the processor only, and `kdeps doctor --verbose` tells you so in the line `Apple tools`.
 
 Fix: run `xcode-select --install`, finish the install in the window that opens, and start `kdeps run` again. A GGUF model uses the graphics chip without the tools. See [GGUF backend](/reference/start/local-models#gguf-backend-llama-cpp).
 

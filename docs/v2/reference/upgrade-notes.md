@@ -19,9 +19,9 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
-## After 3.48.0 (in the nightly build, not in a release yet)
+## 3.49.0
 
-We ran 126 projects with 3.48.0 and with the code after it: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. No project file needs a change for the new version to read it.
+We ran 126 projects with 3.48.0 and with the code of 3.49.0: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. No project file needs a change for the new version to read it.
 
 **You must do:** nothing in most projects. Look if one of these is yours. "Changed" has the details of each.
 
@@ -60,7 +60,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - When `KDEPS_BIND_PORT` names a port that is in use, or that only an administrator may open, the error of `kdeps run` says so and gives the fix. Before, it was the text of the system, such as `bind: address already in use`.
 - With [scale to zero](/reference/workflow/configuration#scale) on one machine, `kdeps run` sends requests to a worker only after the worker says that it holds its port. Before, another program that took the port first could get a request in its place, and the caller got the answer of that program, such as `404 page not found`.
 - When the address of a model gives a web page and not a model file, kdeps says so, gives the fix and saves nothing. Before, it saved the page as the model, and the error was `server process exited (code 127)`.
-- New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
+- New: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 - `kdeps build` puts no model file into the image when the chat step has another `backend`, or when `runtime.env` has the address of [a model server](/reference/llm-server/#kubernetes). Before, the image of such an agent was about 1 GB larger, with a model that it never used.
 - The files of `kdeps build --to k8s` and `--to package` also take the API key of a model server of your own, when you give one. Before, kdeps left it out, and a server with a key answered 401.
 - `kdeps test` runs the expressions in `before:` of a step that a case mocks or fails. Before, a value that they set was empty in `assert.steps.ID.with` and in the later steps. A case that expected the empty value must change.
@@ -90,6 +90,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
 - More errors name the cause and the fix on a line below them: a full disk, too little memory, a folder that your account may not use, a mistake in the YAML. The first part of the error is mostly the same. A script that compares the whole text must look for a part of it.
 - The plan of `kdeps run --plan` names the steps that a model can call in a line `A model can call as a tool:`. Before, they were in the line `Not in this order`, as steps that do not run, and so were the steps of the components of the project. A step with `agent:` shows the name of the agent, such as `calls the agent helper`, where it was `calls another agent`.
+- The words `steps` and `status` after `kdeps` name the new command `kdeps map`, which shows the steps and who reads each one.
 - `kdeps publish` also works with no address, in the folder of the project. `kdeps publish OWNER/REPO@TAG` works as before. At its end, `kdeps verify` lists only the steps that the project still needs before you can publish it.
 - `harness.output.collect` handles the messages of one conversation one after the other, so two "yes" messages at the same moment are complete one time. Only "no" after `confirm` gives the question of `change`, with no model. Before, two bookings were possible, and "no" could give the same question again.
 - A second `kdeps run` of a project with listeners says that another kdeps runs this project. Before, the error was `idempotency: open ...: timeout`.
@@ -130,7 +131,7 @@ We built projects with kdeps 3.47.0, and ran them again with 3.48.0: a new proje
 
 **You must do:**
 
-- **Run `kdeps upgrade` after you upgrade kdeps.** It is step 2 of [Each upgrade](#each-upgrade). kdeps 3.48.0 with the parts that 3.47.0 downloaded stops one time when a project uses a component for the first time: `component validation failed: interface: Additional property outputFields is not allowed`, with the name of the component before it. `kdeps upgrade` gets the new parts, and the error goes. A second run of the same command also passes, because the first run downloaded the new schemas. Releases after 3.48.0 do not show this error.
+- **Run `kdeps upgrade` after you upgrade kdeps.** It is step 2 of [Each upgrade](#each-upgrade). kdeps 3.48.0 with the parts that 3.47.0 downloaded stops one time when a project uses a component for the first time: `component validation failed: interface: Additional property outputFields is not allowed`, with the name of the component before it. `kdeps upgrade` gets the new parts, and the error goes. A second run of the same command also passes, because the first run downloaded the new schemas. kdeps 3.49.0 and newer do not show this error.
 - **Run `kdeps validate` in each project.** A read of a field that a step does not have is now an error, so a check in CI can fail. The read was always empty: correct the name of the field. See "New errors and warnings".
 - Nothing more, unless your project reads a request field that has the name of one of its steps. See the first line of "Changed".
 
@@ -180,7 +181,7 @@ We built projects with kdeps 3.47.0, and ran them again with 3.48.0: a new proje
 - `kdeps list --assets` is a short list: one line for each shelf, with how many assets it holds, their estimated LLM context tokens, and how many are pinned or removed (19 lines, where it had 473). `kdeps list SHELF` still has each asset of a shelf with its version and state, and `kdeps list --assets --verbose` gives the list as it was. A script that reads a line for each asset must add `--verbose`.
 - `kdeps explain` with no word is a short list: the names of the first keys of a step and of `workflow.yaml`, with the keys that say what a step does first. `kdeps explain --verbose` gives each key with what it holds and what it does, as before.
 - `kdeps info` no longer ends a line inside a name or a flag: `memory-key-chars` and `--verbose` stay whole and go to the next line.
-- `kdeps help` with a word that is no command says what kdeps says for the word alone: for `steps` it names `kdeps map`, `kdeps run --plan`, `kdeps add` and `kdeps explain`, and for `init` it names `kdeps new`. The words `step`, `components`, `keys` and `schema` get such a line too.
+- `kdeps help` with a word that is no command says what kdeps says for the word alone: for `steps` it names `kdeps run --plan`, `kdeps add` and `kdeps explain`, and for `init` it names `kdeps new`. The words `step`, `components`, `keys` and `schema` get such a line too.
 - `kdeps explain NAME` and `kdeps info NAME` have a line `Fields of each item of items:` for a field that is a list, and their read is of a field of the first item, such as `get('ID').items[0].title`. `kdeps add feed_read news` prints the same read. `kdeps explain NAME --json` has the new map `listFields`. A `component.yaml` can name the fields of an item of such a list with the new key `interface.outputListFields`.
 - `kdeps add http_request` writes `failOnError: true` in the new step, so an answer such as 404 stops the run at that step. The default of the input did not change: a step without `failOnError` gives the answer to the next step, as before.
 - The error of an `http_request` step with `failOnError: true` shows the title of an HTML error page, not the whole page. The body of an API (text or JSON) stays in the error as it is.

@@ -91,7 +91,7 @@ We wrote 58 sentences with the right text for each: 42 in English, 10 in Dutch a
 
 ## Tasks from a meeting
 
-`harness.output.tasks` needs a kdeps release after 3.48.0. We wrote ten meetings, email threads and chats of 10 to 30 lines, in English, Dutch, German and French, with 42 tasks:
+For `harness.output.tasks`, we wrote ten meetings, email threads and chats of 10 to 30 lines, in English, Dutch, German and French, with 42 tasks:
 
 | Model | Tasks found, with the right person | Of those, with the right day | For each text |
 |---|---|---|---|
@@ -105,7 +105,7 @@ We wrote 58 sentences with the right text for each: 42 in English, 10 in Dutch a
 
 ## Summaries
 
-`harness.output.summary` needs a kdeps release after 3.48.0. We wrote three texts of one to two pages, and for each one the 8 facts that a reader must know, before the test. `ministral3` wrote 8 points for each:
+For `harness.output.summary`, we wrote three texts of one to two pages, and for each one the 8 facts that a reader must know, before the test. `ministral3` wrote 8 points for each:
 
 | Text | Main facts in the summary | Time |
 |---|---|---|
