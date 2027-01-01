@@ -203,10 +203,10 @@ func highest(all []sentence, one group) int {
 }
 
 // choose takes the count groups that matter most, in the order of the text. A
-// second point below the same heading counts less, so that the summary is about
+// second point below the same heading counts half, so that the summary is about
 // the whole text.
 func choose(all []sentence, from []group, count int) []group {
-	const must, enough, again = 3, 9, 2
+	const must, enough, half, scale = 3, 9, 2, 1 << 10
 	worth := make([]int, len(from))
 	for i, one := range from {
 		for _, s := range all[one.from:one.to] {
@@ -217,7 +217,7 @@ func choose(all []sentence, from []group, count int) []group {
 				worth[i]++
 			}
 		}
-		worth[i] = min(worth[i], enough)
+		worth[i] = min(worth[i], enough) * scale
 	}
 	var out []group
 	taken := make([]bool, len(from))
@@ -232,7 +232,7 @@ func choose(all []sentence, from []group, count int) []group {
 		out = append(out, from[best])
 		for i := range from {
 			if all[from[i].from].heading == all[from[best].from].heading {
-				worth[i] -= again
+				worth[i] /= half
 			}
 		}
 	}

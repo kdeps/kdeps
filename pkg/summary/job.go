@@ -433,17 +433,24 @@ func inWords(number, text string) bool {
 	return false
 }
 
-// smallNumbers are the words from two to twelve and from second to fifth,
+// smallNumbers are the words from two to twenty and from second to fifth,
 // without accents.
 func smallNumbers() []string {
 	return []string{
-		"two three four five six seven eight nine ten eleven twelve",
-		"twee drie vier vijf zes zeven acht negen tien elf twaalf",
-		"zwei drei vier funf sechs sieben acht neun zehn elf zwolf",
-		"deux trois quatre cinq six sept huit neuf dix onze douze",
-		"dos tres cuatro cinco seis siete ocho nueve diez once doce",
-		"due tre quattro cinque sei sette otto nove dieci undici dodici",
-		"dois tres quatro cinco seis sete oito nove dez onze doze",
+		"two three four five six seven eight nine ten eleven twelve " +
+			"thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty",
+		"twee drie vier vijf zes zeven acht negen tien elf twaalf " +
+			"dertien veertien vijftien zestien zeventien achttien negentien twintig",
+		"zwei drei vier funf sechs sieben acht neun zehn elf zwolf " +
+			"dreizehn vierzehn funfzehn sechzehn siebzehn achtzehn neunzehn zwanzig",
+		"deux trois quatre cinq six sept huit neuf dix onze douze " +
+			"treize quatorze quinze seize",
+		"dos tres cuatro cinco seis siete ocho nueve diez once doce " +
+			"trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte",
+		"due tre quattro cinque sei sette otto nove dieci undici dodici " +
+			"tredici quattordici quindici sedici diciassette diciotto diciannove venti",
+		"dois tres quatro cinco seis sete oito nove dez onze doze " +
+			"treze catorze quinze dezesseis dezessete dezoito dezenove vinte",
 		"duas",
 		"second third fourth fifth",
 		"tweede derde vierde vijfde",

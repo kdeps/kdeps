@@ -316,3 +316,16 @@ You cannot park in the street then. For the other place you need a card. Ask for
 		out.Points[0].Said,
 	)
 }
+
+func TestRun_NumberWords(t *testing.T) {
+	for text, point := range map[string]string{
+		"They stayed there for nineteen days, until the work was ready.":   "They stayed 19 days.",
+		"Ils y sont restés pendant douze jours, avant la fin des travaux.": "Ils sont restés 12 jours.",
+		"The shop is open from 9 am to 5 pm on each day of the week.":      "The shop is open from 9:00 to 17:00.",
+	} {
+		j, _ := job(text, func(string) any { return 3 }, func(string) any { return point })
+		out, err := j.Run()
+		require.NoError(t, err)
+		assert.Equal(t, point, out.Points[0].Text)
+	}
+}
