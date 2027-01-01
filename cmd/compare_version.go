@@ -42,6 +42,8 @@ const (
 	// copyLimit is the size up to which a file that git does not track is
 	// copied. A larger one is linked.
 	copyLimit = 32 << 20
+	// lastCommit is the last commit, as git names it.
+	lastCommit = "HEAD"
 )
 
 // checkoutProject writes the project at dir as it was in commit to a folder of
@@ -64,8 +66,8 @@ func checkoutProject(ctx context.Context, dir, commit string) (string, func(), e
 	}
 	id, err := git("rev-parse", "--verify", "--quiet", "--end-of-options", commit+"^{commit}")
 	if err != nil {
-		if commit == "HEAD" {
-			return "", none, errors.New(notices.Text("compare.no_git"))
+		if commit == lastCommit {
+			return "", none, notInCommit(commit)
 		}
 		return "", none, fmt.Errorf("git has no commit, branch or tag %q", commit)
 	}
@@ -83,7 +85,7 @@ func checkoutProject(ctx context.Context, dir, commit string) (string, func(), e
 	top := cmp.Or(strings.TrimSpace(string(up)), ".")
 	tarred, err := git("-C", top, "archive", "--format=tar", rev+":"+strings.TrimSpace(string(prefix)))
 	if err != nil {
-		return "", none, fmt.Errorf("the project is not in %s", commit)
+		return "", none, notInCommit(commit)
 	}
 	temp, err := os.MkdirTemp("", "kdeps-compare-")
 	if err != nil {
@@ -99,13 +101,21 @@ func checkoutProject(ctx context.Context, dir, commit string) (string, func(), e
 		err = addIgnored(git, root, temp)
 	}
 	if err == nil && FindWorkflowFile(old) == "" && FindAgencyFile(old) == "" {
-		err = fmt.Errorf("the project is not in %s", commit)
+		err = notInCommit(commit)
 	}
 	if err != nil {
 		done()
 		return "", none, err
 	}
 	return old, done, nil
+}
+
+// notInCommit is the error for a project that commit does not have.
+func notInCommit(commit string) error {
+	if commit == lastCommit {
+		return errors.New(notices.Text("compare.no_git"))
+	}
+	return fmt.Errorf("the project is not in %s", commit)
 }
 
 // unpackTar writes the files of a git archive below dir.

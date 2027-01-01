@@ -217,10 +217,16 @@ func TestCompare_WithTheLastCommit(t *testing.T) {
 		require.NoError(t, os.WriteFile(file, []byte(text), 0o600))
 	}
 	gitIn(t, repo, "init", "-q")
+	_, _, _, err := runCompare(t, []string{"--dir", dir})
+	require.ErrorContains(t, err, "git has no commit", "a repo with no commit")
+	gitIn(t, repo, "add", "workflow.yaml")
+	gitIn(t, repo, "commit", "-qm", "zero")
+	_, _, _, err = runCompare(t, []string{"--dir", dir})
+	require.ErrorContains(t, err, "git has no commit", "the project is new in this repo")
 	gitIn(t, repo, "add", "agents")
 	gitIn(t, repo, "commit", "-qm", "one")
 
-	_, _, _, err := runCompare(t, []string{"--dir", dir})
+	_, _, _, err = runCompare(t, []string{"--dir", dir})
 	require.ErrorContains(t, err, "your files are the same as in HEAD")
 	_, _, _, err = runCompare(t, []string{"--dir", dir, "--commit", "nope"})
 	require.ErrorContains(t, err, `no commit, branch or tag "nope"`)

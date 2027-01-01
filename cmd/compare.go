@@ -238,7 +238,7 @@ func (r *compareRun) variants(ctx context.Context, models []string) ([]variant, 
 		}
 		out = append(out, variant{name: r.with, dir: other})
 	default:
-		dir, clean, err := checkoutProject(processParent(ctx), r.dir, cmp.Or(r.commit, "HEAD"))
+		dir, clean, err := checkoutProject(processParent(ctx), r.dir, cmp.Or(r.commit, lastCommit))
 		if err != nil {
 			return nil, done, err
 		}
