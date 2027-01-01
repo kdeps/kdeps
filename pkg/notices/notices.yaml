@@ -687,3 +687,15 @@ python.no_uv: >-
   curl -LsSf https://astral.sh/uv/install.sh | sh
   (Windows PowerShell: irm https://astral.sh/uv/install.ps1 | iex),
   open a new terminal and run kdeps again
+
+# kdeps lsp --vscode: after the editor took the extension ({editor} the
+# program, such as code).
+lsp.vscode.done: |-
+  {editor} now marks the mistakes of kdeps validate while you type.
+  Open a project folder. A window that is open needs: Developer: Reload Window
+# The editor is not on the PATH ({editor} the program, {file} the extension).
+lsp.vscode.by_hand: |-
+  {editor} is not a command on this computer. The extension is in the file:
+    {file}
+  In the editor, run "Extensions: Install from VSIX..." from the command list (Ctrl+Shift+P) and choose this file.
+  For an editor with another command: kdeps lsp --vscode=cursor, --vscode=codium, --vscode=windsurf
