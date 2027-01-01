@@ -150,13 +150,26 @@ resources:
 
 </div>
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 kdeps run --dev
 export TOKEN=$(kdeps config --token)
 curl -X POST localhost:16395/update -H "Authorization: Bearer $TOKEN"
 curl -X POST localhost:16395/ask -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" -d '{"question": "How long can I return a bike?"}'
 ```
+
+```powershell [Windows (PowerShell)]
+kdeps run --dev
+$TOKEN = kdeps config --token
+curl.exe -X POST localhost:16395/update -H "Authorization: Bearer $TOKEN"
+'{"question": "How long can I return a bike?"}' | curl.exe -X POST localhost:16395/ask `
+  -H "Authorization: Bearer $TOKEN" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 - `sources` has the address of the page and the sentence that the answer comes from: see [Answer from your own documents](/workflow/answer-from-documents).
 - `replace` keeps the index the same as the site. A page that changed gives its new text, and a page that is gone leaves the index.

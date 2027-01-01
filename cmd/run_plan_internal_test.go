@@ -135,6 +135,26 @@ func TestPlanWorkflow_CloudModelMissingKey(t *testing.T) {
 	assert.Contains(t, out.String(), "  Configuration: missing runtime configuration: anthropic API key")
 }
 
+// With a value that is not set, the last line of the plan does not say that
+// kdeps run starts the project as it is.
+func TestRunCmd_PlanNextNamesWhatIsNotSet(t *testing.T) {
+	dir := planProject(t, mustFreePort(t), "claude-sonnet-4-6")
+	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
+	t.Setenv("ANTHROPIC_API_KEY", "")
+	t.Chdir(dir)
+	c := &cobra.Command{}
+	var out bytes.Buffer
+	c.SetOut(&out)
+	require.NoError(t, RunWorkflowWithFlags(c, []string{"workflow.yaml"}, &RunFlags{Plan: true}))
+	assert.Contains(t, out.String(), `Next: set what is listed under "Missing runtime configuration", `+
+		"then kdeps run workflow.yaml without --plan starts it\n")
+
+	t.Setenv("ANTHROPIC_API_KEY", "sk-test")
+	out.Reset()
+	require.NoError(t, RunWorkflowWithFlags(c, []string{"workflow.yaml"}, &RunFlags{Plan: true}))
+	assert.Contains(t, out.String(), "Next: kdeps run workflow.yaml without --plan starts it\n")
+}
+
 func TestPlanWorkflow_ModelLines(t *testing.T) {
 	for model, want := range map[string]string{
 		"system":        "    llm: system, from the machine config (kdeps config)\n",

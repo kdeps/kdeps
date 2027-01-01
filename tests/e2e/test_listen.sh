@@ -309,7 +309,7 @@ fi
 # names its sources, as validate does.
 OUT=$(trun run workflow.yaml </dev/null 2>&1)
 if [ $? -ne 0 ] && output_grep "missing runtime configuration" "$OUT" \
-    && output_grep "TELEGRAM_BOT_TOKEN or TELEGRAM_TOKEN or the vault secret telegram_bot_token" "$OUT"; then
+    && output_grep "TELEGRAM_BOT_TOKEN=.*, or set TELEGRAM_TOKEN or the vault secret telegram_bot_token" "$OUT"; then
     test_passed "listen - telegram without a token: kdeps run stops before it starts and names its sources"
 else
     test_failed "listen - telegram no token" "$(echo "$OUT" | tail -20)"

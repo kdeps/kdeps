@@ -64,6 +64,8 @@ kdeps run .
 
 Open `http://localhost:16395/` in a browser, or:
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 curl http://localhost:16395/
 ```

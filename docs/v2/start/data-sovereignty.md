@@ -47,7 +47,8 @@ A workflow `chat` with no `model:` runs on PyBot, a local rule-based chatbot. A 
 
 ```bash
 kdeps new my-agent --template assistant   # a chat with loop: on a local model
-cd my-agent && kdeps run workflow.yaml
+cd my-agent
+kdeps run workflow.yaml
 ```
 
 ### 2. Your own LLM server in your own datacenter

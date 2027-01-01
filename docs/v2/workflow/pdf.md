@@ -20,9 +20,17 @@ chat:
 
 </div>
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -H "Authorization: Bearer $(kdeps config --token)" -F question="What is the total?" -F file=@invoice.pdf http://localhost:16395/ask
 ```
+
+```powershell [Windows (PowerShell)]
+curl.exe -H "Authorization: Bearer $(kdeps config --token)" -F question="What is the total?" -F file=@invoice.pdf http://localhost:16395/ask
+```
+
+:::
 
 To take the number, the date and the rows out of invoices and forms, see [Take data out of documents](/workflow/extract-data).
 

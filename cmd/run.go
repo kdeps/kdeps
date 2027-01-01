@@ -47,6 +47,7 @@ const (
 // RunFlags holds the flags for the run command.
 type RunFlags struct {
 	Port        int
+	planNotSet  bool // set by --plan: a value that the project needs is not set here
 	DevMode     bool
 	FileArg     string // --file: path to the file to process (file input source only; overrides stdin/KDEPS_FILE_PATH/config)
 	Events      bool   // --events: emit structured NDJSON execution events to stderr
@@ -290,6 +291,10 @@ func runPlanCmd(cmd *cobra.Command, inputPath string, flags *RunFlags) error {
 	if planErr := planWorkflow(cmd.OutOrStdout(), workflowPath, flags); planErr != nil {
 		return planErr
 	}
-	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("run.plan_next", "path", shellPath(inputPath)))
+	next := "run.plan_next"
+	if flags.planNotSet {
+		next = "run.plan_next_set"
+	}
+	fmt.Fprintln(cmd.OutOrStdout(), notices.Text(next, "path", shellPath(inputPath)))
 	return nil
 }

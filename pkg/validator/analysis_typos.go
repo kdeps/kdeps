@@ -148,6 +148,7 @@ func resourceExpressionStrings(r *domain.Resource) []string {
 		out = append(out, r.Chat.Write.Texts()...)
 		out = append(out, r.Chat.Query.Texts()...)
 		out = append(out, r.Chat.Themes.Texts()...)
+		out = append(out, r.Chat.Score.Texts()...)
 	}
 	return out
 }

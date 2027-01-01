@@ -21,6 +21,7 @@ You get:
 - The names of the components of kdeps, and the inputs of each
 - The names of the models that run on your computer
 - A description when the mouse is on a key
+- What a component gives, when the mouse is on `with:` of its step: the fields of the result and how a later step reads one, such as `get('ID').body` (with the schemas of a kdeps release after 3.47.0)
 - A mark at a key that kdeps does not read, and at an input that a component needs and does not get
 
 Files that you made before have no such line. Add the one for the kind of file:

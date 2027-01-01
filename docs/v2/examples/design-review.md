@@ -88,6 +88,8 @@ apiResponse:
 
 ## Run
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps run examples/design-review/workflow.yaml

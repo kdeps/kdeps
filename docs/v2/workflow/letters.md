@@ -147,9 +147,18 @@ The second line of `skip:` and the `after:` line keep a saved value for each add
 
 Set `EMAIL_SAVE_TO` to a folder. `email_send` then writes each email to a file in that folder and sends nothing:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 EMAIL_SAVE_TO=out/emails kdeps run
 ```
+
+```powershell [Windows (PowerShell)]
+$env:EMAIL_SAVE_TO = "out/emails"
+kdeps run
+```
+
+:::
 
 Open an `.eml` file in your mail program to see the email as the reader gets it, with its attachments. The result of the step has the path in `saved`, so the `after:` line above does not count the email as sent. `EMAIL_SAVE_TO` works for each agent that sends email, also for one in [staging](/workflow/teams).
 

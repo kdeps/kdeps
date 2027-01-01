@@ -27,9 +27,17 @@ chat:
 
 </div>
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 curl -H "Authorization: Bearer $(kdeps config --token)" -F question="When does the contract end?" -F file=@contract.docx http://localhost:16395/ask
 ```
+
+```powershell [Windows (PowerShell)]
+curl.exe -H "Authorization: Bearer $(kdeps config --token)" -F question="When does the contract end?" -F file=@contract.docx http://localhost:16395/ask
+```
+
+:::
 
 The full text goes to the model. For a long document, [use only the parts that you need](/workflow/resources/embedding).
 
