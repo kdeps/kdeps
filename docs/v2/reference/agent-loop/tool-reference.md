@@ -323,7 +323,7 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 | `google_cache_list` | `GOOGLE_API_KEY` | List Google AI cached content objects |
 | `google_cache_delete` | `GOOGLE_API_KEY` | Delete a Google AI cached content object |
 
-`google_cache_create`, `google_cache_delete`, and `google_cache_list` run through the [kdeps API](/reference/api). The agent registers them for the model only when you set `GOOGLE_API_KEY`. A call with the key unset returns `google_cache_create: disabled (GOOGLE_API_KEY is unset)`, and the same sentence for `google_cache_delete` and `google_cache_list`.
+`google_cache_create`, `google_cache_delete`, and `google_cache_list` run through the [kdeps API](/reference/api). The agent registers them for the model only when you set `GOOGLE_API_KEY`.
 
 ### Resource-backed tools
 
@@ -409,12 +409,7 @@ Use `google_cache_delete` to remove a cache before its `ttl` ends and avoid stor
 
 ## Agent session tools on the API
 
-These tools read or change the state of the active agent session. The tools routes serve them, and the call runs the same closure the agent uses:
-
-- `judge_verdict` - judge verdict state
-- `identity_get`, `load_skill`, `load_tools` - agent identity, skill loading, and loading tool definitions on demand
-
-A call with no agent session running returns `<tool>: no active agent session (agent-mode tool)`. They have no workflow component, so they are not in `components/`.
+`judge_verdict`, `identity_get`, `load_skill`, `load_tools`, `subagent` and `ask_question` read or change the state of the chat that runs. Only the model of that chat can call them. They have no workflow component, and the kdeps API answers `404` (`tool not found`).
 
 ## Harness reminders
 

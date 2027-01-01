@@ -124,7 +124,7 @@ The model sees only the name of the tool, so aliases add nothing to the prompt. 
 | `browser_session` | `browser_server`, `cdp_session`, `live_browser` |
 | `memory_save` | `remember`, `save_memory` |
 
-A name that is neither a tool nor an alias still returns `{"error": "tool \"<name>\" not found"}`.
+A name that is neither a tool nor an alias gives the model an error that says so and lists the tools it can call.
 
 ## Declared HTTP tools
 
@@ -152,7 +152,7 @@ http:
 `wolfram_alpha` is on the `web-call-budget` event's `tools:` list: a repeat call with the same arguments reuses the turn's answer, and each distinct call counts against the budget. Add a declared tool to this list for the same behavior. See [call-budget events](/workflow/agent-loop/events-guards#call-budget-events).
 
 ```yaml
-# tools/cohere_rerank.yaml (shipped, abridged): JSON body and a templated result
+# tools/cohere_rerank.yaml (shipped, abridged): JSON body and a result made from the answer
 parameters:
   documents: {type: string, required: true}   # a JSON array, decoded with fromJSON
   model: {type: string, default: rerank-v3.5} # defaults fill missing arguments before rendering
@@ -166,8 +166,7 @@ http:
     Authorization: "Bearer {{.env.API_KEY}}"
   body: '{"model": {{json .args.model}}, "query": {{json .args.query}}, "documents": {{json (fromJSON .args.documents)}}, "top_n": {{int .args.top_n}}}'
   result: |-                  # rendered over .response (the parsed JSON body)
-    {{range $i, $r := .response.results}}{{$r.index}}: {{$r.relevance_score}}
-    {{end}}
+    [{{range $i, $r := .response.results}}{{if $i}},{{end}}{"index": {{int $r.index}}, "score": {{json $r.relevance_score}}}{{end}}]
 ```
 
 | Field | Meaning |
@@ -263,7 +262,7 @@ sql:
 A tool whose definition has an `exec:` block runs one program directly (no shell) and needs no Go code. `ocr_image`, `transcribe_audio_offline` and `speak_text_offline` ship this way.
 
 ```yaml
-# tools/ocr_image.yaml (shipped)
+# tools/ocr_image.yaml (shipped, abridged)
 version: 1.1.0
 description: Extract text from an image via tesseract OCR ...
 parameters:

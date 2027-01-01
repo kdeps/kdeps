@@ -299,9 +299,9 @@ What the graph holds:
 
 ```text
 $ kdeps knowledge build
-2003 notes (2003 changed), 1986 code files -> 4210 nodes, 9873 edges in 1.2s
+2003 notes (2003 changed), 1986 code files -> 4210 nodes, 9873 edges, 37 communities in 1.2s
 $ kdeps knowledge build
-2003 notes (0 changed), 1986 code files -> 4210 nodes, 9873 edges in 270ms
+2003 notes (0 changed), 1986 code files -> 4210 nodes, 9873 edges, 37 communities in 270ms
 ```
 
 Code files are the files that git tracks or can track. For this reason, kdeps does not include `.gitignore`d folders. Without git: every `.go` file outside `vendor/`, `testdata/` and hidden folders. A rebuild re-reads only changed files.
