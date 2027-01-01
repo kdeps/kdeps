@@ -18,7 +18,7 @@ cd image-analyzer
 mkdir resources
 ```
 
-## Step 2: enable Ollama and define the route
+## Step 2: define the route
 
 Create `workflow.yaml`:
 
@@ -38,6 +38,8 @@ deploy:
     routes:
       - path: /api/v1/vision
         methods: [POST]
+  runtime:
+    installOllama: true                 # only for kdeps build: puts Ollama in the Docker image
 ```
 
 ## Step 3: send the image to the model
