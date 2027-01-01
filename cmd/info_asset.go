@@ -54,6 +54,26 @@ var assetModes = map[string]string{
 // markdown. ok is false when ref names no asset set. The list of all
 // components is short: names only, a line for each family. verbose gives the
 // long one, with where the set runs and a line for each item.
+// assetPurpose picks the one-line purpose of an asset: the component's own
+// description first, then its file's, the catalog's and the set's.
+func assetPurpose(title string, info assets.SetInfo, comp *domain.Component, data []byte, readErr error) string {
+	purpose := ""
+	if readErr == nil {
+		purpose = assets.ItemDescription(data)
+	}
+	if comp != nil && comp.Metadata.Description != "" {
+		purpose = comp.Metadata.Description
+	}
+	if purpose == "" {
+		// Not on this computer: the catalog has its one-line purpose.
+		purpose = assetCatalog()[title].Description
+	}
+	if purpose == "" {
+		purpose = info.Purpose
+	}
+	return purpose
+}
+
 func assetInfo(ref string, verbose bool) (string, bool) {
 	set, name, err := assets.SplitID(ref)
 	if err != nil || !slices.Contains(assets.Registered(), set) {
@@ -84,21 +104,7 @@ func assetInfo(ref string, verbose bool) (string, bool) {
 		}
 	}
 	data, readErr := assets.Open(set).ReadFile(set + "/" + name + ".yaml")
-	purpose := ""
-	if readErr == nil {
-		purpose = assets.ItemDescription(data)
-	}
-	if comp != nil && comp.Metadata.Description != "" {
-		purpose = comp.Metadata.Description
-	}
-	if purpose == "" {
-		// Not on this computer: the catalog has its one-line purpose.
-		purpose = assetCatalog()[title].Description
-	}
-	if purpose == "" {
-		purpose = info.Purpose
-	}
-	fmt.Fprintf(&b, "%s\n\n", purpose)
+	fmt.Fprintf(&b, "%s\n\n", assetPurpose(title, info, comp, data, readErr))
 	writeAssetDetails(&b, set, info)
 	switch {
 	case item == nil || item.Version == "":

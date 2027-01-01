@@ -107,6 +107,18 @@ type Options struct {
 //
 // The loop runs until EOF (Ctrl+D), Ctrl+C on an empty line, /quit or /exit, or
 // the end of ctx. Ctrl+C while a turn runs stops that turn.
+// newReadlineConfig is the prompt's readline setup: its history and completion.
+func newReadlineConfig(workflow *domain.Workflow, settings replSettings, state promptState) *readline.Config {
+	return &readline.Config{
+		Prompt:          settings.prompt,
+		HistoryFile:     state.historyFile(),
+		HistoryLimit:    replHistoryLimit,
+		InterruptPrompt: "^C",
+		EOFPrompt:       "exit",
+		AutoComplete:    commandCompleter(workflow),
+	}
+}
+
 func Run(ctx context.Context, workflow *domain.Workflow, engine *executor.Engine, opts Options) error {
 	kdeps_debug.Log("enter: llm.Run")
 
@@ -116,14 +128,7 @@ func Run(ctx context.Context, workflow *domain.Workflow, engine *executor.Engine
 
 	settings := resolveREPLSettings(workflow)
 	state := newPromptState(opts.Dir)
-	cfg := &readline.Config{
-		Prompt:          settings.prompt,
-		HistoryFile:     state.historyFile(),
-		HistoryLimit:    replHistoryLimit,
-		InterruptPrompt: "^C",
-		EOFPrompt:       "exit",
-		AutoComplete:    commandCompleter(workflow),
-	}
+	cfg := newReadlineConfig(workflow, settings, state)
 	defer usePasteMode(cfg)()
 	if cfg.Stdin == nil {
 		cfg.Stdin = readline.NewCancelableStdin(os.Stdin)

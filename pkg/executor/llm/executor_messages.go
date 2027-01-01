@@ -74,12 +74,8 @@ func (e *Executor) buildMessages(
 		return nil, sysErr
 	}
 	if systemPrompt != "" {
-		messages = append([]map[string]interface{}{
-			{
-				jsonFieldRole:    roleSystem,
-				jsonFieldContent: systemPrompt,
-			},
-		}, messages...)
+		sysMsg := map[string]interface{}{jsonFieldRole: roleSystem, jsonFieldContent: systemPrompt}
+		messages = slices.Insert(messages, 0, sysMsg)
 	}
 
 	at := 0

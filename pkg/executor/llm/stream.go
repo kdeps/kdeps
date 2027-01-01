@@ -1305,10 +1305,7 @@ func (e *Executor) StreamChat(
 	if cfg.ChunkSize > 0 && cfg.Prompt != "" {
 		return e.streamChatChunked(ctx, cfg, w)
 	}
-	backend := cfg.Backend
-	if backend == "" {
-		backend = BackendFile
-	}
+	backend := cmp.Or(cfg.Backend, BackendFile)
 
 	cfg = prepareCfg(ctx, cfg)
 	model, err := buildLangchainLLM(ctx, cfg)

@@ -238,6 +238,18 @@ func setupEvalRun(ctx context.Context, workflow *domain.Workflow) error {
 }
 
 // runWorkflowTests runs the evals of one workflow file.
+// noEvals is the outcome of a workflow without evals: an error, unless the
+// workflow has no route to send an eval to.
+func noEvals(workflow *domain.Workflow, workflowPath string) error {
+	if workflow.Settings.APIServer == nil {
+		// An interactive or listener workflow has no route to send an
+		// eval to: nothing to test is not a failure.
+		fmt.Fprintf(os.Stdout, "\n%s: %s\n", workflow.Metadata.Name, notices.Text("test.no_routes"))
+		return nil
+	}
+	return fmt.Errorf("no evals defined: add an evals: list to %s", workflowPath)
+}
+
 func runWorkflowTests(
 	cmd *cobra.Command, workflowPath string, flags *TestFlags, logLevel slog.Level, debugMode bool,
 ) error {
@@ -257,13 +269,7 @@ func runWorkflowTests(
 	loadAgentProfile(workflow.Metadata.Name)
 
 	if len(workflow.Tests) == 0 {
-		if workflow.Settings.APIServer == nil {
-			// An interactive or listener workflow has no route to send an
-			// eval to: nothing to test is not a failure.
-			fmt.Fprintf(os.Stdout, "\n%s: %s\n", workflow.Metadata.Name, notices.Text("test.no_routes"))
-			return nil
-		}
-		return fmt.Errorf("no evals defined: add an evals: list to %s", workflowPath)
+		return noEvals(workflow, workflowPath)
 	}
 	defined := len(workflow.Tests)
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {

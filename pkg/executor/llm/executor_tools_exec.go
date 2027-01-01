@@ -83,11 +83,8 @@ func (e *Executor) executeToolCalls(
 			continue
 		}
 
-		results = append(results, map[string]interface{}{
-			"tool_call_id":   toolCallID,
-			fieldName:        toolName,
-			jsonFieldContent: result,
-		})
+		results = append(results,
+			map[string]interface{}{"tool_call_id": toolCallID, fieldName: toolName, jsonFieldContent: result})
 	}
 
 	if executeToolCallsErrInjector != nil {

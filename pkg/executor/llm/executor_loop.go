@@ -183,6 +183,26 @@ func (e *Executor) loopSettingsFor(
 
 // executeLoop runs a chat resource with a loop: block through the agent loop.
 // The result has the same shape as a plain chat: message.content.
+// resolveLoopModel resolves the loop's config and model. It also returns the
+// config as written, before the model was resolved.
+func (e *Executor) resolveLoopModel(
+	evaluator *expression.Evaluator,
+	ctx *executor.ExecutionContext,
+	config *domain.ChatConfig,
+) (*domain.ChatConfig, domain.ChatConfig, string, string, error) {
+	resolved, err := e.resolveConfig(evaluator, ctx, config)
+	if err != nil {
+		return nil, domain.ChatConfig{}, "", "", err
+	}
+	applyOverrideURL(resolved)
+	asWritten := *resolved
+	model, prompt, _, err := e.resolveModelForExecution(evaluator, ctx, resolved)
+	if err != nil {
+		return nil, domain.ChatConfig{}, "", "", err
+	}
+	return resolved, asWritten, model, prompt, nil
+}
+
 func (e *Executor) executeLoop(
 	ctx *executor.ExecutionContext,
 	config *domain.ChatConfig,
@@ -192,13 +212,7 @@ func (e *Executor) executeLoop(
 		return nil, chatRun{}, errors.New("chat loop: no agent loop runner is installed")
 	}
 	evaluator := expression.NewEvaluator(ctx.API)
-	resolved, err := e.resolveConfig(evaluator, ctx, config)
-	if err != nil {
-		return nil, chatRun{}, err
-	}
-	applyOverrideURL(resolved)
-	asWritten := *resolved
-	model, prompt, _, err := e.resolveModelForExecution(evaluator, ctx, resolved)
+	resolved, asWritten, model, prompt, err := e.resolveLoopModel(evaluator, ctx, config)
 	if err != nil {
 		return nil, chatRun{}, err
 	}

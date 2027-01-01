@@ -99,6 +99,33 @@ func (c listArgs) settings(at int, known string, read func(name string, value an
 }
 
 // joinTables is joinTables(left, right, on, settings).
+// joinPairs reads the fields that a join matches on, from the argument at: a
+// record of left field to right field, or a list of names both tables have.
+func (c listArgs) joinPairs(at int) ([]tables.Pair, error) {
+	var on []tables.Pair
+	if pairs, isRecord := c.args[at].(map[string]any); isRecord {
+		for _, name := range slices.Sorted(maps.Keys(pairs)) {
+			other, isText := pairs[name].(string)
+			if !isText || other == "" {
+				return nil, c.usage()
+			}
+			on = append(on, tables.Pair{Left: name, Right: other})
+		}
+	} else {
+		names, namesErr := c.names(at)
+		if namesErr != nil {
+			return nil, namesErr
+		}
+		for _, name := range names {
+			on = append(on, tables.Pair{Left: name, Right: name})
+		}
+	}
+	if len(on) == 0 {
+		return nil, c.usage()
+	}
+	return on, nil
+}
+
 func joinTables(c listArgs) (any, error) {
 	const onAt, settingsAt = 2, 3
 	left, err := c.list(0)
@@ -109,26 +136,9 @@ func joinTables(c listArgs) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var on []tables.Pair
-	if pairs, isRecord := c.args[onAt].(map[string]any); isRecord {
-		for _, name := range slices.Sorted(maps.Keys(pairs)) {
-			other, isText := pairs[name].(string)
-			if !isText || other == "" {
-				return nil, c.usage()
-			}
-			on = append(on, tables.Pair{Left: name, Right: other})
-		}
-	} else {
-		names, namesErr := c.names(onAt)
-		if namesErr != nil {
-			return nil, namesErr
-		}
-		for _, name := range names {
-			on = append(on, tables.Pair{Left: name, Right: name})
-		}
-	}
-	if len(on) == 0 {
-		return nil, c.usage()
+	on, err := c.joinPairs(onAt)
+	if err != nil {
+		return nil, err
 	}
 	opts := tables.JoinOptions{Keep: tables.KeepLeft}
 	known := "keep ('left', 'matched', 'unmatched' or 'all'), fields (a list of names), prefix (a text), " +
