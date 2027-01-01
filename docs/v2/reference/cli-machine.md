@@ -357,6 +357,8 @@ KDEPS_YES=1 kdeps upgrade --self
 
 A nightly build has the code after the stable release whose number it has: `v3.40.0-nightly202612250200` is newer than `v3.40.0`. kdeps does not offer an older build as an update.
 
+On Windows, a program that runs cannot be removed. kdeps gives the old program a hidden name next to the new one (`.kdeps.exe.old`, then `.kdeps.exe.old.1` when the one before still runs), and removes it at a later start. So an update works while an agent runs, and the agent keeps its version until you start it again. Releases up to 3.48.0 fail at the second update in that time, with `Access is denied`.
+
 `kdeps upgrade --self` changes the binary only. To update the prompts, tools and templates, run [`kdeps upgrade`](#assets-kdeps-install-update-upgrade-uninstall-list-profile).
 
 **Flags:**
