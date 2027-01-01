@@ -21,8 +21,8 @@ package cmd
 import (
 	"context"
 	"errors"
-	"fmt"
-	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -207,14 +207,14 @@ func TestEnsureLLMBackendStep_NoOllama(t *testing.T) {
 }
 
 func TestEnsureLLMBackendStep_WithOllamaRunning(t *testing.T) {
-	// Fake "already running" by listening on the Ollama host port so we never
-	// need a real ollama binary on PATH (startOllamaServer is skipped).
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	port := l.Addr().(*net.TCPAddr).Port
-	t.Cleanup(func() { _ = l.Close() })
+	// Fake "already running" with a server on the Ollama host port so we never
+	// need a real ollama binary on PATH (startOllamaServer is skipped). It
+	// answers 404 to the question for a lease, as Ollama does; a listener that
+	// never answers holds that question for 10 seconds.
+	srv := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(srv.Close)
 	t.Setenv("KDEPS_DEFAULT_BACKEND", "ollama")
-	t.Setenv("OLLAMA_HOST", fmt.Sprintf("127.0.0.1:%d", port))
+	t.Setenv("OLLAMA_HOST", strings.TrimPrefix(srv.URL, "http://"))
 	wf := &domain.Workflow{
 		Resources: []*domain.Resource{{Chat: &domain.ChatConfig{}}},
 	}

@@ -11,6 +11,8 @@ package cmd
 import (
 	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -205,13 +207,10 @@ func TestWaitForOllamaReady_Timeout(t *testing.T) {
 // TestEnsureOllamaRunning_AlreadyRunning verifies the "already running" path by
 // starting a TCP listener so IsOllamaRunning returns true.
 func TestEnsureOllamaRunning_AlreadyRunning(t *testing.T) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	defer l.Close()
+	// Ollama answers 404 to the question for a lease. A listener that never
+	// answers would hold that question for its time limit of 10 seconds.
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
 
-	port := l.Addr().(*net.TCPAddr).Port
-	ollamaURL := fmt.Sprintf("http://127.0.0.1:%d", port)
-
-	err = ensureOllamaRunning(ollamaURL)
-	assert.NoError(t, err)
+	assert.NoError(t, ensureOllamaRunning(srv.URL))
 }

@@ -497,8 +497,24 @@ jobs:
         # The cache of setup-go has go.sum as its only key and is saved once
         # per go.sum, so it never held the objects of the static build: each
         # E2E shard compiled kdeps again (70 seconds of the Build step, 20 with
-        # the objects). The E2E shards read the cache below instead.
-        cache: ${{ matrix.suite != 'e2e' }}
+        # the objects). The E2E shards read the cache below instead, and the
+        # race job its own: no object of a race build was in it, and each run
+        # compiled for 3.5 minutes before its first test.
+        cache: ${{ matrix.suite != 'e2e' && matrix.suite != 'race' }}
+
+    # What race-cache saved on main this week (or the last time go.sum changed):
+    # the module cache and the objects of a race build.
+    - name: Restore Go caches for race
+      if: matrix.suite == 'race'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: &race-cache-paths |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: go-race-linux-${{ hashFiles('go.sum') }}-
+        restore-keys: |
+          go-race-linux-${{ hashFiles('go.sum') }}-
+          go-race-linux-
 
     # What lint-cache saved on main today: the module cache and a build cache
     # that holds the static build of `make build STATIC=1`.
@@ -926,6 +942,48 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: *lint-cache-paths
+          key: ${{ steps.key.outputs.key }}
+
+  race-cache:
+    # Saves the Go caches that the race job (test-race) restores. With a merge
+    # queue that job does not run on a push to main, and a cache that a pull
+    # request or a queue run saves is not readable by the others. Runs on main
+    # pushes that change code, and only builds when this go.sum has no cache
+    # yet this week: most of the compile time is the standard library and the
+    # dependencies, which a change of kdeps does not touch. Not a required
+    # check.
+    needs: changes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: key
+        run: echo "key=go-race-linux-${{ hashFiles('go.sum') }}-$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - id: lookup
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *race-cache-paths
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      # No restore of an older cache: a Go build cache that is carried from
+      # week to week grows without end.
+      - if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          cache: false
+      # -run '^$' compiles every test binary and runs no test.
+      - name: Build the race tests
+        if: steps.lookup.outputs.cache-hit != 'true'
+        run: go test -race -count=1 -run '^$' ./pkg/... ./tests/integration/cmd/
+      - name: Save the caches
+        if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *race-cache-paths
           key: ${{ steps.key.outputs.key }}
 
   e2e-debs-cache:

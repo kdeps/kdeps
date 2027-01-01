@@ -88,6 +88,10 @@ func SetChatRetryBaseDelay(d time.Duration) time.Duration {
 	return prev
 }
 
+// ChatRetryBaseDelay is the first wait between the retries of a chat. The
+// agent loop uses the same one when its config sets none.
+func ChatRetryBaseDelay() time.Duration { return chatRetryBaseDelay }
+
 // retriesFor is cfg's retry count: model.retries when set, else the event.
 func retriesFor(cfg *domain.ChatConfig) int {
 	if cfg.Retries != nil {

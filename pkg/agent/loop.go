@@ -939,7 +939,7 @@ func applyConfigDefaults(ctx context.Context, cfg Config) Config {
 		cfg.AutoRetryMax = defaultAutoRetryMax
 	}
 	if cfg.AutoRetryBaseDelay == 0 {
-		cfg.AutoRetryBaseDelay = defaultAutoRetryBaseDelay
+		cfg.AutoRetryBaseDelay = executorLLM.ChatRetryBaseDelay()
 	}
 	if cfg.ToolStallTimeout == 0 {
 		cfg.ToolStallTimeout = defaultToolStallTimeout
@@ -960,8 +960,7 @@ func applyConfigDefaults(ctx context.Context, cfg Config) Config {
 }
 
 const (
-	defaultAutoRetryMax       = 3
-	defaultAutoRetryBaseDelay = 2 * time.Second
+	defaultAutoRetryMax = 3
 	// defaultToolStallTimeout kills a running tool after this much time with
 	// no output at all. Silence-based, not wall-clock: a long build that
 	// keeps printing never trips it.
