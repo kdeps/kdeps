@@ -131,7 +131,7 @@ func startBothServersWithEngine(
 		func() error {
 			serverStarts(addr)
 			if startErr := start(httpServer, addr, devMode); startErr != nil {
-				return fmt.Errorf("server error: %w", startErr)
+				return fmt.Errorf("server error: %w", listenError(startErr))
 			}
 			return nil
 		},
@@ -175,7 +175,7 @@ func startSplitServers(
 			go func() { serveErr <- webStart(webServer, ctx) }()
 			go func() { serveErr <- apiStart(httpServer, apiAddr, devMode) }()
 			if startErr := <-serveErr; startErr != nil {
-				return fmt.Errorf("server error: %w", startErr)
+				return fmt.Errorf("server error: %w", listenError(startErr))
 			}
 			return nil
 		},
