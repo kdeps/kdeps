@@ -17,6 +17,8 @@ The loop extracts facts from every turn without a `memory_save` call. Four mecha
 
 kdeps saves the marker. It reads markers only from the text of the model, not from a tool result such as a file or a web page. Then it removes the marker from the reply before it shows the reply or writes it to the transcript. kdeps also removes repeated `GOAL:` / `ACTIVE TASK` fragments.
 
+A model can answer "remember this" with the marker and no other word. The reply is then `Saved to memory: KEY: VALUE`. In kdeps 3.48.0 and older, the reply is empty, but the fact is saved.
+
 **2. Action sentences.** The first action sentence of the reply becomes `last_action`:
 
 ```

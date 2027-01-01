@@ -162,3 +162,18 @@ func TestTurnNotices_ModelSwitchHint(t *testing.T) {
 	assert.True(t, isTurnFailureNotice(notices["silent turn"]))
 	assert.True(t, isTurnFailureNotice(notices["stuck loop"]))
 }
+
+// A subagent or a judge that spends its rounds names its own key: the limit is
+// not loop.maxRounds of the chat, and it offers no prompt.
+func TestBudgetNotice_OfASubagentNamesTheSubagentsKey(t *testing.T) {
+	l := newStreamingLoop(&mockStreamer{}, 3)
+	l.config.Nested = true
+	var buf bytes.Buffer
+
+	notice := l.budgetExhaustedNotice(&buf)
+
+	assert.Contains(t, notice, "Tool budget of 3 rounds exhausted")
+	assert.Contains(t, notice, "under subagents:")
+	assert.NotContains(t, notice, "in the chat's loop: block.\n")
+	assert.NotContains(t, buf.String(), "Enter choice", "nobody is at a prompt of a subagent")
+}

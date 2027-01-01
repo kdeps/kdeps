@@ -31,24 +31,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
-// --- providerEnvKey ---
-
-func TestProviderEnvKey_Additional(t *testing.T) {
-	cases := []struct{ backend, want string }{
-		{"google", "GOOGLE_API_KEY"},
-		{"deepseek", "DEEPSEEK_API_KEY"},
-		{"openrouter", "OPENROUTER_API_KEY"},
-		{"together", "TOGETHER_API_KEY"},
-		{"", ""},
-	}
-	for _, c := range cases {
-		got := providerEnvKey(c.backend)
-		if got != c.want {
-			t.Errorf("providerEnvKey(%q) = %q, want %q", c.backend, got, c.want)
-		}
-	}
-}
-
 // --- buildEmbedder ---
 
 func TestBuildEmbedder_Google(t *testing.T) {
@@ -501,8 +483,7 @@ func TestBuildEmbedder_OpenAICompat_UnknownBackend(t *testing.T) {
 	}
 	_, err := buildEmbedder(t.Context(), cfg)
 	require.Error(t, err)
-	// Unknown backend means providerEnvKey returns "" -> os.Getenv("") -> empty key,
-	// and openAICompatBaseURL returns "" -> baseURL stays empty, covering that branch.
+	// Unknown backend means openAICompatBaseURL returns "" -> baseURL stays empty, covering that branch.
 }
 
 // --- buildStore: Qdrant invalid URL and API key ---

@@ -51,21 +51,19 @@ func TestFetch(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestPlaceCopy_SameMillisecond(t *testing.T) {
+// Two downloads that end in the same millisecond both keep their copy.
+func TestMoveToFreeName_SameMillisecond(t *testing.T) {
 	parent := t.TempDir()
-	first := filepath.Join(t.TempDir(), "a")
-	second := filepath.Join(t.TempDir(), "b")
-	for _, top := range []string{first, second} {
-		require.NoError(t, os.MkdirAll(top, 0o750))
-		require.NoError(t, os.WriteFile(filepath.Join(top, "f"), []byte("x"), 0o600))
+	for _, name := range []string{"a", "b"} {
+		from := filepath.Join(t.TempDir(), name)
+		require.NoError(t, os.MkdirAll(from, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(from, "f"), []byte(name), 0o600))
+		got, err := moveToFreeName(from, parent, 1000)
+		require.NoError(t, err)
+		text, err := os.ReadFile(filepath.Join(got, "f"))
+		require.NoError(t, err)
+		assert.Equal(t, name, string(text))
 	}
-	dir1, err := placeCopy(first, parent, 42)
-	require.NoError(t, err)
-	dir2, err := placeCopy(second, parent, 42)
-	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(parent, "42"), dir1)
-	assert.Equal(t, filepath.Join(parent, "43"), dir2)
-
-	_, err = placeCopy(filepath.Join(t.TempDir(), "missing"), parent, 42)
+	_, err := moveToFreeName(filepath.Join(parent, "gone"), parent, 5)
 	require.Error(t, err)
 }

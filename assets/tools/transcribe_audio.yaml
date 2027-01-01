@@ -1,4 +1,4 @@
-version: 1.4.0
+version: 1.4.1
 kdeps: ">=3.48.0"
 description: 'Transcribe an audio or video file to text through a Whisper API: openai (default), groq, or local (a self-hosted OpenAI-compatible Whisper server). Takes any sound or video file: kdeps changes it with ffmpeg when the service does not read it, and sends a long recording in parts. Returns the transcribed text, or the text with times as segments, srt or vtt. For offline transcription with no API key use transcribe_audio_offline.'
 outputFormat: 'the words that were said, as plain text. With responseFormat segments: [{"start", "end", "text", "speaker" when the service gives one}] in seconds. With srt or vtt: a subtitle file. With json or verbose_json: the JSON of the service'
@@ -48,8 +48,9 @@ http:
     # OpenAI: only whisper-1 makes subtitles and segments. It stops on 2027-02-26.
     model: '{{if .args.model}}{{.args.model}}{{else if eq .args.backend "groq"}}whisper-large-v3-turbo{{else if eq .args.backend "local"}}whisper-1{{else if or (eq .args.responseFormat "text") (eq .args.responseFormat "json")}}gpt-transcribe{{else}}whisper-1{{end}}'
     # The gpt models of OpenAI answer only with JSON; result: takes the text out of it.
+    # Every server of your own knows json; LocalAI has another word for text.
     # Groq makes no subtitles: kdeps makes them from its segments, see audio:.
-    response_format: '{{if and (eq .args.backend "openai") (eq .args.responseFormat "text") (or (not .args.model) (contains .args.model "gpt"))}}json{{else if or (eq .args.responseFormat "segments") (and (eq .args.backend "groq") (or (eq .args.responseFormat "srt") (eq .args.responseFormat "vtt")))}}verbose_json{{else}}{{.args.responseFormat}}{{end}}'
+    response_format: '{{if and (eq .args.backend "openai") (eq .args.responseFormat "text") (or (not .args.model) (contains .args.model "gpt"))}}json{{else if and (eq .args.backend "local") (eq .args.responseFormat "text")}}json{{else if or (eq .args.responseFormat "segments") (and (eq .args.backend "groq") (or (eq .args.responseFormat "srt") (eq .args.responseFormat "vtt")))}}verbose_json{{else}}{{.args.responseFormat}}{{end}}'
     # gpt-transcribe takes a list of languages, the other models one.
     language: '{{if not (and (eq .args.backend "openai") (or (eq .args.model "gpt-transcribe") (and (not .args.model) (or (eq .args.responseFormat "text") (eq .args.responseFormat "json")))))}}{{.args.language}}{{end}}'
     "languages[]": '{{if and (eq .args.backend "openai") (or (eq .args.model "gpt-transcribe") (and (not .args.model) (or (eq .args.responseFormat "text") (eq .args.responseFormat "json"))))}}{{.args.language}}{{end}}'

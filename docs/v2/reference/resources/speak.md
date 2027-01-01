@@ -24,6 +24,15 @@ component:
 
 `local` calls `POST {baseURL}/audio/speech`, the path that OpenAI-compatible speech servers use. The default address is `http://localhost:8880/v1`.
 
+We ran two such servers. Kokoro has natural voices and needs no graphics card. LocalAI also has Whisper and an image model:
+
+```bash
+docker run -d -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest   # backend: local is sufficient
+docker run -d -p 8080:8080 localai/localai:latest-aio-cpu             # also set baseURL
+```
+
+With Kokoro, `voice: af_bella` is one of its voices, and `http://localhost:8880/v1/audio/voices` lists them all. For LocalAI, set `baseURL: http://localhost:8080/v1`. It downloads its models at the first start.
+
 There is no `openai` backend, because OpenAI stops its `/audio/speech` models on 2027-01-06.
 
 | Input | Default | Description |

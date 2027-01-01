@@ -569,6 +569,18 @@ func (f *scaleFront) boot(w *scaleWorker) {
 	close(w.ready)
 }
 
+// openOr returns f, or null when f is not open. Windows Task Scheduler and
+// services start kdeps with no output, and a worker cannot inherit that.
+func openOr(f, null *os.File) *os.File {
+	if f == nil {
+		return null
+	}
+	if _, err := f.Stat(); err != nil {
+		return null
+	}
+	return f
+}
+
 // startWorker starts one worker process and waits for its ports. On an
 // error the process is stopped or has exited.
 func (f *scaleFront) startWorker(w *scaleWorker) error {
@@ -587,14 +599,14 @@ func (f *scaleFront) startWorker(w *scaleWorker) error {
 	// os.StartProcess, not os/exec: on Windows os/exec wants a file
 	// extension, and the kdeps binary can have none. The front stops the
 	// worker itself (stopWorker), so it needs no command context.
-	null, err := os.Open(os.DevNull) // the worker reads no terminal input
+	null, err := os.OpenFile(os.DevNull, os.O_RDWR, 0) // the worker reads no terminal input
 	if err != nil {
 		return fmt.Errorf("start the worker: %w", err)
 	}
 	defer null.Close()
 	proc, startErr := os.StartProcess(f.exe, append([]string{f.exe}, f.args...), &os.ProcAttr{
 		Env:   env,
-		Files: []*os.File{null, os.Stdout, os.Stderr},
+		Files: []*os.File{null, openOr(os.Stdout, null), openOr(os.Stderr, null)},
 	})
 	if startErr != nil {
 		return fmt.Errorf("start the worker: %w", startErr)

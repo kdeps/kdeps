@@ -26,7 +26,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
@@ -240,24 +239,23 @@ func fetchArchive(ctx context.Context, ref domain.GitHubRef, rev, parent string)
 	if err != nil {
 		return "", err
 	}
-	return placeCopy(top, parent, time.Now().UnixMilli())
+	return moveToFreeName(top, parent, time.Now().UnixMilli())
 }
 
-// placeCopy moves a downloaded copy to parent, in a folder named by its time
-// ms. Two downloads in the same millisecond take the next free name.
-func placeCopy(top, parent string, ms int64) (string, error) {
-	const tries = 1000
-	for i := range int64(tries) {
-		dir := filepath.Join(parent, strconv.FormatInt(ms+i, 10))
-		err := os.Rename(top, dir)
+// moveToFreeName moves dir into parent, named by stamp. Two downloads can end
+// in the same millisecond: the later one takes the next number that is free.
+func moveToFreeName(dir, parent string, stamp int64) (string, error) {
+	for {
+		target := filepath.Join(parent, strconv.FormatInt(stamp, 10))
+		err := os.Rename(dir, target)
 		if err == nil {
-			return dir, nil
+			return target, nil
 		}
-		if !errors.Is(err, fs.ErrExist) {
+		if _, statErr := os.Lstat(target); statErr != nil {
 			return "", err
 		}
+		stamp++
 	}
-	return "", fmt.Errorf("no free folder name in %s", parent)
 }
 
 // archiveRoot is the one folder (<repo>-<ref>) a GitHub archive wraps its files in.

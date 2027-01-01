@@ -26,6 +26,8 @@ import (
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 )
 
+const bytesPerGB = 1e9
+
 // The fit check of kdeps model: does a local model fit the free disk and the
 // RAM of this computer? It only warns. It never refuses a model, because the
 // numbers are estimates and the user can know better (a disk they will clear,

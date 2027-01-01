@@ -1,5 +1,5 @@
 ---
-searchWords: no space left on device disk full permission denied address already in use not enough memory out of memory unexpected EOF error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned Windows PowerShell not recognized as the name of a cmdlet not recognized as a name of a cmdlet Cannot bind parameter Headers Access is denied Access to the path is denied instances of kdeps are still running Close them and try again Remove-Item could not read .env
+searchWords: no space left on device disk full permission denied address already in use not enough memory out of memory unexpected EOF error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned Windows PowerShell not recognized as the name of a cmdlet not recognized as a name of a cmdlet Cannot bind parameter Headers Access is denied Access to the path is denied instances of kdeps are still running Close them and try again Remove-Item could not read .env irm is not recognized as an internal or external command cmd.exe Command Prompt
 ---
 
 # Troubleshooting
@@ -58,6 +58,7 @@ Fix: open a new terminal. If that does not help, add the install folder to `PATH
 
 | You see | Cause | Fix |
 | :--- | :--- | :--- |
+| `'irm' is not recognized as an internal or external command` | This is the Command Prompt (`cmd.exe`), and the command is for PowerShell. | Open PowerShell and run the command there. |
 | `Cannot bind parameter 'Headers'` after a `curl` command | In Windows PowerShell 5.1, `curl` is another command, `Invoke-WebRequest`. | Write `curl.exe`, and use the command that kdeps prints when the agent starts. See [PowerShell on Windows](/workflow/call-your-agent#powershell). |
 | `rename ...kdeps.exe ....kdeps.exe.old: Access is denied` from `kdeps upgrade --self` | An agent, or the model program that it left, still runs the version before the last update. kdeps kept the version that you had: nothing is broken. | Stop your agents, wait 10 seconds, then run the command again. Releases after 3.48.0 do not have this error. See [Update kdeps](/reference/start/installation#update-kdeps). |
 | `The following instances of "kdeps" are still running` from `scoop uninstall kdeps` | After `Ctrl+C`, the program that holds the local model of an agent, or PyBot, stays for 10 more seconds. | Wait 10 seconds and run the command again. In releases after 3.48.0, `kdeps model --stop` stops that program at once. See [Uninstall kdeps](/reference/start/installation#remove-kdeps). |

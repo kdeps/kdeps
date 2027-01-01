@@ -29,6 +29,7 @@ import (
 	"net/textproto"
 	"net/url"
 	"path"
+	"regexp"
 	"strings"
 
 	"github.com/jlaffaye/ftp"
@@ -44,8 +45,12 @@ type ftpServer struct {
 
 const (
 	ftpPort         = "21"
-	ftpImplicitPort = "990"
+	ftpImplicitPort = "990" // the encryption begins before the first word
 )
+
+// ftpWantsTLS finds the answer of a server that refuses a sign-in without
+// encryption. Each program has its own words and its own number for it.
+var ftpWantsTLS = regexp.MustCompile(`(?i)\b(TLS|SSL|encrypt\w*|cleartext)\b`)
 
 func openFTP(ctx context.Context, account Account, address *url.URL) (Server, error) {
 	secret := strings.EqualFold(address.Scheme, "ftps")
@@ -62,6 +67,10 @@ func openFTP(ctx context.Context, account Account, address *url.URL) (Server, er
 	}
 	if err = conn.Login(account.Username, account.Password); err != nil {
 		_ = conn.Quit()
+		if !secret && ftpWantsTLS.MatchString(err.Error()) {
+			return nil, fmt.Errorf("the server %s takes only encrypted connections: write ftps:// in %s",
+				host, account.setting("URL"))
+		}
 		if replyCode(err) == ftp.StatusNotLoggedIn {
 			return nil, account.signInError()
 		}
@@ -76,7 +85,7 @@ func dialFTP(ctx context.Context, host string, address *url.URL, secret bool) (*
 		// Many servers take a connection for a file only from a session that they know.
 		ClientSessionCache: tls.NewLRUClientSessionCache(0),
 	}
-	implicit := secret && address.Port() == ftpImplicitPort
+	implicit := secret && (address.Port() == ftpImplicitPort || address.Query().Get("encryption") == "implicit")
 	isFirst := true
 	options := []ftp.DialOption{ftp.DialWithDialFunc(func(_, to string) (net.Conn, error) {
 		if isFirst {
@@ -93,7 +102,11 @@ func dialFTP(ctx context.Context, host string, address *url.URL, secret bool) (*
 		}
 		return conn, nil
 	})}
-	if secret && !implicit {
+	switch {
+	case implicit:
+		// Login then asks for encryption of the files too (PROT P).
+		options = append(options, ftp.DialWithTLS(config))
+	case secret:
 		options = append(options, ftp.DialWithExplicitTLS(config))
 	}
 	return ftp.Dial(host, options...)

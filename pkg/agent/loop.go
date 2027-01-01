@@ -1066,7 +1066,7 @@ func (l *Loop) RunStreaming(ctx context.Context, input string, w io.Writer) (str
 	if l.memoryStore != nil {
 		l.memoryStore.ExtractTurn(input, response)
 	}
-	response = reply.Clean(response)
+	response = l.visibleReply(response, w)
 
 	l.session.Append(input, response)
 	l.resumeNote = ""
@@ -1608,6 +1608,25 @@ func (l *Loop) silentTurnNotice(w io.Writer) string {
 	return notice
 }
 
+// visibleReply is the reply without its control syntax. A model that is asked
+// only to keep a fact can answer with nothing but "[MEMORY: key] value" lines:
+// without them the answer is empty, so it then names what was saved.
+func (l *Loop) visibleReply(response string, w io.Writer) string {
+	if cleaned := reply.Clean(response); cleaned != "" {
+		return cleaned
+	}
+	if l.memoryStore != nil {
+		var facts []string
+		for _, e := range extractMemoryMarkers(response, 0, make(map[string]bool)) {
+			facts = append(facts, e.Key+": "+e.Value)
+		}
+		if len(facts) > 0 {
+			return notices.Text("agent.memory_saved", "facts", strings.Join(facts, "; "))
+		}
+	}
+	return strings.TrimSpace(l.silentTurnNotice(w))
+}
+
 // isTurnFailureNotice reports whether s is one of the canned strings
 // silentTurnNotice / stuckLoopNotice return when a turn produced nothing usable.
 // A judge revision that yields one of these has failed and must not replace the
@@ -1748,9 +1767,17 @@ func truncateAtRune(s string, maxBytes int) string {
 // the tool round cap without producing any visible answer. Presents interactive
 // options to increase the budget, set a new number, or do nothing.
 func (l *Loop) budgetExhaustedNotice(w io.Writer) string {
+	suggested := strconv.Itoa(l.config.MaxToolRounds + defaultAutoToolAllocationIncrement)
+	if l.config.Nested {
+		// A subagent or a judge: its limit is not loop.maxRounds of the chat,
+		// and nobody is at a prompt of its own.
+		notice := "\n" + notices.Text("agent.budget_exhausted", "rounds", strconv.Itoa(l.config.MaxToolRounds)) +
+			" " + notices.Text("agent.budget_raise_nested", "suggested", suggested) + "\n\n"
+		_, _ = io.WriteString(w, notice)
+		return notice
+	}
 	notice := "\n" + notices.Text("agent.budget_exhausted", "rounds", strconv.Itoa(l.config.MaxToolRounds)) +
-		" " + notices.Text("agent.budget_raise",
-		"suggested", strconv.Itoa(l.config.MaxToolRounds+defaultAutoToolAllocationIncrement)) + "\n\n"
+		" " + notices.Text("agent.budget_raise", "suggested", suggested) + "\n\n"
 	_, _ = io.WriteString(w, notice)
 	l.promptBudgetOptions(w, 0)
 	return notice
