@@ -122,7 +122,8 @@ func (s *openSearchStore) AddDocuments(
 		buf.WriteByte('\n')
 	}
 
-	resp, addErr := s.doRequest(ctx, http.MethodPost, s.baseURL+"/_bulk?refresh=true", buf.Bytes(), "application/x-ndjson")
+	bulkURL := s.baseURL + "/_bulk?refresh=true"
+	resp, addErr := s.doRequest(ctx, http.MethodPost, bulkURL, buf.Bytes(), "application/x-ndjson")
 	if addErr != nil {
 		return nil, addErr
 	}
@@ -150,7 +151,7 @@ func (s *openSearchStore) ensureIndex(ctx context.Context, size int) error {
 	if headErr != nil {
 		return headErr
 	}
-	head.Body.Close()
+	_ = head.Body.Close()
 	if head.StatusCode != http.StatusNotFound {
 		return nil
 	}

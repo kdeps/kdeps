@@ -438,6 +438,8 @@ func buildMySQLStore(ctx context.Context, cfg *domain.VectorStoreConfig) (lcvect
 			lcdolt.WithEmbedder(embedder),
 			lcdolt.WithDatabaseName(cfg.Collection),
 			lcdolt.WithVectorDimensions(size),
+			// Dolt refuses the first documents of a new table when the vector index is there before them.
+			lcdolt.WithCreateEmbeddingIndexAfterAddDocuments(true),
 			lcdolt.WithEmbeddingTableName(tables[0]),
 			lcdolt.WithCollectionTableName(tables[1]),
 		)

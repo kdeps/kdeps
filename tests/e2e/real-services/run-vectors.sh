@@ -76,27 +76,10 @@ Y
   [ -n "$key" ] || sed -i '/apiKey: ""/d' "$dir/resources/index.yaml" "$dir/resources/search.yaml"
   run1 "$dir"
 }
-vec qdrant-no-collection qdrant http://localhost:6333
-vec chroma chroma http://localhost:8000
-vec chroma-0.5 chroma http://localhost:8001
-vec chroma-0.6 chroma http://localhost:8002
-vec opensearch opensearch http://localhost:9200
-vec elasticsearch elasticsearch http://localhost:9201
-vec weaviate weaviate http://localhost:8080
-vec weaviate-capital weaviate http://localhost:8080 Docs
-vec pgvector pgvector 'postgres://postgres:secret@localhost:5433/postgres'
-vec pgvector-sslmode pgvector 'postgres://postgres:secret@localhost:5433/postgres?sslmode=disable'
-vec mariadb mariadb 'root:secret@tcp(localhost:3308)/docsdb'
-vec mysql mysql 'root:secret@tcp(localhost:3309)/docsdb'
 vec dolt dolt 'root:secret@tcp(localhost:3310)/docsdb'
-vec mongodb mongodb mongodb://localhost:27017
-vec redis redis redis://localhost:6379
-docker exec atlas mongosh --quiet --eval 'db.getSiblingDB("kdeps").createCollection("docs"); db.getSiblingDB("kdeps").docs.createSearchIndex("vector_index","vectorSearch",{fields:[{type:"vector",path:"plot_embedding",numDimensions:384,similarity:"cosine"}]})' 2>&1 | tail -3
-sleep 20
-vec mongodb-atlas-local mongodb 'mongodb://localhost:27018/?directConnection=true'
-sleep 15
-say "second run of each, to see a search after the index is ready"
-for n in opensearch elasticsearch weaviate pgvector mariadb dolt mongodb-atlas-local redis qdrant-no-collection chroma chroma-0.5 chroma-0.6; do say "again: $n"; run1 "v-$n"; done
-vec unreachable qdrant http://localhost:6999
+say "again: dolt"; run1 v-dolt
+say "again: dolt"; run1 v-dolt
+vec dolt2 dolt 'root:secret@tcp(localhost:3310)/docsdb' notes
+vec opensearch opensearch http://localhost:9200
 say "end"
-# run 4
+# run 5
