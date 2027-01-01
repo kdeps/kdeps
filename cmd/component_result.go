@@ -24,6 +24,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
@@ -108,6 +109,9 @@ func resultIn(tools assets.ReadFS, comp *domain.Component) componentResult {
 
 // toolResult is what the tool of a component says about its result.
 func toolResult(tools assets.ReadFS, comp *domain.Component) componentResult {
+	if own, ok := api.ConnectorOf(comp); ok { // a tool.yaml of the project
+		return componentResult{Gives: own.OutputFormat, Notes: own.Constraints, SeeAlso: own.SeeAlso}
+	}
 	var result componentResult
 	data, err := tools.ReadFile(toolsAssetSet + "/" + comp.Metadata.Name + ".yaml")
 	if err != nil {

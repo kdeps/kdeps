@@ -339,6 +339,27 @@ install.component_folder: "{path} is a component folder: to use it in a project,
 install.folder: "{path} is a folder: kdeps install takes a .kdeps, .kagency or .komponent archive (make one with kdeps build --to package {path})"
 add.component_kept: "Using {dest}, already in the project (delete it to copy {src} again)"
 add.connector: "Created {file} (the address, the token and the inputs of the service: edit it)"
+# kdeps add curl: the key of the service went to .env ({name} the variable),
+# or the command had only a placeholder for it.
+add.curl.saved: "Saved the key in .env as {name}: the step reads it with env('{name}'), so it is in no file that you share"
+add.curl.kept: "The key is in .env already as {name}: the step reads it with env('{name}')"
+add.curl.ignore: "  put .env in .gitignore: it now has a key"
+add.curl.key: "  set {name} in .env: the command has no real key"
+add.curl.left_out: "Left out headers that only a browser needs: {names}"
+add.curl.fields: "  the step takes {fields} from the request"
+add.curl.fixed: "  the step sends the values of the command. To send a field of the request: {example}"
+add.curl.next: "  read its answer in {target}: {read} when it is JSON, .body when it is text\n  kdeps validate"
+add.curl.paste: "Paste the curl command, then press Enter (a script gives it on stdin):"
+add.curl.read: "Read it in {target}:"
+add.openapi.calls: "Calls of {title} ({count}). Add one or more by name:"
+add.openapi.example: "  kdeps add openapi {file} {call}"
+add.openapi.example_chat: "  kdeps add openapi {file} {call} --chat llm   # the model of the step llm calls it"
+add.openapi.no_login: "  the file says nothing about a login. If the service needs a key, add it to headers: in each tool.yaml"
+add.openapi.more: "  to read its keys: kdeps explain {name}"
+add.openapi.chat: "Added {names} to the tools of {step} ({file})"
+add.openapi.chat_by_hand: |2-
+    add the tools to the chat step {step} ({file}) by hand:
+      {keys}
 add.fill: "  fill in the required inputs in {file}: {inputs}"
 add.edit: "  edit {file}"
 # kdeps add of a component that runs code (python, exec): request data goes in env:.

@@ -34,6 +34,8 @@ kdeps add http_request fetch
 
 The command writes `resources/fetch.yaml` with each input as a line to fill in. It also adds `fetch` to the `requires:` list of the last step, so the new step runs first.
 
+With a `curl` command from the documentation of the API, write `kdeps add` in front of it: `kdeps add curl https://api.example.com/users -H "Authorization: Bearer KEY"`. See [Use an API from its documentation](/workflow/use-an-api) (a kdeps release after 3.48.0).
+
 ## Read the result
 
 For a body of `{"name": "Ada"}`, a later step reads:
