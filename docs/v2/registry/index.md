@@ -17,7 +17,7 @@ kdeps search invoice                  # find packages
 kdeps install <name>                  # install one of them
 kdeps install <owner>/<repo>          # or one from any public GitHub repository
 kdeps run <name> --dev               # run an installed agent; --dev makes an API token on the first run
-kdeps publish <owner>/<repo>@v1.0.0    # print a formula to publish yours
+kdeps publish                         # in a project folder: the steps to publish yours
 ```
 
 `kdeps list` shows what is installed.
@@ -45,18 +45,32 @@ A finished project is a folder with `workflow.yaml`. There are two ways to give 
 
 **One file, for a colleague.** `kdeps build --to package . --output dist/` makes `dist/<name>-<version>.kdeps`. The colleague runs it with `kdeps run <name>-<version>.kdeps --dev`. See [Standalone binaries](/deploy/binaries) for a file that needs no kdeps.
 
-**By name, for everybody.** The project must be in a GitHub repository.
+**By name, for everybody.** You need a free GitHub account and [git](https://git-scm.com/downloads): the project goes into a public GitHub repository. You need no account on kdeps.io. Write in `workflow.yaml` what the agent does (`metadata.description`), then run this in the project folder:
 
 ```bash
-# 1. In the project folder: check it, commit, and tag the version of workflow.yaml
-kdeps verify
-git tag v1.0.0 && git push --tags
-
-# 2. Print the formula: a small file with the address and the checksum of the release
-kdeps publish <owner>/<repo>@v1.0.0
+kdeps publish
 ```
 
-Then put the printed formula in a registry, as `formulas/<name>.yaml`:
+kdeps checks the project, and prints the commands that are still necessary. For a new project:
+
+```text
+Error: my-agent 1.0.0 is not on GitHub yet. Do these steps:
+  kdeps validate
+  git init -b main
+  git add .
+  git commit -m "Release 1.0.0"
+  # make an empty public repository: https://github.com/new?name=my-agent&visibility=public
+  git remote add origin https://github.com/YOUR-GITHUB-NAME/my-agent.git
+  git tag v1.0.0
+  git push -u origin HEAD v1.0.0
+  kdeps publish        # prints the formula, and a link that sends it to kdeps.io
+```
+
+After the push, everybody can install it from GitHub with `kdeps install <owner>/<repo>`. The second `kdeps publish` prints the formula: a small file with the address and the checksum of the release. It also prints a link to a GitHub page that has the formula filled in. Open the link, sign in, and propose the file as a pull request.
+
+`kdeps publish <owner>/<repo>@v1.0.0` does the same from any folder.
+
+The formula can go into one of two registries, as `formulas/<name>.yaml`:
 
 | Registry | Who can install | The command they use |
 |---|---|---|
@@ -70,8 +84,8 @@ Then put the printed formula in a registry, as `formulas/<name>.yaml`:
 ### Release an update
 
 1. Change `metadata.version` in `workflow.yaml`, for example to `1.1.0`, and commit.
-2. Tag it and print the new formula: `git tag v1.1.0 && git push --tags`, then `kdeps publish <owner>/<repo>@v1.1.0`.
-3. Replace the content of `formulas/<name>.yaml` with the new formula.
+2. Tag it: `git tag v1.1.0`, then `git push origin HEAD v1.1.0`.
+3. Run `kdeps publish`. It prints the new formula and a link to the one in the registry. Put the new formula in place of the whole text.
 
 The people who have the package then see the update and get it:
 

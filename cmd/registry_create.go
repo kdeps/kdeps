@@ -33,6 +33,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // githubArchive matches a GitHub release archive URL: owner/repo and the tag.
@@ -93,10 +94,21 @@ func runCreate(cmd *cobra.Command, ref string, noFetch bool) error {
 	if err != nil {
 		return err
 	}
+	w := cmd.ErrOrStderr()
 	if !noFetch {
-		warnFormula(cmd.ErrOrStderr(), f)
+		warnFormula(w, f)
 	}
-	return printFormulaYAML(cmd.OutOrStdout(), f)
+	text, err := printFormulaYAML(cmd.OutOrStdout(), f)
+	if err != nil {
+		return err
+	}
+	if noFetch {
+		fmt.Fprintln(w, notices.Text("publish.next_no_fetch", "name", f.Name))
+		return nil
+	}
+	fmt.Fprintln(w)
+	printPublishNext(processParent(cmd.Context()), w, f, text)
+	return nil
 }
 
 // createFormula builds the formula for the archive at rawURL.
@@ -131,7 +143,7 @@ func fetchFormula(f formulas.Formula) (formulas.Formula, error) {
 	}
 	defer os.RemoveAll(dir)
 	archive := filepath.Join(dir, "package.tar.gz")
-	if err = downloadArchive(f.Tarball, archive); err != nil {
+	if err = releaseDownloadError(downloadArchive(f.Tarball, archive), f.Tarball); err != nil {
 		return f, fmt.Errorf("download %s: %w", f.Tarball, err)
 	}
 	if f.SHA256, err = fileSHA256(archive); err != nil {
@@ -214,17 +226,16 @@ func fileSHA256(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// printFormulaYAML prints f with a comment that says where it goes.
-func printFormulaYAML(w io.Writer, f formulas.Formula) error {
+// printFormulaYAML prints f with a comment that says where it goes, and
+// returns its YAML.
+func printFormulaYAML(w io.Writer, f formulas.Formula) (string, error) {
 	var buf bytes.Buffer
 	enc := yaml.NewEncoder(&buf)
 	enc.SetIndent(2) //nolint:mnd // YAML indent
 	if err := enc.Encode(f); err != nil {
-		return fmt.Errorf("encode formula: %w", err)
+		return "", fmt.Errorf("encode formula: %w", err)
 	}
-	fmt.Fprintf(w, "# Save as formulas/%s.yaml in a registry, for example:\n", f.Name)
-	fmt.Fprintf(w, "# https://github.com/%s/new/main/formulas?filename=%s.yaml\n", formulas.DefaultRegistry, f.Name)
-	fmt.Fprintf(w, "# or in any GitHub repository of yours: kdeps install OWNER/REPO/%s reads it there\n\n", f.Name)
+	fmt.Fprintf(w, "# Save as formulas/%s.yaml in a registry\n\n", f.Name)
 	_, err := w.Write(buf.Bytes())
-	return err
+	return buf.String(), err
 }

@@ -42,7 +42,8 @@ Each is a top-level `kdeps` command.
 | `kdeps upgrade --check` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
 | `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens that its tool definition adds in an agent loop to the LLM context; `--assets` counts the assets of kdeps on each shelf, with their context tokens; `kdeps list <shelf>` shows the assets of one shelf with version and state, and `--assets --verbose` shows them all |
-| `kdeps publish OWNER/REPO@TAG` | Print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
+| `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `kdeps verify`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands |
+| `kdeps publish OWNER/REPO@TAG` | The same for a release, from any folder: print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps upgrade --check` replaces the copy, and your change with it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
 | `kdeps mirror DIR` | Copy every registry index, every package archive, every asset version and PyBot into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
@@ -337,7 +338,7 @@ kdeps profile agent                # install the agent profile
 
 ## Publishing a free package {#publishing-a-package}
 
-A registry is a GitHub repository. Packages live in the author's own GitHub repo; the registry holds one formula file per package. Publish to `kdeps/registry`, or to a registry of your own. A free package needs only `kdeps publish OWNER/REPO@TAG` and a pull request, as below. With a price and a file, `kdeps publish` uploads the package to sell it on kdeps.io (see [Selling a package](#selling-a-package)).
+A registry is a GitHub repository. Packages live in the author's own GitHub repo; the registry holds one formula file per package. Publish to `kdeps/registry`, or to a registry of your own. A free package needs only `kdeps publish` and a pull request, as below. With a price and a file, `kdeps publish` uploads the package to sell it on kdeps.io (see [Selling a package](#selling-a-package)).
 
 A project that `kdeps new` made can be published as it is. The package has the `name`, `version` and `description` under `metadata:` in `workflow.yaml`, `agency.yaml` or `component.yaml`.
 
@@ -347,14 +348,26 @@ kdeps verify
 kdeps validate
 
 # 2. Tag a release. The tag is v and the version in the project file
-git tag v1.2.0 && git push --tags
+git tag v1.2.0
+git push origin HEAD v1.2.0
 
-# 3. Print the formula (downloads the release and computes its sha256)
-kdeps publish <owner>/<repo>@v1.2.0
+# 3. In the project folder: print the formula (downloads the release and computes its sha256)
+kdeps publish
 
-# 4. Open a PR to https://github.com/kdeps/registry
-#    adding the printed formula as formulas/<your-package-name>.yaml
+# 4. Open the link that it prints: a page of GitHub with the formula filled in.
+#    Propose the file as a pull request to https://github.com/kdeps/registry
 ```
+
+`kdeps publish` prints the formula on standard output, and the link and the warnings on standard error. Thus `kdeps publish > my-agent.yaml` saves only the formula.
+
+| `kdeps publish` says | What to do |
+|---|---|
+| `my-agent 1.2.0 is not on GitHub yet` | Run the commands that it prints: they start from the state of your folder |
+| `GitHub has no release v1.2.0 in acme/my-agent` | Push the tag, or make the repository public |
+| `the files changed after v1.2.0` | The release does not have the changes. Raise `metadata.version`, commit and tag |
+| `kdeps/registry already has a package my-agent` | Another person has the name. Change `metadata.name`, and release a new version |
+| `my-agent 1.1.0 is in the list of kdeps.io` | This is an update. The link opens the formula to replace |
+| `the project is the folder bots/my-agent of its repository` | A package from GitHub is a whole repository. Use a repository for each package, or publish the address of an archive |
 
 `kdeps verify` stops on:
 

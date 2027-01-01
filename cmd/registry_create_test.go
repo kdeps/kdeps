@@ -67,9 +67,9 @@ func TestCreateFormula_FetchesAndReadsManifest(t *testing.T) {
 	assert.Len(t, f.SHA256, 64)
 
 	var out bytes.Buffer
-	require.NoError(t, printFormulaYAML(&out, f))
-	assert.Contains(t, out.String(), "# Save as formulas/invoice-bot.yaml")
-	assert.Contains(t, out.String(), "https://github.com/kdeps/registry/new/main/formulas?filename=invoice-bot.yaml")
+	text, err := printFormulaYAML(&out, f)
+	require.NoError(t, err)
+	assert.Equal(t, "# Save as formulas/invoice-bot.yaml in a registry\n\n"+text, out.String())
 	assert.Contains(t, out.String(), "sha256: "+f.SHA256)
 }
 
