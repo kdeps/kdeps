@@ -114,12 +114,19 @@ The tool inserts `    retries = 3` after line 12. If you give no `line` and no `
 
 ### Result and errors
 
-The result is the edited line number and the line(s) as they now read:
+The result is the edited line number, the line as it was, and the line(s) as they now read with the line before and after:
 
 ```text
-edited /repo/app.py at line 12:
+edited /repo/app.py at line 12. The line was:
+    12	    timeout = 30
+The file now reads there:
+    11	def connect():
     12	    timeout = 60
+    13	    retries = 3
+If this is the wrong line, or the line lost words that must stay, edit line 12 again with the whole line as text.
 ```
+
+A model that gave the wrong line number, or only the new value as `text`, sees that here and can correct it. After an `append`, the result shows the added lines with the line before and after.
 
 A call fails and leaves the file unchanged when:
 

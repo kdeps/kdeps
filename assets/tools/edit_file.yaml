@@ -1,13 +1,13 @@
-version: 2.1.0
+version: 2.2.0
 category: code
 aliases: [edit, str_replace_editor, str_replace_based_edit_tool, replace_in_file, edit_text_file]  # other names a model may call it by
 description: |-
   Edit one line of an existing file. Give file_path, the line to change (line, 1-based) or words that are on it (match), and either:
-  - text: the replacement. With match, only those words are replaced on the line; without match, the whole line is replaced. text may span several lines. Unindented text keeps the indentation of the line it replaces.
+  - text: the replacement. Without match, text is the whole new line: write the full line, not only the value that changes. With match, only those words are replaced on the line. text may span several lines. Unindented text keeps the indentation of the line it replaces.
   - append: text inserted after the line (after the end of the file when neither line nor match is given).
   Use read_file first to get line numbers. To create a file or rewrite a whole file, use write_file.
 constraints: give exactly one of text or append; the file must exist; with both line and match, the line must contain match
-outputFormat: the edited line number and the line(s) as they now read
+outputFormat: the edited line number, the line as it was, and the line(s) as they now read with the line before and after
 seeAlso: read_file, write_file
 parameters:
   file_path:
@@ -22,7 +22,7 @@ parameters:
     description: Words on the line to edit. Without line, the first line containing them is used. With text, only these words are replaced.
   text:
     type: string
-    description: Replacement for the line, or for match on the line
+    description: The whole new line. With match, the words that replace match on the line
   append:
     type: string
     description: Text inserted after the line, or after the end of the file when neither line nor match is given
@@ -67,6 +67,7 @@ python:
         added = append.split("\n")
         lines[at:at] = added
         shown = (at + 1, at + len(added))
+        was = None
     else:
         if target is None:
             sys.exit("edit_file: replacing needs line or match")
@@ -79,6 +80,7 @@ python:
             # A model often drops the indentation of a whole-line replacement.
             if indent and new_lines[0] == new_lines[0].lstrip():
                 new_lines = [indent + l if l else l for l in new_lines]
+        was = lines[target]
         lines[target:target + 1] = new_lines
         shown = (target + 1, target + len(new_lines))
 
@@ -86,6 +88,15 @@ python:
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(out)
     first, last = shown
-    print("edited %s at line %d:" % (path, first))
-    for n in range(first, last + 1):
+    # The model sees what the line was and what is around it now: a wrong
+    # line number, or a line that lost words, shows here.
+    if was is None:
+        print("edited %s: added after line %d. The file now reads there:" % (path, first - 1))
+    else:
+        print("edited %s at line %d. The line was:" % (path, first))
+        print("%6d\t%s" % (first, was))
+        print("The file now reads there:")
+    for n in range(max(first - 1, 1), min(last + 1, len(lines)) + 1):
         print("%6d\t%s" % (n, lines[n - 1]))
+    if was is not None:
+        print("If this is the wrong line, or the line lost words that must stay, edit line %d again with the whole line as text." % first)

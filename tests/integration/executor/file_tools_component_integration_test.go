@@ -21,6 +21,7 @@ package executor_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -165,4 +166,42 @@ func TestEditFileTool_WholeLineKeepsIndentation(t *testing.T) {
 	got, err := os.ReadFile(path)
 	require.NoError(t, err)
 	require.Equal(t, "def mean(xs: list):\n    return sum(xs) / len(xs)\n", string(got))
+}
+
+// The result shows the line as it was and the lines around it now, so that a
+// model sees a wrong line number or a line that lost words.
+func TestEditFileTool_ResultShowsTheLineAsItWas(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
+	t.Setenv("KDEPS_WORKSPACE_ROOT", "")
+
+	path := filepath.Join(t.TempDir(), "settings.json")
+	require.NoError(t, os.WriteFile(path, []byte("{\n  \"retries\": 30,\n  \"timeout\": 30,\n  \"verbose\": false\n}\n"), 0o600))
+
+	reg := kdepstools.NewRegistry()
+	agent.RegisterBuiltinTools(t.Context(), reg)
+	tool := reg.Get("edit_file")
+	require.NotNil(t, tool)
+	require.Contains(t, tool.Description, "write the full line, not only the value that changes")
+
+	got, err := tool.Execute(map[string]any{"file_path": path, "line": 3, "text": "60"})
+	require.NoError(t, err)
+	require.Equal(t, "edited "+path+" at line 3. The line was:\n"+
+		"     3\t  \"timeout\": 30,\n"+
+		"The file now reads there:\n"+
+		"     2\t  \"retries\": 30,\n"+
+		"     3\t  60\n"+
+		"     4\t  \"verbose\": false\n"+
+		"If this is the wrong line, or the line lost words that must stay, edit line 3 again with the whole line as text.",
+		strings.TrimSpace(got))
+
+	got, err = tool.Execute(map[string]any{"file_path": path, "append": "# end"})
+	require.NoError(t, err)
+	require.Equal(t, "edited "+path+": added after line 5. The file now reads there:\n"+
+		"     5\t}\n"+
+		"     6\t# end", strings.TrimSpace(got))
+
+	got, err = tool.Execute(map[string]any{"file_path": path, "line": 1, "text": "["})
+	require.NoError(t, err)
+	require.Contains(t, got, "The file now reads there:\n     1\t[\n     2\t  \"retries\": 30,\n", "the first line has no line before it")
 }

@@ -121,6 +121,14 @@ llm:
 
 kdeps gives a score only to entries on a local backend (`file`, `gguf`, `ollama`), because `llmfit` measures hardware fit. kdeps uses a cloud entry only through `default: true`, when no local entry gets a score. If `llmfit` is not installed, routing uses the fallback in the same way. kdeps calculates the `llmfit` index one time for each process and keeps it in a cache.
 
+## Which route answered
+
+The `meta` of the answer names the model and the backend of the route that the chat called, not `router`. With `fallback`, it is the route that answered.
+
+```json
+{"success": true, "data": {}, "meta": {"model": "qwen2.5-coder", "backend": "openai"}}
+```
+
 ## Check the settings
 
 `kdeps validate` and `kdeps run` read the settings before the first request:
