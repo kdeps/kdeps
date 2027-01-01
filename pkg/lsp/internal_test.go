@@ -19,6 +19,7 @@
 package lsp
 
 import (
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -89,6 +90,32 @@ func TestOverlay(t *testing.T) {
 	assert.Equal(t, "saved step", string(saved), "the project is not changed")
 
 	_, _, err = overlay(filepath.Join(root, "gone"), map[string]string{"a.yaml": "a"})
+	require.Error(t, err)
+}
+
+// A project with too many files, and a computer with no temp folder, give an
+// error: the server then checks the files as they were saved.
+func TestOverlay_Errors(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "large")
+	require.NoError(t, os.MkdirAll(root, 0o755))
+	for i := range maxOverlayFiles + 1 {
+		require.NoError(t, os.WriteFile(filepath.Join(root, fmt.Sprintf("%d.txt", i)), nil, 0o644))
+	}
+	_, _, err := overlay(root, map[string]string{"workflow.yaml": "typed"})
+	require.ErrorIs(t, err, errTooLarge)
+
+	// A text whose folder is a file of the project cannot be written.
+	small := filepath.Join(t.TempDir(), "small")
+	require.NoError(t, os.MkdirAll(small, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(small, "notes"), []byte("a file"), 0o644))
+	_, _, err = overlay(small, map[string]string{filepath.Join("notes", "step.yaml"): "typed"})
+	require.Error(t, err)
+
+	gone := filepath.Join(t.TempDir(), "gone")
+	t.Setenv("TMPDIR", gone)
+	t.Setenv("TMP", gone)
+	t.Setenv("TEMP", gone)
+	_, _, err = overlay(small, map[string]string{"workflow.yaml": "typed"})
 	require.Error(t, err)
 }
 

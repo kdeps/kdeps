@@ -208,6 +208,15 @@ func TestLsp_VSCode(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("no temp folder: an error", func(t *testing.T) {
+		gone := filepath.Join(t.TempDir(), "gone")
+		t.Setenv("TMPDIR", gone)
+		t.Setenv("TMP", gone)
+		t.Setenv("TEMP", gone)
+		_, err := run("--vscode")
+		require.Error(t, err)
+	})
+
 	t.Run("the editor fails: its words", func(t *testing.T) {
 		editor := lspScript(t, "code", `echo "no room on the disk"; exit 3`)
 		t.Setenv("PATH", filepath.Dir(editor)+string(os.PathListSeparator)+os.Getenv("PATH"))
