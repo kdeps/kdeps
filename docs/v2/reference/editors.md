@@ -73,7 +73,7 @@ The schema looks at one file, and it does not read expressions. [`kdeps validate
 model: get('llm').modl     # the output of the chat step llm has no field modl; did you mean get('llm').model?
 ```
 
-`kdeps lsp` is a language server. The editor starts it, so you name it one time. Use it together with the YAML language server, which gives completion and descriptions.
+`kdeps lsp` is a language server, in a kdeps release after 3.48.0. The editor starts it, so you name it one time. Use it together with the YAML language server, which gives completion and descriptions.
 
 ### VS Code, Cursor, VSCodium, Windsurf
 

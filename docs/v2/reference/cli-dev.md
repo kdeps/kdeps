@@ -319,7 +319,7 @@ kdeps schema [workflow|resource|component|agency|evals] [flags]
 
 ## `kdeps lsp`
 
-Show the mistakes of [`kdeps validate`](#kdeps-validate) in an editor, while you type. An editor starts this command: it is a language server that reads the standard input and writes the standard output. It is not in `kdeps commands`, because you name it one time, in a setting of the editor. See [Editors](/reference/editors#every-mistake-while-you-type).
+Show the mistakes of [`kdeps validate`](#kdeps-validate) in an editor, while you type. An editor starts this command: it is a language server that reads the standard input and writes the standard output. It is not in `kdeps commands`, because you name it one time, in a setting of the editor. It needs a kdeps release after 3.48.0. See [Editors](/reference/editors#every-mistake-while-you-type).
 
 ```bash
 kdeps lsp [flags]
