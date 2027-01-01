@@ -1155,3 +1155,18 @@ func TestBuildStore_SQLProviders_UnreachableServerErrors(t *testing.T) {
 		assert.Contains(t, err.Error(), "vectorstore", provider)
 	}
 }
+
+// A local Ollama has no key. The client of the embedder refuses an empty key,
+// so the step failed with "missing the OpenAI API key".
+func TestBuildEmbedder_OllamaNeedsNoKey(t *testing.T) {
+	t.Setenv("OPENAI_API_KEY", "")
+	embedder, err := buildEmbedder(t.Context(), &domain.VectorStoreConfig{
+		EmbedBackend: "ollama", EmbedModel: "all-minilm",
+	})
+	if err != nil {
+		t.Fatalf("ollama with no key: %v", err)
+	}
+	if embedder == nil {
+		t.Fatal("no embedder")
+	}
+}

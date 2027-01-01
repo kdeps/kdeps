@@ -63,6 +63,7 @@ const (
 	providerChroma      = "chroma"
 	providerDolt        = "dolt"
 	providerAlloyDB     = "alloydb"
+	backendOllama       = "ollama"
 	providerGoogle      = "google"
 	providerGroq        = "groq"
 	backendOpenAICompat = "openai"
@@ -484,6 +485,9 @@ func buildOpenAICompatEmbedder(cfg *domain.VectorStoreConfig) (lcemb.Embedder, e
 	if baseURL == "" {
 		baseURL = openAICompatBaseURL(cfg.EmbedBackend)
 	}
+	if apiKey == "" && cfg.EmbedBackend == backendOllama {
+		apiKey = backendOllama // a local Ollama needs no key, and the client refuses an empty one
+	}
 	if err = nethosts.CheckOpenAI(baseURL); err != nil {
 		return nil, err
 	}
@@ -516,7 +520,7 @@ func providerEnvKey(backend string) string {
 // the providers asset set that serves embeddings.
 func openAICompatBaseURL(backend string) string {
 	switch backend {
-	case "ollama":
+	case backendOllama:
 		return "http://localhost:11434/v1"
 	case "cohere":
 		return "https://api.cohere.com/compatibility/v1"
