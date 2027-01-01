@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"archive/tar"
+	"os"
 	"path/filepath"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -98,6 +99,11 @@ Examples:
 func PackageAutoWithFlags(cmd *cobra.Command, args []string, flags *PackageFlags) error {
 	kdeps_debug.Log("enter: PackageAutoWithFlags")
 	dir := args[0]
+	// The manifest itself names its folder, as for the other kinds of build.
+	if info, err := os.Stat(dir); err == nil && info.Mode().IsRegular() && isManifestFile(dir) {
+		dir = filepath.Dir(dir)
+		args = []string{dir}
+	}
 
 	// Detect component first (component.yaml takes precedence).
 	if componentFile := FindComponentFile(dir); componentFile != "" {
@@ -109,6 +115,17 @@ func PackageAutoWithFlags(cmd *cobra.Command, args []string, flags *PackageFlags
 		return PackageAgencyWithFlags(cmd, args, flags)
 	}
 	return PackageWorkflowWithFlags(cmd, args, flags)
+}
+
+// isManifestFile reports whether path is the manifest that its folder has.
+func isManifestFile(path string) bool {
+	dir := filepath.Dir(path)
+	for _, found := range []string{FindWorkflowFile(dir), FindAgencyFile(dir), FindComponentFile(dir)} {
+		if found != "" && filepath.Base(found) == filepath.Base(path) {
+			return true
+		}
+	}
+	return false
 }
 
 // newSchemaValidatorFunc creates the schema validator (overridable in tests).

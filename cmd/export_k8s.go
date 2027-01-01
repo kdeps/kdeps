@@ -23,6 +23,7 @@ import (
 	"io"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 
 	"github.com/spf13/cobra"
@@ -75,7 +76,7 @@ Examples:
 	cmd.Flags().StringVarP(&flags.Image, "image", "i", "", "Docker image to use in the manifest")
 	cmd.Flags().StringVarP(&flags.Output, "output", "o", "", "Output file path (default: stdout)")
 	cmd.Flags().
-		BoolVar(&flags.NetworkPolicy, "network-policy", false, "Generate a NetworkPolicy restricting ingress to the configured ports (or set agentSettings.networkPolicy in workflow.yaml)")
+		BoolVar(&flags.NetworkPolicy, "network-policy", false, "Generate a NetworkPolicy restricting ingress to the configured ports (or set deploy.runtime.networkPolicy in workflow.yaml)")
 
 	return cmd
 }
@@ -109,6 +110,9 @@ func writeK8sManifests(cmd *cobra.Command, flags *K8sFlags, manifests string) er
 	if flags.Output == "" {
 		fmt.Fprint(out, manifests)
 		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(flags.Output), 0o750); err != nil {
+		return fmt.Errorf("failed to write manifest to file: %w", err)
 	}
 	if writeErr := os.WriteFile(flags.Output, []byte(manifests), 0600); writeErr != nil {
 		return fmt.Errorf("failed to write manifest to file: %w", writeErr)
@@ -157,7 +161,7 @@ func exportK8sInternal(cmd *cobra.Command, args []string, flags *K8sFlags) error
 	if cmd != nil {
 		next = cmd.ErrOrStderr()
 	}
-	printK8sNext(next, packagePath, imageName, flags.Output, manifests)
+	printK8sNext(next, packagePath, imageName, flags.Image != "", flags.Output, manifests)
 	for _, name := range slices.Sorted(maps.Keys(workflow.Databases)) {
 		secret := workflow.Metadata.Name + "-env"
 		command := notices.Text("export.k8s.secret", "secret", secret, "values",

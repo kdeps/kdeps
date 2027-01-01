@@ -169,6 +169,7 @@ uninstall.has_data: |-
 # {image} the image the manifests run, {file} the manifest file).
 export.k8s.next_title: "Next:"
 export.k8s.image: "  kdeps build {src}   # builds {image}: push it to your registry (--image names it)"
+export.k8s.image_named: "  kdeps build {src}   # then push it: docker push {image}"
 export.k8s.secret: "kubectl create secret generic {secret} {values}"
 export.k8s.apply: "  {apply}"
 export.k8s.apply_knative: "  {apply}   # a Knative Service: the cluster needs Knative Serving"

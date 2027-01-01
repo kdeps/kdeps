@@ -147,10 +147,12 @@ curl.exe http://localhost:16395/health
 
 ## Docker
 
-`kdeps build --to package` writes a `docker-compose.yml` with a restart policy, a health check and a stop time. The file is next to the package: with `--output dist/`, it is `dist/docker-compose.yml`. Run the command in that folder:
+`kdeps build --to package` writes a `docker-compose.yml` with a restart policy, a health check and a stop time. The file is next to the package: with `--output dist/`, it is `dist/docker-compose.yml`. Build the image, then start it from the folder of that file:
 
 ```bash
-docker compose up -d
+kdeps build --to package .     # writes docker-compose.yml
+kdeps build .                  # makes the image that the file names
+docker compose up -d           # reads KDEPS_API_AUTH_TOKEN from .env or the shell
 ```
 
 ::: warning What a new container loses

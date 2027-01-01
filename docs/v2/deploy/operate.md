@@ -31,7 +31,7 @@ curl http://localhost:16395/health
 | Docker | `docker compose logs` |
 | Kubernetes | `kubectl logs` |
 
-The log has one entry for each request that completes (`Run completed`, with the route, the time, the slowest steps and the tokens), one for each request that a check of a step refuses (`Request refused`), and one for each warning and error. `kdeps run --verbose` adds the entries of each step: it started, the model that it calls, it completed. Set `KDEPS_LOG_FORMAT=json` for one JSON object on each line.
+The log has one entry for each request that completes (`Run completed`, with the route, the time, the slowest steps and the tokens), one for each request that a check of a step refuses (`Request refused`, with the status and the message that the caller got), and one for each warning and error. `kdeps run --verbose` adds the entries of each step: it started, the model that it calls, it completed. Set `KDEPS_LOG_FORMAT=json` for one JSON object on each line.
 
 ## Find what a failed request did
 
@@ -39,12 +39,13 @@ Each response has an `X-Request-Id` header, and `meta.requestID` in its body. Th
 
 ```bash
 journalctl -u my-agent --since "yesterday" | grep -A1 ERROR                  # the failures
-journalctl -u my-agent --since "yesterday" | grep -A1 e8fa755e               # one request
+journalctl -u my-agent --since "yesterday" | grep -A1 "Request refused"      # the bad requests
+journalctl -u my-agent --since "yesterday" | grep -A1 6aa2f72a               # one request
 ```
 
 ```text
 13:17:20.932 [ERROR] workflow execution failed
-  error: "preflight check failed for llm: preflight error (code 400): 'q' is required"  path: "/api/v1/chat"  method: "POST"  request_id: "e8fa755e-..."
+  error: "step fetch failed: http_request component: HTTP request failed: Get \"http://127.0.0.1:8090/orders\": ... connection refused"  path: "/api/v1/chat"  method: "POST"  request_id: "6aa2f72a-..."  next: "..."
 ```
 
 The log shows the error and the name of the step. It does not show the data of a step: that data can be personal. If a caller reports a failure, ask for the request id.
@@ -55,7 +56,7 @@ To see what each step returned and what the model got, record the run. Stop the 
 
 ```bash
 kdeps run workflow.yaml --instrument=night     # then send the request that fails
-kdeps instrument show night                    # after Ctrl+C
+kdeps instrument show night --steps            # after Ctrl+C
 ```
 
 `events.ndjson` in `~/.kdeps/instrument/night/` has one line for each event: `step_input` (what a component step received), `step_output` (what a step returned), `model_request` and `model_response` (what the model got and answered), and the error of a step that failed.

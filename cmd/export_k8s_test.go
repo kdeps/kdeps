@@ -53,9 +53,11 @@ func TestExportK8sInternal_Success(t *testing.T) {
 }
 
 func TestWriteK8sManifests_WriteError(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(file, nil, 0600))
 	err := writeK8sManifests(
 		&cobra.Command{},
-		&K8sFlags{Output: "/nonexistent/dir/out.yaml"},
+		&K8sFlags{Output: filepath.Join(file, "out.yaml")},
 		"apiVersion: v1\n",
 	)
 	require.Error(t, err)
@@ -103,7 +105,7 @@ func TestExportK8sInternal_ValidateError(t *testing.T) {
 	err := exportK8sInternal(
 		&cobra.Command{},
 		[]string{tmp},
-		&K8sFlags{Output: "/no/such/dir/out.yaml"},
+		&K8sFlags{Output: filepath.Join(tmp, "workflow.yaml", "out.yaml")},
 	)
 	require.Error(t, err)
 }

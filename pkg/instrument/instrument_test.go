@@ -125,3 +125,19 @@ func TestNilSessionIsSafe(t *testing.T) {
 	require.NoError(t, err)
 	assert.NoError(t, s.Close(nil))
 }
+
+func TestClose_CountsTheEventsOfTheWorkerProcess(t *testing.T) {
+	t.Setenv(RootEnv, t.TempDir())
+	s, err := Start("night", nil, time.Now())
+	require.NoError(t, err)
+	file, err := os.OpenFile(filepath.Join(s.Dir, EventsFile), os.O_APPEND|os.O_WRONLY, 0o600)
+	require.NoError(t, err)
+	_, err = file.WriteString(`{"kind":"step_output"}` + "\n")
+	require.NoError(t, err)
+	require.NoError(t, file.Close())
+	require.NoError(t, s.Close(nil))
+	summary, err := os.ReadFile(filepath.Join(s.Dir, SessionFile))
+	require.NoError(t, err)
+	assert.Contains(t, string(summary), "- step_output: 1\n")
+	assert.Contains(t, string(summary), "- session_end: 1\n")
+}
