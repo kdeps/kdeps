@@ -1154,3 +1154,9 @@ func TestInstallLlamaServer_TarGzSuccess(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotZero(t, info.Mode().Perm()&0100, "installed llama-server binary must have owner-execute permission")
 }
+
+// resolveLlamaServerAsset is the address that resolveLlamaServerRelease finds.
+func resolveLlamaServerAsset(ctx context.Context, osArch string) (string, error) {
+	asset, err := resolveLlamaServerRelease(ctx, osArch)
+	return asset.URL, err
+}

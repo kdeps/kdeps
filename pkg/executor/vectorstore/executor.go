@@ -651,14 +651,6 @@ func buildOpenAICompatEmbedder(cfg *domain.VectorStoreConfig) (lcemb.Embedder, e
 	return lcemb.NewEmbedder(client)
 }
 
-// providerEnvKey is the API key environment variable of a cloud provider.
-func providerEnvKey(backend string) string {
-	if p, ok := kdepsconfig.LookupProvider(backend); ok {
-		return p.EnvVar
-	}
-	return ""
-}
-
 // openAICompatBaseURL is the OpenAI-compatible embeddings base URL of
 // backend: local Ollama, cohere's compatibility endpoint, or a provider from
 // the providers asset set that serves embeddings.
