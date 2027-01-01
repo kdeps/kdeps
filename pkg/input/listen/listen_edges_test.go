@@ -625,7 +625,8 @@ func TestConnection(t *testing.T) {
 	heard := make(chan string, 1000)
 	opts.Connection = func(id string, err error) { heard <- fmt.Sprintf("%s %t", id, err == nil) }
 	opts.Exec = func(context.Context, string, Event) (any, error) { return "ok", nil }
-	_, url := startWS(t, func(int, *websocket.Conn, *wsServer) { time.Sleep(4 * reconnectLongestWait) })
+	stays := 4 * reconnectLongestWait // read here: the server can outlive the test
+	_, url := startWS(t, func(int, *websocket.Conn, *wsServer) { time.Sleep(stays) })
 	fakeTool(t, `{"cut": `)
 	poll := func(failures int) *domain.ListenPollSpec {
 		spec := &domain.ListenPollSpec{Tool: "fake_get", Every: "1s"}
