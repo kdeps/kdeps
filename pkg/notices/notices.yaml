@@ -689,7 +689,7 @@ python.no_uv: >-
 # kdeps lsp --vscode: after the editor took the extension ({editor} the
 # program, such as code).
 lsp.vscode.done: |-
-  {editor} now marks the mistakes of kdeps validate while you type.
+  {editor} now marks the mistakes of kdeps validate while you type, with a quick fix for a typo.
   Open a project folder. A window that is open needs: Developer: Reload Window
 # The editor is not on the PATH ({editor} the program, {file} the extension).
 lsp.vscode.by_hand: |-

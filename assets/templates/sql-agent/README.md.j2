@@ -99,5 +99,12 @@ MIT
 
 An editor completes the keys of these files, shows what each key does, and
 marks a mistake while you type. In VS Code, install the YAML extension of
-Red Hat; the first line of each file does the rest. Other editors:
-https://kdeps.com/reference/editors
+Red Hat; the first line of each file does the rest.
+
+With a kdeps after 3.48.0, the editor also marks each mistake that
+`kdeps validate` finds, and repairs a typo with a quick fix. Run this one time
+for VS Code, Cursor or VSCodium:
+
+    kdeps lsp --vscode
+
+Other editors: https://kdeps.com/reference/editors

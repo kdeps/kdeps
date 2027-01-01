@@ -38,6 +38,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf16"
 )
 
@@ -49,6 +50,15 @@ type Problem struct {
 	Column   int    `json:"column,omitempty"` // from 1, in characters; 0 is not known
 	Severity string `json:"severity"`         // "error" or "warning"
 	Message  string `json:"message"`
+	// Fix is the change that the message proposes: the editor offers it as a
+	// quick fix. It can be nil.
+	Fix *Fix `json:"fix,omitempty"`
+}
+
+// Fix is a change of a line: the text Old becomes New.
+type Fix struct {
+	Old string `json:"old"`
+	New string `json:"new"`
 }
 
 // Server is one session with an editor.
@@ -71,6 +81,7 @@ type Server struct {
 	docs      map[string]string        // the text of each open file, by path
 	pending   map[string]chan struct{} // closed to stop the check that waits or runs, by manifest
 	published map[string][]string      // the files with marks, by manifest
+	fixes     map[string][]diagnostic  // the marks with a quick fix, by path
 	runMu     sync.Mutex               // one check at a time
 	checks    sync.WaitGroup
 }
@@ -110,14 +121,26 @@ type position struct {
 	Character int `json:"character"`
 }
 
+type span struct {
+	Start position `json:"start"`
+	End   position `json:"end"`
+}
+
 type diagnostic struct {
-	Range struct {
-		Start position `json:"start"`
-		End   position `json:"end"`
-	} `json:"range"`
+	Range    span   `json:"range"`
 	Severity int    `json:"severity"`
 	Source   string `json:"source"`
 	Message  string `json:"message"`
+
+	fix    *Fix // the quick fix of the mark, with the text of the line
+	column int  // where the problem starts in the line, in characters from 0
+}
+
+type codeActionParams struct {
+	TextDocument struct {
+		URI string `json:"uri"`
+	} `json:"textDocument"`
+	Range span `json:"range"`
 }
 
 // Serve answers the editor until it sends exit, or until in ends. The error
@@ -130,6 +153,7 @@ func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 	s.docs = map[string]string{}
 	s.pending = map[string]chan struct{}{}
 	s.published = map[string][]string{}
+	s.fixes = map[string][]diagnostic{}
 	reader := bufio.NewReader(in)
 	shutdown := false
 	for {
@@ -162,6 +186,8 @@ func (s *Server) handle(ctx context.Context, msg *message) {
 			"capabilities": map[string]any{
 				// 1 is the whole text with each change.
 				"textDocumentSync": map[string]any{"openClose": true, "change": 1, "save": true},
+				// A quick fix for a mark that says "did you mean".
+				"codeActionProvider": map[string]any{"codeActionKinds": []string{quickFix}},
 			},
 			"serverInfo": map[string]any{"name": "kdeps", "version": s.Version},
 		})
@@ -172,6 +198,12 @@ func (s *Server) handle(ctx context.Context, msg *message) {
 			return
 		}
 		s.changed(ctx, msg.Method, &doc)
+	case "textDocument/codeAction":
+		var params codeActionParams
+		if err := json.Unmarshal(msg.Params, &params); err != nil {
+			s.logf("%s: %v", msg.Method, err)
+		}
+		s.reply(msg, s.quickFixes(&params))
 	default:
 		// A notification that the server does not know needs no answer.
 		if msg.ID != nil && msg.Method != "" {
@@ -350,15 +382,132 @@ func (s *Server) mark(file string, p Problem) diagnostic {
 	if end <= start {
 		end = len(row)
 	}
+	if fix, from, to := fixIn(row, start, p.Fix); fix != nil {
+		// The mark is the text that the quick fix changes.
+		d.fix, d.column = fix, start
+		start, end = from, to
+	}
 	d.Range.Start = position{Line: line, Character: len(utf16.Encode(row[:start]))}
 	d.Range.End = position{Line: line, Character: len(utf16.Encode(row[:end]))}
 	return d
 }
 
 func (s *Server) publish(file string, marks []diagnostic) {
+	var fixes []diagnostic
+	for _, d := range marks {
+		if d.fix != nil {
+			fixes = append(fixes, d)
+		}
+	}
+	s.mu.Lock()
+	if fixes == nil {
+		delete(s.fixes, file)
+	} else {
+		s.fixes[file] = fixes
+	}
+	s.mu.Unlock()
 	s.write(&message{Method: "textDocument/publishDiagnostics", Params: mustJSON(map[string]any{
 		"uri": URIOf(file), "diagnostics": marks,
 	})})
+}
+
+// quickFix is the kind of a code action that repairs a mark.
+const quickFix = "quickfix"
+
+// quickFixes returns the changes that the marks on the lines of the request
+// propose, each as a code action of the protocol. A mark whose text is no
+// longer in its place has none: the check of the new text is on its way.
+func (s *Server) quickFixes(params *codeActionParams) []map[string]any {
+	actions := []map[string]any{}
+	file := PathOf(params.TextDocument.URI)
+	s.mu.Lock()
+	marks := slices.Clone(s.fixes[file])
+	text, open := s.docs[file]
+	s.mu.Unlock()
+	if len(marks) == 0 {
+		return actions
+	}
+	if !open {
+		data, _ := os.ReadFile(file)
+		text = string(data)
+	}
+	lines := strings.Split(text, "\n")
+	for _, d := range marks {
+		line := d.Range.Start.Line
+		if line < params.Range.Start.Line || line > params.Range.End.Line || line >= len(lines) {
+			continue
+		}
+		row := []rune(strings.TrimRight(lines[line], "\r"))
+		_, from, to := fixIn(row, d.column, d.fix)
+		if d.column > len(row) || to == 0 || len(utf16.Encode(row[:from])) != d.Range.Start.Character ||
+			len(utf16.Encode(row[:to])) != d.Range.End.Character {
+			continue
+		}
+		actions = append(actions, map[string]any{
+			"title":       "Change to " + d.fix.New,
+			"kind":        quickFix,
+			"isPreferred": true,
+			"diagnostics": []diagnostic{d},
+			"edit": map[string]any{"changes": map[string]any{
+				params.TextDocument.URI: []map[string]any{{"range": d.Range, "newText": d.fix.New}},
+			}},
+		})
+	}
+	return actions
+}
+
+// fixIn finds the text that fix changes in row, at or after start, and
+// returns the fix for the row with the place of its text (from, to, in
+// characters). A name with a path that the row does not have, as in
+// chat.modl, is looked for by its last part. The fix is nil when the row
+// does not have the text.
+func fixIn(row []rune, start int, fix *Fix) (*Fix, int, int) {
+	if fix == nil || start > len(row) {
+		return nil, 0, 0
+	}
+	try := func(old, text string) (*Fix, int, int) {
+		from := start
+		for {
+			at := strings.Index(string(row[from:]), old)
+			if at < 0 || old == "" {
+				return nil, 0, 0
+			}
+			from += len([]rune(string(row[from:])[:at]))
+			to := from + len([]rune(old))
+			if wholeWord(row, from, to) {
+				return &Fix{Old: old, New: text}, from, to
+			}
+			from++
+		}
+	}
+	if found, from, to := try(fix.Old, fix.New); found != nil {
+		return found, from, to
+	}
+	// chat.modl and chat.model: modl and model.
+	oldPath, oldName := cutLast(fix.Old, ".")
+	newPath, newName := cutLast(fix.New, ".")
+	if oldPath != "" && oldPath == newPath {
+		return try(oldName, newName)
+	}
+	return nil, 0, 0
+}
+
+// wholeWord is true when row[from:to] is not a part of a longer word.
+func wholeWord(row []rune, from, to int) bool {
+	word := func(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
+	if from > 0 && word(row[from-1]) && word(row[from]) {
+		return false
+	}
+	return to >= len(row) || !word(row[to]) || !word(row[to-1])
+}
+
+// cutLast is text before and after its last sep. With no sep, it is all after.
+func cutLast(text, sep string) (string, string) {
+	at := strings.LastIndex(text, sep)
+	if at < 0 {
+		return "", text
+	}
+	return text[:at], text[at+len(sep):]
 }
 
 func (s *Server) reply(to *message, result any) {

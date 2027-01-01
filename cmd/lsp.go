@@ -62,6 +62,9 @@ text that is in the editor, saved or not, and marks each mistake on its line:
 a field that a step does not give, a step that is gone, a wrong key. A value
 that this computer does not have, such as an API key, is a warning.
 
+A mistake that says "did you mean" has a quick fix: the editor writes the
+text that kdeps proposes (Ctrl+. in VS Code).
+
 The YAML language server gives completion and descriptions. Use the two
 together.
 

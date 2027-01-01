@@ -1,7 +1,7 @@
 {
   "name": "kdeps",
   "displayName": "kdeps",
-  "description": "Shows the mistakes that kdeps validate finds, while you type.",
+  "description": "Shows the mistakes that kdeps validate finds, while you type, with a quick fix for a typo.",
   "version": "0.0.0",
   "publisher": "kdeps",
   "license": "Apache-2.0",
