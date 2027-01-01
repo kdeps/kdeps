@@ -52,7 +52,7 @@ func loadComponentDotEnv(compDir string) (map[string]string, error) {
 	defer f.Close()
 
 	vars := make(map[string]string)
-	scanner := bufio.NewScanner(f)
+	scanner := bufio.NewScanner(config.DotEnvText(f))
 	for scanner.Scan() {
 		if key, val, ok := parseDotEnvLine(scanner.Text()); ok {
 			vars[key] = val

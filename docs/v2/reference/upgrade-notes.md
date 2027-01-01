@@ -26,6 +26,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 **Changed:**
 
 - On Windows, `kdeps upgrade --self` works more than once while an agent or its model server runs. Before, the second update failed with `rename kdeps.exe .kdeps.exe.old: Access is denied` and kept the version that you had. The running agent keeps its version until you start it again.
+- kdeps reads a `.env` file that Windows PowerShell wrote: UTF-16 text from `echo "KEY=value" > .env`, and UTF-8 text with a byte order mark. Before, the first gave the warning `could not read .env`, and the second lost its first variable with no message.
 - New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 
 **Good to know:**
@@ -35,6 +36,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.
 - `kdeps test` prints the whole full access warning one time in a day for a project, and one short line after that.
 - When kdeps cannot read `~/.kdeps/config.yaml` (wrong permissions, for example), adding a connection now stops with the reason. Before, it replaced the file with only the new connection.
+- On a Mac with an Apple chip and no Command Line Tools, a llamafile model now starts, and macOS does not ask you to install the tools. The model runs on the processor only until you install them with `xcode-select --install`. Before, the chat failed with an error that named that command.
 - `filePaths('docs')` also finds the files of the project when you start kdeps in another folder, as with `kdeps run ../my-agent`. Before, it stopped with `filePaths: there is no folder docs in .`. The folder where kdeps runs still comes first.
 
 ## 3.48.0

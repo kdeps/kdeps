@@ -6,6 +6,7 @@
 * text=auto eol=lf
 
 *.png binary
+pkg/executor/llm/apeloader/ape-macos-arm64 binary
 *.jpg binary
 *.jpeg binary
 *.gif binary
