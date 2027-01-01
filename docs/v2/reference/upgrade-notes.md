@@ -21,10 +21,11 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 ## After 3.48.0 (in the nightly build, not in a release yet)
 
-**You must do:** nothing.
+**You must do:** nothing, unless a project uses the `vector_store` component with an `embedModel` that is not the default model of its backend. Then fill a new collection (first item below).
 
 **Changed:**
 
+- The `vector_store` component works with more databases. It makes a Qdrant collection, a Chroma collection, or an OpenSearch or Elasticsearch index that is not there, works with a Chroma server from 1.0, with pgvector, MariaDB and Dolt, and takes a local Ollama model with no key. It also sends the `embedModel` of the step. Before, each backend got its default model (for `openai`, `text-embedding-ada-002`), so a collection that an older kdeps filled holds the vectors of that model. If your `embedModel` has a different name, fill a new collection. See [What was run](/workflow/resources/vector-store#what-was-run).
 - On Windows, `kdeps upgrade --self` works more than once while an agent or its model server runs. Before, the second update failed with `rename kdeps.exe .kdeps.exe.old: Access is denied` and kept the version that you had. The running agent keeps its version until you start it again.
 - kdeps reads a `.env` file that Windows PowerShell wrote: UTF-16 text from `echo "KEY=value" > .env`, and UTF-8 text with a byte order mark. Before, the first gave the warning `could not read .env`, and the second lost its first variable with no message.
 - New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/reference/start/installation#remove-kdeps).
