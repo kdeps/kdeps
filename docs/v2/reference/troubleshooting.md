@@ -29,7 +29,7 @@ kdeps run --dev --debug   # runs with the full log
 | `NAME does not exist` after `kdeps run` | [kdeps run: the name does not exist](#kdeps-run-the-name-does-not-exist) |
 | `the download stopped`, or a download line that stands still | [A model download stops halfway](#a-model-download-stops-halfway) |
 | A model that does not start or is not found | [LLM / chat errors](#llm-chat-errors) |
-| `not enough memory`, `out of memory`, or a model that stops by itself | [Not enough memory](#the-computer-runs-out-of-memory) |
+| `not enough memory`, `out of memory`, a model that stops by itself, or a short question that takes a minute | [Not enough memory](#the-computer-runs-out-of-memory) |
 | `504` with `MODEL_TIMEOUT` | [The model did not answer in time](#the-model-did-not-answer-in-time) |
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
@@ -518,13 +518,27 @@ Fix: when the connection is back, send a chat request, or stop `kdeps run` and s
 
 ### The computer runs out of memory
 
+Most times there is no message about memory. The model starts, but it is very slow: a short question takes a minute, or gets `504` with `MODEL_TIMEOUT`. The computer then reads the model from the disk again and again, because it does not fit in the memory.
+
+In a test, `ministral3` (3.2 GB) answered a short question in 1 to 5 seconds with 5 GB of free memory. With 2 GB free, the first answer came after 50 seconds and the next one timed out. More time for the step does not solve that.
+
+Look at the free memory while `kdeps run` is stopped. A model needs about 2 GB more than its size:
+
+| System | Free memory |
+| :--- | :--- |
+| Linux | `free -h`, the column `available` |
+| macOS | Activity Monitor, Memory: `Memory Used` against `Physical Memory` |
+| Windows | Task Manager, Performance, Memory: `Available` |
+
+`kdeps doctor` and `kdeps model` compare the model with all the memory of the computer, not with the part that is free.
+
+Fix: close other programs, or pick a smaller model. `kdeps model --list` shows the size of each. In a container, raise the memory limit. PyBot needs almost no memory: `kdeps model pybot`.
+
+With still less memory, the system stops the model, and the message says so:
+
 ```
 - llama3.2 did not start: not enough memory: ...
 ```
-
-The model is larger than the free memory of the computer. A model needs about 2 GB more than its size.
-
-Fix: close other programs, or pick a smaller model. `kdeps model --list` shows the size of each. PyBot needs almost no memory: `kdeps model pybot`.
 
 ### The model did not answer in time
 
@@ -534,7 +548,9 @@ Fix: close other programs, or pick a smaller model. `kdeps model --list` shows t
 
 The model call took longer than its time limit, which is 60 seconds when the step sets none. The status is `504`. The terminal of `kdeps run` has the same advice in the `next:` field of the error line.
 
-With a local model on a computer with no graphics card, the cause is almost always a long prompt. The model reads the whole prompt before it writes a word. On 4 processor cores, `llama3.2` reads about 80 tokens in a second and `qwen3.5:4b` about 19. A web page of 5,000 words is 7,000 tokens or more.
+If a short question is slow too, the cause is the memory: see [The computer runs out of memory](#the-computer-runs-out-of-memory).
+
+With a local model on a computer with no graphics card, the cause is otherwise almost always a long prompt or a picture. The model reads the whole prompt before it writes a word. On 4 processor cores, `llama3.2` reads about 80 tokens in a second and `qwen3.5:4b` about 19. A web page of 5,000 words is 7,000 tokens or more.
 
 Fix:
 

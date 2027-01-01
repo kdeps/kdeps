@@ -730,8 +730,8 @@ Process images (set a vision-capable `name:` under the resource's `model:`):
 # resources/example.yaml
 chat:
   model:
-    name: llama3.2-vision
-    backend: ollama          # the llamafile models of kdeps read text only
+    name: qwen3.5:4b         # llama3.2 reads text only
+    timeout: 5m
   context:
     prompt: "Describe this image"
     files:

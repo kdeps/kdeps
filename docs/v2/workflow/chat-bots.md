@@ -269,7 +269,7 @@ component:
 actionId: llm
 flow: {requires: [photo]}
 chat:
-  model: {name: llama3.2-vision, backend: ollama}    # a model that looks at pictures
+  model: {name: qwen3.5:4b, timeout: 5m}             # a model that looks at pictures
   context:
     prompt: "{{ input('message')?.caption ?? input('message')?.text ?? 'What is in this picture?' }}"
     files:
@@ -278,7 +278,7 @@ chat:
 
 </div>
 
-- `llama3.2-vision` is a model of [Ollama](https://ollama.com), and kdeps does not download it. [Image analysis](/examples/vision) shows how to set it up. A hosted model with vision works too.
+- `qwen3.5:4b` sees pictures, and kdeps downloads it at the first start (3.9 GB). [Image analysis](/examples/vision#other-models) compares models. A hosted model with vision works too.
 - `output('photo')` is the path of the saved file.
   - Without `outputFile`, it is a new file in the temporary folder of kdeps. kdeps removes it when it is older than a day and the next file is saved there.
   - To keep the photo, set `outputFile: "photos/{{ input('message').message_id }}.jpg"`.

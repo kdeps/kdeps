@@ -308,7 +308,7 @@ Each provider has options that only it knows. They are in the [LLM provider refe
 | Vision | Yes* | Yes | Yes | Yes | Yes | Yes |
 | Streaming | Yes | Yes | Yes | Yes | Yes | Yes |
 
-*Needs a model with vision support (for example, `llama3.2-vision`)
+*Needs a model with vision support (for example, `gemma3:4b`). Of the models that kdeps downloads itself, `qwen3.5:4b` and `ministral3` see pictures too: [Image analysis](/examples/vision#other-models)
 
 ## Troubleshooting
 
