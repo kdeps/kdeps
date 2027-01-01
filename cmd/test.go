@@ -57,7 +57,18 @@ type TestFlags struct {
 	Run string
 	// JUnit is the file that gets the results as JUnit XML; "" writes none.
 	JUnit string
+	// Model, Backend and Step are the model of the chat steps in this run.
+	Model   string
+	Backend string
+	Step    string
+	// Repeat runs each case this many times; 0 is what the case says.
+	Repeat int
+	// Timeout is that of the cases that set none; 0 is the default.
+	Timeout time.Duration
 
+	// job is set when kdeps compare asks for the results of this run.
+	job     *compareJob
+	jobFile string
 	// suites are the results so far, one entry per workflow.
 	suites []evalSuite
 }
@@ -114,7 +125,10 @@ Examples:
   kdeps test agents/
 
   # Write the results for a CI server
-  kdeps test --junit results.xml`
+  kdeps test --junit results.xml
+
+  # Run the cases with another model, and change no file
+  kdeps test --model ministral3`
 
 // newTestCmd creates the test command.
 func newTestCmd() *cobra.Command {
@@ -136,6 +150,13 @@ func newTestCmd() *cobra.Command {
 	testCmd.Flags().BoolVar(&flags.FailFast, "fail-fast", false, "Stop at the first failing case")
 	testCmd.Flags().StringVar(&flags.Run, "run", "", "Run only the cases whose name contains this text")
 	testCmd.Flags().StringVar(&flags.JUnit, "junit", "", "Also write the results to this file as JUnit XML")
+	addEvalRunFlags(testCmd, flags)
+	testCmd.Flags().StringVar(&flags.Model, "model", "",
+		"Use this model in each chat step, and change no file (see kdeps model)")
+	groupFlags(testCmd, "Another model", "model", "backend", "step")
+	groupFlags(testCmd, "The cases", "repeat", "timeout")
+	testCmd.Flags().StringVar(&flags.jobFile, "compare-job", "", "What kdeps compare needs")
+	_ = testCmd.Flags().MarkHidden("compare-job")
 	return testCmd
 }
 
@@ -151,6 +172,9 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	verbose, _ := cmd.Flags().GetBool("verbose")
 	logLevel := testLogLevel(debugMode, verbose)
 
+	if err := flags.readJob(); err != nil {
+		return err
+	}
 	workflowPath, componentPath := "", componentToTest(args[0])
 	if componentPath == "" {
 		path, cleanup, err := resolveWorkflowPath(args[0])
@@ -180,10 +204,15 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	// The warning goes after the results, not between two of them.
 	warningDue := agent.HoldUnrestrictedWarning()
 	defer func() {
-		if warningDue() {
+		if flags.job != nil {
+			flags.job.fullAccess = warningDue()
+		} else if warningDue() {
 			fmt.Fprintf(os.Stderr, "\nWarning: %s\n", fullAccessWarning(args[0], time.Now()))
 		}
 	}()
+	if err = flags.useModel(); err != nil {
+		return err
+	}
 	if componentPath != "" {
 		return runComponentTests(cmd, componentPath, flags, logLevel, debugMode)
 	}
@@ -268,7 +297,13 @@ func runWorkflowTests(
 	defer joinAgency(workflow, workflowPath)()
 	loadAgentProfile(workflow.Metadata.Name)
 
+	if err = flags.job.cases(workflow); err != nil {
+		return err
+	}
 	if len(workflow.Tests) == 0 {
+		if flags.job != nil {
+			return nil
+		}
 		return noEvals(workflow, workflowPath)
 	}
 	defined := len(workflow.Tests)
@@ -294,17 +329,27 @@ func runWorkflowTests(
 
 	printEvalCount(len(workflow.Tests), defined, workflow.Metadata.Name)
 
-	results := selftest.Run(cmd.Context(), handler, workflow.Tests, selftest.Options{
-		Event:         evalEventRun(setupEngineAt(logLevel, debugMode), workflow),
-		Input:         evalInputRun(setupEngineAt(logLevel, debugMode), workflow),
-		AuthToken:     authToken,
-		Workflow:      workflow.Metadata.Name,
-		Dir:           filepath.Dir(workflowPath),
-		StopOnFailure: flags.FailFast,
-		Review:        evalReview(setupEngineAt(logLevel, debugMode)),
-	})
-	flags.suites = append(flags.suites, evalSuite{name: workflow.Metadata.Name, results: results})
-	err = reportTestResults(results)
+	return flags.report(workflow, selftest.Run(cmd.Context(), handler, workflow.Tests, selftest.Options{
+		DefaultTimeout: flags.Timeout,
+		Event:          evalEventRun(setupEngineAt(logLevel, debugMode), workflow),
+		Input:          evalInputRun(setupEngineAt(logLevel, debugMode), workflow),
+		AuthToken:      authToken,
+		Workflow:       workflow.Metadata.Name,
+		Dir:            flags.job.filesDir(filepath.Dir(workflowPath)),
+		StopOnFailure:  flags.FailFast,
+		Done:           flags.printResult,
+		Review:         evalReview(setupEngineAt(logLevel, debugMode)),
+	}))
+}
+
+// report keeps the results of workflow, prints how many passed, and fails when
+// one did not.
+func (f *TestFlags) report(workflow *domain.Workflow, results []selftest.Result) error {
+	f.suites = append(f.suites, evalSuite{name: workflow.Metadata.Name, results: results})
+	if f.job != nil {
+		return nil // kdeps compare reports the results
+	}
+	err := reportTestResults(results)
 	if names := appendUnsetEnv(nil, workflow); err != nil && len(names) > 0 {
 		fmt.Fprintf(os.Stdout, "%s\n", notices.Text("test.unset_env", "names", strings.Join(names, ", ")))
 	}
@@ -410,6 +455,9 @@ func runAgencyTests(
 	fmt.Fprintf(os.Stdout, "Testing agency %s: %d agent(s)\n", agency.Metadata.Name, len(run.agents))
 	var failed []string
 	for _, m := range run.agents {
+		if flags.job.asks() && m.path != run.entry {
+			continue // the question is for the agent that answers a client
+		}
 		fmt.Fprintf(os.Stdout, "\nAgent: %s\n", m.path)
 		if runErr := runWorkflowTests(cmd, m.path, flags, logLevel, debugMode); runErr != nil {
 			fmt.Fprintf(os.Stdout, "  %v\n", runErr)
@@ -530,27 +578,41 @@ func buildTestHandler(
 	return httpServer.Handler(false)
 }
 
-func reportTestResults(results []selftest.Result) error {
-	passed, failed := 0, 0
-	for _, res := range results {
-		if res.Passed() {
-			passed++
-			runs := ""
-			if res.Runs > 1 {
-				runs = fmt.Sprintf(", %d/%d runs", res.Passes, res.Runs)
-			}
-			status := ""
-			if res.Status != 0 { // the run of an event has no HTTP status
-				status = fmt.Sprintf("%d, ", res.Status)
-			}
-			fmt.Fprintf(os.Stdout, "  PASS  %s (%s%s%s)\n",
-				res.Name, status, res.Duration.Round(time.Millisecond), runs)
-			continue
+// printResult prints the lines of a case as soon as it ends: a model can take
+// minutes for all of them.
+func (f *TestFlags) printResult(res selftest.Result) {
+	if !res.Passed() {
+		if f.job != nil {
+			fmt.Fprintf(os.Stdout, "  FAIL  %s (%s)\n", res.Name, resultNumbers(res))
+			return
 		}
-		failed++
 		fmt.Fprint(os.Stdout, failureText(res))
+		return
 	}
-	fmt.Fprintf(os.Stdout, "\n%d passed, %d failed\n", passed, failed)
+	fmt.Fprintf(os.Stdout, "  PASS  %s (%s)\n", res.Name, resultNumbers(res))
+}
+
+// resultNumbers is the status, the time and the repeats of a case.
+func resultNumbers(res selftest.Result) string {
+	text := res.Duration.Round(time.Millisecond).String()
+	if res.Status != 0 { // the run of an event has no HTTP status
+		text = fmt.Sprintf("%d, %s", res.Status, text)
+	}
+	if res.Runs > 1 {
+		text += fmt.Sprintf(", %d/%d runs", res.Passes, res.Runs)
+	}
+	return text
+}
+
+// reportTestResults prints how many cases passed, and fails when one did not.
+func reportTestResults(results []selftest.Result) error {
+	failed := 0
+	for _, res := range results {
+		if !res.Passed() {
+			failed++
+		}
+	}
+	fmt.Fprintf(os.Stdout, "\n%d passed, %d failed\n", len(results)-failed, failed)
 	if failed > 0 {
 		return fmt.Errorf("%d eval(s) failed", failed)
 	}

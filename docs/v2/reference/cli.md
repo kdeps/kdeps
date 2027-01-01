@@ -60,6 +60,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps backup` / `kdeps restore` | [Machine commands](/reference/cli-machine#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
 | `kdeps secret` | [Machine commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
+| `kdeps compare` | [Dev commands](/reference/cli-dev#kdeps-compare) | Compare models, or your changes with the last commit, on the tests of a project |
 | `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |

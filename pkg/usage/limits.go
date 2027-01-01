@@ -61,7 +61,9 @@ func (e *LimitError) ModelFailure() (int, string, string, map[string]any) {
 func Allow(ctx context.Context, model, backend string) error {
 	var client string
 	for s := scopeOf(ctx); s != nil; s = s.outer {
-		client = s.meter.run.Client // the outermost run is the one that a client asked for
+		if !s.watch {
+			client = s.meter.run.Client // the outermost run is the one that a client asked for
+		}
 	}
 	for s := scopeOf(ctx); s != nil; s = s.outer {
 		if err := s.meter.allow(client, Call{Model: model, Backend: backend}); err != nil {

@@ -780,3 +780,24 @@ replay.saved: |-
   Add what the answer must have under assert:, then run: kdeps test --run {name}
 # After it: chat steps whose mock: kdeps cannot write.
 replay.saved_by_hand: "The test calls the model for {steps}. To test without a model, write what the model would say under mock:."
+
+# kdeps compare: the project has no evals.
+compare.no_evals: |-
+  the project has no tests to compare with. Write some under evals: (https://kdeps.com/workflow/testing),
+  or compare the answers to one question: kdeps compare MODEL --ask "your question"
+# kdeps compare MODEL: every one of the {count} evals has a mock: or stops before the chat.
+compare.no_model: |-
+  none of the {count} tests calls a model, so each model gives the same result: a test with mock: has a fixed answer.
+  Add a test without mock: (https://kdeps.com/workflow/compare-models#write-tests-for-a-model),
+  or compare the answers to one question: kdeps compare MODEL --ask "your question"
+# kdeps compare --ask: no field of the first route ({path}) takes a text.
+compare.ask_field: "--ask: kdeps does not know which field of {path} takes the question. Give the whole body: --ask '{\"q\": \"your question\"}'"
+# kdeps compare without a model: no git, or no commit.
+compare.no_git: "git has no commit of this project to compare with. Name a model (kdeps compare MODEL), or the folder of another version (kdeps compare --with FOLDER)"
+# kdeps compare without a model: the files are the ones of {commit}.
+compare.same: "your files are the same as in {commit}. Change a prompt first, name an older one (kdeps compare --commit HEAD~1), or compare models (kdeps compare MODEL)"
+# kdeps compare: after the table.
+compare.left_out: "Left out, because they call no model: {count}"
+compare.repeat: "Each test ran once, and a model can answer differently the next time. To run each one 5 times, add --repeat 5."
+compare.use: "To use it: {command}"
+compare.use_step: "To use it, write this under chat: model: of the step {step}: name: {model}"

@@ -75,6 +75,7 @@ A chat with `loop:` runs as the agent loop and reads the same keys.
 
 ## See also
 
+- [Find the better model or prompt](/workflow/compare-models) - measure whether a change helps
 - [LLM resource](/workflow/resources/llm) - every chat key
 - [Reactive LLM events](/workflow/agent-loop/events) - the limits
 - [Test a workflow](/workflow/testing) - judges as evals with `kdeps test`
