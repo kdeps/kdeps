@@ -101,6 +101,8 @@ server will touch - the model cannot read outside it.
 
 ## Step 4: validate and run
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 kdeps validate .
 kdeps doctor .     # starts the MCP server and finds read_file and list_directory

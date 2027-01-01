@@ -31,6 +31,8 @@ $ curl -s -X POST localhost:16395/report -H "Authorization: Bearer $TOKEN" \
 {"run":"3f9c...","status":"/_kdeps/runs/3f9c..."}     # Location: /_kdeps/runs/3f9c...
 ```
 
+In PowerShell on Windows, the `curl` commands of this page have a different form: see [PowerShell on Windows](/workflow/call-your-agent#powershell).
+
 A body that is not valid JSON, or a file that is too large, still gets its error at once. The checks of a step (`validations:`) are a part of the run: the state of the run has their message.
 
 ## Get the result

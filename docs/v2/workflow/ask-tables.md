@@ -63,13 +63,24 @@ resources:
 
 </div>
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 kdeps run workflow.yaml --dev
 curl -X POST http://localhost:16395/ask \
-  -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
+  -H "Authorization: Bearer $(kdeps config --token)" \
   -H "Content-Type: application/json" \
   -d '{"question": "What is the total amount of paid orders of customers in Berlin?"}'
 ```
+
+```powershell [Windows (PowerShell)]
+kdeps run workflow.yaml --dev
+'{"question": "What is the total amount of paid orders of customers in Berlin?"}' | curl.exe -X POST http://localhost:16395/ask `
+  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+:::
 
 The answer has the query that made it:
 

@@ -169,6 +169,8 @@ deploy:
 
 ## Step 5: run with scoped keys
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 kdeps validate .
 export KDEPS_API_AUTH_TOKEN=dev-token
