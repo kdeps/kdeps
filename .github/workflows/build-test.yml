@@ -339,6 +339,10 @@ jobs:
         run: scripts/check-nolint-budget.sh
         env:
           BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'HEAD~1' }}
+      # A function variable kept global for tests is a hook only while a test
+      # replaces it. One that nothing replaces is a global for nothing.
+      - name: Test hooks in use
+        run: go run ./tools/hookcheck
       - name: Install golangci-lint
         run: scripts/install-golangci-lint.sh
       # With the caches of main, golangci-lint checks only the packages a

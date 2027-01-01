@@ -34,11 +34,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 )
 
-// jsonMarshal is json.Marshal, overridable for testing.
-//
-//nolint:gochecknoglobals // test-replaceable
-var jsonMarshal = json.Marshal
-
 //nolint:gochecknoglobals // test-replaceable
 var sqlOpen = sql.Open
 
@@ -85,7 +80,7 @@ func buildEmbeddingResult(fields map[string]interface{}) map[string]interface{} 
 	for k, v := range fields {
 		result[k] = v
 	}
-	jsonBytes, _ := jsonMarshal(result)
+	jsonBytes, _ := json.Marshal(result)
 	result["json"] = string(jsonBytes)
 	return result
 }

@@ -19,6 +19,7 @@
 package logging
 
 import (
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"runtime"
@@ -198,7 +199,7 @@ func (h *PrettyHandler) FormatAny(buf *strings.Builder, v interface{}, indent st
 		h.formatSlice(buf, val, indent)
 	default:
 		// Try JSON marshaling for complex types
-		if jsonBytes, err := jsonMarshalIndent(val, indent, "  "); err == nil {
+		if jsonBytes, err := json.MarshalIndent(val, indent, "  "); err == nil {
 			buf.Write(jsonBytes)
 		} else {
 			buf.WriteString(h.colorize(colorGray, fmt.Sprintf("%v", val)))

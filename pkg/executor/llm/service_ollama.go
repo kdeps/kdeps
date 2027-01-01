@@ -76,18 +76,13 @@ func (s *ModelService) serveOllamaModel(ctx context.Context, model string, host 
 		}
 	}
 
-	if err := startOllamaFunc(ctx, host, port, ollamaStartTimeout); err != nil {
+	if err := StartOllama(ctx, host, port, ollamaStartTimeout); err != nil {
 		s.logger.WarnContext(ctx, "failed to start Ollama server (may already be running)", "error", err)
 		return nil
 	}
 	s.logger.InfoContext(ctx, "Ollama server started", "port", port)
 	return nil
 }
-
-// startOllamaFunc starts ollama serve (test-replaceable).
-//
-//nolint:gochecknoglobals // test hook
-var startOllamaFunc = StartOllama
 
 // ollamaStartTimeout is how long a new Ollama has to answer.
 const ollamaStartTimeout = 60 * time.Second

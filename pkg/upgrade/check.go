@@ -87,12 +87,10 @@ func checkNightlyAgainst(ctx context.Context, current string) (CheckResult, erro
 	}, nil
 }
 
-// CurrentVersion returns the running kdeps version (pkg/version.Version),
-// overridable in tests. Used by --upgrade --target-version, which names a tag
-// and so never calls Check (no "latest" lookup needed).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var CurrentVersion = func() string { return version.Version }
+// CurrentVersion returns the running kdeps version (pkg/version.Version).
+// Used by --upgrade --target-version, which names a tag and so never calls
+// Check (no "latest" lookup needed).
+func CurrentVersion() string { return version.Version }
 
 // IsValidVersion reports whether v (with or without a leading "v") is a
 // syntactically valid semantic version -- for validating a user-supplied

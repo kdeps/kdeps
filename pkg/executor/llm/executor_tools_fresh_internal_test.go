@@ -58,8 +58,7 @@ func TestCallGuard_LooksAgainAfterAChange(t *testing.T) {
 		if guard.repeating(calls) {
 			return "loops"
 		}
-		results, callErr := e.executeToolCalls(calls, tools, ctx, guard)
-		require.NoError(t, callErr)
+		results := e.executeToolCalls(calls, tools, ctx, guard)
 		text, _ := results[0]["content"].(string)
 		return text
 	}

@@ -139,10 +139,8 @@ var userHomeDirFunc = os.UserHomeDir
 //nolint:gochecknoglobals // test-replaceable hook
 var osMkdirTempInstallFunc = os.MkdirTemp
 
-// extractFileCloseFunc closes registry extract files (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var extractFileCloseFunc = func(f *os.File) error { return f.Close() }
+// extractFileCloseFunc closes registry extract files.
+func extractFileCloseFunc(f *os.File) error { return f.Close() }
 
 // downloadArchiveCloseFunc closes downloaded archives (overridable in tests).
 //

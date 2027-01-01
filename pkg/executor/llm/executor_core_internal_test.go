@@ -1064,8 +1064,7 @@ func TestExecuteToolCalls_WithExecuteFunc(t *testing.T) {
 		},
 	}
 
-	results, execErr := e.executeToolCalls(toolCalls, tools, ctx, nil)
-	require.NoError(t, execErr)
+	results := e.executeToolCalls(toolCalls, tools, ctx, nil)
 	require.Len(t, results, 1)
 	assert.Equal(t, "executed", results[0]["content"])
 }
@@ -1416,8 +1415,7 @@ func TestExecuteToolCalls_MissingFunction(t *testing.T) {
 	toolCalls := []map[string]interface{}{
 		{"id": "tc1"},
 	}
-	results, execErr := e.executeToolCalls(toolCalls, nil, ctx, nil)
-	require.NoError(t, execErr)
+	results := e.executeToolCalls(toolCalls, nil, ctx, nil)
 	assert.Empty(t, results)
 }
 
@@ -1432,8 +1430,7 @@ func TestExecuteToolCalls_MissingToolName(t *testing.T) {
 	toolCalls := []map[string]interface{}{
 		{"id": "tc1", "function": map[string]interface{}{"arguments": `{}`}},
 	}
-	results, execErr := e.executeToolCalls(toolCalls, nil, ctx, nil)
-	require.NoError(t, execErr)
+	results := e.executeToolCalls(toolCalls, nil, ctx, nil)
 	assert.Empty(t, results)
 }
 
@@ -1454,8 +1451,7 @@ func TestExecuteToolCalls_MissingArguments(t *testing.T) {
 			},
 		},
 	}
-	results, execErr := e.executeToolCalls(toolCalls, nil, ctx, nil)
-	require.NoError(t, execErr)
+	results := e.executeToolCalls(toolCalls, nil, ctx, nil)
 	assert.Empty(t, results)
 }
 
@@ -1476,8 +1472,7 @@ func TestExecuteToolCalls_ToolNotFound(t *testing.T) {
 		},
 	}
 	// toolDefinitions does not contain "unknown_tool".
-	results, execErr := e.executeToolCalls(toolCalls, []domain.Tool{}, ctx, nil)
-	require.NoError(t, execErr)
+	results := e.executeToolCalls(toolCalls, []domain.Tool{}, ctx, nil)
 	require.Len(t, results, 1)
 	assert.Contains(t, results[0]["error"], "unknown_tool")
 }
@@ -1502,8 +1497,7 @@ func TestExecuteToolCalls_ExecutionError_NoScript(t *testing.T) {
 	tools := []domain.Tool{
 		{Name: "my_tool", Script: ""}, // missing script
 	}
-	results, execErr := e.executeToolCalls(toolCalls, tools, ctx, nil)
-	require.NoError(t, execErr)
+	results := e.executeToolCalls(toolCalls, tools, ctx, nil)
 	require.Len(t, results, 1)
 	assert.NotEmpty(t, results[0]["error"])
 }
@@ -1816,18 +1810,15 @@ func TestCallGuard(t *testing.T) {
 
 	guard := newCallGuard()
 	assert.False(t, guard.repeating(callWith(`{"x":1}`)))
-	results, err := e.executeToolCalls(callWith(`{"x":1}`), tools, ctx, guard)
-	require.NoError(t, err)
+	results := e.executeToolCalls(callWith(`{"x":1}`), tools, ctx, guard)
 	assert.Equal(t, "executed", results[0]["content"])
 
 	assert.False(t, guard.repeating(callWith(`{ "x": 1 }`)), "issued twice: within the limit of 2")
-	results, err = e.executeToolCalls(callWith(`{ "x": 1 }`), tools, ctx, guard)
-	require.NoError(t, err)
+	results = e.executeToolCalls(callWith(`{ "x": 1 }`), tools, ctx, guard)
 	assert.Equal(t, "executed", results[0]["content"])
 	assert.Equal(t, 1, runs, "the repeat reuses the first result")
 
-	results, err = e.executeToolCalls(callWith(`{"x":2}`), tools, ctx, guard)
-	require.NoError(t, err)
+	results = e.executeToolCalls(callWith(`{"x":2}`), tools, ctx, guard)
 	assert.Contains(t, results[0][fieldError], `blocked by the "b" event`)
 	assert.Equal(t, 1, runs)
 

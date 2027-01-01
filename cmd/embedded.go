@@ -83,11 +83,6 @@ var detectEmbeddedReadAtFunc = func(f *os.File, b []byte, off int64) (int, error
 //nolint:gochecknoglobals // test-replaceable hook
 var osChmodFunc = os.Chmod
 
-// osOpenFunc is overridable in tests for open error paths.
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var osOpenFunc = os.Open
-
 // osStatFunc is overridable in tests for stat error paths.
 //
 //nolint:gochecknoglobals // test-replaceable hook

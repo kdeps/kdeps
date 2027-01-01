@@ -50,12 +50,6 @@ var mirrorRegistries = func() ([]string, error) {
 	return src.Registries, nil
 }
 
-// mirrorAssetClient downloads the kdeps assets index and files
-// (test-replaceable).
-//
-//nolint:gochecknoglobals // test hook
-var mirrorAssetClient = assets.NewClient
-
 // newRegistryMirrorCmd is kdeps mirror: copy everything kdeps installs into
 // one folder, for machines without the internet.
 func newRegistryMirrorCmd() *cobra.Command {
@@ -326,7 +320,7 @@ func missingAssets(idx assets.Index, root string) ([]mirrorAssetJob, int) {
 // asset into dir/assets, laid out as KDEPS_ASSETS_URL expects.
 func mirrorAssets(ctx context.Context, out io.Writer, dir string) (mirrorStats, error) {
 	var st mirrorStats
-	c := mirrorAssetClient()
+	c := assets.NewClient()
 	idx, err := c.Index(ctx)
 	if err != nil {
 		return st, err

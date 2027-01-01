@@ -442,12 +442,9 @@ func (e *Executor) mockToolCalls(ctx *executor.ExecutionContext, config *domain.
 		if marshalErr != nil {
 			return nil, fmt.Errorf("mock: arguments of %s: %w", call.Name, marshalErr)
 		}
-		results, callErr := e.executeToolCalls([]map[string]any{{
+		results := e.executeToolCalls([]map[string]any{{
 			fieldFunction: map[string]any{fieldName: call.Name, "arguments": string(args)},
 		}}, tools, ctx, nil)
-		if callErr != nil {
-			return nil, callErr
-		}
 		if failed, _ := results[0][fieldError].(string); failed != "" {
 			return nil, fmt.Errorf("mock: tool call %s: %s", call.Name, failed)
 		}

@@ -117,10 +117,7 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 			return r, true, err
 		}
 		l.conv.set(l.messages)
-		msgs, err := e.runRound(l.ctx, l.messages, calls, l.tools, l.guard)
-		if err != nil {
-			return nil, true, err
-		}
+		msgs := e.runRound(l.ctx, l.messages, calls, l.tools, l.guard)
 		addSkippedCalls(msgs, response, calls)
 		l.messages = msgs
 	} else {
@@ -154,12 +151,9 @@ func (e *Executor) runRound(
 	messages, calls []map[string]interface{},
 	tools []domain.Tool,
 	guard *callGuard,
-) ([]map[string]interface{}, error) {
-	results, err := e.executeToolCalls(calls, tools, ctx, guard)
-	if err != nil {
-		return nil, fmt.Errorf("tool execution failed: %w", err)
-	}
-	return e.addToolResultsToMessages(messages, calls, results), nil
+) []map[string]interface{} {
+	results := e.executeToolCalls(calls, tools, ctx, guard)
+	return e.addToolResultsToMessages(messages, calls, results)
 }
 
 // pendingToolCalls returns the response's tool calls: structured tool_calls,

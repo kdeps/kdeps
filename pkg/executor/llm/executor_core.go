@@ -70,9 +70,6 @@ const (
 )
 
 //nolint:gochecknoglobals // test-replaceable
-var executeToolCallsErrInjector func() error
-
-//nolint:gochecknoglobals // test-replaceable
 var mcpCallTool = func(ctx context.Context, args map[string]any) (string, error) {
 	return api.CallTool(ctx, "mcp_call", args)
 }

@@ -20,16 +20,12 @@
 package logging
 
 import (
-	"encoding/json"
 	"io"
 	"log/slog"
 	"os"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
-
-//nolint:gochecknoglobals // test-replaceable
-var jsonMarshalIndent = json.MarshalIndent
 
 const (
 	// ANSI color codes.

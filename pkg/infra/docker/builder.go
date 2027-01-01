@@ -84,12 +84,6 @@ func dockerTemplate(file string) (string, error) {
 	return string(data), err
 }
 
-// ReadContextFile is overridable in tests to inject read failures for the
-// build context file reading operations. Defaults to os.ReadFile.
-
-//nolint:gochecknoglobals // test-replaceable global
-var ReadContextFile = os.ReadFile
-
 //nolint:gochecknoglobals // test-replaceable
 var AppFS = afero.NewOsFs()
 

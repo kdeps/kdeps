@@ -58,16 +58,11 @@ const (
 	uvCmdVenv    = "venv"
 )
 
-// userCacheDirFunc resolves the OS user cache directory. Overridable in tests.
-//
-//nolint:gochecknoglobals // test-replaceable
-var userCacheDirFunc = os.UserCacheDir
-
 // IOToolsBaseDir returns the stable cache directory for I/O tool virtual environments.
 // Venvs here persist across runs so packages only install once.
 func IOToolsBaseDir() string {
 	kdeps_debug.Log("enter: IOToolsBaseDir")
-	if cacheDir, err := userCacheDirFunc(); err == nil {
+	if cacheDir, err := os.UserCacheDir(); err == nil {
 		return filepath.Join(cacheDir, "kdeps", "io-venvs")
 	}
 	return datadir.Temp("kdeps-io-venvs")

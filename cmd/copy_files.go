@@ -27,11 +27,6 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
-// copyFileCreateFunc creates destination files for copyFile (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var copyFileCreateFunc = os.Create
-
 // filepathRelCopyDirFunc resolves copyDir relative paths (overridable in tests).
 //
 //nolint:gochecknoglobals // test-replaceable hook
@@ -54,7 +49,7 @@ func copyFile(src, dst string) error {
 	}
 	defer in.Close()
 
-	out, err := copyFileCreateFunc(dst)
+	out, err := os.Create(dst)
 	if err != nil {
 		return fmt.Errorf("create dst: %w", err)
 	}
