@@ -6,9 +6,10 @@ Say "1. kdeps not on PATH: the message, then the PATH command of the page"
 $bin = "$env:USERPROFILE\.local\bin"; New-Item -ItemType Directory -Force $bin | Out-Null; Copy-Item $build "$bin\kdeps.exe" -Force
 try { kdeps --version } catch { Write-Host "[message] $($_.Exception.Message)" }
 $before = [Environment]::GetEnvironmentVariable('Path', 'User')
+if ($before -match '\.local\\bin') { Write-Host '(the folder is on the user PATH from the step before)' }
 $dir = "$env:USERPROFILE\.local\bin"
 $old = [Environment]::GetEnvironmentVariable('Path', 'User')
-[Environment]::SetEnvironmentVariable('Path', "$old;$dir", 'User')
+[Environment]::SetEnvironmentVariable('Path', ($old.TrimEnd(';') + ";$dir"), 'User')
 Write-Host "user PATH before: $before"; Write-Host "user PATH after : $([Environment]::GetEnvironmentVariable('Path','User'))"
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
 Write-Host "(new terminal)"; kdeps --version
@@ -24,7 +25,7 @@ function Try-Env([string]$how) {
   Write-Host "`n--- $how (first bytes: $head)"
   foreach ($exe in @("$env:USERPROFILE\.local\bin\kdeps.exe", $env:OLD_KDEPS)) {
     if (-not $exe) { continue }
-    $out = & $exe validate 2>&1 | Out-String
+    $out = cmd /c "`"$exe`" validate 2>&1" | Out-String
     $v = & $exe --version
     $warn = if ($out -match 'could not read .env') { 'could not read .env' } elseif ($out -match 'MY_VALUE') { 'MY_VALUE is missing' } else { 'reads it' }
     Write-Host "$v : $warn"

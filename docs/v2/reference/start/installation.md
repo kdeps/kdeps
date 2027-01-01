@@ -369,7 +369,7 @@ In PowerShell on Windows, the message is `The term 'kdeps' is not recognized as 
 ```powershell
 $dir = "$env:USERPROFILE\.local\bin"
 $old = [Environment]::GetEnvironmentVariable('Path', 'User')
-[Environment]::SetEnvironmentVariable('Path', "$old;$dir", 'User')
+[Environment]::SetEnvironmentVariable('Path', ($old.TrimEnd(';') + ";$dir"), 'User')
 ```
 
 Then open a new terminal.
