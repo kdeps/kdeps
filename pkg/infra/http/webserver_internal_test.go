@@ -11,6 +11,7 @@ package http
 import (
 	"errors"
 	"log/slog"
+	"net"
 	stdhttp "net/http"
 	"net/http/httptest"
 	"net/url"
@@ -166,4 +167,40 @@ func TestWebServer_WebSocketAllowedOrigins(t *testing.T) {
 	assert.Equal(t, []string{"*"}, newServer(domain.WorkflowSettings{
 		APIServer: &domain.APIServerConfig{CORS: &domain.CORS{}},
 	}).webSocketAllowedOrigins(), "cors block with no origins allows all")
+}
+
+// The router wraps each response: an app route must still get the connection.
+func TestWebServer_AppWebSocketThroughTheRouter(t *testing.T) {
+	app := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		if kind, text, readErr := conn.ReadMessage(); readErr == nil {
+			_ = conn.WriteMessage(kind, append([]byte("echo "), text...))
+		}
+	}))
+	defer app.Close()
+
+	route := domain.WebRoute{Path: "/app", ServerType: "app", AppPort: app.Listener.Addr().(*net.TCPAddr).Port}
+	workflow := &domain.Workflow{Settings: domain.WorkflowSettings{
+		WebServer: &domain.WebServerConfig{Routes: []domain.WebRoute{route}},
+	}}
+	webServer, err := NewWebServer(workflow, slog.Default())
+	require.NoError(t, err)
+	router := NewRouter()
+	router.Use(ErrorHandlerMiddleware(false))
+	webServer.RegisterRoutesOn(t.Context(), router)
+	front := httptest.NewServer(router)
+	defer front.Close()
+
+	conn, resp, err := websocket.DefaultDialer.Dial("ws://"+front.Listener.Addr().String()+"/app/", nil)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	defer conn.Close()
+	require.NoError(t, conn.WriteMessage(websocket.TextMessage, []byte("hi")))
+	_, text, err := conn.ReadMessage()
+	require.NoError(t, err)
+	assert.Equal(t, "echo hi", string(text))
 }

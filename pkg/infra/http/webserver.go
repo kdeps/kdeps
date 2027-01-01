@@ -97,9 +97,9 @@ func (s *WebServer) Start(ctx context.Context) error {
 	defer cleanup()
 	if cert != "" {
 		s.logBackgroundInfo(ctx, "starting web HTTPS server", "addr", addr, "cert", cert)
-		return srv.ListenAndServeTLS("", "")
+		return openAndServe(srv, true)
 	}
-	return srv.ListenAndServe()
+	return openAndServe(srv, false)
 }
 
 // Shutdown gracefully shuts down the web server and stops any running commands.

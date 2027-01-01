@@ -145,3 +145,17 @@ func TestPackageAutoWithFlags_AgencyDir(t *testing.T) {
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "no workflow file")
 }
+
+func TestPackageAutoWithFlags_TakesTheWorkflowFile(t *testing.T) {
+	dir, out := t.TempDir(), t.TempDir()
+	file := filepath.Join(dir, "workflow.yaml")
+	require.NoError(t, os.WriteFile(file, []byte(minimalWorkflowYAML()), 0o600))
+	require.NoError(t, PackageAutoWithFlags(&cobra.Command{}, []string{file}, &PackageFlags{Output: out}))
+	archives, err := filepath.Glob(filepath.Join(out, "*.kdeps"))
+	require.NoError(t, err)
+	assert.Len(t, archives, 1)
+
+	other := filepath.Join(dir, "notes.txt")
+	require.NoError(t, os.WriteFile(other, nil, 0o600))
+	require.Error(t, PackageAutoWithFlags(&cobra.Command{}, []string{other}, &PackageFlags{Output: out}))
+}

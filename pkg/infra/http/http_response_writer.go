@@ -42,6 +42,10 @@ func (w *ResponseWriterWrapper) DisableHTMLEscape() {
 	w.escapeDisabled = true
 }
 
+// Unwrap gives stdhttp.ResponseController the connection: without it, a
+// WebSocket of a webServer app (Streamlit, Gradio) cannot take it over.
+func (w *ResponseWriterWrapper) Unwrap() stdhttp.ResponseWriter { return w.ResponseWriter }
+
 func (w *ResponseWriterWrapper) WriteHeader(code int) {
 	debugEnter("WriteHeader")
 	w.headersWritten = true

@@ -45,6 +45,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/runs"
 	"github.com/kdeps/kdeps/v3/pkg/runs/live"
+	"github.com/kdeps/kdeps/v3/pkg/runstate"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
@@ -168,6 +169,7 @@ func (h *webhookHub) serve(ctx context.Context, addr string) error {
 			return fmt.Errorf("webhook: listen on %s: %w", addr, err)
 		}
 		h.addrs[addr] = ln.Addr()
+		runstate.Listening(ln.Addr().String())
 		srv := &http.Server{Handler: h.mux[addr], ReadHeaderTimeout: readHeaderTimeout}
 		go func() { errs <- srv.Serve(ln) }()
 		context.AfterFunc(ctx, func() {

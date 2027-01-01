@@ -69,6 +69,7 @@ flow:
 | The process gets SIGTERM or Ctrl+C | The server takes no new requests. The requests in progress get 60s to finish (`deploy.limits.drain`), then the server exits. |
 | A request is not finished after that time, or a second signal comes | kdeps ends the run and each command that the run started. The caller gets a `503` that says `kdeps is stopping`. |
 | The workflow process stops by itself (a crash, no memory) | With scale to zero (the default), the requests in progress get a `502`, the log says why the process stopped, and the next request starts the workflow again. With `deploy.scale.min: 1`, `kdeps run` exits: use a restart policy. |
+| Another program takes the local port of the worker while the workflow starts | With scale to zero, kdeps starts the worker again on a new port. The caller waits and gets the answer of the workflow. |
 | The workflow does not start again after an idle stop | The caller gets a `503` with `Retry-After`. `/health` also gives a `503` until a start succeeds. The log has the reason. |
 | Too many requests | `/health` still answers `200`: `rateLimit` and `maxConcurrent` do not apply to it. |
 | A caller goes away | A run that waits for a slot (`deploy.limits.concurrency`) does not start. A run in progress goes on. |

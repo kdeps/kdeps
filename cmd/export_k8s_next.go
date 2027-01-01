@@ -60,9 +60,14 @@ func k8sSecretKeys(manifests string) map[string][]string {
 
 // printK8sNext prints what to do with the manifests: build and push the
 // image, create the secrets they read, and apply them.
-func printK8sNext(w io.Writer, src, image, file, manifests string) {
+// named says that --image gave the name, so the build needs it as --tag.
+func printK8sNext(w io.Writer, src, image string, named bool, file, manifests string) {
 	fmt.Fprintln(w, notices.Text("export.k8s.next_title"))
-	fmt.Fprintln(w, notices.Text("export.k8s.image", "src", src, "image", image))
+	build, step := src, "export.k8s.image"
+	if named {
+		build, step = src+" --tag "+image, "export.k8s.image_named"
+	}
+	fmt.Fprintln(w, notices.Text(step, "src", build, "image", image))
 	secrets := k8sSecretKeys(manifests)
 	names := make([]string, 0, len(secrets))
 	for n := range secrets {

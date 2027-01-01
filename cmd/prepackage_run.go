@@ -99,7 +99,9 @@ func PrePackageWithFlags(ctx context.Context, args []string, flags *PrePackageFl
 	fmt.Fprintf(os.Stdout, "Runtime version: %s\n\n", ver)
 
 	currentExec, execErr := osExecutable()
-	if execErr != nil {
+	// The running kdeps is the base of its own platform, unless --kdeps-version
+	// asks for another one.
+	if execErr != nil || ver != resolvePrepackageVersion("") {
 		currentExec = ""
 	}
 

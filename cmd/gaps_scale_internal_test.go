@@ -187,13 +187,13 @@ func TestStartScaleStopWatch(t *testing.T) {
 	t.Setenv(scaleStopAddrEnv, hub.addr())
 	t.Setenv(scaleStopTokenEnv, "token")
 	t.Setenv(scaleModelsEnv, t.TempDir()) // a folder: the models cannot be written there
-	startScaleStopWatch(t.Context())
+	require.NoError(t, startScaleStopWatch(t.Context()))
 	<-connected
 	require.True(t, hub.stop("token", true))
 	assert.Equal(t, os.Signal(frontStop), <-got)
 
 	t.Setenv(scaleStopAddrEnv, "127.0.0.1:1")
-	startScaleStopWatch(t.Context()) // prints that there is no front
+	require.ErrorContains(t, startScaleStopWatch(t.Context()), "connect to the front")
 }
 
 // closedListener fails each Accept.

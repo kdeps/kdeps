@@ -20,9 +20,11 @@ package cmd
 
 import (
 	"bytes"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 const k8sSample = `apiVersion: serving.knative.dev/v1
@@ -52,7 +54,7 @@ func TestK8sSecretKeys(t *testing.T) {
 
 func TestPrintK8sNext(t *testing.T) {
 	var out bytes.Buffer
-	printK8sNext(&out, "./app", "app:1.2.0", "k8s.yaml", k8sSample)
+	printK8sNext(&out, "./app", "app:1.2.0", false, "k8s.yaml", k8sSample)
 	got := out.String()
 	assert.Contains(t, got, "  kdeps build ./app   # builds app:1.2.0")
 	assert.NotContains(t, got, "bundle package", "bundle build takes the folder")
@@ -62,7 +64,19 @@ func TestPrintK8sNext(t *testing.T) {
 	assert.Contains(t, got, "kubectl apply -f k8s.yaml   # a Knative Service")
 
 	out.Reset()
-	printK8sNext(&out, ".", "app:1.2.0", "", "apiVersion: apps/v1\nkind: Deployment\n")
+	printK8sNext(&out, ".", "app:1.2.0", false, "", "apiVersion: apps/v1\nkind: Deployment\n")
 	assert.Contains(t, out.String(), "  kdeps build --to k8s . 2>/dev/null | kubectl apply -f -\n", "stdout: pipe it")
 	assert.NotContains(t, out.String(), "kubectl create secret")
+}
+
+func TestPrintK8sNext_BuildsTheImageOfTheManifests(t *testing.T) {
+	var out bytes.Buffer
+	printK8sNext(&out, ".", "reg.example.com/app:1", true, "k8s.yaml", k8sSample)
+	assert.Contains(t, out.String(), "  kdeps build . --tag reg.example.com/app:1   # then push it")
+}
+
+func TestWriteK8sManifests_MakesTheFolder(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "deploy", "k8s.yaml")
+	require.NoError(t, writeK8sManifests(nil, &K8sFlags{Output: file}, "kind: Service\n"))
+	assert.FileExists(t, file)
 }

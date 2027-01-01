@@ -96,7 +96,6 @@ type Session struct {
 	trace   *os.File
 	events  *os.File
 	enc     *json.Encoder
-	counts  map[string]int
 	header  string
 }
 
@@ -116,7 +115,7 @@ func Active() *Session {
 // Start begins recording session name (made safe; "" gets a timestamp)
 // for the command args, replacing an earlier session of that name.
 func Start(name string, args []string, now time.Time) (*Session, error) {
-	s := &Session{Name: Name(name, now), started: now, counts: map[string]int{}}
+	s := &Session{Name: Name(name, now), started: now}
 	s.Dir = filepath.Join(Root(), s.Name)
 	if err := os.RemoveAll(s.Dir); err != nil {
 		return nil, err
@@ -188,7 +187,6 @@ func (s *Session) Event(kind string, fields map[string]any) {
 	if s.enc == nil {
 		return
 	}
-	s.counts[kind]++
 	_ = s.enc.Encode(rec)
 }
 
@@ -207,10 +205,6 @@ func (s *Session) Close(runErr error) error {
 	}
 	s.Event("session_end", fields)
 	s.mu.Lock()
-	counts := make(map[string]int, len(s.counts))
-	for k, v := range s.counts {
-		counts[k] = v
-	}
 	errs := []error{s.trace.Close(), s.events.Close()}
 	s.trace, s.events, s.enc = nil, nil, nil
 	s.mu.Unlock()
@@ -219,8 +213,28 @@ func (s *Session) Close(runErr error) error {
 		active = nil
 	}
 	activeMu.Unlock()
-	errs = append(errs, s.writeSummary(counts))
+	errs = append(errs, s.writeSummary(s.countEvents()))
 	return errors.Join(errs...)
+}
+
+// countEvents counts the events of each kind in events.ndjson: the process
+// that runs the workflow writes its events there too.
+func (s *Session) countEvents() map[string]int {
+	counts := map[string]int{}
+	file, err := os.Open(filepath.Join(s.Dir, EventsFile))
+	if err != nil {
+		return counts
+	}
+	defer func() { _ = file.Close() }()
+	for dec := json.NewDecoder(file); ; {
+		var event struct {
+			Kind string `json:"kind"`
+		}
+		if dec.Decode(&event) != nil {
+			return counts
+		}
+		counts[event.Kind]++
+	}
 }
 
 // writeSummary writes session.md: the header, how to read the files, and
