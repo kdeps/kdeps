@@ -420,17 +420,44 @@ jobs:
       - name: Fail on regression
         run: scripts/check-bench-regression.sh /tmp/base.txt /tmp/head.txt
 
-  test:
+  # A statement counts as tested when a unit or an integration test runs it.
+  # The two suites run on two runners, so this job adds up their profiles and
+  # fails below .coverage-floor.
+  coverage:
     needs: [changes, test-linux]
+    if: ${{ needs.test-linux.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download the coverage profiles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/ci-retry.sh 60 gh run download "${{ github.run_id }}" --repo "${{ github.repository }}" \
+            --name coverage-out --name coverage-integration-out --dir profiles
+      - name: Merged coverage
+        run: |
+          set -o pipefail
+          scripts/coverage-merge.sh coverage-merged.out \
+            profiles/coverage-out/coverage.out profiles/coverage-integration-out/coverage-integration.out \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+  test:
+    needs: [changes, test-linux, coverage]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Linux suites passed
         run: |
-          echo "changes=${{ needs.changes.result }} suites=${{ needs.test-linux.result }}"
+          echo "changes=${{ needs.changes.result }} suites=${{ needs.test-linux.result }} coverage=${{ needs.coverage.result }}"
           [ "${{ needs.changes.result }}" = success ] || exit 1
           case "${{ needs.test-linux.result }}" in success|skipped) ;; *) exit 1 ;; esac
+          case "${{ needs.coverage.result }}" in success|skipped) ;; *) exit 1 ;; esac
 
   test-windows:
     needs: [changes, test-windows-suites]
@@ -635,6 +662,14 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # the Docker deploy test reads releases/latest; no token hits the rate limit
       run: make test-integration
       timeout-minutes: 15
+
+    - name: Upload integration coverage artifact
+      if: matrix.suite == 'integration'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: coverage-integration-out
+        path: coverage-integration.out
+        retention-days: 1
 
     # Each of the two jobs sends its own report; Codecov adds them up.
     - name: Upload coverage reports to Codecov

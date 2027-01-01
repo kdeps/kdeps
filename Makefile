@@ -1,4 +1,4 @@
-.PHONY: build test lint fuzz bench clean install run codeql codeql-db install-hooks harvest-llamafiles harvest-openrouter test-integration-tagged test-integration-mcp test-integration-browser test-integration-llm
+.PHONY: build test lint fuzz bench coverage-merge test-e2e-coverage clean install run codeql codeql-db install-hooks harvest-llamafiles harvest-openrouter test-integration-tagged test-integration-mcp test-integration-browser test-integration-llm
 
 # Build variables
 VERSION ?= 2.0.0-dev
@@ -34,6 +34,11 @@ build-linux:
 # Disable to run everything regardless with: make test FAILFAST=0. The summary
 # then lists lint and build with the suites.
 FAILFAST ?= 1
+
+# The integration and E2E tests have no code of their own to measure: count the
+# statements of kdeps that they run.
+COVER_ALL := -covermode=atomic -coverpkg=./pkg/...,./cmd/...,.
+
 GOTEST_FAILFAST := $(if $(filter 0,$(FAILFAST)),,-failfast)
 
 # Packages fmt and govulncheck scan. A bare ./... also walks gitignored working
@@ -95,7 +100,7 @@ test: fmt
 	echo "=========================================="; \
 	echo "Running Integration Tests with Coverage"; \
 	echo "=========================================="; \
-	env -u KDEPS_SKIP_BOOTSTRAP -u KDEPS_COMPONENT_DIR go test $(GOTEST_FAILFAST) -v -coverprofile=coverage-integration.out -covermode=count ./tests/integration/...; \
+	env -u KDEPS_SKIP_BOOTSTRAP -u KDEPS_COMPONENT_DIR go test $(GOTEST_FAILFAST) -v -coverprofile=coverage-integration.out $(COVER_ALL) ./tests/integration/...; \
 	INT_EXIT=$$?; \
 	INT_COVERAGE=""; \
 	if [ -f coverage-integration.out ]; then \
@@ -258,12 +263,28 @@ test-unit:
 # Run integration tests
 test-integration:
 	@echo "Running integration tests with coverage..."
-	@KDEPS_MEMORY_DB_PATH=:memory: go test -v -coverprofile=coverage-integration.out -covermode=count ./tests/integration/...
+	@KDEPS_MEMORY_DB_PATH=:memory: go test -v -coverprofile=coverage-integration.out $(COVER_ALL) ./tests/integration/...
 	@echo ""
 	@if [ -f coverage-integration.out ]; then \
 		echo "Coverage Report:"; \
 		go tool cover -func=coverage-integration.out | tail -1; \
 	fi
+
+# Merge the profiles of make test-unit and make test-integration, and fail
+# below the percentage in .coverage-floor. A profile of test-e2e-coverage is
+# merged too when it is there.
+coverage-merge:
+	@scripts/coverage-merge.sh coverage-merged.out coverage.out coverage-integration.out $(wildcard coverage-e2e.out)
+
+# Run the E2E tests with a kdeps that records which statements run.
+# The records of a process that is killed are lost.
+test-e2e-coverage:
+	@go build -cover $(COVER_ALL) $(LDFLAGS) -o kdeps .
+	@rm -rf coverage-e2e && mkdir coverage-e2e
+	@E2E_EXIT=0; GOCOVERDIR="$(CURDIR)/coverage-e2e" bash tests/e2e/e2e.sh || E2E_EXIT=$$?; \
+	go tool covdata textfmt -i=coverage-e2e -o=coverage-e2e.out; \
+	go tool cover -func=coverage-e2e.out | tail -1; \
+	exit $$E2E_EXIT
 
 # Run integration tests that require build tag (MCP stdio, browser stealth, etc.)
 test-integration-tagged:
