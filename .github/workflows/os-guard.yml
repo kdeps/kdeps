@@ -1,4 +1,4 @@
-name: macOS launchd (experiment)
+name: Keep running on Linux and macOS (experiment)
 
 # Temporary: removed before the pull request is ready.
 
@@ -11,13 +11,15 @@ permissions:
   contents: read
 
 jobs:
-  mac:
-    runs-on: macos-latest
-    timeout-minutes: 15
+  run:
     strategy:
       fail-fast: false
       matrix:
-        mode: [stop, crash]
+        include:
+          - {os: ubuntu-latest, sys: Linux}
+          - {os: macos-latest, sys: macOS}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: bash tests/e2e/os-install/keepmac.sh ${{ matrix.mode }}
+      - run: bash tests/e2e/os-install/keepunix.sh ${{ matrix.sys }}
