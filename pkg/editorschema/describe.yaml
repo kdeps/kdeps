@@ -580,6 +580,7 @@ rule:
   minimum: "Another name for min."
   maximum: "Another name for max."
   minItems: "The least entries that the list can have."
+  accept: "For type: file, the kinds of files that the field takes: endings such as .pdf, and media types such as image/*."
   maxItems: "The most entries that the list can have."
   enum: "The values that are allowed."
   message: "Message of the answer when the value is wrong."

@@ -351,6 +351,16 @@ add.curl.fixed: "  the step sends the values of the command. To send a field of 
 add.curl.next: "  read its answer in {target}: {read} when it is JSON, .body when it is text\n  kdeps validate"
 add.curl.paste: "Paste the curl command, then press Enter (a script gives it on stdin):"
 add.curl.read: "Read it in {target}:"
+# kdeps add page: {file} is the page or workflow.yaml, {folder} the folder that
+# kdeps serves, {address} the path of the page on the server.
+add.page.created: "Created {file}, with a form for:"
+add.page.replaced: "Wrote {file} again, with a form for:"
+add.page.updated: "Updated the forms in {file}. The rest of the page is as it was:"
+add.page.served: "Added deploy.webServer to {file}: it serves the folder {folder}."
+add.page.serve_yourself: "Add these lines to {file}, so that kdeps serves the page:"
+add.page.open: "  kdeps run --dev      # then open the link that it prints, or the path {address}"
+add.page.other_port: "  remove portNum of deploy.webServer: the page calls the API on its own port"
+add.page.token: "  for another person: kdeps config --add-client NAME makes a token, which the page asks for once. A route with public: true needs none"
 add.openapi.calls: "Calls of {title} ({count}). Add one or more by name:"
 add.openapi.example: "  kdeps add openapi {file} {call}"
 add.openapi.example_chat: "  kdeps add openapi {file} {call} --chat llm   # the model of the step llm calls it"
@@ -711,7 +721,7 @@ publish.pack_flags: "an asset pack has no project file: give --name and --versio
 publish.type: "--type {type} is not an asset pack type. Use asset-group or profile, or give no --type for an agent or a component"
 publish.folder: "{path} is a folder, and kdeps publish takes an archive.\nMake the archive:\n  kdeps build --to package {path}"
 publish.too_large: "the archive is larger than 50 MB: kdeps.io does not take it"
-publish.next: "Uploaded. Add the formula above as formulas/{name}.yaml in a pull request to kdeps/registry. {name} is for sale when the pull request is merged"
+publish.next: "Uploaded. Add the formula above as formulas/{name}.yaml in a pull request to kdeps/registry. {name} is for sale when the pull request is merged.\nIts page on kdeps.io shows the README.md of the package, with the pictures and videos that the README names. Those files are public; every other file is only for buyers"
 # kdeps publish, free ({url} is a page of GitHub, {ref} is OWNER/REPO@TAG).
 publish.next_new: "Next: send the formula to the list of kdeps.io. Open this page, sign in to GitHub, and propose the file as a pull request.\nThe page has the formula filled in; if it is empty, copy the formula from above:\n\n  {url}\n\nWhen it is merged, everybody can type: kdeps install {name}"
 publish.next_update: "Next: {name} {old} is in the list of kdeps.io. To replace it with {version}, open this page, sign in to GitHub, put the\nformula from above in place of the whole text, and propose the change as a pull request:\n\n  {url}\n\nWhen it is merged, everybody who has {name} can type: kdeps upgrade {name}"

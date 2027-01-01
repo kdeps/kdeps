@@ -21,6 +21,8 @@ package schema
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
@@ -42,4 +44,24 @@ func TestCollectOperationValidations_NilValidationResource(t *testing.T) {
 	if len(ov.fieldSchemas) != 0 {
 		t.Error("expected no field schemas for nil-Validation resource")
 	}
+}
+
+// A route that takes a file has a form as its body, and the route's own
+// description when the step has none.
+func TestGenerateOpenAPI_Uploads(t *testing.T) {
+	w := &domain.Workflow{Resources: []*domain.Resource{{ActionID: "a", Validations: &domain.ValidationsConfig{
+		Required: []string{"scan"},
+		Rules:    []domain.FieldRule{{Field: "scan", Type: domain.FieldTypeFile, Description: "A photo"}},
+	}, APIResponse: &domain.APIResponseConfig{Response: "{{ get('more', 'filepath') }}"}}}}
+	w.Settings.APIServer = &domain.APIServerConfig{Routes: []domain.Route{
+		{Path: "/in", Methods: []string{"POST"}, Description: "Send a scan"},
+	}}
+	op := GenerateOpenAPI(w).Paths["/in"]["post"]
+	require.Equal(t, "Send a scan", op.Description)
+	body := op.RequestBody.Content["multipart/form-data"]
+	require.NotNil(t, body)
+	want := &OpenAPISchema{Type: "string", Format: "binary", Description: "A photo"}
+	require.Equal(t, want, body.Schema.Properties["scan"])
+	require.Equal(t, "binary", body.Schema.Properties["more"].Format)
+	require.Equal(t, []string{"scan"}, body.Schema.Required)
 }

@@ -21,10 +21,14 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 ## After 3.49.0 (in the nightly build, not in a release yet)
 
-**You must do:** nothing.
+**You must do:** nothing in most projects.
 
 **Changed:**
 
+- A chat step with `backend: ollama` and no `baseURL` now puts Ollama in the image, so the image is larger. Before, you had to set `installOllama: true`. If your Ollama runs somewhere else, give the step its `baseURL`, or set `installOllama: false`. See [Docker](/reference/deploy/docker).
+- `kdeps validate` now reads `KDEPS_DEFAULT_BACKEND` from `deploy.runtime.env` when your shell does not set it. Before, it refused a model name of Ollama in such a project, though `kdeps run` started it.
+- `required:` accepts a field that has an uploaded file. Before, it refused such a request with "field is required". With `type: file` in a rule, kdeps also checks the kind and the number of the files. See [Uploaded files](/reference/workflow/validation#uploaded-files).
+- For a route that takes a file, the command that `kdeps run` prints and the file of `kdeps export openapi` send a form (`multipart/form-data`). Before, they sent JSON, which cannot hold a file.
 - New: kdeps can [send you a message when an agent fails](/deploy/alerts), in Slack, Teams, Telegram, Discord or by email. Set `KDEPS_ALERT_TO` in `.env`. This needs a kdeps release after 3.49.0.
 
 ## 3.49.0

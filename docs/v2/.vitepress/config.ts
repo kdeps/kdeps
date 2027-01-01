@@ -180,6 +180,7 @@ const readingPath: [string, string, string][] = [
   ['Control flow', 'Templates', '/workflow/templates'],
   ['Control flow', 'Sessions', '/workflow/sessions'],
   ['Control flow', 'CORS', '/workflow/cors'],
+  ['Control flow', 'Make a web page for your agent', '/workflow/web-page'],
   ['Control flow', 'Call your agent from a program', '/workflow/call-your-agent'],
   ['Control flow', 'Use your agent in Claude and Cursor', '/workflow/use-in-apps'],
   ['Resources', 'API response', '/workflow/resources/api-response'],
@@ -710,6 +711,7 @@ export default defineConfig({
           text: 'Start a run',
           items: [
             { text: 'Input sources', link: '/workflow/input-sources' },
+            { text: 'Make a web page for your agent', link: '/workflow/web-page' },
             { text: 'Call your agent from a program', link: '/workflow/call-your-agent' },
             { text: 'Reminders and follow-ups', link: '/workflow/later' },
             { text: 'Requests that take minutes', link: '/workflow/long-requests' },

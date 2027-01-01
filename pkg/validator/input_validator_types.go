@@ -58,6 +58,8 @@ func typeName(value interface{}) string {
 		return "array"
 	case map[string]interface{}:
 		return "object"
+	case UploadedFiles:
+		return "an uploaded file"
 	}
 	if _, ok := toFloat64(value); ok {
 		return "number"
@@ -191,6 +193,7 @@ var fieldTypeValidators = func() map[domain.FieldType]func(interface{}) error {
 		domain.FieldTypeDate:    validateDateType,
 		domain.FieldTypePhone:   validatePhoneType,
 		domain.FieldTypeIBAN:    validateIBANType,
+		domain.FieldTypeFile:    validateFileType,
 	}
 	for _, ft := range domain.AllFieldTypes() {
 		if _, ok := validators[ft]; !ok {

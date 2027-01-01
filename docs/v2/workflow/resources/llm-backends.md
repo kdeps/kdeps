@@ -113,7 +113,7 @@ llm:
   # base_url: http://custom-ollama:11434/v1   # optional override
 ```
 
-With this setting, `kdeps build` also puts Ollama in the image. A `backend: ollama` in a chat step does not do that: set `installOllama`. `installOllama: false` keeps Ollama out:
+With this setting, `kdeps build` also puts Ollama in the image. In a kdeps release after 3.49.0, a `backend: ollama` in a chat step does that too. Before, set `installOllama: true`. `installOllama: false` keeps Ollama out:
 
 ```yaml
 # workflow.yaml

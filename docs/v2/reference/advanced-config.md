@@ -124,8 +124,7 @@ deploy:
 
     # Environment
     env:
-      API_KEY: "${API_KEY}"
-      DEBUG: "false"
+      LOG_LEVEL: info   # the value as written: no ${...}, no keys
 ```
 
 ### Field descriptions
@@ -304,11 +303,9 @@ deploy:
         methods: [GET, POST]
       - path: /api/v1/users/:id
         methods: [GET, PUT, DELETE]
-
-      # Health check
-      - path: /health
-        methods: [GET]
 ```
+
+`/health` needs no route: kdeps answers it, with no token.
 
 ## Security
 

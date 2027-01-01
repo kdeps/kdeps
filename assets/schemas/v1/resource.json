@@ -167,7 +167,8 @@
             "uuid",
             "date",
             "phone",
-            "iban"
+            "iban",
+            "file"
           ]
         },
         "minLength": {
@@ -196,6 +197,12 @@
         },
         "maxItems": {
           "type": "integer"
+        },
+        "accept": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "enum": {
           "type": "array"
@@ -300,7 +307,8 @@
                   "uuid",
                   "date",
                   "phone",
-                  "iban"
+                  "iban",
+                  "file"
                 ]
               },
               "minLength": {
@@ -329,6 +337,12 @@
               },
               "maxItems": {
                 "type": "integer"
+              },
+              "accept": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "enum": {
                 "type": "array"

@@ -31,6 +31,8 @@ const (
 	FieldConstraintsString
 	FieldConstraintsNumber
 	FieldConstraintsArray
+	// FieldConstraintsFile is for uploaded files: how many, and which kinds.
+	FieldConstraintsFile
 )
 
 // FieldTypeSchemaSpec is the JSON Schema type and format for a field type.
@@ -94,6 +96,10 @@ var fieldTypeRegistry = map[FieldType]FieldTypeEntry{
 	FieldTypeIBAN: {
 		Schema:      FieldTypeSchemaSpec{Type: schemaTypeString, Format: "iban"},
 		Constraints: FieldConstraintsNone,
+	},
+	FieldTypeFile: {
+		Schema:      FieldTypeSchemaSpec{Type: schemaTypeString, Format: "binary"},
+		Constraints: FieldConstraintsFile,
 	},
 }
 
