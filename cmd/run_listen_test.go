@@ -122,6 +122,30 @@ func TestStartBackgroundListeners(t *testing.T) {
 	stop()
 }
 
+// The front waits for the webhook port of its worker, so a worker that cannot
+// open it stops. The front then starts one on new ports.
+func TestStartBackgroundListeners_AScaleWorkerStopsWithItsListener(t *testing.T) {
+	t.Setenv(scaleDirectEnv, "1")
+	t.Setenv(scaleStopAddrEnv, "127.0.0.1:1")
+	signals := stopSignals
+	t.Cleanup(func() { stopSignals = signals })
+	stopSignals = &signalFanout{}
+	server := make(chan os.Signal, 1)
+	stopSignals.add(server)
+	stubListenRun(t, func(context.Context, []domain.ListenSpec, listen.Options) error {
+		return errors.New("webhook: address already in use")
+	})
+	eng := executor.NewEngine(context.Background(), nil)
+	stop := startBackgroundListeners(eng, listenWorkflow(), "workflow.yaml", false)
+	defer stop()
+	select {
+	case sig := <-server:
+		assert.Equal(t, os.Signal(frontStop), sig)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the worker went on without its webhook")
+	}
+}
+
 func TestStartBackgroundListeners_StopWaitsForDrain(t *testing.T) {
 	origNotify := notifySignalsFunc
 	t.Cleanup(func() { notifySignalsFunc = origNotify })
