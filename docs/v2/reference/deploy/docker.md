@@ -251,7 +251,7 @@ Override any field with an explicit semver (`v1.2.3` or `1.2.3`). Use `latest` o
 deploy:
   runtime:
     versions:
-      kdeps: v3.48.0   # optional - default: the version of the kdeps that builds the image (for a source build: the newest release)
+      kdeps: v3.48.0   # optional - default: the version of the kdeps that builds the image (for a source build: the newest stable release)
       ollama: 0.5.4    # optional - default: newest ollama/ollama release
       uv: 0.6.3        # optional - default: newest astral-sh/uv release
 ```

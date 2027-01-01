@@ -165,31 +165,11 @@ func newestComplete(
 	)
 }
 
-// LatestKdepsReleaseTag returns the newest kdeps release that has its files,
-// stable or nightly, without a leading v. LatestReleaseTag names a release as
-// soon as it is published, before there is anything to download.
-func LatestKdepsReleaseTag(ctx context.Context, ownerRepo string) (string, error) {
-	kdeps_debug.Log("enter: LatestKdepsReleaseTag")
-	return LatestKdepsReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, &http.Client{Transport: nethosts.Own{}})
-}
-
-// LatestKdepsReleaseTagFromAPI is LatestKdepsReleaseTag with the given API
-// base and client.
-func LatestKdepsReleaseTagFromAPI(
-	ctx context.Context,
-	apiBase, ownerRepo string,
-	client *http.Client,
-) (string, error) {
-	return newestComplete(ctx, apiBase, ownerRepo, client, "", func(rel release, tag string) bool {
-		return !rel.Prerelease && (stableTagRE.MatchString(tag) || nightlyTagRE.MatchString(tag))
-	})
-}
-
 // LatestStableReleaseTag returns the newest vX.Y.Z release of owner/repo that
 // has its files (without a leading v), skipping nightly, prerelease and draft
 // releases -- unlike LatestReleaseTag, which follows GitHub's
-// /releases/latest and can return a nightly (nightly-release.yml also
-// publishes with make_latest=true).
+// /releases/latest and names a release as soon as it is published, before
+// there is anything to download.
 func LatestStableReleaseTag(ctx context.Context, ownerRepo string) (string, error) {
 	kdeps_debug.Log("enter: LatestStableReleaseTag")
 	return LatestStableReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, &http.Client{Transport: nethosts.Own{}})

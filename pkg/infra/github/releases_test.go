@@ -501,18 +501,4 @@ func TestNewestRelease_SkipsOneWithNoFilesYet(t *testing.T) {
 	stable, err := gh.LatestStableReleaseTagFromAPI(t.Context(), server.URL, "kdeps/kdeps", server.Client())
 	require.NoError(t, err)
 	assert.Equal(t, "3.1.0", stable)
-	newest, err := gh.LatestKdepsReleaseTagFromAPI(t.Context(), server.URL, "kdeps/kdeps", server.Client())
-	require.NoError(t, err)
-	assert.Equal(t, "3.1.0-nightly202612240847", newest)
-}
-
-func TestLatestKdepsReleaseTag_Wrapper(t *testing.T) {
-	t.Parallel()
-
-	tag, err := gh.LatestKdepsReleaseTag(t.Context(), "kdeps/kdeps")
-	if err != nil {
-		assert.Contains(t, err.Error(), "GitHub")
-		return
-	}
-	assert.NotEmpty(t, tag)
 }

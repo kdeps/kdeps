@@ -11,7 +11,8 @@ install.sh: install the kdeps CLI from https://github.com/kdeps/kdeps/releases
 Usage: sh install.sh [-b DIR] [-d] [VERSION]
   -b DIR   the folder to install into (default: ~/.local/bin)
   -d       print debug lines
-  VERSION  a release, such as v3.40.0 or 3.40.0 (default: the latest)
+  VERSION  a release, such as v3.40.0 or 3.40.0 (default: the newest stable
+           release), or the word nightly for the newest nightly build
 
 For all users of the computer:
   curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sudo sh -s -- -b /usr/local/bin
@@ -32,8 +33,13 @@ parse_args() {
   done
   shift $((OPTIND - 1))
   TAG=$1
+  CHANNEL=stable
   case "$TAG" in
     latest) TAG="" ;;
+    nightly)
+      TAG=""
+      CHANNEL=nightly
+      ;;
     [0-9]*) TAG="v${TAG}" ;;
   esac
   PINNED=$TAG
@@ -64,13 +70,18 @@ fetch_release() {
   }
 }
 
-# previous_release sets TAG to the newest release that has every file. A new
-# release is the latest for some minutes before its files are there.
+# previous_release sets TAG to the newest other release of CHANNEL that has
+# every file. A new release is the latest for some minutes before its files
+# are there.
 previous_release() {
   releases=$(http_copy "https://api.github.com/repos/${PREFIX}/releases?per_page=20" "Accept:application/json") || return 1
   for t in $(echo "$releases" | tr ',' '\n' |
     sed -n "s|.*\"browser_download_url\": *\"[^\"]*/download/\([^/\"]*\)/${PROJECT_NAME}_[^/\"]*_checksums.txt\".*|\1|p"); do
-    if [ "$t" != "$TAG" ]; then
+    case "$t" in
+      *-nightly*) channel=nightly ;;
+      *) channel=stable ;;
+    esac
+    if [ "$channel" = "$CHANNEL" ] && [ "$t" != "$TAG" ]; then
       TAG=$t
       return 0
     fi
@@ -172,6 +183,11 @@ get_binaries() {
 tag_to_version() {
   # A release you name needs no lookup: its files are at a fixed address.
   [ -z "${TAG}" ] || return 0
+  if [ "$CHANNEL" = nightly ]; then
+    previous_release && return 0
+    log_crit "GitHub did not answer with a nightly build. Try again, or name one from https://github.com/${PREFIX}/releases"
+    exit 1
+  fi
   log_debug "checking GitHub for the latest release"
   log_debug "will get github for "$OWNER/$REPO" and tag '${TAG}'"
   REALTAG=$(github_release "$OWNER/$REPO" "${TAG}") && true
@@ -181,7 +197,9 @@ tag_to_version() {
     log_crit "GitHub did not answer with the latest release. Try again, or name a version from https://github.com/${PREFIX}/releases"
     exit 1
   fi
-  TAG="$REALTAG"
+  # A nightly build can be the latest on GitHub. Its name starts with the
+  # stable release before it: vX.Y.Z-nightly<time> comes after vX.Y.Z.
+  TAG="${REALTAG%%-nightly*}"
 }
 adjust_format() {
   # change format (tar.gz or zip) based on OS

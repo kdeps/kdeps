@@ -3,13 +3,14 @@
 .SYNOPSIS
   Install kdeps on Windows.
 .DESCRIPTION
-  Downloads the latest (or a pinned) kdeps release zip from GitHub, extracts
+  Downloads the newest stable (or a pinned) kdeps release zip from GitHub, extracts
   kdeps.exe into an install directory, and adds that directory to the user's
   PATH. Does the same as install.sh -b DIR VERSION.
 .PARAMETER BinDir
   Directory to install kdeps.exe into. Defaults to "$env:USERPROFILE\.local\bin".
 .PARAMETER Tag
-  Release to install, such as v3.40.0 or 3.40.0. Defaults to the latest release.
+  Release to install, such as v3.40.0 or 3.40.0, or the word nightly for the
+  newest nightly build. Defaults to the newest stable release.
 .EXAMPLE
   irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 .EXAMPLE
@@ -75,13 +76,35 @@ param(
         return $true
     }
 
-    $pinned = -not ([string]::IsNullOrEmpty($Tag) -or $Tag -eq "latest")
-    if (-not $pinned) {
+    # Get-CompleteRelease names the newest release of a channel that has its
+    # files, other than $Skip. Empty: there is none.
+    function Get-CompleteRelease([bool]$Nightly, [string]$Skip) {
+        foreach ($rel in (Invoke-RestMethod -Uri "${api}?per_page=20" -UseBasicParsing)) {
+            if ($rel.tag_name -ne $Skip -and ($rel.tag_name -like "*-nightly*") -eq $Nightly -and
+                ($rel.assets | Where-Object { $_.name -like "*_checksums.txt" })) {
+                return $rel.tag_name
+            }
+        }
+        return ""
+    }
+
+    $nightly = $Tag -eq "nightly"
+    $pinned = -not ([string]::IsNullOrEmpty($Tag) -or $Tag -eq "latest" -or $nightly)
+    if ($nightly) {
+        Write-Info "Checking GitHub for the newest nightly build of kdeps..."
+        $Tag = Get-CompleteRelease $true ""
+        if (-not $Tag) {
+            throw "GitHub did not answer with a nightly build. Try again, or name one from $releases"
+        }
+    } elseif (-not $pinned) {
         Write-Info "Checking GitHub for the latest kdeps release..."
         $Tag = (Invoke-RestMethod -Uri "$api/latest" -UseBasicParsing).tag_name
         if ([string]::IsNullOrEmpty($Tag)) {
             throw "GitHub did not answer with the latest release. Try again, or name a version from $releases"
         }
+        # A nightly build can be the latest on GitHub. Its name starts with the
+        # stable release before it: vX.Y.Z-nightly<time> comes after vX.Y.Z.
+        $Tag = $Tag -replace '-nightly.*$', ''
     } elseif ($Tag -match '^\d') {
         $Tag = "v$Tag"
     }
@@ -94,13 +117,7 @@ param(
         if (-not $saved -and -not $pinned) {
             # A new release is the latest for some minutes before its files are there.
             $newest = $Tag
-            $Tag = ""
-            foreach ($rel in (Invoke-RestMethod -Uri "${api}?per_page=20" -UseBasicParsing)) {
-                if ($rel.tag_name -ne $newest -and ($rel.assets | Where-Object { $_.name -like "*_checksums.txt" })) {
-                    $Tag = $rel.tag_name
-                    break
-                }
-            }
+            $Tag = Get-CompleteRelease $nightly $newest
             if ($Tag) {
                 Write-Info "The files of $newest are not there yet: installing $Tag. To get $newest later, run: kdeps upgrade --self"
                 $saved = Save-Release $Tag $tmpDir $false
