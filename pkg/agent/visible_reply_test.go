@@ -58,5 +58,8 @@ func TestRunStreaming_ReplyWithOnlyAMarkerAndNoMemory(t *testing.T) {
 
 func TestRunStreaming_ShortTurnDropsTheDoneSignal(t *testing.T) {
 	assert.Equal(t, "The file is made.", runOneReply(t, nil, "The file is made.\n\nOK: everything is done"))
+	assert.Equal(t, "It has \"hello\".", runOneReply(t, nil, "It has \"hello\". OK: everything is done"))
+	inText := "The work is OK: everything is done"
+	assert.Equal(t, inText, runOneReply(t, nil, inText))
 	assert.Equal(t, "OK: everything is done", runOneReply(t, nil, "OK: everything is done"))
 }

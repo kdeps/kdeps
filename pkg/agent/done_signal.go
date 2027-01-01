@@ -172,14 +172,20 @@ func saysEverythingDone(content string) bool {
 	return false
 }
 
-// doneSignalTail matches the line "OK: everything is done" after other text.
-var doneSignalTail = regexp.MustCompile(`(?i)(\S)\s*\n\s*ok\s*:\s*everything is done[.!]?\s*$`)
+// doneSignalTail matches "OK: everything is done" at the end of a reply, on a
+// line of its own or after a complete sentence. In "The work is OK: everything
+// is done" the words are part of the answer.
+var doneSignalTail = regexp.MustCompile(
+	"(?i)(\\S[ \\t]*\\n|[.!?][\"'`*)]*\\s)\\s*ok\\s*:\\s*everything is done[.!]?\\s*$")
 
 // withoutDoneSignal drops the signal from a turn that does not wait for it. The
 // system prompt names the line, and a small model writes it after one tool
 // call too. A reply that is only the signal stays.
 func withoutDoneSignal(content string) string {
-	return doneSignalTail.ReplaceAllString(content, "$1")
+	if !doneSignalTail.MatchString(content) {
+		return content
+	}
+	return strings.TrimSpace(doneSignalTail.ReplaceAllString(content, "$1"))
 }
 
 // doneGateResult is what gateDoneSignal decided for a text-only round.
