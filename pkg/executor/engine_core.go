@@ -28,6 +28,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
+	"github.com/kdeps/kdeps/v3/pkg/replay"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
@@ -73,6 +74,11 @@ type Engine struct {
 	// workflowHashes keeps the hash of each workflow from its first run: a
 	// run changes the workflow on the way (components, defaults).
 	workflowHashes sync.Map
+	// requests keeps the last requests and what their steps returned, for
+	// kdeps replay. Nil keeps none.
+	requests *replay.Store
+	// stepHashes keeps what the steps of each workflow were before its first run.
+	stepHashes sync.Map
 }
 
 type inputValidator interface {

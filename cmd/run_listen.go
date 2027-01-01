@@ -56,7 +56,12 @@ func listenOptions(
 	workflowPath string,
 	debugMode bool,
 ) listen.Options {
+	again := ""
+	if eng.KeepsRequests() {
+		again = replayCommand(workflowPath)
+	}
 	return listen.Options{
+		Replay:     again,
 		ProjectDir: datadir.Origin(filepath.Dir(workflowPath)),
 		Workflow:   workflow.Metadata.Name,
 		Logger:     logging.NewLogger(debugMode),

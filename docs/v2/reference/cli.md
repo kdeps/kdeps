@@ -60,6 +60,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps backup` / `kdeps restore` | [Machine commands](/reference/cli-machine#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
 | `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
 | `kdeps secret` | [Machine commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
+| `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
 | `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List the names of the commands by task; `kdeps commands WORD` finds one by a word |
@@ -214,6 +215,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_VAULT_PASSWORD_FILE` | A file whose first line is the vault password |
 | `KDEPS_PYTHON_VERSION` | Global Python version (e.g., `3.12`) |
 | `KDEPS_OFFLINE_MODE` | Set `true` to download no models and no GitHub skills. PyBot can still come from the mirror in `KDEPS_REGISTRY_MIRROR`. A call to a model provider still goes out |
+| `KDEPS_KEEP_REQUESTS` | `false`: `kdeps run --dev` keeps no requests for [`kdeps replay`](/workflow/debug#where-the-requests-are) |
 | `KDEPS_ENV_FILE` | A file to read in place of the `.env` of the project, as `--env-file` does |
 | `KDEPS_LLM_OVERRIDE_URL` | An OpenAI-compatible endpoint that gets all model calls from workflow chat resources and agent sessions, for all backends and models. kdeps does not download or start a local model, and you do not need an API key. Use it to test workflows and agents against a stub or mock server (CI, offline). Give the address without `/v1`: kdeps adds `/v1/chat/completions` |
 | `KDEPS_PERMISSION_MODE` | `read-only`, `workspace-write`, `danger-full-access`, or `ask` (a person approves each call that changes state). Unset is `danger-full-access`. Another value stops `kdeps run` and `kdeps validate` |

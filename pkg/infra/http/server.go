@@ -137,6 +137,9 @@ type Server struct {
 	// OnReload adds the routes that are not from this server, such as the web
 	// pages, to the router of a reloaded workflow.
 	OnReload func(workflow *domain.Workflow, router *Router)
+	// Replay is the command that runs a request again that failed, for its log
+	// line. "": the requests are not kept (kdeps run without --dev).
+	Replay string
 	// Warnings lists what kdeps validate warns about in a workflow that a
 	// save loaded. kdeps run --dev prints the list after the save.
 	Warnings func(workflow *domain.Workflow) []string

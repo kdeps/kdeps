@@ -271,6 +271,16 @@ func TestServer_HandleRequest_ErrorLogNamesTheRequestID(t *testing.T) {
 	assert.Contains(t, logs.String(), "workflow execution failed")
 	assert.Contains(t, logs.String(), "request_id="+id)
 	assert.Contains(t, logs.String(), "run again with --instrument", "the log says how to see each step's values")
+
+	server.Replay = "kdeps replay"
+	logs.Reset()
+	handler(httptest.NewRecorder(), httptest.NewRequest(stdhttp.MethodPost, "/api/test", nil))
+	assert.Contains(
+		t,
+		logs.String(),
+		"go on from the step that failed: kdeps replay",
+		"under run --dev it names kdeps replay",
+	)
 }
 
 // stepError is an error that knows what a person can do about it.

@@ -43,6 +43,9 @@ func sensitiveKey(key string) bool {
 	return false
 }
 
+// Sensitive reports whether name, of a header or a field, names a credential.
+func Sensitive(name string) bool { return sensitiveKey(name) }
+
 // tokenCount reports whether key and val are a count of model tokens, such
 // as promptTokens: 12 or max_tokens: 4096. It is a number, not a credential.
 func tokenCount(key string, val any) bool {

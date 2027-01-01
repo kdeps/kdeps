@@ -608,3 +608,10 @@ func TestFifo_Errors(t *testing.T) {
 	}
 	require.Error(t, ensureFifo(filepath.Join(path, "x")))
 }
+
+func TestReport_NamesTheCommandThatTriesAgain(t *testing.T) {
+	var out strings.Builder
+	report(Options{Out: &out, Replay: "kdeps replay"}, "scans", nil, errors.New("no file"))
+	assert.Contains(t, out.String(), "[listen scans] error: no file\n")
+	assert.Contains(t, out.String(), "from the step that failed: kdeps replay\n")
+}

@@ -121,6 +121,9 @@ func (s *Server) logWorkflowExecutionFailure(r *stdhttp.Request, err error) {
 	switch {
 	case next != "":
 		args = append(args, logKeyNext, next)
+	case s.Replay != "":
+		args = append(args, logKeyNext, "see what each step returned: "+s.Replay+" --show. "+
+			"After a change, go on from the step that failed: "+s.Replay)
 	case instrument.Active() == nil:
 		args = append(args, logKeyNext, stepDetailHint())
 	}

@@ -152,6 +152,7 @@ func TestClean_EachKind(t *testing.T) {
 		"later":     putBytes(t, 1, k, "later", "shop.json"),
 		"items":     putBytes(t, 1, k, "items", "shop", "rows.jsonl"),
 		"listeners": putBytes(t, 1, k, "projects", "shop-0123456789ab", "listen", "price.watch"),
+		"requests":  putBytes(t, 1, k, "projects", "shop-0123456789ab", "requests", "1", "request.json"),
 		"prompts":   putBytes(t, 1, k, "projects", "shop-0123456789ab", "prompt", "history"),
 		"sessions":  putBytes(t, 1, k, "http-sessions", "shop.db"),
 		"browser":   putBytes(t, 1, k, "browser-sessions", "profiles", "ann", "Cookies"),

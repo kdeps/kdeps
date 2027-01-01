@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -33,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/events"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 )
 
 // runPromptOrSkill runs the workflow once with --prompt or --skill as the message.
@@ -69,7 +71,7 @@ func runPromptOrSkill(
 
 // oneTask reports whether a flag gives the workflow its one task.
 func (f *RunFlags) oneTask() bool {
-	return f.Prompt != "" || f.Skill != "" || f.Tick != "" || f.Event != ""
+	return f.Prompt != "" || f.Skill != "" || f.Tick != "" || f.Event != "" || f.replay != nil
 }
 
 // taskEngine prepares the environment and the models for a run of one task.
@@ -87,6 +89,9 @@ func taskEngine(
 	}
 	fmt.Fprintln(startDetail(os.Stdout), "\n[5/5] Starting execution...")
 	eng := setupEngine(workflow, debugMode)
+	if flags.DevMode {
+		keepRequests(eng, filepath.Join(workflow.Dir, manifest.WorkflowYAML))
+	}
 	if flags.Events {
 		eng.SetEmitter(events.NewNDJSONEmitter(os.Stderr))
 	}
