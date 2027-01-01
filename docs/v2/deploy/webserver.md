@@ -48,6 +48,7 @@ An app that uses a [WebSocket](/reference/deploy/webserver#websocket-support), s
 
 ## Read next
 
+- [Make a web page for your agent](/workflow/web-page) - a page with a form for each route, with no HTML
 - [WebServer mode reference](/reference/deploy/webserver) - every key, option and detail
 - [Docker deployment](/deploy/docker) - Package for production
 - [Workflow configuration](/workflow/configuration) - Full settings reference

@@ -49,7 +49,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps lsp` | [Dev commands](/reference/cli-dev#kdeps-lsp) | Show the mistakes of `kdeps validate` in an [editor](/reference/editors#every-mistake-while-you-type), while you type (releases after 3.48.0) |
 | `kdeps test` | [Dev commands](/reference/cli-dev#kdeps-test) | Run the `evals:` of a workflow or a component in-process, no port bound |
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
-| `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call, a chat, a `curl` command or a call of an OpenAPI file |
+| `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call, a chat, a `curl` command, a call of an OpenAPI file or a web page |
 | `kdeps map` | [Dev commands](/reference/cli-dev#kdeps-map) | Show how the steps of a project fit together, as a list or a diagram |
 | `kdeps rename` | [Dev commands](/reference/cli-dev#kdeps-rename) | Rename a step of a project in every file that names it |
 | `kdeps remove` | [Dev commands](/reference/cli-dev#kdeps-remove) | Remove a step of a project, and list what still reads it |

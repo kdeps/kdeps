@@ -21,4 +21,5 @@ package schema
 const (
 	schemaTypeObject = "object"
 	mediaTypeJSON    = "application/json"
+	mediaTypeForm    = "multipart/form-data"
 )

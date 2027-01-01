@@ -19,6 +19,7 @@
 package executor
 
 import (
+	"log/slog"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -101,4 +102,29 @@ func TestGet_AllowedHeaderBesideParams(t *testing.T) {
 	ctx.SetAllowedParams(nil)
 	ctx.SetAllowedHeaders(nil)
 	assert.Equal(t, "query", ctx.GetRequestData()["Name"], "a header does not hide a field")
+}
+
+// A file of a form counts for required: and for a rule with type: file. An
+// optional field with a rule of another type does not get it.
+func TestValidateResourceInput_Uploads(t *testing.T) {
+	ctx, err := NewExecutionContext(t.Context(), &domain.Workflow{})
+	require.NoError(t, err)
+	e := NewEngine(t.Context(), slog.Default())
+	v := &domain.ValidationsConfig{
+		Required: []string{"scan", "both"},
+		Rules: []domain.FieldRule{
+			{Field: "scan", Type: domain.FieldTypeFile, Accept: []string{".pdf"}},
+			{Field: "other", Type: domain.FieldTypeString},
+		},
+	}
+	step := &domain.Resource{ActionID: "a", Validations: v}
+	ctx.addUploads(map[string]interface{}{}, v) // no request
+	ctx.Request = &RequestContext{Body: map[string]interface{}{"both": "text"}, Files: []FileUpload{
+		{Name: "a.pdf", FieldName: "scan[]"}, {Name: "b.pdf", FieldName: "other"}, {Name: "c", FieldName: "both"},
+	}}
+	require.NoError(t, e.validateResourceInput(step, ctx))
+	ctx.Request.Files[0].Name = "a.txt"
+	require.Error(t, e.validateResourceInput(step, ctx))
+	ctx.Request.Files = nil
+	require.Error(t, e.validateResourceInput(step, ctx))
 }

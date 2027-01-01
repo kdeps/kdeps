@@ -154,6 +154,8 @@ func guideRules(kind string) []string {
 			"  {connectionName: main, query: ..., params: [...]}}`.",
 			"- Run it: `kdeps run --dev`. When a request fails, `kdeps replay --show` has what each",
 			"  step returned, and `kdeps replay` tries it again from that step after your change.",
+			"- `kdeps add page` makes `public/index.html` again with a form for each route. Run it after",
+			"  you change the fields of a route (`validations:`); a field for a file has `type: file`.",
 			"- `kdeps map` shows the steps, which step reads which, and where each one is.",
 			"  `kdeps map --output README.md` draws them in the README: run it again after you add",
 			"  or remove a step.",

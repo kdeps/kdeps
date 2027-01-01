@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	stdhttp "net/http"
 	"os"
@@ -45,10 +46,12 @@ import (
 	executorPython "github.com/kdeps/kdeps/v3/pkg/executor/python"
 	executorSearchLocal "github.com/kdeps/kdeps/v3/pkg/executor/searchlocal"
 	executorVectorStore "github.com/kdeps/kdeps/v3/pkg/executor/vectorstore"
+	"github.com/kdeps/kdeps/v3/pkg/formpage"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
 // printRoutesTo writes the API routes to w.
@@ -192,14 +195,64 @@ func TryIt(workflow *domain.Workflow, addr string) string {
 			data.Body = evalBody(workflow.Tests, method, route.Path)
 		}
 	}
+	files := routeUploads(workflow, method, route.Path)
+	if len(files) > 0 {
+		data.Body = "" // a file goes in a form, not in JSON
+	}
 	command := shellRequest(data)
 	if command == "" {
 		return ""
+	}
+	if len(files) > 0 {
+		command += formFields(workflow.Resources, route.Path, files)
 	}
 	var b strings.Builder
 	b.WriteString("\nTry it:\n")
 	for _, line := range strings.Split(command, "\n") {
 		b.WriteString("  " + line + "\n")
+	}
+	return b.String()
+}
+
+// routeUploads are the fields in which a route takes a file.
+func routeUploads(workflow *domain.Workflow, method, path string) []formpage.Field {
+	var files []formpage.Field
+	for _, form := range validator.Forms(workflow) {
+		if form.Method != method || form.Path != path {
+			continue
+		}
+		for _, field := range form.Fields {
+			if field.Kind == formpage.KindFile {
+				files = append(files, field)
+			}
+		}
+	}
+	return files
+}
+
+// formFields is the end of a curl command that sends the required fields and
+// the files of a route as a form. It is on the last line of the command: each
+// shell has its own way to go on to a next line.
+func formFields(resources []*domain.Resource, path string, files []formpage.Field) string {
+	var body map[string]any
+	_ = json.Unmarshal([]byte(tryItBody(resources, path)), &body) // it is the JSON that tryItBody made
+	for _, file := range files {
+		delete(body, file.Name)
+	}
+	var b strings.Builder
+	for _, name := range slices.Sorted(maps.Keys(body)) {
+		fmt.Fprintf(&b, " -F '%s=%v'", name, body[name])
+	}
+	for _, file := range files {
+		ending := ".pdf"
+		for _, kind := range slices.Backward(file.Accept) {
+			if group, _, isMime := strings.Cut(kind, "/"); !isMime {
+				ending = kind
+			} else if group == "image" {
+				ending = ".png"
+			}
+		}
+		fmt.Fprintf(&b, " -F '%s=@your-file%s'", file.Name, ending)
 	}
 	return b.String()
 }
@@ -303,7 +356,7 @@ func tryItTyped(t domain.FieldType) (any, bool) {
 	case domain.FieldTypeObject:
 		return map[string]any{}, true
 	case domain.FieldTypeString, domain.FieldTypeUUID, domain.FieldTypeDate,
-		domain.FieldTypePhone, domain.FieldTypeIBAN:
+		domain.FieldTypePhone, domain.FieldTypeIBAN, domain.FieldTypeFile:
 		return nil, false // text: the sample of tryItSample
 	default:
 		return nil, false

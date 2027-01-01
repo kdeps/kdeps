@@ -63,7 +63,7 @@ func mapFieldType(rule *domain.FieldRule) fieldTypeSpec {
 	case domain.FieldConstraintsArray:
 		spec.MinItems = rule.MinItems
 		spec.MaxItems = rule.MaxItems
-	case domain.FieldConstraintsNone:
+	case domain.FieldConstraintsNone, domain.FieldConstraintsFile:
 	}
 	return spec
 }

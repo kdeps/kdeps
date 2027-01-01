@@ -75,6 +75,8 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - If you deployed the `docker-compose.yml` of `kdeps build --to package` with `docker stack deploy`, run both again. Before, the API token of such an agent was the text `hex 32 makes one)` and not your token. `docker compose up` always used your token. See [Docker Swarm](/reference/deploy/docker-reference#docker-swarm).
 - `kdeps build` and `kdeps build --to k8s` print the routes that need no token.
 - `kdeps run` warns when the API token is an example from this documentation, such as `dev-token`. The agent still starts.
+- `required:` accepts a field that has an uploaded file. Before, it refused such a request with "field is required". With `type: file` in a rule, kdeps also checks the kind and the number of the files. See [Uploaded files](/reference/workflow/validation#uploaded-files).
+- For a route that takes a file, the command that `kdeps run` prints and the file of `kdeps export openapi` send a form (`multipart/form-data`). Before, they sent JSON, which cannot hold a file.
 
 **Good to know:**
 

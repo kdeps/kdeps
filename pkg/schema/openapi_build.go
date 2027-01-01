@@ -19,6 +19,7 @@
 package schema
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"sort"
@@ -147,6 +148,7 @@ func buildPathItem(
 		k := routeKey{path: path, method: strings.ToLower(method)}
 		op := buildOperation(method, path, resourcesByRoute[k],
 			resourcesForAllRoutes(workflow, method), implicitPathParams, usedOpIDs)
+		op.Description = cmp.Or(op.Description, routeDescription(workflow, path))
 		op.Responses["200"] = successResponse()
 		if answersWithFile(workflow) {
 			op.Responses["200"].Content = map[string]*OpenAPIMediaType{
@@ -169,6 +171,18 @@ func buildPathItem(
 	}
 
 	return item
+}
+
+// routeDescription is the description: of a route.
+func routeDescription(workflow *domain.Workflow, path string) string {
+	if api := workflow.Settings.APIServer; api != nil {
+		for _, route := range api.Routes {
+			if route.Path == path {
+				return route.Description
+			}
+		}
+	}
+	return ""
 }
 
 // answersWithFile reports whether the target step sends a file (apiResponse
@@ -332,18 +346,27 @@ func hasRequestBody(upperMethod string) bool {
 
 // buildRequestBody constructs the OpenAPIRequestBody for POST/PUT/PATCH methods.
 // Returns nil for other methods or when there are no fields or required fields.
-func buildRequestBody(upperMethod string, ov operationValidations) *OpenAPIRequestBody {
+func buildRequestBody(upperMethod string, ov operationValidations, uploads []string) *OpenAPIRequestBody {
 	kdeps_debug.Log("enter: buildRequestBody")
 	if !hasRequestBody(upperMethod) {
 		return nil
 	}
-	if len(ov.fieldSchemas) == 0 && len(ov.requiredFields) == 0 {
+	if len(ov.fieldSchemas) == 0 && len(ov.requiredFields) == 0 && len(uploads) == 0 {
 		return nil
 	}
 
 	bodySchema := &OpenAPISchema{
 		Type:       schemaTypeObject,
 		Properties: ov.fields(),
+	}
+	mediaType := mediaTypeJSON
+	for _, name := range uploads {
+		mediaType = mediaTypeForm // JSON cannot hold a file
+		file := &OpenAPISchema{Type: fieldTypeString, Format: "binary"}
+		if field := bodySchema.Properties[name]; field != nil {
+			file.Description = field.Description
+		}
+		bodySchema.Properties[name] = file
 	}
 	if len(ov.requiredFields) > 0 {
 		bodySchema.Required = sortedStringSet(ov.requiredFields)
@@ -354,7 +377,7 @@ func buildRequestBody(upperMethod string, ov operationValidations) *OpenAPIReque
 		// reflecting the server's real validation behaviour.
 		Required: len(ov.requiredFields) > 0,
 		Content: map[string]*OpenAPIMediaType{
-			mediaTypeJSON: {Schema: bodySchema},
+			mediaType: {Schema: bodySchema},
 		},
 	}
 }

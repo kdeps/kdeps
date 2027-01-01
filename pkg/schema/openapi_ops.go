@@ -26,6 +26,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
 // buildOperation creates an OpenAPIOperation from a set of resources that
@@ -58,7 +59,8 @@ func buildOperation(
 	ov := collectOperationValidations(append(slices.Clone(resources), forAllRoutes...), implicitPathParams)
 	op.Parameters = append(op.Parameters, ov.params...)
 	upperMethod := strings.ToUpper(method)
-	op.RequestBody = buildRequestBody(upperMethod, ov)
+	op.RequestBody = buildRequestBody(upperMethod, ov,
+		validator.UploadFields(append(slices.Clone(resources), forAllRoutes...)))
 	if !hasRequestBody(upperMethod) {
 		op.Parameters = append(op.Parameters, ov.queryFields(op.Parameters)...)
 	}

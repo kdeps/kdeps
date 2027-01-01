@@ -20,6 +20,7 @@ package executor
 
 import (
 	"maps"
+	"slices"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -113,6 +114,30 @@ func (ctx *ExecutionContext) requestDataFor(rules []domain.FieldRule) map[string
 		}
 	}
 	return data
+}
+
+// addUploads gives data the files that came in the form, under their fields,
+// so that required: and a rule with type: file see them. A field that is also
+// a text of the request keeps the text. A file in an optional field with a rule
+// of another type stays out: that rule was never for a file.
+func (ctx *ExecutionContext) addUploads(data map[string]interface{}, v *domain.ValidationsConfig) {
+	if ctx.Request == nil {
+		return
+	}
+	uploads := map[string]validator.UploadedFiles{}
+	for _, file := range ctx.Request.Files {
+		field := strings.TrimSuffix(file.FieldName, "[]")
+		uploads[field] = append(uploads[field], validator.UploadedFile{Name: file.Name, MimeType: file.MimeType})
+	}
+	for field, files := range uploads {
+		otherType := slices.ContainsFunc(v.Rules, func(rule domain.FieldRule) bool {
+			return rule.Field == field && rule.Type != "" && rule.Type != domain.FieldTypeFile
+		})
+		if !validator.IsEmpty(data[field]) || otherType && !slices.Contains(v.Required, field) {
+			continue
+		}
+		data[field] = files
+	}
 }
 
 // readLists makes a list of each field in the URL or in a form that a step has
