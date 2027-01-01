@@ -53,6 +53,8 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **Good to know:**
 
+- An app behind `webServer` (`serverType: app`) can use a WebSocket. In 3.48.0 such an app, Streamlit for example, did not load, and the log said `failed to upgrade client connection to WebSocket`.
+- `kdeps build --to binary --kdeps-version X` also uses version X for the platform of your own computer. Before, that binary got the kdeps that made it, with no message.
 - kdeps installs the newest version of a component, tool or template that it can load together with what that version requires. Before, it took the newest version by its own kdeps number, and the install failed with `needs schemas/v1 >=..., which is not published for this kdeps` when that version required schemas of a newer kdeps.
 - A component that kdeps downloads on first use is checked against the schemas that came with it. Before, the first run after an upgrade of kdeps could stop with `component validation failed`. If a component of kdeps still fails this check, the error now ends with `To get the parts of this kdeps, run: kdeps upgrade`.
 - A value that a component needs, such as the key of `exa_search`, is one line in the block `Missing runtime configuration` of `kdeps validate` and `kdeps run --plan`. Before, it was one long sentence for the component. A script that reads this text must look for the name of the variable.

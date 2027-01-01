@@ -9,7 +9,7 @@ This page lists every field and option. The [overview](/deploy/docker) shows wha
 
 ```bash
 # Package workflow into .kdeps file
-kdeps build --to package workflow.yaml
+kdeps build --to package .
 
 # Build Docker image
 kdeps build myagent-1.0.0.kdeps --tag myregistry/myagent:latest
@@ -37,7 +37,7 @@ docker logs <container>   # kdeps output: Server ready!, the Try it command, err
 The `package` command creates a `.kdeps` archive containing your workflow and resources:
 
 ```bash
-kdeps build --to package path/to/workflow.yaml
+kdeps build --to package path/to/my-agent
 ```
 
 This creates `myagent-1.0.0.kdeps` (name and version from workflow metadata).

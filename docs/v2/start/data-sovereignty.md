@@ -76,8 +76,8 @@ That block is the [client contract](/reference/llm-server/#client-contract). Eng
 Bundle the workflow, runtime, and model into one artifact and move it onto a network with no internet at all.
 
 ```bash
-kdeps build         # Docker image with the model pinned inside
-kdeps build --to binary    # single self-contained binary per architecture
+kdeps build                                # Docker image with the model inside
+kdeps build --to binary --include-models   # one binary for each platform, with the model inside
 ```
 
 See [kdeps deploy](/deploy/) for Docker, Kubernetes, ISO, and binary targets.

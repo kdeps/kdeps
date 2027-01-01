@@ -18,7 +18,7 @@ kdeps build --to binary myagent-1.0.0.kdeps --arch linux-amd64
 kdeps build --to binary myagent-1.0.0.kdeps --output dist/
 
 # Pin a specific kdeps runtime version
-kdeps build --to binary myagent-1.0.0.kdeps --kdeps-version 2.0.1
+kdeps build --to binary myagent-1.0.0.kdeps --kdeps-version 3.48.0
 ```
 
 ## How it works
@@ -70,17 +70,18 @@ kdeps build --to binary dist/my-agent-1.0.0.kdeps --output dist/
 |------|---------|-------------|
 | `--output`, `-o` | `.` | Directory where binaries are written |
 | `--arch` | *(all)* | Limit to one target: `linux-amd64`, `darwin-arm64`, ... |
-| `--kdeps-version` | *(running version)* | Specific kdeps release to download as base binary |
+| `--kdeps-version` | *(running version)* | Specific kdeps release to download as base binary. In 3.48.0 and older, it has no effect on the binary for the platform of your own computer |
+| `--include-models` | off | Put the chat models inside, for a machine with no network. See [Packaging commands](/reference/deploy/cli#kdeps-bundle-prepackage) |
 
 ## Cross-architecture builds
 
-For the host architecture, `prepackage` reuses the running kdeps binary as
-the base.  For all other architectures, it downloads the corresponding release
+For the host architecture, kdeps reuses its own running binary as
+the base, unless `--kdeps-version` names another version.  For all other architectures, it downloads the corresponding release
 binary from [GitHub Releases](https://github.com/kdeps/kdeps/releases).
 
 This means cross-arch builds require:
 - A published kdeps release (you cannot download dev builds)
-- Internet access during the `prepackage` step
+- Internet access while the command runs
 
 ```bash
 # Works immediately for the host arch - no download required
@@ -96,18 +97,12 @@ binary for the host architecture. To make cross-arch binaries from a dev build,
 give `--kdeps-version <release>`.
 :::
 
-## Re-prepackaging
+## A new version of your workflow {#re-prepackaging}
 
-`prepackage` is idempotent. If the input binary already has an embedded
-`.kdeps` archive, kdeps removes the old archive before it attaches the new one.
-As a result, you can safely prepackage a binary again with an updated workflow:
+Raise `metadata.version`, package the project, and make the binary again. The name of the file has the version, so the old binary stays:
 
 ```bash
-# First release
-kdeps build --to binary myagent-1.0.0.kdeps --output dist/
-
-# Updated workflow - re-prepackage the same output binary
-kdeps build --to binary myagent-1.1.0.kdeps --output dist/
+kdeps build --to binary myagent-1.1.0.kdeps --output dist/   # dist/myagent-1.1.0-linux-amd64 and the others
 ```
 
 ## Using with CI/CD
@@ -115,7 +110,7 @@ kdeps build --to binary myagent-1.1.0.kdeps --output dist/
 A typical GitHub Actions workflow:
 
 ```yaml
-# .github/workflows/deploy.yml
+# .github/workflows/deploy.yml, under steps:
 - name: Package workflow
   run: kdeps build --to package my-agent/ --output dist/
 
@@ -123,14 +118,15 @@ A typical GitHub Actions workflow:
   run: |
     VERSION=$(cat my-agent/workflow.yaml | grep 'version:' | head -1 | awk '{print $2}' | tr -d '"')
     kdeps build --to binary dist/my-agent-${VERSION}.kdeps \
-      --output dist/ \
-      --kdeps-version ${{ env.KDEPS_VERSION }}
+      --output dist/
 
 - name: Upload artifacts
   uses: actions/upload-artifact@v4
   with:
     name: my-agent-binaries
-    path: dist/my-agent-*
+    path: |
+      dist/my-agent-*
+      !dist/*.kdeps
 ```
 
 ## Running a prepackaged binary
@@ -162,5 +158,5 @@ It takes the flags of `kdeps run`, such as `--port 8080` or `--plan`. `--help` l
 
 ## See also
 
-- [Package command](/workflow/quickstart) - Creating `.kdeps` archives
+- [Package command](/reference/deploy/cli#kdeps-bundle-package) - Creating `.kdeps` archives
 - [Docker deployment](/deploy/docker) - Containerized deployment

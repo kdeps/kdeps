@@ -596,6 +596,10 @@ func responseErrorCause(body string) string {
 	if json.Unmarshal([]byte(body), &doc) != nil || doc.Error == nil {
 		return ""
 	}
+	// This message says nothing that the body does not say better.
+	if doc.Error.Message == domain.APIFailureMessage {
+		return ""
+	}
 	if cause, ok := doc.Error.Details["error"].(string); ok && cause != "" {
 		return cause
 	}

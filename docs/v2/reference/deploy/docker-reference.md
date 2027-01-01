@@ -41,16 +41,13 @@ services:
 KDEPS_SECRET_SHOP_KEY=... docker compose up -d
 ```
 
-Docker Swarm secrets work too:
+kdeps does not read the files that Docker Swarm puts in `/run/secrets`. For a Swarm service, give each value as a variable:
 
 ```bash
-# Create secret
-echo "my-api-key" | docker secret create api_key -
-
-# Use in container
-docker service create \
-  --secret api_key \
-  myregistry/myagent:latest
+docker service create --name myagent --publish 16395:16395 \
+  --env KDEPS_API_AUTH_TOKEN \
+  --env KDEPS_SECRET_SHOP_KEY \
+  myregistry/myagent:1.0.0
 ```
 
 ### Enable logging
@@ -72,15 +69,11 @@ services:
 # docker-compose.yml
 services:
   myagent:
-    networks:
-      - internal
     ports:
-      - "127.0.0.1:16395:16395"  # Only local access
-
-networks:
-  internal:
-    internal: true
+      - "127.0.0.1:16395:16395"  # only this computer can call the agent
 ```
+
+Do not put the agent on a network with `internal: true` only. Docker publishes no port of such a container, and the agent cannot call a cloud model or an API.
 
 ## Security hardening
 
@@ -98,7 +91,7 @@ deploy:
   apiServer:
     # auth token (required): KDEPS_API_AUTH_TOKEN env var or api_auth_token in ~/.kdeps/config.yaml
     rateLimit:
-      requestsPerMinute: 60            # sustained per-IP rate
+      requestsPerMinute: 60            # sustained rate of each caller
       burst: 10                        # burst allowance above the sustained rate
     maxBodyBytes: 1048576              # 1 MB cap on request body size
     maxConcurrent: 50                  # excess requests get 503 immediately
@@ -111,7 +104,7 @@ See [Security](/reference/advanced-config#security) for the full reference.
 ### Build fails
 
 ```bash
-# Show detailed output
+# Show the Dockerfile, with no build
 kdeps build app.kdeps --show-dockerfile
 
 # Check Docker daemon
@@ -147,9 +140,10 @@ curl -H "Authorization: Bearer $KDEPS_MANAGEMENT_TOKEN" \
   "status": "ok",
   "workflow": {
     "name": "my-agent",
-    "version": "2.0.0",
-    "description": "My AI agent",
-    "resources": 3
+    "version": "1.0.0",
+    "description": "AI agent powered by kdeps",
+    "targetActionId": "response",
+    "resources": 2
   }
 }
 ```
