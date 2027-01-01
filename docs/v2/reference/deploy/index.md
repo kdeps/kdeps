@@ -64,9 +64,11 @@ See [Docker deployment](/deploy/docker) for base OS selection, offline mode, and
 
 ## Step 4: deploy to Kubernetes
 
-Generate Kubernetes manifests and apply them:
+Make the secret with the API token once for each cluster. A pod does not start without it. Then generate the manifests and apply them:
 
 ```bash
+kubectl create secret generic my-agent-auth --from-literal=api-token="$(openssl rand -hex 32)"
+
 kdeps build --to k8s dist/my-agent-1.0.0.kdeps \
   --image registry.example.com/my-agent:v1.0.0 \
   --output k8s.yaml
@@ -84,6 +86,8 @@ These examples deploy a tag. For the check of each pull request, `kdeps export c
 
 ### GitHub Actions
 
+Make these secrets in the settings of the repository: `REGISTRY` (such as `ghcr.io/my-org`), `REGISTRY_HOST` (such as `ghcr.io`), `REGISTRY_USER`, `REGISTRY_PASSWORD`, and `KUBE_CONFIG` (the text of a kubeconfig file).
+
 ```yaml
 # .github/workflows/deploy.yml
 name: Deploy
@@ -98,7 +102,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install kdeps
-        run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+        run: |
+          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Validate
         run: kdeps validate --skip-env --format github
@@ -108,21 +114,24 @@ jobs:
 
       - name: Build and Push
         run: |
+          echo "${{ secrets.REGISTRY_PASSWORD }}" |
+            docker login ${{ secrets.REGISTRY_HOST }} -u "${{ secrets.REGISTRY_USER }}" --password-stdin
           kdeps build dist/*.kdeps \
             --tag ${{ secrets.REGISTRY }}/my-agent:${{ github.ref_name }}
           docker push ${{ secrets.REGISTRY }}/my-agent:${{ github.ref_name }}
-        env:
-          DOCKER_CONFIG: ${{ secrets.DOCKER_CONFIG }}
 
       - name: Deploy to K8s
         run: |
           kdeps build --to k8s dist/*.kdeps \
             --image ${{ secrets.REGISTRY }}/my-agent:${{ github.ref_name }} \
             --output k8s.yaml
-          kubectl apply -f k8s.yaml
+          echo "${{ secrets.KUBE_CONFIG }}" > "$RUNNER_TEMP/kubeconfig"
+          kubectl --kubeconfig "$RUNNER_TEMP/kubeconfig" apply -f k8s.yaml
 ```
 
 ### GitLab CI
+
+The runner needs `curl`, `docker` and `kubectl`, and a [Kubernetes connection](https://docs.gitlab.com/user/clusters/agent/ci_cd_workflow/) for the last line. GitLab sets the `CI_` variables.
 
 ```yaml
 # .gitlab-ci.yml
@@ -132,6 +141,8 @@ deploy:
     - tags
   script:
     - curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+    - export PATH="$HOME/.local/bin:$PATH"
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
     - kdeps validate --skip-env workflow.yaml
     - kdeps build --to package . --output dist/
     - kdeps build dist/*.kdeps --tag $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG

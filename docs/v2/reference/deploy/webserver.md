@@ -180,6 +180,8 @@ What to know about an app route:
 - **Stop.** The app, and each process that it started, stops when kdeps stops. With `deploy.scale.min: 0` (the default) the app also stops when the workflow is idle, and starts again with the next request. Set `deploy.scale.min: 1` for an app that keeps data in memory.
 - **Path.** kdeps removes `path` from the request: `/app/users` reaches the app as `/users`. `/app` is redirected to `/app/`, so relative links such as `logo.png` work. A redirect of the app to `/login` becomes `/app/login`.
 - **Links that start with `/`.** `href="/login"` in a page leaves the route. The app must add the path. kdeps sends it in `X-Forwarded-Prefix`, and the public address in `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-For`. Most frameworks have a setting for that; see the examples.
+- **WebSockets.** Streamlit and other apps that use them need a kdeps release after 3.48.0. In 3.48.0 such an app does not load, and the log says `failed to upgrade client connection to WebSocket`.
+- **What it needs.** Install the program and its packages yourself, such as `pip install streamlit`. For a Docker image, name them in [`pythonPackages`](/reference/deploy/docker#python-dependencies). If your computer has no `python` command, write `python3`.
 - **Address.** Let the app listen on `127.0.0.1`. An app on `0.0.0.0` can be reached on `appPort` without kdeps.
 - **Port.** Each app needs a port of its own, other than the port of kdeps.
 

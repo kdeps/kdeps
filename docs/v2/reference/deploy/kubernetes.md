@@ -56,12 +56,12 @@ kdeps build --to k8s examples/chatbot
 kdeps build --to k8s examples/chatbot --image registry.example.com/chatbot:v1.2.0
 
 # Save directly to a file
-kdeps build --to k8s examples/chatbot --output deploy/k8s.yaml
+kdeps build --to k8s examples/chatbot --output k8s.yaml
 
 # Full example with all flags
 kdeps build --to k8s examples/chatbot \
   --image registry.example.com/chatbot:v1.2.0 \
-  --output deploy/k8s.yaml
+  --output k8s.yaml
 ```
 
 ## Scale to zero
@@ -176,7 +176,7 @@ If you do not set `resources`, kdeps writes no `resources:` block (Kubernetes de
 
 ## Generated manifests
 
-With a fixed count (`min` equal to `max`), `kdeps build --to k8s` writes a Deployment and a Service, separated by `---` (plus a NetworkPolicy when opted in).
+With a fixed count (`min` equal to `max`), `kdeps build --to k8s` writes a Deployment and a Service, separated by `---` (plus a NetworkPolicy when opted in). The examples below leave out the `securityContext` blocks and the variables that read the [auth tokens](#auth-tokens). `kdeps build --to k8s .` shows the whole file.
 
 ## Deployment
 

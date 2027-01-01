@@ -26,10 +26,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 func TestNewPrePackageCmd_RunE(t *testing.T) {
@@ -148,4 +151,26 @@ func TestResolveBaseBinaryImpl_CleanErr(t *testing.T) {
 		bad,
 	)
 	t.Logf("clean: %v", err)
+}
+
+// --kdeps-version also holds for the platform of this computer.
+func TestPrePackageWithFlags_VersionOfTheHostBinary(t *testing.T) {
+	var asked string
+	origFetch := fetchURLFunc
+	t.Cleanup(func() { fetchURLFunc = origFetch })
+	fetchURLFunc = func(_ context.Context, url string) ([]byte, error) {
+		asked = url
+		return nil, errors.New("fetch")
+	}
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte(minimalWorkflowYAML()), 0o600))
+	pkg := filepath.Join(dir, "app.kdeps")
+	workflow := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "app", Version: "1.0.0"}}
+	require.NoError(t, CreatePackageArchive(dir, pkg, workflow))
+
+	err := PrePackageWithFlags(t.Context(), []string{pkg}, &PrePackageFlags{
+		Output: dir, Arch: runtime.GOOS + "-" + runtime.GOARCH, KdepsVersion: "v1.2.3",
+	})
+	require.Error(t, err)
+	assert.Contains(t, asked, "v1.2.3")
 }
