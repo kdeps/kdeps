@@ -45,6 +45,9 @@ func (sv *SchemaValidator) getFieldExamples(field, expectedType string) string {
 		"chat.context.role":   `"user" or "assistant"`,
 		"chat.model.timeout":  `"30s"`,
 
+		// The levels of harness.output.score, under the name of a criterion.
+		"levels": `{no date: 0, this year: 1, this month: 2}, each level with its points`,
+
 		// HTTP fields
 		"run.httpClient.url":     `"https://api.example.com/users"`,
 		enumKeyHTTPMethod:        `"GET", "POST", "PUT", "DELETE", or "PATCH"`,

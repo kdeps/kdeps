@@ -94,7 +94,8 @@ func chatModelProblems(chat *domain.ChatConfig) []string {
 	problems = append(problems, citeProblems(chat)...)
 	problems = append(problems, writeProblems(chat)...)
 	problems = append(problems, queryProblems(chat)...)
-	return append(problems, themesProblems(chat)...)
+	problems = append(problems, themesProblems(chat)...)
+	return append(problems, scoreProblems(chat)...)
 }
 
 // maxVotes is the most calls for one answer.
@@ -310,6 +311,32 @@ func themesProblems(chat *domain.ChatConfig) []string {
 	return append(problems, formProblems(chat, "themes")...)
 }
 
+// scoreProblems reports the settings that do not go with harness.output.score.
+func scoreProblems(chat *domain.ChatConfig) []string {
+	const key = "chat.harness.output.score"
+	if chat.Score == nil {
+		return nil
+	}
+	var problems []string
+	if problem := chat.Score.Problem(); problem != "" {
+		problems = append(problems, key+" "+problem)
+	}
+	if text, isText := chat.Score.From.(string); isText && reTableFile.MatchString(text) {
+		problems = append(problems, fmt.Sprintf("%s: from is the name of a file, and the model would judge the name. "+
+			"For its rows, write \"{{ fromCSV(file('%s')) }}\"", key, text))
+	}
+	if len(chat.Files) > 0 {
+		problems = append(problems, "chat.context.files does not go with "+key+": give the texts in its from")
+	}
+	if len(chat.Tools) > 0 {
+		problems = append(problems, "chat.tools does not go with "+key)
+	}
+	return append(problems, formProblems(chat, "score")...)
+}
+
+// reTableFile matches the name of a file with no expression around it.
+var reTableFile = regexp.MustCompile(`^[^\s{}]+\.(?:csv|tsv|txt|json|jsonl|xlsx)$`)
+
 // hasExpression reports whether a setting, or one of its list, is known only
 // when the agent runs.
 func hasExpression(value any) bool {
@@ -346,10 +373,11 @@ func formProblems(chat *domain.ChatConfig, own string) []string {
 		{key + "choices", !chat.Choices.IsZero()},
 		{key + "translate", chat.Translate != nil},
 		{key + "collect", chat.Collect != nil && own != "translate"}, // it is reported for collect
-		{key + "extract", chat.Extract != nil && (own == "cite" || own == "write" || own == "query" || own == "themes")},
-		{key + "cite", chat.Cite != nil && (own == "write" || own == "query" || own == "themes")},
-		{key + "write", chat.Write != nil && (own == "query" || own == "themes")},
-		{key + "query", chat.Query != nil && own == "themes"},
+		{key + "extract", chat.Extract != nil && slices.Contains([]string{"cite", "write", "query", "themes", "score"}, own)},
+		{key + "cite", chat.Cite != nil && slices.Contains([]string{"write", "query", "themes", "score"}, own)},
+		{key + "write", chat.Write != nil && slices.Contains([]string{"query", "themes", "score"}, own)},
+		{key + "query", chat.Query != nil && (own == "themes" || own == "score")},
+		{key + "themes", chat.Themes != nil && own == "score"},
 		{key + "schema", len(chat.JSONSchema) > 0},
 		{key + "keys", len(chat.JSONResponseKeys) > 0},
 		{key + "parser", chat.OutputParser != ""},

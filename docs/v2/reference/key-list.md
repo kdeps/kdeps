@@ -1,6 +1,6 @@
 # Key list
 
-Every key that kdeps reads in the files of a project: 823 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
+Every key that kdeps reads in the files of a project: 835 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
 In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the names of the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
@@ -176,6 +176,18 @@ A step (resources/NAME.yaml, or an entry of resources: in workflow.yaml).
 | <span v-pre>`chat.harness.output.query.tables`</span> | text or list of text | The tables that a query may read. The default is all of them. |
 | <span v-pre>`chat.harness.output.query.tries`</span> | number | How many queries the model may write, when one has an error. The default is 3. |
 | <span v-pre>`chat.harness.output.schema`</span> | names of your own | JSON Schema of the answer. |
+| <span v-pre>`chat.harness.output.score`</span> | group of keys | Gives texts, such as leads, offers or applications, a score from 0 to 100 on your criteria, and puts the best first. The model chooses a level for each criterion and copies the words that show it, and kdeps does the math. The prompt says what the texts are. The output is {items: [{rank, score, levels, quotes, out, check}], total, check}, and each item has the fields of its record too. |
+| <span v-pre>`chat.harness.output.score.criteria`</span> | names of your own | Required. What to look at. Each is name: what it is about, with the levels no, partly and yes, or name: with the keys below. |
+| <span v-pre>`chat.harness.output.score.criteria.*.about`</span> | text | What to look at. The model reads it. |
+| <span v-pre>`chat.harness.output.score.criteria.*.best`</span> | text | With number: low, high, or the number that gets all points. |
+| <span v-pre>`chat.harness.output.score.criteria.*.levels`</span> | names of your own | What a text can have, and the points for each: {no date: 0, this year: 1, this month: 2}. The default is no, partly and yes. |
+| <span v-pre>`chat.harness.output.score.criteria.*.must`</span> | true or false | true: an item with the lowest level has the score 0, and the name of the criterion is in out. |
+| <span v-pre>`chat.harness.output.score.criteria.*.number`</span> | text | A field of the record with a number, such as price. kdeps compares the numbers, and the model does not see them. |
+| <span v-pre>`chat.harness.output.score.criteria.*.weight`</span> | number | How much it counts. The default is 1. With 0 it is in the output and does not count. |
+| <span v-pre>`chat.harness.output.score.criteria.*.worst`</span> | number | With number and a number in best: the number that gets no points. |
+| <span v-pre>`chat.harness.output.score.field`</span> | text or list of text | The field of a record that the model reads, or a list of fields. The default is the field with the longest texts. |
+| <span v-pre>`chat.harness.output.score.from`</span> | text or list | Required. <span v-pre>The texts: a list of texts or records, such as "{{ fromCSV(file('leads.csv')) }}", or one text.</span> |
+| <span v-pre>`chat.harness.output.score.quotes`</span> | true or false | false: no words of the text that show each level. The answers are shorter and faster then. The default is true. |
 | <span v-pre>`chat.harness.output.themes`</span> | text or group of keys | Finds what a list of comments, reviews or answers is about. The model names the themes and sorts each comment, and kdeps counts them, so the numbers are exact. The prompt says what you want to know. The output is {themes: [{name, about, count, share, new, quotes}], items, total, other, empty, check}. Write an expression with the comments, or a map. |
 | <span v-pre>`chat.harness.output.themes.field`</span> | text | The field of a record that has the comment. The default is the field with the longest texts. |
 | <span v-pre>`chat.harness.output.themes.from`</span> | text or list | Required. <span v-pre>The comments: a list of texts, or records with a text, such as "{{ fromCSV(file('comments.csv')) }}".</span> |
