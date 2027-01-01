@@ -442,6 +442,8 @@ func TestReviewFindings(t *testing.T) {
 	assert.False(t, one("n", 1).rounds("1.000"))
 	assert.True(t, one("n", 11.66666).rounds("11.667"))
 	assert.True(t, one("n", 1234.53).rounds("1,234.5"))
+	assert.True(t, one("n", 1234.6).rounds("1,235"))
+	assert.True(t, one("n", 1234).says("There are 1,234 orders.", "1234"))
 
 	assert.True(t, namesTable("CustomerID", "customers", "id"))
 	assert.True(t, namesTable("customerId", "customers", "ID"))

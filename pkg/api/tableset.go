@@ -862,11 +862,20 @@ func codeOf(query, driver string) (string, error) {
 	if reTwoDots.MatchString(code) {
 		return "", errors.New("write a table without the name of its database")
 	}
+	// The round() of a schema is not the one of the database.
+	if m := reSchemaCall.FindString(code); m != "" {
+		return "", fmt.Errorf("write a function without a schema, not %s", strings.TrimSpace(m)+")")
+	}
 	return code, nil
 }
 
 // reTwoDots is hr..orders, a table of another database of SQL Server.
 var reTwoDots = regexp.MustCompile(`\.\s*\.`)
+
+// reSchemaCall is a call of a function with a schema, such as hr.round(.
+var reSchemaCall = regexp.MustCompile(
+	"(?:[\\pL\\pN_$]+|[\"`\\]])\\s*\\.\\s*(?:[\\pL_][\\pL\\pN_$]*|\"[^\"]*\"|\\[[^\\]]*\\]|`[^`]*`)\\s*\\(",
+)
 
 // bareName is the name of a table without its schema, in small letters.
 func bareName(name string) string {

@@ -362,6 +362,9 @@ func (r *Rows) rounds(said string) bool {
 		digits = len(text) - at - 1
 	}
 	const ten, thousands = 10, 3
+	if digits == thousands && r.rounds(strings.ReplaceAll(text, ".", "")) {
+		return true // 1,235 for 1234.6
+	}
 	scale := math.Pow(ten, float64(digits))
 	for _, row := range r.Rows {
 		for _, cell := range row {

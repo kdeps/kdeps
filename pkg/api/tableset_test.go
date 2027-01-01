@@ -230,9 +230,10 @@ func TestGuard_OtherDatabases(t *testing.T) {
 	others, err := databasesOf(rows, use)
 	require.NoError(t, err)
 	refuse := guard(sqlDriverMySQL, append(others, use...), use)
-	require.NoError(t, refuse("SELECT orders.id FROM orders"))
+	require.NoError(t, refuse("SELECT ROUND(orders.id, 2) FROM orders WHERE orders.id IN (1, 2) AND (orders.id) > 0.5"))
 	for _, query := range []string{
-		"SELECT * FROM hr.salaries", "SELECT * FROM `hr`.orders", "SELECT 1 AS hr FROM hr.secret", "SELECT * FROM x..orders",
+		"SELECT * FROM hr.salaries", "SELECT * FROM `hr`.orders", "SELECT 1 AS hr FROM hr.secret",
+		"SELECT secret.round(1)", `SELECT "secret" . "abs" (1)`, "SELECT * FROM x..orders",
 	} {
 		require.Error(t, refuse(query), query)
 	}
