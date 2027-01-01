@@ -51,7 +51,8 @@ It connects to the network only when you ask it to, for example:
 
 - to download a model or the llama.cpp runtime you configured,
 - to call an LLM provider or API that you put in a workflow,
-- to pull or push packages on the [kdeps.io](https://kdeps.io) registry.
+- to pull or push packages on the [kdeps.io](https://kdeps.io) registry,
+- to ask GitHub for the number of the newest kdeps release, in `kdeps upgrade`, `kdeps install` and `kdeps doctor`. The request has no data about you or your projects.
 
 Tracing is off by default. It turns on only when you set an OpenTelemetry endpoint (`OTEL_EXPORTER_OTLP_ENDPOINT`), and the traces go to that endpoint, which you choose and run.
 

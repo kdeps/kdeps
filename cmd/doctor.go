@@ -48,6 +48,7 @@ func newDoctorCmd() *cobra.Command {
   - Free disk space for models, total RAM, and the default port (16395)
   - PyBot (python3 on PATH, downloaded or not) and the network
   - The host that local language models download from (huggingface.co)
+  - A newer release of kdeps
   - The knowledge vault: its folder and how many notes it has
   - Your own tool policy and budget events in ~/.kdeps
 

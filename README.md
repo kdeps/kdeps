@@ -114,7 +114,7 @@ my-agent/
     index.html       # the web page
 ```
 
-**From an older kdeps?** Some commands have a new name since kdeps 3.47, such as `kdeps build` for `kdeps bundle build`. See [Names that changed](https://kdeps.com/reference/cli#names-that-changed).
+**From an older kdeps?** `kdeps upgrade --self` gets the newest release (before 3.47.0: run the install command again). Some commands have a new name since kdeps 3.47, such as `kdeps build` for `kdeps bundle build`. See [Names that changed](https://kdeps.com/reference/cli#names-that-changed).
 
 The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install. Then do a [tutorial](https://kdeps.com/tutorials/): each one builds a useful agent from an empty folder.
 
