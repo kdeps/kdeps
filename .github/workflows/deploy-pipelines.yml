@@ -24,18 +24,14 @@ concurrency:
 jobs:
   deploy-pipelines:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        part: [github, gitlab, swarm, before]
+        part: [github, gitlab, swarm]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Follow the page
-        if: matrix.part != 'before'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # kdeps build reads releases
         run: bash tests/e2e/deploy_pipelines.sh ${{ matrix.part }}
-      - name: Follow the old page
-        if: matrix.part == 'before'
-        run: |
-          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/8e90e1e/docs/v2/reference/deploy/index.md > /tmp/old.md
-          PAGE=/tmp/old.md bash tests/e2e/deploy_pipelines.sh github

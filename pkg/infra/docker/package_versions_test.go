@@ -196,3 +196,29 @@ func TestResolvePackageVersions_OnlyNeededPackages(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{kdepsReleaseRepo, ollamaReleaseRepo}, repos)
 }
+
+// An image that gets this kdeps for both processors installs no release, so
+// its build asks GitHub nothing.
+func TestBuildTemplateData_ThisKdepsInTheImageNeedsNoGitHubCall(t *testing.T) {
+	orig := latestReleaseTagFunc
+	t.Cleanup(func() { latestReleaseTagFunc = orig })
+	calls := 0
+	latestReleaseTagFunc = func(context.Context, string) (string, error) {
+		calls++
+		return "1.2.3", nil
+	}
+
+	b := &Builder{BaseOS: "alpine", PrepackagedBinaries: map[string]string{"amd64": "a", "arm64": "b"}}
+	for _, pins := range []*domain.PackageVersions{nil, {Kdeps: "latest"}} {
+		wf := &domain.Workflow{}
+		wf.Settings.AgentSettings.Versions = pins
+		_, err := b.buildTemplateData(context.Background(), wf)
+		require.NoError(t, err)
+	}
+	assert.Zero(t, calls)
+
+	delete(b.PrepackagedBinaries, "arm64")
+	_, err := b.buildTemplateData(context.Background(), &domain.Workflow{})
+	require.NoError(t, err)
+	assert.Equal(t, 1, calls, "an arch with no binary installs a release")
+}

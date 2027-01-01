@@ -143,8 +143,10 @@ jobs:
         run: kdeps validate --skip-env --format github
 
       - name: Build and push the image
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # kdeps asks GitHub for the newest releases
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           kdeps build . --tag "$IMAGE"
           docker push "$IMAGE"
 
@@ -161,7 +163,7 @@ jobs:
 
 ### GitLab CI
 
-Make one CI/CD variable in the settings of the project: `KUBECONFIG`, of the type **File**, with the text of a kubeconfig file. GitLab sets the `CI_` variables. A runner of your own must permit [Docker-in-Docker](https://docs.gitlab.com/ci/docker/using_docker_build/#use-docker-in-docker).
+Make one CI/CD variable in the settings of the project: `KUBECONFIG`, of the type **File**, with the text of a kubeconfig file. GitLab sets the `CI_` variables. When the build stops with `API rate limit exceeded`, add the variable `GITHUB_TOKEN`: a GitHub token with no permissions. A runner of your own must permit [Docker-in-Docker](https://docs.gitlab.com/ci/docker/using_docker_build/#use-docker-in-docker).
 
 ```yaml
 # .gitlab-ci.yml

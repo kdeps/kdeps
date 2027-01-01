@@ -35,7 +35,7 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 PAGE=${PAGE:-$REPO/docs/v2/reference/deploy/index.md}
 SWARM_PAGE=$REPO/docs/v2/reference/deploy/docker-reference.md
 WORK=$(mktemp -d)
-HOST=172.17.0.1 # this computer, as containers see it
+HOST=$(hostname -I | awk '{print $1}') # not the docker0 address: the daemon of the GitLab job has one too
 REGISTRY=$HOST:5000
 TOKEN=$(openssl rand -hex 16)
 FAILED=0
@@ -44,13 +44,13 @@ pass() { echo "PASS: $1"; }
 fail() { echo "FAIL: $1"; FAILED=$((FAILED + 1)); }
 note() { echo; echo "=== $1"; }
 
-# block FILE FIRST-LINE: the code block that starts with this line.
+# block FILE TEXT: the first code block that has this text.
 block() {
     python3 - "$1" "$2" <<'PY'
 import re, sys, textwrap
 for body in re.findall(r"^ *```\w*[^\n]*\n(.*?)^ *```", open(sys.argv[1]).read(), re.S | re.M):
     body = textwrap.dedent(body)
-    if body.startswith(sys.argv[2]):
+    if sys.argv[2] in body:
         print(body, end="")
         sys.exit()
 sys.exit(f"no block {sys.argv[2]} in {sys.argv[1]}")
@@ -101,7 +101,7 @@ prepare() {
     scale=$(block "$PAGE" "# workflow.yaml" | grep scale:) || { fail "no scale on the page"; return; }
     sed -i "s/^deploy:/deploy:\n$scale/" workflow.yaml
     git -c user.name=t -c user.email=t@example.com commit -qam scale
-    block "$PAGE" "kubectl create secret generic" |
+    block "$PAGE" "kubectl create secret docker-registry" |
         sed "s/\$(openssl rand -hex 32)/$TOKEN/; s/ghcr.io/$REGISTRY/; s/USER/ci/; s/=TOKEN/=secret/" > "$WORK/prepare.sh"
     cat "$WORK/prepare.sh"
     bash -e "$WORK/prepare.sh" || fail "a command of the preparation"
@@ -128,10 +128,9 @@ import os, re, subprocess, sys, yaml
 reg = os.environ["REGISTRY"]
 work = os.environ["WORK"]
 text = open(work + "/deploy.yml").read().replace("ghcr.io", reg)
-values = {"secrets.GITHUB_TOKEN": "secret", "github.actor": "ci", "github.ref_name": "v1.0.0",
-          "github.repository": "my-org/my-agent", "secrets.KUBE_CONFIG": os.environ["KUBECONFIG_TEXT"],
-          "secrets.REGISTRY": reg + "/my-org", "secrets.REGISTRY_HOST": reg,
-          "secrets.REGISTRY_USER": "ci", "secrets.REGISTRY_PASSWORD": "secret"}
+text = text.replace('echo "$GITHUB_TOKEN" | docker login', "echo secret | docker login")  # the login of this registry
+values = {"secrets.GITHUB_TOKEN": os.environ.get("GITHUB_TOKEN", ""), "github.actor": "ci", "github.ref_name": "v1.0.0",
+          "github.repository": "my-org/my-agent", "secrets.KUBE_CONFIG": os.environ["KUBECONFIG_TEXT"]}
 fill = lambda t: re.sub(r"\$\{\{\s*([\w.]+)\s*\}\}", lambda m: values[m[1]], str(t))
 flow = yaml.safe_load(text)
 env = dict(os.environ, RUNNER_TEMP=work, GITHUB_PATH=work + "/path")
@@ -171,7 +170,7 @@ part_gitlab() {
     npx -y gitlab-ci-local@4.79.1 deploy --privileged --volume certs:/certs/client \
         --variable CI_COMMIT_TAG=v1.0.0 --variable "CI_REGISTRY=$REGISTRY" \
         --variable "CI_REGISTRY_IMAGE=$REGISTRY/my-org/my-agent" --variable CI_REGISTRY_USER=ci \
-        --variable CI_REGISTRY_PASSWORD=secret --variable KUBECONFIG=kubeconfig < /dev/null
+        --variable CI_REGISTRY_PASSWORD=secret --variable KUBECONFIG=kubeconfig --variable "GITHUB_TOKEN=${GITHUB_TOKEN:-}" < /dev/null
     [ $? = 0 ] && pass "the GitLab job" || fail "the GitLab job"
     answer_from_cluster
 }
@@ -185,7 +184,7 @@ part_swarm() {
     note "docker stack deploy with the file of kdeps build --to package"
     block "$SWARM_PAGE" "kdeps build --to package . --output dist/" > "$WORK/stack.sh"
     cat "$WORK/stack.sh"
-    bash -e "$WORK/stack.sh" && pass "the commands of the page" || fail "the commands of the page"
+    timeout 400 bash -ex "$WORK/stack.sh" && pass "the commands of the page" || fail "the commands of the page"
     ask http://localhost:16395
     for _ in $(seq 60); do docker service ls | grep -q 1/1 && break; sleep 1; done
     docker service ls
