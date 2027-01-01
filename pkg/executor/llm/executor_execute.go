@@ -150,12 +150,10 @@ func (e *Executor) executeChat(
 		return nil, chatRun{}, err
 	}
 	applyOverrideURL(resolvedConfig)
-
 	modelStr, promptStr, fallbackRoutes, err := e.resolveModelForExecution(evaluator, ctx, resolvedConfig)
 	if err != nil {
 		return nil, chatRun{}, err
 	}
-
 	resolvedConfig.Model = modelStr
 	messages, msgErr := e.buildMessages(evaluator, ctx, resolvedConfig, promptStr)
 	if msgErr != nil {
@@ -195,20 +193,11 @@ func (e *Executor) executeChat(
 	}
 	recordWorkflowResponse(resolveBackend(resolvedConfig), resolvedConfig.Model, response, nil, time.Since(started))
 
-	// Run the tool dispatch loop when tools are present AND the executor can handle them.
-	// toolExecutor is needed for resource-based tools (workflow mode); Execute,
-	// MCP and A2A tools are self-contained. Either path suffices to enable the loop.
 	// PyBot calls no tools, so its answer for a busy model is final.
-	if !pybotAnswered && len(allTools) > 0 && (e.tools() != nil || hasDirectlyExecutableTools(allTools)) {
-		requestConfig.ToolChoice = ""
-		response, err = e.handleToolCalls(
-			ctx, conv, resolvedConfig, allTools, messages, requestConfig, call, response,
-		)
+	if !pybotAnswered && e.canRunTools(allTools) {
+		response, err = e.runToolRounds(ctx, conv, resolvedConfig, allTools, messages, requestConfig, call, response)
 		if err != nil {
 			return nil, chatRun{}, err
-		}
-		if !resolvedConfig.JSONResponse {
-			cleanReply(response)
 		}
 	}
 	e.parseReply(resolvedConfig, response)
@@ -433,4 +422,36 @@ func (e *Executor) mockToolCalls(ctx *executor.ExecutionContext, config *domain.
 	answered := *resolved
 	answered.MockReply = &last
 	return e.mockResult(&answered)
+}
+
+// canRunTools reports whether the tool dispatch loop runs: tools are offered
+// and the executor can run them. Resource-based tools (workflow mode) need the
+// tool executor; Execute, MCP and A2A tools are self-contained. Either path
+// enables the loop.
+func (e *Executor) canRunTools(tools []domain.Tool) bool {
+	return len(tools) > 0 && (e.tools() != nil || hasDirectlyExecutableTools(tools))
+}
+
+// runToolRounds runs the tool dispatch loop after the first reply. The model
+// chooses its tools freely from here (no forced tool choice), and a text reply
+// is cleaned unless the step wants JSON.
+func (e *Executor) runToolRounds(
+	ctx *executor.ExecutionContext,
+	conv *toolConversation,
+	cfg *domain.ChatConfig,
+	tools []domain.Tool,
+	messages []map[string]interface{},
+	requestConfig ChatRequestConfig,
+	call chatCall,
+	response map[string]interface{},
+) (map[string]interface{}, error) {
+	requestConfig.ToolChoice = ""
+	response, err := e.handleToolCalls(ctx, conv, cfg, tools, messages, requestConfig, call, response)
+	if err != nil {
+		return nil, err
+	}
+	if !cfg.JSONResponse {
+		cleanReply(response)
+	}
+	return response, nil
 }

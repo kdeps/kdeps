@@ -37,14 +37,7 @@ import (
 // explainDocs is the page of the docs with every key.
 const explainDocs = "https://kdeps.com/reference/key-list"
 
-func newExplainCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newExplainCmd")
-	var asJSON, asMarkdown bool
-	var dir string
-	cmd := &cobra.Command{
-		Use:   "explain [KEY | WORD...]",
-		Short: "Show what a key of a workflow or a step does, and find a key by a word",
-		Long: `Show what a key of a kdeps file does, what it holds and which keys go below
+const explainLong = `Show what a key of a kdeps file does, what it holds and which keys go below
 it, and find the key for a task.
 
 With no argument, kdeps explain prints the names of the first keys of a step
@@ -85,7 +78,16 @@ Examples:
   kdeps explain retry attempts
 
   # Every key as JSON, for a script or a model that writes workflows
-  kdeps explain --json`,
+  kdeps explain --json`
+
+func newExplainCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newExplainCmd")
+	var asJSON, asMarkdown bool
+	var dir string
+	cmd := &cobra.Command{
+		Use:   "explain [KEY | WORD...]",
+		Short: "Show what a key of a workflow or a step does, and find a key by a word",
+		Long:  explainLong,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
 			index, err := explainIndexFor(dir, asMarkdown)

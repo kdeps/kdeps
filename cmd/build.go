@@ -46,15 +46,7 @@ type BuildFlags struct {
 	NoCache        bool
 }
 
-// newBuildCmd creates the build command.
-func newBuildCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newBuildCmd")
-	flags := &BuildFlags{}
-
-	buildCmd := &cobra.Command{
-		Use:   "build [path]",
-		Short: "Build Docker image from workflow or agency",
-		Long: `Build Docker image from a kdeps workflow or agency
+const buildLong = `Build Docker image from a kdeps workflow or agency
 
 This is optional - kdeps runs locally by default.
 Use this only for deployment/distribution.
@@ -103,8 +95,18 @@ Examples:
   kdeps build examples/chatbot --show-dockerfile
 
   # Build without cache
-  kdeps build examples/chatbot --no-cache`,
-		Args: cobra.MaximumNArgs(1),
+  kdeps build examples/chatbot --no-cache`
+
+// newBuildCmd creates the build command.
+func newBuildCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newBuildCmd")
+	flags := &BuildFlags{}
+
+	buildCmd := &cobra.Command{
+		Use:   "build [path]",
+		Short: "Build Docker image from workflow or agency",
+		Long:  buildLong,
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return BuildImageWithFlagsInternal(cmd, orCurrentDir(args), flags)
 		},
