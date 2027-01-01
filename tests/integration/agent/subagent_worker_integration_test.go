@@ -134,3 +134,108 @@ loop:
 	require.NoError(t, err)
 	assert.Len(t, entries, s.files+1, "the files and .git")
 }
+
+// weakTeamStreamer is a small model with three subagents. The subagent of
+// 0.txt writes its call as a program writes it, the subagent of 1.txt calls
+// the tool, and the subagent of 2.txt only says that it did the work. The
+// main loop answers "all done" each time it is asked.
+type weakTeamStreamer struct {
+	mu      sync.Mutex
+	started bool
+	wrote   map[string]bool
+	asked   []string
+}
+
+func (s *weakTeamStreamer) StreamChat(
+	_ context.Context, cfg *domain.ChatConfig, w io.Writer,
+) (string, []domain.StreamedToolCall, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	parts := []string{cfg.Prompt, cfg.Messages}
+	for _, it := range cfg.Scenario {
+		parts = append(parts, it.Prompt)
+	}
+	text := strings.Join(parts, "\n")
+	say := func(reply string) string {
+		_, _ = io.WriteString(w, reply)
+		return reply
+	}
+	if !strings.Contains(text, "You are a subagent") {
+		if s.started {
+			s.asked = append(s.asked, text)
+			return say("All three files are made."), nil, nil
+		}
+		s.started = true
+		var calls []domain.StreamedToolCall
+		for i := range 3 {
+			data, _ := json.Marshal(map[string]string{"task": fmt.Sprintf("Make FILE=%d.txt", i)})
+			calls = append(calls, domain.StreamedToolCall{ID: "s", Name: "subagent", Arguments: string(data)})
+		}
+		return "", calls, nil
+	}
+	_, rest, _ := strings.Cut(text, "FILE=")
+	file, _, _ := strings.Cut(rest, ".txt")
+	if file == "2" || s.wrote[file] {
+		return say("The file " + file + ".txt has the work in it now."), nil, nil
+	}
+	s.wrote[file] = true
+	if file == "0" {
+		return say("```\nbash_exec(command=\"echo work > 0.txt\")\n```"), nil, nil
+	}
+	return "", []domain.StreamedToolCall{{
+		ID: "b", Name: "bash_exec", Arguments: `{"command":"echo work > 1.txt"}`,
+	}}, nil
+}
+
+// TestSubagents_NoFalseSuccess checks both ends of a subagent that stops
+// early. A call that it wrote as text runs, so its work is done. And the
+// task of a subagent that changed no file is under the answer, when the
+// model was asked about it and still says that all is done.
+func TestSubagents_NoFalseSuccess(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	dir := t.TempDir()
+	for _, args := range [][]string{{"init", "--quiet"}, {
+		"-c", "user.name=t", "-c", "user.email=t@example.com",
+		"commit", "--quiet", "--allow-empty", "-m", "first",
+	}} {
+		cmd := exec.CommandContext(t.Context(), "git", args...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, string(out))
+	}
+	t.Chdir(dir)
+
+	var chat domain.ChatConfig
+	require.NoError(t, yaml.Unmarshal([]byte(`
+context: {prompt: start}
+loop:
+  subagents: {tools: all, parallel: 3, maxRounds: 5}
+`), &chat))
+	reg := tools.NewRegistry()
+	agent.RegisterBuiltinTools(t.Context(), reg)
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "test", Version: "1.0.0"}}
+	s := &weakTeamStreamer{wrote: map[string]bool{}}
+	loop := agent.New(t.Context(), executor.NewEngine(t.Context(), nil), wf, reg, agent.Config{
+		Model: "test", Streamer: s, Subagents: chat.Loop.SubagentSettings(),
+		PermissionMode: agent.PermissionDangerFullAccess,
+	})
+	var shown strings.Builder
+	answer, err := loop.RunStreaming(t.Context(), "start", &shown)
+	require.NoError(t, err)
+
+	assert.FileExists(t, filepath.Join(dir, "0.txt"), "the call written as text ran")
+	assert.FileExists(t, filepath.Join(dir, "1.txt"))
+	assert.NoFileExists(t, filepath.Join(dir, "2.txt"))
+
+	require.GreaterOrEqual(t, len(s.asked), 2, "the model was asked about the subagent before the turn ended")
+	assert.Contains(t, s.asked[len(s.asked)-1], "Make FILE=2.txt")
+	for _, out := range []string{answer, shown.String()} {
+		assert.Contains(t, out, "All three files are made.")
+		assert.Contains(t, out, "a subagent changed no file")
+		assert.Contains(t, out, "- Make FILE=2.txt")
+		assert.NotContains(t, out, "- Make FILE=0.txt")
+		assert.NotContains(t, out, "- Make FILE=1.txt")
+	}
+}

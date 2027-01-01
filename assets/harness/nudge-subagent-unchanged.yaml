@@ -1,0 +1,11 @@
+version: 1.0.0
+name: nudge-subagent-unchanged
+kind: standalone
+maxOccurrences: 1
+body: >-
+  A subagent came back and changed no file. Its task:{{.Tasks}}
+
+  If that task was to change files, it is not done, whatever the report of
+  the subagent says. Call the subagent tool again with the same task, or make
+  the change yourself. If you do neither, say in your answer that this task
+  is not done. Do not say that it is done.

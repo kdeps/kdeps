@@ -90,3 +90,24 @@ func TestRecoverTextToolCalls_Refuses(t *testing.T) {
 		assert.Empty(t, calls, name)
 	}
 }
+
+func TestRecoverTextToolCalls_Plain(t *testing.T) {
+	tools := []domain.Tool{{Name: "read_file"}}
+
+	calls, ok := recoverTextToolCalls(textReply(`read_file(file_path="calc.py")`), tools)
+	require.True(t, ok)
+	require.Len(t, calls, 1)
+	name, args, _, parsed := parseToolCallFunction(calls[0])
+	require.True(t, parsed)
+	assert.Equal(t, "read_file", name)
+	assert.JSONEq(t, `{"file_path": "calc.py"}`, args)
+
+	// A call inside an answer, and a call of a tool that the chat has not.
+	for _, content := range []string{
+		`I ran read_file(file_path="calc.py") and the function is there.`,
+		`bash_exec(command="ls")`,
+	} {
+		_, ok = recoverTextToolCalls(textReply(content), tools)
+		assert.False(t, ok, content)
+	}
+}

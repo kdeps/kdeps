@@ -435,6 +435,7 @@ subagent.worker.instructions: "Rules for its work that are not in the task, for 
 subagent.worker.tools: "Leave it out in most cases: the subagent then has every tool of this session. Name tools, separated by commas, only to take the other tools away from it. It always has read_file"
 subagent.worker.changed: "[kdeps] Its changes are in the working directory now, not committed: {files}"
 subagent.worker.unchanged: "[kdeps] It changed no file. If its task was to change files, that task is not done."
+subagent.worker.idle_notice: "[kdeps: a subagent changed no file. If its task was to change files, that task is NOT done:{tasks}]"
 subagent.worker.conflict: "[kdeps] None of its changes are in the working directory, because these files also changed there: {files}. All its work is on the git branch {branch}. Merge it, or do the task again."
 subagent.worker.branch: "[kdeps] Its commits are on the git branch {branch}."
 # A subagent on another computer (loop.subagents.workers).

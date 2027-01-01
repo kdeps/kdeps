@@ -99,6 +99,9 @@ func (l *Loop) runOnPool(req subagent.Request) (string, error) {
 		runErr = errors.New(out.Error)
 	}
 	res, err := parcel.Finish(l.ctx, out.Bundle, runErr != nil)
+	if runErr == nil && err == nil {
+		l.workerCameBack(req.Task, res)
+	}
 	return workerReply(out.Report, runErr, res, err)
 }
 

@@ -467,3 +467,34 @@ func TestWorkers_AReportWithNoChangeSaysSo(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, reply, "changed no file")
 }
+
+func TestIdleTasks(t *testing.T) {
+	l := &Loop{}
+	none := worktree.Result{}
+	l.workerCameBack("Change the timeout in settings.json", none)
+	l.workerCameBack("Change the timeout in settings.json", none)
+	l.workerCameBack("Fix multiply in calc.py", none)
+	l.workerCameBack("Say what the project does", none)
+	l.workerCameBack("Update docs/README.md", worktree.Result{Files: []string{"docs/README.md"}})
+	assert.Len(t, l.openIdleTasks(), 3, "a task is kept once")
+
+	// A later subagent that changed the file of a task settles that task.
+	l.workerCameBack("Set timeout to 60", worktree.Result{Files: []string{"conf/settings.json"}})
+	assert.Equal(t, []string{"Fix multiply in calc.py", "Say what the project does"}, l.openIdleTasks())
+
+	// So does an edit of the model itself, and the same task done again.
+	l.fileChanged("/repo/calc.py")
+	l.workerCameBack("Say what the project does", worktree.Result{Branch: "kdeps/subagent-1"})
+	assert.Empty(t, l.openIdleTasks())
+
+	l.workerCameBack("a", none)
+	l.resetIdleTasks()
+	assert.Empty(t, l.openIdleTasks())
+
+	long := strings.Repeat("word ", 60)
+	list := idleTaskList([]string{"one\n  two", long})
+	assert.Contains(t, list, "\n- one two\n- word")
+	assert.Contains(t, list, "...")
+	assert.Less(t, len(list), 160)
+	assert.Contains(t, idleSubagentsNotice([]string{"one"}), "changed no file")
+}
