@@ -44,6 +44,56 @@ curl http://localhost:16395/health
 - **`KillMode=mixed`** sends the stop to kdeps only. The default also stops the commands of the requests in progress.
 - **`TimeoutStopSec`** is `deploy.limits.drain` (60 seconds by default) and 15 seconds more.
 
+## macOS: launchd
+
+launchd is part of macOS. Put the port and the token in the `.env` file of the project:
+
+```ini
+# ~/agents/my-agent/.env
+KDEPS_BIND_PORT=16395
+KDEPS_API_AUTH_TOKEN=a-long-random-text
+```
+
+Go to the project folder and make the service. The command fills in your user, the folder and the path of kdeps:
+
+```bash
+cd ~/agents/my-agent
+sudo tee /Library/LaunchDaemons/my-agent.plist > /dev/null <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>Label</key><string>my-agent</string>
+  <key>UserName</key><string>$USER</string>
+  <key>WorkingDirectory</key><string>$PWD</string>
+  <key>ProgramArguments</key><array>
+    <string>$(command -v kdeps)</string><string>run</string><string>workflow.yaml</string>
+  </array>
+  <key>EnvironmentVariables</key><dict>
+    <key>HOME</key><string>$HOME</string>
+    <key>PATH</key><string>$PATH</string>
+  </dict>
+  <key>StandardOutPath</key><string>$PWD/agent.log</string>
+  <key>StandardErrorPath</key><string>$PWD/agent.log</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ExitTimeOut</key><integer>75</integer>
+</dict></plist>
+EOF
+```
+
+```bash
+sudo launchctl bootstrap system /Library/LaunchDaemons/my-agent.plist   # start, now and with the computer
+tail -n 20 agent.log                                                    # the log
+curl http://localhost:16395/health
+```
+
+```bash
+sudo launchctl kickstart -k system/my-agent   # restart, after a change of workflow.yaml
+```
+
+```bash
+sudo launchctl bootout system/my-agent        # stop
+```
+
 ## Windows: Task Scheduler
 
 Task Scheduler is part of Windows. Put the port and the token in the `.env` file of the project:
