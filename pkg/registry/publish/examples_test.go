@@ -179,3 +179,19 @@ func TestExamples(t *testing.T) {
 		assert.FileExists(t, filepath.Join("../../../examples", name, "screenshot.png"))
 	}
 }
+
+func TestWriteExamples_PlacesThatDoNotWork(t *testing.T) {
+	src := t.TempDir()
+	write(t, src, "hello/workflow.yaml", workflow("hello", "1.0.0"))
+	write(t, src, "hello/README.md", "x")
+	blocked := t.TempDir()
+	write(t, blocked, "file", "x")
+	_, err := publish.WriteExamples(src, t.TempDir(), filepath.Join(blocked, "file"), base, []string{"hello"})
+	require.Error(t, err, "the folder of the formulas is a file")
+	_, err = publish.WriteExamples(src, filepath.Join(blocked, "file"), t.TempDir(), base, []string{"hello"})
+	require.Error(t, err, "the folder of the archives is a file")
+	out := t.TempDir()
+	write(t, out, "hello/1.0.0.md/x", "x")
+	_, err = publish.WriteExamples(src, out, t.TempDir(), base, []string{"hello"})
+	require.Error(t, err, "the README is a folder")
+}

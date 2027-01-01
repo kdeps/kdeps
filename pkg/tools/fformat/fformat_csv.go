@@ -21,81 +21,86 @@ package fformat
 import (
 	"bytes"
 	"encoding/csv"
-	"encoding/json"
-	"fmt"
+	"maps"
+	"slices"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/datatext"
+	"github.com/kdeps/kdeps/v3/pkg/jsonutil"
+	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
-func csvRecordsToMaps(records [][]string) ([]map[string]string, Result) {
-	if len(records) < minCSVRows {
-		return nil, Result{Error: "CSV must have at least a header row and one data row"}
-	}
-	headers := records[0]
-	result := make([]map[string]string, 0, len(records)-1)
-	for _, row := range records[1:] {
-		entry := make(map[string]string)
-		for j, h := range headers {
-			if j < len(row) {
-				entry[h] = row[j]
-			}
-		}
-		result = append(result, entry)
-	}
-	return result, Result{Valid: true}
+func readCSV(input string) ([][]string, error) {
+	return csv.NewReader(strings.NewReader(input)).ReadAll()
 }
 
 func csvToJSON(input string) Result {
-	r := csv.NewReader(strings.NewReader(input))
-	records, err := r.ReadAll()
+	records, err := readCSV(input)
 	if err != nil {
-		return Result{Valid: false, Error: err.Error()}
+		return failed(err)
 	}
-	maps, result := csvRecordsToMaps(records)
-	if result.Error != "" || !result.Valid {
-		return result
+	if len(records) < minCSVRows {
+		return Result{Error: "CSV must have at least a header row and one data row"}
 	}
-	return marshalJSONIndentResult(maps)
-}
-
-func collectCSVHeaders(data []map[string]interface{}) []string {
-	headerSet := make(map[string]bool)
-	for _, row := range data {
-		for k := range row {
-			headerSet[k] = true
+	rows := make([]map[string]string, 0, len(records)-1)
+	for _, record := range records[1:] {
+		row := make(map[string]string, len(record))
+		for i, name := range records[0] {
+			row[name] = record[i] // the reader checks that each record is as long as the first
 		}
+		rows = append(rows, row)
 	}
-	headers := make([]string, 0, len(headerSet))
-	for k := range headerSet {
-		headers = append(headers, k)
-	}
-	return headers
+	return toJSON(rows, nil)
 }
 
 func jsonToCSV(input string) Result {
-	var data []map[string]interface{}
-	if err := json.Unmarshal([]byte(input), &data); err != nil {
-		return Result{Valid: false, Error: err.Error()}
+	value, err := datatext.FromJSON(input)
+	if err != nil {
+		return failed(err)
 	}
-	if len(data) == 0 {
-		return Result{Error: "JSON array must not be empty"}
+	list, _ := value.([]any)
+	if len(list) == 0 {
+		return Result{Error: "JSON must be an array of objects, and not empty"}
 	}
-	headers := collectCSVHeaders(data)
-	var buf bytes.Buffer
-	w := csvNewWriter(&buf)
-	if err := w.Write(headers); err != nil {
-		return Result{Error: err.Error()}
+	names := map[string]bool{}
+	for _, item := range list {
+		row, isRow := item.(map[string]any)
+		if !isRow {
+			return Result{Error: "JSON must be an array of objects: each object is a row"}
+		}
+		for name := range row {
+			names[name] = true
+		}
 	}
-	for _, row := range data {
+	headers := slices.Sorted(maps.Keys(names))
+	if len(headers) == 0 {
+		return Result{Error: "the objects have no fields"}
+	}
+	records := [][]string{headers}
+	for _, item := range list {
+		row, _ := item.(map[string]any)
 		record := make([]string, len(headers))
-		for j, h := range headers {
-			if v, ok := row[h]; ok {
-				record[j] = fmt.Sprintf("%v", v)
-			}
+		for i, name := range headers {
+			record[i] = cell(row[name])
 		}
-		if err := w.Write(record); err != nil {
-			return Result{Error: err.Error()}
-		}
+		records = append(records, record)
 	}
-	w.Flush()
+	var buf bytes.Buffer
+	if err = csv.NewWriter(&buf).WriteAll(records); err != nil {
+		return failed(err)
+	}
 	return Result{Valid: true, Output: buf.String()}
+}
+
+// cell is a value as the text of a cell: nothing for null, and JSON for a list
+// or an object.
+func cell(v any) string {
+	switch v.(type) {
+	case nil:
+		return ""
+	case map[string]any, []any:
+		text, _ := jsonutil.Marshal(v) // it came from JSON
+		return string(text)
+	}
+	return valuetext.Of(v)
 }

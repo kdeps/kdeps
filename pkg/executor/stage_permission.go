@@ -243,7 +243,7 @@ func stageDetail(
 	}
 	detail = strings.Join(strings.Fields(detail), " ")
 	if len(detail) > stageDetailMax {
-		detail = detail[:stageDetailMax] + "..."
+		detail = strings.ToValidUTF8(detail[:stageDetailMax], "") + "..." // not half a letter
 	}
 	return detail
 }

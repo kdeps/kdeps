@@ -222,10 +222,10 @@ func (c *Client) start(ctx context.Context) (*url.URL, []response, error) {
 		return nil, nil, err
 	}
 	at, first, knownErr := c.find(ctx, c.base.ResolveReference(&url.URL{Path: "/.well-known/caldav"}), "0")
-	if knownErr != nil && err != nil {
-		return nil, nil, err
+	if knownErr != nil {
+		return nil, nil, err // nil when the server answered, with no calendar in it
 	}
-	return at, first, knownErr
+	return at, first, nil
 }
 
 // Calendars gives the calendars of the account that hold events. When the
