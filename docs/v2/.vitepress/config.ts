@@ -1209,7 +1209,7 @@ export default defineConfig({
       const moved = JSON.stringify(movedSections[from] ?? {})
       await writeFile(
         file,
-        `<!doctype html><html><head><meta charset="utf-8">` +
+        `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
         `<script>var m=${moved},h=location.hash;location.replace(m[h]||${JSON.stringify(to)}+h)</script>` +
         `<meta http-equiv="refresh" content="0; url=${to}">` +
         `<link rel="canonical" href="${to}">` +
