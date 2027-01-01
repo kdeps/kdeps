@@ -516,14 +516,12 @@ func (e *Executor) executeIndexed(
 
 	// If no query, return index stats
 	if config.Query == "" {
-		return buildSearchResult(config.Path, []map[string]interface{}{
-			{
-				"indexedFiles": stats.DocumentCount,
-				"totalDocs":    stats.DocumentCount,
-				"totalTerms":   stats.TermCount,
-				"indexDB":      dbPath,
-			},
-		}), nil
+		return buildSearchResult(config.Path, []map[string]interface{}{{
+			"indexedFiles": stats.DocumentCount,
+			"totalDocs":    stats.DocumentCount,
+			"totalTerms":   stats.TermCount,
+			"indexDB":      dbPath,
+		}}), nil
 	}
 
 	tok, tokErr := knowledge.SearchTokenizer()

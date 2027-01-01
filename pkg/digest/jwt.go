@@ -444,27 +444,37 @@ func Decode(token string) (Token, error) {
 // kind of algorithm than the key has is never valid, and neither is one
 // without a signature. A token that is not valid gives Valid false and a
 // reason. An error says that the key or a setting is wrong.
-func Verify(token, key string, opts VerifyOptions) (Token, error) {
+// verifyKeys reads the public keys in key (none for a shared secret) and the
+// one algorithm that opts accepts (empty for any). An error is a setup error.
+func verifyKeys(key string, opts VerifyOptions) ([]namedKey, string, error) {
 	if key == "" {
-		return Token{}, errors.New("the key is empty; give the secret or the public key that the token was signed with")
+		return nil, "", errors.New("the key is empty; give the secret or the public key that the token was signed with")
 	}
 	var keys []namedKey
 	switch {
 	case IsPEM(key):
 		if keys = publicKeys(key); len(keys) == 0 {
-			return Token{}, errors.New("the key starts with -----BEGIN and kdeps cannot read a public key in it")
+			return nil, "", errors.New("the key starts with -----BEGIN and kdeps cannot read a public key in it")
 		}
 	case looksLikeJWKS(key):
 		var err error
 		if keys, err = jwksKeys(key); err != nil {
-			return Token{}, err
+			return nil, "", err
 		}
 	}
 	only := strings.ToUpper(strings.TrimSpace(opts.Algorithm))
 	if only != "" {
 		if _, err := tokenHash(only); err != nil {
-			return Token{}, err
+			return nil, "", err
 		}
+	}
+	return keys, only, nil
+}
+
+func Verify(token, key string, opts VerifyOptions) (Token, error) {
+	keys, only, err := verifyKeys(key, opts)
+	if err != nil {
+		return Token{}, err
 	}
 
 	invalid := func(reason string) (Token, error) {

@@ -1075,12 +1075,7 @@ func (l *Loop) RunStreaming(ctx context.Context, input string, w io.Writer) (str
 		// Mechanical memory_save: persist a structured turn record so the
 		// next model (after a switch) knows what happened this turn.
 		now := time.Now().Format(time.RFC3339)
-		summary := fmt.Sprintf(
-			"turn at %s | input: %.200s | response: %.200s",
-			now,
-			input,
-			response,
-		)
+		summary := fmt.Sprintf("turn at %s | input: %.200s | response: %.200s", now, input, response)
 		_ = l.memoryStore.Set("turn:last", summary)
 	}
 
@@ -1771,23 +1766,29 @@ func (l *Loop) budgetExhaustedNotice(w io.Writer) string {
 //
 // When AutoToolAllocation is enabled, the budget is increased automatically
 // without prompting.
+// autoRaiseBudget raises the tool budget by the auto-allocation increment and
+// says so.
+func (l *Loop) autoRaiseBudget(w io.Writer, remaining int) {
+	increment := l.config.AutoToolAllocationIncrement
+	if increment <= 0 {
+		increment = itemsOr(eventToolAllocationIncrement, defaultToolAllocationIncrement)
+	}
+	l.config.MaxToolRounds += increment
+	if remaining > 0 {
+		fmt.Fprintf(w, "\n[Auto-tool allocation: budget increased by %d. "+
+			"New budget: %d rounds. %d round(s) remaining.]\n",
+			increment, l.config.MaxToolRounds, remaining+increment)
+		return
+	}
+	fmt.Fprintf(w, "\n[Auto-tool allocation: budget increased by %d. "+
+		"New budget: %d rounds.]\n",
+		increment, l.config.MaxToolRounds)
+}
+
 func (l *Loop) promptBudgetOptions(w io.Writer, remaining int) {
 	// Auto-tool allocation: increase budget automatically without prompting.
 	if l.config.AutoToolAllocation {
-		increment := l.config.AutoToolAllocationIncrement
-		if increment <= 0 {
-			increment = itemsOr(eventToolAllocationIncrement, defaultToolAllocationIncrement)
-		}
-		l.config.MaxToolRounds += increment
-		if remaining > 0 {
-			fmt.Fprintf(w, "\n[Auto-tool allocation: budget increased by %d. "+
-				"New budget: %d rounds. %d round(s) remaining.]\n",
-				increment, l.config.MaxToolRounds, remaining+increment)
-		} else {
-			fmt.Fprintf(w, "\n[Auto-tool allocation: budget increased by %d. "+
-				"New budget: %d rounds.]\n",
-				increment, l.config.MaxToolRounds)
-		}
+		l.autoRaiseBudget(w, remaining)
 		return
 	}
 
@@ -2322,10 +2323,7 @@ func (l *Loop) appendToolRoundTrip(
 	// into history before appending the assistant turn, otherwise later rounds
 	// (Prompt cleared below) would answer the previous turn's question.
 	if cfg.Prompt != "" {
-		history = append(history, map[string]any{
-			"role":           RoleUser,
-			toolParamContent: cfg.Prompt,
-		})
+		history = append(history, map[string]any{"role": RoleUser, toolParamContent: cfg.Prompt})
 	}
 
 	assistant := map[string]any{
@@ -2361,11 +2359,7 @@ func (l *Loop) appendToolRoundTrip(
 	history, droppedRTs := windowToolHistory(history, l.config.Model, l.config.Backend)
 	if droppedRTs > 0 {
 		if pw := l.progressWriter(w); pw != nil {
-			fmt.Fprintf(
-				pw,
-				"\n[context] trimmed %d old tool step(s) to fit the window\n",
-				droppedRTs,
-			)
+			fmt.Fprintf(pw, "\n[context] trimmed %d old tool step(s) to fit the window\n", droppedRTs)
 		}
 	}
 
@@ -2807,6 +2801,23 @@ func (l *Loop) mockedResult(tool string) (string, bool) {
 }
 
 // runStreamToolCall runs tc (its Name resolved from an alias in place).
+// injectToolContext adds the loop's execution context to a tool's arguments.
+func (l *Loop) injectToolContext(args map[string]any) {
+	// Inject execution context so cancellable tools (e.g. bash_exec) can be
+	// interrupted from outside without aborting the full agent turn.
+	if l.config.ToolCtx != nil {
+		args["_ctx"] = l.config.ToolCtx
+	}
+	// Inject background channel so bash_exec can detach on Ctrl+Z.
+	if l.config.ToolBgCh != nil {
+		args["_bg_ch"] = (<-chan struct{})(l.config.ToolBgCh)
+	}
+	// Only the interactive REPL may grab the controlling terminal for a child.
+	if l.config.InteractiveTTY {
+		args["_interactive"] = true
+	}
+}
+
 func (l *Loop) runStreamToolCall(tcp *domain.StreamedToolCall, w io.Writer) string {
 	tc := *tcp
 	defer func() { tcp.Name = tc.Name }()
@@ -2828,9 +2839,7 @@ func (l *Loop) runStreamToolCall(tcp *domain.StreamedToolCall, w io.Writer) stri
 	var args map[string]any
 	if err := json.Unmarshal([]byte(tc.Arguments), &args); err != nil {
 		if errMsg := summarizeToolArgs(tc.Arguments); errMsg != "" {
-			return toolErrorJSON(
-				fmt.Errorf("invalid tool call arguments JSON: %s — %w", errMsg, err),
-			)
+			return toolErrorJSON(fmt.Errorf("invalid tool call arguments JSON: %s — %w", errMsg, err))
 		}
 		return toolErrorJSON(fmt.Errorf("invalid tool call arguments JSON: %w", err))
 	}
@@ -2850,20 +2859,7 @@ func (l *Loop) runStreamToolCall(tcp *domain.StreamedToolCall, w io.Writer) stri
 	}
 
 	start := time.Now()
-
-	// Inject execution context so cancellable tools (e.g. bash_exec) can be
-	// interrupted from outside without aborting the full agent turn.
-	if l.config.ToolCtx != nil {
-		args["_ctx"] = l.config.ToolCtx
-	}
-	// Inject background channel so bash_exec can detach on Ctrl+Z.
-	if l.config.ToolBgCh != nil {
-		args["_bg_ch"] = (<-chan struct{})(l.config.ToolBgCh)
-	}
-	// Only the interactive REPL may grab the controlling terminal for a child.
-	if l.config.InteractiveTTY {
-		args["_interactive"] = true
-	}
+	l.injectToolContext(args)
 
 	if termW := l.config.ToolOutputWriter; termW != nil {
 		return l.dispatchToTerminal(tool, tc.Name, args, termW, start)
@@ -3528,6 +3524,17 @@ func modelIdentity(backend, model string) string {
 	}
 }
 
+// toolsReminder is the tools rule restated after the first turn, or empty.
+func (l *Loop) toolsReminder(tools []domain.Tool) string {
+	if len(tools) == 0 || l.session == nil || l.session.TurnCount() == 0 {
+		return ""
+	}
+	if l.sandboxStrikes > 0 {
+		return harnessRender("use-kdeps-tools", l.preambleData())
+	}
+	return harnessRender("tools-reminder", l.preambleData())
+}
+
 func (l *Loop) buildChatConfig(
 	ctx context.Context,
 	input, systemPreamble string,
@@ -3584,15 +3591,8 @@ func (l *Loop) buildChatConfig(
 	// that has drifted into a simulated sandbox gets the full use-kdeps-tools
 	// block instead. The tool list is not repeated here: it is in the
 	// preamble on a local backend, or in the native schema on a cloud backend.
-	if len(tools) > 0 && l.session != nil && l.session.TurnCount() > 0 {
-		reminder := harnessRender("tools-reminder", l.preambleData())
-		if l.sandboxStrikes > 0 {
-			reminder = harnessRender("use-kdeps-tools", l.preambleData())
-		}
-		if reminder != "" {
-			chatCfg.Scenario = append(chatCfg.Scenario,
-				domain.ScenarioItem{Role: "system", Prompt: reminder})
-		}
+	if reminder := l.toolsReminder(tools); reminder != "" {
+		chatCfg.Scenario = append(chatCfg.Scenario, domain.ScenarioItem{Role: "system", Prompt: reminder})
 	}
 
 	// Any harness section forced on via "/harness reminders <name> on" goes
@@ -3603,8 +3603,7 @@ func (l *Loop) buildChatConfig(
 	// view regardless of whether its own trigger condition ever fires. See
 	// appendReminders.
 	if reminders := l.remindersBlock(); reminders != "" {
-		chatCfg.Scenario = append(chatCfg.Scenario,
-			domain.ScenarioItem{Role: "system", Prompt: reminders})
+		chatCfg.Scenario = append(chatCfg.Scenario, domain.ScenarioItem{Role: "system", Prompt: reminders})
 	}
 
 	// Memory goes on every turn, never into the cached preamble: it changes
