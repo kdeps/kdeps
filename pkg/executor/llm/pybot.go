@@ -34,6 +34,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"gopkg.in/yaml.v3"
 
@@ -159,7 +160,10 @@ func downloadPybot(ctx context.Context, spec pybotSpec, modelsDir string) error 
 	if sumErr := checkSHA256(archive, spec.SHA256); sumErr != nil {
 		return sumErr
 	}
-	fmt.Fprintln(progressOut, "  Extracting PyBot...")
+	fmt.Fprintln(
+		progressOut,
+		"  Extracting PyBot... Its first start takes up to a minute, longer on an older computer.",
+	)
 	if exErr := extractTarGzTree(archive, partial, spec.Dir); exErr != nil {
 		return exErr
 	}
@@ -293,6 +297,11 @@ func (*PythonMissingError) NextStep() string {
 	return notices.Text("model.python_missing", "command", kdepsconfig.PythonInstallCommand(runtime.GOOS))
 }
 
+// pybotStartTimeout is how long the start of PyBot may take. The first one
+// compiles about 500 Python modules: 20 seconds on a fast computer, more than a
+// minute on an Intel Mac. A server that stops is noticed at once.
+const pybotStartTimeout = 4 * time.Minute
+
 // startPybotServer starts PyBot's serve script for the folder dir on port.
 func startPybotServer(ctx context.Context, dir string, port int) (int, error) {
 	python, err := kdepsconfig.FindPython(ctx, kdepsconfig.PythonNames()...)
@@ -331,7 +340,7 @@ func (m *ModelManager) servePybot(ctx context.Context, port int) (int, error) {
 		served:      servedPybot,
 		pids:        servedPybotPIDs,
 		startServer: startPybotServer,
-		timeout:     llamafileStartTimeoutFunc,
+		timeout:     func() time.Duration { return pybotStartTimeout },
 		label:       "pybot server",
 	}, dir, port)
 }
