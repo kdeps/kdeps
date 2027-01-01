@@ -28,7 +28,7 @@ Override or add recipes in `~/.kdeps/llm-servers/*.yaml` or `./llm-servers/*.yam
 
 ## kdeps model --list {#kdeps-llm-models}
 
-List the llamafile and GGUF models that kdeps knows by name. Give a text to see only the names that contain it. The `FROM` column is the HuggingFace repository of the file.
+List the llamafile and GGUF models that kdeps knows by name, one row for each model at the size that its bare name gives. Give a text to see the names that contain it, with each size of a model such as `gemma2:9b-q5`. `--verbose` lists every name. The `FROM` column is the HuggingFace repository of the file.
 
 ```bash
 kdeps model --list

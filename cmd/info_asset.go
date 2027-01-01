@@ -260,12 +260,12 @@ const removedState = "removed"
 // notInstalledState marks an item that kdeps downloads on its first use.
 const notInstalledState = "not installed"
 
-// writeAssetSet is kdeps info SET: the purpose of the set, where it runs and
-// its items. The components are a short list of names unless verbose.
+// writeAssetSet is kdeps info SET: the purpose of the set and the names of
+// its items. verbose has where the set runs and a line for each item.
 func writeAssetSet(b *strings.Builder, set string, info assets.SetInfo, verbose bool) {
 	fmt.Fprintf(b, "%s\n\n", info.Purpose)
-	if set == componentsAssetSet && !verbose {
-		writeComponentNames(b, setItemLines(set, assetCatalog()))
+	if !verbose {
+		writeSetNames(b, set, setItemLines(set, assetCatalog()))
 		return
 	}
 	writeAssetDetails(b, set, info)
@@ -273,25 +273,34 @@ func writeAssetSet(b *strings.Builder, set string, info assets.SetInfo, verbose 
 	writeSetItems(b, set)
 }
 
-// writeComponentNames is the short list of the components: the names alone,
-// one line for each family of names (file_server_get, file_server_put), so
-// that the list fits a screen. A person picks a family, then asks about one.
-func writeComponentNames(b *strings.Builder, lines []setItemLine) {
-	// A component that was removed from this computer is in the long list
-	// only: kdeps info NAME and kdeps add NAME do not take it.
+// writeSetNames is the short list of a set: the names alone, one line for
+// each family of names (file_server_get, file_server_put), so that the list
+// fits a screen. A person picks a family, then asks about one.
+func writeSetNames(b *strings.Builder, set string, lines []setItemLine) {
+	// An item that was removed from this computer is in the long list only:
+	// kdeps info NAME and kdeps add NAME do not take it.
 	lines = slices.DeleteFunc(slices.Clone(lines), func(l setItemLine) bool { return l.state == removedState })
 	if len(lines) == 0 {
-		fmt.Fprintf(b, "No items installed yet. Run `kdeps install %s` to load the catalog.\n", componentsAssetSet)
+		fmt.Fprintf(b, "No items installed yet. Run `kdeps install %s` to load the catalog.\n", set)
 		return
 	}
-	fmt.Fprintf(b, "%d components. Add one to a project: `kdeps add NAME ID`. What one does and its inputs: "+
-		"`kdeps info NAME`. Find one by a word: `kdeps explain WORD`. "+
-		"All with what they do: `kdeps info components --verbose`.\n\n", len(lines))
+	if set == componentsAssetSet {
+		fmt.Fprintf(b, "%d components. Add one to a project: `kdeps add NAME ID`. What one does and its inputs: "+
+			"`kdeps info NAME`. Find one by a word: `kdeps explain WORD`. "+
+			"All with what they do: `kdeps info components --verbose`.\n\n", len(lines))
+	} else {
+		fmt.Fprintf(b, "%s. What one is: `kdeps info %s/NAME`. "+
+			"All with their versions, and where kdeps uses them: `kdeps info %s --verbose`.\n\n",
+			itemCount(len(lines)), set, set)
+	}
 	families := map[string][]string{}
 	var order []string
 	for _, l := range lines {
-		name := strings.TrimPrefix(l.id, componentsAssetSet+"/")
-		family, _, _ := strings.Cut(name, "_")
+		name := strings.TrimPrefix(l.id, set+"/")
+		family := name
+		if i := strings.IndexAny(name, "_-"); i > 0 {
+			family = name[:i]
+		}
 		if families[family] == nil {
 			order = append(order, family)
 		}
@@ -308,6 +317,14 @@ func writeComponentNames(b *strings.Builder, lines []setItemLine) {
 	if len(alone) > 0 {
 		fmt.Fprintf(b, "- %s\n", strings.Join(alone, ", "))
 	}
+}
+
+// itemCount is "1 item" or "N items".
+func itemCount(n int) string {
+	if n == 1 {
+		return "1 item"
+	}
+	return fmt.Sprintf("%d items", n)
 }
 
 // writeSetItems lists a set's items and their state: the ones on this

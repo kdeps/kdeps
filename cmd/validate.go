@@ -385,11 +385,13 @@ func (v *validation) workflowFile(workflowPath string) error {
 
 	workflow, err := ParseWorkflowFile(workflowPath)
 	if err != nil {
+		v.brokenSteps(nil, workflowPath)
 		return err
 	}
 	v.printParsed()
 
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
+		v.brokenSteps(workflow, workflowPath)
 		// An ignored key, such as git: in place of component: git, often
 		// explains the error, so show the warnings with it.
 		v.warn("", filepath.Dir(workflowPath), validator.AnalyzeWorkflow(workflow).Warnings())
@@ -432,6 +434,20 @@ func (v *validation) workflowFile(workflowPath string) error {
 	}
 
 	return nil
+}
+
+// brokenSteps shows the steps of a project with a mistake above the error,
+// as kdeps run --plan does: the mistake is often a name of a step.
+func (v *validation) brokenSteps(workflow *domain.Workflow, workflowPath string) {
+	var steps strings.Builder
+	planBrokenSteps(&steps, workflow, filepath.Dir(workflowPath))
+	if steps.Len() == 0 {
+		return
+	}
+	if workflow != nil {
+		fmt.Fprintln(v.out) // below the lines of printParsed
+	}
+	fmt.Fprintf(v.out, "%s\n", steps.String())
 }
 
 // printNext prints the command that runs what was validated. The path
