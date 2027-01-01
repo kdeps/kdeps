@@ -255,6 +255,14 @@ func report(opts Options, id string, result any, err error) {
 			opts.Logger.Error("listen: run failed", "listener", id, "err", err)
 		}
 		_, _ = fmt.Fprintf(opts.Out, "[listen %s] error: %v\n", id, err)
+		if opts.Replay != "" {
+			_, _ = fmt.Fprintf(
+				opts.Out,
+				"[listen %s] after a change, try this event again from the step that failed: %s\n",
+				id,
+				opts.Replay,
+			)
+		}
 		return
 	}
 	if result == nil {

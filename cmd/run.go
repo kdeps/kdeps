@@ -62,6 +62,8 @@ type RunFlags struct {
 	Tick        string // --tick: run one tick of this schedule, poll, folder or later listener now, then stop
 	Plan        bool   // --plan: show what kdeps run would do, and start nothing
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
+
+	replay *replayRun // kdeps replay: the kept request to run again, in place of a server
 }
 
 // stdio reports whether a client starts kdeps and talks to it on stdin.

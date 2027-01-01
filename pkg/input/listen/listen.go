@@ -80,6 +80,9 @@ type Options struct {
 	// Ready, when set, runs once every listener is set up, before the first
 	// event. A listener with a missing value stops Run before Ready.
 	Ready func()
+	// Replay is the command that runs a failed event again (kdeps run --dev
+	// keeps the events). Empty: none is kept.
+	Replay string
 
 	// Set by Run: runs use runCtx, which outlives ctx by Drain. sourcesDone
 	// closes when every source stopped; keyed queues then empty and stop.

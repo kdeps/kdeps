@@ -20,6 +20,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
 | Record a run for a model to debug | [`kdeps run --instrument=NAME`](#kdeps-instrument) |
 | Answer a step that waits for a person | [`kdeps approve`](#kdeps-approve) |
+| Run a failed request again after a change | [`kdeps replay`](#kdeps-replay) |
 | See or cancel the reminders that wait | [`kdeps later`](#kdeps-later) |
 | Change a setting, store a key, free disk space, upgrade | [Machine commands](/reference/cli-machine) |
 
@@ -819,6 +820,33 @@ Next: kdeps validate, then kdeps run --dev
 | `--type` | With `--list`: only `llamafile` or `gguf` models | |
 | `--stop` | Stop the local model servers that no running agent uses | `false` |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
+
+---
+
+## `kdeps replay`
+
+Run a request again, from the step that failed or that you changed: [Debug an agent on your computer](/workflow/debug#run-the-request-again). `kdeps run --dev` keeps the last 20 requests of the project for it. This command needs a kdeps release after 3.48.0.
+
+```bash
+kdeps replay                      # the last request, from the step that failed or changed
+kdeps replay --show               # what each step returned, run nothing
+kdeps replay --only summarize     # one step, such as a prompt that you work on
+kdeps replay --list               # the requests, 1 is the last one
+kdeps replay 3 --all              # the third one, every step
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--from STEP` | Start at this step. The steps before it give what they gave before | the first step that failed or changed |
+| `--only STEP` | Run this step, print what it returns and stop | |
+| `--all` | Run every step again | `false` |
+| `--list` | List the kept requests, and run nothing | `false` |
+| `--show` | Show what came in and what each step returned, and run nothing | `false` |
+| `--save NAME` | Also write the request as a test in `evals/`. The steps that do not run become its `mock:` | |
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+| `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
+
+The command ends with code `1` when a step fails, or when there is nothing to run.
 
 ---
 

@@ -36,6 +36,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 	"github.com/kdeps/kdeps/v3/pkg/itemlog"
 	"github.com/kdeps/kdeps/v3/pkg/later"
+	"github.com/kdeps/kdeps/v3/pkg/replay"
 	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
@@ -110,9 +111,8 @@ func keptKinds() []keptKind {
 		}},
 		{"listeners", "what listeners have seen, their failed runs, and repeated requests", false,
 			func(before time.Time) []keptItem { return projectItems(before, listenerParts()...) }},
-		{"prompts", "what you typed in kdeps run", false, func(before time.Time) []keptItem {
-			return projectItems(before, "prompt")
-		}},
+		{"requests", "the last requests of kdeps run --dev (kdeps replay)", false, partsOfProjects(replay.Folder)},
+		{"prompts", "what you typed in kdeps run", false, partsOfProjects("prompt")},
 		{"browser", "logins, downloads and recordings of browser steps", false, func(before time.Time) []keptItem {
 			var out []keptItem
 			for _, sub := range []string{"profiles", "downloads", "replays"} {
@@ -136,6 +136,11 @@ func keptKinds() []keptKind {
 			return nil
 		}},
 	}
+}
+
+// partsOfProjects finds the parts of each project folder with these names.
+func partsOfProjects(names ...string) func(before time.Time) []keptItem {
+	return func(before time.Time) []keptItem { return projectItems(before, names...) }
 }
 
 // kdepsHome is a path below ~/.kdeps, or "" without a home folder.

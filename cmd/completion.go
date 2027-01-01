@@ -66,6 +66,7 @@ func argumentNames() map[string]names {
 		"instrument rm":   sessionNames,
 		"instrument show": sessionNames,
 		"knowledge move":  lostProjectNames,
+		"replay":          requestNames,
 		// A text of your own: the files of the folder are not it.
 		"commands":          noNames,
 		"forget":            noNames,
@@ -151,6 +152,8 @@ func commandFlagNames() map[string]names {
 		"usage --agent":           agentNames,
 		"add --before":            projectStepNames,
 		"config --agent":          agentNames,
+		"replay --from":           projectStepNames,
+		"replay --only":           projectStepNames,
 	}
 }
 

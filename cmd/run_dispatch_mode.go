@@ -61,6 +61,9 @@ func dispatchExecution(
 	kdeps_debug.Log("enter: dispatchExecution")
 
 	eng := setupEngine(workflow, debugMode)
+	if devMode {
+		keepRequests(eng, workflowPath)
+	}
 	// Wire the NDJSON event emitter to stderr when --events is set, for every
 	// execution mode (this centralized dispatch replaced the per-runner wiring).
 	if eventsEnabled {

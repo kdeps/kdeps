@@ -508,6 +508,9 @@ func runChosenInput(
 	flags *RunFlags,
 	debugMode bool,
 ) (bool, error) {
+	if flags.replay != nil {
+		return true, flags.replay.run(cmd, workflow, workflowPath, flags, debugMode)
+	}
 	if flags.Event != "" || flags.Listener != "" {
 		return true, runEvent(cmd, workflow, workflowPath, flags, debugMode)
 	}
