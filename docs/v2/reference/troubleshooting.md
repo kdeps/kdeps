@@ -540,6 +540,8 @@ With still less memory, the system stops the model, and the message says so:
 - llama3.2 did not start: not enough memory: ...
 ```
 
+kdeps 3.48.0 and older do not name the memory here. On Linux their message has `server process exited (code 255)`.
+
 ### The model did not answer in time
 
 ```json

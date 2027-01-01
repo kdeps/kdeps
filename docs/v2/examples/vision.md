@@ -133,13 +133,13 @@ Response:
 }
 ```
 
-On a computer with 4 processor cores and no graphics card, one picture took 15 to 30 seconds, and two pictures in one question took 60 seconds.
+On a computer with 4 processor cores and no graphics card, one picture took 15 to 40 seconds, and two pictures in one question took 60 to 80 seconds.
 
 ## Other models
 
 | Model | In our test with photos of a cup of coffee and a cat |
 | :--- | :--- |
-| `qwen3.5:4b` | Right, also for two pictures in one question. 15 to 30 seconds for a picture |
+| `qwen3.5:4b` | Right, also for two pictures in one question. 15 to 40 seconds for a picture |
 | `ministral3` | Right, also for two pictures. About 35 seconds. The fields of the answer have more nested parts |
 | `qwen3.5:2b` (smaller) | Right for one picture, 24 to 58 seconds. Of two pictures, it described only one |
 | `gemma3:4b` on Ollama | Right, also for two pictures. 17 to 55 seconds |
