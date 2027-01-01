@@ -26,6 +26,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
+
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
@@ -125,9 +127,9 @@ func fixedFolder(raw string) string {
 // computedFileFolders are the folders a computed file: can be in.
 func computedFileFolders(dir string) []string {
 	folders := []string{
-		filepath.Join(os.TempDir(), "kdeps-uploads"),
-		filepath.Join(os.TempDir(), "kdeps-browser"),
-		filepath.Join(os.TempDir(), "kdeps-media"),
+		datadir.Temp("kdeps-uploads"),
+		datadir.Temp("kdeps-browser"),
+		datadir.Temp("kdeps-media"),
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		sessions := filepath.Join(home, ".kdeps", "browser-sessions")

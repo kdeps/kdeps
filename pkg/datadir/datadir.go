@@ -64,7 +64,7 @@ func root() string {
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		return filepath.Join(home, ".kdeps", "projects")
 	}
-	return filepath.Join(os.TempDir(), "kdeps-projects")
+	return Temp("kdeps-projects")
 }
 
 //nolint:gochecknoglobals // the packages that this process unpacked: folder to file

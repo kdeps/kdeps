@@ -21,67 +21,25 @@
 package fformat
 
 import (
-	"encoding/csv"
-	"encoding/json"
-	"encoding/xml"
 	"fmt"
-	"io"
 
-	"golang.org/x/net/html"
-	"gopkg.in/yaml.v3"
-
+	"github.com/kdeps/kdeps/v3/pkg/datatext"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
-
-// DI variables — overridable for testing.
-
-//nolint:gochecknoglobals // test-replaceable
-var yamlMarshal = yaml.Marshal
-
-//nolint:gochecknoglobals // test-replaceable
-var jsonMarshalIndent = json.MarshalIndent
-
-//nolint:gochecknoglobals // test-replaceable
-var jsonNewEncoder = json.NewEncoder
-
-type xmlEnc interface {
-	EncodeToken(xml.Token) error
-	Flush() error
-	Indent(prefix, indent string)
-}
-
-//nolint:gochecknoglobals // test-replaceable
-var xmlNewEncoder = func(w io.Writer) xmlEnc { return xml.NewEncoder(w) }
-
-//nolint:gochecknoglobals // test-replaceable
-var htmlRender = html.Render
-
-//nolint:gochecknoglobals // test-replaceable
-var htmlParse = html.Parse
-
-type csvWriter interface {
-	Write(record []string) error
-	Flush()
-}
-
-//nolint:gochecknoglobals // test-replaceable
-var csvNewWriter = func(w io.Writer) csvWriter { return csv.NewWriter(w) }
 
 // Format represents a supported data format.
 type Format string
 
 const (
-	eofLiteral            = "EOF"
-	minCSVRows            = 2
-	tomlSplitParts        = 2
-	JSON           Format = "json"
-	YAML           Format = "yaml"
-	CSV            Format = "csv"
-	XML            Format = "xml"
-	TOML           Format = "toml"
-	Markdown       Format = "markdown"
-	SQL            Format = "sql"
-	HTML           Format = "html"
+	minCSVRows        = 2
+	JSON       Format = "json"
+	YAML       Format = "yaml"
+	CSV        Format = "csv"
+	XML        Format = "xml"
+	TOML       Format = "toml"
+	Markdown   Format = "markdown"
+	SQL        Format = "sql"
+	HTML       Format = "html"
 )
 
 // Result holds the output of a format operation.
@@ -96,11 +54,11 @@ func ValidateString(input string, format Format) Result {
 	kdeps_debug.Log("enter: Validate")
 	switch format {
 	case JSON:
-		return validateJSON(input)
+		return check(datatext.FromJSON(input))
 	case YAML:
-		return validateYAML(input)
+		return check(datatext.FromYAML(input))
 	case CSV:
-		return validateCSV(input)
+		return check(readCSV(input))
 	case XML:
 		return validateXML(input)
 	case TOML:
@@ -127,17 +85,17 @@ func FormatString(input string, format Format) Result {
 	case XML:
 		return formatXML(input)
 	case CSV:
-		return Result{Output: input}
+		return Result{Valid: true, Output: input}
 	case TOML:
 		return formatTOML(input)
 	case Markdown:
-		return Result{Output: input}
+		return Result{Valid: true, Output: input}
 	case SQL:
 		return formatSQL(input)
 	case HTML:
 		return formatHTML(input)
 	default:
-		return Result{Output: input}
+		return Result{Valid: true, Output: input}
 	}
 }
 
@@ -146,15 +104,15 @@ func ConvertToJSON(from Format, input string) Result {
 	kdeps_debug.Log("enter: ConvertToJSON")
 	switch from {
 	case JSON:
-		return Result{Output: input}
+		return Result{Valid: true, Output: input}
 	case YAML:
-		return yamlToJSON(input)
+		return toJSON(datatext.FromYAML(input))
 	case CSV:
 		return csvToJSON(input)
 	case XML:
-		return xmlToJSON(input)
+		return toJSON(datatext.FromXML(input, nil, true))
 	case TOML:
-		return tomlToJSON(input)
+		return toJSON(datatext.FromTOML(input))
 	case Markdown, SQL, HTML:
 		return Result{Error: fmt.Sprintf("conversion from %s to JSON not supported", from)}
 	default:
@@ -167,7 +125,7 @@ func ConvertFromJSON(to Format, input string) Result {
 	kdeps_debug.Log("enter: ConvertFromJSON")
 	switch to {
 	case JSON:
-		return Result{Output: input}
+		return Result{Valid: true, Output: input}
 	case YAML:
 		return jsonToYAML(input)
 	case CSV:

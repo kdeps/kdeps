@@ -3,9 +3,11 @@
 #
 #   scripts/coverage-merge.sh OUT PROFILE...
 #
-# A statement counts as tested when one of the suites runs it. OUT is a
-# profile that `go tool cover` reads. The script fails when the total is below
-# the percentage in .coverage-floor, or when a profile is missing.
+# A statement counts as tested when one of the suites runs it. The programs in
+# tests/, such as the MCP server that a test starts, are tests themselves and do
+# not count. OUT is a profile that `go tool cover` reads. The script fails when
+# the total is below the percentage in .coverage-floor, or when a profile is
+# missing.
 set -eu
 
 [ $# -ge 2 ] || { echo "usage: $0 OUT PROFILE..." >&2; exit 2; }
@@ -17,7 +19,7 @@ done
 floor=$(cat "$(dirname "$0")/../.coverage-floor")
 
 LC_ALL=C awk -v out="$out" -v floor="$floor" '
-    /^mode:/ { next }
+    /^mode:/ || $1 ~ /\/tests\// { next }
     {
         key = $1 " " $2
         if (!(key in hits)) { order[++n] = key; statements[key] = $2; hits[key] = 0 }
