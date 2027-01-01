@@ -197,6 +197,13 @@ func (r *ApprovalTokenRegistry) Grant(tokenID, actor, sessionID, reason string) 
 	}
 	token.Status = TokenGranted
 	token.GrantedAt = time.Now()
+	// The life of a token starts again at the grant. The person can answer
+	// minutes after the request, and the model then needs time for the call: a
+	// local model on a computer with no graphics card needs minutes for one
+	// reply. Without this, a token could be dead before it was granted.
+	if !token.ExpiresAt.IsZero() {
+		token.ExpiresAt = token.GrantedAt.Add(token.ExpiresAt.Sub(token.CreatedAt))
+	}
 	token.DelegationChain = append(token.DelegationChain, ApprovalDelegationHop{
 		Actor:     actor,
 		SessionID: sessionID,

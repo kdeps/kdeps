@@ -270,9 +270,11 @@ run.repl_quiet: "  Step logs are off while you chat; kdeps run --verbose shows t
 
 # Agent loop (chat with loop:): a turn that ends with no usable answer.
 agent.silent_turn: "The model ended the turn without answering or calling a tool - its response was reasoning only. Try rephrasing, or switch models with: kdeps model ministral3"
+agent.memory_saved: "Saved to memory: {facts}"
 agent.stuck_loop: "The model repeated the same {tool} tool call {count} times without making progress - ending the turn. The tool was likely blocked or kept failing. Try rephrasing, or switch models with: kdeps model ministral3"
 agent.budget_exhausted: "Tool budget of {rounds} rounds exhausted before the task finished. Partial work may be in place."
 agent.budget_raise: "To raise the budget, set maxRounds: {suggested} in the chat's loop: block."
+agent.budget_raise_nested: "To raise the budget of a subagent, set maxRounds: {suggested} under subagents: in the chat's loop: block. For a judge, set maxRounds: {suggested} on the judge."
 
 # kdeps upgrade --self: the binary itself, not a package.
 upgrade.no_terminal: |-

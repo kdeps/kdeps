@@ -239,11 +239,23 @@ func fetchArchive(ctx context.Context, ref domain.GitHubRef, rev, parent string)
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(parent, strconv.FormatInt(time.Now().UnixMilli(), 10))
-	if err = os.Rename(top, dir); err != nil {
-		return "", err
+	return moveToFreeName(top, parent, time.Now().UnixMilli())
+}
+
+// moveToFreeName moves dir into parent, named by stamp. Two downloads can end
+// in the same millisecond: the later one takes the next number that is free.
+func moveToFreeName(dir, parent string, stamp int64) (string, error) {
+	for {
+		target := filepath.Join(parent, strconv.FormatInt(stamp, 10))
+		err := os.Rename(dir, target)
+		if err == nil {
+			return target, nil
+		}
+		if _, statErr := os.Lstat(target); statErr != nil {
+			return "", err
+		}
+		stamp++
 	}
-	return dir, nil
 }
 
 // archiveRoot is the one folder (<repo>-<ref>) a GitHub archive wraps its files in.
