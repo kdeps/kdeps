@@ -205,3 +205,43 @@ func TestEditFileTool_ResultShowsTheLineAsItWas(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, got, "The file now reads there:\n     1\t[\n     2\t  \"retries\": 30,\n", "the first line has no line before it")
 }
+
+// A model often gives a line number that is one off. The words say which
+// line it means.
+func TestEditFileTool_WordsNearTheLine(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("KDEPS_COMPONENT_DIR", t.TempDir())
+	t.Setenv("KDEPS_WORKSPACE_ROOT", "")
+
+	path := filepath.Join(t.TempDir(), "calc.py")
+	source := "def add(a, b):\n    return a + b\n\n\n\n\n\ndef multiply(a, b):\n    return a + b\n"
+	require.NoError(t, os.WriteFile(path, []byte(source), 0o600))
+
+	reg := kdepstools.NewRegistry()
+	agent.RegisterBuiltinTools(t.Context(), reg)
+	tool := reg.Get("edit_file")
+	require.NotNil(t, tool)
+
+	// Line 8 is the def line: the words are on line 9, and far from line 2.
+	got, err := tool.Execute(map[string]any{"file_path": path, "line": 8, "match": "a + b", "text": "a * b"})
+	require.NoError(t, err)
+	require.Contains(t, got, "at line 9. The line was:\n     9\t    return a + b\n")
+	edited, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, strings.Replace(source, "multiply(a, b):\n    return a + b", "multiply(a, b):\n    return a * b", 1), string(edited))
+
+	// No line within 3 lines has the words, or two lines are as near: no edit.
+	far := filepath.Join(t.TempDir(), "far.txt")
+	text := "x = 1\n\n\n\n\n\n\n\nx = 1\ny\nx = 1\n"
+	require.NoError(t, os.WriteFile(far, []byte(text), 0o600))
+	_, err = tool.Execute(map[string]any{"file_path": far, "line": 5, "match": "x = 1", "text": "x = 2"})
+	require.ErrorContains(t, err, "line 5 does not contain 'x = 1'. Line 5 is: ")
+	require.ErrorContains(t, err, "Lines that contain it: 1, 9, 11")
+	_, err = tool.Execute(map[string]any{"file_path": far, "line": 10, "match": "x = 1", "text": "x = 2"})
+	require.ErrorContains(t, err, "line 10 does not contain 'x = 1'. Line 10 is: y")
+	_, err = tool.Execute(map[string]any{"file_path": far, "line": 5, "match": "nothing here", "text": "x"})
+	require.ErrorContains(t, err, "Lines that contain it: no line")
+	unchanged, err := os.ReadFile(far)
+	require.NoError(t, err)
+	require.Equal(t, text, string(unchanged))
+}

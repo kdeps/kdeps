@@ -104,7 +104,7 @@ If `text` has no indentation, the tool adds the indentation of line 12 to each l
 
 Only the first `30` on line 12 becomes `60`. Without `line`, the tool uses the first line that contains `match`.
 
-`line`, `match` and `text` together are the safe call, and the description of the tool tells the model to use it first: only the old words change, and a wrong line number fails and changes nothing. A small model that gives only `line` and `text` often writes only the new value, which then replaces the whole line.
+`line`, `match` and `text` together are the safe call, and the description of the tool tells the model to use it first: only the old words change. A model often gives a line number that is one or two off. When the words are not on `line`, the tool edits the nearest line within 3 lines that has them, and the result shows the number of the line that it edited. When no such line or two equally near lines have them, the call fails, and the error shows what `line` contains and which lines contain `match`. A small model that gives only `line` and `text` often writes only the new value, which then replaces the whole line.
 
 ### Append
 
@@ -133,7 +133,7 @@ A model that gave the wrong line number, or only the new value as `text`, sees t
 A call fails and leaves the file unchanged when:
 
 - you give both `text` and `append`, or neither of them (an empty value is the same as no value, so `text` cannot clear a line)
-- `line` is outside the file, or the line does not contain `match`
+- `line` is outside the file, or neither the line nor one nearest line within 3 lines of it contains `match`
 - no line contains `match`
 
 To create or rewrite a whole file, use `write_file`.
