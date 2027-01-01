@@ -121,6 +121,7 @@ before you remove kdeps on Windows: a model server keeps kdeps.exe in use.`,
 	c.Flags().BoolVar(&stop, "stop", false,
 		"Stop the local model servers that no running agent uses")
 	groupFlags(c, "With --list", "type")
+	groupFlags(c, "Model servers of this computer", "stop")
 	return c
 }
 
