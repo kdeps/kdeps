@@ -87,14 +87,8 @@ func runCommand(cmd *cobra.Command, args []string, flags *RunFlags) error {
 // runName is the command that runs a project or an installed agent.
 const runName = "run"
 
-func newRunCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newRunCmd")
-	flags := &RunFlags{}
-
-	runCmd := &cobra.Command{
-		Use:   "run [workflow.yaml | package.kdeps | installed agent]",
-		Short: "Run a project on this computer",
-		Long: `Run a project on this computer: a workflow, an agency, a package, or an
+// runLong is the long help of the command made by newRunCmd.
+const runLong = `Run a project on this computer: a workflow, an agency, a package, or an
 installed agent by its name. To see the names: kdeps list
 
 With no path, kdeps run runs the project in the current folder. The first run
@@ -149,8 +143,17 @@ Examples:
 
   # Start interactive LLM REPL alongside normal workflow execution
   kdeps run workflow.yaml --interactive
-  kdeps run my-agency.kagency --interactive`,
-		Args: cobra.MaximumNArgs(1),
+  kdeps run my-agency.kagency --interactive`
+
+func newRunCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newRunCmd")
+	flags := &RunFlags{}
+
+	runCmd := &cobra.Command{
+		Use:   "run [workflow.yaml | package.kdeps | installed agent]",
+		Short: "Run a project on this computer",
+		Long:  runLong,
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			args = installedAgentArg(args)
 			if err := checkRunName(args); err != nil {
