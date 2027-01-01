@@ -142,16 +142,20 @@ func init() {
 	RegisterTool(loadToolSpec(toolQRRead, "Read the QR codes and the barcode in a picture.", QRRead))
 	RegisterTool(loadToolSpec(toolCompareFiles, "Say what changed between two versions of a file.", CompareFiles))
 	RegisterTool(loadToolSpec(toolTableQuery, "Ask a question over CSV and Excel files with SQL.", TableQuery))
-	RegisterTool(loadToolSpec(toolFileServerList, "List the files on a file server.", FileServerList))
-	RegisterTool(loadToolSpec(toolFileServerGet, "Fetch files from a file server.", FileServerGet))
-	RegisterTool(loadToolSpec(toolFileServerPut, "Send files to a file server.", FileServerPut))
-	RegisterTool(loadToolSpec(toolFileServerMove, "Move files on a file server.", FileServerMove))
-	RegisterTool(loadToolSpec(toolFileServerDelete, "Delete files on a file server.", FileServerDelete))
+	registerFileServerTools()
 	RegisterTool(loadToolSpec(toolSearchLocal, "Search local files.", SearchLocal))
 	RegisterTool(loadToolSpec(toolVectorStore, "Run one vector store operation.", VectorStore))
 	registerTimeTools()
 	registerApprovalTools()
 	registerInstructTool()
+}
+
+func registerFileServerTools() {
+	RegisterTool(loadToolSpec(toolFileServerList, "List the files on a file server.", FileServerList))
+	RegisterTool(loadToolSpec(toolFileServerGet, "Fetch files from a file server.", FileServerGet))
+	RegisterTool(loadToolSpec(toolFileServerPut, "Send files to a file server.", FileServerPut))
+	RegisterTool(loadToolSpec(toolFileServerMove, "Move files on a file server.", FileServerMove))
+	RegisterTool(loadToolSpec(toolFileServerDelete, "Delete files on a file server.", FileServerDelete))
 }
 
 func ctxReady(ctx context.Context, name string) error {
