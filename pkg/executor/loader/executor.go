@@ -558,7 +558,7 @@ func loadNotionDirectory(source string) ([]Document, error) {
 // ---- Alternative document parsers via CLI tools ----
 
 // runCLIToFile runs a CLI tool that writes output to a file, reads it back.
-// Used by pandoc, rtf, textutil, and similar extractors.
+// The tool gets args, the file to write and then source.
 func runCLIToFile(ctx context.Context, label, bin string, args []string, source string) ([]Document, error) {
 	if _, lookErr := exec.LookPath(bin); lookErr != nil {
 		return nil, fmt.Errorf("loader %s: %s not found in PATH", label, bin)
@@ -572,9 +572,9 @@ func runCLIToFile(ctx context.Context, label, bin string, args []string, source 
 	}
 	defer AppFS.RemoveAll(tmpDir) //nolint:errcheck // cleanup-only deferred call
 	tmpFile := filepath.Join(tmpDir, "output.txt")
-	allArgs := make([]string, 0, len(args)+2) //nolint:mnd // capacity for source+tmpFile
+	allArgs := make([]string, 0, len(args)+2) //nolint:mnd // capacity for tmpFile+source
 	allArgs = append(allArgs, args...)
-	allArgs = append(allArgs, source, tmpFile)
+	allArgs = append(allArgs, tmpFile, source)
 	cmd := exec.CommandContext(ctx, bin, allArgs...)
 	output, cmdErr := cmd.CombinedOutput()
 	if cmdErr != nil {

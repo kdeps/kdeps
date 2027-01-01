@@ -132,13 +132,13 @@ func TestExecute_LoadError(t *testing.T) {
 
 // TestRunCLIToFile_Success covers the full success path in runCLIToFile.
 func TestRunCLIToFile_Success(t *testing.T) {
-	requireBin(t, "cp")
-	f := writeTempFile(t, "hello from cp")
-	docs, err := runCLIToFile(t.Context(), "cp_test", "cp", nil, f)
+	requireBin(t, "sh")
+	f := writeTempFile(t, "hello from sh")
+	docs, err := runCLIToFile(t.Context(), "sh_test", "sh", []string{"-c", `cat "$1" > "$0"`}, f)
 	require.NoError(t, err)
 	require.Len(t, docs, 1)
-	assert.Contains(t, docs[0].Content, "hello from cp")
-	assert.Equal(t, "cp_test", docs[0].Metadata["parser"])
+	assert.Contains(t, docs[0].Content, "hello from sh")
+	assert.Equal(t, "sh_test", docs[0].Metadata["parser"])
 }
 
 // TestLoadPandoc_Success covers the success return in loadPandoc.
