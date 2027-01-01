@@ -4,22 +4,11 @@ searchWords: match matching reconcile reconciliation link lookup vlookup fuzzy j
 
 # Match two lists
 
+The bank writes `BAKKERIJ VD MEER UTRECHT INV 2291`, and your customer is `Bakkerij Van der Meer B.V.`. This page shows how to find the right entry of a list for each text. For each text, kdeps looks up the 10 entries that are most alike, and the model chooses one of them, or none.
+
 ::: info Needs a kdeps release after 3.48.0
-`harness.output.match` and `closest()` are new. Release 3.48.0 does not have these yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
+`harness.output.match` and `closest()` are not in release 3.48.0. Until the next release, take a [nightly build](/reference/start/installation#nightly-builds).
 :::
-
-The bank writes `BAKKERIJ VD MEER UTRECHT INV 2291`, and your customer is `Bakkerij Van der Meer B.V.`. A café orders `Loo roll 2 ply pack of 48`, and you sell `Toilet paper 2-ply 48 rolls`. This page shows how to find the right entry of a list for each text.
-
-A model that gets both lists in one prompt is not good at this. In a test with 24 payments and 25 customers, `llama3.2` just counted: it gave payment 1 to customer 1, payment 2 to customer 2, and so on. With `harness.output.match`, the model does a smaller job. For each text, kdeps looks up the 10 entries that are most alike, and the model chooses one of them, or none.
-
-| You want | Use |
-|---|---|
-| The customer of each payment | [`match`](#match-payments-with-customers) |
-| Only invoices with the same amount | [`same`](#fields-that-must-be-the-same) |
-| Each invoice for one payment | [`once`](#each-entry-one-time) |
-| Names that differ only a little, with no model | [`closest()`](#without-a-model) |
-| Two tables with the same number or email address | [`joinTables()`](/workflow/tables#put-two-tables-together) |
-| One of a few fixed categories | [Sort messages into categories](/workflow/categories) |
 
 ## Match payments with customers
 
@@ -113,6 +102,16 @@ response: "{{ toCSV(map(get('find').items, {payment: .nr, customer: .match?.id})
 
 </div>
 
+The other parts of this page:
+
+| You want | Use |
+|---|---|
+| Only invoices with the same amount | [`same`](#fields-that-must-be-the-same) |
+| Each invoice for one payment | [`once`](#each-entry-one-time) |
+| Names that differ only a little, with no model | [`closest()`](#without-a-model) |
+| Two tables with the same number or email address | [`joinTables()`](/workflow/tables#put-two-tables-together) |
+| One of a few fixed categories | [Sort messages into categories](/workflow/categories) |
+
 ## Fields that must be the same
 
 A payment belongs to an invoice with the same amount. kdeps compares the amounts, and the model sees only the invoices that fit:
@@ -185,7 +184,7 @@ evals:
 
 ## Read next
 
-- [LLM resource](/reference/resources/llm#match-two-lists) - every key of `match`
+- [LLM resource](/reference/resources/llm-output#match-two-lists) - every key of `match`
 - [Combine and clean tables](/workflow/tables) - join by a number, find duplicates, add up groups
 - [Excel, Word and PowerPoint files](/workflow/office-files) - read and save the lists as tables
 - [Hide personal data](/workflow/personal-data) - before names go to a model in the cloud

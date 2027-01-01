@@ -350,9 +350,7 @@ kdeps test
 
 ## Make the answers faster
 
-With each call of the model, kdeps sends its own instructions for an agent loop: how to write code, how to edit files, how to report on the work. A helper for notes needs few of them. They are two thirds of the text that the model reads in each round, and a computer with no graphics card reads slowly.
-
-Turn off the sections that the helper does not need. Each one is a small file in the folder `harness/` of the project:
+In each round, the model also reads the instructions of kdeps for work on code and files. A helper for notes does not need most of them. Turn those off with small files in the folder `harness/` of the project:
 
 ::: code-group
 
@@ -372,7 +370,7 @@ foreach ($name in 'accuracy','autonomy','code','edit-workflow','errors','honesty
 
 :::
 
-Stop `kdeps run --dev` and start it again. The answers are the same as before. With 4 processor cores and no graphics card, these were the waits:
+Stop `kdeps run --dev` and start it again. The answers are the same as before, and the waits are shorter:
 
 | Request | Before | After |
 | :--- | :--- | :--- |
@@ -380,11 +378,7 @@ Stop `kdeps run --dev` and start it again. The answers are the same as before. W
 | A later question | 1 to 4 minutes | 1 to 2.5 minutes |
 | A new note | 3.5 to 8 minutes | 2 to 2.5 minutes |
 
-The files change only the instructions. The permission mode of `.env` still decides what the tools can do. Your own instructions in `systemPrompt` now carry more weight, so say there how the helper must answer.
-
-::: tip
-For a section that you want back, delete its file. [Enabling and disabling](/workflow/agent-loop/events-presets#enabling-and-disabling) names all the sections.
-:::
+The files change only the instructions. The permission mode of `.env` still decides what the tools can do. Your own instructions now carry more weight, so say in the prompt of `helper.yaml` how it must answer. For a section that you want back, delete its file. [The sections of the system prompt](/workflow/agent-loop/events-presets#the-sections-of-the-system-prompt) says what each one does.
 
 ## What you made
 

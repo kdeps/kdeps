@@ -46,7 +46,27 @@ func unknownKeyHint(doc map[string]interface{}, desc gojsonschema.ResultError) s
 	if key == "" {
 		return ""
 	}
+	if isInstructionsKey(desc.Field(), key) {
+		return "; the instructions for the model go in chat.context as " + scenarioExample
+	}
 	return suggest.Hint(key, allowedKeys(doc, desc.Field()))
+}
+
+// scenarioExample is the shortest scenario that gives the model a role.
+const scenarioExample = `scenario: [{role: system, prompt: "You are a cook. Answer in two sentences."}]`
+
+// isInstructionsKey reports whether key, in chat or chat.context, is a name
+// that other tools use for the instructions of the model. The name here,
+// scenario, is not close to any of them.
+func isInstructionsKey(field, key string) bool {
+	if !dotSuffix(field, "chat") && !dotSuffix(field, "chat.context") {
+		return false
+	}
+	switch strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(key)) {
+	case "system", "systemprompt", "systemmessage", "instruction", "instructions", "persona", "personality":
+		return true
+	}
+	return false
 }
 
 // misspelledRequired returns "; you wrote "actionID"" for a required key that

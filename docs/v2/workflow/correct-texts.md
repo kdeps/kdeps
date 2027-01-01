@@ -1,18 +1,10 @@
 # Correct spelling and grammar
 
-An agent can take the mistakes out of a letter, a page of documentation, the texts of an app, or a Word file. If you ask a model to correct a text, it often does more. It writes better words, adds a subject line, changes `within 5 days` to `within five business days`, or translates the text. Then it gives a list of corrections that is not right. With `harness.output.correct`, kdeps compares each sentence with the answer of the model, and takes over only what is a correction.
+An agent can take the mistakes out of a letter, a page of documentation, the texts of an app, or a Word file. kdeps compares each sentence with the answer of the model, and takes over only what is a correction. Without that check, a model often writes other words, changes `within 5 days` to `within five business days`, or translates the text.
 
 ::: info Needs a kdeps release after 3.48.0
-`harness.output.correct` is new. Release 3.48.0 does not have it yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
+`harness.output.correct` is not in release 3.48.0. Until the next release, take a [nightly build](/reference/start/installation#nightly-builds).
 :::
-
-| You want to | Use |
-|---|---|
-| Correct a text or a page | [`correct: true`](#correct-a-text) |
-| Use British or American spelling | [`correct: en-GB`](#settings) |
-| Keep names and your own words | [`keep`](#settings) |
-| Show a person what changed | [`changes`, or `diff()`](#show-the-changes) |
-| Correct a Word, PowerPoint or Excel file | [`office_texts`](#word-powerpoint-and-excel) |
 
 ## Correct a text
 
@@ -59,6 +51,15 @@ For the text `We has send the 3 boxes. They will arive before noon.`, the output
 | `check` | What the model also wanted to change, and why it is not in the text |
 
 In a file with keys, such as JSON, each change has the `key` of its text too.
+
+The other parts of this page:
+
+| You want to | Use |
+|---|---|
+| Use British or American spelling | [`correct: en-GB`](#settings) |
+| Keep names and your own words | [`keep`](#settings) |
+| Show a person what changed | [`changes`, or `diff()`](#show-the-changes) |
+| Correct a Word, PowerPoint or Excel file | [`office_texts`](#word-powerpoint-and-excel) |
 
 ## What does not change
 
@@ -201,7 +202,7 @@ evals:
 
 ## Read next
 
-- [LLM resource](/reference/resources/llm#correct-a-text) - every key of `correct`
+- [LLM resource](/reference/resources/llm-output#correct-a-text) - every key of `correct`
 - [Write texts to your rules](/workflow/write-texts) - new texts with your length and your words
 - [Translate texts and files](/workflow/translations) - the same file in another language
 - [Compare two versions](/workflow/compare) - show what changed

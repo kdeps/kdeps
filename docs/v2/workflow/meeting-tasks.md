@@ -4,17 +4,11 @@ searchWords: meeting minutes action items tasks to-do todo decisions follow-up w
 
 # Tasks and decisions from a meeting
 
-After a meeting or a long email thread, you want to know who does what before when, and what was decided. If you ask a model to "write the minutes", a small one gives tasks to the wrong person, leaves tasks out, and works out the wrong day for "Thursday". With `harness.output.tasks`, the model reads each line and finds the tasks. kdeps checks that the names and the days are in the text, and works out the dates itself.
+After a meeting or a long email thread, you want to know who does what before when, and what was decided. The model reads each line and finds the tasks. kdeps checks that the names and the days are in the text, and works out the dates itself.
 
 ::: info Needs a kdeps release after 3.48.0
-`harness.output.tasks` is new. Release 3.48.0 does not have it yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
+`harness.output.tasks` is not in release 3.48.0. Until the next release, take a [nightly build](/reference/start/installation#nightly-builds).
 :::
-
-| You have | Put in the prompt |
-|---|---|
-| Notes, or a transcript from Zoom, Teams or Meet | [`file('meeting.vtt')`](#a-meeting) |
-| A recording | [The output of `transcribe_audio`](#from-a-recording) |
-| A thread of emails, or the export of a chat | [The text, with who wrote it](#emails-and-chats) |
 
 ## A meeting
 
@@ -83,6 +77,13 @@ the output is a record such as this one:
 | `check` | What a person should look at: `what`, and the `reason` |
 
 What each task says, such as `what`, is still the work of a model. Let a person read the list before you send it. `said` makes that fast.
+
+The other parts of this page:
+
+| You have | Put in the prompt |
+|---|---|
+| A recording | [The output of `transcribe_audio`](#from-a-recording) |
+| A thread of emails, or the export of a chat | [The text, with who wrote it](#emails-and-chats) |
 
 ## Which day is it?
 
@@ -232,7 +233,7 @@ The words in `when` must be in the text, or the task has no `due`.
 
 ## Read next
 
-- [LLM resource](/reference/resources/llm#tasks-from-a-meeting) - every key of `tasks`
+- [LLM resource](/reference/resources/llm-output#tasks-from-a-meeting) - every key of `tasks`
 - [Recordings, transcripts and subtitles](/workflow/recordings) - from a recording to text
 - [Take data out of documents](/workflow/extract-data) - invoices, orders and forms
 - [Write texts to your rules](/workflow/write-texts) - a summary of at most 100 words

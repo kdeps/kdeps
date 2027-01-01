@@ -4,21 +4,11 @@ searchWords: summary summarize summarise tldr key points main points highlights 
 
 # Summaries of documents
 
-You have a report, a contract or a long letter, and you want its main points. If you ask a small model to "summarize this", two pages can already take longer than the 60 seconds that it has. Some points are then wrong: a letter that says "on two days you have no water" became "on two days per week". You do not see which ones.
-
-With `harness.output.summary`, the model gives each sentence a level. kdeps takes the sentences that matter most, and the model writes each point from only those. kdeps checks the numbers, and each point has the sentences that it comes from.
+Get the main points of a report, a contract or a long letter, each with the sentences that it comes from. The model gives each sentence a level. kdeps takes the sentences that matter most, the model writes each point from only those, and kdeps checks the numbers.
 
 ::: info Needs a kdeps release after 3.48.0
-`harness.output.summary` is new. Release 3.48.0 does not have it yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
+`harness.output.summary` is not in release 3.48.0. Until the next release, take a [nightly build](/reference/start/installation#nightly-builds).
 :::
-
-| You have | Use |
-|---|---|
-| A text, or a text file | [The prompt](#a-text) |
-| A PDF or Word file, or more than one | [`load_document`](#a-pdf-or-word-file) |
-| A question, such as "what does this mean for me?" | [`from`, with the question in the prompt](#for-one-reader) |
-| Who does what before when, in a meeting | [`harness.output.tasks`](/workflow/meeting-tasks) |
-| A text of an exact length | [`harness.output.write`](/workflow/write-texts) |
 
 ## A text
 
@@ -67,6 +57,15 @@ The output is a record such as this one:
 | `source` | The name of the file, when kdeps knows it |
 | `text` | All points as one text, with a line for each point |
 | `check` | What a person should look at: `text`, and the `reason` |
+
+The other parts of this page, and others:
+
+| You have | Use |
+|---|---|
+| A PDF or Word file, or more than one | [`load_document`](#a-pdf-or-word-file) |
+| A question, such as "what does this mean for me?" | [`from`, with the question in the prompt](#for-one-reader) |
+| Who does what before when, in a meeting | [`harness.output.tasks`](/workflow/meeting-tasks) |
+| A text of an exact length | [`harness.output.write`](/workflow/write-texts) |
 
 To send the summary by email or to a chat, use <code v-pre>{{ get('short').text }}</code>.
 
@@ -172,8 +171,8 @@ evals:
       body: {contains: The rent goes up}
 ```
 
-## See also
+## Read next
 
+- [LLM resource](/reference/resources/llm-output#main-points-of-a-document) - every key of `summary`
 - [Tasks and decisions from a meeting](/workflow/meeting-tasks)
 - [Answer from your own documents](/workflow/answer-from-documents)
-- [`harness.output.summary` reference](/reference/resources/llm#summaries)

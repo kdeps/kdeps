@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Follows the Quickstart and the five tutorials with the real local models, as
+# Follows the Quickstart, Make your first agent your own and the five tutorials with the real local models, as
 # a newcomer does: the released kdeps, the model downloads, each request of
 # the page. It prints each answer, how long it took, and what kdeps showed
 # while the person waited. It judges nothing: a person reads the log.
 # Run it after a change to a model step of those pages, or to the models.
 #
-# Usage: [LEAN=1] run.sh REPO_ROOT [quickstart|page-summary|ticket-desk|news-digest|notes-helper|telegram-bot ...]
-# With no name it runs all six. It needs kdeps on the PATH, curl, python3,
+# Usage: [LEAN=1] run.sh REPO_ROOT [quickstart|customize|page-summary|ticket-desk|news-digest|notes-helper|telegram-bot ...]
+# With no name it runs all seven. It needs kdeps on the PATH, curl, python3,
 # script(1), 10 GB of free disk and the network.
 
 ROOT=$(cd "$1" && pwd)
 shift
-PARTS=${*:-quickstart page-summary ticket-desk news-digest notes-helper telegram-bot}
+PARTS=${*:-quickstart customize page-summary ticket-desk news-digest notes-helper telegram-bot}
 HERE="$ROOT/tests/e2e/realmodel"
 PAGES="$ROOT/docs/v2/tutorials"
 WORK=$(mktemp -d)
@@ -107,6 +107,32 @@ quickstart() {
     note "a second start, with the model on disk"
     start_server .
     ask POST /api/v1/chat '{"q":"Hello again!"}'
+    stop_server
+}
+
+customize() {
+    title "Make your first agent your own"
+    cd "$WORK" || exit 1
+    rm -rf nora
+    kdeps new nora
+    cd nora || return
+    kdeps model llama3.2
+    python3 "$HERE/customize.py" "$ROOT/docs/v2/workflow/customize.md" role
+    kdeps validate
+    start_server .
+    for q in "What can I make with eggs and spinach?" "Who are you?" "A quick dinner for two?"; do
+        ask POST /api/v1/chat "{\"q\":\"$q\"}"
+    done
+    stop_server
+    note "a step that looks something up"
+    kdeps add http_request weather --before llm \
+        --with "url=https://api.open-meteo.com/v1/forecast?latitude=52.37&longitude=4.89&current=temperature_2m,rain"
+    python3 "$HERE/customize.py" "$ROOT/docs/v2/workflow/customize.md" prompt
+    kdeps validate
+    start_server .
+    for q in "What can I cook in this weather?" "What is the temperature in Amsterdam now?"; do
+        ask POST /api/v1/chat "{\"q\":\"$q\"}"
+    done
     stop_server
 }
 
@@ -255,6 +281,7 @@ df -h "$HOME" | tail -1
 for part in $PARTS; do
     case $part in
         quickstart) quickstart ;;
+        customize) customize ;;
         page-summary) page_summary ;;
         ticket-desk) ticket_desk ;;
         news-digest) news_digest ;;

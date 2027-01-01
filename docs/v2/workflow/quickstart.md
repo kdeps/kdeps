@@ -13,7 +13,7 @@ install kdeps -> kdeps new -> kdeps run --dev -> ask a question
 ## Before you start
 
 - A terminal on macOS, Linux or Windows. On Windows, that is PowerShell, not the Command Prompt (`cmd.exe`); Git Bash and WSL work with the macOS or Linux commands.
-- Nothing else, with the newest kdeps. The first project answers with PyBot, a rule-based chatbot (14 MB). If your computer has no Python 3, kdeps downloads one for PyBot (about 25 MB more). kdeps 3.48.0 and older need `python3`: on Windows, run `winget install Python.Python.3.12`; on a Mac, run `xcode-select --install`. Then open a new terminal.
+- `python3`. The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If you have no Python, run `winget install Python.Python.3.12` on Windows or `xcode-select --install` on a Mac, and open a new terminal. Releases after 3.48.0 download a Python for PyBot if there is none.
 
 ## 1. Install kdeps
 
@@ -168,6 +168,11 @@ chat:
   model:
     name: pybot               # the model that answers
   context:
+    scenario:                 # who the agent is, for a language model
+      - role: system
+        prompt: |
+          You are a helpful assistant.
+          Answer in a few short sentences.
     prompt: "{{ get('q') }}"  # q is a field of the JSON body
 ```
 
@@ -267,8 +272,6 @@ kdeps add http_request fetch --with url=https://kdeps.com
 
 The command writes `resources/fetch.yaml` with the address that the step gets, and makes the response step require it. Without `--with`, `kdeps add` asks for the address in a terminal.
 
-On kdeps 3.47.0 and older, which have no `--with`, run `kdeps add http_request fetch`, then set `url: https://kdeps.com` in `resources/fetch.yaml`.
-
 In `resources/response.yaml`, add one line below `answer:`. It reads the output of the new step:
 
 ```yaml
@@ -307,6 +310,22 @@ kdeps run --dev
 
 [Local models](/start/local-models) has the full list.
 
+## 10. Make it yours
+
+With a language model, the agent can have its own role. Open `resources/llm.yaml` and write your text below `scenario:`:
+
+```yaml
+    scenario:
+      - role: system
+        prompt: |
+          You are Nora, a cook who helps people decide what to make for dinner.
+          Answer in at most three short sentences.
+```
+
+Save the file and ask again. If your file has no `scenario:` lines, your project is from an older template: write them above `prompt:`, with the same indent.
+
+[Make your first agent your own](/workflow/customize) shows this change and three more: a different model, your own page, and a step that looks something up for the model.
+
 ## If something does not work
 
 | You see | Do this |
@@ -320,7 +339,8 @@ kdeps run --dev
 
 ## Read next
 
-- [Tutorials](/tutorials/) - the best next step: build a useful agent from an empty folder, one file at a time
+- [Make your first agent your own](/workflow/customize) - its role, its model, its page and the data it knows
+- [Tutorials](/tutorials/) - the best next step after that: build a useful agent from an empty folder, one file at a time
 - [Concepts overview](/start/concepts) - the parts of a project
 - [Chat bots](/workflow/chat-bots) - a bot for Telegram, Slack, Discord or WhatsApp
 - [Watch for changes](/workflow/watch) - run on a schedule, or when a page, a feed or a folder changes

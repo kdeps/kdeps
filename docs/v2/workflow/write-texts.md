@@ -4,18 +4,7 @@ searchWords: write text copy copywriting product description post social media l
 
 # Write texts to your rules
 
-A product text of at most 160 characters, a post that must have the address, a reply of 60 words, a summary of 2 sentences: a model writes them fast, but it cannot count. It also adds quotes and Markdown, uses the word that you did not want, or makes up a number.
-
-With `harness.output.write`, kdeps tells the model your rules, checks the text, and asks for another one when it breaks a rule. The output says if the text is good.
-
-| You want | Use |
-|---|---|
-| A length | [`max` and `min`](#the-rules) |
-| Words that must be in the text, or must not be in it | [`use` and `avoid`](#the-rules) |
-| A text for each row of a list | [A text for each product](#a-text-for-each-product) |
-| Some texts to choose from | [`versions`](#more-versions) |
-| A letter that is easy to read | [Plain language](#plain-language) |
-| To check a text that a person wrote | [`checkText()`](#check-a-text-that-is-there) |
+A model writes a product text, a post or a summary fast, but it cannot count, and it uses words that you did not want. With `harness.output.write`, you give the rules. kdeps checks the text, asks for another one when it breaks a rule, and says in the output if the text is good.
 
 ## A post with a limit
 
@@ -72,6 +61,17 @@ The output of the step is:
 | `tries` | How many times the model wrote it |
 
 The prompt says what to write. `from` has the facts: a text, a record or a list. Without `from`, put the facts in the prompt or in `context.files`.
+
+The other parts of this page:
+
+| You want | Use |
+|---|---|
+| A length | [`max` and `min`](#the-rules) |
+| Words that must be in the text, or must not be in it | [`use` and `avoid`](#the-rules) |
+| A text for each row of a list | [A text for each product](#a-text-for-each-product) |
+| Some texts to choose from | [`versions`](#more-versions) |
+| A letter that is easy to read | [Plain language](#plain-language) |
+| To check a text that a person wrote | [`checkText()`](#check-a-text-that-is-there) |
 
 ## The rules
 
@@ -271,7 +271,7 @@ We asked for 7 texts with 1 to 5 rules each: a product text, a text message, a p
 ## Read next
 
 - [Correct spelling and grammar](/workflow/correct-texts) - take the mistakes out of a text and change nothing else
-- [LLM resource](/reference/resources/llm#a-text-that-keeps-to-rules) - every key of `write`
+- [LLM resource](/reference/resources/llm-output#a-text-that-keeps-to-rules) - every key of `write`
 - [Letters and emails to a list](/workflow/letters) - a fixed text with a name in it, with no model
 - [Translate texts and files](/workflow/translations) - the same text in another language
 - [Answer from your own documents](/workflow/answer-from-documents) - an answer with its source

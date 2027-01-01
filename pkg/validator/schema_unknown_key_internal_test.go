@@ -50,6 +50,36 @@ func TestValidateResource_UnknownKeyDidYouMean(t *testing.T) {
 	assert.NotContains(t, err.Error(), "did you mean")
 }
 
+// The names that other tools use for the instructions of the model, and a
+// text in place of the list, all lead to chat.context.scenario.
+func TestValidateResource_InstructionsGoInScenario(t *testing.T) {
+	sv, err := NewSchemaValidator()
+	require.NoError(t, err)
+	const want = `scenario: [{role: system, prompt: "You are a cook.`
+	for _, key := range []string{"system", "systemPrompt", "system_prompt", "instructions", "persona"} {
+		err = sv.ValidateResource(map[string]interface{}{
+			"actionId": "llm", "name": "LLM",
+			"chat": map[string]interface{}{"context": map[string]interface{}{key: "You are Nora"}},
+		})
+		require.ErrorContains(t, err, "Additional property "+key+" is not allowed", key)
+		require.ErrorContains(t, err, want, key)
+	}
+	for _, scenario := range []interface{}{"You are Nora", map[string]interface{}{"role": "system", "prompt": "x"}} {
+		err = sv.ValidateResource(map[string]interface{}{
+			"actionId": "llm", "name": "LLM",
+			"chat": map[string]interface{}{"context": map[string]interface{}{"scenario": scenario}},
+		})
+		require.ErrorContains(t, err, want)
+	}
+
+	// Not in a chat: the word has no such meaning there.
+	err = sv.ValidateResource(map[string]interface{}{
+		"actionId": "x", "name": "X", "flow": map[string]interface{}{"instructions": "a"},
+	})
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "scenario")
+}
+
 // A required key that is missing names the key that was written in its place.
 func TestValidateResource_MisspelledRequiredKey(t *testing.T) {
 	sv, err := NewSchemaValidator()
