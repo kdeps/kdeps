@@ -234,3 +234,29 @@ func TestS3_SettingsOfAWS(t *testing.T) {
 	put(t, server, "a.txt", "x")
 	require.Equal(t, "x", read(t, server, "a.txt"))
 }
+
+// Apache answers a request for a folder with no slash at the end by a
+// redirect to the address with the slash.
+func TestWebDAV_FolderRedirectToSlash(t *testing.T) {
+	handler := &webdav.Handler{FileSystem: webdav.NewMemFS(), LockSystem: webdav.NewMemLS()}
+	var redirects int
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "PROPFIND" && r.URL.Path == "/reports" {
+			redirects++
+			w.Header().Set("Location", "http://"+r.Host+"/reports/")
+			w.WriteHeader(http.StatusMovedPermanently)
+			return
+		}
+		handler.ServeHTTP(w, r)
+	}))
+	t.Cleanup(web.Close)
+	server, err := fileserver.Open(t.Context(), fileserver.Account{URL: web.URL})
+	require.NoError(t, err)
+	defer server.Close()
+	require.NoError(t, server.Write(t.Context(), "reports/a.pdf", strings.NewReader("x"), 1))
+	entries, err := server.List(t.Context(), "reports", false)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	require.Equal(t, "reports/a.pdf", entries[0].Path)
+	require.Positive(t, redirects)
+}
