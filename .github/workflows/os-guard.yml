@@ -5,7 +5,7 @@ name: Windows model guard (experiment)
 on:
   push:
     branches: [claude/project-thread-q1jbqq]
-    paths: ['tests/e2e/os-install/**', '.github/workflows/os-guard.yml']
+    paths: ['tests/e2e/os-install/**', '.github/workflows/os-guard.yml', 'pkg/**', 'cmd/**']
 
 permissions:
   contents: read
@@ -21,5 +21,9 @@ jobs:
           go-version-file: 'go.mod'
       - shell: pwsh
         run: go build -o kdeps.exe .
+      - shell: pwsh
+        run: go test ./pkg/upgrade/ -run "UpdateWhileOldVersionsRun|MoveOldAside|Cleanup" -v
+      - shell: pwsh
+        run: go test ./pkg/executor/llm/modelguard/ -run "StopUnused" -v
       - shell: pwsh
         run: ./tests/e2e/os-install/guard.ps1
