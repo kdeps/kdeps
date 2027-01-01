@@ -3,7 +3,7 @@ category: code
 aliases: [edit, str_replace_editor, str_replace_based_edit_tool, replace_in_file, edit_text_file]  # other names a model may call it by
 description: |-
   Change one line of an existing file. Use read_file first to get the line number.
-  The safe call gives three things: line (the number of the line), match (the old words on that line, copied exactly) and text (the new words). Only those words change. When the words are not on that line, the nearest line within 3 lines that has them is edited, and otherwise the call fails and changes nothing. Example: {"file_path": "/repo/app.py", "line": 12, "match": "timeout = 30", "text": "timeout = 60"}
+  The safe call gives three things: line (the number of the line), match (the old words on that line, copied exactly) and text (the new words). Only those words change. When the words are not on that line, the nearest line within 3 lines that has them is edited, and otherwise the call fails and changes nothing. Keep match short: the old value alone is enough. Example: {"file_path": "/repo/server.py", "line": 12, "match": "8080", "text": "9090"} changes 8080 to 9090 on line 12 and keeps the rest of the line.
   Other calls:
   - line and text, no match: text replaces the whole line. Write the full new line, not only the value that changes. text may span several lines. Unindented text keeps the indentation of the line it replaces.
   - match and text, no line: the first line that contains match.
