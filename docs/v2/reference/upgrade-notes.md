@@ -65,11 +65,9 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 
 **Good to know:**
 
-- Two kdeps that start at the same time and need the same new component both get it. Before, one of them could stop with `component "exec" not found`, and the next run worked.
-- A model name of `backend: gguf` keeps working when its model is no longer one of the most downloaded. The list of models lost `glm4.7:23b` in this way on 2027-01-01, also for kdeps 3.48.0, and `glm4.7` became a model of 218B. If you see `gguf model "glm4.7:23b" not found`, run `kdeps upgrade models`.
-- A model download that breaks continues from where it stopped, also in the next run and with no aria2. The part is in the models folder, with the end `.part`. See [Downloads that stop](/reference/cli-machine#kdeps-llamafile).
-- `harness.output.cite` cuts a text into sentences at better places: after a short word such as "The rent goes up.", and before a rule with a number such as 4.2. A test that compares the sentences of a real answer can need the new text.
-- The tool `edit_file` of an agent loop shows the line before and after the change. When the line number is wrong by 3 lines or less, and only one line there has the words, it changes that line. Before, the call failed.
+- kdeps says when there is a newer release: at the end of `kdeps upgrade` and `kdeps upgrade --check`, after `kdeps install` in a terminal, and as the check `Version` of `kdeps doctor`. `kdeps upgrade` also lists the installed agents that have a newer version. Before, only `kdeps upgrade --self` said it.
+- `kdeps upgrade --self` also works when GitHub refuses more requests from your network (`API rate limit exceeded`), which occurs in an office or a cloud.
+- The error for an unknown key ends with `if it is in the documentation of kdeps, run: kdeps upgrade`. After an update of kdeps, the schemas on the computer can still be the older ones.
 - An app behind `webServer` (`serverType: app`) can use a WebSocket. In 3.48.0 such an app, Streamlit for example, did not load, and the log said `failed to upgrade client connection to WebSocket`.
 - `kdeps build --to binary --kdeps-version X` also uses version X for the platform of your own computer. Before, that binary got the kdeps that made it, with no message.
 - kdeps installs the newest version of a component, tool or template that it can load together with what that version requires. Before, it took the newest version by its own kdeps number, and the install failed with `needs schemas/v1 >=..., which is not published for this kdeps` when that version required schemas of a newer kdeps.
@@ -94,6 +92,11 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - A search for words with signs, such as `start(`, gives the correct place in a file that has letters such as `İ`.
 - On a Mac with an Apple chip and no Command Line Tools, a llamafile model now starts, and macOS does not ask you to install the tools. The model runs on the processor only until you install them with `xcode-select --install`. Before, the chat failed with an error that named that command.
 - `filePaths('docs')` also finds the files of the project when you start kdeps in another folder, as with `kdeps run ../my-agent`. Before, it stopped with `filePaths: there is no folder docs in .`. The folder where kdeps runs still comes first.
+- Two kdeps that start at the same time and need the same new component both get it. Before, one of them could stop with `component "exec" not found`, and the next run worked.
+- A model name of `backend: gguf` keeps working when its model is no longer one of the most downloaded. The list of models lost `glm4.7:23b` in this way on 2027-01-01, also for kdeps 3.48.0, and `glm4.7` became a model of 218B. If you see `gguf model "glm4.7:23b" not found`, run `kdeps upgrade models`.
+- A model download that breaks continues from where it stopped, also in the next run and with no aria2. The part is in the models folder, with the end `.part`. See [Downloads that stop](/reference/cli-machine#kdeps-llamafile).
+- `harness.output.cite` cuts a text into sentences at better places: after a short word such as "The rent goes up.", and before a rule with a number such as 4.2. A test that compares the sentences of a real answer can need the new text.
+- The tool `edit_file` of an agent loop shows the line before and after the change. When the line number is wrong by 3 lines or less, and only one line there has the words, it changes that line. Before, the call failed.
 - Two users of one Linux computer can both run kdeps. Each has an own folder for uploads, media and Python environments: the second user gets for example `/tmp/kdeps-uploads-1001`. Before, the uploads of the second user failed.
 - The tools of the agent that convert JSON, YAML, TOML, CSV, XML and SQL lose no data: nested XML, TOML tables, large numbers, comments and key order of YAML, and the order of CSV columns stay. Input that is not correct is an error. Before, some conversions dropped it with no message.
 - `formatMoney`, `formatPercent` and the other number functions stop with an error when the number comes from a division by zero. Before, the text was `€NaN`.

@@ -141,6 +141,14 @@ else
     test_failed "formula registries - update lists a package with a newer version" "$OUT"
 fi
 
+mkdir -p "$FR_DIR/www/assets" && echo '{"items":{}}' > "$FR_DIR/www/assets/index.json"
+OUT=$(KDEPS_ASSETS_URL="http://127.0.0.1:$FR_PORT/assets" fr upgrade)
+if output_grep "invoice-bot 1.0.0 -> 1.1.0: kdeps upgrade invoice-bot" "$OUT" && grep -q "1.0.0" "$FR_AGENT/kdeps.pkg.yaml"; then
+    test_passed "formula registries - upgrade with no name lists the package and leaves it as it is"
+else
+    test_failed "formula registries - upgrade with no name lists the package" "$OUT"
+fi
+
 OUT=$(fr upgrade kdeps/registry/invoice-bot)
 if output_grep "Upgraded invoice-bot 1.0.0 -> 1.1.0" "$OUT" && output_grep "Kept your .env" "$OUT" &&
     grep -q "KEY=mine" "$FR_AGENT/.env" && output_grep "invoice-bot +1.1.0" "$(fr list)"; then

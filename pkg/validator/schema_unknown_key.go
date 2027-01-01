@@ -36,8 +36,13 @@ const additionalPropertyType = "additional_property_not_allowed"
 // requiredKeyType is gojsonschema's error type for a missing required key.
 const requiredKeyType = "required"
 
+// newerKeyHint follows an unknown key that is close to no known key: after an
+// update of kdeps, the schemas on the computer can still be the older ones.
+// kdeps upgrade gets them, and names a newer kdeps when there is one.
+const newerKeyHint = "; if it is in the documentation of kdeps, run: kdeps upgrade"
+
 // unknownKeyHint returns "; did you mean "prompt"?" for an unknown key that
-// is close to a key the schema allows at the same place, or "".
+// is close to a key the schema allows at the same place, else newerKeyHint.
 func unknownKeyHint(doc map[string]interface{}, desc gojsonschema.ResultError) string {
 	if doc == nil || desc.Type() != additionalPropertyType {
 		return ""
@@ -49,7 +54,10 @@ func unknownKeyHint(doc map[string]interface{}, desc gojsonschema.ResultError) s
 	if isInstructionsKey(desc.Field(), key) {
 		return "; the instructions for the model go in chat.context as " + scenarioExample
 	}
-	return suggest.Hint(key, allowedKeys(doc, desc.Field()))
+	if hint := suggest.Hint(key, allowedKeys(doc, desc.Field())); hint != "" {
+		return hint
+	}
+	return newerKeyHint
 }
 
 // scenarioExample is the shortest scenario that gives the model a role.

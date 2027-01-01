@@ -696,6 +696,7 @@ publish.paid_file: "a package with a price comes from a file: kdeps build --to p
 publish.fetch_file: "--no-fetch is for a free package: kdeps publish --no-fetch OWNER/REPO@TAG"
 # kdeps upgrade with --check and --self.
 upgrade.program: "The kdeps program has its own version. To check it: kdeps upgrade --self --check"
+upgrade.self_available: "There is a newer kdeps: {old} -> {new}. To install it: kdeps upgrade --self"
 upgrade.self_next: "To install it: kdeps upgrade --self"
 upgrade.check_all: "--check looks at everything that is installed: give no names with it"
 upgrade.self_only: "--self is for kdeps itself: give no package names with it"
