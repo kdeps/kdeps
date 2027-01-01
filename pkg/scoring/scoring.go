@@ -255,7 +255,10 @@ func (j *Job) question(text string, criteria []*domain.Criterion, quotes bool) (
 			fieldQuote: map[string]any{"type": "string", "maxLength": quoteChars}, fieldLevel: level,
 		}, fieldQuote, fieldLevel)
 	}
-	b.WriteString("\nThe text: \"" + valuetext.Cut(text, j.TextChars) + "\"\n\n")
+	// A double quote in the text would end it early, and its next words would
+	// read as a part of the question.
+	quoted := strings.ReplaceAll(valuetext.Cut(text, j.TextChars), `"`, "'")
+	b.WriteString("\nThe text: \"" + quoted + "\"\n\n")
 	if quotes {
 		b.WriteString("For each criterion, copy as evidence the few words of the text that say something about it, " +
 			"or write \"\" when the text does not say it. Then choose the level that fits.")
