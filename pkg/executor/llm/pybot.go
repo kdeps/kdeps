@@ -91,8 +91,11 @@ func loadPybotSpec() (pybotSpec, error) {
 // IsPybotModel reports whether model names PyBot.
 func IsPybotModel(model string) bool { return model == PybotModel }
 
-//nolint:gochecknoglobals // one PyBot download at a time
-var pybotMu sync.Mutex
+//nolint:gochecknoglobals // one PyBot download at a time, and a test hook
+var (
+	pybotMu         sync.Mutex
+	thisPybotPython = pybotPythonHere // the Python build for this computer
+)
 
 // ensurePybot returns PyBot's folder under modelsDir, downloading and
 // extracting the pinned tarball the first time. It writes the serve script

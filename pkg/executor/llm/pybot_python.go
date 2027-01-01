@@ -97,10 +97,8 @@ func pybotPythonFor(goos, goarch string) (pybotPython, bool) {
 	}, true
 }
 
-// thisPybotPython is the build for this computer. Tests replace it.
-//
-//nolint:gochecknoglobals // test hook
-var thisPybotPython = func() (pybotPython, bool) {
+// pybotPythonHere is the build for this computer.
+func pybotPythonHere() (pybotPython, bool) {
 	// The Linux builds need glibc. Alpine Linux has musl in its place.
 	if musl, _ := filepath.Glob("/lib/ld-musl-*"); len(musl) > 0 && runtime.GOOS == goosLinux {
 		return pybotPython{}, false

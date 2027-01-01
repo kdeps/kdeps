@@ -39,7 +39,7 @@ import (
 func TestPybotPythonFor_EverySystem(t *testing.T) {
 	seen := map[string]bool{}
 	for _, system := range []string{
-		"darwin/arm64", "darwin/amd64", "linux/amd64", "linux/arm64", "windows/amd64", "windows/arm64",
+		"darwin/arm64", "darwin/amd64", "linux/amd64", "linux/arm64", "windows/amd64",
 	} {
 		goos, goarch, _ := strings.Cut(system, "/")
 		p, ok := pybotPythonFor(goos, goarch)
@@ -76,11 +76,11 @@ func fakePybotPython(t *testing.T, body string) {
 }
 
 func TestFindPybotPython_DownloadsOneWhenTheComputerHasNone(t *testing.T) {
-	real, err := exec.LookPath("python3")
+	system, err := exec.LookPath("python3")
 	if err != nil {
 		t.Skip("python3 not on PATH")
 	}
-	fakePybotPython(t, "#!/bin/sh\nexec '"+real+"' \"$@\"\n")
+	fakePybotPython(t, "#!/bin/sh\nexec '"+system+"' \"$@\"\n")
 	models := t.TempDir()
 
 	_, err = findPybotPython(t.Context(), models, true)

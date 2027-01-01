@@ -27,7 +27,3 @@ builds:
     target: x86_64-pc-windows-msvc
     sha256: 8eeb270d51cc9cd544cb6c314719f170b251859b61016ec7915494d016ef5932
     size: 22419587
-  windows/arm64:
-    target: aarch64-pc-windows-msvc
-    sha256: 5c4f730b340221d5513ca9f6490d85e987b7ea295287534bd03a5b4712e0b6db
-    size: 21409127

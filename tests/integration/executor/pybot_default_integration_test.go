@@ -86,7 +86,7 @@ func TestPybot_RunsOnItsOwnPython_Integration(t *testing.T) {
 	if musl, _ := filepath.Glob("/lib/ld-musl-*"); runtime.GOOS == "windows" || len(musl) > 0 {
 		t.Skip("needs a symbolic link, and a system with a Python build")
 	}
-	real, err := exec.Command("python3", "-c", "import sys; print(sys.executable)").Output()
+	python, err := exec.Command("python3", "-c", "import sys; print(sys.executable)").Output()
 	require.NoError(t, err)
 	spec, err := os.ReadFile("../../../pkg/executor/llm/pybot_python.yaml")
 	require.NoError(t, err)
@@ -113,7 +113,7 @@ func TestPybot_RunsOnItsOwnPython_Integration(t *testing.T) {
 
 	bin := filepath.Join(models, "pybot-python-"+string(version[1]), "python", "bin")
 	require.NoError(t, os.MkdirAll(bin, 0o750))
-	require.NoError(t, os.Symlink(strings.TrimSpace(string(real)), filepath.Join(bin, "python"+string(version[2]))))
+	require.NoError(t, os.Symlink(strings.TrimSpace(string(python)), filepath.Join(bin, "python"+string(version[2]))))
 	require.NoError(t, executorLLM.WarmModel(t.Context(), executorLLM.PybotModel))
 }
 
