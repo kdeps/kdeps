@@ -127,22 +127,6 @@ func otherLanguages(name string) string {
 		return "toTable(rows)"
 	case "redact", "anonymize", "anonymise", "scrub", "maskpii", "removepii":
 		return "mask(text)"
-	case "parsejson", "jsonparse", "json_decode", "jsondecode", "loads":
-		return "fromJSON(text)"
-	case "stringify", "jsonstringify", "json_encode", "jsonencode", "dumps":
-		return "json(value)"
-	case "xml", "parsexml", "xmlparse", "readxml", "xmltojson", "xml2json":
-		return "fromXML(text)"
-	case "yaml", "parseyaml", "yamlparse", "readyaml", "loadyaml", "fromyml":
-		return "fromYAML(text)"
-	case "toyml", "yamldump", "writeyaml":
-		return "toYAML(value)"
-	case "toml", "parsetoml", "readtoml":
-		return "fromTOML(text)"
-	case "jsonl", "ndjson", "fromndjson", "parsejsonl", "readjsonl", "jsonlines":
-		return "fromJSONL(text)"
-	case "tondjson", "writejsonl":
-		return "toJSONL(rows)"
 	case "jsonpath", "jq", "dig", "getpath":
 		return "safe(value, 'orders[0].customer.name')"
 	case "markdown", "md", "markdowntohtml", "md2html", "mdtohtml", "rendermarkdown", "marked", "markdownify":
@@ -164,10 +148,37 @@ func otherLanguages(name string) string {
 	case "today":
 		return "formatDate(now())"
 	default:
+		if use := formatNames(name); use != "" {
+			return use
+		}
 		if use := fillNames(name); use != "" {
 			return use
 		}
 		return compareNames(name)
+	}
+}
+
+// formatNames is otherLanguages for reading and writing data formats.
+func formatNames(name string) string {
+	switch strings.ToLower(name) {
+	case "parsejson", "jsonparse", "json_decode", "jsondecode", "loads":
+		return "fromJSON(text)"
+	case "stringify", "jsonstringify", "json_encode", "jsonencode", "dumps":
+		return "json(value)"
+	case "xml", "parsexml", "xmlparse", "readxml", "xmltojson", "xml2json":
+		return "fromXML(text)"
+	case "yaml", "parseyaml", "yamlparse", "readyaml", "loadyaml", "fromyml":
+		return "fromYAML(text)"
+	case "toyml", "yamldump", "writeyaml":
+		return "toYAML(value)"
+	case "toml", "parsetoml", "readtoml":
+		return "fromTOML(text)"
+	case "jsonl", "ndjson", "fromndjson", "parsejsonl", "readjsonl", "jsonlines":
+		return "fromJSONL(text)"
+	case "tondjson", "writejsonl":
+		return "toJSONL(rows)"
+	default:
+		return ""
 	}
 }
 
@@ -689,6 +700,15 @@ func listNames(name string) string {
 	case "column", "array_column", "getfield", "extractfield", "fieldvalues", "mapfield", "pluckfield",
 		"collectfield", "valuesof", "property":
 		return "pluck(list, 'field')"
+	default:
+		return listPartNames(name)
+	}
+}
+
+// listPartNames is otherLanguages for the functions that take or add parts
+// of a list.
+func listPartNames(name string) string {
+	switch strings.ToLower(name) {
 	case "slice", "subarray", "sublist", "array_slice", "substrlist", "listslice":
 		return "list[1:3] for the items 1 and 2, drop(list, 2) or first(list, 2)"
 	case "skip", "offset", "tail", "rest", "dropfirst", "skipfirst", "withoutfirst", "removefirst", "shift":
@@ -808,6 +828,15 @@ func setNames(name string) string {
 		return "compact(list)"
 	case "at", "elementat", "element_at", "getat", "nthitem", "itemat", "valueat", "array_get":
 		return "nth(list, 0), or nth(list, -1) for the last item"
+	default:
+		return statNames(name)
+	}
+}
+
+// statNames is otherLanguages for the functions that pick extremes and
+// compute statistics over a list.
+func statNames(name string) string {
+	switch strings.ToLower(name) {
 	case "argmin", "lowest", "smallest", "cheapest", "min_by", "lowestby", "smallestby":
 		return "minBy(list, 'field') for the record, or min(list, 'field') for the value"
 	case "argmax", "highest", "largest", "biggest", "max_by", "highestby", "largestby":
