@@ -10,6 +10,7 @@ kdeps deploy ships the project that you tested on your computer, with no change 
 
 | You have | Use | Read |
 | :--- | :--- | :--- |
+| A new server and a domain name, for an agent that other people use | `kdeps run` behind HTTPS, from start to end | [Put your agent online](/deploy/online) |
 | One server, and kdeps installed on it | `kdeps run` with systemd, launchd or Task Scheduler | [Keep an agent running](/deploy/keep-running) |
 | Docker | `kdeps build` | [Docker](/deploy/docker) |
 | A Kubernetes cluster | The image, and the manifests that kdeps writes | [Kubernetes](/deploy/kubernetes) |
@@ -33,6 +34,7 @@ You write no Dockerfile. kdeps makes the image from `workflow.yaml`.
 
 ## Before you ship
 
+- **Open routes.** A route with `public: true` needs no token: everyone who can reach the server can use it, and your model. Agents that you install, such as `chatgpt-clone`, have such routes.
 - **The API token.** A server needs `KDEPS_API_AUTH_TOKEN`, and does not start without it. Do not put the token in `workflow.yaml`. The token guards the API routes only: the pages of a `webServer` are open.
 - **The address.** With no `hostIp`, the server listens on every network interface. Behind a proxy on the same machine, set `hostIp: "127.0.0.1"`.
 - **Secrets.** Keep API keys in the vault with `kdeps secret set NAME`, and give the server the vault password. See [Secrets](/workflow/secrets).
@@ -41,6 +43,7 @@ You write no Dockerfile. kdeps makes the image from `workflow.yaml`.
 
 ## Read next
 
+- [Put your agent online](/deploy/online) - a server, a domain name, HTTPS, and a token for each person
 - [Keep an agent running](/deploy/keep-running) - Linux, macOS, Windows, restarts, stops and health checks
 - [Look after a running agent](/deploy/operate) - the health check, the log of a failed request, the limits
 - [Web server mode](/deploy/webserver) - serve a web page with the agent

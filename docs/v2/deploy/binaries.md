@@ -33,7 +33,8 @@ With no `--arch`, the command makes five binaries: Linux and macOS for `amd64` a
 An agent with an API needs a token, as it does with `kdeps run`. Set it on the target machine before you start the binary:
 
 ```bash
-export KDEPS_API_AUTH_TOKEN="a-long-random-text"
+export KDEPS_API_AUTH_TOKEN="$(openssl rand -hex 32)"
+echo $KDEPS_API_AUTH_TOKEN      # the token that callers send
 ./my-agent-1.0.0-linux-amd64
 ```
 

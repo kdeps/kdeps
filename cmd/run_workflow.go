@@ -588,6 +588,7 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 	if tokenErr := http.CheckAPIAuthToken(workflow); tokenErr != nil {
 		return tokenErr
 	}
+	warnExampleToken(progressOut(), workflow)
 	frontPorts, frontErr := scaleFrontPorts(workflow, flags)
 	if frontErr != nil {
 		return frontErr
