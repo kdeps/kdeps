@@ -467,3 +467,50 @@ func TestWorkers_AReportWithNoChangeSaysSo(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, reply, "changed no file")
 }
+
+func TestIdleTasks(t *testing.T) {
+	l := &Loop{}
+	none := worktree.Result{}
+	l.workerCameBack("Change the timeout in settings.json", none)
+	l.workerCameBack("Change the timeout in settings.json", none)
+	l.workerCameBack("Fix multiply in calc.py", none)
+	l.workerCameBack("Say what the project does", none)
+	l.workerCameBack("Update docs/README.md", worktree.Result{Files: []string{"docs/README.md"}})
+	assert.Len(t, l.openIdleTasks(), 3, "a task is kept once")
+
+	// A later subagent that changed the file of a task settles that task.
+	l.workerCameBack("Set timeout to 60", worktree.Result{Files: []string{"conf/settings.json"}})
+	assert.Equal(t, []string{"Fix multiply in calc.py", "Say what the project does"}, l.openIdleTasks())
+
+	// So does an edit of the model itself, and the same task done again.
+	l.fileChanged("/repo/calc.py")
+	l.workerCameBack("Say what the project does", worktree.Result{Branch: "kdeps/subagent-1"})
+	assert.Empty(t, l.openIdleTasks())
+
+	l.workerCameBack("a", none)
+	l.resetIdleTasks()
+	assert.Empty(t, l.openIdleTasks())
+
+	long := strings.Repeat("word ", 60)
+	list := idleTaskList([]string{"one\n  two", long})
+	assert.Contains(t, list, "\n- one two\n- word")
+	assert.Contains(t, list, "...")
+	assert.Less(t, len(list), 160)
+	assert.Contains(t, idleSubagentsNotice([]string{"one"}), "changed no file")
+}
+
+// A round with no tools was told to answer in text. It is not asked to start
+// a subagent again: its answer ends the turn, with the task under it.
+func TestIdleTasks_RoundWithNoTools(t *testing.T) {
+	l := &Loop{}
+	l.workerCameBack("Change the port in settings.json", worktree.Result{})
+	var shown strings.Builder
+	calls, content, _, stop := l.resolveEmptyToolRound(
+		t.Context(), &domain.ChatConfig{}, "The port is changed.", "The port is changed.", &turnNudges{}, &shown)
+	assert.Empty(t, calls)
+	assert.True(t, stop)
+	for _, out := range []string{content, shown.String()} {
+		assert.True(t, strings.HasPrefix(out, "The port is changed."), out)
+		assert.Contains(t, out, "that task is NOT done:\n- Change the port in settings.json]")
+	}
+}

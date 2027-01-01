@@ -79,6 +79,9 @@ func (l *Loop) runWorker(req subagent.Request) (string, error) {
 	}
 	// The changes of a subagent that failed do not go to the folder.
 	res, err := space.Finish(l.ctx, runErr != nil)
+	if runErr == nil && err == nil {
+		l.workerCameBack(req.Task, res)
+	}
 	return workerReply(report, runErr, res, err)
 }
 

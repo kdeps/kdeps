@@ -72,7 +72,8 @@ func (e *Executor) extractToolCalls(
 
 // recoverTextToolCalls returns the tool calls a model wrote as text when it
 // returned no structured tool_calls: <tool_call>, <function=...>, <invoke>,
-// DSML markup, or a whole JSON call object or array. Calls inside a markdown
+// DSML markup, a whole JSON call object or array, or a reply that is only
+// name(key="value") calls of these tools. Calls inside a markdown
 // fence are examples and are skipped. Every call must name one of tools, so a
 // JSON answer is never run as a call. Agent mode uses the same parser.
 func recoverTextToolCalls(
@@ -89,6 +90,13 @@ func recoverTextToolCalls(
 		known[t.Name] = true
 	}
 	recovered, _, _ := toolcall.Salvage(content)
+	if len(recovered) == 0 {
+		names := make([]string, 0, len(tools))
+		for _, t := range tools {
+			names = append(names, t.Name)
+		}
+		recovered = toolcall.SalvagePlain(content, names)
+	}
 	calls := make([]map[string]interface{}, 0, len(recovered))
 	for i, c := range recovered {
 		if !known[c.Name] {

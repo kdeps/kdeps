@@ -372,9 +372,12 @@ type Loop struct {
 	askedQuestion string
 	askedThisTurn bool
 	subagentMu    sync.Mutex
-	approverMu    sync.Mutex                   // one question at a time from the subagents
-	folderMu      sync.Mutex                   // one subagent at a time in a folder without copies
-	workers       func() (*worker.Pool, error) // loop.subagents.workers
+	// idleTasks are the tasks of this turn's subagents with every tool that
+	// changed no file (subagent_idle.go). Guarded by subagentMu.
+	idleTasks  []string
+	approverMu sync.Mutex                   // one question at a time from the subagents
+	folderMu   sync.Mutex                   // one subagent at a time in a folder without copies
+	workers    func() (*worker.Pool, error) // loop.subagents.workers
 	// resumeNote says when a resumed session last ran; it goes on every
 	// request of the first turn after the resume, then is cleared.
 	resumeNote string
@@ -1319,6 +1322,7 @@ func (l *Loop) runToolRounds(
 	l.modelNotes = nil
 	l.lastWorkFailure = nil
 	l.pendingEdit = nil
+	l.resetIdleTasks()
 	l.toolBudgets.reset()
 
 	var finalContent string
@@ -2075,6 +2079,7 @@ type turnNudges struct {
 	sandbox       int // prose describing a failed sandbox/code-interpreter session
 	workFailure   int // turn ending while the last work tool is still failing
 	editUnchanged int // turn ending while the last edit_file left the file's md5 unchanged
+	idleSubagents int // turn ending while a subagent with every tool changed no file
 	keepGoing     int // user said continue (or saved that way of working) and the model stopped in text
 	selfLimit     int // text-only reply invents a limit ("I can't", "no tools") with tools registered
 	unbacked      int // text-only reply reports an action while no tool ran this turn
@@ -2090,6 +2095,15 @@ type turnNudges struct {
 // answer, the model's words are kept but clearly flagged as unverified.
 const sandboxUnverifiedBanner = "[kdeps: the response below describes a sandbox/tool session that does " +
 	"not exist in this environment -- no real tool call succeeded here. Treat it as unverified.]\n\n"
+
+// chatToolNames are the names of the tools that cfg gives the model.
+func chatToolNames(cfg *domain.ChatConfig) []string {
+	names := make([]string, 0, len(cfg.Tools))
+	for _, t := range cfg.Tools {
+		names = append(names, t.Name)
+	}
+	return names
+}
 
 // toolFailureUnresolvedNotice is surfaced (to both the writer and the turn's
 // returned content) when nudge-unresolved-failure's configured
@@ -2120,6 +2134,13 @@ func (l *Loop) handleEmptyToolRound(
 	w io.Writer,
 ) ([]domain.StreamedToolCall, emptyRoundResult) {
 	salvaged, cleaned, fake := toolcall.Salvage(content)
+	if len(salvaged) == 0 {
+		// A call written as a program writes it: read_file(file_path="a.py").
+		salvaged = toolcall.SalvagePlain(content, chatToolNames(chatCfg))
+		if len(salvaged) > 0 {
+			cleaned = ""
+		}
+	}
 	if len(salvaged) > 0 {
 		return salvaged, emptyRoundResult{cleaned: cleaned, chatCfg: chatCfg}
 	}
@@ -2211,6 +2232,19 @@ func (l *Loop) resolveEmptyToolRound(
 		_, _ = io.WriteString(w, notice)
 		return nil, notice + res.content, res.chatCfg, true
 	}
+	if idle := l.openIdleTasks(); len(idle) > 0 {
+		// A round with no tools was told to answer in text: it cannot start
+		// a subagent again, so it is not asked to.
+		if len(res.chatCfg.Tools) > 0 &&
+			harnessOccurrenceAllowed("nudge-subagent-unchanged", nudges.idleSubagents) {
+			nudges.idleSubagents++
+			return nil, res.content, nudgeIdleSubagentsConfig(res.chatCfg, idle), false
+		}
+		// The answer is written already: the notice goes under it.
+		notice := idleSubagentsNotice(idle)
+		_, _ = io.WriteString(w, notice)
+		return nil, res.content + notice, res.chatCfg, true
+	}
 	return nil, res.content, res.chatCfg, true
 }
 
@@ -2249,9 +2283,12 @@ func (l *Loop) handleTextOnlyRound(
 	// A reply with only the line that goes before a tool call ("Reading
 	// settings.json to check the timeout."), in a turn that has called no
 	// tool yet, is not an answer either: the call that it announces is missing.
+	// So is a call written as text that could not be read as a call
+	// (read_file("a.py") with no argument name).
 	if harnessOccurrenceAllowed("nudge-action", nudges.action) &&
 		(strings.TrimSpace(stripContentToolCalls(content)) == "" ||
-			!nudges.acted && nudge.NarrationOnly(stripContentToolCalls(content))) {
+			!nudges.acted && nudge.NarrationOnly(stripContentToolCalls(content)) ||
+			toolcall.LooksPlain(content, chatToolNames(chatCfg))) {
 		repeat := nudges.action > 0
 		nudges.action++
 		return nudgeForActionConfig(ctx, chatCfg, repeat), true

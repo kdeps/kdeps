@@ -56,7 +56,7 @@ var (
 		"nudge-sandbox-hallucination-qualifier", "nudge-unbacked-claim", "model-refusal-record",
 		"nudge-unresolved-failure",
 		"nudge-continue", "nudge-done-signal", "nudge-self-limit",
-		"nudge-edit-unchanged", "session-resumed",
+		"nudge-edit-unchanged", "nudge-subagent-unchanged", "session-resumed",
 		"tool-call-early-praise", "tool-call-recovery-praise",
 		"tool-call-sandbox-recovery-praise",
 	}

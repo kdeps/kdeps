@@ -83,6 +83,7 @@ A copy is a git worktree in the temporary folder of the system. It starts with t
 
 - The work of a subagent that fails goes to a branch too.
 - When a subagent changed no file, the chat reads that with its report. A small model otherwise takes every report for finished work.
+- The chat cannot end its turn on such a subagent in silence. Before the turn ends, kdeps asks the model to start the subagent again, to make the change itself, or to say that the task is not done (the harness entry `nudge-subagent-unchanged`). When the model answers again and nothing changed a file that the task names, kdeps puts the task under the answer: `[kdeps: a subagent changed no file. If its task was to change files, that task is NOT done: ...]`. A subagent whose task was only to read or to run a command gets this line too.
 - Commits that a subagent makes stay on its branch. Its changes also go to your folder.
 - Files that git ignores, such as `node_modules` and `.env`, are not in the copy. A command that needs them must make them first.
 - The copies need git 2.38 or later.

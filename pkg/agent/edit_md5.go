@@ -95,6 +95,7 @@ func shortMD5(sum string) string {
 func (l *Loop) trackEdit(path, before, after string) bool {
 	if before != after {
 		l.pendingEdit = nil
+		l.fileChanged(path)
 		return true
 	}
 	l.pendingEdit = &pendingEdit{path: path, md5: after}

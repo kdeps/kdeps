@@ -307,6 +307,8 @@ The loop's call guard applies per chat call: a [call-budget event](/workflow/age
 
 A model can write a tool call as text, not as a structured call (`<tool_call>`, `<invoke>`, `<function=...>`, DeepSeek DSML, or a bare JSON call). kdeps parses and runs this call (see [Fenced tools](/workflow/agent-loop/fenced-tools)). A call in a markdown fence is an example and does not run. kdeps ignores a call to a tool that the chat does not list.
 
+A small model also writes a call as a program does: `read_file(file_path="calc.py")`. kdeps runs it when the name is a tool of the chat, each argument has its name, and the reply has nothing but such calls and at most one line of text before them. Such a call in the middle of an answer does not run. When the call cannot be read, for example `read_file("calc.py")` with no argument name, kdeps asks the model for a real call (`nudge-action`).
+
 kdeps cleans the answer of a chat with tools. It removes `[MEMORY: ...]` markers, tool-call markup, a `<tool_response>` that the model wrote, and `<File>` wrappers. For a `harness.output.json` chat, the JSON parser does this work.
 
 kdeps does not always accept a text answer that ends the tool loop:
