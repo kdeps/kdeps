@@ -125,6 +125,35 @@ chunkOverlap: 5
 chunkSplitter: recursive
 chunkCombine: refine
 `,
+		"correct": `
+prompt: "{{ get('q') }}"
+correct: {language: en-GB, keep: ["{{ 'Acme' }}"], note: "{{ get('q') }}", format: text}
+`,
+		"match": `
+prompt: "{{ get('q') }}"
+match: {from: "{{ get('rows') }}", field: [prompt, answer], to: "{{ get('rows') }}", toField: answer, shortlist: 2}
+`,
+		"query of values": `
+prompt: "{{ get('q') }}"
+query:
+  from: {sales: "{{ get('rows') }}", "{{ get('q') }}": [{a: 1}]}
+  about: {prompt: "{{ get('q') }}"}
+  notFound: "No rows for {{ get('q') }}"
+  tables: [sales]
+`,
+		"write for a person": `
+prompt: "{{ get('q') }}"
+scenario: [{role: system, prompt: "The price is 9", cacheControl: ephemeral}]
+write: {max: 3 words, versions: 2, tries: 1, ownNumbers: false}
+`,
+		"extract with parts": `
+prompt: "{{ get('q') }}"
+files: ["FILE"]
+extract:
+  fields:
+    phone: {type: phone, country: "{{ 'NL' }}"}
+    who: {fields: {phone: {type: phone, country: "{{ 'BE' }}"}}}
+`,
 		"auto tools": `
 prompt: "{{ get('q') }}"
 toolChoice: auto
@@ -149,7 +178,12 @@ func kindReplies() map[string][]string {
 		"score": {
 			`{"clear":{"evidence":"Anna is 9","level":"yes"},"short":{"evidence":"Anna is 9","level":"yes"}}`,
 		},
-		"collect": {`{"name":"Ann"}`},
+		"collect":            {`{"name":"Ann"}`},
+		"correct":            {`{"1": "Anna is 9"}`},
+		"match":              {`{"number":"1"}`},
+		"query of values":    {`{"query":"SELECT * FROM sales WHERE 1 = 2"}`},
+		"write for a person": {"Anna is 9 years old now.", "Anna is 9."},
+		"extract with parts": {`{"phone":null,"who":null}`},
 	}
 }
 

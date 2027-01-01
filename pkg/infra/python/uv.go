@@ -33,6 +33,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
+
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
@@ -68,14 +70,14 @@ func IOToolsBaseDir() string {
 	if cacheDir, err := userCacheDirFunc(); err == nil {
 		return filepath.Join(cacheDir, "kdeps", "io-venvs")
 	}
-	return filepath.Join(os.TempDir(), "kdeps-io-venvs")
+	return datadir.Temp("kdeps-io-venvs")
 }
 
 // NewManager creates a new uv manager.
 func NewManager(baseDir string) *Manager {
 	kdeps_debug.Log("enter: NewManager")
 	if baseDir == "" {
-		baseDir = filepath.Join(os.TempDir(), "kdeps-python")
+		baseDir = datadir.Temp("kdeps-python")
 	}
 	return &Manager{
 		BaseDir: baseDir,

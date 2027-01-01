@@ -1,4 +1,4 @@
-version: 1.4.0
+version: 1.4.1
 category: web
 aliases: [browse, playwright, browser_ops]  # other names a model may call it by; the model is shown only this tool's name
 description: 'Drive a real browser with Playwright: open a page, run ordered steps (navigate, click, fill, type, upload, download, select, check, uncheck, hover, scroll, press, clear, evaluate, screenshot, wait, tab), then return the page URL, HTTP status, title, text and each step''s result. Use for pages that need JavaScript, a login or a form. Use web_scraper for a plain page.'
@@ -342,6 +342,9 @@ python:
             out = value(a, "outputFile")
             if not out:
                 d = os.path.join(tempfile.gettempdir(), "kdeps-browser")
+                me = getattr(os, "getuid", lambda: -1)()
+                if me >= 0 and os.path.lexists(d) and os.lstat(d).st_uid != me:
+                    d += "-%d" % me  # the folder of another user of this computer
                 os.makedirs(d, exist_ok=True)
                 out = os.path.join(d, "screenshot-%d.png" % time.time_ns())
             else:

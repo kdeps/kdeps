@@ -89,7 +89,7 @@ func TestChat_EachKindOnALocalModel(t *testing.T) {
 				answerOpenAI(w, "I do not know")
 			})
 			switch kind {
-			case "auto tools", "parts", "query", "write":
+			case "auto tools", "parts", "query", "query of values", "write", "write for a person":
 				require.NoError(t, err)
 			case "answer":
 				require.ErrorContains(t, err, "the answer of the model is not JSON")
