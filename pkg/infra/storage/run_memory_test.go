@@ -19,6 +19,7 @@
 package storage_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -75,4 +76,27 @@ func TestRunMemory_Fork(t *testing.T) {
 	_, ok = m.Get("gone")
 	assert.False(t, ok)
 	m.Merge() // not a fork: nothing to do
+}
+
+func TestRunMemory_OwnAndRestore(t *testing.T) {
+	m := storage.NewRunMemory()
+	require.NoError(t, m.Set("kept", 1))
+	require.NoError(t, m.Set("gone", 2))
+	f := m.Fork()
+	require.NoError(t, f.Set("new", "x"))
+	f.Delete("gone")
+	data, err := json.Marshal(f.Own())
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"new": "x", "gone": null}`, string(data))
+
+	var read map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(data, &read))
+	m.Restore(read)
+	v, ok := m.Get("new")
+	assert.True(t, ok)
+	assert.Equal(t, "x", v)
+	_, ok = m.Get("gone")
+	assert.False(t, ok)
+	_, ok = m.Get("kept")
+	assert.True(t, ok)
 }

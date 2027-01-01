@@ -92,6 +92,7 @@ Then put HTTPS in front of it: see [Open it to the internet](/deploy/online#_5-o
 | You see | Do this |
 | :--- | :--- |
 | `exec format error` | The image is for another type of processor. Build it on the server. |
+| `API rate limit exceeded` | The build asks GitHub for the newest versions. Set `GITHUB_TOKEN` to a GitHub token (it needs no permissions), or try again in an hour. |
 | `cannot reach Docker` | Start Docker (Docker Desktop, or the docker service), then build again. With no Docker, build [one binary](/deploy/binaries): `kdeps build --to binary`. |
 | The container stops after a few seconds with exit code 1 | Set `KDEPS_API_AUTH_TOKEN`. `docker logs` shows `apiServer requires KDEPS_API_AUTH_TOKEN`. |
 | The data is gone after a restart | The agent stores data in a database of its own and has no volume. Use the `docker run` line that the build prints: it has the `-v` flag. See [Keep the data when you deploy](/workflow/databases#keep-the-data-when-you-deploy). |

@@ -39,7 +39,9 @@ func (e *Engine) ExecuteWithItems(
 	}
 
 	defer ctx.enterItems(resource, evaluatedItems)()
-	results, err := e.executeItemsIteration(resource, ctx, evaluatedItems)
+	list := e.startList(resource, ctx, evaluatedItems)
+	results, err := e.executeItemsIteration(resource, ctx, evaluatedItems, list)
+	list.end(err)
 	if err != nil {
 		return nil, err
 	}

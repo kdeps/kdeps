@@ -107,26 +107,35 @@ kdeps build --to binary myagent-1.1.0.kdeps --output dist/   # dist/myagent-1.1.
 
 ## Using with CI/CD
 
-A typical GitHub Actions workflow:
+This GitHub file makes the binaries for each tag that you push. They are at the end of the page of the run, under **Artifacts**:
 
 ```yaml
-# .github/workflows/deploy.yml, under steps:
-- name: Package workflow
-  run: kdeps build --to package my-agent/ --output dist/
+# .github/workflows/binaries.yml
+name: Binaries
+on:
+  push:
+    tags: ['v*']
 
-- name: Prepackage for all architectures
-  run: |
-    VERSION=$(cat my-agent/workflow.yaml | grep 'version:' | head -1 | awk '{print $2}' | tr -d '"')
-    kdeps build --to binary dist/my-agent-${VERSION}.kdeps \
-      --output dist/
+jobs:
+  binaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-- name: Upload artifacts
-  uses: actions/upload-artifact@v4
-  with:
-    name: my-agent-binaries
-    path: |
-      dist/my-agent-*
-      !dist/*.kdeps
+      - name: Install kdeps
+        run: |
+          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Make the binaries
+        run: |
+          kdeps build --to package . --output dist/
+          kdeps build --to binary dist/*.kdeps --output binaries/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binaries
+          path: binaries/
 ```
 
 ## Running a prepackaged binary

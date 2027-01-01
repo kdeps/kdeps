@@ -400,6 +400,7 @@ scenario test_tasks.sh
 scenario test_summary.sh
 scenario test_later.sh
 scenario test_long_requests.sh
+scenario test_long_lists.sh
 
 # On Windows, list the kdeps and python processes still running once every
 # scenario has cleaned up (the mock servers are expected; anything else is a

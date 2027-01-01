@@ -119,11 +119,8 @@ func TestExecuteItemsIteration_ItemError(t *testing.T) {
 	e.SetRegistry(reg)
 	ctx, err := NewExecutionContext(t.Context(), &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}})
 	require.NoError(t, err)
-	_, err = e.executeItemsIteration(
-		&domain.Resource{Chat: &domain.ChatConfig{Model: "m", Prompt: "p"}},
-		ctx,
-		[]interface{}{1},
-	)
+	step, items := &domain.Resource{Chat: &domain.ChatConfig{Model: "m", Prompt: "p"}}, []interface{}{1}
+	_, err = e.executeItemsIteration(step, ctx, items, e.startList(step, ctx, items))
 	require.Error(t, err)
 }
 

@@ -101,6 +101,15 @@ The stream starts with the steps that ran already, so a page that loads again sh
 
 To show the words of a model while it writes them, do not use `background:`. Call the route with `Accept: text/event-stream`: see [Stream the reply](/reference/resources/llm#stream-the-reply). That stream has the `ping` events too.
 
+While a step runs a list of [`items`](/workflow/items), the stream has a `step` event with its progress, at most one each second. The state of the run has it too, also without a stream:
+
+```bash
+$ curl -s -H "Authorization: Bearer $TOKEN" localhost:16395/_kdeps/runs/3f9c...
+{"id":"3f9c...","state":"running",...,"progress":{"step":"classify","done":120,"total":400}}
+```
+
+`progress.failed` is the number of items that failed and got the `onError` fallback.
+
 ## Stop a run
 
 ```bash
@@ -153,6 +162,7 @@ A caller can give any address, also one inside your network. Name the hosts that
 - **How many.** 100 background runs can be in progress at the same time, or `maxConcurrent` when you set it. The next request gets `503` with `Retry-After`. To let runs wait for each other, set [`deploy.limits.concurrency`](/reference/workflow/configuration): the state is then `queued`.
 - **How long.** kdeps keeps a run for 24 hours after its last change (`runs.ttl` in the executor defaults), under `~/.kdeps/projects/`. It survives a restart. After that, its address gives `404`.
 - **A stop of kdeps** waits for the runs in progress, like for any request. A run that does not end in that time is `failed`. [Scale to zero](/reference/workflow/configuration) does not stop kdeps while a run is in progress.
+- **A list that did not end.** With [`flow.resume`](/workflow/items#long-lists-that-stop), the same request again does only the items that are left.
 - **The same request two times.** With [idempotency keys](/reference/security#idempotency-keys), a repeated key gets the address of the first run.
 - **More than one server.** Each server knows only its own runs. Behind a load balancer, send a caller to the same server each time.
 - **MCP and A2A clients, and `kdeps test`,** get the answer of the run itself, not a `202`.

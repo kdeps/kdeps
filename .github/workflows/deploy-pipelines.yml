@@ -1,0 +1,37 @@
+name: Deploy pipelines
+
+# Runs the GitHub file, the GitLab file and the Docker Swarm commands of the
+# deploy reference pages as they stand there, with the released kdeps, a
+# registry and a kind cluster on the runner. It takes minutes, so it runs only
+# when those pages change. Not a required check.
+
+on:
+  pull_request:
+    paths:
+      - 'docs/v2/reference/deploy/index.md'
+      - 'docs/v2/reference/deploy/docker-reference.md'
+      - 'tests/e2e/deploy_pipelines.sh'
+      - '.github/workflows/deploy-pipelines.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-pipelines-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-pipelines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [github, gitlab, swarm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Follow the page
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # kdeps build reads releases
+        run: bash tests/e2e/deploy_pipelines.sh ${{ matrix.part }}

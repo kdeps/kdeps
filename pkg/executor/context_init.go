@@ -61,6 +61,7 @@ func NewExecutionContext(
 		componentDotEnv: make(map[string]map[string]string),
 		Config:          cfg,
 		emptyReads:      &emptyReads{},
+		runEnd:          &runEnd{},
 	}
 
 	ctx.bindAPI()
@@ -183,6 +184,7 @@ func (ctx *ExecutionContext) fork() *ExecutionContext {
 		allowedHeaders:   ctx.allowedHeaders,
 		allowedParams:    ctx.allowedParams,
 		emptyReads:       ctx.emptyReads,
+		runEnd:           ctx.runEnd,
 	}
 	for _, m := range []*map[string]interface{}{&child.Outputs, &child.Items} {
 		if *m == nil {

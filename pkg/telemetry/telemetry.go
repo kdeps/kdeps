@@ -155,7 +155,7 @@ func (r *Run) Emit(ev events.Event) {
 	case events.EventResourceCompleted, events.EventResourceFailed, events.EventResourceSkipped:
 		r.endStep(ev)
 	case events.EventWorkflowStarted, events.EventWorkflowCompleted, events.EventWorkflowFailed,
-		events.EventResourceRetrying:
+		events.EventResourceRetrying, events.EventResourceProgress:
 		// The root span starts in StartRun and ends in End.
 	}
 }

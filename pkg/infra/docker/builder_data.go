@@ -66,7 +66,11 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		return nil, envErr
 	}
 
-	resolved, err := resolvePackageVersions(ctx, installOllama, installUV, workflow.Settings.AgentSettings.Versions)
+	pins := workflow.Settings.AgentSettings.Versions
+	if prepackagedAMD64 && prepackagedARM64 {
+		pins = pinToThisKdeps(pins)
+	}
+	resolved, err := resolvePackageVersions(ctx, installOllama, installUV, pins)
 	if err != nil {
 		return nil, err
 	}

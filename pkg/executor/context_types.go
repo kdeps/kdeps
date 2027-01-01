@@ -147,6 +147,13 @@ type ExecutionContext struct {
 	// have, once for the run. Forks share it.
 	emptyReads *emptyReads
 
+	// itemFailed says that onError handled the error of the item that runs: its
+	// fallback is not the result of the item.
+	itemFailed bool
+
+	// runEnd has what to do when the run completed. Forks share it.
+	runEnd *runEnd
+
 	mu sync.RWMutex
 }
 

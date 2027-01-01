@@ -28,6 +28,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 | Your project | What to do |
 |---|---|
 | Runs in a container, and `hostIp` is `127.0.0.1` | Set `hostIp: "0.0.0.0"` if other computers must reach the container directly. |
+| Was deployed with `docker stack deploy` from the `docker-compose.yml` of `kdeps build --to package` | Run both commands again, so that the agent gets your API token. |
 | Has `cors:` with names of origins, and a page with another address sends changes | Add the address of the page to `allowOrigins`. |
 | Has a path that starts with `~/` | Move the files from the folder with the name `~` in the working directory to your home folder. |
 | Uses `vector_store` with an `embedModel` that is not the default model of its backend | Fill a new collection. |
@@ -60,6 +61,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - If `hostIp` is `127.0.0.1`, the `docker run` line of `kdeps build` and the `docker-compose.yml` of `kdeps build --to package` open the port for that computer only (`-p 127.0.0.1:16395:16395`). Before, they opened it to every computer that can reach the server, also for routes with `public: true`, which need no token. If other computers must reach the container directly, set `hostIp: "0.0.0.0"`. The port of Ollama (11434), which has no token, is also for that computer only.
 - `kdeps validate` warns about a `role:` of a chat message that no model knows, such as `role: You are a cook`. The model never got that text as its instructions. The warning shows the `scenario:` to write.
 - The `meta` of an answer names the model and the backend that gave it, when the chat has `model: router`. Before, it said `"model":"router"`. A program that looks for that word must change.
+- If you deployed the `docker-compose.yml` of `kdeps build --to package` with `docker stack deploy`, run both again. Before, the API token of such an agent was the text `hex 32 makes one)` and not your token. `docker compose up` always used your token. See [Docker Swarm](/reference/deploy/docker-reference#docker-swarm).
 - `kdeps build` and `kdeps build --to k8s` print the routes that need no token.
 - `kdeps run` warns when the API token is an example from this documentation, such as `dev-token`. The agent still starts.
 

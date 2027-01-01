@@ -34,6 +34,9 @@ const (
 	EventResourceStarted EventName = "resource.started"
 	// EventResourceSkipped fires when a resource is skipped (skip condition or route mismatch).
 	EventResourceSkipped EventName = "resource.skipped"
+	// EventResourceProgress fires while a step runs a list of items, at most
+	// once in a second. Data is a Progress.
+	EventResourceProgress EventName = "resource.progress"
 	// EventResourceCompleted fires after a resource executes successfully.
 	EventResourceCompleted EventName = "resource.completed"
 	// EventResourceFailed fires when a resource execution returns an error.
@@ -155,6 +158,22 @@ func ResourceStarted(workflowID, actionID, resourceType string) Event {
 // ResourceSkipped returns a resource.skipped event.
 func ResourceSkipped(workflowID, actionID, resourceType string) Event {
 	return resourceEvent(EventResourceSkipped, workflowID, actionID, resourceType)
+}
+
+// Progress is how far a step is with its list of items.
+type Progress struct {
+	Step  string `json:"step"`
+	Done  int    `json:"done"`
+	Total int    `json:"total"`
+	// Failed are the items of Done that failed and that onError handled.
+	Failed int `json:"failed,omitempty"`
+}
+
+// ResourceProgress returns a resource.progress event.
+func ResourceProgress(workflowID, resourceType string, p Progress) Event {
+	ev := resourceEvent(EventResourceProgress, workflowID, p.Step, resourceType)
+	ev.Data = p
+	return ev
 }
 
 // ResourceCompleted returns a resource.completed event.

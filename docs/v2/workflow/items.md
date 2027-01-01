@@ -1,3 +1,9 @@
+---
+title: Items iteration
+description: Run a step one time for each entry of a list - one after the other or at the same time - and go on after a stop.
+searchWords: list batch bulk each every row rows iterate foreach for-each resume continue restart interrupted checkpoint progress crash skip done
+---
+
 # Items iteration
 
 `items:` runs a resource one time for each list entry. Each iteration is a full resource execution with its own output. The entries run in order, one at a time, or [at the same time](#items-at-the-same-time).
@@ -262,6 +268,75 @@ component:
 With no `fallback`, the entry is `{"_error": {"message": "...", "handled": true, "item": ...}}`. With no `onError`, the first failed item stops the step, and the error names it: `item execution failed (item 2 of 5): ...`.
 
 The `timeout` of a step counts for each item, not for the full list.
+
+After the list, the log says how many items failed: `failed: "3 of 400"`.
+
+## Long lists that stop
+
+A list of 400 rows can take an hour. When row 300 fails, or when you press Ctrl+C, the results of the first 299 rows are lost. With `resume: true`, the next run goes on from row 300. It needs a kdeps release after 3.48.0:
+
+<div v-pre>
+
+```yaml
+# resources/classify.yaml
+actionId: classify
+flow:
+  items: ["{{ fromCSV(get('tickets.csv', 'file')) }}"]
+  resume: true
+chat:
+  model:
+    name: ministral3
+  context:
+    prompt: "{{ item.text }}"
+  harness:
+    output:
+      choices: [billing, bug, question]
+```
+
+</div>
+
+```text
+$ kdeps run .          # the same command again
+[ INFO] Goes on from an earlier run: these items are done
+  actionID: "classify"  done: "299 of 400"
+```
+
+kdeps writes each result to disk as soon as its item is done, so a crash loses only the items that were in progress. Later steps get the full list of results.
+
+| `resume` | After a stop | After a run that completed |
+|---|---|---|
+| not set, `false` | the list starts again | the list starts again |
+| `true` | goes on. The results count for 7 days | the list starts again |
+| a time, such as `30d` or `12h` | goes on | only new, changed and failed items run. The others keep their result for that time |
+
+Use a time for a file that grows: each run does only the rows that are new.
+
+A kept result counts only while all of this is the same. If not, the item runs again, and the log says what changed:
+
+- the item itself. When the step reads `get('index')`, `get('count')`, `get('prev')`, `get('next')` or `get('all')`, that value too
+- the step: its prompt, its command, its model, its `scriptFile`
+- what the step reads from other steps, from the request and from `set()`, such as <code v-pre>{{ get('rules').text }}</code>
+- a file that the result names, such as a picture that the step made: it must still be there
+
+Good to know:
+
+- An item that failed and got the [`onError`](/workflow/items#when-an-item-fails) fallback has no kept result. Run the workflow again, and only the failed items run. Until no item fails, `true` keeps the results of the others, for 7 days at most.
+- When a later step fails, the results of the list stay too.
+- A value that an item saves with `set()` comes back with its result.
+- An item that was in progress runs again. Its work can be done two times, for example an email that it sent just before the stop.
+- kdeps does not see a change in what the step reads in another way: a web page, a database, a file that a script opens, or a model that you set in `config.yaml`. To start the list again, run `kdeps clean items`.
+- The results are in `~/.kdeps/items`. In a container, keep that folder in a volume. In `kdeps test`, `resume` does nothing.
+
+### See how far a list is
+
+After 15 seconds, and then each minute, the log says how far the list is:
+
+```text
+[ INFO] Items done
+  actionID: "classify"  done: "120 of 400"  time_left: "about 12m"
+```
+
+For a program, the state of a [background run](/workflow/long-requests#show-the-progress) has the same numbers.
 
 ## Examples
 
