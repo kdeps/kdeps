@@ -31,7 +31,7 @@ chat:
 
 </div>
 
-The model sees the saved facts at each turn, and saves new ones. The memory belongs to the folder that you start kdeps in. `kdeps new my-agent --template assistant` makes an assistant with memory.
+The model sees the saved facts at each turn, and saves new ones. It calls `memory_save`, or writes a `[MEMORY: key] value` line that kdeps saves and takes out of the answer. The memory belongs to the folder that you start kdeps in. `kdeps new my-agent --template assistant` makes an assistant with memory.
 
 To change or remove a fact, edit or delete its file in `~/.kdeps/notes/projects/<project>/memory/`.
 

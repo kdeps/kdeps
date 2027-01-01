@@ -52,7 +52,7 @@ These tools work in each permission mode, also in `read-only`.
 - **Pending** - the agent asked. The token waits for your approval
 - **Granted** - you approved the exception
 - **Consumed** - one tool call used the token. You cannot use it again
-- **Expired** - 5 minutes ended before a tool call used the token
+- **Expired** - 15 minutes ended after you granted the token, and no tool call used it. kdeps 3.48.0 and older count 5 minutes from the request of the agent, so a token can end before a slow local model makes the call: approve, then tell the agent to go on at once
 - **Revoked** - you rejected it, or `approval_revoke` revoked it
 
 Tokens are in the memory of the kdeps process. They end when kdeps stops.
