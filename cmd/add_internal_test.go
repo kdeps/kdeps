@@ -334,7 +334,8 @@ func TestAddStep_JEVDecideHints(t *testing.T) {
 	dir := addProject(t)
 	var out bytes.Buffer
 	require.NoError(t, addStep(&out, dir, "jev_decide", "decide"))
-	assert.Contains(t, out.String(), "before kdeps run: jev_decide:")
+	assert.Contains(t, out.String(), "before kdeps run: set ")
+	assert.NotContains(t, out.String(), "required environment variables")
 	assert.Contains(t, out.String(), "TYPESAFE_API_KEY")
 	assert.Contains(t, out.String(), "when: \"{{ output('decide').choice != 'approve'")
 }

@@ -243,7 +243,8 @@ TELEGRAM_BOT_TOKEN=1234567890:AAH...
 Without the token, `kdeps validate` and `kdeps run` stop and name it:
 
 ```text
-telegram_post: required environment variables are not set: set TELEGRAM_BOT_TOKEN or TELEGRAM_TOKEN or the vault secret telegram_bot_token
+Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:
+  export TELEGRAM_BOT_TOKEN="<value>"   # telegram_post, or set TELEGRAM_TOKEN or the vault secret telegram_bot_token
 ```
 
 Check the project and start the bot. The first run downloads the model:

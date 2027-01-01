@@ -30,6 +30,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kdeps/kdeps/v3/pkg/assets"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/editorschema"
@@ -110,8 +111,13 @@ func schemaOptions(dir string) (editorschema.Options, error) {
 			opts.Models = append(opts.Models, name)
 		}
 	}
+	opts.Results = map[string]string{}
+	tools := assets.Open(toolsAssetSet)
 	for _, name := range slices.Sorted(maps.Keys(components)) {
 		opts.Components = append(opts.Components, components[name])
+		if result := resultIn(tools, components[name]); result.known() {
+			opts.Results[name] = strings.TrimSpace(result.fieldList() + "\n" + result.read())
+		}
 	}
 	return opts, nil
 }
