@@ -240,6 +240,7 @@ local/
 !docs/v2/public/pitch-deck.html
 !examples/**/public/**/*.html
 !examples/**/data/**/*.html
+!pkg/formpage/page.html
 libssl*
 /kdeps-io
 claude-guides
