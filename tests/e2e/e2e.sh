@@ -344,6 +344,7 @@ scenario test_config_validation.sh
 scenario test_connection_prompt.sh
 scenario test_model_resolution.sh
 scenario test_doctor.sh
+scenario test_error_messages.sh
 scenario test_first_run.sh
 scenario test_llm_cli.sh
 scenario test_llm_coordinator.sh

@@ -30,6 +30,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/assets"
+	"github.com/kdeps/kdeps/v3/pkg/fileerr"
 	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
@@ -73,9 +74,10 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	if err != nil {
 		return notInstalled(need, err)
 	}
+	var changes []assets.Change
 	if len(targets) > 0 {
 		watchFirstUse(w, c, notices.Text("assets.first_use"))
-		if _, err = assets.Update(ctx, root, c, targets, false); err != nil {
+		if changes, err = assets.Update(ctx, root, c, targets, false); err != nil {
 			return notInstalled(need, err)
 		}
 	}
@@ -85,7 +87,7 @@ func EnsureSets(ctx context.Context, w io.Writer, in io.Reader, need []string) e
 	_ = assets.MarkInitialized(root)
 	onChange()
 	if still := unmet(need); len(still) > 0 {
-		return notInstalled(still, nil)
+		return notInstalled(still, assets.FirstCause(changes))
 	}
 	progress := w
 	if len(targets) > 0 {
@@ -202,7 +204,7 @@ func recordEmpty(root string, sets []string) error {
 }
 
 func notInstalled(sets []string, cause error) error {
-	if netenv.Refused(cause) {
+	if netenv.Refused(cause) || fileerr.Advice(cause) != "" {
 		return fmt.Errorf("kdeps assets %s are not installed: %w", strings.Join(sets, ", "), cause)
 	}
 	msg := fmt.Sprintf("kdeps assets %s are not installed; connect to the internet and run kdeps install %s",
@@ -272,6 +274,9 @@ func reportDownloadFailures(w io.Writer, name string, changes []assets.Change) e
 	}
 	if installed == 0 {
 		ch := failed[0]
+		if fileerr.Advice(ch.Cause) != "" {
+			return fmt.Errorf("could not install %s: %w", ch.ID, ch.Cause)
+		}
 		return fmt.Errorf("could not download %s (%s); connect to the internet and run kdeps profile %s",
 			ch.ID, ch.Note, name)
 	}

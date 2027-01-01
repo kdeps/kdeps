@@ -50,7 +50,7 @@ func TestDownloadError_NamesTheHostOnce(t *testing.T) {
 
 	stopped := &DownloadError{URL: testModelURL, Err: errors.New("unexpected EOF"), Stopped: true}
 	assert.Equal(t, "the download stopped: unexpected EOF", stopped.Error())
-	assert.Contains(t, stopped.NextStep(), "Check the internet connection to models.example.com")
+	assert.Contains(t, stopped.NextStep(), "The connection to models.example.com broke")
 
 	plain := &DownloadError{URL: "not a url", Err: errors.New("boom")}
 	assert.Equal(t, "failed to download model from not a url: boom", plain.Error())

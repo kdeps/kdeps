@@ -808,7 +808,7 @@ gp_model_download() {
     # The cause is there one time, with the next step and the line that the
     # server starts all the same; no log entry repeats it.
     if [ -n "$ready" ] && grep -q "fake.llamafile did not start: the download stopped" "$log" &&
-        grep -q "Check the internet connection to 127.0.0.1:$srv" "$log" &&
+        grep -q "The connection to 127.0.0.1:$srv broke. Run again" "$log" &&
         grep -q "The server starts without it. The first chat request tries again." "$log" &&
         grep -q "fake.llamafile is not running, so chat requests fail until it starts" "$log" &&
         ! grep -q "model download failed or skipped" "$log"; then

@@ -318,15 +318,20 @@ func openServerLog(modelPath string) (*os.File, error) {
 // tailServerLog returns the last few lines written by a model server, used to
 // explain why it never became healthy. Returns "" when no log is available.
 func tailServerLog(modelPath string) string {
-	data, err := afero.ReadFile(AppFS, serverLogPath(modelPath))
-	if err != nil {
-		return ""
-	}
-	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	lines := strings.Split(strings.TrimSpace(readServerLog(modelPath)), "\n")
 	if len(lines) > serverLogTailLines {
 		lines = lines[len(lines)-serverLogTailLines:]
 	}
 	return strings.TrimSpace(strings.Join(lines, "; "))
+}
+
+// readServerLog is the log of the last start of a model server, or "".
+func readServerLog(modelPath string) string {
+	data, err := afero.ReadFile(AppFS, serverLogPath(modelPath))
+	if err != nil {
+		return ""
+	}
+	return string(data)
 }
 
 // serverLogTailLines is how many trailing log lines are quoted in start errors.
@@ -411,10 +416,7 @@ func serveLocalProcess(
 	defer untrackProcessExit(pid)
 	if healthErr := waitForHealthy(ctx, serverURL, port, pid, cfg.timeout()); healthErr != nil {
 		dropGuard(ctx, pid) // a retry starts a new one
-		if tail := tailServerLog(key); tail != "" {
-			return 0, fmt.Errorf("%w (%s output: %s)", healthErr, cfg.label, tail)
-		}
-		return 0, healthErr
+		return 0, startFailure(healthErr, key, cfg.label)
 	}
 	// Health OK means the process is up but the model may still be loading.
 	WaitForCompletionsReadyFunc(ctx, serverURL)
@@ -426,6 +428,18 @@ func serveLocalProcess(
 	writeServerPortFile(key, port)
 	registerShutdownHookOnce()
 	return port, nil
+}
+
+// startFailure is err, why the server of key did not start, with the end of its
+// log, and as a *NoMemoryError when the computer has too little memory.
+func startFailure(err error, key, label string) error {
+	if ranOutOfMemory(err, readServerLog(key)) {
+		err = &NoMemoryError{Err: err}
+	}
+	if tail := tailServerLog(key); tail != "" {
+		return fmt.Errorf("%w (%s output: %s)", err, label, tail)
+	}
+	return err
 }
 
 // Serve starts a llamafile server for path (or reuses one if already

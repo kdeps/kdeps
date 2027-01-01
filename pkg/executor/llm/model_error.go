@@ -89,6 +89,7 @@ type modelErrorSpec struct {
 	TimeoutLocal    modelErrorRule   `yaml:"timeout_local"`
 	NotStarted      modelErrorRule   `yaml:"not_started"`
 	NotDownloaded   modelErrorRule   `yaml:"not_downloaded"`
+	NoMemory        modelErrorRule   `yaml:"no_memory"`
 	Default         modelErrorRule   `yaml:"default"`
 	MaxMessageChars int              `yaml:"max_message_chars"`
 }
@@ -99,7 +100,9 @@ func parseModelErrorSpec(data []byte) (modelErrorSpec, error) {
 		return s, fmt.Errorf("model errors: %w", err)
 	}
 	all := append(
-		[]modelErrorRule{s.TooLong, s.Unreachable, s.Timeout, s.TimeoutLocal, s.NotStarted, s.NotDownloaded, s.Default},
+		[]modelErrorRule{
+			s.TooLong, s.Unreachable, s.Timeout, s.TimeoutLocal, s.NotStarted, s.NotDownloaded, s.NoMemory, s.Default,
+		},
 		s.Rules...)
 	for _, r := range all {
 		if r.Status < 400 || r.Status > 599 || r.Code == "" || r.NextStep == "" {
@@ -124,6 +127,8 @@ func modelErrors() modelErrorSpec {
 
 func (s *modelErrorSpec) rule(e *ModelError) modelErrorRule {
 	switch {
+	case e.NotStarted && isNoMemory(e):
+		return s.NoMemory
 	case e.NotStarted && SetupNextStep(e) != "":
 		return s.NotDownloaded
 	case e.NotStarted:

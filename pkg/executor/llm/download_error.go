@@ -21,12 +21,14 @@ package llm
 import (
 	"errors"
 	"fmt"
+	"io"
 	stdhttp "net/http"
 	"net/url"
 	"path/filepath"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/fileerr"
 	"github.com/kdeps/kdeps/v3/pkg/netenv"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
@@ -43,7 +45,11 @@ type DownloadError struct {
 	Status int
 	// Stopped is set when the answer began and the file did not arrive whole.
 	Stopped bool
-	Err     error
+	// Dir is the folder of the file, and Size its length, or 0 when the host
+	// did not give it. Both are set for a download that stopped.
+	Dir  string
+	Size int64
+	Err  error
 }
 
 // Host is the host of the address, or the address when it has none.
@@ -58,6 +64,8 @@ func (e *DownloadError) Error() string {
 	switch {
 	case e.Status != 0:
 		return fmt.Sprintf("download failed (HTTP %d) for %s", e.Status, e.URL)
+	case e.Stopped && errors.Is(e.Err, io.ErrUnexpectedEOF):
+		return "the download stopped: the connection closed before the whole file arrived"
 	case e.Stopped:
 		return fmt.Sprintf("the download stopped: %v", e.Err)
 	}
@@ -81,6 +89,16 @@ func (e *DownloadError) NextStep() string {
 		return advice
 	}
 	switch {
+	case fileerr.DiskFull(e.Err):
+		size := ""
+		if e.Size > 0 {
+			size = " (" + fmtBytes(e.Size) + ")"
+		}
+		return notices.Text("model.download_disk_full", "size", size, "dir", e.Dir)
+	case fileerr.Denied(e.Err) != "":
+		return fileerr.Advice(e.Err)
+	case e.Stopped:
+		return notices.Text("model.download_dropped", "host", e.Host())
 	case e.Status == stdhttp.StatusNotFound:
 		return notices.Text("model.download_not_found")
 	case e.Status != 0:
@@ -112,12 +130,15 @@ func (e *ModelNotFoundError) NextStep() string {
 }
 
 // SetupNextStep is the next step of a failed download, an unknown model name,
-// or a missing Python in err, or "" when err is none of them.
+// a missing Python, too little memory, or a folder that kdeps cannot use in err, or "" when err is none of them.
 func SetupNextStep(err error) string {
 	var de *DownloadError
 	var nf *ModelNotFoundError
 	var np *PythonMissingError
+	var nm *NoMemoryError
 	switch {
+	case errors.As(err, &nm):
+		return nm.NextStep()
 	case errors.As(err, &np):
 		return np.NextStep()
 	case errors.As(err, &de):
@@ -125,7 +146,7 @@ func SetupNextStep(err error) string {
 	case errors.As(err, &nf):
 		return nf.NextStep()
 	}
-	return ""
+	return fileerr.Advice(err)
 }
 
 // UnknownLocalModel returns a *ModelNotFoundError when kdeps run would start
