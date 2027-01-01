@@ -385,10 +385,8 @@ func serveLocalProcess(
 		// Probe the backend's well-known port before allocating a random one.
 		// Its context size is not known, so a chat that sets one does not use it.
 		if key == path && cfg.defaultPort != 0 && isHealthy(ctx, localServerURL(cfg.defaultPort)) {
-			logger.DebugContext(
-				ctx, cfg.label+" already running on default port",
-				"url", localServerURL(cfg.defaultPort),
-			)
+			logger.DebugContext(ctx, cfg.label+" already running on default port",
+				"url", localServerURL(cfg.defaultPort))
 			cfg.served[key] = cfg.defaultPort
 			holdLease(ctx, cfg.defaultPort)
 			return cfg.defaultPort, nil

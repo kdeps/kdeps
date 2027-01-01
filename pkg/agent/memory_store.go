@@ -810,6 +810,14 @@ func priorityKeys(entries []MemoryEntry, byKey map[string]MemoryEntry, focus str
 	return resume, lastErr, priority
 }
 
+func entriesByKey(entries []MemoryEntry) map[string]MemoryEntry {
+	byKey := make(map[string]MemoryEntry, len(entries))
+	for _, e := range entries {
+		byKey[e.Key] = e
+	}
+	return byKey
+}
+
 func (m *MemoryStore) FormatForPromptCapped(
 	maxTokens int, focus string, maxCheckpoints, maxLeafNodes, maxLeafChars int,
 ) string {
@@ -821,10 +829,7 @@ func (m *MemoryStore) FormatForPromptCapped(
 		maxTokens = memoryMaxTokens()
 	}
 
-	byKey := make(map[string]MemoryEntry, len(entries))
-	for _, e := range entries {
-		byKey[e.Key] = e
-	}
+	byKey := entriesByKey(entries)
 	resume, lastErr, priority := priorityKeys(entries, byKey, focus)
 
 	// Leaf caps run after priority is known (so a priority leaf -- e.g. the
@@ -834,10 +839,7 @@ func (m *MemoryStore) FormatForPromptCapped(
 	leaves := leafKeys(entries)
 	entries = capLeafCount(entries, leaves, priority, maxLeafNodes)
 	entries = truncateLeafValues(entries, leaves, priority, maxLeafChars)
-	byKey = make(map[string]MemoryEntry, len(entries))
-	for _, e := range entries {
-		byKey[e.Key] = e
-	}
+	byKey = entriesByKey(entries)
 
 	keep := selectKeptEntries(entries, maxTokens*charsPerToken, priority)
 	if len(keep) == 0 {

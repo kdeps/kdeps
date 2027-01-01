@@ -184,4 +184,4 @@ apiResponse:
 - [Items iteration](/workflow/items): more on `items:`, also for items at the same time
 - [Money, units and durations](/workflow/amounts) and [Deadlines](/workflow/deadlines): amounts and dates in a letter
 - [Contact details](/workflow/contact-details): `parseEmail` and the lines of an address
-- [Approvals](/reference/workflow/resources#approval): ask a person before the emails go out
+- [Approvals](/workflow/approvals): ask a person before the emails go out

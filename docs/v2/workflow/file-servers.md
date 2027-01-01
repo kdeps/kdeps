@@ -1,7 +1,7 @@
 ---
 title: Files on a server
 description: Make an agent that fetches files from an SFTP, FTP or WebDAV server or an S3 bucket, works with them, and sends files back.
-searchWords: sftp ftp ftps s3 bucket minio r2 cloud storage webdav nextcloud owncloud upload download transfer remote file server
+searchWords: sftp ftp ftps s3 bucket minio r2 cloud storage webdav nextcloud owncloud upload download transfer remote file server self-signed certificate company
 ---
 
 # Files on a server
@@ -267,6 +267,8 @@ chat:
 ```
 
 </div>
+
+Use a model that calls tools: `kdeps model qwen3.5:4b`. With no model set, PyBot answers, and it calls no tools.
 
 The model gives only a path. The address and the password stay in your settings, so a model cannot send them to another server. Give the chat only the tools that it needs: this one reads, and cannot send, move or delete.
 

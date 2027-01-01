@@ -152,15 +152,15 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | A limit on the tokens and the cost of your agents | [Usage and cost](https://kdeps.com/workflow/usage) |
 | An agent that reads and writes files: PDF, Excel, Word, PowerPoint, zip, saved emails, JSON, XML, YAML, Markdown | [PDF](https://kdeps.com/workflow/pdf), [Office files](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [data files](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
 | An agent that sorts tickets, emails or reviews into your categories, and shows how many it got right | [Sort messages into categories](https://kdeps.com/workflow/categories) |
-| An agent that reads hundreds of reviews or survey answers, and says what people talk about, with the right counts and real quotes | [Find the themes in feedback](https://kdeps.com/workflow/themes) |
-| An agent that gives leads, offers or answers a score on your criteria, puts the best first, and shows why | [Score and rank a list](https://kdeps.com/workflow/score) |
-| An agent that finds the customer of each bank payment, or your product for each order line, also when the words are different | [Match two lists](https://kdeps.com/workflow/match-lists) |
+| An agent that says what people talk about in hundreds of reviews, with counts and quotes | [Find the themes in feedback](https://kdeps.com/workflow/themes) |
+| An agent that scores leads or offers on your criteria, and shows why | [Score and rank a list](https://kdeps.com/workflow/score) |
+| An agent that finds the customer of each bank payment, also when the name is written in another way | [Match two lists](https://kdeps.com/workflow/match-lists) |
 | An agent that asks for the details of a booking or a request, one question at a time, and checks each answer | [Collect details in a chat](https://kdeps.com/workflow/collect-details) |
 | An agent that answers from your own documents, shows the sentence it comes from, and says when there is no answer | [Answer from your own documents](https://kdeps.com/workflow/answer-from-documents) |
 | An agent that takes the data out of invoices, orders and other documents, and shows which ones a person must look at | [Take data out of documents](https://kdeps.com/workflow/extract-data) |
 | An agent that answers questions about an Excel file or a database, with the right numbers | [Ask questions about your tables](https://kdeps.com/workflow/ask-tables) |
 | An agent that writes product texts, posts and summaries with your length and your words, and checks them | [Write texts to your rules](https://kdeps.com/workflow/write-texts) |
-| An agent that corrects the spelling and grammar of letters, pages and Word files, and shows each change | [Correct spelling and grammar](https://kdeps.com/workflow/correct-texts) |
+| An agent that corrects the spelling of letters and Word files, and shows each change | [Correct spelling and grammar](https://kdeps.com/workflow/correct-texts) |
 | An agent that translates texts, the language files of an app, subtitles or a Word file | [Translate texts and files](https://kdeps.com/workflow/translations) |
 | An agent that answers from all the pages of a website, or finds its broken links | [Read a whole website](https://kdeps.com/workflow/websites) |
 | An agent that finds who does what before when in a meeting, an email thread or a chat | [Tasks and decisions from a meeting](https://kdeps.com/workflow/meeting-tasks) |

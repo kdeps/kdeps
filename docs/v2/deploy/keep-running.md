@@ -1,8 +1,8 @@
 ---
-searchWords: restart reboot crash boot always running service systemd daemon background macos mac launchd launchctl plist windows task scheduler scheduled task autostart startup
+searchWords: restart reboot crash boot always running service systemd daemon background macos mac launchd launchctl plist windows task scheduler scheduled task autostart startup always on server
 ---
 
-# Keep an agent running
+# Keep an agent running (always on)
 
 `kdeps run` stops when you close the terminal. Give the agent to the service manager of your system: it starts the agent with the computer, starts it again after a failure, and keeps its log.
 
@@ -10,7 +10,7 @@ Do [the first step](#port-and-token), then go to your system: [Linux](#linux-sys
 
 ## Port and token
 
-Put the port and the token in the `.env` file of the project, next to the model keys if you have any. kdeps reads this file each time it starts:
+Put the port and the token in the `.env` file of the project, next to the model keys if you have any. kdeps reads this file each time it starts. If other people use the computer, keep the model keys in the vault: see [Secrets on a server](/workflow/secrets#on-a-server).
 
 ```ini
 # .env

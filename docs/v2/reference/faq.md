@@ -1,3 +1,7 @@
+---
+searchWords: free cost price payment no api key account
+---
+
 # Frequently asked questions
 
 Common questions about kdeps installation, usage, and architecture.

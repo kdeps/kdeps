@@ -150,7 +150,7 @@ A search of your documents before the model answers is named RAG. A model with t
 | :--- | :--- | :--- |
 | Index documents and search them by meaning | `embedding`, `embedding_vectorize`, `embedding_search` | [Embedding](/workflow/resources/embedding) |
 | Use a vector database | `vector_store` | [Vector store](/workflow/resources/vector-store) |
-| Get the parts that fit a question from a search service that agents share | `retrieve_context` | [RAG](/workflow/resources/rag#share-one-search-between-agents) |
+| Get the parts that fit a question from a search service that agents share | `retrieve_context` | [RAG](/reference/resources/retrieve-context) |
 | Put search results in a better order | `cohere_rerank`, `jina_rerank`, `voyageai_rerank` | [RAG](/workflow/resources/rag) |
 
 ## Memory and notes

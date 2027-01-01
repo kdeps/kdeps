@@ -185,13 +185,7 @@ func (e *Executor) executeChat(
 	call := compactOnOverflow(raw, promptStr, backendName, modelStr)
 	recordWorkflowRequest(resolvedConfig, backendName, modelStr, messages, allTools)
 	started := time.Now()
-	response, callErr := call(messages, requestConfig)
-	pybotAnswered := false
-	if callErr != nil {
-		response = map[string]any{fieldError: callErr.Error()}
-		response, pybotAnswered, callErr = pybotForBusyModel(
-			ctx.Ctx, resolvedConfig, resolvedConfig.Model, messages, requestConfig, timeout, response, callErr)
-	}
+	response, pybotAnswered, callErr := callOrPybot(ctx.Ctx, resolvedConfig, call, messages, requestConfig, timeout)
 	recordWorkflowResponse(resolveBackend(resolvedConfig), resolvedConfig.Model, response, nil, time.Since(started))
 
 	// PyBot calls no tools, so its answer for a busy model is final.
@@ -275,6 +269,24 @@ func limitBody(backend string, call chatCall) chatCall {
 // model is busy and the model-busy-fallback event says so. It returns the
 // response and error to use, and whether PyBot answered. When PyBot cannot
 // answer, the busy model's response and error stay.
+// callOrPybot makes the model call; when the model is busy, PyBot answers
+// instead, and the second result says so.
+func callOrPybot(
+	ctx context.Context,
+	cfg *domain.ChatConfig,
+	call chatCall,
+	messages []map[string]any,
+	requestConfig ChatRequestConfig,
+	timeout time.Duration,
+) (map[string]any, bool, error) {
+	response, callErr := call(messages, requestConfig)
+	if callErr == nil {
+		return response, false, nil
+	}
+	response = map[string]any{fieldError: callErr.Error()}
+	return pybotForBusyModel(ctx, cfg, cfg.Model, messages, requestConfig, timeout, response, callErr)
+}
+
 func pybotForBusyModel(
 	ctx context.Context,
 	cfg *domain.ChatConfig,

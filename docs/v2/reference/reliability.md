@@ -79,7 +79,7 @@ flow:
 These failures are outside what kdeps handles for you:
 
 - **A process crash or a host failure.** A request in flight at that time is lost. Run more than one replica behind a load balancer, or use the restart policy of Docker or Kubernetes.
-- **Durable runs.** kdeps does not save a run in the middle and continue it after a restart. Make a step safe to run again, or keep its state in SQL or memory.
+- **Durable runs.** kdeps does not save a run in the middle and continue it after a restart. The one exception is a webhook run that waits for an [approval](/reference/workflow/resources#approval). Make a step safe to run again, or keep its state in SQL or memory.
 - **Exactly-once side effects.** A retried `POST` can reach the upstream twice. Use an idempotency key if the upstream supports one.
 
 ## Related

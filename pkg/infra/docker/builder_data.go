@@ -78,42 +78,49 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 		return nil, err
 	}
 
+	data := b.workflowTemplateData(workflow)
+	data.BaseImage = resolveBaseImage(b.BaseOS, installOllama, ollamaTag)
+	data.UsePrepackagedBinary = usePrepackagedBinary
+	data.PrepackagedAMD64 = prepackagedAMD64
+	data.PrepackagedARM64 = prepackagedARM64
+	data.InstallOllama = installOllama
+	data.InstallUV = installUV
+	data.BackendInstall = backendInstall
+	data.Models = models
+	data.DefaultModel = defaultModel
+	data.OfflineMode = offlineMode
+	data.HasResources = hasResources
+	data.HasData = hasData
+	data.ProjectDirs = projectDirs(usePrepackagedBinary)
+	data.InstallerRef = kdepsInstallerRef(resolved.Kdeps)
+	data.OllamaImageTag = ollamaTag
+	data.UVImageTag = resolved.UV
+	data.LlamafileModels = resolveLlamafileModels(workflow, installOllama)
+	data.Pybot = pybotArchive(workflow, installOllama)
+	return data, nil
+}
+
+// workflowTemplateData is the Dockerfile data that comes from the builder's
+// settings and the workflow alone.
+func (b *Builder) workflowTemplateData(workflow *domain.Workflow) *DockerfileData {
 	return &DockerfileData{
-		BaseImage:            resolveBaseImage(b.BaseOS, installOllama, ollamaTag),
-		OS:                   b.BaseOS,
-		UsePrepackagedBinary: usePrepackagedBinary,
-		PrepackagedAMD64:     prepackagedAMD64,
-		PrepackagedARM64:     prepackagedARM64,
-		InstallOllama:        installOllama,
-		InstallUV:            installUV,
-		BackendPort:          b.GetBackendPort(""),
-		GPUType:              b.GPUType,
-		BackendInstall:       backendInstall,
-		PythonVersion:        resolvePythonVersion(workflow),
-		PythonPackages:       workflow.Settings.AgentSettings.PythonPackages,
-		OSPackages:           b.osPackages(workflow),
-		RequirementsFile:     workflow.Settings.AgentSettings.RequirementsFile,
-		APIPort:              b.getAPIPort(workflow),
-		WebServerPort:        b.getWebServerPort(workflow),
-		HasAPIServer:         workflow.Settings.APIServer != nil,
-		HasWebServer:         workflow.Settings.WebServer != nil,
-		HTTPS:                workflow.Settings.ServesHTTPS(),
-		StopSeconds:          config.StopSeconds(workflow),
-		Models:               models,
-		DefaultModel:         defaultModel,
-		OfflineMode:          offlineMode,
-		HasResources:         hasResources,
-		HasData:              hasData,
-		DatabaseDirs:         dataDirs(workflow),
-		SetupPaths:           workflow.DatabaseSetupPaths(),
-		ProjectDirs:          projectDirs(usePrepackagedBinary),
-		Env:                  workflow.Settings.AgentSettings.Env,
-		InstallerRef:         kdepsInstallerRef(resolved.Kdeps),
-		OllamaImageTag:       ollamaTag,
-		UVImageTag:           resolved.UV,
-		LlamafileModels:      resolveLlamafileModels(workflow, installOllama),
-		Pybot:                pybotArchive(workflow, installOllama),
-	}, nil
+		OS:               b.BaseOS,
+		BackendPort:      b.GetBackendPort(""),
+		GPUType:          b.GPUType,
+		PythonVersion:    resolvePythonVersion(workflow),
+		PythonPackages:   workflow.Settings.AgentSettings.PythonPackages,
+		OSPackages:       b.osPackages(workflow),
+		RequirementsFile: workflow.Settings.AgentSettings.RequirementsFile,
+		APIPort:          b.getAPIPort(workflow),
+		WebServerPort:    b.getWebServerPort(workflow),
+		HasAPIServer:     workflow.Settings.APIServer != nil,
+		HasWebServer:     workflow.Settings.WebServer != nil,
+		HTTPS:            workflow.Settings.ServesHTTPS(),
+		StopSeconds:      config.StopSeconds(workflow),
+		DatabaseDirs:     dataDirs(workflow),
+		SetupPaths:       workflow.DatabaseSetupPaths(),
+		Env:              workflow.Settings.AgentSettings.Env,
+	}
 }
 
 // checkBuildEnv refuses env entries that a Dockerfile cannot hold, and

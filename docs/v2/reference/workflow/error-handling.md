@@ -347,12 +347,15 @@ component:
 
 ### LLM with model fallback
 
+To use a second model in each chat of every project, set it one time in `~/.kdeps/config.yaml`: see [Strategy: fallback](/workflow/resources/llm-routing#strategy-fallback). With steps, name a different model in each chat:
+
 <div v-pre>
 
 ```yaml
 # resources/primary-l-l-m.yaml
 actionId: primaryLLM
 chat:
+  model: {name: ministral3}     # the model that answers first
   context:
     prompt: "{{ get('q') }}"
 
@@ -371,6 +374,7 @@ validations:
   - safe(get('primaryLLM'), '_error') == nil
 
 chat:
+  model: {name: llama3.2}       # the model that answers when the first one fails
   context:
     prompt: "{{ get('q') }}"
 

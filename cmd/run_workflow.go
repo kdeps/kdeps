@@ -611,11 +611,7 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 		eng := setupEngineAt(replLogLevel(flags), debugMode)
 		return startInteractiveMode(eng, workflow, workflowPath, flags, debugMode)
 	}
-	return dispatchExecution(
-		workflow, workflowPath,
-		flags.DevMode, debugMode,
-		flags.FileArg, flags.Events,
-	)
+	return dispatchExecution(workflow, workflowPath, flags.DevMode, debugMode, flags.FileArg, flags.Events)
 }
 
 // doctorHintError is a start-up error of kdeps run that points to kdeps doctor.

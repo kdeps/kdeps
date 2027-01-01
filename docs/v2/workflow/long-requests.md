@@ -48,7 +48,7 @@ $ curl -s -H "Authorization: Bearer $TOKEN" "localhost:16395/_kdeps/runs/3f9c...
 |---|---|
 | `queued` | The run waits for a place (`deploy.limits.concurrency`) |
 | `running` | A step runs |
-| `waiting` | A step waits for an [approval](/reference/workflow/resources#approval) |
+| `waiting` | A step waits for an [approval](/workflow/approvals) |
 | `done` | `result` has the answer |
 | `failed` | `error` has the message that the caller of the route gets |
 | `cancelled` | Somebody stopped the run |

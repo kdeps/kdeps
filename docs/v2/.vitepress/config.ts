@@ -152,6 +152,7 @@ const readingPath: [string, string, string][] = [
   ['Data and checks', 'Validation', '/workflow/validation'],
   ['Data and checks', 'Route restrictions', '/workflow/route-restrictions'],
   ['Data and checks', 'Error handling', '/workflow/error-handling'],
+  ['Data and checks', 'Ask a person first', '/workflow/approvals'],
   ['Data and checks', 'Debug on your computer', '/workflow/debug'],
   ['The model', 'LLM resource', '/workflow/resources/llm'],
   ['The model', 'Local models', '/start/local-models'],
@@ -442,6 +443,8 @@ export default defineConfig({
             { text: 'Image component', link: '/reference/resources/image' },
             { text: 'SQL component', link: '/reference/resources/sql' },
             { text: 'Transcribe components', link: '/reference/resources/transcribe' },
+            { text: 'retrieve_context component', link: '/reference/resources/retrieve-context' },
+            { text: 'Vector store component', link: '/reference/resources/vector-store' },
             { text: 'Browser component', link: '/reference/resources/browser' },
             { text: 'Computer use component', link: '/reference/resources/computer-use' },
           ]
@@ -526,6 +529,7 @@ export default defineConfig({
             { text: 'Stability policy', link: '/reference/stability' },
             { text: 'Upgrade notes', link: '/reference/upgrade-notes' },
             { text: 'Reliability', link: '/reference/reliability' },
+            { text: 'Tests of local models', link: '/reference/model-tests' },
             { text: 'Safety', link: '/reference/safety' },
             { text: 'Traceability', link: '/reference/traceability' },
             { text: 'FAQ', link: '/reference/faq' },
@@ -617,6 +621,7 @@ export default defineConfig({
             { text: 'Secrets (vault)', link: '/workflow/secrets' },
             { text: 'Validation and control', link: '/workflow/validation' },
             { text: 'Error handling (onError)', link: '/workflow/error-handling' },
+            { text: 'Ask a person first', link: '/workflow/approvals' },
             { text: 'Debug on your computer', link: '/workflow/debug' },
           ]
         },
@@ -869,6 +874,13 @@ export default defineConfig({
             fuzzy: 0.2,
             prefix: true,
             boost: { title: 4, text: 2, titles: 1 },
+            // A short common word ("a", "the") also matches as the start of
+            // other words ("agent", "then"), on each page. The other words of
+            // the query must decide.
+            boostTerm(term: string, _i: number, terms: string[]) {
+              const common = /^(a|an|and|are|as|at|be|by|can|do|does|each|for|from|how|i|in|is|it|its|me|my|of|on|or|our|own|that|the|this|to|what|when|where|which|who|why|will|with|you|your)$/
+              return terms.length > 1 && common.test(term) ? 0.05 : 1
+            },
             // The short guide page comes before its "full text" twin in
             // /reference/, and the pages for a first visit come first. This
             // function runs in the browser: it must use nothing outside it.
@@ -879,6 +891,8 @@ export default defineConfig({
               // A pasted error message has many common words. The entry for it
               // on the Troubleshooting page must come before long pages.
               else if (id.startsWith('/reference/troubleshooting#')) b = 1.5
+              // One long table that holds nearly every word.
+              else if (id.startsWith('/reference/glossary')) b = 0.4
               else if (/^\/(start|tutorials)\//.test(id) || id.startsWith('/workflow/quickstart')) b = 1.6
               else if (!id.startsWith('/reference/')) b = 1.2
               const titles = stored && (stored.titles as unknown[])
@@ -1149,7 +1163,6 @@ export default defineConfig({
       'reference/items': '/workflow/items',
       'reference/agent-loop/index': '/workflow/agent-loop/',
       'reference/examples/showcase': '/examples/showcase',
-      'reference/resources/vector-store': '/workflow/resources/vector-store',
       'reference/resources/llm-backends': '/workflow/resources/llm-backends',
       'reference/resources/git': '/workflow/resources/git',
       'reference/resources/search': '/workflow/resources/search',

@@ -243,6 +243,7 @@ chat:
 
 </div>
 
+- `llama3.2-vision` is a model of [Ollama](https://ollama.com), and kdeps does not download it. [Image analysis](/examples/vision) shows how to set it up. A hosted model with vision works too.
 - `output('photo')` is the path of the saved file.
   - Without `outputFile`, it is a new file in the temporary folder of kdeps. kdeps removes it when it is older than a day and the next file is saved there.
   - To keep the photo, set `outputFile: "photos/{{ input('message').message_id }}.jpg"`.
