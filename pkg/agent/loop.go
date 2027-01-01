@@ -1753,9 +1753,17 @@ func truncateAtRune(s string, maxBytes int) string {
 // the tool round cap without producing any visible answer. Presents interactive
 // options to increase the budget, set a new number, or do nothing.
 func (l *Loop) budgetExhaustedNotice(w io.Writer) string {
+	suggested := strconv.Itoa(l.config.MaxToolRounds + defaultAutoToolAllocationIncrement)
+	if l.config.Nested {
+		// A subagent or a judge: its limit is not loop.maxRounds of the chat,
+		// and nobody is at a prompt of its own.
+		notice := "\n" + notices.Text("agent.budget_exhausted", "rounds", strconv.Itoa(l.config.MaxToolRounds)) +
+			" " + notices.Text("agent.budget_raise_nested", "suggested", suggested) + "\n\n"
+		_, _ = io.WriteString(w, notice)
+		return notice
+	}
 	notice := "\n" + notices.Text("agent.budget_exhausted", "rounds", strconv.Itoa(l.config.MaxToolRounds)) +
-		" " + notices.Text("agent.budget_raise",
-		"suggested", strconv.Itoa(l.config.MaxToolRounds+defaultAutoToolAllocationIncrement)) + "\n\n"
+		" " + notices.Text("agent.budget_raise", "suggested", suggested) + "\n\n"
 	_, _ = io.WriteString(w, notice)
 	l.promptBudgetOptions(w, 0)
 	return notice

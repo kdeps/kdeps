@@ -1,0 +1,35 @@
+name: Agent loop pages with a real model
+
+# Follows the Agent loop pages (docs/v2/workflow/agent-loop) with the released
+# kdeps and qwen3.5:4b (3.9 GB), a local model that calls tools: a step with
+# loop: and tools, the limit of rounds, the permission modes, approval tokens,
+# memory, subagents, skills and judges. Each part checks what kdeps did (a
+# file, a line of the log, a field of the output), not how good the answer is.
+# A part needs 10 to 40 minutes on a runner, so it runs only by hand (Actions,
+# Run workflow). Not a check of a pull request.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tests/e2e/realmodel/agent_loop.sh
+
+permissions:
+  contents: read
+
+jobs:
+  agent-loop-real-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tools, limit, modes, approval, memory, subagent, skills, judges]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the released kdeps, as the Quickstart says
+        run: |
+          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Follow the page
+        run: bash tests/e2e/realmodel/agent_loop.sh "$GITHUB_WORKSPACE" ${{ matrix.part }}
