@@ -105,6 +105,7 @@ func TestFileServer_FetchAndSend(t *testing.T) {
 	}
 	server, err := fileserver.Open(t.Context(), fileserver.Account{URL: folderURL})
 	require.NoError(t, err)
+	defer server.Close()
 	one := fileserver.Entry{Path: "a1", Size: 1}
 	target := filepath.Join(folder, "got", "a1")
 	err = fetch(t.Context(), &failingServer{Server: server}, one, target)

@@ -274,9 +274,13 @@ func TestArguments_Forms(t *testing.T) {
 		_, err = HTTPRequest(t.Context(), map[string]any{"url": "http://127.0.0.1:1", key: []any{1}})
 		require.Error(t, err, key)
 	}
+	notFolder := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(notFolder, nil, 0o600))
 	_, err = RunEmbedding(t.Context(), nil, "index", map[string]any{argDocuments: "[", "text": "a"})
 	require.Error(t, err)
-	_, err = RunEmbedding(t.Context(), nil, "index", map[string]any{argKeep: 3, "text": "a", argRerankTopN: 2})
+	_, err = RunEmbedding(t.Context(), nil, "index", map[string]any{
+		argKeep: 3, "text": "a", argRerankTopN: 2, argEmbedDBPath: filepath.Join(notFolder, "a.db"),
+	})
 	require.Error(t, err)
 	_, err = marshalIndent(make(chan int))
 	require.Error(t, err)
