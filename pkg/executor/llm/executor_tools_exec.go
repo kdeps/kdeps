@@ -37,7 +37,7 @@ func (e *Executor) executeToolCalls(
 	toolDefinitions []domain.Tool,
 	ctx *executor.ExecutionContext,
 	guard *callGuard,
-) ([]map[string]interface{}, error) {
+) []map[string]interface{} {
 	kdeps_debug.Log("enter: executeToolCalls")
 	results := make([]map[string]interface{}, 0, len(toolCalls))
 
@@ -87,12 +87,7 @@ func (e *Executor) executeToolCalls(
 			map[string]interface{}{"tool_call_id": toolCallID, fieldName: toolName, jsonFieldContent: result})
 	}
 
-	if executeToolCallsErrInjector != nil {
-		if injErr := executeToolCallsErrInjector(); injErr != nil {
-			return nil, injErr
-		}
-	}
-	return results, nil
+	return results
 }
 
 func parseToolCallFunction(toolCall map[string]interface{}) (string, string, interface{}, bool) {

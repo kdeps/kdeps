@@ -34,9 +34,6 @@ var httpClientDo = (&http.Client{Transport: nethosts.Own{}}).Do
 var execCommandContext = exec.CommandContext
 
 //nolint:gochecknoglobals // test-replaceable
-var execLookPath = exec.LookPath
-
-//nolint:gochecknoglobals // test-replaceable
 var (
 	osUserHomeDir = os.UserHomeDir
 	osChmod       = os.Chmod
@@ -98,7 +95,7 @@ func (r *DefaultLinuxKitRunner) CacheImport(ctx context.Context, tarPath string)
 // Search order: PATH → cache dir → download from GitHub releases.
 func EnsureLinuxKit(ctx context.Context) (string, error) {
 	kdeps_debug.Log("enter: EnsureLinuxKit")
-	if path, err := execLookPath("linuxkit"); err == nil {
+	if path, err := exec.LookPath("linuxkit"); err == nil {
 		return path, nil
 	}
 

@@ -259,11 +259,8 @@ type templateSetup struct {
 	Note  string `yaml:"note"`
 }
 
-// readTemplateManifest is the template.yaml of a project template
-// (test-replaceable).
-//
-//nolint:gochecknoglobals // test-replaceable
-var readTemplateManifest = func(name string) ([]byte, error) {
+// readTemplateManifest is the template.yaml of a project template.
+func readTemplateManifest(name string) ([]byte, error) {
 	return assets.Open("templates").ReadFile(path.Join("templates", name, assets.ManifestFile))
 }
 

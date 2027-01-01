@@ -47,12 +47,6 @@ type mcpServerUse struct {
 	tools    []string
 }
 
-// resolveMCP evaluates env() and secret() in an mcp: block, as the chat step
-// does before it calls the server (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var resolveMCP = executorLLM.ResolveMCP
-
 // label names the server in a doctor line: its URL, or its command line.
 func (u *mcpServerUse) label() string {
 	name := u.cfg.URL
@@ -260,7 +254,7 @@ func serverUse(t domain.Tool) *mcpServerUse {
 func checkMCPServer(ctx context.Context, u *mcpServerUse) config.HealthCheck {
 	kind, item := u.kind()
 	name := kind + " " + u.label()
-	cfg, err := resolveMCP(executor.NewCheckContext(ctx, u.workflow), u.cfg)
+	cfg, err := executorLLM.ResolveMCP(executor.NewCheckContext(ctx, u.workflow), u.cfg)
 	if err != nil {
 		return config.HealthCheck{Name: name, Status: config.HealthWarn, Message: "not checked: " + err.Error()}
 	}

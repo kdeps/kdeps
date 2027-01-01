@@ -59,7 +59,7 @@ func detectPayloadRange(f *os.File, fileSize int64) (int64, int64, bool) {
 // openExecutableWithError opens execPath and returns the file handle and stat info.
 // The caller must close the returned file.
 func openExecutableWithError(execPath string) (*os.File, os.FileInfo, error) {
-	f, err := osOpenFunc(execPath)
+	f, err := os.Open(execPath)
 	if err != nil {
 		return nil, nil, err
 	}

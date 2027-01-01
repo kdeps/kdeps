@@ -382,6 +382,7 @@ lint: golangci-lint-bin
 	@echo "Running linter (golangci-lint $(GOLANGCI_VERSION))..."
 	@'$(GOLANGCI_BIN)' run --timeout=10m --config=.golangci.yml ./cmd/... ./pkg/... ./tests/...
 	@scripts/check-nolint-budget.sh
+	@go run ./tools/hookcheck
 	@echo "Checking asset flows (make generate rewrites them)..."
 	@go run ./tools/assetflow -check
 	@echo "Checking generated registries (make generate rewrites them)..."

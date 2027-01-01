@@ -20,7 +20,6 @@ package cmd
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,16 +33,6 @@ import (
 //nolint:gochecknoglobals // test-replaceable hook
 var osMkdirTempKomponentFunc = os.MkdirTemp
 
-// filepathAbsSafeFunc resolves absolute paths for komponent extraction (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var filepathAbsSafeFunc = filepath.Abs
-
-// filepathRelSafeFunc validates relative paths for komponent extraction (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var filepathRelSafeFunc = filepath.Rel
-
 // filepathAbsComponentUpdateFunc resolves component update paths (overridable in tests).
 //
 //nolint:gochecknoglobals // test-replaceable hook
@@ -54,20 +43,8 @@ var filepathAbsComponentUpdateFunc = filepath.Abs
 //nolint:gochecknoglobals // test-replaceable hook
 var updateComponentFilesFunc = executor.UpdateComponentFiles
 
-// filepathAbsTargetFunc resolves komponent target paths (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var filepathAbsTargetFunc = filepath.Abs
-
-// komponentIOCopyFunc copies komponent tar data (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var komponentIOCopyFunc = io.Copy
-
-// komponentFileCloseFunc closes komponent files after extraction (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var komponentFileCloseFunc = func(f *os.File) error { return f.Close() }
+// komponentFileCloseFunc closes komponent files after extraction.
+func komponentFileCloseFunc(f *os.File) error { return f.Close() }
 
 // componentInstallDir returns the global component install directory.
 // Override with $KDEPS_COMPONENT_DIR; default is ~/.kdeps/components/.

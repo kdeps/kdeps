@@ -76,7 +76,7 @@ Exits with code 1 if any check fails.`,
 func runDoctor(cmd *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: runDoctor")
 
-	cfg := loadDoctorConfigFunc()
+	cfg := loadDoctorConfig()
 	ctx := processRoot()
 	var out io.Writer = os.Stdout
 	if cmd != nil {
@@ -169,13 +169,8 @@ var runDoctorCheckFunc = config.RunDoctor
 //
 //nolint:gochecknoglobals // test-replaceable hook
 var doctorSystemChecksFunc = func(ctx context.Context) []config.HealthCheck {
-	return doctorSystemChecks(ctx, newDoctorProbe())
+	return doctorSystemChecks(ctx, newDoctorProbe(ctx))
 }
-
-// loadDoctorConfigFunc loads config for doctor (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var loadDoctorConfigFunc = loadDoctorConfig
 
 // configLoadStructFunc loads structured config (overridable in tests).
 //

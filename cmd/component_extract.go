@@ -21,6 +21,7 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/archive/targz"
@@ -31,10 +32,10 @@ func komponentExtractOpts() targz.Options {
 	opts := targz.RegistryOptions()
 	opts.AbsDest = true
 	opts.MaxFileSize = maxExtractFileSize
-	opts.Hooks.DestAbs = filepathAbsSafeFunc
-	opts.Hooks.TargetAbs = filepathAbsTargetFunc
-	opts.Hooks.FilepathRel = filepathRelSafeFunc
-	opts.Hooks.IOCopy = komponentIOCopyFunc
+	opts.Hooks.DestAbs = filepath.Abs
+	opts.Hooks.TargetAbs = filepath.Abs
+	opts.Hooks.FilepathRel = filepath.Rel
+	opts.Hooks.IOCopy = io.Copy
 	opts.Hooks.FileClose = komponentFileCloseFunc
 	return opts
 }

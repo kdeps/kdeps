@@ -34,8 +34,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
-//nolint:gochecknoglobals // test-replaceable
-var httpClientFactory = func(timeout time.Duration) *http.Client {
+// httpClientFactory is an HTTP client with the timeout.
+func httpClientFactory(timeout time.Duration) *http.Client {
 	return &http.Client{Timeout: timeout}
 }
 

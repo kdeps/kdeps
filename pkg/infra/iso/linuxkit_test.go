@@ -28,7 +28,7 @@ import (
 
 func TestEnsureLinuxKit_InPath(t *testing.T) {
 	tmpDir := t.TempDir()
-	// EnsureLinuxKit only calls execLookPath, never executes the binary, so
+	// EnsureLinuxKit only calls exec.LookPath, never executes the binary, so
 	// content is irrelevant -- but LookPath needs a recognized executable
 	// extension to find a bare "linuxkit" on Windows (no shebang there).
 	name := "linuxkit"

@@ -127,7 +127,7 @@ func (b *Builder) addPrepackagedBinariesToContext(tw *tar.Writer) error {
 	kdeps_debug.Log("enter: addPrepackagedBinariesToContext")
 	for arch, binPath := range b.PrepackagedBinaries {
 		entryName := fmt.Sprintf("kdeps-linux-%s", arch)
-		content, readErr := ReadContextFile(binPath)
+		content, readErr := os.ReadFile(binPath)
 		if readErr != nil {
 			return fmt.Errorf("failed to read prepackaged binary for %s: %w", arch, readErr)
 		}
@@ -161,7 +161,7 @@ func (b *Builder) addWorkflowFilesToContext(ctx context.Context, tw *tar.Writer,
 	// The image has the file as workflow.yaml. A workflow.yaml.j2 works under
 	// that name too: kdeps runs the templates of each YAML file it reads.
 	file := cmp.Or(manifest.Workflow("."), manifest.WorkflowYAML)
-	content, readErr := ReadContextFile(file)
+	content, readErr := os.ReadFile(file)
 	if readErr != nil {
 		return fmt.Errorf("failed to add %s: %w", file, readErr)
 	}
@@ -207,7 +207,7 @@ func (b *Builder) addFileToTar(tw *tar.Writer, name string, content []byte) erro
 // addFileFromPath adds a file from filesystem to tar archive.
 func (b *Builder) addFileFromPath(tw *tar.Writer, path string) error {
 	kdeps_debug.Log("enter: addFileFromPath")
-	content, err := ReadContextFile(path)
+	content, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
