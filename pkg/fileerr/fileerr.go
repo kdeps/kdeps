@@ -23,7 +23,6 @@ package fileerr
 import (
 	"errors"
 	"io/fs"
-	"os"
 	"path/filepath"
 
 	"github.com/kdeps/kdeps/v3/pkg/notices"
@@ -41,28 +40,22 @@ func DiskFull(err error) bool {
 }
 
 // Denied is the full path of what the account may not use, or "": the file or
-// folder itself, or for one that is not there, the folder that it goes in.
-// A refused port or program is not one: its error has no path of a file.
+// folder itself, or for a folder that cannot be made, the one that it goes in.
+// It does not look at the disk: the path can come from a file that kdeps reads,
+// such as an archive.
 func Denied(err error) string {
 	var pathErr *fs.PathError
-	if errors.As(err, &pathErr) && errors.Is(pathErr, fs.ErrPermission) {
-		return existing(pathErr.Path)
+	if !errors.As(err, &pathErr) || !errors.Is(pathErr, fs.ErrPermission) {
+		return ""
 	}
-	return ""
-}
-
-// existing is path as a full path, or the nearest folder above it that exists.
-func existing(path string) string {
-	full, err := filepath.Abs(path)
-	if err != nil {
-		return path
+	path := pathErr.Path
+	if pathErr.Op == "mkdir" {
+		path = filepath.Dir(path)
 	}
-	for {
-		if _, err = os.Lstat(full); !errors.Is(err, fs.ErrNotExist) || filepath.Dir(full) == full {
-			return full
-		}
-		full = filepath.Dir(full)
+	if full, absErr := filepath.Abs(path); absErr == nil {
+		return full
 	}
+	return path
 }
 
 // Advice is what a person can do about err, or "" when neither a full disk nor

@@ -40,10 +40,13 @@ func TestAdvice_DiskFull(t *testing.T) {
 func TestAdvice_Denied(t *testing.T) {
 	dir := t.TempDir()
 	err := fmt.Errorf("new: %w", &fs.PathError{
-		Op: "mkdir", Path: filepath.Join(dir, "agent", "resources"), Err: fs.ErrPermission,
+		Op: "mkdir", Path: filepath.Join(dir, "agent"), Err: fs.ErrPermission,
 	})
 	assert.Equal(t, dir, Denied(err))
 	assert.Contains(t, Advice(err), dir)
+
+	file := filepath.Join(dir, "config.yaml")
+	assert.Equal(t, file, Denied(&fs.PathError{Op: "open", Path: file, Err: fs.ErrPermission}))
 }
 
 func TestAdvice_OtherErrors(t *testing.T) {
