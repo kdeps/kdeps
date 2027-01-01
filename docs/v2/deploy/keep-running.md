@@ -18,7 +18,7 @@ KDEPS_BIND_PORT=16395
 KDEPS_API_AUTH_TOKEN=a-long-random-text
 ```
 
-`KDEPS_BIND_PORT` replaces the port of `workflow.yaml` and makes a port in use an error. Without it, `kdeps run` takes the next free port, and your clients do not find the agent.
+`KDEPS_BIND_PORT` replaces the port of `workflow.yaml` and makes a port in use an error. Without it, `kdeps run` takes the next free port, and your clients do not find the agent. For a second agent, use another port, and another name in place of `my-agent` below.
 
 ## Linux: systemd
 
@@ -114,7 +114,7 @@ curl http://localhost:16395/health
 
 ## Windows: Task Scheduler
 
-Open PowerShell as administrator. Change the folder and the name to yours:
+Open PowerShell as administrator. Change the folder to yours:
 
 ```powershell
 $run = "/c `"`"$((Get-Command kdeps).Source)`" run workflow.yaml >> agent.log 2>&1`""
@@ -133,20 +133,17 @@ Get-Content C:\agents\my-agent\agent.log -Tail 20
 curl.exe http://localhost:16395/health
 ```
 
-Stop it. `Stop-Process` stops every kdeps agent on the computer:
+| To | Command |
+|---|---|
+| Restart, after a change of the project | `Stop-Process -Name kdeps -Force`. The task starts the agent again in about a minute. |
+| Stop | `Disable-ScheduledTask -TaskName my-agent; Stop-Process -Name kdeps -Force` |
+| Start again | `Enable-ScheduledTask -TaskName my-agent` |
+| Remove | Stop it, then `Unregister-ScheduledTask -TaskName my-agent` |
 
-```powershell
-Disable-ScheduledTask -TaskName my-agent
-Stop-Process -Name kdeps -Force
-```
-
-Start it again with `Enable-ScheduledTask -TaskName my-agent`. To remove the task, stop the agent, then run `Unregister-ScheduledTask -TaskName my-agent`.
-
+- **`Stop-Process`** stops every kdeps agent on the computer, at once: a request in progress is lost. `Stop-ScheduledTask` leaves the agent running.
 - **`$boot`** starts the agent with the computer, before anyone signs in. These commands were run on Windows Server 2025, but without a restart of the computer. Restart yours once and check `/health`.
-- **`$minute`** starts the agent again in about a minute if it stopped. It does nothing while the agent runs. After a change of the project, `Stop-Process -Name kdeps -Force` is thus the restart.
+- **`$minute`** starts the agent again in about a minute if it stopped. It does nothing while the agent runs.
 - **`S4U`** runs the agent as you, with your `~/.kdeps`, and with no window and no saved password.
-- **Use `Stop-Process`, not `Stop-ScheduledTask`**: that one stops `cmd.exe` and leaves the agent running.
-- **A stop is immediate.** A request in progress is lost.
 
 ## Docker
 
