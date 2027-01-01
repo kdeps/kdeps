@@ -195,7 +195,7 @@ tp_whatsapp_bot() {
     # Without the reply values, validate exits non-zero and names both.
     out=$(env -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID "$KDEPS_BIN" validate workflow.yaml </dev/null 2>&1)
     if [ $? -ne 0 ] && grep -q "export WHATSAPP_PHONE_NUMBER_ID=" <<<"$out" \
-        && grep -q "set WHATSAPP_ACCESS_TOKEN or the vault secret whatsapp_access_token" <<<"$out"; then
+        && grep -q "WHATSAPP_ACCESS_TOKEN=.*, or set the vault secret whatsapp_access_token" <<<"$out"; then
         test_passed "templates - whatsapp-bot: validate names the missing reply values"
     else
         test_failed "templates - whatsapp-bot: validate names the missing reply values" "$(tail -8 <<<"$out")"

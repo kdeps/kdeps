@@ -120,7 +120,7 @@ func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 	defer unlimit()
 	planModels(w, workflow)
 	planHosts(w, workflow)
-	planConfig(w, workflow)
+	flags.planNotSet = !planConfig(w, workflow)
 	return nil
 }
 
@@ -349,8 +349,8 @@ func planOr(s, fallback string) string {
 }
 
 // planConfig shows the configuration kdeps run would ask for or stop on. It
-// asks for nothing.
-func planConfig(w io.Writer, workflow *domain.Workflow) {
+// asks for nothing. It reports whether the configuration is complete.
+func planConfig(w io.Writer, workflow *domain.Workflow) bool {
 	_, _, needsToken := scanWorkflows([]*domain.Workflow{workflow})
 	if needsToken {
 		cfg := configFor([]*domain.Workflow{workflow})
@@ -361,7 +361,8 @@ func planConfig(w io.Writer, workflow *domain.Workflow) {
 	}
 	if err := checkRuntimeConfig(withOtherAgents(workflow)...); err != nil {
 		fmt.Fprintf(w, "  Configuration: %v\n", err)
-		return
+		return false
 	}
 	fmt.Fprintln(w, "  Configuration: complete")
+	return true
 }

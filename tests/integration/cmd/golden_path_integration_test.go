@@ -121,7 +121,8 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 			err := runRoot(t, "validate", name)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "environment variable WHATSAPP_PHONE_NUMBER_ID")
-			assert.Contains(t, err.Error(), "set WHATSAPP_ACCESS_TOKEN or the vault secret whatsapp_access_token")
+			assert.Contains(t, err.Error(), "WHATSAPP_ACCESS_TOKEN for ")
+			assert.NotContains(t, err.Error(), "required environment variables are not set")
 			t.Setenv("WHATSAPP_ACCESS_TOKEN", "test-token")
 			t.Setenv("WHATSAPP_PHONE_NUMBER_ID", "123")
 		}
