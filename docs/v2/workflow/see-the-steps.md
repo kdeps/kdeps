@@ -6,7 +6,7 @@ searchWords: diagram graph flowchart mermaid svg picture visualize workflow map 
 
 # See how the steps fit together
 
-An agent is a folder of small files, and the order of its steps is in none of them. `kdeps map` reads the files and shows the whole. This page needs a kdeps release after 3.48.0.
+An agent is a folder of small files, and the order of its steps is in none of them. `kdeps map` reads the files and shows the whole.
 
 ```bash
 kdeps map

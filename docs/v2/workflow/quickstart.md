@@ -13,7 +13,7 @@ install kdeps -> kdeps new -> kdeps run --dev -> ask a question
 ## Before you start
 
 - A terminal on macOS, Linux or Windows. On Windows, that is PowerShell, not the Command Prompt (`cmd.exe`); Git Bash and WSL work with the macOS or Linux commands.
-- `python3`. The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If you have no Python, run `winget install Python.Python.3.12` on Windows or `xcode-select --install` on a Mac, and open a new terminal. Releases after 3.48.0 download a Python for PyBot if there is none.
+- Nothing else. The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no Python 3, kdeps downloads one for PyBot (about 25 MB).
 
 ## 1. Install kdeps
 

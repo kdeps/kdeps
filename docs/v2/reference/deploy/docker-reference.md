@@ -55,7 +55,7 @@ docker service create --name my-agent --publish 16395:16395 \
 - On the server itself, call `http://127.0.0.1:16395`. A swarm gives no answer on `localhost` when that name is an IPv6 address first.
 
 ::: warning Do not use `docker stack deploy` with a file from kdeps 3.48.0 or older
-With the `docker-compose.yml` that `kdeps build --to package` wrote, the API token becomes the text `hex 32 makes one)`, which everyone can know. In a kdeps release after 3.48.0, `docker stack deploy -c docker-compose.yml my-agent` uses your token. If you deployed a stack with an older file, write the file again and deploy it again.
+With the `docker-compose.yml` that `kdeps build --to package` wrote, the API token becomes the text `hex 32 makes one)`, which everyone can know. In kdeps 3.49.0 and newer, `docker stack deploy -c docker-compose.yml my-agent` uses your token. If you deployed a stack with an older file, write the file again and deploy it again.
 :::
 
 ### Enable logging

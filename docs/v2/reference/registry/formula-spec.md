@@ -178,7 +178,7 @@ The tag is `v` and the `version` of the formula (`v1.2.0` for `1.2.0`). `kdeps p
 
 ### 2. Generate the formula
 
-Run `kdeps publish` in the project folder (this needs a kdeps release after 3.48.0), or name the release:
+Run `kdeps publish` in the project folder, or name the release:
 
 ```bash
 kdeps publish

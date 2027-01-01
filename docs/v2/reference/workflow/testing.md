@@ -184,7 +184,7 @@ A case can give steps a fixed output with `mock:` (actionId -> value). A chat st
 
 The mock of a chat with a key such as `write`, `translate` or `extract` is what the model would say, not the output of the step: a text for `write`, the values for `extract`. The guide of each key has an example, such as [write](/workflow/write-texts).
 
-The expressions in `before:` of a mocked step also run, in a release after 3.48.0. In 3.48.0 and older they do not, so a value that `before:` sets is empty in `with:` and in the later steps. There, set the value in a step of its own. The same is true for the expressions in `after:` of a step that is not a chat. The calls in `before:` and `after:` do not run.
+The expressions in `before:` of a mocked step also run. In 3.48.0 and older they do not, so a value that `before:` sets is empty in `with:` and in the later steps. There, set the value in a step of its own. The same is true for the expressions in `after:` of a step that is not a chat. The calls in `before:` and `after:` do not run.
 
 <div v-pre>
 
