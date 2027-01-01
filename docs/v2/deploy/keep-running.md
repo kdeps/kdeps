@@ -44,6 +44,46 @@ curl http://localhost:16395/health
 - **`KillMode=mixed`** sends the stop to kdeps only. The default also stops the commands of the requests in progress.
 - **`TimeoutStopSec`** is `deploy.limits.drain` (60 seconds by default) and 15 seconds more.
 
+## Windows: Task Scheduler
+
+Task Scheduler is part of Windows. Put the port and the token in the `.env` file of the project:
+
+```ini
+# C:\agents\my-agent\.env
+KDEPS_BIND_PORT=16395
+KDEPS_API_AUTH_TOKEN=a-long-random-text
+```
+
+Open PowerShell as administrator, and change the folder and the name to yours:
+
+```powershell
+$action = New-ScheduledTaskAction -Execute "$env:USERPROFILE\.local\bin\kdeps.exe" -Argument 'run workflow.yaml' -WorkingDirectory 'C:\agents\my-agent'
+$boot = New-ScheduledTaskTrigger -AtStartup
+$minute = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)
+$user = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType S4U
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName my-agent -Action $action -Trigger $boot, $minute -Principal $user -Settings $settings
+```
+
+The agent starts in a minute or less. Look at it, stop it, start it again, or remove the task:
+
+```powershell
+curl.exe http://localhost:16395/health
+```
+
+```powershell
+Disable-ScheduledTask -TaskName my-agent
+Stop-ScheduledTask -TaskName my-agent
+```
+
+```powershell
+Enable-ScheduledTask -TaskName my-agent
+```
+
+```powershell
+Unregister-ScheduledTask -TaskName my-agent -Confirm:$false
+```
+
 ## Docker
 
 `kdeps build --to package` writes a `docker-compose.yml` with a restart policy, a health check and a stop time. The file is next to the package: with `--output dist/`, it is `dist/docker-compose.yml`. Run the command in that folder:
