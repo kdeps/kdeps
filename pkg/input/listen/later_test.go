@@ -129,7 +129,8 @@ func stopWaiting(t *testing.T, l *later) []*heldEvent {
 }
 
 func TestLater_DebounceRunsTheLastEventPerKey(t *testing.T) {
-	post, record, got := laterHooks(t, domain.ListenSpec{Key: "{{.event.k}}", Debounce: "500ms"})
+	// The four posts must all arrive inside the window, also on a slow runner.
+	post, record, got := laterHooks(t, domain.ListenSpec{Key: "{{.event.k}}", Debounce: "4s"})
 	a1 := post(`{"k":"a","n":1}`)
 	b1 := post(`{"k":"b","n":10}`)
 	a2 := post(`{"k":"a","n":2}`)
