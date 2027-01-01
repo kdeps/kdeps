@@ -251,7 +251,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 | Disk | Free space where kdeps keeps models (`~/.kdeps/models`), 2048 MB or more |
 | RAM | Total RAM, 4096 MB or more for a local language model |
 | Port | The default port 16395 is free |
-| PyBot | `python3` is on PATH, and PyBot is downloaded or not yet |
+| PyBot | PyBot is downloaded or not yet, and has a Python 3: one on PATH, or one that kdeps downloads for it. Fails only when it can get none, for example in offline mode |
 | Network | kdeps can reach `codeload.github.com:443`. Skipped when `KDEPS_OFFLINE_MODE` is `true`. With `KDEPS_REGISTRY_MIRROR`, kdeps can read the mirror |
 | Model downloads | kdeps can reach `huggingface.co:443`, the host that local language models download from. Not there when `KDEPS_OFFLINE_MODE` is `true` or `KDEPS_REGISTRY_MIRROR` is set |
 | Knowledge vault | The [knowledge vault](/workflow/agent-loop/knowledge) folder, when there is one |
@@ -264,8 +264,8 @@ Exits with code 1 when any check has FAIL status.
 `kdeps doctor` prints the checks that need your attention and how many passed. `--verbose` lists those too. A check that does not pass prints one command that fixes it:
 
 ```text
-  [FAIL] PyBot: needs python3 on PATH: a new project runs on PyBot
-         fix: brew install python
+  [WARN] Disk: 1.2 GB free at ~/.kdeps/models, want 2048 MB or more
+         fix: kdeps clean
   [WARN] Port: 16395 is in use: kdeps run cannot serve on it
          fix: kdeps run --port 16396
 

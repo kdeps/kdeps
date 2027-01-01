@@ -76,7 +76,7 @@ The mirror does not hold everything that a computer with no internet needs. Copy
 
 - **kdeps**: download the archive or the package for the computer from the [releases page](https://github.com/kdeps/kdeps/releases).
 - **Local models**: run the agent once on a computer with the internet, then copy `~/.kdeps/models`.
-- **Python**: PyBot needs `python3`.
+- **Python**: install `python3` on a computer that has none. PyBot needs it, and the mirror does not hold the Python that kdeps downloads for PyBot.
 
 `kdeps doctor` checks that the mirror answers.
 

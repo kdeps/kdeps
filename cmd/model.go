@@ -169,7 +169,7 @@ func describeModel(name, backend string) (modelChoice, error) {
 		return modelChoice{backend: backend, about: backendAbout(name, backend)}, nil
 	}
 	if name == pybotModel {
-		return modelChoice{about: "PyBot, a rule-based chatbot (no model weights, needs python3)"}, nil
+		return modelChoice{about: "PyBot, a rule-based chatbot (no model weights)"}, nil
 	}
 	if _, ok := executorLLM.ResolveLlamafileAlias(name); ok {
 		return modelChoice{about: llamafileAbout(name)}, nil

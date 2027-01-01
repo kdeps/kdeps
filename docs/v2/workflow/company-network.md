@@ -69,7 +69,7 @@ kdeps doctor --verbose
   [PASS] Model downloads: reached huggingface.co:443
 ```
 
-`Network` is the host of PyBot and of the parts of kdeps. `Model downloads` is the host of the local language models. A proxy can allow one and refuse the other, so kdeps asks both.
+`Network` is the host of PyBot and of the parts of kdeps. `Model downloads` is the host of the local language models. On a computer with no Python 3, PyBot also needs `github.com` and `release-assets.githubusercontent.com`, or an installed `python3`. A proxy can allow one and refuse the other, so kdeps asks both.
 
 Each line says when the proxy does not answer, needs a login, or shows a certificate that this computer does not trust, and gives the command that sets it right.
 

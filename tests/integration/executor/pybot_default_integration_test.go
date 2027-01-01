@@ -24,7 +24,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -73,6 +77,44 @@ func TestPybot_ChatWithoutModel_Integration(t *testing.T) {
 	raw, err := json.Marshal(out)
 	require.NoError(t, err)
 	assert.Contains(t, string(raw), "PYBOT hello")
+}
+
+// On a computer with no Python on PATH, PyBot runs on the Python that kdeps
+// downloaded for it. A link to the real Python stands in for the download.
+func TestPybot_RunsOnItsOwnPython_Integration(t *testing.T) {
+	requirePython(t)
+	if musl, _ := filepath.Glob("/lib/ld-musl-*"); runtime.GOOS == "windows" || len(musl) > 0 {
+		t.Skip("needs a symbolic link, and a system with a Python build")
+	}
+	real, err := exec.Command("python3", "-c", "import sys; print(sys.executable)").Output()
+	require.NoError(t, err)
+	spec, err := os.ReadFile("../../../pkg/executor/llm/pybot_python.yaml")
+	require.NoError(t, err)
+	version := regexp.MustCompile(`(?m)^version: ((\d+\.\d+)\.\d+)$`).FindSubmatch(spec)
+	require.NotNil(t, version)
+
+	t.Setenv("HOME", t.TempDir())
+	models := t.TempDir()
+	t.Setenv("KDEPS_MODELS_DIR", models)
+	t.Setenv("KDEPS_OFFLINE_MODE", "true")
+	_, _, dir, ok := executorLLM.PybotArchive()
+	require.True(t, ok)
+	bot := filepath.Join(models, dir, "bot")
+	require.NoError(t, os.MkdirAll(bot, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(models, dir, executorLLM.PybotComplete), nil, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(bot, "__init__.py"), nil, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(bot, "runtime.py"),
+		[]byte("def turn(text, memory):\n    return {'reply': 'PYBOT ' + text}\n"), 0o600))
+	t.Cleanup(executorLLM.ShutdownLocalServers)
+	t.Setenv("PATH", t.TempDir())
+
+	err = executorLLM.WarmModel(t.Context(), executorLLM.PybotModel)
+	require.ErrorContains(t, err, "no Python 3 on PATH starts")
+
+	bin := filepath.Join(models, "pybot-python-"+string(version[1]), "python", "bin")
+	require.NoError(t, os.MkdirAll(bin, 0o750))
+	require.NoError(t, os.Symlink(strings.TrimSpace(string(real)), filepath.Join(bin, "python"+string(version[2]))))
+	require.NoError(t, executorLLM.WarmModel(t.Context(), executorLLM.PybotModel))
 }
 
 // WarmModel starts PyBot the way kdeps run does before "Server ready!". It

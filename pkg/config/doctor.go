@@ -253,7 +253,7 @@ func (r *doctorRunner) python(ctx context.Context) {
 		r.add("Python", HealthPass, path+" available")
 		return
 	}
-	r.addFix("Python", HealthWarn, "no Python 3 that starts is on PATH — python resources and PyBot will fail",
+	r.addFix("Python", HealthWarn, "no Python 3 that starts is on PATH — steps that run Python will fail",
 		PythonInstallCommand(runtimeGOOS))
 }
 

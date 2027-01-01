@@ -486,7 +486,7 @@ Fix:
 - **no space left on device**: the model does not fit on the disk. See [The disk is full](#the-disk-is-full)
 - **not enough memory**: the model is larger than the free memory. Close other programs, or pick a smaller model. `kdeps model --list` shows the size of each, and a model needs about 2 GB more than its size. PyBot needs almost none: `kdeps model pybot`
 - **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
-- **needs Python 3**: the stand-in model PyBot is a Python program. The line below the failure has the command that installs Python. Open a new terminal after the install. Or select a language model, which needs no Python: `kdeps model llama3.2`. On Windows, a `python3` that only opens the Microsoft Store is not Python; kdeps 3.47.0 and older take it for Python also when Python is installed, so there, turn it off: Settings, Apps, Advanced app settings, App execution aliases
+- **needs Python 3**: the stand-in model PyBot is a Python program, and the computer has no Python 3 that starts. kdeps then downloads one for PyBot, but not in offline mode and not on Alpine Linux, and the download can fail (the message then says why). kdeps 3.48.0 and older never download one. The line below the failure has the command that installs Python. Open a new terminal after the install. Or select a language model, which needs no Python: `kdeps model llama3.2`. On Windows, a `python3` that only opens the Microsoft Store is not Python; kdeps 3.47.0 and older take it for Python also when Python is installed, so there, turn it off: Settings, Apps, Advanced app settings, App execution aliases
 
 ### The model did not answer in time
 

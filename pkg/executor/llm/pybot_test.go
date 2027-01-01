@@ -264,7 +264,7 @@ func TestBuildMessages_PybotKeepsSystemSeparate(t *testing.T) {
 
 func TestStartPybotServer_NoPythonNamesTheInstall(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	_, err := startPybotServer(t.Context(), t.TempDir(), 0)
+	_, err := startPybotServer(t.Context(), t.TempDir(), 0, true)
 	require.ErrorContains(t, err, "needs Python 3")
 	assert.Contains(t, SetupNextStep(err), "Install Python 3 with: ")
 }

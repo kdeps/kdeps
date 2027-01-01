@@ -4,12 +4,45 @@ on:
     branches: [claude/project-thread-4ff7tc]
 permissions: {contents: read}
 jobs:
-  list:
-    runs-on: ubuntu-latest
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults: {run: {shell: bash}}
     steps:
-      - env: {GH_TOKEN: "${{ github.token }}"}
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod}
+      - run: |
+          go build -o "$RUNNER_TEMP/bin/" . && ls "$RUNNER_TEMP/bin"
+          if [ "$RUNNER_OS" = macOS ]; then
+            sudo mv /Library/Developer/CommandLineTools /tmp/clt || true
+            for x in /Applications/Xcode*.app; do sudo mv "$x" "/tmp/$(basename "$x").off" || true; done
+            sudo rm -f /var/db/xcode_select_link
+          fi
+      - name: run with no Python
+        env: {KDEPS_API_AUTH_TOKEN: tok}
         run: |
-          gh api repos/astral-sh/python-build-standalone/releases/latest --jq '.tag_name, (.assets[]|select(.name|test("3\\.1[234]\\..*install_only_stripped.tar.gz$"))|select(.name|test("(aarch64|x86_64)-(apple-darwin|unknown-linux-gnu|unknown-linux-musl|pc-windows-msvc)-"))|"\(.name) \(.size) \(.digest)")'
-          tag=$(gh api repos/astral-sh/python-build-standalone/releases/latest --jq .tag_name)
-          gh release download "$tag" -R astral-sh/python-build-standalone -p 'cpython-3.13*-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz' -O a.tgz
-          tar tvzf a.tgz | grep -v '^-' ; tar tvzf a.tgz | wc -l; tar tvzf a.tgz | grep -c '\.\.'; tar tzf a.tgz | grep -iE 'licen' ; mkdir x; tar xzf a.tgz -C x; du -sh x
+          curl=$(command -v curl); K="$RUNNER_TEMP/bin/kdeps"
+          case "$RUNNER_OS" in
+            Windows) P="/c/Windows/System32:/c/Windows:/c/Windows/System32/WindowsPowerShell/v1.0";;
+            macOS) P="/usr/bin:/bin:/usr/sbin:/sbin";;
+            Linux) mkdir -p "$RUNNER_TEMP/nopy"; for t in sh bash cat ls sleep uname; do ln -s "$(command -v $t)" "$RUNNER_TEMP/nopy/"; done; P="$RUNNER_TEMP/nopy";;
+          esac
+          cd "$RUNNER_TEMP"
+          echo "--- python3 with this PATH:"; PATH="$P" python3 -c 'print("PYTHON WORKS")' || true
+          PATH="$P" "$K" new my-agent </dev/null | tail -3
+          PATH="$P" "$K" doctor --verbose | grep -iE "python|pybot|FAIL" || true
+          cd my-agent
+          start=$SECONDS
+          PATH="$P" "$K" run workflow.yaml </dev/null > ../run.log 2>&1 &
+          for i in $(seq 1 300); do grep -q "Server ready" ../run.log && break; sleep 1; done
+          echo "ready after $((SECONDS-start))s"; cat ../run.log
+          "$curl" -s -m 120 -X POST http://127.0.0.1:16395/api/v1/chat -H "Authorization: Bearer tok" -H "Content-Type: application/json" -d '{"q":"Hello!"}' | tee ../answer.json
+          echo; ls ~/.kdeps/models; du -sh ~/.kdeps/models/*
+          PATH="$P" "$K" doctor --verbose | grep -iE "python|pybot|FAIL" || true
+          kill %1 2>/dev/null || true
+          grep -q '"success":true' ../answer.json && ls -d ~/.kdeps/models/pybot-python-*
