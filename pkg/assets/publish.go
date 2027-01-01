@@ -237,6 +237,9 @@ func Publish(src, out, commit string, now time.Time) ([]string, error) {
 			delete(idx.Items, id)
 		}
 	}
+	// A version must not say it works with a kdeps that cannot load what it
+	// requires; this also corrects versions published before this check.
+	raiseKdeps(idx)
 	if rErrs := checkRequires(idx, published); len(rErrs) > 0 {
 		return nil, errors.Join(rErrs...)
 	}
