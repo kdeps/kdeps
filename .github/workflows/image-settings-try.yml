@@ -1,0 +1,31 @@
+name: Image settings try
+on:
+  push:
+    branches: [claude/project-thread-p8gsw7]
+permissions:
+  contents: read
+concurrency: {group: image-settings-try, cancel-in-progress: true}
+jobs:
+  try:
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [ubuntu-latest]
+        part: [alpine, ubuntu, offline, data, web, tls, agency, k8s]
+        include:
+          - {on: ubuntu-24.04-arm, part: alpine}
+          - {on: ubuntu-24.04-arm, part: ubuntu}
+          - {on: ubuntu-24.04-arm, part: offline}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: make build STATIC=1
+      - env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
+          KDEPS_BIN: ${{ github.workspace }}/kdeps
+        run: bash tests/e2e/image_settings.sh ${{ matrix.part }}
