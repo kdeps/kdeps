@@ -9,8 +9,7 @@ chat:
     role: "user"
     prompt: "{{ get('q') }}"
     files:
-      # Get uploaded file path - use 'file' field name from upload
-      - "{{ get('file', 'filepath') }}"
+      - "{{ info('files') }}"  # the paths of all uploaded images
   harness:
     output:
       json: true

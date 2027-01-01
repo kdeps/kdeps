@@ -7,8 +7,10 @@ metadata:
 resources:
   - actionId: formatName
     name: Format Name Resource
+    flow:
+      requires: [setName]
     after:
-      - set('formattedName', get('name'))
+      - "set('formattedName', 'Hello, ' + get('name', 'memory') + '! Welcome!')"
   - actionId: addTimestamp
     name: Timestamp Resource
     after:

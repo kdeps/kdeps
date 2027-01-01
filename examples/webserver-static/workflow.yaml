@@ -10,6 +10,7 @@ metadata:
 deploy:
 
   webServer:
+    hostIp: "127.0.0.1"  # this computer only: a web server route needs no token
     portNum: 16395
     routes:
       - path: "/"

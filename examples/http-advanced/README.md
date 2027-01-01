@@ -20,7 +20,6 @@ This example demonstrates advanced HTTP client capabilities in kdeps:
 - **Memory Caching**: Fast in-memory response caching
 - **TTL Support**: Time-based cache expiration
 - **Custom Keys**: Configurable cache keys
-- **Request Deduplication**: Avoid duplicate API calls
 
 ### 🌐 **Advanced Configuration**
 - **Proxy Support**: HTTP/SOCKS proxy configuration
@@ -60,7 +59,7 @@ The reply has the full result of each call. A call that did not run for this met
     },
     "proxy_tls_call": {"statusCode": 200, "status": "200 OK", "data": {}},
     "api_key_call": null,
-    "summary": {"total_calls": 3, "timestamp": "2026-01-15T10:30:00Z", "workflow_version": "1.0.0"}
+    "summary": {"total_calls": 2, "timestamp": "2026-01-15T10:30:00Z", "workflow_version": "1.0.0"}
   }
 }
 ```
@@ -80,16 +79,18 @@ curl -X POST "http://localhost:16395/api/v1/http-demo" \
 
 The reply has `api_key_call` with the answer of httpbin (it repeats the body and the headers that it got), and `null` for the two GET calls.
 
-### Your own token and key
+### Another token and key
 
-The token and the key are placeholders. Give your own as query parameters:
+The token and the key are placeholders. To see another value, give a query parameter:
 
 ```bash
-curl "http://localhost:16395/api/v1/http-demo?api_token=your-token" \
+curl "http://localhost:16395/api/v1/http-demo?api_token=made-up-token" \
   -H "Authorization: Bearer $(kdeps config --token)"
 ```
 
-The Bearer call keeps its answer for 5 minutes, so a new token shows after that time or after a restart.
+**Use a made-up value only.** httpbin.org is a public service, and an address with a query parameter stays in logs. Keep a real token in a named connection (see below) or with `kdeps secret set`.
+
+The Bearer call keeps its answer for 5 minutes for each token.
 
 ## ⚙️ Configuration Examples
 
@@ -146,8 +147,9 @@ component:
     url: "https://httpbin.org/get"
     cache:
       ttl: 5m
-      key: "custom_cache_key"
 ```
+
+kdeps makes the key from the request and its headers. A `key:` of your own replaces that: then every caller gets the same answer. Do not set one on a call that carries the token of a caller.
 
 ### Proxy and TLS Configuration
 ```yaml

@@ -42,10 +42,11 @@ done
 # The mock LLM stands in for the model, so the tool call is the same each time.
 TOOLS_DIR=$(mktemp -d)
 cp -r "$PROJECT_ROOT/examples/tools/." "$TOOLS_DIR/"
-sed -i.bak 's/name: llama3.2$/name: fake/' "$TOOLS_DIR/resources/llm-with-tools.yaml"
+sed -i.bak 's/name: ministral3 .*$/name: fake/' "$TOOLS_DIR/resources/llm-with-tools.yaml"
 rm -f "$TOOLS_DIR/resources/"*.bak
 SERVER_LOG=$(mktemp)
-timeout 120 "$KDEPS_BIN" run "$TOOLS_DIR" > "$SERVER_LOG" 2>&1 &
+# The example uses the calculator component that kdeps ships, not the one of the tests.
+env -u KDEPS_COMPONENT_DIR timeout 120 "$KDEPS_BIN" run "$TOOLS_DIR" > "$SERVER_LOG" 2>&1 &
 SERVER_PID=$!
 
 tools_stop() {
@@ -76,7 +77,7 @@ tools_ask() {
 
 tools_ask "the answer of the model is in the response" 'hello' '"tools_available":true'
 tools_ask "calculate runs calcTool" \
-    'CALLJSON calculate {\"expression\": \"sqrt(144)\"}' 'result\":12'
+    'CALLJSON calculate {\"expression\": \"sqrt(144)\"}' '12.0'
 tools_ask "search_database runs dbSearchTool" \
     'CALLJSON search_database {\"query\": \"widgets\", \"category\": \"blue\"}' 'widgets'
 

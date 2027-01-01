@@ -15,14 +15,14 @@ component:
           "EST": -5, "EDT": -4, "CST": -6, "CDT": -5,
           "MST": -7, "MDT": -6, "PST": -8, "PDT": -7,
           "CET": 1,  "CEST": 2, "EET": 2,  "EEST": 3,
-          "IST": 5,  "JST": 9,  "AEST": 10, "AEDT": 11,
+          "IST": 5.5,  "JST": 9,  "AEST": 10, "AEDT": 11,
           "NZST": 12, "HKT": 8, "SGT": 8, "KST": 9,
           "BRT": -3, "ART": -3, "CLT": -4,
       }
       tz_upper = timezone.upper().strip()
       offset = TZ_OFFSETS.get(tz_upper, None)
 
-      now_utc = datetime.datetime.utcnow()
+      now_utc = datetime.datetime.now(datetime.timezone.utc)
       if offset is not None:
           local = now_utc + datetime.timedelta(hours=offset)
           sign = "+" if offset >= 0 else ""

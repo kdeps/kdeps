@@ -6011,3 +6011,75 @@ func TestServer_SetLogger(t *testing.T) {
 	assert.Empty(t, first.String())
 	assert.Contains(t, second.String(), "workflow execution failed")
 }
+
+// A page that cors.allowOrigins does not name cannot make the server run a
+// change: a browser sends a text/plain POST without asking first.
+func TestServer_CorsMiddleware_RefusesChangeFromOtherPage(t *testing.T) {
+	named := &domain.CORS{AllowOrigins: []string{"https://app.example.com"}}
+	tests := []struct {
+		name   string
+		cors   *domain.CORS
+		method string
+		header map[string]string
+		want   int
+	}{
+		{"other page", named, stdhttp.MethodPost,
+			map[string]string{"Origin": "https://evil.example"}, stdhttp.StatusForbidden},
+		{"page with no origin name", named, stdhttp.MethodPost,
+			map[string]string{"Origin": "null"}, stdhttp.StatusForbidden},
+		{
+			"named page",
+			named,
+			stdhttp.MethodPost,
+			map[string]string{"Origin": "https://app.example.com"},
+			stdhttp.StatusOK,
+		},
+		{
+			"own page",
+			named,
+			stdhttp.MethodPost,
+			map[string]string{"Origin": "http://agent.local:16395"},
+			stdhttp.StatusOK,
+		},
+		{
+			"own page behind a proxy that changes Host",
+			named,
+			stdhttp.MethodPost,
+			map[string]string{
+				"Origin":         "https://agent.example.com",
+				"Sec-Fetch-Site": "same-origin",
+			},
+			stdhttp.StatusOK,
+		},
+		{"no browser", named, stdhttp.MethodPost, nil, stdhttp.StatusOK},
+		{"read", named, stdhttp.MethodGet, map[string]string{"Origin": "https://evil.example"}, stdhttp.StatusOK},
+		{
+			"no cors block",
+			nil,
+			stdhttp.MethodPost,
+			map[string]string{"Origin": "https://evil.example"},
+			stdhttp.StatusOK,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server, err := httppkg.NewServer(&domain.Workflow{Settings: domain.WorkflowSettings{
+				APIServer: &domain.APIServerConfig{CORS: tt.cors},
+			}}, nil, slog.Default())
+			require.NoError(t, err)
+			ran := false
+			handler := server.CorsMiddleware(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+				ran = true
+				w.WriteHeader(stdhttp.StatusOK)
+			})
+			req := httptest.NewRequest(tt.method, "http://agent.local:16395/api/test", nil)
+			for k, v := range tt.header {
+				req.Header.Set(k, v)
+			}
+			w := httptest.NewRecorder()
+			handler(w, req)
+			assert.Equal(t, tt.want, w.Code)
+			assert.Equal(t, tt.want == stdhttp.StatusOK, ran)
+		})
+	}
+}

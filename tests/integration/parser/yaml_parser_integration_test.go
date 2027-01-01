@@ -673,17 +673,18 @@ func TestYAMLParser_ExecExamplesUseComponent(t *testing.T) {
 	require.NoError(t, err)
 	parser := yaml.NewParser(schemaValidator, expression.NewParser())
 
-	for _, path := range []string{
-		"../../../examples/shell-exec/workflow.yaml",
-		"../../../examples/config-namespace/workflow.yaml",
-		"../../../examples/file-processor/workflow.yaml",
-		"../../../examples/component-input-source/workflow.yaml",
+	for path, component := range map[string]string{
+		"../../../examples/shell-exec/workflow.yaml":       "exec",
+		"../../../examples/config-namespace/workflow.yaml": "exec",
+		"../../../examples/file-processor/workflow.yaml":   "exec",
+		// The text of a caller goes to the script in env:, never in the code.
+		"../../../examples/component-input-source/workflow.yaml": "python",
 	} {
 		workflow, parseErr := parser.ParseWorkflow(path)
 		require.NoError(t, parseErr)
 		var found bool
 		for _, resource := range workflow.Resources {
-			if resource.Component == nil || resource.Component.Name != "exec" {
+			if resource.Component == nil || resource.Component.Name != component {
 				continue
 			}
 			found = true
@@ -691,7 +692,7 @@ func TestYAMLParser_ExecExamplesUseComponent(t *testing.T) {
 				t.Fatalf("example resource %q still runs a component-backed native action", action)
 			}
 		}
-		assert.True(t, found, path+" must call the exec component")
+		assert.True(t, found, path+" must call the "+component+" component")
 	}
 }
 

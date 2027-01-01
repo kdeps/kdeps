@@ -47,6 +47,11 @@ func (s *Server) CorsMiddleware(next stdhttp.HandlerFunc) stdhttp.HandlerFunc {
 			return
 		}
 
+		if corsRefused(cors, r) {
+			respondMiddlewareError(w, r, domain.ErrCodeForbidden, corsRefusedMessage)
+			return
+		}
+
 		next(w, r)
 	}
 }

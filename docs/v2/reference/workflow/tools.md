@@ -76,16 +76,9 @@ Tools that reference other kdeps resources:
 # The tool resource
 actionId: calcTool
 component:
-  name: python
+  name: calculator               # accepts only arithmetic and math functions
   with:
-    script: |
-      import json, os
-      import math
-      expr = os.environ.get("EXPRESSION", "")
-      result = eval(expr, {"__builtins__": {}, "math": math})
-      print(json.dumps({"result": result}))
-    env:
-      EXPRESSION: "{{ get('expression') }}"
+    expression: "{{ get('expression') }}"
 
 ---
 # resources/llm-with-tools.yaml
@@ -104,11 +97,15 @@ chat:
         parameters:
           expression:
             type: string
-            description: "Math expression (e.g., '2 + 2', 'math.sqrt(16)')"
+            description: "Math expression (e.g., '2 + 2', 'sqrt(16)')"
             required: true
 ```
 
 </div>
+
+::: warning Do not run the text of a model as code
+The model writes the arguments, and a caller can change what the model writes. Do not give them to `eval()` in Python or to a shell command line: `eval()` runs any code, also with an empty `__builtins__`. Use a component that accepts only what you expect, or give them to a script through `env:`.
+:::
 
 ### The step behind a tool
 

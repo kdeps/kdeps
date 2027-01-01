@@ -17,15 +17,17 @@ automatically when it needs factual data or computation.
 | `parse_url` | Parse URL components or encode/decode URL strings |
 | `hash` | MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2 hashes and HMACs |
 | `random` | Numbers, floats, passwords, UUIDs, hex tokens, dice, coin, choices |
-| `render_markdown` | Render Markdown text to HTML |
+| `render_markdown` | Render Markdown to plain text or HTML |
 | `analyze_csv` | CSV table with column summaries and row counts |
-| `convert_color` | Convert a color between HEX, RGB, HSV, HLS and CSS names |
+| `convert_color` | Convert a color between HEX, RGB, HSL, HSV and CSS names |
 
 ## Run
 
 ```bash
 kdeps run workflow.yaml --dev
 ```
+
+The model is `ministral3` (3.2 GB, downloads on the first message). `llama3.2` calls no tools. Most tools are Python steps, and kdeps needs [uv](https://docs.astral.sh/uv/getting-started/installation/) for them: `kdeps doctor` gives the command to install it.
 
 The chat starts an interactive REPL:
 
@@ -55,7 +57,7 @@ Analyze this text: The quick brown fox jumps over the lazy dog.
 Format this JSON: {"name":"Alice","age":30}
 Base64 encode "Hello, KDeps!"
 Parse https://example.com/search?q=kdeps&page=2
-Hash "password123" using bcrypt — wait, use SHA256
+What is the SHA256 hash of "hello world"?
 Generate 5 random UUIDs
 Pick a random item from: pizza,sushi,tacos,burger
 ```
@@ -76,12 +78,28 @@ llm-chat-tools/
    |- 08-url-parser.yaml      # urlParserTool
    |- 09-hash.yaml            # hashTool
    |- 10-random.yaml          # randomTool
-   +- 11-chat.yaml            # main chat resource with all tools
+   |- 11-chat.yaml            # main chat resource with all tools
+   |- 12-markdown.yaml        # markdownTool, calls components/markdown-renderer
+   |- 13-csv.yaml             # csvTool, calls components/csv-analyzer
+   +- 14-color.yaml           # colorTool, calls components/color-converter
 ```
 
 ## API Server Mode
 
-To serve HTTP instead, set `deploy.input.sources: [api]` in `workflow.yaml` and add an `apiServer`. Then query:
+To serve HTTP instead, change `deploy:` in `workflow.yaml`:
+
+```yaml
+deploy:
+  input:
+    sources: [api]
+  apiServer:
+    portNum: 16401
+    routes:
+      - path: /api/v1/llm-chat-tools
+        methods: [POST]
+```
+
+Then query:
 
 ```bash
 curl -X POST 'http://localhost:16401/api/v1/llm-chat-tools?message=What+is+pi+times+2' \

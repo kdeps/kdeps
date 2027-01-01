@@ -103,6 +103,8 @@ routes:
     publicPath: "./admin-ui/dist"
 ```
 
+A web server route needs no token: anyone who can reach the port can open it, `/admin` too. Keep `hostIp: "127.0.0.1"`, or put the login in the API that the pages call.
+
 ## Notes
 
 - Files are served relative to the workflow.yaml location

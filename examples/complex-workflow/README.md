@@ -22,7 +22,7 @@ Perfect for demonstrating:
 
 ## Features Demonstrated
 
-1. **8 Resources** - Complex multi-step workflow
+1. **9 Resources** - Complex multi-step workflow
 2. **Parallel Execution** - Steps 2, 3, 4 run simultaneously
 3. **Sequential Dependencies** - Each step waits for prerequisites
 4. **HTTP Requests** - Multiple GitHub API calls
@@ -40,7 +40,7 @@ To use ollama instead, set `KDEPS_DEFAULT_BACKEND=ollama` and run `ollama pull l
 
 ```bash
 # Start the server
-kdeps run examples/complex-workflow/workflow.yaml
+kdeps run examples/complex-workflow/workflow.yaml --dev
 
 # In another terminal, analyze a repository
 curl -X POST http://localhost:16395/analyze \
@@ -79,6 +79,7 @@ curl -X POST http://localhost:16395/analyze \
 4. **Step 6** (Sequential): Generate recommendations
 5. **Step 7** (Sequential): Save analysis to JSON file
 6. **Step 8** (Sequential): Generate final summary
+7. **Step 9** (Sequential): Return the JSON response
 
 ## Example Response
 
@@ -87,7 +88,6 @@ curl -X POST http://localhost:16395/analyze \
   "success": true,
   "data": {
     "repository": "kubernetes/kubernetes",
-    "analyzed_at": "2024-01-15T14:30:22Z",
     "stats": {
       "stars": 108234,
       "forks": 38912,
@@ -113,7 +113,9 @@ curl -X POST http://localhost:16395/analyze \
         "title": "Documentation Updates",
         "description": "Regular documentation reviews..."
       }
-    ]
+    ],
+    "saved_to": "output/kubernetes_kubernetes_20240115_143022.json",
+    "message": "Repository analysis completed successfully. Results saved to ./output/"
   }
 }
 ```
@@ -151,14 +153,17 @@ curl -X POST http://localhost:16395/analyze \
 These resources run **simultaneously** because they only depend on `fetch-repo-data`:
 
 ```yaml
-- id: fetch-commits
-  dependsOn: ["fetch-repo-data"]
+- actionId: fetch-commits
+  flow:
+    requires: ["fetch-repo-data"]
 
-- id: fetch-contributors
-  dependsOn: ["fetch-repo-data"]
+- actionId: fetch-contributors
+  flow:
+    requires: ["fetch-repo-data"]
 
-- id: fetch-issues
-  dependsOn: ["fetch-repo-data"]
+- actionId: fetch-issues
+  flow:
+    requires: ["fetch-repo-data"]
 ```
 
 ### Sequential Execution
@@ -166,8 +171,9 @@ These resources run **simultaneously** because they only depend on `fetch-repo-d
 This resource waits for **all three** previous steps to complete:
 
 ```yaml
-- id: analyze-activity
-  dependsOn: ["fetch-commits", "fetch-contributors", "fetch-issues"]
+- actionId: analyze-activity
+  flow:
+    requires: ["fetch-commits", "fetch-contributors", "fetch-issues"]
 ```
 
 ### Single Dependency
@@ -175,8 +181,9 @@ This resource waits for **all three** previous steps to complete:
 This resource only needs one prerequisite:
 
 ```yaml
-- id: generate-recommendations
-  dependsOn: ["analyze-activity"]
+- actionId: generate-recommendations
+  flow:
+    requires: ["analyze-activity"]
 ```
 
 ## Output Files
@@ -200,10 +207,13 @@ Each file contains:
 Add additional parallel API calls:
 
 ```yaml
-- id: fetch-releases
-  dependsOn: ["fetch-repo-data"]
-  config:
-    url: "https://api.github.com/repos/{{input.owner}}/{{input.repo}}/releases"
+- actionId: fetch-releases
+  flow:
+    requires: ["fetch-repo-data"]
+  component:
+    name: http_request
+    with:
+      url: "https://api.github.com/repos/{{ get('owner') }}/{{ get('repo') }}/releases"
 ```
 
 ### Modify Analysis Depth
@@ -211,8 +221,7 @@ Add additional parallel API calls:
 Adjust the number of items fetched:
 
 ```yaml
-params:
-  per_page: "50"  # Fetch more commits
+url: "https://api.github.com/repos/{{ get('owner') }}/{{ get('repo') }}/commits?per_page=50"
 ```
 
 ### Change AI Model
@@ -220,9 +229,10 @@ params:
 Use a different model for analysis:
 
 ```yaml
-config:
-  model: "mixtral"  # More powerful model
-  temperature: 0.3  # More focused output
+chat:
+  model:
+    name: ministral3   # a stronger local model
+    temperature: 0.3   # more focused output
 ```
 
 ### Add Database Storage
@@ -230,18 +240,23 @@ config:
 Store results in a database instead of files:
 
 ```yaml
-- id: save-to-db
-  type: sql
-  dependsOn: ["analyze-activity"]
-  config:
-    connection: "{{env.DATABASE_URL}}"
-    query: "INSERT INTO analyses ..."
+- actionId: save-to-db
+  flow:
+    requires: ["analyze-activity"]
+  component:
+    name: sql
+    with:
+      connectionName: reports    # sql_connections.reports in ~/.kdeps/config.yaml
+      query: "INSERT INTO analyses (repository, analysis) VALUES (?, ?)"
+      params:
+        - "{{ get('owner') + '/' + get('repo') }}"
+        - "{{ toJSON(get('analyze-activity')) }}"
 ```
 
 ## Performance Notes
 
 - **Parallel Execution**: Steps 2-4 run simultaneously, reducing total time by ~60%
-- **Total Resources**: 8 resources (1 sequential, 3 parallel, 4 sequential)
+- **Total Resources**: 9 resources (1 sequential, 3 parallel, 5 sequential)
 - **Typical Runtime**: 10-15 seconds (depending on API latency)
 - **Bottleneck**: LLM analysis (steps 5-6 take ~5 seconds each)
 
@@ -265,10 +280,10 @@ Trigger analysis on new releases or major changes.
 - Unauthenticated: 60 requests/hour
 - Authenticated: 5000 requests/hour
 
-Add authentication:
+Add a token to the `headers:` of the four GitHub steps. Keep it in the vault with `kdeps secret set github_token`:
 ```yaml
 headers:
-  Authorization: "token {{env.GITHUB_TOKEN}}"
+  Authorization: "Bearer {{ secret('github_token') }}"
 ```
 
 **LLM Timeout:**

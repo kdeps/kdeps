@@ -23,7 +23,6 @@ import (
 	"encoding/json"
 	"fmt"
 	stdhttp "net/http"
-	"net/url"
 	"slices"
 	"strings"
 
@@ -177,13 +176,9 @@ func mcpErrorStatus(msg rpcMessage, rpcErr *rpcError) int {
 // page that the person opens could reach an agent on their own computer. A
 // client that is no browser sends no Origin.
 func (s *Server) mcpOriginAllowed(r *stdhttp.Request) bool {
-	origin := requestOrigin(r)
-	if !hasOriginHeader(origin) {
-		return true
-	}
-	if u, err := url.Parse(origin); err == nil && u.Host != "" && strings.EqualFold(u.Host, r.Host) {
+	if fromOwnPageOrNoPage(r) {
 		return true
 	}
 	api := s.lockedWorkflow().Settings.APIServer // GetCORSConfig allows every origin by default
-	return api != nil && api.CORS != nil && corsOriginAllowed(api.CORS, origin)
+	return api != nil && api.CORS != nil && corsOriginAllowed(api.CORS, requestOrigin(r))
 }

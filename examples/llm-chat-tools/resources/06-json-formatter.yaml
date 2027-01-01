@@ -27,17 +27,6 @@ component:
               if isinstance(obj, list): return max((depth(v, d+1) for v in obj), default=d)
               return d
 
-          key_count = sum(1 for _ in _flatten_keys(parsed))
-
-          def _flatten_keys(o):
-              if isinstance(o, dict):
-                  for k, v in o.items():
-                      yield k
-                      yield from _flatten_keys(v)
-              elif isinstance(o, list):
-                  for item in o:
-                      yield from _flatten_keys(item)
-
           print(json.dumps({
               "formatted": formatted,
               "valid": True,

@@ -41,6 +41,8 @@ deploy:
         methods: [POST]  # token still required here
 ```
 
+Name the page in [`cors.allowOrigins`](/workflow/cors#public-routes). If not, each website that you open in your browser can call a public route, also on `127.0.0.1`.
+
 Requests with no credentials pass. kdeps validates a token if the request has
 one, so a wrong `Authorization` header always gets 401. In merged API+Web mode,
 the `webServer` routes are always public, because browser navigation cannot

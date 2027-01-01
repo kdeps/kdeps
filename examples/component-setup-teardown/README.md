@@ -70,28 +70,28 @@ Teardown runs **after every invocation**, not just the first. Use it for:
 
 ## Sample Output
 
-The run ends with the two results. Each is the full result of the `exec` step of the component; the counts are in `stdout`:
+The run ends with the two results:
 
 ```json
 {
   "intro_stats": {
-    "stdout": "{\"label\": \"intro\", \"word_count\": 17, \"sentence_count\": 2, \"unique_words\": 16, \"avg_word_len\": 4.06}\n",
-    "stderr": "",
-    "exitCode": 0,
-    "success": true,
-    "timedOut": false
+    "avg_word_len": 4.06,
+    "label": "intro",
+    "sentence_count": 2,
+    "unique_words": 16,
+    "word_count": 17
   },
   "poem_stats": {
-    "stdout": "{\"label\": \"poem\", \"word_count\": 21, \"sentence_count\": 3, \"unique_words\": 19, \"avg_word_len\": 4.1}\n",
-    "stderr": "",
-    "exitCode": 0,
-    "success": true,
-    "timedOut": false
+    "avg_word_len": 4.1,
+    "label": "poem",
+    "sentence_count": 3,
+    "unique_words": 19,
+    "word_count": 21
   }
 }
 ```
 
-Each result also has `command` and `result` (the same text as `stdout`).
+The text reaches the Python script through `env:`. Do not write `{{ input('text') }}` in the script itself: a text with quotes could then run as code.
 
 ## Validate
 

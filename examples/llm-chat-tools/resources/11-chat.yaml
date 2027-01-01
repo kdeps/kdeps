@@ -3,7 +3,10 @@ name: LLM Chat with Tools
 
 chat:
   model:
-    name: llama3.2
+    name: ministral3  # a model that calls tools
+    temperature: 0    # the same question gets the same tool call
+    maxTokens: 500    # a small model can repeat itself without an end
+    timeout: 5m       # a model on the CPU reads the result of a tool slowly (default: 60s)
   context:
     scenario:
       - role: system
@@ -172,16 +175,16 @@ chat:
             required: false
 
       - name: render_markdown
-        description: "Render Markdown text to HTML. Useful for displaying formatted documentation, READMEs, or any Markdown content."
+        description: "Render Markdown text to plain text or HTML."
         script: "markdownTool"
         parameters:
           text:
             type: "string"
-            description: "Markdown text to render to HTML"
+            description: "Markdown text to render"
             required: true
           output_format:
             type: "string"
-            description: "Output format: 'html' (default) or 'plain'"
+            description: "Output format: 'plain' (default) or 'html'"
             required: false
 
       - name: analyze_csv
@@ -194,15 +197,15 @@ chat:
             required: true
           table_format:
             type: "string"
-            description: "Table display format: 'grid' (default), 'simple', 'pipe', 'html'"
+            description: "Table display format: 'simple' (default), 'grid', 'pipe', 'github', 'html'"
             required: false
           max_rows:
             type: "string"
-            description: "Maximum number of data rows to display (default: 20)"
+            description: "Maximum number of data rows to display (default: 10)"
             required: false
 
       - name: convert_color
-        description: "Convert a color value between formats: HEX, RGB, HSV, HLS, and CSS color names."
+        description: "Convert a color value between formats: HEX, RGB, HSL, HSV, and CSS color names."
         script: "colorTool"
         parameters:
           color:
@@ -211,9 +214,9 @@ chat:
             required: true
           from_format:
             type: "string"
-            description: "Input format: 'hex' (default), 'rgb', 'hsv', 'hls', 'name'"
+            description: "Input format: 'auto' (default), 'hex', 'rgb', 'hsl', 'hsv'"
             required: false
           to_format:
             type: "string"
-            description: "Output format: 'all' (default, returns all formats), 'hex', 'rgb', 'hsv', 'hls'"
+            description: "Output format: 'all' (default, returns all formats), 'hex', 'rgb', 'hsl', 'hsv'"
             required: false

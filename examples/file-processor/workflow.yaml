@@ -24,7 +24,7 @@ metadata:
     a JSON response with title, summary, and key points.
 
     Requirements:
-      - Ollama running locally with llama3.2 (or adjust model in resources)
+      - Nothing to install: llama3.2 runs as a local llamafile
   version: "1.0.0"
   targetActionId: response
 

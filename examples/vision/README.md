@@ -5,7 +5,7 @@ This example demonstrates vision model integration in kdeps, allowing you to ana
 ## Features
 
 - ✅ Image file upload via multipart form-data
-- ✅ Vision model integration (moondream, llava, etc.)
+- ✅ Vision model integration (`llama3.2-vision` on Ollama)
 - ✅ Image analysis with natural language queries
 - ✅ JSON structured responses
 - ✅ File metadata access
@@ -17,10 +17,7 @@ llamafile registry). The chat step sets `backend: ollama`. Install a
 vision-capable model:
 
 ```bash
-# Install a vision model (choose one)
-ollama pull moondream:1.8b    # Lightweight, fast
-ollama pull llava:7b          # More capable
-ollama pull llava:13b         # Best quality
+ollama pull llama3.2-vision   # the model of the chat step
 ```
 
 ## Run Locally
@@ -90,25 +87,27 @@ vision/
 ```yaml
 chat:
   model:
-    name: "moondream:1.8b"
+    name: llama3.2-vision
+    backend: ollama
   context:
     prompt: "{{ get('q') }}"
     files:
-      - "{{ get('file', 'file') }}"  # Image file from upload
+      - "{{ info('files') }}"  # the paths of all uploaded images
 ```
 
-### Supported Models
+### Other models
 
-- **moondream:1.8b** - Lightweight, fast, good for simple queries
-- **llava:7b** - Balanced performance and capability
-- **llava:13b** - Best quality, slower
+Pull one and set its name in `model.name`:
+
+- **moondream:1.8b** - small and fast, for simple questions
+- **llava:7b**, **llava:13b** - larger and slower
 
 ### File Handling
 
 Images can come from:
-1. **Uploaded files**: `get('file', 'file')` - from multipart upload
-2. **Local files**: `get('path/to/image.jpg')` - from filesystem
-3. **Multiple images**: Array of file paths in `files` field
+1. **All uploads**: `"{{ info('files') }}"`
+2. **One upload**: `"{{ get('file', 'filepath') }}"`
+3. **A file of the project**: its path, such as `images/logo.png`
 
 ### Multimodal Content
 
@@ -131,4 +130,4 @@ The LLM executor automatically:
 - Vision models work best with clear, specific queries
 - Image size affects processing time (larger = slower)
 - Supported formats: JPEG, PNG, WebP
-- Multiple images are processed in sequence
+- The model gets all images in one question. Some models accept only one

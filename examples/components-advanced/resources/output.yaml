@@ -9,4 +9,4 @@ apiResponse:
   response:
     upper: "{{ get('upper') }}"
     timestamp: "{{ get('timestamp') }}"
-    message: "Hello, {{ get('formattedName') }}! Welcome!"
+    message: "{{ get('formattedName') }}"

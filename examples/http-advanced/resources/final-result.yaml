@@ -10,6 +10,6 @@ apiResponse:
     api_key_call: "{{ output('apiKeyAuth') }}"
     proxy_tls_call: "{{ output('proxyTls') }}"
     summary:
-      total_calls: 3
+      total_calls: "{{ info('method') == 'GET' ? 2 : 1 }}"
       timestamp: "{{ info('current_time') }}"
       workflow_version: "{{ info('version') }}"

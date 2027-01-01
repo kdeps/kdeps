@@ -5,7 +5,9 @@ component:
   name: python
   with:
     script: |
-      import json, random, string, uuid, os
+      import json, os, secrets, string, uuid
+
+      random = secrets.SystemRandom()  # numbers that nobody can predict: it also makes passwords
 
       kind = os.environ.get("KIND", "").lower().strip() or "number"
       count_str = os.environ.get("COUNT", "") or "1"
@@ -32,7 +34,6 @@ component:
           elif kind in ("uuid", "guid"):
               results = [str(uuid.uuid4()) for _ in range(count)]
           elif kind in ("hex", "token"):
-              import secrets
               results = [secrets.token_hex(length // 2) for _ in range(count)]
           elif kind in ("choice", "pick"):
               # min_str treated as comma-separated choices

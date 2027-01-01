@@ -15,7 +15,7 @@ component-komponent/
 
 ## How It Works
 
-1. **Component Package**: The `greeter-1.0.0.komponent` file is a gzipped tar archive containing a `component.yaml` and its resources. It is **not** unpacked; it stays as an archive in the `components/` directory.
+1. **Component Package**: The `greeter.komponent` file is a gzipped tar archive containing a `component.yaml` and its resources. It is **not** unpacked; it stays as an archive in the `components/` directory.
 
 2. **Auto-Loading**: When the workflow is parsed, the `loadComponents()` function:
    - Scans the `components/` directory
@@ -41,7 +41,6 @@ kdeps run examples/component-komponent/workflow.yaml
 Expected output:
 ```json
 {
-  "success": true,
   "message": "Hello from .komponent!"
 }
 ```

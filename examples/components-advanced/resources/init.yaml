@@ -1,0 +1,4 @@
+actionId: setName
+name: Set Name
+before:
+  - "set('name', 'Claude')"

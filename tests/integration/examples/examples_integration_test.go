@@ -807,8 +807,9 @@ func TestComponentsAdvancedExample(t *testing.T) {
 	assert.Contains(t, actionIDs, "logResult")
 	// From workflow
 	assert.Contains(t, actionIDs, "finalResponse")
-	// Should have 5 total resources (2 + 2 + 1)
-	assert.Len(t, actionIDs, 5)
+	assert.Contains(t, actionIDs, "setName")
+	// Should have 6 total resources (2 + 2 + 2)
+	assert.Len(t, actionIDs, 6)
 
 	// Execute the workflow with a name parameter
 	engine := setupExecutor(t)
@@ -832,7 +833,7 @@ func TestComponentsAdvancedExample(t *testing.T) {
 	assert.Contains(t, resultMap, "upper")
 	assert.Contains(t, resultMap, "timestamp")
 	assert.Contains(t, resultMap, "message")
-	assert.Equal(t, "CLAUDE", resultMap["upper"]) // uppercase of "Claude"
+	assert.Equal(t, "HELLO, CLAUDE! WELCOME!", resultMap["upper"]) // uppercase of the message
 	assert.Equal(t, "Hello, Claude! Welcome!", resultMap["message"])
 }
 

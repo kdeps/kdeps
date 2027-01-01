@@ -5,8 +5,9 @@
 # while the person waited. It judges nothing: a person reads the log.
 # Run it after a change to a model step of those pages, or to the models.
 #
-# Usage: [LEAN=1] run.sh REPO_ROOT [quickstart|customize|page-summary|ticket-desk|news-digest|notes-helper|telegram-bot ...]
-# With no name it runs all seven. It needs kdeps on the PATH, curl, python3,
+# Usage: [LEAN=1] run.sh REPO_ROOT [quickstart|customize|page-summary|ticket-desk|news-digest|notes-helper|telegram-bot|examples ...]
+# With no name it runs the first seven; "examples" runs the chat examples that
+# call tools, and needs uv. It needs kdeps on the PATH, curl, python3,
 # script(1), 10 GB of free disk and the network.
 
 ROOT=$(cd "$1" && pwd)
@@ -68,6 +69,7 @@ stop_server() {
 ask() { # METHOD PATH [JSON]
     local t0 code
     t0=$(now)
+    : > "$WORK/reply"
     if [ -n "${3:-}" ]; then
         code=$(curl -s -o "$WORK/reply" -w '%{http_code}' -m 1500 -X "$1" "http://localhost:$PORT$2" \
             -H "Authorization: Bearer $(kdeps config --token)" -H "Content-Type: application/json" -d "$3")
@@ -272,6 +274,53 @@ telegram_bot() {
     kill "$standin" 2>/dev/null
 }
 
+examples() {
+    title "examples/tools"
+    cp -r "$ROOT/examples/tools" "$WORK/tools"
+    start_server "$WORK/tools"
+    ask POST /api/v1/tools '{"q": "Calculate 15 percent of 847. Use the tool."}'
+    ask POST /api/v1/tools '{"q": "What is the square root of 1521, plus 2 to the power of 10?"}'
+    ask POST /api/v1/tools '{"q": "Find shoes in the product database."}'
+    server_log_since
+    stop_server
+
+    title "examples/llm-chat-tools"
+    cp -r "$ROOT/examples/llm-chat-tools" "$WORK/chat-tools"
+    local q t0
+    for q in "What is 12 * (3 + 4)?" "Format this JSON: {\"b\":1,\"a\":[1,2]}" "Convert the color #ff8800 to RGB" "Make a random password of 16 characters"; do
+        t0=$(now)
+        (cd "$WORK/chat-tools" && printf '%s\n' "$q" | timeout 900 kdeps run > "$WORK/chat.log" 2>&1)
+        note "'$q' took $(since "$t0") s"
+        tail -25 "$WORK/chat.log"
+    done
+
+    title "Agencies: a chat selects the agent"
+    local a="$WORK/desk" name
+    mkdir -p "$a/agents/desk/resources"
+    printf 'apiVersion: kdeps.io/v1\nkind: Agency\nmetadata:\n  name: desk\n  version: "1.0.0"\n  targetAgentId: desk\nagents:\n  - agents/desk\n  - agents/billing-agent\n  - agents/support-agent\n' > "$a/agency.yaml"
+    printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: desk\n  version: "1.0.0"\n  targetActionId: answer\ndeploy:\n  apiServer:\n    portNum: %s\n    routes:\n      - path: /api/v1/desk\n        methods: [POST]\n' "$PORT" > "$a/agents/desk/workflow.yaml"
+    printf 'actionId: answer\nflow:\n  requires: [route]\napiResponse:\n  success: true\n  response: "{{ get('"'route'"') }}"\n' > "$a/agents/desk/resources/answer.yaml"
+    python3 - "$ROOT/docs/v2/agencies/agent-resource.md" "$a/agents/desk/resources" <<'PY'
+import re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+block = re.search(r"```yaml\n(# resources/classify\.yaml.*?)```", page, re.S).group(1)
+for part in block.split("---\n"):
+    name = re.match(r"# resources/(\S+)", part).group(1)
+    open(f"{sys.argv[2]}/{name}", "w", encoding="utf-8").write(part)
+PY
+    for name in billing-agent support-agent; do
+        mkdir -p "$a/agents/$name"
+        printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: %s\n  version: "1.0.0"\n  targetActionId: answer\ndeploy:\n  runtime:\n    timezone: UTC\nresources:\n  - actionId: answer\n    apiResponse:\n      success: true\n      response: {agent: %s}\n' "$name" "$name" > "$a/agents/$name/workflow.yaml"
+    done
+    kdeps validate "$a"
+    start_server "$a"
+    for q in "I was charged two times this month" "The app crashes when I open it" "Where is my invoice?" "I see error 500 after the login"; do
+        ask POST /api/v1/desk "{\"q\": \"$q\"}"
+    done
+    server_log_since
+    stop_server
+}
+
 title "The computer"
 kdeps --version
 echo "CPUs: $(nproc)"
@@ -287,6 +336,7 @@ for part in $PARTS; do
         news-digest) news_digest ;;
         notes-helper) notes_helper ;;
         telegram-bot) telegram_bot ;;
+        examples) examples ;;
         *) echo "unknown part: $part" ;;
     esac
     stop_server

@@ -44,6 +44,8 @@ curl http://127.0.0.1:16395/health
 ```yaml
 deploy:
   webServer:
+    hostIp: "127.0.0.1"         # this computer only
+    portNum: 16395
     routes:
       - path: "/"
         serverType: "app"        # Proxy mode
@@ -111,7 +113,7 @@ routes:
   - path: "/"
     serverType: "app"
     publicPath: "./frontend"
-    appPort: 16395
+    appPort: 3000
     command: "npm start"
 ```
 
@@ -161,6 +163,8 @@ routes:
     command: "streamlit run admin.py --server.port 8502"
 ```
 
+A web server route needs no token: anyone who can reach the port can open it, `/admin` too. Keep `hostIp: "127.0.0.1"`, or put the login in the backend.
+
 ## Features
 
 ### Automatic Header Forwarding
@@ -203,8 +207,8 @@ Paths are automatically rewritten:
 # Check if port is already in use
 lsof -i :8501
 
-# Check logs
-tail -f /tmp/proxy-test.log
+# Start the backend alone to see its errors
+cd backend && python3 server.py
 ```
 
 **Connection Refused:**

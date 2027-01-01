@@ -70,17 +70,28 @@ agent:
 
 ## Select the agent at run time
 
-`name` can be an expression. Use it to let a step, such as a chat, select the agent:
+`name` can be an expression. Use it to let a chat select the agent. `choices` lets the model give only one of the names:
 
 <div v-pre>
 
 ```yaml
+# resources/classify.yaml
+actionId: classify
+chat:
+  model:
+    name: ministral3
+  context:
+    prompt: "Is this message about billing or about a fault? {{ get('q') }}"
+  harness:
+    output:
+      choices: [billing-agent, support-agent]
+---
 # resources/route.yaml
 actionId: route
 flow:
-  requires: [classify]     # answers with the name of an agent
+  requires: [classify]
 agent:
-  name: "{{ get('classify') }}"
+  name: "{{ get('classify').choice }}"
   params:
     q: "{{ get('q') }}"
 ```
