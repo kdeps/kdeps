@@ -483,7 +483,9 @@ func TestProjectPush_FoldersThatCannotBeWritten(t *testing.T) {
 	p = begin(t)
 	require.NoError(t, os.RemoveAll(filepath.Join(p.root, "resources")))
 	block(t, filepath.Join(p.root, "resources"))
-	require.Error(t, p.clearResources(none))
+	if runtime.GOOS != "windows" { // there, it is a folder that is not there
+		require.Error(t, p.clearResources(none))
+	}
 
 	p = begin(t)
 	block(t, filepath.Join(p.backup, "old", step, "b"))

@@ -101,6 +101,7 @@ func TestEnvWarnings_OfAnIncludedFile(t *testing.T) {
 }
 
 func TestPreprocessJ2Files_Places(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // Windows does not set it
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
 		"run.sh.j2":        "echo {{ get('q') }} {{ env.HOME and 1 }}",

@@ -180,6 +180,9 @@ func (r *Restored) place(stage, root, name string, dry bool) error {
 		r.Replaced = append(r.Replaced, name)
 	} else {
 		r.New = append(r.New, name)
+		if err = folderFor(to); err != nil {
+			return err
+		}
 	}
 	if dry {
 		return nil
@@ -192,6 +195,20 @@ func (r *Restored) place(stage, root, name string, dry bool) error {
 		}
 	}
 	return moveFile(from, to)
+}
+
+// folderFor reports a file that is where the path needs a folder. Windows says
+// of a path below a file only that it is not there.
+func folderFor(path string) error {
+	for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
+		info, err := os.Stat(dir)
+		if err == nil && !info.IsDir() {
+			return fmt.Errorf("%s is a file here and a folder in the backup: move it away", dir)
+		}
+		if err == nil || dir == filepath.Dir(dir) {
+			return nil
+		}
+	}
 }
 
 // moveFile renames a file, when it is there, into a folder that it makes.

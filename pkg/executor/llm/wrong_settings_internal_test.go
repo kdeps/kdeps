@@ -223,7 +223,7 @@ func exampleFiles(t *testing.T, folder string) *strings.Replacer {
 	csv, text := filepath.Join(folder, "sales.csv"), filepath.Join(folder, "a.txt")
 	require.NoError(t, os.WriteFile(csv, []byte("day,total,secret\n2027-01-01,5,x\n"), 0o600))
 	require.NoError(t, os.WriteFile(text, []byte("a,b\nfirst,a\n"), 0o600))
-	return strings.NewReplacer("FILE", text, "CSV", csv)
+	return strings.NewReplacer("FILE", filepath.ToSlash(text), "CSV", filepath.ToSlash(csv))
 }
 
 // chatRequest is the request that the chats read.
