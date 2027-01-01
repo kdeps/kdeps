@@ -74,7 +74,7 @@ func oneLine(text string) string {
 		l = strings.Trim(kgnotes.ListItem(l), "*_ ")
 		if l != "" {
 			if r := []rune(l); len(r) > policy().MaxSummary {
-				l = string(r[:policy().MaxSummary-3]) + "..."
+				l = string(r[:max(policy().MaxSummary-len("..."), 0)]) + "..."
 			}
 			return l
 		}

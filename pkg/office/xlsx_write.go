@@ -24,6 +24,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"math"
 	"regexp"
@@ -377,6 +378,9 @@ func (s *sheetEditor) load() error {
 	for !scan.done {
 		start := int(decoder.InputOffset())
 		token, tokenErr := decoder.RawToken()
+		if errors.Is(tokenErr, io.EOF) {
+			return fmt.Errorf("the file is damaged: the sheet %q has no place for its rows", s.sheet.Name)
+		}
 		if tokenErr != nil {
 			return fmt.Errorf("the file is damaged: %w", tokenErr)
 		}

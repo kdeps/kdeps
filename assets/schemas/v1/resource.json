@@ -1255,6 +1255,40 @@
                   ],
                   "additionalProperties": false
                 },
+                "correct": {
+                  "description": "Corrects the mistakes in the prompt, a text or a file, and nothing else: kdeps takes over only changes that are corrections. Write true, the language, or a mapping with more settings. The output is {text, changes: [{before, after, in}], check: [{before, after, in, reason}]}.",
+                  "type": [
+                    "boolean",
+                    "string",
+                    "object"
+                  ],
+                  "minLength": 1,
+                  "properties": {
+                    "language": {
+                      "type": "string",
+                      "description": "The language of the text, such as nl or en-GB. kdeps sees most languages by itself. With en-GB or en-US, the spelling of the other one is a mistake."
+                    },
+                    "keep": {
+                      "type": [
+                        "array",
+                        "string"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names and words that are right as they are."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "More for the model, such as a rule of the house style."
+                    },
+                    "format": {
+                      "type": "string",
+                      "description": "The format of the prompt, when kdeps does not see it: text, markdown, html, json, yaml, po, properties, strings, android, srt or vtt."
+                    }
+                  },
+                  "additionalProperties": false
+                },
                 "match": {
                   "description": "Finds for each text, such as a line of a bank statement or an order, the entry of another list that is the same thing in other words. kdeps takes the entries that are most alike, and the model chooses one of them, or none. The prompt says what the two lists are. The output is {items: [{match, alike, closest, check}], left, matched, total, check}, and each item has the fields of its record too.",
                   "type": "object",

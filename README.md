@@ -160,6 +160,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | An agent that takes the data out of invoices, orders and other documents, and shows which ones a person must look at | [Take data out of documents](https://kdeps.com/workflow/extract-data) |
 | An agent that answers questions about an Excel file or a database, with the right numbers | [Ask questions about your tables](https://kdeps.com/workflow/ask-tables) |
 | An agent that writes product texts, posts and summaries with your length and your words, and checks them | [Write texts to your rules](https://kdeps.com/workflow/write-texts) |
+| An agent that corrects the spelling and grammar of letters, pages and Word files, and shows each change | [Correct spelling and grammar](https://kdeps.com/workflow/correct-texts) |
 | An agent that translates texts, the language files of an app, subtitles or a Word file | [Translate texts and files](https://kdeps.com/workflow/translations) |
 | An agent that answers from all the pages of a website, or finds its broken links | [Read a whole website](https://kdeps.com/workflow/websites) |
 | The minutes of a recorded meeting, or subtitles for a video | [Recordings, transcripts and subtitles](https://kdeps.com/workflow/recordings) |

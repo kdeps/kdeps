@@ -394,6 +394,7 @@ scenario test_ask_tables.sh
 scenario test_themes.sh
 scenario test_score.sh
 scenario test_match.sh
+scenario test_correct.sh
 scenario test_later.sh
 scenario test_long_requests.sh
 
