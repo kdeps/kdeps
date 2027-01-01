@@ -27,6 +27,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/executor/loader"
+	"github.com/kdeps/kdeps/v3/pkg/homepath"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/picture"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
@@ -193,7 +194,8 @@ func (e *Executor) findChatFile(path string, ctx *executor.ExecutionContext) (st
 			return file.Path, file.Name, file.MimeType, true
 		}
 	}
-	full := path
+	full := homepath.Expand(path)
+	path = full
 	if !filepath.IsAbs(path) && ctx.FSRoot != "" {
 		full = ctx.FindFile(filepath.Join(ctx.FSRoot, path))
 	}

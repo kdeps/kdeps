@@ -27,7 +27,7 @@ scoop install kdeps
 
 :::
 
-The scripts install the latest release into `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows) and add that folder to your `PATH`.
+Each of these commands installs the newest stable release. The scripts put it into `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows) and add that folder to your `PATH`.
 
 On Windows, pick the PowerShell script: it needs no other program, and `kdeps upgrade --self` updates it. Pick Scoop if you already use it. The script does not work in the Command Prompt (`cmd.exe`): open PowerShell. In Git Bash, use the script for macOS or Linux.
 
@@ -50,7 +50,7 @@ If the shell does not find `kdeps`, open a new terminal.
 ## Update or uninstall kdeps {#update-or-remove}
 
 ```bash
-kdeps upgrade --self                           # the newest release
+kdeps upgrade --self                           # the newest stable release
 kdeps upgrade --self --target-version 3.48.0   # one version, also an older one
 ```
 

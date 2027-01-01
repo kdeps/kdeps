@@ -158,6 +158,30 @@ run_install "$T/h5" /bin/bash v3.3.0
 [ "$RC" -ne 0 ] && [ ! -e "$T/h5/.local/bin/kdeps" ] && echo "$OUT" | grep -qF "Error: kdeps v3.3.0 has no download"
 check "install.sh - a named release with no files is an error" $?
 
+# A nightly build can be the latest on GitHub: only a person who asks gets it.
+publish 3.2.0-nightly202701010948
+latest 3.2.0-nightly202701010948
+run_install "$T/h8" /bin/bash
+[ "$RC" -eq 0 ] && [ "$("$T/h8/.local/bin/kdeps")" = "kdeps version 3.2.0" ]
+check "install.sh - installs the stable release when a nightly build is the latest" $?
+
+DL="https://github.com/kdeps/kdeps/releases/download"
+cat >"$WEB/api.github.com/repos/kdeps/kdeps/releases" <<EOF
+[{"tag_name": "v3.3.0", "assets": []},
+ {"tag_name": "v3.2.0-nightly202701010948", "assets": [
+   {"name": "c", "browser_download_url": "$DL/v3.2.0-nightly202701010948/kdeps_3.2.0-nightly202701010948_checksums.txt"}]},
+ {"tag_name": "v3.2.0", "assets": [
+   {"name": "c", "browser_download_url": "$DL/v3.2.0/kdeps_3.2.0_checksums.txt"}]}]
+EOF
+run_install "$T/h9" /bin/bash nightly
+[ "$RC" -eq 0 ] && [ "$("$T/h9/.local/bin/kdeps")" = "kdeps version 3.2.0-nightly202701010948" ]
+check "install.sh - the word nightly installs the newest nightly build" $?
+
+latest 3.3.0
+run_install "$T/h10" /bin/bash
+[ "$RC" -eq 0 ] && [ "$("$T/h10/.local/bin/kdeps")" = "kdeps version 3.2.0" ]
+check "install.sh - skips a nightly build when the newest release has no files yet" $?
+
 echo tampered >>"$REL/download/v3.1.0/$TARBALL"
 run_install "$T/h6" /bin/bash v3.1.0
 [ "$RC" -ne 0 ] && [ ! -e "$T/h6/.local/bin/kdeps" ] && echo "$OUT" | grep -qF "Nothing was installed"

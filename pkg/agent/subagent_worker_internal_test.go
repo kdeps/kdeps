@@ -328,6 +328,12 @@ func TestWorkerRegistry_PathsAndSteps(t *testing.T) {
 	_, err = l.workerRegistry(space, []string{"none"})
 	require.Error(t, err)
 
+	t.Setenv("HOME", filepath.Dir(dir))
+	t.Setenv("USERPROFILE", filepath.Dir(dir))
+	home := map[string]any{"path": "~/" + filepath.Base(dir) + "/a.txt"}
+	assert.Equal(t, map[string]any{"path": filepath.Join(space.Dir(), "a.txt")},
+		argsInSpace(space, toolNameSearchLocal, home), "a path from the home folder is in the copy too")
+
 	in := map[string]any{"list": []any{"a.txt", 1}, "text": "other"}
 	assert.Equal(t, map[string]any{"list": []any{filepath.Join(space.Dir(), "a.txt"), 1}, "text": "other"},
 		pathsInSpace(space, []string{"a.txt"}, in))

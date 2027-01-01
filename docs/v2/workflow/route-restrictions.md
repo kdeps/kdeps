@@ -1,3 +1,7 @@
+---
+searchWords: two routes several routes more than one endpoint second route many jobs one project cannot fetch data from nil
+---
+
 # Route and method restrictions
 
 `methods:` and `routes:` under `validations:` set which requests run a step. For a request that does not match, kdeps skips the step: it does not run, it gives no error, and `output()` of the step gives nothing. `get('id')` gives nothing also: it does not read the request for the name of a step. A value that such a step stores with `set()` needs `get('name', 'memory')`, and `kdeps validate` [warns about a plain `get('name')`](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores).
@@ -12,6 +16,7 @@ The two lists have different jobs. `deploy.apiServer.routes` in `workflow.yaml` 
 | Run a step only for some addresses | [Route restrictions](#route-restrictions) |
 | Know what `/users/*` matches | [Route patterns](#route-patterns) |
 | Read a part of the address, such as an id | [Path parameters](#path-parameters) |
+| Give each route its own answer | [One answer for each route](#one-answer-for-each-route) |
 | Copy a complete API with five routes | [RESTful API example](#restful-api-example) |
 
 ## HTTP method restrictions
@@ -207,6 +212,92 @@ apiResponse:
 - `validations.rules`, `required` and `params` treat a path parameter as a query parameter.
 - When two routes match, the more exact one answers: `/api/users/new` before `/api/users/:id`, and `/api/users/:id` before `/api/users/*`. That route also decides if `public: true` applies.
 - Write `:id`, not `{id}`. `kdeps validate` finds the difference.
+
+## One answer for each route
+
+A project has one last step, the `targetActionId`, also when it has more routes. Let this step require the last step of each route. On each request only the steps of that route run, and the others give nothing. `??` takes the first value that is there:
+
+<div v-pre>
+
+```yaml
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: recipes
+  version: "1.0.0"
+  targetActionId: answer
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+      - {path: /recipes, methods: [GET, POST]}
+      - {path: /count, methods: [GET]}
+databases:
+  main: {setup: db/}
+```
+
+```sql
+-- db/001-recipes.sql
+CREATE TABLE recipes (id INTEGER PRIMARY KEY, title TEXT NOT NULL);
+```
+
+```yaml
+# resources/add.yaml
+actionId: add
+validations:
+  methods: [POST]
+  routes: [/recipes]
+  required: [title]
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "INSERT INTO recipes (title) VALUES ($1) RETURNING *"
+    params: ["{{ get('title') }}"]
+    format: row
+```
+
+```yaml
+# resources/list.yaml
+actionId: list
+validations:
+  methods: [GET]
+  routes: [/recipes]
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "SELECT * FROM recipes ORDER BY title"
+```
+
+```yaml
+# resources/count.yaml
+actionId: count
+validations:
+  routes: [/count]
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "SELECT COUNT(*) AS recipes FROM recipes"
+    format: row
+```
+
+```yaml
+# resources/answer.yaml
+actionId: answer
+flow:
+  requires: [add, list, count]
+apiResponse:
+  response: "{{ get('add') ?? get('list')?.data ?? get('count') }}"
+```
+
+</div>
+
+- **Write `?.` before a field of a step that may not run:** `get('list')?.data`. With `get('list').data`, each request to a different route fails with `cannot fetch data from <nil>`.
+- **A step with `apiResponse:` in the middle** has its values in `data`: `get('shopping')?.data`. See [A step that only calculates](/workflow/resources/api-response#a-step-that-only-calculates).
+- **To add a route,** write it in `workflow.yaml`, give its steps `routes:`, and add its last step to `requires:` and to the line with `??`.
 
 ## RESTful API example
 

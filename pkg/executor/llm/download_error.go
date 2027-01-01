@@ -35,16 +35,18 @@ import (
 )
 
 // DownloadError is a model file that kdeps could not get from its host: no
-// answer came (Err), the host answered with a status other than 200, or the
-// file stopped halfway (Stopped).
+// answer came (Err), the host answered with a status other than 200, the file
+// stopped halfway (Stopped), or it is a web page and not a model (Page).
 //
-// Its text names the host one time. The full address is in URL, for a 404 it
-// is in the text too, because there the address is what is wrong.
+// Its text names the host one time. The full address is in URL. For a 404 and a
+// web page it is in the text too, because there the address is what is wrong.
 type DownloadError struct {
 	URL    string
 	Status int
 	// Stopped is set when the answer began and the file did not arrive whole.
 	Stopped bool
+	// Page is set when the address gave a web page or JSON.
+	Page bool
 	// Dir is the folder of the file, and Size its length, or 0 when the host
 	// did not give it. Both are set for a download that stopped.
 	Dir  string
@@ -64,6 +66,8 @@ func (e *DownloadError) Host() string {
 
 func (e *DownloadError) Error() string {
 	switch {
+	case e.Page:
+		return "the address gives a web page or JSON, not a model file: " + e.URL
 	case e.Status != 0:
 		return fmt.Sprintf("download failed (HTTP %d) for %s", e.Status, e.URL)
 	case e.Stopped && errors.Is(e.Err, io.ErrUnexpectedEOF):
@@ -90,6 +94,9 @@ func (e *DownloadError) NextStep() string {
 	if advice := netenv.Advice(e.Err); advice != "" {
 		return advice
 	}
+	if e.Page {
+		return e.pageNextStep()
+	}
 	switch {
 	case fileerr.DiskFull(e.Err):
 		size := ""
@@ -109,6 +116,15 @@ func (e *DownloadError) NextStep() string {
 		return notices.Text("model.download_refused", "host", e.Host())
 	}
 	return notices.Text("model.download_no_connection", "host", e.Host())
+}
+
+// pageNextStep gives the link of the file when the address is the page of a
+// file on Hugging Face: the two differ in one word.
+func (e *DownloadError) pageNextStep() string {
+	if e.Host() == "huggingface.co" && strings.Contains(e.URL, "/blob/") {
+		return notices.Text("model.download_page_link", "url", strings.Replace(e.URL, "/blob/", "/resolve/", 1))
+	}
+	return notices.Text("model.download_page")
 }
 
 // ModelNotFoundError is a model name that is no model name of kdeps, no

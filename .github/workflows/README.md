@@ -67,7 +67,7 @@ Automatically updates Go modules and creates nightly releases. This workflow:
 - Creates a nightly tag with format `vX.X.X-nightlyYYYYMMDDHHMM`
 - Builds and publishes binaries with updated dependencies
 - Enhances release notes with module update information and build status
-- **Release type**: Marked as "latest" when all validation checks pass, or as "prerelease" if any checks fail
+- **Release type**: Always a pre-release, never the latest. The install scripts, Homebrew, Scoop and `/releases/latest` give the newest stable release; `install.sh nightly` and `kdeps upgrade --self --nightly` give a nightly
 - **Release trigger**: Creates a release if either code changes exist since last release OR module updates are available
 - Skips release only if no code changes AND no module updates exist
 

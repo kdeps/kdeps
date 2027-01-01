@@ -309,7 +309,7 @@ func handleToolCall(w http.ResponseWriter, r *http.Request) {
 		writeStatus(w, http.StatusBadRequest, msg)
 		return
 	}
-	out, err := spec.Call(r.Context(), args)
+	out, err := spec.Call(r.Context(), HomePaths(spec.Name, args))
 	if err != nil {
 		writeToolError(w, err)
 		return

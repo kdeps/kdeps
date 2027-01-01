@@ -268,8 +268,9 @@ func itemFieldProblem(path, id, field string, step stepFields) string {
 func componentFieldProblem(read, id, field string, step stepFields) string {
 	path := fmt.Sprintf("%s('%s')", read, id)
 	if step.text {
-		return fmt.Sprintf("%s.%s: the output of the step %s (%s) is text, which has no field %s. Read %s",
-			path, field, id, step.component, field, path)
+		return fmt.Sprintf("%s.%s: the output of the step %s (%s) is text, which has no field %s. Read %s, "+
+			"or fromJSON(%s) for a field of a text with JSON",
+			path, field, id, step.component, field, path, path)
 	}
 	if len(step.items) > 0 {
 		message := fmt.Sprintf("%s.%s: the output of the step %s (%s) is a list, which has no field %s",

@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/homepath"
 )
 
 const (
@@ -66,30 +67,17 @@ func newFolderSource(spec *domain.ListenFolderSpec, id string, logger *slog.Logg
 		}
 		every = d
 	}
-	path, err := filepath.Abs(homePath(spec.Path))
+	path, err := filepath.Abs(homepath.Expand(spec.Path))
 	if err != nil {
 		return nil, fmt.Errorf("listen %s: folder.path: %w", id, err)
 	}
 	return &folderSource{id: id, path: path, spec: spec, every: every, logger: logger}, nil
 }
 
-// homePath is path with the home folder of the person in place of ~/.
-func homePath(path string) string {
-	rest, ok := strings.CutPrefix(path, "~/")
-	if !ok {
-		return path
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return path
-	}
-	return filepath.Join(home, rest)
-}
-
 // newFolderWatch is the watch of a folder listener. What it saw counts for the
 // same folder and files only.
 func newFolderWatch(spec, full domain.ListenSpec, id string, opts Options) *watch {
-	path, err := filepath.Abs(homePath(full.Folder.Path))
+	path, err := filepath.Abs(homepath.Expand(full.Folder.Path))
 	if err != nil {
 		path = full.Folder.Path
 	}
