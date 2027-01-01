@@ -181,14 +181,15 @@ part_swarm() {
     project
     docker swarm init --advertise-addr "$HOST" > /dev/null || fail "docker swarm init"
     export KDEPS_API_AUTH_TOKEN=$TOKEN
-    note "docker stack deploy with the file of kdeps build --to package"
-    block "$SWARM_PAGE" "kdeps build --to package . --output dist/" > "$WORK/stack.sh"
-    cat "$WORK/stack.sh"
-    timeout 400 bash -ex "$WORK/stack.sh" && pass "the commands of the page" || fail "the commands of the page"
+    note "docker service create"
+    kdeps build . --tag myregistry/my-agent:1.0.0 > "$WORK/build.log" 2>&1 || tail -20 "$WORK/build.log"
+    block "$SWARM_PAGE" "docker service create" > "$WORK/swarm.sh"
+    cat "$WORK/swarm.sh"
+    timeout 300 bash -e "$WORK/swarm.sh" && pass "the command of the page" || fail "the command of the page"
     ask http://127.0.0.1:16395 # not localhost: a swarm does not answer on IPv6
     for _ in $(seq 60); do docker service ls | grep -q 1/1 && break; sleep 1; done
     docker service ls
-    docker service ls | grep -q 1/1 && pass "the service is healthy" || { fail "the service is not healthy"; docker service ps --no-trunc my-agent_my-agent; }
+    docker service ls | grep -q 1/1 && pass "the service is healthy" || { fail "the service is not healthy"; docker service ps --no-trunc my-agent; }
 }
 
 "part_$PART"

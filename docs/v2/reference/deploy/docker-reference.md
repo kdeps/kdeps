@@ -43,18 +43,20 @@ KDEPS_SECRET_SHOP_KEY=... docker compose up -d
 
 ### Docker Swarm
 
-The same file runs on a swarm. In the folder of the project, with each value in your shell:
+With the image in a registry, and `KDEPS_API_AUTH_TOKEN` and the other values in your shell:
 
 ```bash
-kdeps build --to package . --output dist/
-kdeps build dist/my-agent-1.0.0.kdeps
-docker stack deploy --detach=false -c dist/docker-compose.yml my-agent
+docker service create --name my-agent --publish 16395:16395 \
+  --env KDEPS_API_AUTH_TOKEN --with-registry-auth \
+  myregistry/my-agent:1.0.0
 ```
 
-- `docker stack deploy` does not read `.env`. When a value is not set, it stops and names the variable.
-- With more than one server, each server pulls the image from a registry: see [Docker compose](/reference/deploy/docker#docker-compose) to use the tag that you pushed, and add `--with-registry-auth` when the registry has a login.
+- Add one `--env NAME` for each other value, such as `--env KDEPS_SECRET_SHOP_KEY`. kdeps does not read the files that Swarm puts in `/run/secrets`.
 - On the server itself, call `http://127.0.0.1:16395`. A swarm gives no answer on `localhost` when that name is an IPv6 address first.
-- kdeps does not read the files that Swarm puts in `/run/secrets`.
+
+::: warning Do not use `docker stack deploy` with a file from kdeps 3.48.0 or older
+With the `docker-compose.yml` that `kdeps build --to package` wrote, the API token becomes the text `hex 32 makes one)`, which everyone can know. In a kdeps release after 3.48.0, `docker stack deploy -c docker-compose.yml my-agent` uses your token. If you deployed a stack with an older file, write the file again and deploy it again.
+:::
 
 ### Enable logging
 

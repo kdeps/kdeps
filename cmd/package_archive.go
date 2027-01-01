@@ -145,17 +145,19 @@ func writeComposeEnv(b *strings.Builder, workflowDir string, workflow *domain.Wo
 			fmt.Fprintf(b, "      - '%s'\n", strings.ReplaceAll(env, "'", "''"))
 		}
 	}
+	// No "-" in a message after ":?": docker stack deploy takes what follows
+	// the first "-" as the value, also when the variable is set.
 	if workflow.Settings.APIServer != nil {
 		b.WriteString("      # The Bearer token of the API routes (web pages and /health need none):" +
-			" set it in the shell or in .env.\n")
+			" set it in the shell or in .env (openssl rand -hex 32 makes one).\n")
 		b.WriteString("      - \"KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?" +
-			"set KDEPS_API_AUTH_TOKEN (openssl rand -hex 32 makes one)}\"\n")
+			"set KDEPS_API_AUTH_TOKEN to a long random text}\"\n")
 	}
 	if len(secretNames) > 0 {
 		b.WriteString("      # secret('NAME') reads KDEPS_SECRET_<NAME>: set each in the shell or in .env.\n")
 		for _, n := range secretNames {
 			env := secrets.EnvName(n)
-			fmt.Fprintf(b, "      - \"%s=${%s:?set %s, for secret('%s')}\"\n", env, env, env, n)
+			fmt.Fprintf(b, "      - \"%s=${%s:?set %s}\"\n", env, env, env)
 		}
 	}
 	if len(envNames) > 0 {
