@@ -169,7 +169,7 @@ no chat resources          -> FROM alpine:latest or ubuntu:latest (vanilla)
 
 ## Ollama Docker images (opt-in)
 
-kdeps adds Ollama only in these conditions: `installOllama: true`, `KDEPS_DEFAULT_BACKEND=ollama` with chat resources, or `KDEPS_LLM_ROUTER` routes to Ollama.
+kdeps adds Ollama only in these conditions: `installOllama: true`, `KDEPS_DEFAULT_BACKEND=ollama` with chat resources, a chat step with `backend: ollama` and no `baseURL` (after 3.49.0), or `KDEPS_LLM_ROUTER` routes to Ollama.
 
 ```text
 needs Ollama + alpine CPU  -> FROM alpine/ollama:<tag>   (~70MB third-party CPU image)
