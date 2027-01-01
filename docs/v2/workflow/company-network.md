@@ -1,6 +1,7 @@
 ---
 title: Company network
 description: Use kdeps behind the proxy of a company, with the certificate of the company, on your computer and in an image.
+searchWords: self-signed certificate ca certificate proxy corporate firewall
 ---
 
 # Company network

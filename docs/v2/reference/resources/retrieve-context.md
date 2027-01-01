@@ -4,6 +4,8 @@ More than one agent can use the same index. One agent holds the documents and an
 
 ## The agent with the documents
 
+It has two routes: `/update` reads the documents, and `/v1/query` searches them. A search is then fast, also with many documents.
+
 <div v-pre>
 
 ```yaml
@@ -18,6 +20,8 @@ deploy:
   apiServer:
     portNum: 16396
     routes:
+      - path: /update           # call it one time, and after a document changes
+        methods: [POST]
       - path: /v1/query
         methods: [POST]
 ```
@@ -25,6 +29,8 @@ deploy:
 ```yaml
 # resources/load.yaml
 actionId: load
+validations:
+  routes: [/update]
 component:
   name: load_document
   with:
@@ -37,6 +43,8 @@ component:
 actionId: index
 flow:
   requires: [load]
+validations:
+  routes: [/update]
 component:
   name: embedding
   with:
@@ -48,9 +56,8 @@ component:
 ```yaml
 # resources/find.yaml
 actionId: find
-flow:
-  requires: [index]
 validations:
+  routes: [/v1/query]
   required: [query]
 component:
   name: embedding
@@ -65,13 +72,23 @@ component:
 # resources/answer.yaml
 actionId: answer
 flow:
-  requires: [find]
+  requires: [index, find]
 apiResponse:
   response:
-    results: "{{ map(0..(get('find').count - 1), {text: get('find').results[#], score: get('find').scores[#], source: get('find').sources[#]}) }}"
+    texts: "{{ output('index')?.count }}"      # of /update: how many texts the index has
+    results: "{{ map(0..((output('find')?.count ?? 0) - 1), {text: output('find').results[#], score: output('find').scores[#], source: output('find').sources[#]}) }}"
 ```
 
 </div>
+
+Start it and fill the index:
+
+```bash
+kdeps run --dev
+curl -X POST localhost:16396/update -H "Authorization: Bearer $(kdeps config --token)"   # in a second terminal
+```
+
+The index is a file on the disk, so it stays after a restart. To fill it again each night, use a [schedule](/workflow/watch).
 
 ## The other agents
 

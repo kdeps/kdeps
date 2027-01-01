@@ -15,7 +15,7 @@ new() { # DIR MODEL
 clean() { tr '\r' '\n' < "$1" | grep -vE '^ *$|^ *(curl|-H|-d)' | awk '/Downloading|Loading model|^\[#/ {last=$0; n++; if (n%25==1) print; next} {if(last!=""){print "(last) " last; last=""; n=0} print} END{if(last!="")print "(last) " last}' | cut -c1-700 | tail -n "${2:-45}"; }
 start() { # DIR LOG [wrapper...]
   local d=$1 l=$2; shift 2; : > "$l"; chmod 666 "$l"
-  ("$@" sudo -u newbie -H env PATH="$BIN:/usr/bin:/bin" NO_COLOR=1 KDEPS_API_AUTH_TOKEN=tok bash -c "cd ~/p/$d && exec kdeps run --dev" >> "$l" 2>&1; echo "[kdeps ended: $?]" >> "$l") & }
+  ("$@" sudo -u newbie -H env PATH="$BIN:/usr/bin:/bin" NO_COLOR=1 KDEPS_API_AUTH_TOKEN=tok bash -c "cd ~/p/$d && exec env --default-signal=INT kdeps run --dev" >> "$l" 2>&1; echo "[kdeps ended: $?]" >> "$l") & }
 stop() { sudo pkill -${1:-INT} -u newbie -f 'kdeps run' ; sleep 3; sudo pkill -KILL -u newbie; sleep 1; }
 ready() { # LOG SECONDS
   for _ in $(seq "$2"); do grep -qE 'Server ready|kdeps ended' "$1" && return; sleep 1; done; echo "(not ready after $2 s)"; }

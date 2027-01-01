@@ -269,7 +269,7 @@ component:
 actionId: llm
 flow: {requires: [photo]}
 chat:
-  model: {name: llama3.2-vision}                     # a model that looks at pictures
+  model: {name: llama3.2-vision, backend: ollama}    # a model that looks at pictures
   context:
     prompt: "{{ input('message')?.caption ?? input('message')?.text ?? 'What is in this picture?' }}"
     files:

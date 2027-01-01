@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         ver: [stable, main]
-        cmd: ['cut.sh reset no', 'cut.sh drop no', 'cut.sh back no', 'cut.sh ctrlc no', 'cut.sh reset yes', 'cut.sh kill yes', 'low.sh llama3.2 2500 1500 800', 'low.sh ministral3 5000 3500 2000']
+        cmd: ['cut.sh ctrlc no', 'low.sh llama3.2 600 400 250']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0

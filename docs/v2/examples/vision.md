@@ -38,11 +38,6 @@ deploy:
     routes:
       - path: /api/v1/vision
         methods: [POST]
-  runtime:
-    pythonVersion: "3.12"
-    installOllama: true                 # the default local models read text only
-    env:
-      KDEPS_DEFAULT_BACKEND: ollama
 ```
 
 ## Step 3: send the image to the model
@@ -58,6 +53,7 @@ name: Vision LLM
 chat:
   model:
     name: llama3.2-vision
+    backend: ollama                       # the default local models read text only
   context:
     role: user
     prompt: "{{ get('q') }}"

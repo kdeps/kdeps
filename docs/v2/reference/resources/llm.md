@@ -731,6 +731,7 @@ Process images (set a vision-capable `name:` under the resource's `model:`):
 chat:
   model:
     name: llama3.2-vision
+    backend: ollama          # the llamafile models of kdeps read text only
   context:
     prompt: "Describe this image"
     files:

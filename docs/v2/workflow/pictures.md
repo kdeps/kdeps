@@ -184,7 +184,7 @@ A model with vision looks at a picture that is in `files:` of a chat. The [Image
 # resources/look.yaml
 actionId: look
 chat:
-  model: {name: llama3.2-vision}
+  model: {name: llama3.2-vision, backend: ollama}
   context:
     prompt: What is the total on this receipt?
     files:

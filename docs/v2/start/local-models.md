@@ -1,7 +1,7 @@
 ---
 title: Local Models (Llamafile & Ollama)
 description: Select a model for your agent. A local model runs on your machine with no account, no API key and no network.
-searchWords: remove delete a model default model which model choose model change model no api key offline model download ollama llamafile gguf llama how much memory ram hardware gpu speed
+searchWords: remove delete a model default model which model choose model change model free no api key offline model download ollama llamafile gguf llama how much memory ram hardware gpu speed
 ---
 
 # Local models (llamafile & Ollama)
