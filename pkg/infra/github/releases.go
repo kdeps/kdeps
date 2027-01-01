@@ -21,6 +21,7 @@ package github
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -37,6 +38,7 @@ import (
 
 const (
 	defaultAPIBase      = "https://api.github.com"
+	defaultWebBase      = "https://github.com"
 	githubClientTimeout = 30 * time.Second
 )
 
@@ -80,6 +82,16 @@ func (r release) complete() bool {
 	})
 }
 
+// statusError is an answer of GitHub that is not 200.
+type statusError struct {
+	path, repo, body string
+	code             int
+}
+
+func (e *statusError) Error() string {
+	return fmt.Sprintf("GitHub %s for %s returned %d: %s", e.path, e.repo, e.code, e.body)
+}
+
 // apiGet reads /repos/ownerRepo/<path>?<query> from the GitHub API into out.
 func apiGet(ctx context.Context, apiBase, ownerRepo, path, query string, client *http.Client, out any) error {
 	if apiBase == "" {
@@ -107,9 +119,7 @@ func apiGet(ctx context.Context, apiBase, ownerRepo, path, query string, client 
 		return fmt.Errorf("read GitHub response for %s: %w", ownerRepo, err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf(
-			"GitHub %s for %s returned %d: %s", path, ownerRepo, resp.StatusCode, strings.TrimSpace(string(body)),
-		)
+		return &statusError{path: path, repo: ownerRepo, code: resp.StatusCode, body: strings.TrimSpace(string(body))}
 	}
 	if err = json.Unmarshal(body, out); err != nil {
 		return fmt.Errorf("parse GitHub response for %s: %w", ownerRepo, err)
@@ -170,9 +180,50 @@ func newestComplete(
 // releases -- unlike LatestReleaseTag, which follows GitHub's
 // /releases/latest and names a release as soon as it is published, before
 // there is anything to download.
+//
+// The API answers a limited number of requests an hour for each internet
+// address, and an office or a cloud shares one. When it refuses, the page
+// /releases/latest, which has no such limit, names the release.
 func LatestStableReleaseTag(ctx context.Context, ownerRepo string) (string, error) {
 	kdeps_debug.Log("enter: LatestStableReleaseTag")
-	return LatestStableReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, &http.Client{Transport: nethosts.Own{}})
+	return latestStable(ctx, ownerRepo, &http.Client{Transport: nethosts.Own{}})
+}
+
+func latestStable(ctx context.Context, ownerRepo string, client *http.Client) (string, error) {
+	tag, err := LatestStableReleaseTagFromAPI(ctx, defaultAPIBase, ownerRepo, client)
+	var refused *statusError
+	if errors.As(err, &refused) {
+		if page, pageErr := stableTagFromPage(ctx, defaultWebBase, ownerRepo, client); pageErr == nil {
+			return page, nil
+		}
+	}
+	return tag, err
+}
+
+// stableTagFromPage reads the newest stable release from
+// WEB/ownerRepo/releases/latest, without the leading v. A nightly build can be
+// the latest there: vX.Y.Z-nightly<time> is built after vX.Y.Z, so the name
+// starts with the stable release.
+func stableTagFromPage(ctx context.Context, webBase, ownerRepo string, client *http.Client) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, webBase+"/"+ownerRepo+"/releases/latest", nil)
+	if err != nil {
+		return "", fmt.Errorf("create GitHub request: %w", err)
+	}
+	req.Header.Set("Accept", "application/json")
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("GitHub request for %s failed: %w", ownerRepo, err)
+	}
+	defer resp.Body.Close()
+	var rel release
+	if err = json.NewDecoder(resp.Body).Decode(&rel); err != nil {
+		return "", fmt.Errorf("parse GitHub page for %s: %w", ownerRepo, err)
+	}
+	tag, _, _ := strings.Cut(strings.TrimSpace(rel.TagName), "-nightly")
+	if !stableTagRE.MatchString(tag) {
+		return "", fmt.Errorf("the GitHub page of %s names no release", ownerRepo)
+	}
+	return strings.TrimPrefix(tag, "v"), nil
 }
 
 // LatestStableReleaseTagFromAPI fetches the newest stable release tag using

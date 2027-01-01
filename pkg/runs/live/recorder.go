@@ -37,6 +37,10 @@ func (r Recorder) Emit(ev events.Event) {
 	if r.Feed != nil {
 		r.Feed.Emit(ev)
 	}
+	if p, ok := ev.Data.(events.Progress); ok {
+		_ = r.Store.Progress(r.ID, p)
+		return
+	}
 	if ev.Event == events.EventApprovalWaiting {
 		if ev.Detail == "" {
 			// The run is saved: Suspend writes waiting with the checkpoint, in

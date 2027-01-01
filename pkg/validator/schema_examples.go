@@ -37,6 +37,7 @@ func fieldExamples() map[string]string {
 
 		// Items: a list, with an expression as one entry.
 		"flow.parallel": "parallel: true, or how many items run at once: parallel: 8",
+		"flow.resume":   "resume: true, or how long to keep the results: resume: 30d",
 		"flow.items":    `a list, one entry per line; an expression is one entry: items: ["{{ get('rows') }}"]`,
 
 		// Chat fields

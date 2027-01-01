@@ -90,14 +90,15 @@ func (e *Engine) executeItemsIteration(
 	resource *domain.Resource,
 	ctx *ExecutionContext,
 	evaluatedItems []interface{},
+	list *itemList,
 ) ([]interface{}, error) {
 	atOnce := resource.ItemsAtOnce(parallel.Limit())
 	if atOnce > 1 && len(evaluatedItems) > 1 {
-		return e.executeItemsAtOnce(resource, ctx, evaluatedItems, atOnce)
+		return e.executeItemsAtOnce(resource, ctx, evaluatedItems, atOnce, list)
 	}
 	results := make([]interface{}, 0, len(evaluatedItems))
 	for i := range evaluatedItems {
-		result, err := e.executeItem(resource, ctx, evaluatedItems, i)
+		result, err := e.executeListItem(resource, ctx, evaluatedItems, i, list)
 		if err != nil {
 			return nil, err
 		}
@@ -115,6 +116,7 @@ func (e *Engine) executeItemsAtOnce(
 	ctx *ExecutionContext,
 	evaluatedItems []interface{},
 	atOnce int,
+	list *itemList,
 ) ([]interface{}, error) {
 	runCtx, stop := context.WithCancelCause(cmp.Or(ctx.Ctx, e.ctx))
 	defer stop(nil)
@@ -128,7 +130,7 @@ func (e *Engine) executeItemsAtOnce(
 		child.Ctx = runCtx
 		children[i] = child
 		var err error
-		if results[i], err = e.forContext(child).executeItem(resource, child, evaluatedItems, i); err != nil {
+		if results[i], err = e.forContext(child).executeListItem(resource, child, evaluatedItems, i, list); err != nil {
 			once.Do(func() { first = err })
 			stop(err)
 		}
@@ -144,6 +146,41 @@ func (e *Engine) executeItemsAtOnce(
 		}
 	}
 	return results, nil
+}
+
+// executeListItem gives the result of item i: the one that an earlier run kept
+// (flow.resume), or what the resource gives now.
+func (e *Engine) executeListItem(
+	resource *domain.Resource,
+	ctx *ExecutionContext,
+	evaluatedItems []interface{},
+	i int,
+	list *itemList,
+) (interface{}, error) {
+	before := list.before(ctx)
+	if result, done := list.earlier(ctx, i, before); done {
+		list.progress(ctx, true, false)
+		return result, nil
+	}
+	ctx.itemFailed = false
+	outer := ctx.Memory
+	if list.keeps() {
+		ctx.Memory = outer.Fork() // what this item saves with set()
+	}
+	result, err := e.executeItem(resource, ctx, evaluatedItems, i)
+	own := ctx.Memory
+	if list.keeps() {
+		own.Merge()
+		ctx.Memory = outer
+	}
+	if err != nil {
+		return nil, err
+	}
+	if result != nil && !ctx.itemFailed {
+		list.keep(i, before, result, own)
+	}
+	list.progress(ctx, false, ctx.itemFailed)
+	return result, nil
 }
 
 // executeItem runs the resource for item i. The result is nil for an item that

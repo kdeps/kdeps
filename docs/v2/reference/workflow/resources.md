@@ -25,6 +25,7 @@ flow:
   items:                      # optional: run this resource once per item -- see /workflow/items
     - item1
     - item2
+  resume: true                # optional: a list that stopped goes on from there in the next run (kdeps after 3.48.0)
 
   loop:                       # optional: repeat while a condition holds -- see /workflow/loop
     while: "loop.index() < 5"

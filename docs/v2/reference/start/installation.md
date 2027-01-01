@@ -195,7 +195,8 @@ kdeps upgrade --self
 
 This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps upgrade --self`](/reference/cli-machine#kdeps-upgrade) for older versions, and [Nightly builds](#nightly-builds).
 
-- On kdeps 3.46.0 or older, the command is `kdeps --upgrade`. `kdeps upgrade --self` is new in 3.47.0.
+- On kdeps 3.46.0 or older, the command is `kdeps --upgrade`. `kdeps upgrade --self` is new in 3.47.0. The install command also updates each version, also an older one: run it again.
+- To find out if there is a newer kdeps, run `kdeps upgrade --self --check`. Releases after 3.48.0 also say so at the end of `kdeps upgrade` and `kdeps upgrade --check`, after `kdeps install` in a terminal, and in `kdeps doctor`. They ask GitHub for the newest release only in these commands. They do not ask in offline mode or with a mirror.
 - [Before you upgrade](/reference/stability#before-you-upgrade) has the steps for an agent that people use.
 - With `--target-version`, kdeps asks before it installs. With an install from Homebrew or Scoop, it installs nothing: it prints the commands that get that version.
 - With Scoop, the command is `scoop update kdeps`. With Homebrew, it is `brew update && brew upgrade kdeps`.

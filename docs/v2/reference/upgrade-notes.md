@@ -53,6 +53,9 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **Good to know:**
 
+- kdeps says when there is a newer release: at the end of `kdeps upgrade` and `kdeps upgrade --check`, after `kdeps install` in a terminal, and as the check `Version` of `kdeps doctor`. `kdeps upgrade` also lists the installed agents that have a newer version. Before, only `kdeps upgrade --self` said it.
+- `kdeps upgrade --self` also works when GitHub refuses more requests from your network (`API rate limit exceeded`), which occurs in an office or a cloud.
+- The error for an unknown key ends with `if it is in the documentation of kdeps, run: kdeps upgrade`. After an update of kdeps, the schemas on the computer can still be the older ones.
 - An app behind `webServer` (`serverType: app`) can use a WebSocket. In 3.48.0 such an app, Streamlit for example, did not load, and the log said `failed to upgrade client connection to WebSocket`.
 - `kdeps build --to binary --kdeps-version X` also uses version X for the platform of your own computer. Before, that binary got the kdeps that made it, with no message.
 - kdeps installs the newest version of a component, tool or template that it can load together with what that version requires. Before, it took the newest version by its own kdeps number, and the install failed with `needs schemas/v1 >=..., which is not published for this kdeps` when that version required schemas of a newer kdeps.

@@ -56,6 +56,7 @@ func (e *Engine) handleOnErrorContinue(
 	ctx *ExecutionContext,
 	lastErr error,
 ) (interface{}, error) {
+	ctx.itemFailed = true
 	if onError.Fallback != nil {
 		env := e.buildEvaluationEnvironment(ctx)
 		env["error"] = buildErrorObject(lastErr)

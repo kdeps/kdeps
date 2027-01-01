@@ -37,6 +37,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
+	kupgrade "github.com/kdeps/kdeps/v3/pkg/upgrade"
 )
 
 //go:embed doctor_checks.yaml
@@ -85,8 +86,10 @@ type doctorProbe struct {
 	// and whether it is downloaded.
 	ownPython func(modelsDir string) (bool, bool)
 	dial      func(ctx context.Context, host string, timeout time.Duration) error
-	getenv    func(string) string
-	goos      string
+	// newerKdeps looks for a newer release; false means no answer.
+	newerKdeps func(ctx context.Context) (kupgrade.CheckResult, bool)
+	getenv     func(string) string
+	goos       string
 }
 
 //nolint:gochecknoglobals // test-replaceable hook
@@ -123,8 +126,9 @@ var newDoctorProbe = func() doctorProbe {
 			}
 			return resp.Body.Close()
 		},
-		getenv: os.Getenv,
-		goos:   runtime.GOOS,
+		newerKdeps: lookForKdeps,
+		getenv:     os.Getenv,
+		goos:       runtime.GOOS,
 	}
 }
 
@@ -151,7 +155,28 @@ func doctorSystemChecks(ctx context.Context, p doctorProbe) []config.HealthCheck
 	if c, ok := modelHostCheck(ctx, spec, p); ok {
 		checks = append(checks, c)
 	}
+	if c, ok := versionCheck(ctx, p); ok {
+		checks = append(checks, c)
+	}
 	return checks
+}
+
+// versionCheck says if there is a newer kdeps. ok is false with no answer:
+// the network check reports that.
+func versionCheck(ctx context.Context, p doctorProbe) (config.HealthCheck, bool) {
+	c := config.HealthCheck{Name: "Version"}
+	result, ok := p.newerKdeps(ctx)
+	switch {
+	case !ok:
+		return c, false
+	case result.Available:
+		c.Status = config.HealthWarn
+		c.Message = fmt.Sprintf("this is kdeps %s, and the newest release is %s", result.Current, result.Latest)
+		c.Fix = "kdeps upgrade --self"
+	default:
+		c.Status, c.Message = config.HealthPass, noUpgradeLine(result, false)
+	}
+	return c, true
 }
 
 func diskCheck(spec doctorSystemSpec, p doctorProbe, modelsDir string) config.HealthCheck {

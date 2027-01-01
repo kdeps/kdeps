@@ -254,6 +254,7 @@ kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
 | PyBot | PyBot is downloaded or not yet, and has a Python 3: one on PATH, or one that kdeps downloads for it. Fails only when it can get none, for example in offline mode |
 | Network | kdeps can reach `codeload.github.com:443`. Skipped when `KDEPS_OFFLINE_MODE` is `true`. With `KDEPS_REGISTRY_MIRROR`, kdeps can read the mirror |
 | Model downloads | kdeps can reach `huggingface.co:443`, the host that local language models download from. Not there when `KDEPS_OFFLINE_MODE` is `true` or `KDEPS_REGISTRY_MIRROR` is set |
+| Version | There is no newer release of kdeps. Not there when `KDEPS_OFFLINE_MODE` is `true`, when `KDEPS_REGISTRY_MIRROR` is set, or when GitHub gives no answer. New in the releases after 3.48.0 |
 | Knowledge vault | The [knowledge vault](/workflow/agent-loop/knowledge) folder, when there is one |
 | Tool policy | The tool policy in use: the built-in one, or your file |
 | Variables | Only with a workflow: each variable that the steps read is set |
@@ -382,8 +383,8 @@ kdeps upgrade --self --target-version 3.47.0
 `kdeps install`, `kdeps upgrade`, and `kdeps uninstall` manage registry packages and the versioned assets of kdeps. The assets are harness, events, actions, presets, tool definitions, LLM server recipes, model registries, templates, schemas, and components. An argument that names an asset set (`tools`) or item (`tools/bash_exec`) is an asset. All other arguments are packages.
 
 ```bash
-kdeps upgrade --check                 # newest registries; list what kdeps upgrade would change, install nothing
-kdeps upgrade                         # the chosen profile and everything installed since, to their newest versions
+kdeps upgrade --check                 # newest registries; list what is newer, install nothing
+kdeps upgrade                         # the chosen profile and every asset installed since; lists the agents that have a newer version
 kdeps upgrade harness                 # every item in one set
 kdeps install harness/safety          # one item at its newest version (unpins it), with what it requires
 kdeps install harness/safety@1.2.0    # exactly that version, pinned (older = downgrade)

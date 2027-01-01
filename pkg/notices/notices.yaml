@@ -185,6 +185,9 @@ export.k8s.usage_limits: |-
   Warning: deploy.limits counts the day and the month in the pod. Each pod counts its own calls, and starts at 0 when it is new. Use the budget of your provider for a firm limit, or give all pods one volume and set KDEPS_USAGE_DIR to it.
 
 # kdeps run --plan.
+# A list of items that stopped ({step} its step, {done} of {total} items done).
+items.lost: "The results of the {done} items that were done are lost. To go on from there the next time, add resume: true below flow: in the step {step}"
+items.kept: "The results of the {done} items that were done are kept: the next run goes on from there"
 run.plan_next: "Next: kdeps run {path} without --plan starts it"
 # The same, when the plan lists a value that is not set.
 run.plan_next_set: "Next: set what is listed under \"Missing runtime configuration\", then kdeps run {path} without --plan starts it"
@@ -696,6 +699,7 @@ publish.paid_file: "a package with a price comes from a file: kdeps build --to p
 publish.fetch_file: "--no-fetch is for a free package: kdeps publish --no-fetch OWNER/REPO@TAG"
 # kdeps upgrade with --check and --self.
 upgrade.program: "The kdeps program has its own version. To check it: kdeps upgrade --self --check"
+upgrade.self_available: "There is a newer kdeps: {old} -> {new}. To install it: kdeps upgrade --self"
 upgrade.self_next: "To install it: kdeps upgrade --self"
 upgrade.check_all: "--check looks at everything that is installed: give no names with it"
 upgrade.self_only: "--self is for kdeps itself: give no package names with it"

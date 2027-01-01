@@ -193,3 +193,18 @@ func TestRunning_Cancel(t *testing.T) {
 	_, done = r.Start(t.Context(), "a")
 	assert.False(t, done())
 }
+
+func TestRecorder_KeepsTheProgressOfAList(t *testing.T) {
+	store, feed := openStore(t, "a"), NewFeed()
+	run := Recorder{ID: "a", Store: store, Feed: feed}
+	for done := range 600 {
+		run.Emit(events.ResourceProgress("wf", "exec", events.Progress{Step: "rows", Done: done, Total: 600}))
+	}
+	rec, ok := store.Get("a")
+	require.True(t, ok)
+	assert.Equal(t, &events.Progress{Step: "rows", Done: 599, Total: 600}, rec.Progress)
+	past, _, leave := feed.subscribe()
+	defer leave()
+	require.Len(t, past, 1, "a page that loads later needs only the newest")
+	assert.Equal(t, *rec.Progress, past[0].Data)
+}

@@ -103,7 +103,7 @@ Output:
 
 ### Steps with `items`
 
-In a step with [`items`](/workflow/items#when-an-item-fails), `onError` applies to each item. One failed item gets the fallback or the retry. The results of the other items stay.
+In a step with [`items`](/workflow/items#when-an-item-fails), `onError` applies to each item. One failed item gets the fallback or the retry. The results of the other items stay. To keep the results also when the run stops, use [`flow.resume`](/workflow/items#long-lists-that-stop).
 
 ### Retry with backoff
 

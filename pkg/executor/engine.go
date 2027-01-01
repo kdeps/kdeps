@@ -174,8 +174,13 @@ func (e *Engine) runWorkflow(
 		return nil, checkErr
 	}
 	if runErr := e.runResources(workflow, resources, ctx, reqCtx); runErr != nil {
+		var suspended *SuspendedError
+		if errors.As(runErr, &suspended) {
+			ctx.runEnd.completed() // the outputs of the steps are saved with the run
+		}
 		return nil, suspendedRun(runErr, ctx, hash)
 	}
+	ctx.runEnd.completed()
 
 	return e.finalizeWorkflowOutput(workflow, ctx, targetActionID)
 }

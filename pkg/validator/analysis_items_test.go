@@ -19,6 +19,7 @@
 package validator_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -46,4 +47,18 @@ func TestAnalyzeWorkflow_WarnsAboutAnItemsExpressionWithoutBraces(t *testing.T) 
 	require.Len(t, msgs, 1)
 	assert.Contains(t, msgs[0], `items[0] "fromJSON(output('load')).documents" is plain text`)
 	assert.Contains(t, msgs[0], `"{{ fromJSON(output('load')).documents }}"`)
+}
+
+func TestAnalyzeWorkflow_WarnsAboutResumeWithNoItems(t *testing.T) {
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "one", Resume: domain.ResumeOn},
+		{ActionID: "list", Resume: domain.ResumeOn, Items: []string{"a"}},
+	}}
+	var steps []string
+	for _, is := range validator.AnalyzeWorkflow(wf).Issues {
+		if strings.Contains(is.Message, "flow.resume") {
+			steps = append(steps, is.ActionID)
+		}
+	}
+	assert.Equal(t, []string{"one"}, steps)
 }

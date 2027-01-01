@@ -66,7 +66,7 @@ func runUpgradeCheck(cmd *cobra.Command) error {
 	if err := runAssets(cmd, assetsetup.UpdateOptions{Check: true}); err != nil {
 		return err
 	}
-	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("upgrade.program"))
+	printKdepsState(processParent(cmd.Context()), cmd.OutOrStdout())
 	return nil
 }
 
@@ -87,6 +87,8 @@ func newRegistryUpgradeCmd() *cobra.Command {
 
 Without arguments, every installed asset and the asset profile (see kdeps
 profile) move to their newest versions; pinned and removed items are skipped.
+Then kdeps lists the installed agents and components that have a newer
+version, and says if there is a newer kdeps. It does not change those.
 An asset ref installs or upgrades that set or item, and a version pins it.
 For a package, kdeps downloads the registries again, then the version that the
 formula names. The files that you added (.env) stay. When the new version has
@@ -175,8 +177,23 @@ func runRegistryUpgrade(cmd *cobra.Command, args []string) error {
 		}
 	}
 	if len(args) == 0 {
-		fmt.Fprintln(cmd.OutOrStdout(), notices.Text("upgrade.program"))
+		return listNotUpgraded(cmd)
 	}
+	return nil
+}
+
+// listNotUpgraded names what a bare kdeps upgrade leaves as it is: the
+// installed agents and components, and kdeps itself. The parts of kdeps are
+// up to date by then, so a registry that gives no answer is only a warning.
+func listNotUpgraded(cmd *cobra.Command) error {
+	if len(installedPackageDirs()) > 0 {
+		if err := refreshRegistries(cmd); err != nil {
+			fmt.Fprintln(cmd.ErrOrStderr(), "Warning:", err)
+		} else if err = printNewerPackages(cmd); err != nil {
+			return err
+		}
+	}
+	printKdepsState(processParent(cmd.Context()), cmd.OutOrStdout())
 	return nil
 }
 
