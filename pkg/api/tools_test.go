@@ -31,6 +31,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -518,4 +519,26 @@ func TestRegisterTool_FillsDeclaredDefaults(t *testing.T) {
 	assert.Equal(t, 3, ParamDefaultInt("defaults_probe", "limit"))
 	assert.Zero(t, ParamDefaultInt("defaults_probe", "q"))
 	assert.Equal(t, 3, ParamDefaultInt(toolSearchLocal, argLimit), "search_local.yaml declares limit 3")
+}
+
+// init registers its tools from one read of the tools set (toolsAtStart) and
+// lets go of it: a read after the start opens the set again, so it sees a tool
+// that was installed or changed since.
+func TestOpenToolYAML_AfterTheStart(t *testing.T) {
+	require.Nil(t, toolsAtStart, "init clears the set it read the tools from")
+	spec, ok := LookupTool(toolBashExec)
+	require.True(t, ok)
+	assert.NotEmpty(t, spec.Parameters, "the tool registered at the start has the parameters of its YAML")
+
+	data, err := openToolYAML(toolBashExec)
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "description:")
+
+	// With a set held, as during init, the read comes from that set.
+	toolsAtStart = fstest.MapFS{"tools/held.yaml": {Data: []byte("description: from the held set\n")}}
+	t.Cleanup(func() { toolsAtStart = nil })
+	data, err = openToolYAML("held")
+	require.NoError(t, err)
+	assert.Equal(t, "description: from the held set\n", string(data))
+	assert.Equal(t, "from the held set", loadToolSpec("held", "fallback", BashExec).Description)
 }
