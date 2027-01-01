@@ -26,7 +26,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 **Changed:**
 
 - On Windows, `kdeps upgrade --self` works more than once while an agent or its model server runs. Before, the second update failed with `rename kdeps.exe .kdeps.exe.old: Access is denied` and kept the version that you had. The running agent keeps its version until you start it again.
-- New: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/start/installation#remove-kdeps).
+- New in the releases after 3.48.0: `kdeps model --stop` stops the local model servers that no running agent uses. Run it before you uninstall kdeps on Windows. See [Uninstall kdeps](/start/installation#remove-kdeps).
 
 ## 3.48.0
 
