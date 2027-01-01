@@ -150,6 +150,13 @@ func TestLanguage(t *testing.T) {
 	french := "Nous ouvrons notre deuxième boutique le samedi 7 mars et les clients reçoivent un croissant."
 	assert.Equal(t, "language||The text is in French, and must be in British English.", reasons(rules.Check(french)))
 	assert.Empty(t, rules.Check("We open our second shop on Saturday, and you are welcome."))
+	// "in" and "per" are English words too.
+	assert.Empty(
+		t,
+		rules.Check(
+			"Credits: 5% monthly fee per full hour. Critical issues in 4 hours, others in 2 working days, 25% max per month.",
+		),
+	)
 	assert.Empty(t, (&Rules{Language: translation.LanguageOf("Finnish")}).Check(french))
 	// Danish and Swedish have the same small words.
 	assert.Empty(t, (&Rules{Language: translation.LanguageOf("sv")}).Check("det en vi du"))

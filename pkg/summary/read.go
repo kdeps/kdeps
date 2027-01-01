@@ -208,9 +208,10 @@ func highest(all []sentence, one group) int {
 }
 
 // worthOf says how much a group matters. One sentence that somebody must know
-// can be as good as a whole paragraph.
+// can be as good as a whole paragraph. Of two groups that matter as much, the
+// one with more such sentences comes first.
 func worthOf(all []sentence, one group) int {
-	const must, enough = 3, 4
+	const must, enough, scale = 3, 4, 1 << 20
 	sum := 0
 	for _, s := range all[one.from:one.to] {
 		switch s.level {
@@ -220,20 +221,21 @@ func worthOf(all []sentence, one group) int {
 			sum++
 		}
 	}
-	if sum = min(sum, enough); highest(all, one) == levelMust {
-		sum += enough
+	worth := min(sum, enough)
+	if highest(all, one) == levelMust {
+		worth += enough
 	}
-	return sum
+	return worth*scale + sum
 }
 
 // choose takes the count groups that matter most, in the order of the text. A
 // second point below the same heading counts for three quarters, so that the
 // summary is about the whole text.
 func choose(all []sentence, from []group, count int) []group {
-	const scale, three, quarters = 1 << 20, 3, 4
+	const three, quarters = 3, 4
 	worth := make([]int, len(from))
 	for i, one := range from {
-		worth[i] = worthOf(all, one) * scale
+		worth[i] = worthOf(all, one)
 	}
 	var out []group
 	taken := make([]bool, len(from))
@@ -246,8 +248,9 @@ func choose(all []sentence, from []group, count int) []group {
 		}
 		taken[best] = true
 		out = append(out, from[best])
-		for i := range from {
-			if all[from[i].from].heading == all[from[best].from].heading {
+		heading := all[from[best].from].heading
+		for i, one := range from {
+			if all[one.from].heading == heading {
 				worth[i] = worth[i] * three / quarters
 			}
 		}
