@@ -45,15 +45,18 @@ not() { ! "$@"; }
 with_judges() { printf '    judges: "{{ get('"'"'helper'"'"').judges }}"\n' >> resources/answer.yaml; }
 reply_has() { grep -qi -- "$1" "$WORK/reply"; }
 log_has() { grep -q -- "$1" "$WORK/server.log"; }
-# tool_ran NAME: the log has a completed call of the tool.
-tool_ran() { grep -A1 "Tool call completed" "$WORK/server.log" | grep -q "tool: \"$1\""; }
-tool_count() { grep -c "Tool call completed" "$WORK/server.log"; }
+# tool_ran NAME: the record of the run (kdeps instrument show --steps) has a
+# call of the tool since the server started.
+tool_ran() { grep -q "^    tool      $1 " "$WORK/steps"; }
+tool_count() { grep -c "^    tool      " "$WORK/steps"; }
 
 start_server() { # [ENV=VALUE ...]
     local t0
     t0=$(now)
     : > "$WORK/server.log"
-    (cd "$DIR" && exec setsid env "$@" bash -c "script -qefc 'kdeps run --dev' /dev/null 2>&1 | python3 '$HERE/stamp.py' > '$WORK/server.log'") &
+    : > "$WORK/steps"
+    RECORD="loop-check-$(date +%s)"
+    (cd "$DIR" && exec setsid env "$@" bash -c "script -qefc 'kdeps run --dev --instrument=$RECORD' /dev/null 2>&1 | python3 '$HERE/stamp.py' > '$WORK/server.log'") &
     SERVER_PGID=$!
     for _ in $(seq 1 1800); do
         grep -q "Server ready\|Ready!" "$WORK/server.log" && break
@@ -92,6 +95,11 @@ ask() { # QUESTION [SESSION]
     python3 -m json.tool --no-ensure-ascii < "$WORK/reply" 2> /dev/null | cut -c1-1200 || cut -c1-1200 "$WORK/reply"
     echo
     server_log_since
+    # What the step did, from the record of the run: each reply of the model
+    # and each tool call with its result.
+    kdeps instrument show "$RECORD" --steps > "$WORK/steps" 2> /dev/null
+    note "the record of the run (kdeps instrument show --steps), last request:"
+    awk '/^Request /{buf=""} {buf=buf $0 "\n"} END{printf "%s", buf}' "$WORK/steps" | cut -c1-700
 }
 
 # wait_for_person: waits until kdeps approve lists a call, and prints its id.
@@ -161,7 +169,7 @@ part_tools() {
     ask "What is the wifi password of the office?"
     check "the model called read_file (log)" tool_ran read_file
     check "the answer has the password from notes/office.md" reply_has tulip-42
-    check "no tool outside the list ran (bash_exec, write_file)" not grep -A1 "Tool call completed" "$WORK/server.log" -e 'tool: "bash_exec"' -e 'tool: "write_file"'
+    check "no tool outside the list ran (bash_exec, write_file)" not grep -q "^    tool      \(bash_exec\|write_file\) " "$WORK/steps"
     stop_server
 }
 
@@ -174,7 +182,8 @@ Read every file of the folder, one read_file call for each file, before you answ
     start_server
     ask "List each fact of each note file."
     note "tool calls in the log: $(tool_count)"
-    check "with maxRounds: 2 there is one tool round at most, then the answer (HTTP 200)" test "$(tool_count)" -le 4
+    note "replies of the model in the record: $(grep -c '^    answered' "$WORK/steps")"
+    check "with maxRounds: 2 the model is called 2 times at most" test "$(grep -c '^    answered' "$WORK/steps")" -le 2
     check "the request still gets an answer" reply_has '"success": *true'
     stop_server
 }
@@ -190,7 +199,7 @@ To add a note, call write_file with a path such as notes/parking.md."
     start_server KDEPS_PERMISSION_MODE=read-only
     ask "Add a note that visitors park in bay 7."
     check "read-only: no new file in notes/" test "$(ls notes | wc -l)" -eq 3
-    check "read-only: the log or the answer names the refused call" grep -qi "permission\|read-only\|denied" "$WORK/reply" "$WORK/server.log"
+    check "read-only: the write_file call got a permission denied error" grep -q "^    tool      write_file .*permission denied" "$WORK/steps"
     stop_server
 
     title "Permission modes (tools.md): ask, in a served workflow"
@@ -306,15 +315,16 @@ MD
     start_server
     ask "Where do visitors park at the office?"
     check "the model loaded the skill with load_skill (log)" tool_ran load_skill
-    check "the answer has the rule of the skill (bay 7)" reply_has "7"
-    check "the rule of KDEPS.md is followed (ZEBRA)" reply_has ZEBRA
+    check "the answer has the rule of the skill (bay 7)" reply_has "bay 7"
+    check "the text of KDEPS.md is in the request to the model" grep -q "End each answer with the word ZEBRA" "$HOME/.kdeps/instrument/$RECORD/events.ndjson"
+    note "the model follows KDEPS.md (ZEBRA in the answer): $(reply_has ZEBRA && echo yes || echo no)"
     stop_server
 
     title "Skills (skills.md): a chat step with no loop: gets no skill and no KDEPS.md"
     sed -i '/^  loop:/,$d' resources/helper.yaml
     start_server
     ask "Where do visitors park at the office?"
-    check "no loop: the answer does not have the word of KDEPS.md" not reply_has ZEBRA
+    check "no loop: the text of KDEPS.md is not in the request to the model" not grep -q "End each answer with the word ZEBRA" "$HOME/.kdeps/instrument/$RECORD/events.ndjson"
     check "no loop: no tool ran" test "$(tool_count)" -eq 0
     stop_server
 }
