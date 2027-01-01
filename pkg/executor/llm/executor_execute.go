@@ -67,6 +67,9 @@ func (e *Executor) Execute(
 	if config.Score != nil {
 		return e.executeScore(ctx, config)
 	}
+	if config.Match != nil {
+		return e.executeMatch(ctx, config)
+	}
 	return e.executeOnce(ctx, config)
 }
 

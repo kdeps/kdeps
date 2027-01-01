@@ -1255,6 +1255,82 @@
                   ],
                   "additionalProperties": false
                 },
+                "match": {
+                  "description": "Finds for each text, such as a line of a bank statement or an order, the entry of another list that is the same thing in other words. kdeps takes the entries that are most alike, and the model chooses one of them, or none. The prompt says what the two lists are. The output is {items: [{match, alike, closest, check}], left, matched, total, check}, and each item has the fields of its record too.",
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": [
+                        "string",
+                        "array"
+                      ],
+                      "description": "The texts: a list of texts or records, such as \"{{ fromCSV(file('payments.csv')) }}\", or one text."
+                    },
+                    "field": {
+                      "type": [
+                        "string",
+                        "array"
+                      ],
+                      "minLength": 1,
+                      "minItems": 1,
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The field of a record that has the text, or a list of fields. The default is the field with the longest texts."
+                    },
+                    "to": {
+                      "type": [
+                        "string",
+                        "array"
+                      ],
+                      "description": "The list to find them in: texts or records, such as \"{{ fromCSV(file('customers.csv')) }}\"."
+                    },
+                    "toField": {
+                      "type": [
+                        "string",
+                        "array"
+                      ],
+                      "minLength": 1,
+                      "minItems": 1,
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The field of an entry that has its text, or a list of fields, such as [name, city]. The default is the field with the longest texts."
+                    },
+                    "same": {
+                      "type": [
+                        "string",
+                        "array",
+                        "object"
+                      ],
+                      "minLength": 1,
+                      "minItems": 1,
+                      "minProperties": 1,
+                      "items": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Fields that must have the same value: a name, a list of names, or {amount: total} when the field amount has the name total in to. kdeps compares them, and the model sees only the entries that fit."
+                    },
+                    "once": {
+                      "type": "boolean",
+                      "description": "true: each entry of to goes to one text at most, the most alike one. The others choose again. The default is false."
+                    },
+                    "shortlist": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 50,
+                      "description": "How many entries the model chooses from for each text. The default is 10."
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                },
                 "cite": {
                   "description": "Answers the prompt, a question, from your own texts and says which sentence has the answer. The output is {answer, found, sources, check}. Give the texts, such as the output of a search step, or a map.",
                   "oneOf": [

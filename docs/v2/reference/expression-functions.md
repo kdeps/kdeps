@@ -1230,6 +1230,7 @@ Functions for lists of records that belong together. See [Combine and clean tabl
 | Function | Result |
 |---|---|
 | `joinTables(orders, customers, 'customer_id')`, `joinTables(orders, customers, {customer_id: 'id'})` | Each order with the fields of its customer. The settings are `keep` (`'left'`, `'matched'`, `'unmatched'`, `'all'`), `fields`, `prefix`, `first` and `ignore_case` |
+| `closest(text, customers, 'name')`, `closest(text, names)` | The entry that is written most like the text, or `null`. The settings are `least`, a number from 0 to 1 for how alike it must be, and `most`, for a list of `{match, alike}`. See [Match two lists](/workflow/match-lists#without-a-model) |
 | `duplicates(list)`, `duplicates(people, 'email')` | The values that are there more than one time, or the groups of records with the same value. The settings are `ignore_case` and `similar` |
 | `totals(orders, 'city', 'amount')`, `totals(orders, 'city', {best: 'max amount'})` | A row for each city, with the count of its rows and the totals |
 | `pivot(orders, 'product', 'month', 'amount')` | A row for each product and a column for each month, with the sum of the amount. The fifth argument is another total, such as `'mean'` |

@@ -207,6 +207,9 @@ func compareNames(name string) string {
 	case "levenshtein", "editdistance", "fuzzy", "fuzzymatch", "ratio", "similar", "similartext",
 		"stringsimilarity", "jaccard", "sequencematcher":
 		return "similarity(a, b)"
+	case "closestmatch", "closest_match", "bestmatch", "best_match", "fuzzyfind", "fuzzysearch", "fuzzylookup",
+		"fuzzyjoin", "get_close_matches", "getclosematches", "mostsimilar", "most_similar", "findsimilar", "extractone":
+		return "closest(text, list, 'field')"
 	default:
 		return patternNames(name)
 	}
@@ -506,7 +509,7 @@ func placeNames(name string) string {
 		return "bearing(from, to), and compass(degrees) for N, NE, E ..."
 	case "cardinal", "compassdirection", "cardinaldirection", "tocompass", "degreestocompass", "winddirection":
 		return "compass(degrees)"
-	case "closest", "nearby", "findnearest", "near", "sortbydistance", "orderbydistance", "withinradius",
+	case "nearby", "findnearest", "near", "sortbydistance", "orderbydistance", "withinradius",
 		"geonear", "inradius", "geowithin", "geofilter", "findnearby", "nearestto", "closestto":
 		return "nearest(place, list), or nearest(place, list, {within: 5, count: 3})"
 	case "boundingbox", "bbox", "getbounds", "geobox", "boundsofdistance", "getboundsofdistance", "envelope":

@@ -11,6 +11,7 @@ A supplier sends a new price list. A lawyer sends the second draft of a contract
 | The fields of a record or a settings file that changed | [`changes(old, new)`](#records-and-settings) |
 | What changed between two files: PDF, Word, Excel, CSV, JSON | The step [`compare_files`](#compare-two-files) |
 | How much two texts are alike, such as two names | [`similarity(a, b)`](#how-much-two-texts-are-alike), from 0 to 1 |
+| The entry of a list that is most like a name | [`closest(text, list, 'field')`](/workflow/match-lists#without-a-model) |
 | A model that compares two files when a person asks | Nothing: a model in a [loop](/workflow/agent-loop/) has the tool `compare_files` |
 
 ## What changed between two texts

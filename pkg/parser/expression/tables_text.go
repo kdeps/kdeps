@@ -37,6 +37,8 @@ func tableCalls() map[string]listCall {
 			"argument for other rows", three, four, joinTables},
 		"duplicates": {"duplicates(list), duplicates(list, 'email') or duplicates(list, 'name', {similar: 0.85})",
 			1, three, duplicates},
+		"closest": {"closest('Jansen', customers, 'name'), closest('pen', ['Pen', 'Cup']), or with {least: 0.5} or " +
+			"{most: 3} as the last argument", two, four, new(lastIndex).closest},
 		"rename": {"rename(record, {old_name: 'new_name'})", two, two, rename},
 		"totals": {"totals(orders, 'city', 'amount') or totals(orders, ['city', 'month'], {revenue: 'sum amount', " +
 			"best: 'max amount'})", two, three, totals},
