@@ -54,13 +54,8 @@ type publishOptions struct {
 	noFetch                   bool
 }
 
-func newPublishCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newPublishCmd")
-	var o publishOptions
-	c := &cobra.Command{
-		Use:   "publish [FOLDER | OWNER/REPO@TAG | URL | FILE]",
-		Short: "Share a package: free from a GitHub release, or paid with a price",
-		Long: `Share a package with other people, free or with a price. Run kdeps verify
+// publishLong is the help of kdeps publish.
+const publishLong = `Share a package with other people, free or with a price. Run kdeps verify
 first.
 
 Free: run kdeps publish in the project folder. kdeps checks the project as
@@ -96,7 +91,15 @@ sell a part of a pack on its own, upload the archive of that part with
 --group. kdeps prints the lines to add under groups: in the formula.
 
 A version does not change after you publish it: a new archive needs a new
-version.`,
+version.`
+
+func newPublishCmd() *cobra.Command {
+	kdeps_debug.Log("enter: newPublishCmd")
+	var o publishOptions
+	c := &cobra.Command{
+		Use:   "publish [FOLDER | OWNER/REPO@TAG | URL | FILE]",
+		Short: "Share a package: free from a GitHub release, or paid with a price",
+		Long:  publishLong,
 		Example: `  kdeps publish
   kdeps publish acme/invoice-bot@v1.2.0
   kdeps publish invoice-agency-1.2.0.kagency --monthly 15
