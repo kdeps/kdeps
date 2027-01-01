@@ -131,10 +131,11 @@ Behind the proxy of a company, see [Docker images](/workflow/company-network#doc
 ### Model download slow
 
 ```bash
-# Llamafiles are cached in ~/.kdeps/models/ and baked into the image at build
-# time automatically. For the ollama backend, pre-pull models before build:
-ollama pull llama3.2:1b
+# Ollama: put the models in the image (after 3.49.0)
+KDEPS_OFFLINE_MODE=true kdeps build .
 ```
+
+Llamafiles are in the image already: `kdeps build` downloads them.
 
 ### Check workflow status
 

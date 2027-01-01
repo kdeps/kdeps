@@ -41,8 +41,7 @@ func loopbackOnly(workflow *domain.Workflow) bool {
 // file take it. In a container kdeps listens on every address, whatever hostIp
 // says, so a hostIp of this computer only goes to the side of the host.
 func publishedPort(workflow *domain.Workflow, port int) string {
-	// Ollama has no token of its own.
-	if loopbackOnly(workflow) || port == ollamaDefaultPort {
+	if loopbackOnly(workflow) {
 		return fmt.Sprintf("127.0.0.1:%d:%d", port, port)
 	}
 	return fmt.Sprintf("%d:%d", port, port)

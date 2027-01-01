@@ -113,14 +113,17 @@ llm:
   # base_url: http://custom-ollama:11434/v1   # optional override
 ```
 
-With this setting, `kdeps build` also puts Ollama in the image. In a kdeps release after 3.49.0, a `backend: ollama` in a chat step does that too. Before, set `installOllama: true`. `installOllama: false` keeps Ollama out:
+To use Ollama for one step only, name it in the step:
 
 ```yaml
-# workflow.yaml
-deploy:
-  runtime:
-    installOllama: true  # bake the ollama server into the image
+# resources/llm.yaml
+chat:
+  model:
+    name: llama3.2:1b
+    backend: ollama
 ```
+
+In both cases, `kdeps build` puts Ollama in the image, and the container downloads the models of these steps when it starts. This works in a kdeps release after 3.49.0. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).
 
 See [Ollama: native options](/reference/llm-server/providers#ollama-native-options) for resource-level fields (`ollamaThink`, `ollamaKeepAlive`, ...).
 

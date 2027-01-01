@@ -77,7 +77,7 @@ func TestOllamaImage_ProgramAndModels(t *testing.T) {
 				assert.Contains(t, entrypoint, "\nollama pull llama3.2:1b")
 				assert.NotContains(t, dockerfile, "ollama pull")
 			} else {
-				assert.Contains(t, dockerfile, "ollama pull llama3.2:1b\n")
+				assert.Contains(t, dockerfile, "ollama pull llama3.2:1b &&")
 				assert.NotContains(t, entrypoint, "ollama pull")
 			}
 		}

@@ -169,7 +169,23 @@ no chat resources          -> FROM alpine:latest or ubuntu:latest (vanilla)
 
 ## Ollama Docker images (opt-in)
 
-kdeps adds Ollama only in these conditions: `installOllama: true`, `KDEPS_DEFAULT_BACKEND=ollama` with chat resources, a chat step with `backend: ollama` and no `baseURL` (after 3.49.0), or `KDEPS_LLM_ROUTER` routes to Ollama.
+kdeps puts Ollama in the image when one of these is true:
+
+- A chat step has `backend: ollama` and no `baseURL` (after 3.49.0).
+- A chat step names no backend, and the default is Ollama: `llm.backend: ollama` in `~/.kdeps/config.yaml`, or `KDEPS_DEFAULT_BACKEND: ollama` in `deploy.runtime.env` (after 3.49.0).
+- `KDEPS_LLM_ROUTER` routes to Ollama.
+- `deploy.runtime.installOllama` is `true`. This adds the server only: your chat steps must still name `backend: ollama`.
+
+`installOllama: false` keeps Ollama out.
+
+The container downloads the models of these chat steps when it starts (after 3.49.0), and answers after that. The first start takes longer: `llama3.2:1b` is 1.3 GB. To keep the models for the next container, give them a volume:
+
+```bash
+docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN \
+  -v ollama-models:/app/.ollama/models my-agent:1.0.0
+```
+
+Ollama listens only inside the container. Other programs call your agent, not Ollama.
 
 ```text
 needs Ollama + alpine CPU  -> FROM alpine/ollama:<tag>   (~70MB third-party CPU image)
@@ -196,6 +212,12 @@ kdeps build myagent-1.0.0.kdeps
 ```
 
 The container then downloads no model when it starts.
+
+With Ollama, set `KDEPS_OFFLINE_MODE` for the build. The models are then in the image, in place of a download at each first start (after 3.49.0):
+
+```bash
+KDEPS_OFFLINE_MODE=true kdeps build .
+```
 
 ## Python dependencies
 
