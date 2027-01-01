@@ -2,13 +2,15 @@ name: Deploy pages
 
 # Follows the Docker and the Kubernetes page of the docs as a reader does: a
 # new project, an image, a container, a call, the manifests, a throwaway kind
-# cluster. It needs minutes, so it runs only when those pages or the code that
+# cluster. A second job follows the page "Put your agent online" on the runner
+# itself: a service, Caddy, and a token for a person. It needs minutes, so it runs only when those pages or the code that
 # they describe change. Not a required check.
 
 on:
   pull_request:
     paths:
       - 'docs/v2/deploy/docker.md'
+      - 'docs/v2/deploy/online.md'
       - 'docs/v2/deploy/kubernetes.md'
       - 'docs/v2/reference/deploy/docker.md'
       - 'docs/v2/reference/deploy/kubernetes.md'
@@ -18,6 +20,7 @@ on:
       - 'cmd/build_docker*.go'
       - 'cmd/export_k8s*.go'
       - 'tests/e2e/deploy_pages.sh'
+      - 'tests/e2e/online_page.sh'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
@@ -45,3 +48,19 @@ jobs:
           KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
           KDEPS_BIN: ${{ github.workspace }}/kdeps
         run: bash tests/e2e/deploy_pages.sh
+
+  online-page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build kdeps binary
+        run: make build
+      - name: Follow the page Put your agent online
+        env:
+          KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
+          KDEPS_BIN: ${{ github.workspace }}/kdeps
+        run: sudo --preserve-env=KDEPS_ASSETS_SRC,KDEPS_BIN bash tests/e2e/online_page.sh

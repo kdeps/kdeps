@@ -27,6 +27,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/keylock"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
@@ -57,6 +58,8 @@ type Executor struct {
 	modelManager *ModelManager
 	logger       *slog.Logger
 	answers      answerCache // model.cache
+	// conversations lets in one message at a time of each harness.output.collect.
+	conversations keylock.Locks
 }
 
 const (

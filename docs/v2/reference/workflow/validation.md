@@ -162,6 +162,10 @@ When a `check` validation fails:
 
 The HTTP status is `error.code` of the step, or 400 when the step has no `error:`.
 
+`error:` is for `check:` only. When `required:` or a rule fails, the message is `Input validation failed`, and `error.details.errors` has the field and the reason. For a text of your own there, use `message:` of the rule.
+
+A function that stops with an error, such as `date(get('day'))` with `2027-02-30`, makes the check an error of the server (500), not of the caller. Check the form first, with a rule such as `type: date`.
+
 ### Missing values and wrong types
 
 A check that can't use a value fails, and the caller gets the configured `error`. So
@@ -318,7 +322,7 @@ validations:
 |------|------|-------------|
 | `required` | array | List of required fields |
 | `properties` / `fields` / `rules` | object/array | Field-specific validation rules |
-| `type` | string | `string`, `number`, `integer`, `boolean`, `object`, `array`, `email`, `url`, `uuid`, `date`, `phone` (with its country code), `iban`: see [contact details](/workflow/contact-details#refuse-a-wrong-value) |
+| `type` | string | `string`, `number`, `integer`, `boolean`, `object`, `array`, `email`, `url`, `uuid`, `date`, `phone` (with its country code), `iban`: see [contact details](/workflow/contact-details#refuse-a-wrong-value). A `date` can also have a time, such as `2027-01-02T10:00:00Z`: to allow only a day, add the check `len(get('day')) == 10` |
 | `minLength` | number | Minimum number of characters |
 | `maxLength` | number | Maximum number of characters |
 | `minimum` / `min` | number | Minimum numeric value |

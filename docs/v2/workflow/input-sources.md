@@ -58,7 +58,7 @@ deploy:
 
 A listener does not send the answer. A later step sends it with a connector, such as `telegram_post`. See [Chat bots](/workflow/chat-bots).
 
-Try a schedule or a folder listener now, with no wait: `kdeps run --tick weekly-scan`.
+Try a schedule or a folder listener now, with no wait: `kdeps run --tick weekly-scan`. To start it by hand with a value of your own, such as another week, use `kdeps run . --event '{"week": "2026-12-14"}'`, and read it with `input('week')`. In a run of the schedule, `input('week')` is `null`.
 
 ## One file, or the terminal
 

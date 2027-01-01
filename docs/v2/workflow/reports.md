@@ -61,6 +61,8 @@ The output has the title, `EUR 4,950.50` and this table:
    The expression is on the line below `- |`, because YAML gives `: ` and ` #` a meaning of their own.
 3. `sortBy()` puts the largest total first, and `toTable()` writes the table.
 
+`fromCSV()` does not complain about a broken row. A cell that is missing is `null`, so `filter(get('orders'), .total == nil)` finds these rows. A cell too many is left out: in a file with commas between the cells, `1,250.50` without quotes is read as `1`. If other people make the file, compare the totals with theirs, or check the rows with a [`python`](/workflow/resources/python) step.
+
 `--file orders.xlsx` works too: kdeps gives the first sheet as CSV. See [Excel, Word and PowerPoint files](/workflow/office-files).
 
 ## Rows from an API or a database
