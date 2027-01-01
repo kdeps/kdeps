@@ -1,0 +1,16 @@
+name: Homebrew update (experiment)
+on:
+  push:
+    branches: [claude/project-thread-2c65ka]
+    paths: ['tests/e2e/os-install/**']
+permissions:
+  contents: read
+jobs:
+  brew:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/v"; "$RUNNER_TEMP/v/bin/python" -m pip -q install ptyprocess
+          PYTHONUNBUFFERED=1 "$RUNNER_TEMP/v/bin/python" tests/e2e/os-install/brewup.py
