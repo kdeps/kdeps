@@ -516,6 +516,44 @@ The output of the step is `{"items": [{"id": 1, "offer": "...", "price": "1,250"
 
 The model gets one question for each different text. With more than 6 criteria, it gets one for each 6 of them. Without a `temperature`, the chat uses 0. `score` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.47.0. See [Score and rank a list](/workflow/score) for a guide.
 
+### Match two lists
+
+`match` finds for each text the entry of another list that is the same thing in other words. kdeps takes the entries that are most alike, and the model chooses one of them, or none. The prompt says what the two lists are:
+
+<div v-pre>
+
+```yaml
+# resources/find.yaml
+chat:
+  context:
+    prompt: bank payments, and our open invoices
+  harness:
+    output:
+      match:
+        from: "{{ fromCSV(file('payments.csv')) }}"
+        field: text
+        to: "{{ fromCSV(file('invoices.csv')) }}"
+        toField: [customer, city]
+        same: {amount: total}
+        once: true
+```
+
+</div>
+
+The output of the step is `{"items": [{"nr": 1, "text": "IBM Corp", "amount": "1,250", "match": {"invoice": "F7", "customer": "International Business Machines", "city": "New York", "total": 1250}, "alike": 0.35, "closest": [], "check": []}], "left": [], "matched": 1, "total": 1, "check": []}`.
+
+| Key | Meaning |
+|---|---|
+| `from` | The texts: a list of records, a list of texts, or one text. |
+| `field` | The field of a record that has the text, or a list of fields. The default is the field with the longest texts. |
+| `to` | The list to find them in: records or texts. |
+| `toField` | The field of an entry that has its text, or a list of fields. The default is the field with the longest texts. |
+| `same` | Fields that must have the same value: a name, a list of names, or `{field: its name in to}`. |
+| `once` | `true`: each entry goes to one text at most. The default is `false`. |
+| `shortlist` | How many entries the model chooses from, from 2 to 50. The default is 10. |
+
+The model gets one question for each different text, and none for a text with the same words as an entry. Without a `temperature`, the chat uses 0. `match` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.47.0. See [Match two lists](/workflow/match-lists) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml

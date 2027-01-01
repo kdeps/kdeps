@@ -160,6 +160,8 @@ type ChatConfig struct {
 	Themes *Themes `yaml:"themes,omitempty"`
 	// Score gives texts a score on criteria, and puts the best first.
 	Score *Score `yaml:"score,omitempty"`
+	// Match finds the entry of a list that is the same thing as a text.
+	Match *Match `yaml:"match,omitempty"`
 	// AnswerForm tells the model what to do and the form of its answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`

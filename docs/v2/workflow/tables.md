@@ -6,6 +6,7 @@ The orders are in one file and the customers in another one. A list of contacts 
 |---|---|
 | The name of the customer in each order | [`joinTables(orders, customers, {customer_id: 'id'})`](#put-two-tables-together) |
 | The orders without a customer | [`joinTables(..., {keep: 'unmatched'})`](#rows-without-a-match) |
+| The customer of an order when the name is written in another way | [Match two lists](/workflow/match-lists) |
 | The rows that are there more than one time | [`duplicates(people, 'email')`](#find-duplicates) |
 | Each person one time | [`uniqBy(people, 'email')`](#find-duplicates) |
 | The total of each product | [`totals(orders, 'product', 'amount')`](#totals-of-each-group) |
@@ -103,6 +104,10 @@ The last argument is a record with settings:
 joinTables(orders, customers, {customer_id: 'id'}, {keep: 'unmatched'})    # orders of an unknown customer
 joinTables(customers, orders, {id: 'customer_id'}, {keep: 'unmatched'})    # customers who ordered nothing
 ```
+
+### Names that are not the same
+
+`joinTables` needs the same value. For `Jansen BV` in one table and `Jansen & Zonen` in the other one, use [`closest()` or `harness.output.match`](/workflow/match-lists).
 
 ### Look up one value
 
