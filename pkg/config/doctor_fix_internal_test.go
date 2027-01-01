@@ -35,6 +35,11 @@ func TestSetEnvCommand(t *testing.T) {
 }
 
 func TestPythonInstallCommand(t *testing.T) {
+	origLook := execLookPath
+	t.Cleanup(func() { execLookPath = origLook })
+	execLookPath = func(string) (string, error) { return "", errors.New("not found") }
+	assert.Equal(t, "xcode-select --install", PythonInstallCommand("darwin"))
+	execLookPath = func(name string) (string, error) { return "/opt/homebrew/bin/" + name, nil }
 	assert.Equal(t, "brew install python", PythonInstallCommand("darwin"))
 	assert.Equal(t, "winget install Python.Python.3.12", PythonInstallCommand("windows"))
 	assert.Equal(t, "sudo apt-get install -y python3", PythonInstallCommand("linux"))
@@ -70,7 +75,7 @@ func TestDoctorFixes_ExistingChecks(t *testing.T) {
 
 	r := &doctorRunner{healthy: true}
 	r.configFile()
-	r.python()
+	r.python(t.Context())
 	r.backendKey(&Config{LLM: LLMKeys{Backend: "openrouter"}})
 	fixes := map[string]string{}
 	for _, c := range r.checks {

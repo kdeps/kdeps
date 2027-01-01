@@ -48,7 +48,7 @@ func healthyProbe(t *testing.T) doctorProbe {
 		freeDisk:   func(string) uint64 { return 100 << 30 },
 		totalRAM:   func() uint64 { return 16 << 30 },
 		portFree:   func(int) bool { return true },
-		lookPython: func() bool { return true },
+		lookPython: func(context.Context) bool { return true },
 		dial:       func(context.Context, string, time.Duration) error { return nil },
 		getenv:     func(string) string { return "" },
 		goos:       "linux",
@@ -91,7 +91,8 @@ func TestDoctorSystemChecks_EachFailurePrintsOneFix(t *testing.T) {
 		{"busy port", "Port", config.HealthWarn,
 			func(p *doctorProbe) { p.portFree = func(int) bool { return false } }, "kdeps run --port 16396"},
 		{"no python", "PyBot", config.HealthFail,
-			func(p *doctorProbe) { p.lookPython = func() bool { return false } }, "sudo apt-get install -y python3"},
+			func(p *doctorProbe) { p.lookPython = func(context.Context) bool { return false } },
+			"sudo apt-get install -y python3"},
 		{"no network", "Network", config.HealthWarn,
 			func(p *doctorProbe) {
 				p.dial = func(context.Context, string, time.Duration) error { return errors.New("refused") }
@@ -112,7 +113,7 @@ func TestDoctorSystemChecks_EachFailurePrintsOneFix(t *testing.T) {
 func TestDoctorSystemChecks_WindowsFixes(t *testing.T) {
 	p := healthyProbe(t)
 	p.goos = "windows"
-	p.lookPython = func() bool { return false }
+	p.lookPython = func(context.Context) bool { return false }
 	p.freeDisk = func(string) uint64 { return 1 }
 	p.dial = func(context.Context, string, time.Duration) error { return errors.New("refused") }
 	checks := doctorSystemChecks(context.Background(), p)
@@ -198,7 +199,7 @@ func TestDoctorFixCommandsResolve(t *testing.T) {
 	p.freeDisk = func(string) uint64 { return 1 }
 	p.totalRAM = func() uint64 { return 1 }
 	p.portFree = func(int) bool { return false }
-	p.lookPython = func() bool { return false }
+	p.lookPython = func(context.Context) bool { return false }
 	p.dial = func(context.Context, string, time.Duration) error { return errors.New("refused") }
 	fixes := []string{"kdeps edit", "kdeps doctor"} // config.RunDoctor's fix and the run hint
 	for _, c := range doctorSystemChecks(context.Background(), p) {

@@ -433,7 +433,7 @@ func TestRunPythonCheck_Python3Available(t *testing.T) {
 		t.Skip("python3 not in PATH")
 	}
 	r := &doctorRunner{healthy: true}
-	r.python()
+	r.python(t.Context())
 	assert.True(t, r.healthy)
 	assert.Equal(t, HealthPass, r.checks[0].Status)
 	assert.Contains(t, r.checks[0].Name, "Python")
@@ -447,7 +447,7 @@ func TestRunPythonCheck_OnlyPython(t *testing.T) {
 		t.Skip("python not in PATH either, skipping")
 	}
 	r := &doctorRunner{healthy: true}
-	r.python()
+	r.python(t.Context())
 	assert.True(t, r.healthy)
 	assert.Equal(t, HealthPass, r.checks[0].Status)
 }
@@ -458,32 +458,31 @@ func TestRunPythonCheck_Neither(t *testing.T) {
 	t.Setenv("PATH", dir)
 
 	r := &doctorRunner{healthy: true}
-	r.python()
+	r.python(t.Context())
 	require.GreaterOrEqual(t, len(r.checks), 1)
 	assert.Equal(t, HealthWarn, r.checks[0].Status)
-	assert.Contains(t, r.checks[0].Message, "python not found")
+	assert.Contains(t, r.checks[0].Message, "no Python 3 that starts")
 	assert.True(t, r.healthy)
 }
 
 func TestRunPythonCheck_OnlyPython_Shim(t *testing.T) {
 	// Place a shim python binary (without python3) in a temp PATH. python()
-	// only calls exec.LookPath, never executes the shim, so its content is
-	// irrelevant -- but LookPath needs a recognized executable extension to
+	// runs the shim and needs its exit code 0. LookPath needs a recognized executable extension to
 	// find a bare "python" on Windows (no shebang interpretation there).
 	dir := t.TempDir()
-	name := "python"
+	name, script := "python", "#!/bin/sh\nexit 0"
 	if runtime.GOOS == "windows" {
-		name = "python.bat"
+		name, script = "python.bat", "@exit /b 0\r\n"
 	}
 	pythonBin := filepath.Join(dir, name)
-	require.NoError(t, os.WriteFile(pythonBin, []byte("#!/bin/sh\nexit 0"), 0755))
+	require.NoError(t, os.WriteFile(pythonBin, []byte(script), 0755))
 	t.Setenv("PATH", dir)
 
 	r := &doctorRunner{healthy: true}
-	r.python()
+	r.python(t.Context())
 	require.Len(t, r.checks, 1)
 	assert.Equal(t, HealthPass, r.checks[0].Status)
-	assert.Contains(t, r.checks[0].Message, "python available")
+	assert.Contains(t, r.checks[0].Message, name+" available")
 	assert.True(t, r.healthy)
 }
 

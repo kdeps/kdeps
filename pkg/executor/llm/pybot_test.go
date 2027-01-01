@@ -261,3 +261,10 @@ func TestBuildMessages_PybotKeepsSystemSeparate(t *testing.T) {
 	msgs = buildLangchainMessagesForBackend(cfg, BackendFile)
 	assert.NotEqual(t, llms.ChatMessageTypeSystem, msgs[0].Role)
 }
+
+func TestStartPybotServer_NoPythonNamesTheInstall(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	_, err := startPybotServer(t.Context(), t.TempDir(), 0)
+	require.ErrorContains(t, err, "needs Python 3")
+	assert.Contains(t, SetupNextStep(err), "Install Python 3 with: ")
+}
