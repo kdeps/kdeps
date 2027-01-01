@@ -194,7 +194,12 @@ func TestGuard(t *testing.T) {
 // A table with the same name in a schema that the query may not read stays closed.
 func TestGuard_TheSameNameInTwoSchemas(t *testing.T) {
 	sales := databaseTable{name: "sales.customers", schema: "sales", columns: []string{"id"}, types: []string{""}}
-	home := databaseTable{name: "customers", schema: "public", columns: []string{"id", "email"}, types: []string{"", ""}}
+	home := databaseTable{
+		name:    "customers",
+		schema:  "public",
+		columns: []string{"id", "email"},
+		types:   []string{"", ""},
+	}
 	other := databaseTable{name: "sales.orders", schema: "sales", columns: []string{"id"}, types: []string{""}}
 	hr := databaseTable{name: "hr.customers", schema: "hr", columns: []string{"id"}, types: []string{""}}
 	all := []databaseTable{home, sales, other, hr}

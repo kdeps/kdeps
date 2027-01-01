@@ -650,8 +650,11 @@ func databasesOf(rows *tableask.Rows, use []databaseTable) ([]databaseTable, err
 		name := fmt.Sprint(row["name"])
 		for _, table := range use {
 			if strings.EqualFold(bareName(table.name), name) {
-				return nil, fmt.Errorf("the server also has a database with the name %s, so a query cannot be checked: "+
-					"make a view of the table with a name of its own, and name it in tables", name)
+				return nil, fmt.Errorf(
+					"the server also has a database with the name %s, so a query cannot be checked: "+
+						"make a view of the table with a name of its own, and name it in tables",
+					name,
+				)
 			}
 		}
 		out = append(out, databaseTable{name: name, schema: name})
