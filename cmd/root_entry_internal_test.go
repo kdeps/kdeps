@@ -118,6 +118,7 @@ func TestRootArgs_CommandsOfOtherTools(t *testing.T) {
 		"init": "kdeps new", "dev": "kdeps run --dev", "start": "kdeps run --dev",
 		"deploy": "kdeps build", "lint": "kdeps validate", "rm": "kdeps uninstall", "ls": "kdeps list",
 		"version": "kdeps --version", "steps": "kdeps run --plan", "status": "kdeps run --plan",
+		"step": "kdeps add", "components": "kdeps info components", "keys": "kdeps explain",
 	} {
 		err := rootArgs(root, []string{word})
 		require.ErrorContains(t, err, "is not a kdeps command or a file. To ", word)

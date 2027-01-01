@@ -41,7 +41,7 @@ Each is a top-level `kdeps` command.
 | `kdeps run NAME` | Run an installed agent from any folder. `--dev` is as in `kdeps run --dev` |
 | `kdeps upgrade --check` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
 | `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
-| `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens that its tool definition adds in an agent loop to the LLM context; `--assets` lists every asset with its version, state, shelf and context tokens; `kdeps list <shelf>` shows one shelf |
+| `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens that its tool definition adds in an agent loop to the LLM context; `--assets` counts the assets of kdeps on each shelf, with their context tokens; `kdeps list <shelf>` shows the assets of one shelf with version and state, and `--assets --verbose` shows them all |
 | `kdeps publish OWNER/REPO@TAG` | Print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps upgrade --check` replaces the copy, and your change with it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
@@ -330,8 +330,8 @@ kdeps upgrade --check                       # newest formulas; lists what kdeps 
 kdeps upgrade                      # every installed asset to its newest version; not the agents and components that you installed
 kdeps upgrade invoice-bot          # one installed agent or component
 kdeps uninstall presets/frugal
-kdeps list --assets                # version, state, shelf, ~context tokens
-kdeps list rag                     # one shelf; the id stays tools/embedding_search
+kdeps list --assets                # one line for each shelf: count, ~context tokens
+kdeps list rag                     # one shelf: version, state, ~context tokens; the id stays tools/embedding_search
 kdeps profile agent                # install the agent profile
 ```
 

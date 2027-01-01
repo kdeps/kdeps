@@ -139,7 +139,7 @@ A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port
 
 `kdeps` with no command runs a workflow, as `kdeps run` does: the one at `path`, or `./workflow.yaml` in the current folder. With neither, it prints help.
 
-A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"instal" is not a kdeps command or a file. Did you mean kdeps install?`. An unknown subcommand of a group, such as `kdeps model-server nosuch`, also fails with exit 1.
+A word that is not a file is a mistyped command. kdeps names it and suggests a close command, for example `"instal" is not a kdeps command or a file. Did you mean kdeps install?`. For a word that people try, such as `init`, `steps`, `components` or `keys`, it names the command that does it: for `steps`, the line is `To see the steps of a project: kdeps run --plan. To add one: kdeps add. The keys of a step: kdeps explain`. `kdeps help` with such a word says the same. An unknown subcommand of a group, such as `kdeps model-server nosuch`, also fails with exit 1.
 
 A command with a missing argument says what it needs, shows examples, and names what fits on this computer when the list is short. Type the command alone when you do not know its arguments:
 
@@ -392,7 +392,8 @@ kdeps explain [KEY | WORD...] [flags]
 
 | You write | You get |
 |---|---|
-| `kdeps explain` | The first keys of a step and of `workflow.yaml`, each with what it holds and what it does |
+| `kdeps explain` | The names of the first keys of a step and of `workflow.yaml`: the keys that say what a step does (`chat`, `httpClient`, `exec`, ...) first |
+| `kdeps explain --verbose` | The same keys, each with what it holds and what it does |
 | `kdeps explain chat`, `kdeps explain chat.loop.maxRounds` | What one key does, the values that it knows, its default, where it goes in the file, and the keys below it |
 | `kdeps explain deploy.apiServer.routes` | A key of `workflow.yaml`. A key of `component.yaml` or `agency.yaml` is found the same way |
 | `kdeps explain component.metadata.name` | The key of one file, when more than one file has it: `workflow`, `component`, `agency` or `step` goes in front |

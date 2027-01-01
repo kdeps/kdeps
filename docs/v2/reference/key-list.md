@@ -2,7 +2,7 @@
 
 Every key that kdeps reads in the files of a project: 811 keys, file by file. `[]` stands for the entries of a list and `*` for a name of your own. A step in `before:`, `after:` or `resources:` has the keys of a step.
 
-In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
+In a terminal, [`kdeps explain`](/reference/cli-dev#kdeps-explain) prints the names of the first keys, `kdeps explain chat.loop` shows a key with the keys below it, and `kdeps explain WORD` finds a key by what it does. An editor shows the same descriptions: see [Editors](/reference/editors).
 
 <!-- This page is made by: kdeps explain --markdown. Change pkg/editorschema/describe.yaml or assets/schemas, not this page. -->
 

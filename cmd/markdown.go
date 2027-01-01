@@ -20,6 +20,8 @@ package cmd
 
 import (
 	"os"
+	"strings"
+	"unicode"
 
 	"github.com/charmbracelet/glamour"
 	"github.com/muesli/termenv"
@@ -53,11 +55,49 @@ func renderMarkdown(content string) string {
 		return content
 	}
 
-	rendered, err := markdownRenderFunc(renderer, content)
+	rendered, err := markdownRenderFunc(renderer, keepHyphens(content))
 	if err != nil {
 		return content
 	}
-	return rendered
+	return strings.ReplaceAll(rendered, keptHyphen, "-")
+}
+
+// keptHyphen stands for the hyphen of a name or a flag while glamour wraps
+// the text. Glamour ends a line after any "-", which cuts a name such as
+// memory-key-chars or a flag such as --verbose in two; it does not end a line
+// at this sign.
+const keptHyphen = "\u2011"
+
+// keepHyphens replaces each hyphen that has a letter, a digit or a hyphen
+// after it with keptHyphen, and each hyphen that is a dash between words
+// ("rounds - and"), which glamour otherwise leaves alone at the end of a line. A list sign ("- item") has a space after it and
+// stays. A line of a rule, of a table or with an HTML comment stays as it is,
+// because there the hyphens are markdown. So does a fenced code block, which
+// glamour does not wrap.
+func keepHyphens(content string) string {
+	lines := strings.Split(content, "\n")
+	fenced := false
+	for i, line := range lines {
+		if start := strings.TrimSpace(line); strings.HasPrefix(start, "```") || strings.HasPrefix(start, "~~~") {
+			fenced = !fenced
+			continue
+		}
+		if fenced || !strings.Contains(line, "-") || strings.Trim(line, "-|: \t") == "" ||
+			strings.Contains(line, "<!--") || strings.Contains(line, "-->") {
+			continue
+		}
+		runes := []rune(line)
+		var b strings.Builder
+		for j, r := range runes {
+			if r == '-' && j+1 < len(runes) && (startsWord(runes[j+1]) || isDash(runes, j)) {
+				b.WriteString(keptHyphen)
+				continue
+			}
+			b.WriteRune(r)
+		}
+		lines[i] = b.String()
+	}
+	return strings.Join(lines, "\n")
 }
 
 // newMarkdownRenderer builds a glamour renderer sized for the current terminal.
@@ -87,4 +127,18 @@ func terminalMarkdownWidth() int {
 		return defaultMarkdownWidth
 	}
 	return width
+}
+
+// startsWord reports whether a hyphen before r is inside a name or a flag.
+func startsWord(r rune) bool {
+	return r == '-' || unicode.IsLetter(r) || unicode.IsDigit(r)
+}
+
+// isDash reports whether the hyphen at runes[j] has a space on each side and
+// words before it on the line, so it is a dash and not a list sign.
+func isDash(runes []rune, j int) bool {
+	if j == 0 || runes[j-1] != ' ' || runes[j+1] != ' ' {
+		return false
+	}
+	return strings.Trim(string(runes[:j]), " \t-*+>") != ""
 }

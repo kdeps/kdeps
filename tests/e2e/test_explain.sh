@@ -46,8 +46,9 @@ explain_has() {
     fi
 }
 
-explain_has "explain - lists the first keys of a step" "chat "
-explain_has "explain - names workflow.yaml" "workflow.yaml: "
+explain_has "explain - names the first keys of a step" "  chat, httpClient, exec"
+explain_has "explain - names workflow.yaml" "Keys of workflow.yaml (required: apiVersion, kind, metadata):"
+explain_has "explain --verbose - says what each first key does" "Asks a model." --verbose
 explain_has "explain chat.loop - lists the keys below" "maxRounds" chat.loop
 explain_has "explain flow.onError.action - shows the values" "continue, fail, retry" flow.onError.action
 explain_has "explain flow.onError.action - shows the place" "        action: continue" flow.onError.action

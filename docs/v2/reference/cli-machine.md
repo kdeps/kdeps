@@ -386,7 +386,8 @@ kdeps upgrade harness                 # every item in one set
 kdeps install harness/safety          # one item at its newest version (unpins it), with what it requires
 kdeps install harness/safety@1.2.0    # exactly that version, pinned (older = downgrade)
 kdeps uninstall presets/frugal            # remove one item (restore with: kdeps install presets/frugal)
-kdeps list --assets                   # every item, its version, state, shelf and ~context tokens
+kdeps list --assets                   # one line for each shelf: how many assets, their ~context tokens, how many are pinned or removed
+kdeps list --assets --verbose         # every item, its version, state, shelf and ~context tokens
 kdeps list rag                        # one shelf (model, context, harness, tools, memory, rag, agent, guardrails, evals, components, templates, schemas, defaults, listeners, deploy)
 kdeps profile agent                   # install a profile: minimum, workflows, agent, deploy, full (or sets and items: docker,tools/bash_exec)
 kdeps profile                         # choose the profile again, or tick sets and single items yourself (custom); needs a terminal
@@ -398,8 +399,9 @@ kdeps profile                         # choose the profile again, or tick sets a
 | `kdeps upgrade --check` | Download every registry again and list the installed packages and assets that have a newer version; installs nothing. Parts of kdeps that are not on this computer yet are one line; `--verbose` names them |
 | `kdeps upgrade [ref]...` | No args: every installed asset and the profile; a package: the version its formula names. See [Upgrading a package](/reference/registry/cli#upgrading-a-package) |
 | `kdeps uninstall <ref>...` | Remove items (comma-separated or several args); required items cannot be removed |
-| `kdeps list --assets` | Every asset with its version, state (`source`, `downloaded`, `pinned`, `removed`), shelf and estimated LLM context tokens, with the installed total |
-| `kdeps list <shelf>` | Assets on one shelf. Item ids stay `set/name` |
+| `kdeps list --assets` | One line for each shelf: how many assets it holds, their estimated LLM context tokens, and how many are pinned or removed. The installed total is the last number |
+| `kdeps list <shelf>` | The assets on one shelf, each with its version, state (`source`, `downloaded`, `pinned`, `removed`) and estimated LLM context tokens. Item ids stay `set/name` |
+| `kdeps list --assets --verbose` | Every asset of every shelf, in the same form |
 | `kdeps profile [name]` | Install a profile (`minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or a comma-separated list of sets and `set/name` items) and record it as what `upgrade` keeps current; no name opens the picker. The `custom` checklist lists the [paid asset packs](/reference/registry/cli#paid-packages) too |
 
 [Installation](/start/installation) lists the profiles and what each profile installs.

@@ -53,12 +53,12 @@ mkdir -p "$UPD_DIR/reg/registry-HEAD/formulas" "$UPD_PUB/kdeps/registry/tar.gz"
 printf 'name: e2e\nversion: 1.0.0\ntype: workflow\ntarball: http://127.0.0.1/e2e.kdeps\n' > "$UPD_DIR/reg/registry-HEAD/formulas/e2e.yaml"
 (cd "$UPD_DIR/reg" && tar -czf "$UPD_PUB/kdeps/registry/tar.gz/HEAD" registry-HEAD)
 
-# upd runs the kdeps asset command for: --check (update), --list (list --assets), --remove (uninstall), else upgrade.
+# upd runs the kdeps asset command for: --check (update), --list (list --assets --verbose), --remove (uninstall), else upgrade.
 upd() {
     local sub=(upgrade)
     case "${1:-}" in
     --check) sub=(upgrade --check); shift ;;
-    --list) sub=(list --assets); shift ;;
+    --list) sub=(list --assets --verbose); shift ;;
     --remove) sub=(uninstall); shift ;;
     esac
     KDEPS_ASSETS_URL="http://127.0.0.1:$UPD_PORT" KDEPS_REGISTRY_ARCHIVE_URL="http://127.0.0.1:$UPD_PORT" \

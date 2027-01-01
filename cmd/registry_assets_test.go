@@ -94,6 +94,11 @@ func TestRegistryAssetCommands(t *testing.T) {
 
 	out, err = run("list", "--assets")
 	require.NoError(t, err)
+	assert.Regexp(t, `(?m)^  tools +\d+  ~[\d.]+k? tok, 1 pinned$`, out)
+	assert.NotContains(t, out, "tools/tail_file")
+
+	out, err = run("list", "tools")
+	require.NoError(t, err)
 	assert.Regexp(t, `tools/tail_file\s+9\.1\.0\s+pinned`, out)
 
 	out, err = run("uninstall", "presets/frugal,presets/balanced")

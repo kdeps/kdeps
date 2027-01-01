@@ -277,7 +277,7 @@ func Remove(root, id string) error {
 		return err
 	}
 	if !known(set, name, root, lock) {
-		return fmt.Errorf("assets: no such item %s (see kdeps list --assets)", id)
+		return fmt.Errorf("assets: no such item %s (see kdeps list --assets --verbose)", id)
 	}
 	if rmErr := os.Remove(FilePath(root, set, name)); rmErr != nil && !os.IsNotExist(rmErr) {
 		return fmt.Errorf("assets: remove %s: %w", id, rmErr)

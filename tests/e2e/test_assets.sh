@@ -121,7 +121,7 @@ else
     test_failed "assets - KDEPS_ASSETS_SRC" "$OUT"
 fi
 OUT=$(HOME="$DEV_HOME" KDEPS_ASSETS_SRC="$AS_SRC" KDEPS_ASSETS_DIR="$DEV_HOME/store" KDEPS_ASSETS_URL=off \
-    "$KDEPS_BIN" list --assets 2>&1 </dev/null)
+    "$KDEPS_BIN" list --assets --verbose 2>&1 </dev/null)
 if output_grep "models/gguf +[0-9.]+ +source" "$OUT"; then
     test_passed "assets - update --list marks source items"
 else

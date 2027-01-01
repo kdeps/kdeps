@@ -208,6 +208,14 @@ func rootArgs(cmd *cobra.Command, args []string) error {
 	if _, err := os.Stat(args[0]); err == nil || strings.ContainsAny(args[0], `/\.`) {
 		return cobra.MaximumNArgs(1)(cmd, args)
 	}
+	return notCommandError(cmd, args, args[0])
+}
+
+// notCommandError is the error for words that are no command of kdeps: what
+// to use now for a command of an older kdeps, the command for a word that
+// people try (init, steps), or the commands with a name close to it.
+// kdeps WORD and kdeps help WORD say the same.
+func notCommandError(root *cobra.Command, args []string, typed string) error {
 	if note := oldCommandNote(args); note != "" {
 		return fmt.Errorf("%q is a command of an older kdeps. %s", args[0], note)
 	}
@@ -218,7 +226,7 @@ func rootArgs(cmd *cobra.Command, args []string) error {
 			guess,
 		)
 	}
-	return unknownCommandError(cmd, args[0])
+	return unknownCommandError(root, typed)
 }
 
 // rejectUnknownSubcommands makes each command group fail on an unknown
@@ -305,14 +313,22 @@ func explainArgErrors(root *cobra.Command) {
 			continue
 		}
 		// Args runs before the root setup, so an unknown topic writes nothing.
-		help.Args = func(c *cobra.Command, args []string) error {
-			// Find returns the root and the unknown words, with no error.
-			if found, rest, err := c.Root().Find(args); found == nil || err != nil || len(rest) > 0 {
-				return unknownCommandError(c.Root(), strings.Join(args, " "))
-			}
-			return nil
-		}
+		help.Args = helpTopicArgs
 	}
+}
+
+// helpTopicArgs fails for kdeps help WORD when WORD is no command, with what
+// kdeps WORD says.
+func helpTopicArgs(c *cobra.Command, args []string) error {
+	// Find returns the root and the unknown words, with no error.
+	if found, rest, err := c.Root().Find(args); found == nil || err != nil || len(rest) > 0 {
+		// An old name with no command of its own, such as llm list.
+		if note := renamedNote(args); note != "" {
+			return errors.New(note)
+		}
+		return notCommandError(c.Root(), args, strings.Join(args, " "))
+	}
+	return nil
 }
 
 // suggestFlag adds to an unknown flag error the flag of c that is closest to
