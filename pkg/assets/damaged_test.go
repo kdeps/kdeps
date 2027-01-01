@@ -186,7 +186,9 @@ func TestInstall_NotForThisKdeps(t *testing.T) {
 	require.ErrorContains(t, Install(r.store, "harness/x", []byte("version: 1.0.0\nkdeps: '>=999.0.0'\n"), false),
 		"needs kdeps >=999.0.0")
 	ch := plan("harness/x", target{set: "harness", name: "x", version: "2.0.0"}, Item{},
-		IndexItem{Versions: []IndexVersion{{Version: "2.0.0", Kdeps: ">=999.0.0"}}})
+		Index{Items: map[string]IndexItem{
+			"harness/x": {Versions: []IndexVersion{{Version: "2.0.0", Kdeps: ">=999.0.0"}}},
+		}})
 	assert.Equal(t, ActionFailed, ch.Action)
 	assert.True(t, selectsSet([]string{"tools", "harness/a"}, "harness"))
 	assert.Zero(t, itemTokens("none", nil))
