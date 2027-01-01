@@ -1,0 +1,37 @@
+name: Windows cmd and Task Scheduler (experiment)
+
+# Temporary: removed before the pull request is ready.
+
+on:
+  push:
+    branches: [claude/project-thread-q1jbqq]
+    paths: ['tests/e2e/os-install/**', '.github/workflows/os-guard.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+      - shell: pwsh
+        run: |
+          go build -o kdeps.exe .
+          New-Item -ItemType Directory -Force "$env:USERPROFILE\.local\bin" | Out-Null
+          Copy-Item kdeps.exe "$env:USERPROFILE\.local\bin\kdeps.exe"
+          "$env:USERPROFILE\.local\bin" >> $env:GITHUB_PATH
+          $f = 'tests\e2e\os-install\wincmd.cmd'
+          $t = [IO.File]::ReadAllText($f) -replace "`r?`n", "`r`n"
+          [IO.File]::WriteAllText($f, $t)
+      - shell: cmd
+        run: tests\e2e\os-install\wincmd.cmd
+      - shell: pwsh
+        run: |
+          Get-Process kdeps*,python* -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 3
+          ./tests/e2e/os-install/winsvc.ps1
