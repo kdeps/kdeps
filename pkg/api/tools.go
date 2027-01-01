@@ -80,30 +80,29 @@ var (
 	connectors = map[string]connectorTool{}
 )
 
-// openToolYAML reads one tool asset. Tests replace it.
+// openToolYAML reads one tool asset. Tests replace it, and init points it at
+// one open of the set while it registers the tools of this package.
 //
 //nolint:gochecknoglobals // test-replaceable asset read
 var openToolYAML = func(name string) ([]byte, error) {
-	set := toolsAtStart
-	if set == nil {
-		set = assets.Open("tools")
-	}
-	return set.ReadFile("tools/" + name + ".yaml")
+	return toolReader(assets.Open("tools"))(name)
 }
 
-// toolsAtStart is the tools set while init registers the tools of this
-// package, nil after it. Under a source directory (a checkout of kdeps, its
-// tests) each assets.Open reads every file of the set from disk, and init
-// reads one file per tool: every start of kdeps read the whole set more than
-// fifty times.
-//
-//nolint:gochecknoglobals // set and cleared by init alone
-var toolsAtStart assets.ReadFS
+// toolReader reads tool assets from one open of the tools set. Under a source
+// directory (a checkout of kdeps, its tests) each assets.Open reads every
+// file of the set from disk, and init reads one file per tool: with an open
+// per read, every start of kdeps read the whole set more than fifty times.
+func toolReader(set assets.ReadFS) func(name string) ([]byte, error) {
+	return func(name string) ([]byte, error) {
+		return set.ReadFile("tools/" + name + ".yaml")
+	}
+}
 
 //nolint:gochecknoinits // these tools are served before RegisterBuiltinTools runs
 func init() {
-	toolsAtStart = assets.Open("tools")
-	defer func() { toolsAtStart = nil }()
+	afterStart := openToolYAML
+	openToolYAML = toolReader(assets.Open("tools"))
+	defer func() { openToolYAML = afterStart }()
 	yamlparser.SetConnectorBuilder(buildConnector) // the parser cannot import this package
 	RegisterTool(loadToolSpec(toolSQLOps, "Run SQL against a named connection.", SQLOps))
 	RegisterTool(loadToolSpec(toolSQLRead, "Read from a named SQL connection; cannot change data.", SQLRead))
