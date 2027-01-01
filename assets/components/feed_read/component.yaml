@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: feed_read
   description: Read a news feed (RSS, Atom or JSON Feed) through the kdeps API
-  version: "1.1.0"
+  version: "1.2.0"
 interface:
   inputs:
     - name: url
@@ -23,7 +23,7 @@ interface:
       description: Seconds to wait for the feed
   # title, url and items: id, title, url, date, author, summary.
   output: "{{ fromJSON(output('call').body) }}"
-  outputFields: [title, url, items]
+  outputFields: [items, title, url]
 resources:
   - actionId: call
     name: Read feed

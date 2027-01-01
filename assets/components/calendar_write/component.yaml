@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: calendar_write
   description: Add, change or cancel an event in a calendar (.ics file or CalDAV server)
-  version: "1.2.0"
+  version: "1.3.0"
 interface:
   inputs:
     - name: calendar
@@ -61,7 +61,7 @@ interface:
       type: string
       description: 'The time zone for the times, such as Europe/Amsterdam. Without it, the time zone of the workflow'
   output: "{{ fromJSON(output('call').body) }}"
-  outputFields: [done, event, conflicts, invite]
+  outputFields: [event, done, conflicts, invite]
 resources:
   - actionId: call
     name: Call calendar_write

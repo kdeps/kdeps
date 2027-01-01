@@ -84,7 +84,13 @@ func componentOutputFields(workflow *domain.Workflow, r *domain.Resource) []stri
 // be a text: r calls a component whose interface.output is the body of a
 // call as it came.
 func componentGivesText(workflow *domain.Workflow, r *domain.Resource) bool {
-	face := resultInterface(workflow, r)
+	return GivesText(resultInterface(workflow, r))
+}
+
+// GivesText reports whether the result of a component with the interface
+// face is known to be a text, which has no fields: its interface.output is
+// the body of a call as it came.
+func GivesText(face *domain.ComponentInterface) bool {
 	if face == nil {
 		return false
 	}

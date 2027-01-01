@@ -28,6 +28,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
+
+	"github.com/kdeps/kdeps/v3/pkg/website"
 )
 
 // componentOutputFields reads interface.outputFields of a component of
@@ -76,7 +78,7 @@ func TestComponentOutputFields_HaveEachFieldOfTheHandler(t *testing.T) {
 	tool, err := os.ReadFile(filepath.Join("..", "..", "assets", "tools", "feed_read.yaml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(tool), `return {"title": plain(f.get("title")), "url": at, "items": items}`)
-	assert.Equal(t, []string{"title", "url", "items"}, componentOutputFields(t, "feed_read"))
+	assert.Equal(t, []string{"items", "title", "url"}, componentOutputFields(t, "feed_read"))
 }
 
 // The write tools, calendar_free, qr_read and search_local: each answer of
@@ -128,4 +130,59 @@ func TestComponentOutputFields_OfTheWriteTools(t *testing.T) {
 	for component, fields := range optional {
 		assert.Subset(t, componentOutputFields(t, component), fields, component)
 	}
+}
+
+// The read tools: data_read, the PDF tools, archive_read and image_read.
+func TestComponentOutputFields_OfTheReadTools(t *testing.T) {
+	dir := t.TempDir()
+	file := func(name string) string { return filepath.Join(dir, name) }
+	require.NoError(t, os.WriteFile(file("orders.json"),
+		[]byte(`{"shop": "Bike Parts", "orders": [{"id": 1}, {"id": 2}]}`), 0o600))
+	require.NoError(t, os.WriteFile(file("note.txt"), []byte("hello there"), 0o600))
+	form := filepath.Join("..", "pdf", "testdata", "order-form.pdf")
+	picture := pictureFile(t, dir)
+	_, err := ArchiveWrite(t.Context(), map[string]any{"file_path": file("a.zip"), "sources": []any{file("note.txt")}})
+	require.NoError(t, err)
+	optional := map[string][]string{}
+
+	for _, call := range []struct {
+		component string
+		handler   func(context.Context, map[string]any) (string, error)
+		args      map[string]any
+		sometimes []string
+	}{
+		{toolDataRead, DataRead, map[string]any{"file_path": file("orders.json")}, []string{"outline", "note"}},
+		{toolDataRead, DataRead, map[string]any{"file_path": file("orders.json"), "path": "orders", "limit": 1.0}, nil},
+		{toolPDFPages, PDFPages, map[string]any{"file_path": file("all.pdf"), "sources": []any{form}}, []string{"notes"}},
+		{toolPDFPages, PDFPages, map[string]any{
+			"file_path": file("part.pdf"), "sources": []any{form}, "split_every": 1,
+		}, nil},
+		{toolPDFFormRead, PDFFormRead, map[string]any{"file_path": form}, nil},
+		{toolPDFFormFill, PDFFormFill, map[string]any{
+			"template": form, "file_path": file("filled.pdf"), "values": `{"name": "Ann"}`, "flatten": true,
+		}, []string{"notes"}},
+		{toolArchiveRead, ArchiveRead, map[string]any{"file_path": file("a.zip")}, []string{"notRead"}},
+		{toolArchiveRead, ArchiveRead, map[string]any{"file_path": file("a.zip"), "extract_to": file("out")}, nil},
+		{toolImageRead, ImageRead, map[string]any{"file_path": picture},
+			[]string{"frames", "taken", "camera", "place", "notes"}},
+	} {
+		assertFieldsKnown(t, call.component, pictureCall(t, call.handler, call.args))
+		optional[call.component] = append(optional[call.component], call.sometimes...)
+	}
+	for component, fields := range optional {
+		assert.Subset(t, componentOutputFields(t, component), fields, component)
+	}
+}
+
+// The site tools read a website, which a test has not: the fields that the
+// three answers share come from siteResult, and the others are named here as
+// the handlers set them.
+func TestComponentOutputFields_OfTheSiteTools(t *testing.T) {
+	shared := siteResult(&website.Site{}, nil)
+	assertFieldsKnown(t, toolSiteRead, shared)
+	assertFieldsKnown(t, toolSitePages, shared)
+	assert.Subset(t, componentOutputFields(t, toolSiteRead), []string{argDocuments, "notRead", "tryAgain", argFiles})
+	assert.Subset(t, componentOutputFields(t, toolSitePages), []string{"from"})
+	assert.ElementsMatch(t, componentOutputFields(t, toolSiteCheck),
+		[]string{"broken", "count", "notChecked", argPages, "links", "more"})
 }

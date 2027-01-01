@@ -131,14 +131,21 @@ func printExplainKey(out io.Writer, index *explainIndex, key editorschema.Key, o
 
 // printExplainResult prints what a component gives to the step that calls it.
 func printExplainResult(out io.Writer, result componentResult) {
-	if result.Gives == "" {
+	if !result.known() {
 		return
 	}
 	pad := explainStep + explainStep
 	block := func(text string) string {
 		return textshape.Indent(textshape.Wrap(text, explainWidth-len(pad)), pad)
 	}
-	fmt.Fprintf(out, "\n  What it gives:\n%s\n\n%s\n", block(result.Gives), block(result.read()))
+	fmt.Fprintln(out, "\n  What it gives:")
+	if result.Gives != "" {
+		fmt.Fprintf(out, "%s\n\n", block(result.Gives))
+	}
+	if fields := result.fieldList(); fields != "" {
+		fmt.Fprintf(out, "%s\n", block(fields))
+	}
+	fmt.Fprintf(out, "%s\n", block(result.read()))
 	if result.Notes != "" {
 		fmt.Fprintf(out, "\n  Notes:\n%s\n", block(result.Notes))
 	}

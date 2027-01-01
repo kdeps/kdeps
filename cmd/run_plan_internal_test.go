@@ -369,3 +369,26 @@ func TestAppendUnsetEnv_RuntimeEnvSetsTheName(t *testing.T) {
 	wf.Settings.AgentSettings.Env = map[string]string{"R20_FROM_RUNTIME": "100", "R20_EMPTY": ""}
 	assert.Equal(t, []string{"R20_EMPTY"}, appendUnsetEnv(nil, wf))
 }
+
+// A resource of a component finds env('NAME') in the .env file of the
+// component and under the scoped name, as in a run. A resource of the project
+// does not.
+func TestAppendUnsetEnv_ComponentDotEnvAndScopedName(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".env"), []byte("R21_IN_FILE=1\n"), 0o600))
+	t.Setenv("WEB_SCRAPER_R21_SCOPED", "1")
+
+	inComponent := &domain.Resource{ActionID: "show", Description: "{{ env('R21_IN_FILE') }} " +
+		"{{ env('R21_SCOPED') }} {{ env('R21_NOWHERE') }}"}
+	component := &domain.Component{Dir: dir, Resources: []*domain.Resource{inComponent}}
+	component.Metadata.Name = "web_scraper"
+	wf := &domain.Workflow{
+		Resources:  []*domain.Resource{inComponent},
+		Components: map[string]*domain.Component{"web_scraper": component},
+	}
+	assert.Equal(t, []string{"R21_NOWHERE"}, appendUnsetEnv(nil, wf))
+
+	ofProject := &domain.Resource{ActionID: "out", Description: "{{ env('R21_IN_FILE') }}"}
+	wf.Resources = append(wf.Resources, ofProject)
+	assert.Equal(t, []string{"R21_NOWHERE", "R21_IN_FILE"}, appendUnsetEnv(nil, wf))
+}
