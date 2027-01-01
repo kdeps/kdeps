@@ -230,7 +230,7 @@ var extensionLoaderTypes = map[string]string{
 
 // DetectTypeFromExtension maps a file's extension to a loader type,
 // defaulting to "text" for anything unrecognized -- the same default
-// loadDocuments falls back to when no type is given at all.
+// loadDocumentsNoted falls back to when no type is given at all.
 func DetectTypeFromExtension(source string) string {
 	if t, ok := extensionLoaderTypes[strings.ToLower(filepath.Ext(source))]; ok {
 		return t
@@ -238,13 +238,8 @@ func DetectTypeFromExtension(source string) string {
 	return "text"
 }
 
-func loadDocuments(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, error) {
-	docs, _, err := loadDocumentsNoted(ctx, cfg)
-	return docs, err
-}
-
-// loadDocumentsNoted is loadDocuments, and the files of an archive or a folder
-// that gave no document.
+// loadDocumentsNoted gives the documents of a source, and the files of an
+// archive or a folder that gave no document.
 func loadDocumentsNoted(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, []NotRead, error) {
 	var notRead []NotRead
 	var docs []Document

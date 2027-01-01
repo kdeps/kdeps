@@ -41,18 +41,12 @@ func collectPythonPackages(comp *domain.Component, setup *domain.ComponentSetup)
 	return dedupeStrings(append(legacyPkgs, setup.PythonPackages...))
 }
 
-// installComponentPythonPackages ensures the workflow venv exists and has the
+// componentVenv ensures the workflow venv exists and has the
 // component's required packages installed. It calls EnsureVenv (idempotent) with
-// the full merged package list — if the venv already exists it's a no-op.
-func (e *Engine) installComponentPythonPackages(packages []string, ctx *ExecutionContext) error {
-	_, err := e.componentVenv(packages, ctx)
-	return err
-}
-
-// componentVenv is installComponentPythonPackages that also returns the
-// folder of the venv, for the setup commands of the component.
+// the full merged package list — if the venv already exists it's a no-op. It
+// returns the folder of the venv, for the setup commands of the component.
 func (e *Engine) componentVenv(packages []string, ctx *ExecutionContext) (string, error) {
-	kdeps_debug.Log("enter: installComponentPythonPackages")
+	kdeps_debug.Log("enter: componentVenv")
 	pythonVersion := ctx.Workflow.Settings.AgentSettings.PythonVersion
 	if pythonVersion == "" {
 		pythonVersion = pythonpkg.IOToolsPythonVersion

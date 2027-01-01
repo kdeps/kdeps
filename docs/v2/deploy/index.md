@@ -10,7 +10,7 @@ kdeps deploy ships the project that you tested on your computer, with no change 
 
 | You have | Use | Read |
 | :--- | :--- | :--- |
-| One server, and kdeps installed on it | `kdeps run` with systemd, or Task Scheduler on Windows | [Keep an agent running](/deploy/keep-running) |
+| One server, and kdeps installed on it | `kdeps run` with systemd, launchd or Task Scheduler | [Keep an agent running](/deploy/keep-running) |
 | Docker | `kdeps build` | [Docker](/deploy/docker) |
 | A Kubernetes cluster | The image, and the manifests that kdeps writes | [Kubernetes](/deploy/kubernetes) |
 | A machine with no Docker and no kdeps | `kdeps build --to binary`: one binary | [Standalone binaries](/deploy/binaries) |
@@ -41,7 +41,7 @@ You write no Dockerfile. kdeps makes the image from `workflow.yaml`.
 
 ## Read next
 
-- [Keep an agent running](/deploy/keep-running) - systemd, Windows, restarts, stops and health checks
+- [Keep an agent running](/deploy/keep-running) - Linux, macOS, Windows, restarts, stops and health checks
 - [Look after a running agent](/deploy/operate) - the health check, the log of a failed request, the limits
 - [Web server mode](/deploy/webserver) - serve a web page with the agent
 - [A CI pipeline](/reference/deploy/) - validate, package, build and deploy for each tag, with GitHub Actions or GitLab CI

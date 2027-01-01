@@ -535,7 +535,7 @@ func copyTarEntryTo(tr *tar.Reader, outPath string) error {
 // deliberately (not "latest") -- an untested upstream release can change
 // asset names, launch flags, or behavior out from under an existing kdeps
 // install with no warning. Bump this only after verifying the new tag's
-// asset names still match resolveLlamaServerAsset's expectations.
+// asset names still match resolveLlamaServerRelease's expectations.
 const llamaCppPinnedTag = "b10236"
 
 func llamaCppReleaseAPI() string {
@@ -583,17 +583,10 @@ type githubRelease struct {
 //nolint:gochecknoglobals // test-replaceable hook
 var resolveLlamaServerAssetFn = resolveLlamaServerRelease
 
-// resolveLlamaServerAsset finds the download URL for the current platform's
+// resolveLlamaServerRelease finds the download URL and the sha256 for the current platform's
 // llama-server binary in the pinned ggml-org/llama.cpp release (llamaCppPinnedTag).
 // Assets are matched by OS/arch suffix rather than a hardcoded filename, since
 // the archive extension differs by platform (.zip on Windows, .tar.gz elsewhere).
-func resolveLlamaServerAsset(ctx context.Context, osArch string) (string, error) {
-	asset, err := resolveLlamaServerRelease(ctx, osArch)
-	return asset.URL, err
-}
-
-// resolveLlamaServerRelease is resolveLlamaServerAsset with the sha256 that
-// the release gives for the asset.
 func resolveLlamaServerRelease(ctx context.Context, osArch string) (llamaServerAsset, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, llamaCppReleaseAPI(), nil)
 	if err != nil {
