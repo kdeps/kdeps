@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -49,7 +50,7 @@ const (
 
 func newModelCmd() *cobra.Command {
 	var dir, backend string
-	var plan, list bool
+	var plan, list, stop bool
 	var kind string
 	c := &cobra.Command{
 		Use:   "model [NAME]",
@@ -68,7 +69,12 @@ With --plan, it shows the change and the check, and writes nothing.
 --list shows the local models that kdeps knows by name, one row for each, with
 its size. With NAME it shows each size of the models with NAME in their name
 (gemma2:9b-q5), and with --verbose each size of every model. It needs no
-project. kdeps upgrade models gets the newest list.`,
+project. kdeps upgrade models gets the newest list.
+
+--stop stops the local model servers on this computer that no running agent
+uses, such as PyBot or a llamafile of an agent that you stopped a moment ago.
+A model that a running agent uses keeps running. It needs no project. Use it
+before you remove kdeps on Windows: a model server keeps kdeps.exe in use.`,
 		Example: `  kdeps model                       # show the model of each chat step
   kdeps model --list                # the local models that kdeps knows
   kdeps model llama3.2              # local 1B llamafile (1.1 GB, offline)
@@ -77,9 +83,16 @@ project. kdeps upgrade models gets the newest list.`,
   kdeps model ministral3            # local 3B llamafile that calls tools
   kdeps model claude-sonnet-5-5     # a cloud model from the catalog
   kdeps model ./my-model.gguf       # a model file, or its URL
-  kdeps model my-model --backend groq`,
+  kdeps model my-model --backend groq
+  kdeps model --stop                # stop the local model servers that no agent uses`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if stop {
+				if len(args) > 0 || list {
+					return errors.New("--stop takes no model name and no --list: kdeps model --stop")
+				}
+				return stopUnusedModels(cmd.Context(), cmd.OutOrStdout())
+			}
 			if list {
 				verbose, _ := cmd.Flags().GetBool("verbose")
 				return runLLMModels(kind, strings.Join(args, ""), verbose)
@@ -105,8 +118,38 @@ project. kdeps upgrade models gets the newest list.`,
 	c.Flags().BoolVar(&list, "list", false,
 		"List the local models that kdeps knows; with NAME, those that have it in their name")
 	c.Flags().StringVar(&kind, "type", "", "With --list: only llamafile or gguf models")
+	c.Flags().BoolVar(&stop, "stop", false,
+		"Stop the local model servers that no running agent uses")
 	groupFlags(c, "With --list", "type")
+	groupFlags(c, "Model servers of this computer", "stop")
 	return c
+}
+
+// stopUnusedModels stops the local model servers that no kdeps process uses,
+// and says which ones still run.
+func stopUnusedModels(ctx context.Context, w io.Writer) error {
+	found, err := executorLLM.StopUnusedLocalServers(ctx)
+	if err != nil {
+		return err
+	}
+	if len(found.Stopped) > 0 {
+		fmt.Fprintf(w, "Stopped: %s\n", strings.Join(found.Stopped, ", "))
+	}
+	if len(found.InUse) > 0 {
+		fmt.Fprintf(w, "Still runs, a running agent uses it: %s\n", strings.Join(found.InUse, ", "))
+		fmt.Fprintln(w, "  Stop that agent (Ctrl+C in its terminal), then run kdeps model --stop again.")
+	}
+	if len(found.Old) > 0 {
+		fmt.Fprintf(w, "Still runs, an older kdeps started it: %s\n", strings.Join(found.Old, ", "))
+		fmt.Fprintln(w, "  It stops by itself 10 seconds after its agent stops.")
+	}
+	if len(found.InUse)+len(found.Old) > 0 {
+		return errors.New("a local model server still runs")
+	}
+	if len(found.Stopped) == 0 {
+		fmt.Fprintln(w, "No local model server runs.")
+	}
+	return nil
 }
 
 // modelChoice is what kdeps knows about a model name.

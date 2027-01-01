@@ -66,13 +66,18 @@ make test              # fmt, lint, build, unit, integration, e2e, govulncheck (
 make test FAILFAST=0   # every suite, even after a failure, then a summary of each
 make test-unit         # unit tests only; fails below 90% coverage
 make test-integration  # tests in tests/integration/
+make coverage-merge    # adds up the coverage of the two; fails below .coverage-floor
 make test-e2e          # tests in tests/e2e/
+make test-e2e-coverage # the same, and shows which statements they run
 ```
 
 `make test` also runs CodeQL when `codeql` is installed, and the kdeps-io tests
 when a `kdeps-io` clone is in the repository folder. The summary shows each
 one that it skips. Some tests need a running Docker daemon and are skipped with
 `-short`.
+
+A statement counts as tested when a unit or an integration test runs it. When
+your tests raise the total, raise the percentage in `.coverage-floor` too.
 
 Run the tests as a normal user, with a network connection. As `root` (the
 default in many containers), the tests that expect a "permission denied" error

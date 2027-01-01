@@ -53,6 +53,12 @@ const (
 	LeasePath = "/_kdeps/lease"
 	// StopPath stops the server and the guard at once.
 	StopPath = "/_kdeps/stop"
+	// StopUnusedPath stops the server and the guard when no kdeps process
+	// holds a lease and no request is in progress. A guard of kdeps 3.47 or
+	// older does not know it: the reply has no GuardHeader.
+	StopUnusedPath = "/_kdeps/stop-unused"
+	// GuardHeader is set on the reply to StopUnusedPath.
+	GuardHeader = "X-Kdeps-Guard"
 	// BusyQuery on a lease request marks a job in progress.
 	BusyQuery = "busy=1"
 	// LeaseHeader is set on the lease reply, so a caller can tell a guard
@@ -197,12 +203,35 @@ func (g *guard) handler() stdhttp.Handler {
 			case g.stop <- ReasonStop:
 			default:
 			}
+		case StopUnusedPath:
+			g.stopUnused(w)
 		default:
 			g.begin()
 			defer g.end()
 			proxy.ServeHTTP(w, r)
 		}
 	})
+}
+
+// stopUnused stops the guard when no kdeps process uses the server: 204.
+// With a lease or a request in progress it changes nothing: 409.
+func (g *guard) stopUnused(w stdhttp.ResponseWriter) {
+	g.mu.Lock()
+	used := g.leases > 0 || g.inFlight > 0
+	g.mu.Unlock()
+	w.Header().Set(GuardHeader, "1")
+	if used {
+		w.WriteHeader(stdhttp.StatusConflict)
+		return
+	}
+	w.WriteHeader(stdhttp.StatusNoContent)
+	if f, ok := w.(stdhttp.Flusher); ok {
+		f.Flush()
+	}
+	select {
+	case g.stop <- ReasonStop:
+	default:
+	}
 }
 
 // lease holds the request open until the caller goes away.
@@ -326,4 +355,45 @@ func Stop(ctx context.Context, port int) error {
 		return fmt.Errorf("model guard: port %d is not a guard (status %d)", port, resp.StatusCode)
 	}
 	return nil
+}
+
+// Unused is what StopUnused found at a port.
+type Unused int
+
+// The results of StopUnused.
+const (
+	// UnusedStopped: the guard had no lease and stops now.
+	UnusedStopped Unused = iota
+	// UnusedInUse: a kdeps process uses the server; nothing changed.
+	UnusedInUse
+	// UnusedOldGuard: the port answers, but not as a guard that knows
+	// StopUnusedPath (kdeps 3.47 or older); nothing changed.
+	UnusedOldGuard
+	// UnusedNone: nothing listens on the port.
+	UnusedNone
+)
+
+// StopUnused asks the guard at port to stop its server now, unless a kdeps
+// process uses it.
+func StopUnused(ctx context.Context, port int) Unused {
+	ctx, cancel := context.WithTimeout(ctx, stopTimeout)
+	defer cancel()
+	req, err := stdhttp.NewRequestWithContext(ctx, stdhttp.MethodPost,
+		"http://127.0.0.1:"+strconv.Itoa(port)+StopUnusedPath, nil)
+	if err != nil {
+		return UnusedNone
+	}
+	resp, err := stdhttp.DefaultClient.Do(req)
+	if err != nil {
+		return UnusedNone
+	}
+	_ = resp.Body.Close()
+	switch {
+	case resp.Header.Get(GuardHeader) == "":
+		return UnusedOldGuard
+	case resp.StatusCode == stdhttp.StatusNoContent:
+		return UnusedStopped
+	default:
+		return UnusedInUse
+	}
 }
