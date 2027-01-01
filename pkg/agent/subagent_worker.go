@@ -205,7 +205,7 @@ func argsInSpace(space *worktree.Copy, tool string, args map[string]any) map[str
 	if space == nil {
 		return args
 	}
-	args = maps.Clone(args)
+	args = maps.Clone(api.HomePaths(tool, args))
 	paths := api.FilePaths(tool, args)
 	for key, value := range args {
 		args[key] = pathsInSpace(space, paths, value)

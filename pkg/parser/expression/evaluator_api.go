@@ -27,6 +27,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/homepath"
 	"github.com/kdeps/kdeps/v3/pkg/namespace"
 )
 
@@ -270,7 +271,7 @@ func (e *Evaluator) addIterationAPIWrappers(evalEnv map[string]interface{}) {
 	// fileExists('path') reports whether a file or directory exists (a
 	// component skips a download whose target is already cached).
 	evalEnv["fileExists"] = func(path string) bool {
-		_, err := os.Stat(path)
+		_, err := os.Stat(homepath.Expand(path))
 		return path != "" && err == nil
 	}
 	if e.api.ConfigNamespace != nil {

@@ -279,8 +279,9 @@ func explainNilFetch(err error, exprStr string, env map[string]any) string {
 		case v == nil:
 			notes = append(notes, fmt.Sprintf(
 				"get(%q) is empty: no step with that actionId has run and the request has no field %s. "+
-					"If %s is a step, add it to flow.requires of this step, so that it runs first",
-				name, name, name))
+					"If %s is a step, add it to flow.requires of this step, so that it runs first. If it is there already, "+
+					"its routes, methods or skip left it out of this run: write get(%q)?.field",
+				name, name, name, name))
 		default:
 			if keys := mapKeys(v); len(keys) > 0 {
 				notes = append(notes, fmt.Sprintf("%s(%q) has the keys %s", fn, name, strings.Join(keys, ", ")))

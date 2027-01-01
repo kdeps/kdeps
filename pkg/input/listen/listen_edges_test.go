@@ -353,9 +353,6 @@ func TestFolder_GoneAndBack(t *testing.T) {
 
 	_, found := r.src.file(r.dir)
 	assert.False(t, found, "a folder is not a file")
-	t.Setenv("HOME", "/home/ann")
-	t.Setenv("USERPROFILE", "/home/ann")
-	assert.Equal(t, filepath.Join("/home/ann", "in"), homePath("~/in"))
 }
 
 // The listener cannot save what it saw: the error says so.

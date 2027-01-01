@@ -69,7 +69,9 @@ func TestReadChatFiles_ImagesAndText(t *testing.T) {
 	}, files.images)
 	assert.Equal(t, "ask", files.prompt("ask"))
 
-	files, err = readFiles(t, ctx, filepath.Join(ctx.FSRoot, "n.md"), "up-n.md")
+	t.Setenv("HOME", ctx.FSRoot)
+	t.Setenv("USERPROFILE", ctx.FSRoot)
+	files, err = readFiles(t, ctx, "~/n.md", "up-n.md")
 	require.NoError(t, err)
 	assert.Empty(t, files.images)
 	want := "<file name=\"n.md\">\n# Hi\n</file>\n\n<file name=\"up-n.md\">\n# Hi\n</file>"
