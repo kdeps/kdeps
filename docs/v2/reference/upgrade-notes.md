@@ -35,7 +35,14 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 ## 3.48.0
 
-**You must do:** nothing, unless your project reads a request field that has the name of one of its steps. See the first line of "Changed".
+We built projects with kdeps 3.47.0, and ran them again with 3.48.0: a new project of each template, the 5 tutorials, the projects of `examples/`, 4 installed packages, and the first versions of 6 packages, which read steps with `get()`. These are 78 projects and agents. Each one validated as before, and each `kdeps test` gave the same result. No project file needs a change. The old package versions have fewer warnings, and a request that set the result of a skipped step on 3.47.0 does not set it on 3.48.0.
+
+**You must do:**
+
+- **Run `kdeps upgrade` after you upgrade kdeps.** It is step 2 of [Each upgrade](#each-upgrade). kdeps 3.48.0 with the parts that 3.47.0 downloaded stops when a project uses a component for the first time: `component validation failed: interface: Additional property outputFields is not allowed`, with the name of the component before it. `kdeps upgrade` gets the new parts, and the error goes.
+- Nothing more, unless your project reads a request field that has the name of one of its steps. See the first line of "Changed".
+
+**If you stay on 3.47.0:** kdeps 3.47.0 cannot download a component that changed for 3.48.0, such as `email_send` or `later_add`, when the computer does not have it yet. The error is `component "email_send" not found` or `component "later_add" could not be downloaded: needs schemas/v1 >=2.59.0, which is not published for this kdeps`. Components that the computer already has still work. To use the component, upgrade kdeps.
 
 **Changed:**
 
@@ -59,6 +66,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 | `kdeps validate` | Error: `get('mail').subject: the output of the step mail (email_read) is a list, which has no field subject. Read it from an item: get('mail')[0].subject` | The result of `email_read` is a list of emails, so a read of a field on the list failed at each run with `cannot fetch subject from []interface {}`. Read an item first. A wrong field of an item, `get('mail')[0].subjct`, is an error too. kdeps checks each component with `interface.outputItemFields`. |
 | `kdeps validate` | Error: `get('jobs').job: the output of the step jobs (later_list) has no field job; did you mean get('jobs').jobs?` | The same check as for `http_request`, now also for `email_send`, `compare_files`, `office_texts`, `jev_decide`, `later_add`, `later_list`, `later_cancel` and the five `file_server_` tools. The read was always empty. Use a field that the message names. |
 | `kdeps validate` | Error: `get('news').items[0].titel: an item of items of the output of the step news (feed_read) has no field titel; did you mean get('news').items[0].title?` | kdeps now checks a field of an item of a list that is a field of the result: `items` of `feed_read`, `events` of `calendar_read`, `slots` of `calendar_free`, `jobs` of `later_list`, `files` of `file_server_list`, `codes` of `qr_read`, `pages` of `site_pages` and `broken` of `site_check`. Such a read was always empty. A field of an item read on the list itself, such as `get('news').items.title`, is an error too: write `get('news').items[0].title`. |
+| `kdeps validate` | `model "llama3.2-vision" is no model name of kdeps and no file in ~/.kdeps/models` | The project names a model that kdeps cannot start. Set a model that kdeps knows with `kdeps model NAME`; `kdeps model --list` shows the names. |
 | `kdeps verify` | `the only model of this package is pybot` | Name a language model before you share the package, or say in the README that it answers with PyBot. |
 
 **Good to know:**
