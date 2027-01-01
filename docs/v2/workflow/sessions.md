@@ -1,3 +1,7 @@
+---
+searchWords: remember the conversation remember a user between requests login cookie
+---
+
 # Session configuration
 
 Sessions let resources persist values across multiple HTTP requests from the same caller using `set('key', val, 'session')`. Configure the storage backend in `workflow.yaml` under the top-level `session:` block.

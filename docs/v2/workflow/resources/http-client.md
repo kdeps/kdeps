@@ -1,3 +1,7 @@
+---
+searchWords: call an api fetch something from an api get data from a url rest endpoint request post curl
+---
+
 # http_request component
 
 The `http_request` component makes one outbound HTTP request and returns the status code, headers, raw body, and the parsed JSON body under `data`.

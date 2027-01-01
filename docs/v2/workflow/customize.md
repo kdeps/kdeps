@@ -1,7 +1,7 @@
 ---
 title: Make your first agent your own
 description: Change the project that kdeps new made. Give the agent a role, a different model, your own page, and a step that looks something up.
-searchWords: customize customise change personalize role persona personality instructions system prompt character tone rename title color page first agent next after quickstart
+searchWords: change the prompt change the answer style change the web page html design look customize customise change personalize role persona personality instructions system prompt character tone rename title color page first agent next after quickstart
 ---
 
 # Make your first agent your own
@@ -62,7 +62,7 @@ The command writes the name in each chat step. It also says how large the downlo
 
 `kdeps model --list` shows the others, and `kdeps model` alone shows the model that you have now. For a cloud model such as Claude, see [LLM backends](/workflow/resources/llm-backends).
 
-## Change the page
+## Change the web page {#change-the-page}
 
 The page is one file, `public/index.html`. Open it in an editor and search for these texts:
 

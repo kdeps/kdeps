@@ -86,11 +86,11 @@ const navVersion = process.env.KDEPS_DOCS_VERSION || pkg.version
 // follow it across sections, and each page shows its step number.
 const readingPath: [string, string, string][] = [
   ['Start', 'What is kdeps?', '/start/'],
-  ['Start', 'Why kdeps?', '/start/why-kdeps'],
   ['Start', 'Installation', '/start/installation'],
   ['Start', 'Quickstart', '/workflow/quickstart'],
   ['Start', 'Make your first agent your own', '/workflow/customize'],
   ['Start', 'Concepts', '/start/concepts'],
+  ['Start', 'Why kdeps?', '/start/why-kdeps'],
   ['Tutorials', 'Tutorials', '/tutorials/'],
   ['Tutorials', 'Page summarizer', '/tutorials/page-summary'],
   ['Tutorials', 'Ticket sorter', '/tutorials/ticket-desk'],
@@ -232,6 +232,60 @@ const readingPath: [string, string, string][] = [
   ['Share', 'Examples', '/examples/'],
 ]
 
+type MenuItem = { text: string, link?: string, collapsed?: boolean, items?: MenuItem[] }
+
+// The last group of each guide menu: a reader who is stuck looks there.
+const helpMenu: MenuItem = {
+  text: 'Help',
+  items: [
+    { text: 'Troubleshooting: errors and fixes', link: '/reference/troubleshooting' },
+    { text: 'Frequently asked questions', link: '/reference/faq' },
+    { text: 'Debug on your computer', link: '/workflow/debug' },
+    { text: 'Update kdeps', link: '/start/installation#update-or-remove' },
+    { text: 'Glossary', link: '/reference/glossary' },
+  ]
+}
+
+// The menu of a first visit. The quickstart and the page after it are under
+// /workflow/, and have this menu too: it has what comes before and after them.
+const startMenu: MenuItem[] = [
+  {
+    text: 'Start here',
+    items: [
+      { text: 'What is kdeps?', link: '/start/' },
+      { text: 'Installation', link: '/start/installation' },
+      { text: 'Quickstart', link: '/workflow/quickstart' },
+      { text: 'Make your first agent your own', link: '/workflow/customize' },
+      { text: 'Choose a model', link: '/start/local-models' },
+      { text: 'Concepts', link: '/start/concepts' },
+      { text: 'Why kdeps?', link: '/start/why-kdeps' },
+    ]
+  },
+  {
+    text: 'Tutorials',
+    items: [
+      { text: 'Overview', link: '/tutorials/' },
+      { text: 'Page summarizer', link: '/tutorials/page-summary' },
+      { text: 'Ticket sorter', link: '/tutorials/ticket-desk' },
+      { text: 'News digest', link: '/tutorials/news-digest' },
+      { text: 'Notes helper', link: '/tutorials/notes-helper' },
+      { text: 'Telegram bot', link: '/tutorials/telegram-bot' },
+    ]
+  },
+  {
+    text: 'Next',
+    items: [
+      { text: 'Guides for each task', link: '/workflow/#find-a-guide' },
+      { text: 'Find a component', link: '/workflow/components' },
+      { text: 'Examples', link: '/examples/' },
+      { text: 'Put your agent online', link: '/deploy/online' },
+      { text: 'Share your agent', link: '/registry/#share-your-own-agent' },
+      { text: 'Data sovereignty', link: '/start/data-sovereignty' },
+    ]
+  },
+  helpMenu,
+]
+
 export default defineConfig({
   title: 'kdeps',
   description: SITE_DESCRIPTION,
@@ -323,14 +377,32 @@ export default defineConfig({
     // the plain `nav` array below) show the same version string.
     docsVersion: navVersion,
 
+    // The menu of a phone. MegaNav.vue has the same names in the same order.
     nav: [
-      { text: 'Start', link: '/start/' },
-      { text: 'Tutorials', link: '/tutorials/' },
-      { text: 'Workflow', link: '/workflow/' },
+      {
+        text: 'Start',
+        items: [
+          { text: 'What is kdeps?', link: '/start/' },
+          { text: 'Installation', link: '/start/installation' },
+          { text: 'Quickstart', link: '/workflow/quickstart' },
+          { text: 'Make your first agent your own', link: '/workflow/customize' },
+          { text: 'Choose a model', link: '/start/local-models' },
+          { text: 'Tutorials', link: '/tutorials/' },
+          { text: 'Examples', link: '/examples/' },
+        ]
+      },
+      { text: 'Workflows', link: '/workflow/' },
       { text: 'Agent loop', link: '/workflow/agent-loop/' },
       { text: 'Agencies', link: '/agencies/' },
-      { text: 'LLM server', link: '/llm-server/' },
-      { text: 'Deploy', link: '/deploy/' },
+      {
+        text: 'Deploy',
+        items: [
+          { text: 'Overview', link: '/deploy/' },
+          { text: 'Put your agent online', link: '/deploy/online' },
+          { text: 'Keep an agent running', link: '/deploy/keep-running' },
+          { text: 'LLM server', link: '/llm-server/' },
+        ]
+      },
       { text: 'Registry', link: '/registry/' },
       {
         text: 'Reference',
@@ -340,59 +412,38 @@ export default defineConfig({
           { text: 'Function list', link: '/reference/function-list' },
           { text: 'Key list', link: '/reference/key-list' },
           { text: 'Security', link: '/reference/security' },
-          { text: 'Glossary', link: '/reference/glossary' },
-          { text: 'Troubleshooting', link: '/reference/troubleshooting' },
-          { text: 'FAQ', link: '/reference/faq' },
         ]
       },
-      { text: 'GitHub', link: 'https://github.com/kdeps/kdeps' },
       {
-        text: `v${navVersion}`,
+        text: 'Help',
         items: [
-          { text: 'Changelog', link: 'https://github.com/kdeps/kdeps/releases' },
+          { text: 'Troubleshooting', link: '/reference/troubleshooting' },
+          { text: 'FAQ', link: '/reference/faq' },
+          { text: 'Update kdeps', link: '/start/installation#update-or-remove' },
+          { text: 'Glossary', link: '/reference/glossary' },
+          { text: `Changelog (v${navVersion})`, link: 'https://github.com/kdeps/kdeps/releases' },
           { text: 'Contributing', link: 'https://github.com/kdeps/kdeps/blob/main/CONTRIBUTING.md' },
         ]
-      }
+      },
     ],
 
     sidebar: {
-      '/start/': [
-        {
-          text: 'Start here',
-          items: [
-            { text: 'What is kdeps?', link: '/start/' },
-            { text: 'Why kdeps?', link: '/start/why-kdeps' },
-            { text: 'Installation', link: '/start/installation' },
-            { text: 'Quickstart', link: '/workflow/quickstart' },
-            { text: 'Make your first agent your own', link: '/workflow/customize' },
-            { text: 'Concepts overview', link: '/start/concepts' },
-            { text: 'Tutorials', link: '/tutorials/' },
-            { text: 'Local models', link: '/start/local-models' },
-            { text: 'Data sovereignty', link: '/start/data-sovereignty' },
-          ]
-        },
-        {
-          text: 'Reference',
-          items: [
-            { text: 'Glossary', link: '/reference/glossary' },
-            { text: 'Editors', link: '/reference/editors' },
-            { text: 'AI-assisted authoring', link: '/reference/ai-assisted-authoring' },
-          ]
-        },
-        {
-          text: 'Read next',
-          items: [
-            { text: 'Workflow file', link: '/workflow/' },
-            { text: 'Agent loop', link: '/workflow/agent-loop/' },
-            { text: 'kdeps agencies', link: '/agencies/' },
-            { text: 'kdeps LLM server', link: '/llm-server/' },
-            { text: 'kdeps deploy', link: '/deploy/' },
-            { text: 'kdeps registry', link: '/registry/' },
-          ]
-        },
-      ],
+      '/start/': startMenu,
+      '/tutorials/': startMenu,
+      // VitePress takes the first key that fits: these two stay above '/workflow/'.
+      '/workflow/quickstart': startMenu,
+      '/workflow/customize': startMenu,
 
       '/reference/': [
+        {
+          text: 'Help',
+          items: [
+            { text: 'Troubleshooting: errors and fixes', link: '/reference/troubleshooting' },
+            { text: 'Frequently asked questions', link: '/reference/faq' },
+            { text: 'Glossary', link: '/reference/glossary' },
+            { text: 'Upgrade notes', link: '/reference/upgrade-notes' },
+          ]
+        },
         {
           text: 'Reference',
           items: [
@@ -407,7 +458,9 @@ export default defineConfig({
             { text: 'Management API', link: '/reference/management-api' },
             { text: 'kdeps API', link: '/reference/api' },
             { text: 'Security', link: '/reference/security' },
-            { text: 'Glossary', link: '/reference/glossary' },
+            { text: 'Advanced config', link: '/reference/advanced-config' },
+            { text: 'Editors', link: '/reference/editors' },
+            { text: 'AI-assisted authoring', link: '/reference/ai-assisted-authoring' },
           ]
         },
         {
@@ -527,27 +580,24 @@ export default defineConfig({
           ]
         },
         {
-          text: 'Contributing',
+          text: 'About kdeps',
           collapsed: true,
           items: [
-            { text: 'Advanced config', link: '/reference/advanced-config' },
             { text: 'Stability policy', link: '/reference/stability' },
-            { text: 'Upgrade notes', link: '/reference/upgrade-notes' },
             { text: 'Reliability', link: '/reference/reliability' },
-            { text: 'Tests of local models', link: '/reference/model-tests' },
             { text: 'Safety', link: '/reference/safety' },
+            { text: 'Tests of local models', link: '/reference/model-tests' },
             { text: 'Traceability', link: '/reference/traceability' },
-            { text: 'FAQ', link: '/reference/faq' },
-            { text: 'Editors', link: '/reference/editors' },
-            { text: 'Troubleshooting', link: '/reference/troubleshooting' },
             { text: 'Docs contributing', link: '/reference/contributing-docs' },
             { text: 'Style guide', link: '/reference/style-guide' },
           ]
         },
       ],
 
-      // Only the first three groups start open: a newcomer on the quickstart
-      // sees about 30 links, not 60. The group of the current page opens itself.
+      // Only the first three groups start open, and the task guides are in
+      // six closed groups: a new reader sees about 20 links, not 100. The
+      // group of the current page opens itself. A new task guide goes in one
+      // of the six groups, and in "Find a guide" of workflow/index.md.
       '/workflow/': [
         {
           text: 'Basics',
@@ -555,6 +605,7 @@ export default defineConfig({
             { text: 'Overview', link: '/workflow/' },
             { text: 'Quickstart', link: '/workflow/quickstart' },
             { text: 'Make your first agent your own', link: '/workflow/customize' },
+            { text: 'Tutorials', link: '/tutorials/' },
             { text: 'Resource catalog', link: '/workflow/resources' },
             { text: 'Find a component', link: '/workflow/components' },
             { text: 'Execution flow', link: '/workflow/execution-flow' },
@@ -564,48 +615,84 @@ export default defineConfig({
         {
           text: 'Build an agent that...',
           items: [
-            { text: 'Answers in a chat app', link: '/workflow/chat-bots' },
             { text: 'Watches for changes or runs on a schedule', link: '/workflow/watch' },
             { text: 'Stores data', link: '/workflow/databases' },
-            { text: 'Makes a report', link: '/workflow/reports' },
-            { text: 'Reads Excel, Word and PowerPoint', link: '/workflow/office-files' },
-            { text: 'Reads and makes PDF files', link: '/workflow/pdf' },
-            { text: 'Opens and makes zip files, reads saved emails', link: '/workflow/zip-and-email' },
-            { text: 'Reads and writes JSON, XML and YAML files', link: '/workflow/data-files' },
-            { text: 'Reads and writes Markdown and web pages', link: '/workflow/markdown-html' },
-            { text: 'Draws charts and graphs', link: '/workflow/charts' },
-            { text: 'Makes and reads QR codes and barcodes', link: '/workflow/qr-codes' },
-            { text: 'Says what changed between two versions', link: '/workflow/compare' },
-            { text: 'Gets values out of a text', link: '/workflow/extract-text' },
-            { text: 'Makes ids, checks signatures, signs tokens', link: '/workflow/ids-and-signatures' },
-            { text: 'Reads and builds web addresses', link: '/workflow/web-addresses' },
-            { text: 'Writes money, units and durations', link: '/workflow/amounts' },
-            { text: 'Counts working days and opening hours', link: '/workflow/deadlines' },
-            { text: 'Writes a letter or an email to each person in a list', link: '/workflow/letters' },
-            { text: 'Checks email addresses and phone numbers', link: '/workflow/contact-details' },
-            { text: 'Works with places, distances and addresses', link: '/workflow/places' },
-            { text: 'Makes slugs, file names and tidy text', link: '/workflow/text-forms' },
-            { text: 'Works with lists of records', link: '/workflow/lists' },
-            { text: 'Combines two tables, finds duplicates, adds up groups', link: '/workflow/tables' },
-            { text: 'Sorts tickets, emails and reviews into categories', link: '/workflow/categories' },
-            { text: 'Finds what reviews and survey answers are about', link: '/workflow/themes' },
-            { text: 'Scores leads, offers and answers, the best first', link: '/workflow/score' },
-            { text: 'Finds the customer of a payment, or your product for an order line', link: '/workflow/match-lists' },
-            { text: 'Asks for the details of a booking or a request', link: '/workflow/collect-details' },
-            { text: 'Answers from your own documents, with the source', link: '/workflow/answer-from-documents' },
-            { text: 'Answers questions about Excel files and databases', link: '/workflow/ask-tables' },
-            { text: 'Takes data out of invoices, orders and other documents', link: '/workflow/extract-data' },
-            { text: 'Writes product texts, posts and summaries to your rules', link: '/workflow/write-texts' },
-            { text: 'Corrects spelling and grammar, and nothing else', link: '/workflow/correct-texts' },
-            { text: 'Tells the main points of a long document', link: '/workflow/summaries' },
-            { text: 'Translates texts, app language files and Word files', link: '/workflow/translations' },
-            { text: 'Answers from a whole website, finds broken links', link: '/workflow/websites' },
-            { text: 'Writes down recordings, makes subtitles', link: '/workflow/recordings' },
-            { text: 'Finds the tasks and decisions in meetings and emails', link: '/workflow/meeting-tasks' },
-            { text: 'Fetches and sends files on SFTP, FTP, S3 or Nextcloud', link: '/workflow/file-servers' },
-            { text: 'Reads and changes pictures', link: '/workflow/pictures' },
-            { text: 'Knows your calendar', link: '/workflow/calendar' },
-            { text: 'Works in any language', link: '/workflow/languages' },
+            {
+              text: 'Chats and sends messages',
+              collapsed: true,
+              items: [
+                { text: 'Answers in a chat app', link: '/workflow/chat-bots' },
+                { text: 'Asks for the details of a booking or a request', link: '/workflow/collect-details' },
+                { text: 'Writes a letter or an email to each person in a list', link: '/workflow/letters' },
+                { text: 'Knows your calendar', link: '/workflow/calendar' },
+                { text: 'Works in any language', link: '/workflow/languages' },
+              ]
+            },
+            {
+              text: 'Answers from your own data',
+              collapsed: true,
+              items: [
+                { text: 'Answers from your own documents, with the source', link: '/workflow/answer-from-documents' },
+                { text: 'Answers questions about Excel files and databases', link: '/workflow/ask-tables' },
+                { text: 'Answers from a whole website, finds broken links', link: '/workflow/websites' },
+              ]
+            },
+            {
+              text: 'Reads and makes files',
+              collapsed: true,
+              items: [
+                { text: 'Reads Excel, Word and PowerPoint', link: '/workflow/office-files' },
+                { text: 'Reads and makes PDF files', link: '/workflow/pdf' },
+                { text: 'Makes a report', link: '/workflow/reports' },
+                { text: 'Reads and writes JSON, XML and YAML files', link: '/workflow/data-files' },
+                { text: 'Reads and writes Markdown and web pages', link: '/workflow/markdown-html' },
+                { text: 'Draws charts and graphs', link: '/workflow/charts' },
+                { text: 'Makes and reads QR codes and barcodes', link: '/workflow/qr-codes' },
+                { text: 'Opens and makes zip files, reads saved emails', link: '/workflow/zip-and-email' },
+                { text: 'Reads and changes pictures', link: '/workflow/pictures' },
+                { text: 'Writes down recordings, makes subtitles', link: '/workflow/recordings' },
+                { text: 'Fetches and sends files on SFTP, FTP, S3 or Nextcloud', link: '/workflow/file-servers' },
+              ]
+            },
+            {
+              text: 'Writes and changes texts',
+              collapsed: true,
+              items: [
+                { text: 'Tells the main points of a long document', link: '/workflow/summaries' },
+                { text: 'Writes product texts, posts and summaries to your rules', link: '/workflow/write-texts' },
+                { text: 'Corrects spelling and grammar, and nothing else', link: '/workflow/correct-texts' },
+                { text: 'Translates texts, app language files and Word files', link: '/workflow/translations' },
+                { text: 'Says what changed between two versions', link: '/workflow/compare' },
+                { text: 'Gets values out of a text', link: '/workflow/extract-text' },
+                { text: 'Makes slugs, file names and tidy text', link: '/workflow/text-forms' },
+              ]
+            },
+            {
+              text: 'Sorts, scores and matches',
+              collapsed: true,
+              items: [
+                { text: 'Sorts tickets, emails and reviews into categories', link: '/workflow/categories' },
+                { text: 'Finds what reviews and survey answers are about', link: '/workflow/themes' },
+                { text: 'Scores leads, offers and answers, the best first', link: '/workflow/score' },
+                { text: 'Finds the customer of a payment, or your product for an order line', link: '/workflow/match-lists' },
+                { text: 'Takes data out of invoices, orders and other documents', link: '/workflow/extract-data' },
+                { text: 'Finds the tasks and decisions in meetings and emails', link: '/workflow/meeting-tasks' },
+              ]
+            },
+            {
+              text: 'Works with lists and values',
+              collapsed: true,
+              items: [
+                { text: 'Works with lists of records', link: '/workflow/lists' },
+                { text: 'Combines two tables, finds duplicates, adds up groups', link: '/workflow/tables' },
+                { text: 'Writes money, units and durations', link: '/workflow/amounts' },
+                { text: 'Counts working days and opening hours', link: '/workflow/deadlines' },
+                { text: 'Checks email addresses and phone numbers', link: '/workflow/contact-details' },
+                { text: 'Works with places, distances and addresses', link: '/workflow/places' },
+                { text: 'Reads and builds web addresses', link: '/workflow/web-addresses' },
+                { text: 'Makes ids, checks signatures, signs tokens', link: '/workflow/ids-and-signatures' },
+              ]
+            },
           ]
         },
         {
@@ -636,6 +723,8 @@ export default defineConfig({
           text: 'The model',
           collapsed: true,
           items: [
+            { text: 'Choose a model', link: '/start/local-models' },
+            { text: 'Cloud models and other backends', link: '/workflow/resources/llm-backends' },
             { text: 'Function calling', link: '/workflow/tools' },
             { text: 'Answer quality', link: '/workflow/quality' },
             { text: 'Test a workflow', link: '/workflow/testing' },
@@ -702,7 +791,7 @@ export default defineConfig({
             { text: 'Loader', link: '/workflow/resources/loader' },
             { text: 'Embedding', link: '/workflow/resources/embedding' },
             { text: 'Vector store', link: '/workflow/resources/vector-store' },
-            { text: 'Media', link: '/workflow/resources/media' },
+            { text: 'Media: which one', link: '/workflow/resources/media' },
             { text: 'Transcribe', link: '/workflow/resources/transcribe' },
             { text: 'Speech', link: '/workflow/resources/speak' },
             { text: 'Image', link: '/workflow/resources/image' },
@@ -713,6 +802,7 @@ export default defineConfig({
           text: 'Resources: web & search',
           collapsed: true,
           items: [
+            { text: 'Web: which one', link: '/workflow/resources/web' },
             { text: 'HTTP client', link: '/workflow/resources/http-client' },
             { text: 'Connectors', link: '/workflow/resources/connectors' },
             { text: 'Email', link: '/workflow/resources/email' },
@@ -744,6 +834,7 @@ export default defineConfig({
             { text: 'API response', link: '/workflow/resources/api-response' },
           ]
         },
+        helpMenu,
       ],
 
       '/agencies/': [
@@ -757,6 +848,7 @@ export default defineConfig({
             { text: 'component resource', link: '/agencies/component-resource' },
           ]
         },
+        helpMenu,
       ],
 
       '/llm-server/': [
@@ -765,8 +857,11 @@ export default defineConfig({
           items: [
             { text: 'Overview', link: '/llm-server/' },
             { text: 'Backend config (in workflow)', link: '/workflow/resources/llm-backends' },
+            { text: 'Model server commands', link: '/reference/llm-server/cli' },
+            { text: 'LLM providers', link: '/reference/llm-server/providers' },
           ]
         },
+        helpMenu,
       ],
 
       '/deploy/': [
@@ -782,8 +877,11 @@ export default defineConfig({
             { text: 'Web server mode', link: '/deploy/webserver' },
             { text: 'Standalone binaries', link: '/deploy/binaries' },
             { text: 'TLS / HTTPS', link: '/deploy/tls-https' },
+            { text: 'Backup and your data', link: '/workflow/data-on-disk' },
+            { text: 'Packaging commands', link: '/reference/deploy/cli' },
           ]
         },
+        helpMenu,
       ],
 
       '/registry/': [
@@ -791,29 +889,13 @@ export default defineConfig({
           text: 'kdeps registry',
           items: [
             { text: 'Overview', link: '/registry/' },
+            { text: 'Install an example', link: '/registry/#install-an-example' },
+            { text: 'Share your own agent', link: '/registry/#share-your-own-agent' },
+            { text: 'Registry commands', link: '/reference/registry/cli' },
+            { text: 'Formula file', link: '/reference/registry/formula-spec' },
           ]
         },
-      ],
-
-      '/tutorials/': [
-        {
-          text: 'Tutorials',
-          items: [
-            { text: 'Overview', link: '/tutorials/' },
-            { text: 'Page summarizer', link: '/tutorials/page-summary' },
-            { text: 'Ticket sorter', link: '/tutorials/ticket-desk' },
-            { text: 'News digest', link: '/tutorials/news-digest' },
-            { text: 'Notes helper', link: '/tutorials/notes-helper' },
-            { text: 'Telegram bot', link: '/tutorials/telegram-bot' },
-          ]
-        },
-        {
-          text: 'More',
-          items: [
-            { text: 'Quickstart', link: '/workflow/quickstart' },
-            { text: 'Examples', link: '/examples/' },
-          ]
-        },
+        helpMenu,
       ],
 
       '/examples/': [
@@ -846,6 +928,7 @@ export default defineConfig({
             { text: 'Per-component env vars', link: '/examples/component-env' },
           ]
         },
+        helpMenu,
       ]
     },
 
@@ -899,9 +982,12 @@ export default defineConfig({
               // A pasted error message has many common words. The entry for it
               // on the Troubleshooting page must come before long pages.
               else if (id.startsWith('/reference/troubleshooting#')) b = 1.5
+              // Questions in the words of a new reader.
+              else if (id.startsWith('/reference/faq')) b = 1.4
               // One long table that holds nearly every word.
               else if (id.startsWith('/reference/glossary')) b = 0.4
               else if (/^\/(start|tutorials)\//.test(id) || id.startsWith('/workflow/quickstart')) b = 1.6
+              else if (id.startsWith('/workflow/customize')) b = 1.4
               else if (!id.startsWith('/reference/')) b = 1.2
               const titles = stored && (stored.titles as unknown[])
               if (titles && titles.length === 0) b *= 2 // the page itself, not a section

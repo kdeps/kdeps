@@ -1,3 +1,7 @@
+---
+searchWords: use chatgpt gpt openai claude anthropic gemini google groq mistral cloud model hosted model
+---
+
 # LLM backends
 
 kdeps separates two concerns: which model to call (set in the resource file) and where to call it (set in `~/.kdeps/config.yaml`). As a result, you can switch backends with no change to your workflow.

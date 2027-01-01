@@ -51,6 +51,21 @@ kdeps test           # run the evals; needs no model
 kdeps run --plan     # show what a run starts and which hosts it can call
 ```
 
+## Find a guide
+
+| The agent | Guides |
+| :--- | :--- |
+| Runs on a schedule, or when something changes | [Watch for changes](/workflow/watch) |
+| Stores data | [Store data](/workflow/databases) |
+| Chats and sends messages | [Chat bots](/workflow/chat-bots), [Collect details in a chat](/workflow/collect-details), [Letters and emails to a list](/workflow/letters), [Calendars and appointments](/workflow/calendar), [Work in any language](/workflow/languages) |
+| Answers from your own data | [Answer from your own documents](/workflow/answer-from-documents), [Ask questions about your tables](/workflow/ask-tables), [Read a whole website](/workflow/websites) |
+| Reads and makes files | [Excel, Word and PowerPoint files](/workflow/office-files), [PDF files](/workflow/pdf), [Make a report](/workflow/reports), [JSON, XML, YAML and other data files](/workflow/data-files), [Markdown and web pages](/workflow/markdown-html), [Charts and graphs](/workflow/charts), [QR codes and barcodes](/workflow/qr-codes), [Zip files and saved emails](/workflow/zip-and-email), [Pictures and photos](/workflow/pictures), [Recordings, transcripts and subtitles](/workflow/recordings), [Files on a server](/workflow/file-servers) |
+| Writes and changes texts | [Summaries of documents](/workflow/summaries), [Write texts to your rules](/workflow/write-texts), [Correct spelling and grammar](/workflow/correct-texts), [Translate texts and files](/workflow/translations), [Compare two versions](/workflow/compare), [Get values out of a text](/workflow/extract-text), [Slugs, file names and tidy text](/workflow/text-forms) |
+| Sorts, scores and matches | [Sort messages into categories](/workflow/categories), [Find the themes in feedback](/workflow/themes), [Score and rank a list](/workflow/score), [Match two lists](/workflow/match-lists), [Take data out of documents](/workflow/extract-data), [Tasks and decisions from a meeting](/workflow/meeting-tasks) |
+| Works with lists and values | [Lists of records](/workflow/lists), [Combine and clean tables](/workflow/tables), [Money, units and durations](/workflow/amounts), [Deadlines, working days and opening hours](/workflow/deadlines), [Email addresses, phone numbers and names](/workflow/contact-details), [Places, distances and addresses](/workflow/places), [Web addresses](/workflow/web-addresses), [Ids, hashes, signatures and tokens](/workflow/ids-and-signatures) |
+
+[Find a component](/workflow/components) lists the ready-made steps.
+
 ## Common tasks
 
 - [Chat bots](/workflow/chat-bots) - answer on Telegram, Slack, Discord or WhatsApp
@@ -62,6 +77,7 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 - [Test a workflow](/workflow/testing) - with no model and no API key
 - [Usage and cost](/workflow/usage) - tokens and money
 - [Your data on disk](/workflow/data-on-disk) - what kdeps keeps, and how to delete it
+- [Put your agent online](/deploy/online) - a page that other people can open, with HTTPS
 
 ## Read next
 
