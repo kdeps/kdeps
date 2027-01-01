@@ -4,6 +4,34 @@ Each example is a complete project. Copy its files and run the command on its pa
 
 To build an agent one step at a time, do a [tutorial](/tutorials/).
 
+## On Windows
+
+The pages write their commands for macOS and Linux. Git Bash and WSL run them as they are. In PowerShell, change them as follows:
+
+| On the page | In PowerShell |
+| :--- | :--- |
+| `export NAME=value` | `$env:NAME = "value"` |
+| `NAME=value kdeps run .` | `$env:NAME = "value"` on a line of its own, then `kdeps run .` |
+| `$NAME` | `$env:NAME` |
+| `curl` | `curl.exe` |
+| `\` at the end of a line | A backtick |
+| `-d '{"q": "Hello!"}'` | The JSON first, then `--data-binary '@-'` at the end |
+
+For example, the commands of the [Function calling](/examples/function-calling) page become:
+
+```powershell
+$env:KDEPS_API_AUTH_TOKEN = "dev-token"
+kdeps run .
+```
+
+```powershell
+'{"q": "What is the square root of 144, and search for blue widgets?"}' | curl.exe -X POST http://localhost:16395/api/v1/tools `
+  -H "Authorization: Bearer $env:KDEPS_API_AUTH_TOKEN" `
+  -H "Content-Type: application/json" --data-binary '@-'
+```
+
+A file upload (`-F "file=@./report.pdf"`) and a call with no body need only `curl.exe` and the backtick. [Call your agent from a program](/workflow/call-your-agent#powershell) gives the reasons.
+
 ## Start here
 
 | Example | What it builds |

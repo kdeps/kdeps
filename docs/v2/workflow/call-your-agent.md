@@ -8,9 +8,17 @@ You need a workflow with an `apiServer`, for example the one from `kdeps new my-
 
 Make a token for each user or program that calls the agent:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 export AGENT_TOKEN=$(kdeps config --add-client my-app)
 ```
+
+```powershell [Windows (PowerShell)]
+$env:AGENT_TOKEN = kdeps config --add-client my-app
+```
+
+:::
 
 Restart `kdeps run` after you add a client. See [A token for each client](/reference/security#a-token-for-each-client).
 
@@ -35,13 +43,15 @@ In PowerShell, use this form. kdeps prints it when an agent starts on Windows:
 
 ```powershell
 '{"q":"Hello!"}' | curl.exe -X POST http://localhost:16395/api/v1/chat `
-  -H "Authorization: Bearer $(kdeps config --token)" `
+  -H "Authorization: Bearer $env:AGENT_TOKEN" `
   -H "Content-Type: application/json" --data-binary '@-'
 ```
 
 - **`curl.exe`, not `curl`.** In Windows PowerShell 5.1, `curl` is a different command, `Invoke-WebRequest`.
 - **The body goes in on stdin.** Windows PowerShell 5.1 changes the quotes of a JSON text that is an argument, so `-d '{"q":"Hello!"}'` sends text that is not JSON.
 - **A line ends with a backtick**, where the other shells have `\`.
+- **A variable of the environment** is `$env:NAME`, and you set it with `$env:NAME = "value"`. The other shells have `$NAME` and `export NAME=value`. For `NAME=value kdeps run`, set the variable on a line of its own first.
+- **A file upload** (`-F file=@invoice.pdf`) and a call with no body need only `curl.exe`.
 - **A JSON text for a kdeps flag** has the same problem. Save it in a file and give the file: `kdeps run . --event "@event.json"`.
 - **Git Bash and WSL** use the `curl` command of the section above.
 
@@ -138,10 +148,19 @@ kdeps export openapi . --server https://agent.example.com --output openapi.json
 
 A step keeps values for one caller with `set('key', value, 'session')`. A browser and a Python `requests.Session` send the session cookie back. A client that keeps no cookies sends its own id with each call:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 SESSION=$(uuidgen)
 curl http://localhost:16395/api/v1/chat -H "X-Session-Id: $SESSION" ...
 ```
+
+```powershell [Windows (PowerShell)]
+$SESSION = [guid]::NewGuid()
+curl.exe http://localhost:16395/api/v1/chat -H "X-Session-Id: $SESSION" ...
+```
+
+:::
 
 Use a random id. Everybody who has the id has the session. See [Sessions](/workflow/sessions).
 

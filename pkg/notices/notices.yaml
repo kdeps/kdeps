@@ -184,6 +184,8 @@ export.k8s.usage_limits: |-
 
 # kdeps run --plan.
 run.plan_next: "Next: kdeps run {path} without --plan starts it"
+# The same, when the plan lists a value that is not set.
+run.plan_next_set: "Next: set what is listed under \"Missing runtime configuration\", then kdeps run {path} without --plan starts it"
 
 # The first time that a command needs parts of kdeps: they are downloaded, with
 # no question. assets.progress is for a slow download without a terminal.
@@ -339,6 +341,9 @@ add.after.jev_decide: |2-
 # Once per process, when a step or tool that can change state runs because
 # KDEPS_PERMISSION_MODE is unset (the default is danger-full-access).
 permission.unrestricted_default: "Running with full access: steps and tools can write files and run commands without asking. Set KDEPS_PERMISSION_MODE=workspace-write or ask to limit them (https://kdeps.com/reference/safety)."
+# kdeps test, when the same project had the whole warning above in the last
+# day: the short form, so that many runs in a row do not repeat the long one.
+permission.unrestricted_short: "Running with full access. Limit it: KDEPS_PERMISSION_MODE=workspace-write (https://kdeps.com/reference/safety)."
 
 # kdeps model-server: the model server commands need Docker.
 llm.no_docker: "docker is not installed: kdeps model-server builds and runs the server as a Docker image (https://docs.docker.com/get-docker/)"

@@ -130,6 +130,8 @@ component:
 
 ## Running
 
+In PowerShell on Windows, the commands below have a different form: see [On Windows](/examples/#on-windows).
+
 ```bash
 kdeps test                                       # no token, no model, sends nothing
 export TELEGRAM_BOT_TOKEN="1234567890:AAH..."   # or: kdeps secret set telegram_bot_token

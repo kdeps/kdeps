@@ -274,10 +274,21 @@ The model gives only a path. The address and the password stay in your settings,
 
 A folder can take the place of the server. Nothing leaves this computer:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 mkdir -p test-server/orders && cp example.csv test-server/orders/
 FILE_SERVER_URL=./test-server kdeps run
 ```
+
+```powershell [Windows (PowerShell)]
+mkdir test-server/orders
+cp example.csv test-server/orders/
+$env:FILE_SERVER_URL = "./test-server"
+kdeps run
+```
+
+:::
 
 ## Errors
 

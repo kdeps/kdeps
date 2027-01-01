@@ -42,9 +42,9 @@ func Comments(value any, field string) ([]any, []string, string, error) {
 		return []any{}, nil, field, nil
 	}
 	if _, isRecord := items[0].(map[string]any); isRecord {
-		names := fields(items)
+		names := Fields(items)
 		if field == "" {
-			field = longest(items, names)
+			field = Longest(items, names)
 		}
 		if field == "" {
 			return nil, nil, "", errors.New("no field of the records has a text")
@@ -95,7 +95,8 @@ func asAny[T any](items []T) []any {
 	return out
 }
 
-func fields(items []any) []string {
+// Fields are the names of the fields of records.
+func Fields(items []any) []string {
 	names := map[string]bool{}
 	for _, item := range items {
 		record, _ := item.(map[string]any)
@@ -106,8 +107,8 @@ func fields(items []any) []string {
 	return slices.Sorted(maps.Keys(names))
 }
 
-// longest is the field with the most text.
-func longest(items []any, names []string) string {
+// Longest is the field with the most text.
+func Longest(items []any, names []string) string {
 	best, most := "", 0
 	for _, name := range names {
 		size := 0

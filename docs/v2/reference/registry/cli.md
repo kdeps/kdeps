@@ -42,7 +42,7 @@ Each is a top-level `kdeps` command.
 | `kdeps upgrade --check` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
 | `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens that its tool definition adds in an agent loop to the LLM context; `--assets` counts the assets of kdeps on each shelf, with their context tokens; `kdeps list <shelf>` shows the assets of one shelf with version and state, and `--assets --verbose` shows them all |
-| `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `kdeps verify`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands |
+| `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `kdeps verify`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands. This form needs a kdeps release after 3.48.0 |
 | `kdeps publish OWNER/REPO@TAG` | The same for a release, from any folder: print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
 | `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps upgrade --check` replaces the copy, and your change with it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
@@ -359,6 +359,8 @@ kdeps publish
 ```
 
 `kdeps publish` prints the formula on standard output, and the link and the warnings on standard error. Thus `kdeps publish > my-agent.yaml` saves only the formula.
+
+The form with no address, the link and the messages below need a kdeps release after 3.48.0. With 3.48.0 or older, name the release: `kdeps publish <owner>/<repo>@v1.2.0`.
 
 | `kdeps publish` says | What to do |
 |---|---|

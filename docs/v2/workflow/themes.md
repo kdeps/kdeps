@@ -183,6 +183,7 @@ evals:
 ## Read next
 
 - [LLM resource](/reference/resources/llm#themes-of-a-list) - every key of `themes`
+- [Score and rank a list](/workflow/score) - which texts are the best
 - [Charts and graphs](/workflow/charts) - a bar for each theme
 - [Hide personal data](/workflow/personal-data) - before comments go to a model in the cloud
 - [Write texts to your rules](/workflow/write-texts) - a summary of the themes in 100 words

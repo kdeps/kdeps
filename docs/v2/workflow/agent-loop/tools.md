@@ -40,9 +40,18 @@ kdeps info tools/read_file   # one tool
 
 By default the tools have full access: they can write files and run commands. Set a permission mode to limit them:
 
-```bash
+::: code-group
+
+```bash [macOS or Linux]
 KDEPS_PERMISSION_MODE=read-only kdeps run --dev
 ```
+
+```powershell [Windows (PowerShell)]
+$env:KDEPS_PERMISSION_MODE = "read-only"
+kdeps run --dev
+```
+
+:::
 
 | Mode | The model can |
 | :--- | :--- |

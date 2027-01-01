@@ -65,7 +65,8 @@ kdeps validate
 kdeps verify
 git tag v1.0.0
 git push origin HEAD v1.0.0
-kdeps publish   # prints the formula, and a link that opens the pull request with it
+kdeps publish <owner>/<repo>@v1.0.0   # after 3.48.0, kdeps publish alone is enough
+# Open a PR to https://github.com/kdeps/registry with the printed formula
 ```
 
 See the skill's [registry reference](https://github.com/kdeps/skill/blob/main/skills/kdeps/references/registry.md)
