@@ -17,7 +17,7 @@ An LLM is probabilistic: the same question twice can get two answers. The workfl
 
 The same request always goes through the same resources. `requires:` sets the order. Validations run before a model call. The output follows a fixed schema. The text that the model writes can be different each time. But the steps, their order, and the shape of the output do not change.
 
-If the input is wrong, the workflow stops quickly with a clear error. It does not hallucinate a response. The structure of the output is reproducible and auditable, and the workflow can run safely without supervision. For these reasons, kdeps is applicable to production, not only to demos.
+If the input is wrong, a check stops the run with a clear error before the model gets it. This does not make the model correct: its text can still be wrong. So let a check, a [fixed list of answers](/workflow/categories) or [a person](/workflow/approvals) look at an answer before a step acts on it. [Tests of local models](/reference/model-tests) shows how often small models are wrong.
 
 Inside `loop:`, the model picks tools. `requires:` still sets the order of the steps around that chat.
 
@@ -26,17 +26,16 @@ Inside `loop:`, the model picks tools. `requires:` still sets the order of the s
 **The YAML is the behavior specification.** The `workflow.yaml` and
 `resources/*.yaml` files in your repository fully define what your appliance
 does. They set the model that it calls, the data that it validates, the steps
-and their order, and the shape of the response. There is no database of agent
-state, no proprietary project file, and no web console that holds the source of
+and their order, and the shape of the response. No database, no proprietary project file, and no web console holds the source of
 truth. When you change the YAML and commit it, the appliance changes its
 behavior. Your git history is the changelog of the agent behavior.
 
-Only the backend binding is *outside* the repository. The backend binding is
-the LLM backend, model names, API keys, and database connections in
-`~/.kdeps/config.yaml` and environment variables. This is intentional. The same
-repository runs with a local llamafile on your laptop and with a cloud model in
-production, with no diff. The agent logic is in git. Only its connection to a
-specific model is not in git.
+The addresses and the keys of the model providers, and the database connections,
+are *outside* the repository: in `~/.kdeps/config.yaml`, in the vault and in
+environment variables. A chat step can name its model, or say `name: router`
+and leave the choice to `config.yaml`. With the router, the same repository runs
+with a local model on your laptop and with a cloud model in production, with no
+diff. See [Routing](/workflow/resources/llm-routing).
 
 The core loop needs nothing but git and the `kdeps` binary: edit YAML, commit,
 `kdeps run` or `kdeps build`. Everything below builds on that.
@@ -47,9 +46,9 @@ The core loop needs nothing but git and the `kdeps` binary: edit YAML, commit,
   validations, and prompts in a pull request.
 - **Version** with a git tag. A tag is a release. `kdeps validate` and
   `kdeps build` run against any checkout or tag.
-- **Build reproducibly** in CI: `kdeps validate` -> `kdeps build` ->
-  `docker push`, triggered on tag. The same commit yields the same appliance,
-  runtime and model pinned.
+- **Build** in CI: `kdeps validate` -> `kdeps build` ->
+  `docker push`, triggered on tag. The image holds the runtime and the model, so
+  it runs the same way on each server.
 - **Share (optional).** The [kdeps registry](/registry/) lets you install and
   publish agents and components by name. `kdeps install owner/repo` pulls
   directly from a GitHub repository, with no registry entry. You do not need
@@ -94,7 +93,7 @@ Model APIs deprecate and SDK interfaces change. kdeps reduces how many of those 
 What stays stable:
 
 - **Local LLMs do not break underneath you.** With Ollama or any self-hosted model, the interface changes only when you update it. No vendor deprecation notices, no sunset dates.
-- **The backend is separate from the workflow.** Cloud model names are in `~/.kdeps/config.yaml`, not in `workflow.yaml`. When a provider removes a model, you change one line in the configuration. The workflow does not change.
+- **A model is one line.** When a provider removes a model, `kdeps model NEW` writes the new name in each chat step. With `name: router`, you change `~/.kdeps/config.yaml` and not the project.
 - **Your logic is code you own.** SQL, LLM prompts, Python, exec, email, inter-agent calls - these change when you change them.
 
 ## What you should expect to maintain
@@ -114,10 +113,10 @@ The guarantee is not that your YAML runs forever on any future major version of 
 |------|----------|
 | Developers | Ship AI features into products (APIs, bots, internal tools) without glue code |
 | Operations teams | Automate repetitive work: log analysis, PR reviews, triage, ticket creation, incident messaging |
-| SMEs without an AI hire | Add AI to existing business processes and APIs with near-zero code and no recurring AI bill |
+| SMEs without an AI hire | Add AI to existing business processes and APIs with little code, and with no bill for each call when the model is local |
 | Marketing and growth | Content pipelines, SEO automation, campaign reporting |
 | Regulated and public-sector teams | Meet data-residency rules. Run your own LLM and the workflow in the region you choose |
-| Any team | Replace a human clicking through tabs and copy-pasting between tools |
+| Any team | Move data between tools that people copy by hand now |
 
 Examples: log-file analysis, automated code review, a JIRA ticket from an alert, an incident summary posted to MS Teams. Each is a workflow calling a model and one or two APIs, deployed as one image.
 
@@ -127,7 +126,7 @@ kdeps is short for knowledge dependencies. It grew out of [Kartographer](https:/
 
 ## Built on
 
-kdeps uses two small open-source projects that the team develops with it. Both are standalone Go tools you can use on their own.
+kdeps uses a small open-source project that the team develops with it. You can use it on its own.
 
 | Project | What it does | Where kdeps uses it |
 |---|---|---|

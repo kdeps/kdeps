@@ -34,7 +34,7 @@
 
 A schedule, a chat message, a file, a webhook or an API call starts a run. The steps run in a fixed order: checks, model calls, tools, HTTP requests, SQL and your scripts. A connector sends the answer.
 
-**What is different:** the whole agent is a folder of files. You review it in git, you test it with `kdeps test`, and you ship it together with its model as one binary, a container or a bootable ISO. Other tools keep the logic in a web editor, need a cloud model, or leave the server for you to write.
+**What is different:** the whole agent is a folder of files. You review it in git, you test it with `kdeps test`, and you ship it together with its model as one binary, a container or a bootable ISO. Many other tools keep the logic in a web editor, need a cloud model, or leave the server for you to write.
 
 <p align="center">
   <a href="https://kdeps.com/workflow/quickstart">
@@ -124,11 +124,13 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | You want to | Read |
 |---|---|
 | Know what kdeps is, in plain words | [What is kdeps?](https://kdeps.com/start/) |
+| Decide if kdeps fits | [Why kdeps?](https://kdeps.com/start/why-kdeps): cost, hardware, limits, and a comparison with other tools |
 | Make your first agent | [Quickstart](https://kdeps.com/workflow/quickstart): the steps above, with each file explained |
 | Build a useful agent, one step at a time | [Tutorials](https://kdeps.com/tutorials/): a page summarizer, a ticket sorter, a news digest, a notes helper, a Telegram bot |
 | Let other people use your agent | [Put your agent online](https://kdeps.com/deploy/online) |
 | Understand the parts of a project | [Concepts](https://kdeps.com/start/concepts) |
 | Find the ready-made step for a task | [Find a component](https://kdeps.com/workflow/components) |
+| Move a script or a flow to kdeps | [From Python, LangChain, n8n or Dify](https://kdeps.com/workflow/move-to-kdeps) |
 | Copy a complete project | [Examples](https://kdeps.com/examples/) and [`examples/`](examples) |
 | Look up a command, a field or a function | [CLI](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [expression functions](https://kdeps.com/reference/expression-functions) |
 | Install in another way, or update an older kdeps | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
@@ -262,18 +264,22 @@ See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/se
 | You write | YAML files | A flow in a web editor | Python or TypeScript | Settings in a web console |
 | The logic lives in | Git | The database of the tool | Git | The servers of the vendor |
 | Runs offline with a local model | Yes, by default | If you set it up | If you build it | No |
-| Bill per model call | No, with local models | Depends on the model | Depends on the model | Yes |
-| You install | One binary | A server and its database | Your own app and server | Nothing |
-| Queue, retries, auth, rate limits | Built in | Built in | You write them | Built in |
-| Ships with its model as a binary or ISO | Yes | No | If you build it | No |
+| Bill for each model call | No, with local models | Depends on the model | Depends on the model | Depends on the plan |
+| You install | One binary | An app or a server, with its database | Libraries in your own app | Nothing |
+| API server with a queue and tokens | Built in | Built in | You write it or add a server product | Built in |
+| A run goes on after a crash | No | Depends on the tool | With some, such as LangGraph | Depends on the vendor |
+| Ships with its model as a binary or an ISO | Yes | No | If you build it | No |
+
+[Why kdeps?](https://kdeps.com/start/why-kdeps) compares it with n8n, Dify, LangChain and others by name, and answers what people ask first: cost, hardware, license, maturity, and how to leave again.
 
 ### When another tool is better
 
 - **You want to draw the flow in a browser.** kdeps has no visual editor. A visual workflow builder is the correct tool.
 - **You need hundreds of ready-made integrations.** kdeps has connectors for common services and a generic HTTP step. The large builders have more.
-- **You need the strongest models.** A local model is weaker than the largest cloud models. kdeps can call a cloud model, but then your data leaves your network and you pay per call.
+- **You need the strongest models.** A small local model makes more mistakes than a large cloud model, and is slow with no graphics card. kdeps can call a cloud model, but then your data leaves your network and you pay per call.
+- **A long run must go on after a crash.** kdeps does not save a run in the middle.
 - **Your logic needs a full programming language.** kdeps runs your Python and shell scripts as steps, but the flow is YAML. A code framework gives you more control.
-- **You want a large community.** kdeps is a small project.
+- **You want a large community or a long history.** kdeps is a small project that changes fast, and one maintainer writes most of the code.
 
 ## Community and support
 

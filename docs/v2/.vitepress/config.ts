@@ -169,6 +169,7 @@ const readingPath: [string, string, string][] = [
   ['Running it', 'Personal data', '/workflow/personal-data'],
   ['Running it', 'Company network', '/workflow/company-network'],
   ['Running it', 'Work in a team', '/workflow/teams'],
+  ['Running it', 'Move a script or a flow to kdeps', '/workflow/move-to-kdeps'],
   ['Running it', 'Update an old project', '/workflow/update-project'],
   ['Control flow', 'Items', '/workflow/items'],
   ['Control flow', 'While-loop', '/workflow/loop'],
@@ -754,6 +755,7 @@ export default defineConfig({
             { text: 'Personal data', link: '/workflow/personal-data' },
             { text: 'Company network', link: '/workflow/company-network' },
             { text: 'Work in a team', link: '/workflow/teams' },
+            { text: 'Move a script or a flow to kdeps', link: '/workflow/move-to-kdeps' },
             { text: 'Update an old project', link: '/workflow/update-project' },
           ]
         },

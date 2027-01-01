@@ -3,16 +3,17 @@
   Licensed under the Apache License, Version 2.0
 -->
 <script setup lang="ts">
-// The same comparison as the README: categories, not named products.
+// The same table as the README and start/why-kdeps.md: change all three.
 const cols = ['kdeps', 'Visual workflow builder', 'Agent framework (code)', 'Hosted agent platform']
 const rows: string[][] = [
   ['You write', 'YAML files', 'A flow in a web editor', 'Python or TypeScript', 'Settings in a web console'],
   ['The logic lives in', 'Git', 'The database of the tool', 'Git', 'The servers of the vendor'],
   ['Runs offline with a local model', 'Yes, by default', 'If you set it up', 'If you build it', 'No'],
-  ['Bill per model call', 'No, with local models', 'Depends on the model', 'Depends on the model', 'Yes'],
-  ['You install', 'One binary', 'A server and its database', 'Your own app and server', 'Nothing'],
-  ['Queue, retries, auth, rate limits', 'Built in', 'Built in', 'You write them', 'Built in'],
-  ['Ships with its model as a binary or ISO', 'Yes', 'No', 'If you build it', 'No'],
+  ['Bill for each model call', 'No, with local models', 'Depends on the model', 'Depends on the model', 'Depends on the plan'],
+  ['You install', 'One binary', 'An app or a server, with its database', 'Libraries in your own app', 'Nothing'],
+  ['API server with a queue and tokens', 'Built in', 'Built in', 'You write it or add a server product', 'Built in'],
+  ['A run goes on after a crash', 'No', 'Depends on the tool', 'With some, such as LangGraph', 'Depends on the vendor'],
+  ['Ships with its model as a binary or an ISO', 'Yes', 'No', 'If you build it', 'No'],
 ]
 </script>
 
@@ -20,7 +21,7 @@ const rows: string[][] = [
   <section class="compare">
     <div class="container">
       <h2 class="section-title">The whole agent is a folder of files</h2>
-      <p class="section-sub">A visual builder keeps the logic in its database. A code framework leaves the server for you to write. A hosted platform runs on the servers of the vendor. kdeps keeps the logic in git and ships it with its model. It has no visual editor and fewer integrations than the large builders.</p>
+      <p class="section-sub">A visual builder keeps the logic in its database. A code framework leaves the server for you to write. A hosted platform runs on the servers of the vendor. kdeps keeps the logic in git and ships it with its model. It has no visual editor and fewer integrations than the large builders. <a href="/start/why-kdeps">Compare it with n8n, Dify, LangChain and others</a>.</p>
 
       <div class="table-wrap">
         <table>
@@ -57,6 +58,11 @@ const rows: string[][] = [
   letter-spacing: -0.02em;
   color: var(--vp-c-text-1);
   margin: 0 0 8px;
+}
+
+.section-sub a {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
 }
 
 .section-sub {
