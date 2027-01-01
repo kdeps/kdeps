@@ -1,0 +1,5 @@
+actionId: print
+flow:
+  requires: [answer]
+apiResponse:
+  response: "{{ get('answer').message.content }}"

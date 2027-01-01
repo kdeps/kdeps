@@ -1,0 +1,9 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: explain
+  version: "1.0.0"
+  targetActionId: print
+deploy:
+  input:
+    sources: [file]

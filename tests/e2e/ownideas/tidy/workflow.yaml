@@ -1,0 +1,14 @@
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: tidy
+  version: "1.0.0"
+  targetActionId: move
+deploy:
+  input:
+    listen:
+      - id: inbox
+        folder:
+          path: ~/Scans
+          match: ["*.pdf", "*.docx", "*.txt"]

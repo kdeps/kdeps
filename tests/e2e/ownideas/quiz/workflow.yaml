@@ -1,0 +1,14 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: quiz
+  version: "1.0.0"
+  targetActionId: response
+deploy:
+  apiServer:
+    portNum: 16396
+    routes:
+      - path: /quiz
+        methods: [POST]
+      - path: /answers
+        methods: [POST]

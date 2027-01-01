@@ -1,0 +1,22 @@
+actionId: make
+validations:
+  routes: [/quiz]
+  required: [text]
+chat:
+  model:
+    name: llama3.2
+  context:
+    prompt: "Make 3 questions with 4 options about this text: {{ get('text') }}"
+  harness:
+    output:
+      schema:
+        questions:
+          type: array
+          items:
+            type: object
+            properties:
+              question: {type: string}
+              options: {type: array, items: {type: string}}
+              correct: {type: integer}
+after:
+  - set('quiz', get('make').questions, 'session')

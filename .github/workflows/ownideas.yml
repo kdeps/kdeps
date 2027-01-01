@@ -1,0 +1,20 @@
+name: Own ideas (temporary)
+on:
+  push:
+    branches: [claude/project-thread-mdy6m4]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [llama3.2, ministral3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version-file: go.mod}
+      - run: mkdir -p ~/.local/bin && go build -o ~/.local/bin/kdeps . && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: bash tests/e2e/ownideas/run.sh ${{ matrix.model }}

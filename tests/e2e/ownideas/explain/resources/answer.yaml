@@ -1,0 +1,6 @@
+actionId: answer
+chat:
+  model:
+    name: llama3.2
+  context:
+    prompt: "Explain this error in two sentences and say how to fix it: {{ input('fileContent') }}"

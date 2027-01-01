@@ -1,0 +1,9 @@
+actionId: list
+validations:
+  methods: [GET]
+  routes: [/recipes]
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "SELECT * FROM recipes ORDER BY title"

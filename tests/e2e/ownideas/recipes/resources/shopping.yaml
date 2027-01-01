@@ -1,0 +1,12 @@
+actionId: shopping
+flow:
+  requires: [chosen]
+validations:
+  methods: [GET]
+  routes: [/shopping]
+before:
+  - set('all', flatten(map(get('chosen').data, fromJSON(.ingredients))))
+  - set('groups', groupBy(get('all'), 'name'))
+apiResponse:
+  response:
+    items: "{{ map(keys(get('groups')), {name: #, amount: sum(get('groups')[#], 'amount'), unit: get('groups')[#][0].unit}) }}"

@@ -1,0 +1,10 @@
+# resources/move.yaml
+actionId: move
+flow:
+  requires: [sort]
+component:
+  name: file
+  with:
+    operation: move
+    source: "{{ input('path') }}"
+    path: "~/Sorted/{{ get('sort').choice }}/{{ input('name') }}"

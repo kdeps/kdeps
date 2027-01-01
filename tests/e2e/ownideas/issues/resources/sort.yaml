@@ -1,0 +1,13 @@
+# resources/sort.yaml
+actionId: sort
+validations:
+  skip:
+    - input('action') != 'opened'      # GitHub also calls for a closed or changed issue
+chat:
+  model:
+    name: llama3.2
+  context:
+    prompt: "{{ input('issue').title }}: {{ input('issue').body }}"
+  harness:
+    output:
+      choices: [bug, question, enhancement]

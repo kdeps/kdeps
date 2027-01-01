@@ -1,0 +1,15 @@
+# Keys and settings of this machine: never commit them.
+.env
+.env.*
+!.env.example
+# The databases of the project (databases: in workflow.yaml): they hold data.
+data/*.db
+data/*.db-*
+# What kdeps build writes.
+*.kdeps
+*.kagency
+*.komponent
+*.iso
+*.raw
+*.qcow2
+dist/

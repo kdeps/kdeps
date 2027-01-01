@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/workflow.json
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: recipes
+  description: AI agent powered by kdeps
+  version: "1.0.0"
+  targetActionId: response
+
+deploy:
+  apiServer:
+    hostIp: "0.0.0.0"
+    portNum: 16395
+    routes:
+      - path: /recipes
+        methods: [GET, POST]
+      - path: /recipes/:id
+        methods: [DELETE]
+      - path: /shopping
+        methods: [GET]
+
+
+# kdeps test runs these cases in-process, with no port bound.
+# They need no model. Add a case for each behavior you want to keep.
+evals:
+  - name: health
+    request:
+      path: /health
+    assert:
+      status: 200
+
+  - name: a recipe is saved and gives a shopping list
+    request: {method: POST, path: /recipes, body: {text: "Pancakes: 200 g flour, 2 eggs, 300 ml milk. Mix and bake."}}
+    mock:
+      read: {title: Pancakes, servings: null, ingredients: [{name: flour, amount: 200, unit: g}, {name: eggs, amount: 2, unit: null}]}
+    assert: {status: 200, body: {contains: Pancakes}}
+    then:
+      - request: {path: /recipes}
+        assert: {status: 200, body: {contains: flour}}
+      - request: {path: "/shopping?ids=1,1"}
+        assert: {status: 200, body: {contains: flour}}
+      - request: {method: DELETE, path: /recipes/1}
+        assert: {status: 200}
+      - request: {path: /recipes}
+        assert: {status: 200, body: {jsonPath: [{path: $.data, equals: []}]}}
+
+databases:
+  main:
+    setup: db/

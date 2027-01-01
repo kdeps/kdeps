@@ -1,0 +1,12 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: birthdays
+  version: "1.0.0"
+  targetActionId: mail
+deploy:
+  input:
+    listen:
+      - id: morning
+        schedule:
+          at: "8:00"

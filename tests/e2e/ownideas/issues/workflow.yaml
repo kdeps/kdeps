@@ -1,0 +1,25 @@
+# workflow.yaml
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: issues
+  version: "1.0.0"
+  targetActionId: label
+deploy:
+  input:
+    listen:
+      - id: github
+        webhook:
+          path: /hooks/github                  # on port 16396
+          verify:                              # a call without the signature of GitHub gets 401
+            secret: [GITHUB_WEBHOOK_SECRET]    # the same secret as in the webhook settings on GitHub
+            signature: '{{trimPrefix (index .headers "X-Hub-Signature-256") "sha256="}}'
+evals:
+  - name: a new issue gets a label
+    event: {action: opened, issue: {number: 7, title: Crash, body: It stops}, repository: {full_name: ann/shop}}
+    mock:
+      sort: {choice: bug}
+      label: []
+    assert:
+      steps:
+        label: {with: {path: repos/ann/shop/issues/7/labels, body: {labels: [bug]}}}
