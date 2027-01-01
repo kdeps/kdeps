@@ -20,8 +20,9 @@
 """An editor for `kdeps lsp`: lsp_session.py KDEPS FILE OLD NEW.
 
 It starts the language server, opens FILE, types NEW in place of OLD (the
-file is not saved), prints the marks of FILE, types OLD again, and prints the
-marks again. Each mark is one line: SEVERITY LINE:COLUMN MESSAGE (from 1).
+file is not saved), prints the marks of FILE, asks for the quick fixes of the
+file, makes their changes, and prints the marks again. Each mark is one line:
+SEVERITY LINE:COLUMN MESSAGE (from 1). Each quick fix is one line: fix: TITLE.
 Then it prints "exit CODE" for the code of the server.
 """
 
@@ -92,6 +93,34 @@ def marks(title):
         return
 
 
+def answer(ident):
+    """The result of the request with this id."""
+    while True:
+        try:
+            message = messages.get(timeout=60)
+        except queue.Empty:
+            return []
+        if message is None:
+            return []
+        if message.get("id") == ident and "method" not in message:
+            return message.get("result") or []
+
+
+def fixed(typed):
+    """The text with the change of each quick fix of the file."""
+    whole = {"start": {"line": 0, "character": 0}, "end": {"line": len(typed.split("\n")), "character": 0}}
+    send("textDocument/codeAction", {"textDocument": {"uri": uri}, "range": whole, "context": {"diagnostics": []}}, 3)
+    lines = typed.split("\n")
+    for action in answer(3):
+        print("fix: " + action["title"])
+        for edits in action["edit"]["changes"].values():
+            for edit in edits:
+                start, end = edit["range"]["start"], edit["range"]["end"]
+                line = lines[start["line"]]
+                lines[start["line"]] = line[: start["character"]] + edit["newText"] + line[end["character"] :]
+    return "\n".join(lines)
+
+
 threading.Thread(target=read, daemon=True).start()
 send("initialize", {"capabilities": {}}, 1)
 send("initialized")
@@ -99,9 +128,11 @@ send("textDocument/didOpen", {"textDocument": {"uri": uri, "languageId": "yaml",
 changed = {"textDocument": {"uri": uri, "version": 2}, "contentChanges": [{"text": text.replace(old, new)}]}
 send("textDocument/didChange", changed)
 marks("typed")
-changed = {"textDocument": {"uri": uri, "version": 3}, "contentChanges": [{"text": text}]}
+repaired = fixed(text.replace(old, new))
+print("fixed is the saved text: %s" % (repaired == text))
+changed = {"textDocument": {"uri": uri, "version": 3}, "contentChanges": [{"text": repaired}]}
 send("textDocument/didChange", changed)
-marks("typed right")
+marks("fixed")
 send("shutdown", None, 2)
 send("exit")
 print("exit %d" % server.wait(30))

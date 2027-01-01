@@ -118,6 +118,14 @@ func start(t *testing.T) *session {
 						Severity: "error", Message: "a mistake in " + filepath.Join(dir, "resources"),
 					})
 				}
+				if column := strings.Index(line, "get('a').modl"); column >= 0 {
+					problems = append(problems, lsp.Problem{
+						File: filepath.Join("resources", "step.yaml"), Line: i + 1,
+						Column:   len([]rune(line[:column])) + 1,
+						Severity: "error", Message: "did you mean get('a').model?",
+						Fix: &lsp.Fix{Old: "get('a').modl", New: "get('a').model"},
+					})
+				}
 				if strings.Contains(line, "whole") {
 					problems = append(problems, lsp.Problem{
 						File: filepath.Join(dir, "resources", "step.yaml"), Line: 99,
@@ -206,7 +214,8 @@ func TestServer_Initialize(t *testing.T) {
 	msg := s.read()
 	require.NotNil(t, msg.ID)
 	assert.Equal(t, 1, *msg.ID)
-	assert.JSONEq(t, `{"capabilities":{"textDocumentSync":{"openClose":true,"change":1,"save":true}},
+	assert.JSONEq(t, `{"capabilities":{"codeActionProvider":{"codeActionKinds":["quickfix"]},
+		"textDocumentSync":{"openClose":true,"change":1,"save":true}},
 		"serverInfo":{"name":"kdeps","version":"1.2.3"}}`, string(msg.Result))
 	s.send("initialized", 0, map[string]any{})
 
@@ -252,6 +261,52 @@ func TestServer_MarksTextThatIsNotSaved(t *testing.T) {
 	assert.Equal(t, lsp.URIOf(s.file("resources/step.yaml")), msg.Params.URI)
 	assert.Empty(t, msg.Params.Diagnostics)
 	assert.Equal(t, s.root, s.lastDir(), "text that is as saved needs no copy")
+	require.NoError(t, s.end())
+}
+
+// A mark that proposes a change has a quick fix: the change of its text.
+func TestServer_QuickFix(t *testing.T) {
+	s := start(t)
+	uri := lsp.URIOf(s.file("resources/step.yaml"))
+	s.send("textDocument/didOpen", 0, s.doc("resources/step.yaml", "actionId: step\né: get('a').modl + 1\n"))
+	msg := s.read()
+	require.Len(t, msg.Params.Diagnostics, 1)
+	mark := msg.Params.Diagnostics[0]
+	assert.Equal(t, 3, mark.Range.Start.Character)
+	assert.Equal(t, 16, mark.Range.End.Character, "the mark is the text that the quick fix changes")
+
+	ask := func(line int) []map[string]any {
+		s.send("textDocument/codeAction", 7, map[string]any{
+			"textDocument": map[string]any{"uri": uri},
+			"range": map[string]any{
+				"start": map[string]any{
+					"line":      line,
+					"character": 4,
+				},
+				"end": map[string]any{"line": line, "character": 4},
+			},
+		})
+		var actions []map[string]any
+		require.NoError(t, json.Unmarshal(s.read().Result, &actions))
+		return actions
+	}
+	assert.Empty(t, ask(0), "a line with no mark")
+	actions := ask(1)
+	require.Len(t, actions, 1)
+	assert.Equal(t, "Change to get('a').model", actions[0]["title"])
+	assert.Equal(t, "quickfix", actions[0]["kind"])
+	assert.Equal(t, true, actions[0]["isPreferred"])
+	edit, err := json.Marshal(actions[0]["edit"])
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"changes":{"`+uri+`":[{"newText":"get('a').model","range":{`+
+		`"start":{"line":1,"character":3},"end":{"line":1,"character":16}}}]}}`, string(edit))
+	of, err := json.Marshal(actions[0]["diagnostics"])
+	require.NoError(t, err)
+	assert.Contains(t, string(of), `"message":"did you mean get('a').model?"`)
+
+	// A request that is not JSON of the protocol gets no quick fix.
+	s.send("textDocument/codeAction", 8, "text")
+	assert.Equal(t, "[]", string(s.read().Result))
 	require.NoError(t, s.end())
 }
 

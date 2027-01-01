@@ -198,7 +198,11 @@ func TestLsp_VSCode(t *testing.T) {
 		t.Setenv("PATH", filepath.Dir(editor)+string(os.PathListSeparator)+os.Getenv("PATH"))
 		out, err := run("--vscode=cursor")
 		require.NoError(t, err)
-		assert.Contains(t, out, "cursor now marks the mistakes of kdeps validate while you type.")
+		assert.Contains(
+			t,
+			out,
+			"cursor now marks the mistakes of kdeps validate while you type, with a quick fix for a typo.",
+		)
 		args, err := os.ReadFile(filepath.Join(filepath.Dir(editor), "args.txt"))
 		require.NoError(t, err)
 		assert.Equal(t, "--install-extension --force\n", string(args))

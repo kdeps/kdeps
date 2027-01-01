@@ -513,6 +513,46 @@ func TestAnalyzeWorkflow_GetTypoWarns(t *testing.T) {
 	assert.Contains(t, wa.Warnings()[0].Message, "get('llmm') names no resource; did you mean get('llm')?")
 }
 
+// get('NAME') with no field is a text of the request as often as a step: it
+// gets a warning only when the step requires a step with a name close to
+// NAME and does not read that step.
+func TestAnalyzeWorkflow_GetAloneNearAStepWarns(t *testing.T) {
+	analyze := func(requires []string, response map[string]interface{}) []validator.AnalysisIssue {
+		llm := mkResource("llm", "mail")
+		llm.Validations = &domain.ValidationsConfig{Required: []string{"llms"}}
+		mail := mkResource("mail")
+		resp := mkResource("target", requires...)
+		resp.APIResponse = &domain.APIResponseConfig{Response: response}
+		var typos []validator.AnalysisIssue
+		for _, w := range validator.AnalyzeWorkflow(mkWorkflow("target", llm, mail, resp)).Warnings() {
+			if strings.Contains(w.Message, "names no step") {
+				typos = append(typos, w)
+			}
+		}
+		return typos
+	}
+	warnings := analyze([]string{"llm"}, map[string]interface{}{
+		"typo":     "{{ get('lmm') }}",
+		"again":    "get('lmm')",
+		"declared": "get('llms')",          // validations: names it
+		"far":      "get('question')",      // no step is close to it
+		"email":    "get('email')",         // close to mail, which the step does not require
+		"stored":   "get('lm', 'session')", // a value of a storage
+		"python":   "data.get('lln')",
+	})
+	require.Len(t, warnings, 1)
+	assert.Equal(t, "target", warnings[0].ActionID)
+	assert.Equal(t, "get('lmm') names no step; did you mean get('llm')? "+
+		"If lmm is a value of the request, name it in validations: (required: or rules:)", warnings[0].Message)
+
+	// The step reads llm: lmm is then another value.
+	assert.Empty(t, analyze([]string{"llm"}, map[string]interface{}{"a": "get('llm')", "b": "get('lmm')"}))
+	// The step does not say that it waits for llm.
+	assert.Empty(t, analyze([]string{"mail"}, map[string]interface{}{"b": "get('lmm')"}))
+	// A value that set() gives.
+	assert.Empty(t, analyze([]string{"llm"}, map[string]interface{}{"b": "{{ set('lmm', 1) }}{{ get('lmm') }}"}))
+}
+
 func TestAnalyzeWorkflow_GetOfNoStepWarns(t *testing.T) {
 	llm := mkResource("llm")
 	llm.Validations = &domain.ValidationsConfig{Required: []string{"order"}}
