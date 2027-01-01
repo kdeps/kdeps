@@ -26,6 +26,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
@@ -58,12 +59,65 @@ func checkRunName(args []string) error {
 	if _, err := os.Stat(args[0]); err == nil {
 		return nil
 	}
-	hint := ""
+	near := projectsIn(".")
 	if agentsDir, err := kdepsAgentsDir(); err == nil {
-		hint = suggest.Hint(args[0], listInstalledAgents(agentsDir))
+		near = append(near, listInstalledAgents(agentsDir)...)
+	}
+	hint := suggest.Hint(args[0], near)
+	if hint == "" && checkPackageName(args[0]) == nil {
+		hint = notices.Text("run.install_first", "name", args[0])
 	}
 	return fmt.Errorf("%q does not exist: give a workflow.yaml, its folder, or an installed agent (see kdeps list)%s",
 		args[0], hint)
+}
+
+// projectsIn lists the folders of dir that hold a project.
+func projectsIn(dir string) []string {
+	var names []string
+	for _, name := range entriesOf(dir) {
+		if path, _ := manifest.ResolveDirectoryWorkflowFirst(filepath.Join(dir, name)); path != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// entriesOf is the names of the files and folders of dir that are not hidden.
+func entriesOf(dir string) []string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, entry := range entries {
+		if !strings.HasPrefix(entry.Name(), ".") {
+			names = append(names, entry.Name())
+		}
+	}
+	return names
+}
+
+// missingPathError says that path does not exist, and names the file or folder
+// with almost the same name when there is one.
+func missingPathError(path string) error {
+	hint := ""
+	part, rest := filepath.Clean(path), ""
+	for {
+		parent := filepath.Dir(part)
+		if _, err := os.Stat(parent); err == nil || parent == part {
+			near := suggest.Closest(filepath.Base(part), entriesOf(parent))
+			if near == "" {
+				break
+			}
+			whole := filepath.Join(parent, near, rest)
+			if _, err = os.Stat(whole); err == nil {
+				hint = fmt.Sprintf("; did you mean %q?", filepath.ToSlash(whole))
+			}
+			break
+		}
+		part, rest = parent, filepath.Join(filepath.Base(part), rest)
+	}
+	return fmt.Errorf("%s does not exist: give a workflow.yaml or its folder%s", path, hint)
 }
 
 // resolveInstalledAgentWorkflow finds the workflow manifest for an installed agent.

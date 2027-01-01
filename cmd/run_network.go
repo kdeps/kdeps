@@ -22,13 +22,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
+	"strconv"
 	"syscall"
 	"time"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // CheckPortAvailable checks if a port is available for binding (exported for testing).
@@ -82,6 +85,17 @@ func noIPv6(err error) bool {
 	return errors.Is(err, syscall.EAFNOSUPPORT) || errors.Is(err, syscall.EADDRNOTAVAIL)
 }
 
+// firstOpenPort is the first port that a program of any account may open on
+// Linux and macOS.
+const firstOpenPort = 1024
+
+// needsAdmin reports whether a listen on port failed because only an
+// administrator may open it. Then the port is not in use, and the ports after
+// it fail in the same way.
+func needsAdmin(port int, err error) bool {
+	return port < firstOpenPort && errors.Is(err, fs.ErrPermission)
+}
+
 // FindAvailablePort returns the first available port starting from the given port,
 // incrementing by 1 up to maxPortScanRange ports. Prints a notice when the
 // configured port is in use and a different port is selected.
@@ -103,6 +117,10 @@ func FindAvailablePort(host string, port int) (int, error) {
 				)
 			}
 			return candidate, nil
+		}
+		if needsAdmin(candidate, checkErr) {
+			return 0, errors.New(notices.Text("run.low_port",
+				"port", strconv.Itoa(candidate), "first", strconv.Itoa(firstOpenPort)))
 		}
 	}
 	return 0, fmt.Errorf(

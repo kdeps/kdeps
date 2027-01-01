@@ -281,7 +281,11 @@ func planAddress(host string, port int) string {
 	if override := http.BindPortFromEnv(0); override > 0 {
 		return fmt.Sprintf("%s:%d (KDEPS_BIND_PORT)", host, override)
 	}
-	if err := CheckPortAvailable(host, port); err != nil {
+	err := CheckPortAvailable(host, port)
+	if needsAdmin(port, err) {
+		return fmt.Sprintf("%s:%d, which only an administrator may open: kdeps run does not start", host, port)
+	}
+	if err != nil {
 		return fmt.Sprintf("%s:%d, in use now: kdeps run takes the next free port", host, port)
 	}
 	return fmt.Sprintf("%s:%d (free now)", host, port)

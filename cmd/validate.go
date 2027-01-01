@@ -243,7 +243,7 @@ func nameProject(path string, problems []validator.Problem) {
 func (v *validation) path(inputPath string) error {
 	info, err := os.Stat(inputPath)
 	if errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("%s does not exist: give a workflow.yaml or its folder", inputPath)
+		return missingPathError(inputPath)
 	}
 	if err != nil {
 		return err

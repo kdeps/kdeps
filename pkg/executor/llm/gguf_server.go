@@ -49,6 +49,7 @@ const (
 	archAmd64   = "amd64"
 	archArm64   = "arm64"
 	goosWindows = "windows"
+	goosLinux   = "linux"
 )
 
 //nolint:gochecknoglobals // shared HTTP client for downloads
@@ -85,7 +86,7 @@ func effectiveGOOS() string {
 // separate to download and cache.
 func ggufHasDistinctCPUBuild() bool {
 	goos := effectiveGOOS()
-	return goos == goosWindows || goos == "linux"
+	return goos == goosWindows || goos == goosLinux
 }
 
 // ggufLlamaServerBinary returns the path to the llama-server binary, downloading
@@ -145,7 +146,7 @@ var ggufStartTimeoutFunc = func() time.Duration { return llamafileStartTimeout }
 // differ in what "falling back" actually does to the launched binary).
 func ggufGPUFirstPlatform() bool {
 	goos := effectiveGOOS()
-	return goos == goosWindows || goos == "linux" || goos == "darwin"
+	return goos == goosWindows || goos == goosLinux || goos == "darwin"
 }
 
 // Serve starts a llama-server instance for the given .gguf model file (or
@@ -640,7 +641,7 @@ func detectOSArch() string {
 		goarch = testArch
 	}
 	switch goos {
-	case "linux":
+	case goosLinux:
 		if goarch == archAmd64 {
 			// Vulkan build: GPU-accelerated (NVIDIA/AMD/Intel) via a single
 			// self-contained archive, unlike CUDA which ships its runtime as a
@@ -690,7 +691,7 @@ func detectOSArchCPU() string {
 		goarch = testArch
 	}
 	switch goos {
-	case "linux":
+	case goosLinux:
 		if goarch == archAmd64 {
 			return "ubuntu-x64"
 		}
