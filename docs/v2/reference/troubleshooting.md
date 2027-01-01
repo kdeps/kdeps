@@ -1,5 +1,5 @@
 ---
-searchWords: error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned
+searchWords: error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned Windows PowerShell not recognized as the name of a cmdlet not recognized as a name of a cmdlet Cannot bind parameter Headers Access is denied Access to the path is denied instances of kdeps are still running Close them and try again Remove-Item could not read .env
 ---
 
 # Troubleshooting
@@ -18,7 +18,8 @@ kdeps run --dev --debug   # runs with the full log
 
 | You see | Go to |
 | :--- | :--- |
-| `command not found: kdeps` | [kdeps: command not found](#kdeps-command-not-found) |
+| `command not found: kdeps`, or `The term 'kdeps' is not recognized` | [kdeps: command not found](#kdeps-command-not-found) |
+| On Windows: `Access is denied`, `still running`, `Cannot bind parameter 'Headers'` | [Errors in PowerShell on Windows](#errors-in-powershell-on-windows) |
 | `401` with `authentication required` | [API answers 401](#api-answers-401-authentication-required) |
 | `workflow.yaml not found`, or a YAML error | [Project errors](#project-errors) |
 | `400`, `404` or `405` from your API | [Validation errors](#validation-errors) and [API answers 404 or 405](#api-answers-404-not-found-or-405-method-not-allowed) |
@@ -39,9 +40,26 @@ kdeps: command not found
 zsh: command not found: kdeps
 ```
 
+In PowerShell on Windows the message is:
+
+```text
+kdeps : The term 'kdeps' is not recognized as the name of a cmdlet, function, script file, or operable program.
+The term 'kdeps' is not recognized as a name of a cmdlet, function, script file, or executable program.
+```
+
 The shell does not find the `kdeps` program.
 
-Fix: open a new terminal. If that does not help, add the install folder to `PATH`: see [Command not found](/reference/start/installation#command-not-found).
+Fix: open a new terminal. If that does not help, add the install folder to `PATH`: see [Command not found](/reference/start/installation#command-not-found). It has the command for PowerShell too.
+
+### Errors in PowerShell on Windows
+
+| You see | Cause | Fix |
+| :--- | :--- | :--- |
+| `Cannot bind parameter 'Headers'` after a `curl` command | In Windows PowerShell 5.1, `curl` is another command, `Invoke-WebRequest`. | Write `curl.exe`, and use the command that kdeps prints when the agent starts. See [PowerShell on Windows](/workflow/call-your-agent#powershell). |
+| `rename ...kdeps.exe ....kdeps.exe.old: Access is denied` from `kdeps upgrade --self` | An agent, or the model program that it left, still runs the version before the last update. kdeps kept the version that you had: nothing is broken. | Stop your agents, wait 10 seconds, then run the command again. Releases after 3.48.0 do not have this error. See [Update kdeps](/reference/start/installation#update-kdeps). |
+| `The following instances of "kdeps" are still running` from `scoop uninstall kdeps` | After `Ctrl+C`, the program that holds the local model of an agent, or PyBot, stays for 10 more seconds. | Wait 10 seconds and run the command again. In releases after 3.48.0, `kdeps model --stop` stops that program at once. See [Uninstall kdeps](/reference/start/installation#remove-kdeps). |
+| `Access to the path ... is denied` from `Remove-Item` or `rm -r ~/.kdeps` | The same program has a file in `.kdeps` open. | The same fix. If you removed `kdeps.exe` already, wait 10 seconds, or run `Stop-Process -Name kdeps`. |
+| `could not read .env`, or the first variable of `.env` is missing | Windows PowerShell 5.1 writes `echo "KEY=value" > .env` as UTF-16 text, and `-Encoding UTF8` puts a mark before the first name. kdeps 3.48.0 and older do not read them. PowerShell 7 writes a file that every kdeps reads. | Releases after 3.48.0 read this file. On an older kdeps, make the file with an editor, such as Notepad, or with `Set-Content .env 'KEY=value' -Encoding ascii`. |
 
 ### workflow.yaml not found
 

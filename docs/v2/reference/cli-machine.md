@@ -372,7 +372,7 @@ On Windows, a program that runs cannot be removed. kdeps gives the old program a
 
 ```bash
 kdeps upgrade --self --nightly
-kdeps upgrade --self --target-version 2.35.0
+kdeps upgrade --self --target-version 3.47.0
 ```
 
 ---
