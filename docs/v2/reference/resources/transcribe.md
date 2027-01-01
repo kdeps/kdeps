@@ -70,6 +70,14 @@ The API key comes from `OPENAI_API_KEY` (openai) or `GROQ_API_KEY` (groq). `loca
 | `groq` | `whisper-large-v3-turbo` | `https://api.groq.com/openai/v1` |
 | `local` | `whisper-1` | `http://localhost:8080/v1` |
 
+For a server of your own, LocalAI works with the default values. It downloads its models at the first start:
+
+```bash
+docker run -d -p 8080:8080 localai/localai:latest-aio-cpu
+```
+
+LocalAI refuses `segments` and `verbose_json` with `invalid response_format`. Use `responseFormat: srt`, and `transcript(get('transcribe'))` in a later step gives the list of segments.
+
 OpenAI stops `whisper-1` on 2027-02-26. After that date, the `openai` backend cannot make subtitles (`srt`, `vtt`) or segments (`segments`, `verbose_json`). Use `groq`, `local` or `transcribe_audio_offline`. Groq itself makes no subtitles: kdeps makes them from the segments.
 
 `openai` and `groq` take 25 MB in one call. kdeps makes a larger file smaller (1 hour is about 14 MB), and cuts it in a silence when it is still too large, or longer than 20 minutes for a `gpt` model. It sends 3 parts at one time. `local` has no limit in kdeps. Each call can take 5 minutes.

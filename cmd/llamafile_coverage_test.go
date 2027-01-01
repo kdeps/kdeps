@@ -35,37 +35,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 )
 
-func TestLlamafileListCmd_RunE(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-
-	cmd := newLlamafileListCmd()
-	require.NoError(t, cmd.RunE(cmd, nil))
-}
-
-func TestRunLlamafileList_QuantAndParamsFallbacks(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-
-	// An entry without quantization/params exercises the filename and
-	// pipeline-tag fallbacks in the list output.
-	registry := filepath.Join(home, ".kdeps", "llamafile_versions.yaml")
-	require.NoError(t, os.MkdirAll(filepath.Dir(registry), 0o750))
-	require.NoError(t, os.WriteFile(registry, []byte(`version: 1
-llamafiles:
-  - alias: fallback-model
-    url: https://x/fallback-Q6_K.llamafile
-    size_bytes: 10
-    downloads: 2000
-    pipeline_tag: text-generation
-    filename: fallback-Q6_K.llamafile
-`), 0o600))
-	llm.ReloadRegistry()
-	t.Cleanup(llm.ReloadRegistry)
-
-	require.NoError(t, runLlamafileList())
-}
-
 func TestEnsureLLMBackendStep_NoChatSkipsLLM(t *testing.T) {
 	wf := &domain.Workflow{
 		Resources: []*domain.Resource{

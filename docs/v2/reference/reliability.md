@@ -84,7 +84,7 @@ These failures are outside what kdeps handles for you:
 
 ## Related
 
-- [Keep an agent running](/deploy/keep-running) - systemd, Docker and Kubernetes
+- [Keep an agent running](/deploy/keep-running) - Linux, macOS, Windows, Docker and Kubernetes
 - [Error handling](/reference/workflow/error-handling) - every `onError` field
 - [HTTP client](/reference/resources/http-client) - `retry`, `timeout`, `failOnError`
 - [LLM resource](/reference/resources/llm) - `model.timeout`, `model.retries`

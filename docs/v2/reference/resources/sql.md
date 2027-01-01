@@ -105,7 +105,7 @@ params:
 
 | Statement | Result |
 |---|---|
-| `SELECT`, and a change with `RETURNING` | `{rowsAffected: n, data: [rows], columns: [names]}`, also for 0 or 1 row. Read one row as `get('x').data[0]`. |
+| `SELECT`, and a change with `RETURNING` or `OUTPUT` | `{rowsAffected: n, data: [rows], columns: [names]}`, also for 0 or 1 row. Read one row as `get('x').data[0]`. |
 | `SELECT` with `format: row` | The first row as an object: `get('x').email`. `null` when there is none |
 | `SELECT` with `format: json` | The rows as a JSON string |
 | `SELECT` with `format: csv` | CSV text, header first |
@@ -116,8 +116,9 @@ Columns are in the order of the query. Dates come back as ISO 8601 strings and d
 
 Some results are different for each database:
 
-- **`lastInsertID`** has the new id only in SQLite, MySQL and MariaDB. PostgreSQL, SQL Server and Oracle give 0. In PostgreSQL, read the id with `RETURNING id`.
+- **`lastInsertID`** has the new id only in SQLite, MySQL and MariaDB. PostgreSQL, SQL Server and Oracle give 0. In PostgreSQL, read the id with `RETURNING id`. In SQL Server, use `OUTPUT`.
 - **`RETURNING`** works in PostgreSQL, SQLite and MariaDB. MySQL does not have it: read `lastInsertID`, then the row.
+- **`OUTPUT`** is the SQL Server form, before `VALUES`: `INSERT INTO users (email) OUTPUT INSERTED.id VALUES ($1)`. kdeps 3.48.0 and older run it, but do not give the row.
 - **Oracle** gives the names of the columns in capitals (`ITEM`) and each number as text (`"2"`).
 
 A `SELECT` returns at most `maxRows` rows (1000 when you do not set it). When the query has more, the result also has `truncated: true` and the log has a warning.

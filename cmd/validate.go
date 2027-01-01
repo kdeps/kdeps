@@ -294,12 +294,6 @@ func (v *validation) directory(inputPath string) error {
 	return v.workflowFile(workflowPath)
 }
 
-func validateResourceFile(path string) error { return (&validation{out: os.Stdout}).resourceFile(path) }
-func validateWorkflowFile(path string) error { return (&validation{out: os.Stdout}).workflowFile(path) }
-func validateComponentFile(path string) error {
-	return (&validation{out: os.Stdout}).componentFile(path)
-}
-
 // newYamlParser builds a schema-validated YAML parser for resource/component validation.
 func newYamlParser() (*yaml.Parser, error) {
 	schemaValidator, err := newSchemaValidatorFunc()

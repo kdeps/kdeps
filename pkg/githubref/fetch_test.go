@@ -50,3 +50,20 @@ func TestFetch(t *testing.T) {
 	_, err = Fetch(t.Context(), ref, parent)
 	require.Error(t, err)
 }
+
+// Two downloads that end in the same millisecond both keep their copy.
+func TestMoveToFreeName_SameMillisecond(t *testing.T) {
+	parent := t.TempDir()
+	for _, name := range []string{"a", "b"} {
+		from := filepath.Join(t.TempDir(), name)
+		require.NoError(t, os.MkdirAll(from, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(from, "f"), []byte(name), 0o600))
+		got, err := moveToFreeName(from, parent, 1000)
+		require.NoError(t, err)
+		text, err := os.ReadFile(filepath.Join(got, "f"))
+		require.NoError(t, err)
+		assert.Equal(t, name, string(text))
+	}
+	_, err := moveToFreeName(filepath.Join(parent, "gone"), parent, 5)
+	require.Error(t, err)
+}

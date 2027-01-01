@@ -6,7 +6,7 @@ To build an agent one step at a time, do a [tutorial](/tutorials/).
 
 ## On Windows
 
-The pages write their commands for macOS and Linux. Git Bash and WSL run them as they are. In PowerShell, change them as follows:
+The pages write their commands for macOS and Linux. Git Bash and WSL run them as they are. If you are in the Command Prompt (`cmd.exe`), open PowerShell. In PowerShell, change them as follows:
 
 | On the page | In PowerShell |
 | :--- | :--- |

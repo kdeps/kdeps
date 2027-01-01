@@ -246,3 +246,9 @@ resources:
 	// The mistake has its place in component.yaml: the line and column of the step.
 	require.ErrorContains(t, validateComponentFile(path), "component.yaml:6:73: an expression calls nofunc()")
 }
+
+func validateResourceFile(path string) error { return (&validation{out: os.Stdout}).resourceFile(path) }
+func validateWorkflowFile(path string) error { return (&validation{out: os.Stdout}).workflowFile(path) }
+func validateComponentFile(path string) error {
+	return (&validation{out: os.Stdout}).componentFile(path)
+}

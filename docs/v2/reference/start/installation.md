@@ -21,6 +21,8 @@ brew install kdeps/tap/kdeps
 
 ## Windows (Scoop)
 
+If you do not use Scoop yet, take the [PowerShell script](#windows-powershell): it needs no other program.
+
 ```powershell
 scoop bucket add kdeps https://github.com/kdeps/scoop-bucket
 scoop install kdeps

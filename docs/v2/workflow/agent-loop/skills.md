@@ -7,7 +7,7 @@ Skills and instructions are markdown files that tell the agent how to work.
 | Instructions | The full text, in the system prompt of each request. |
 | Skill | Only the name and the description. The model loads the full text with `load_skill` when a task needs it. |
 
-So put a rule that must always hold in an instructions file, not in a skill.
+So put a rule that must always hold in an instructions file, not in a skill. A small local model can still miss a rule: `qwen3.5:4b` got the text of `KDEPS.md` and did not follow it in our runs. To have kdeps check the answer, use a [judge with a grader](/workflow/agent-loop/judges).
 
 A skill is one markdown file with a name and a description:
 
