@@ -276,3 +276,66 @@ func TestRunEnd_None(t *testing.T) {
 	none.add(func() { t.Fatal("not run") })
 	none.completed()
 }
+
+// stepName is the name that the results of a step have in a run with request.
+func stepName(t *testing.T, step *domain.Resource, change func(ctx *ExecutionContext)) string {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	ctx, err := NewExecutionContext(t.Context(), &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "t"}})
+	require.NoError(t, err)
+	if change != nil {
+		change(ctx)
+	}
+	s := stateOf(step, ctx)
+	return s.name
+}
+
+func TestStateOf_SeesAChangeOutsideTheTextOfTheStep(t *testing.T) {
+	dir := t.TempDir()
+	script := filepath.Join(dir, "a.py")
+	require.NoError(t, os.WriteFile(script, []byte("print(1)"), 0o600))
+	python := &domain.Resource{ActionID: "s", Python: &domain.PythonConfig{ScriptFile: "a.py"}}
+	inDir := func(ctx *ExecutionContext) { ctx.FSRoot = dir }
+	first := stepName(t, python, inDir)
+	assert.Equal(t, first, stepName(t, python, inDir))
+	require.NoError(t, os.WriteFile(script, []byte("print(2)"), 0o600))
+	assert.NotEqual(t, first, stepName(t, python, inDir), "the script changed")
+
+	component := func(model string) func(ctx *ExecutionContext) {
+		return func(ctx *ExecutionContext) {
+			ctx.Workflow.Components = map[string]*domain.Component{"c": {Resources: []*domain.Resource{
+				{ActionID: "in", Chat: &domain.ChatConfig{Model: model}},
+			}}}
+		}
+	}
+	calls := &domain.Resource{ActionID: "s", Component: &domain.ComponentCallConfig{Name: "c"}}
+	assert.Equal(t, stepName(t, calls, component("a")), stepName(t, calls, component("a")))
+	assert.NotEqual(t, stepName(t, calls, component("a")), stepName(t, calls, component("b")))
+
+	reads := &domain.Resource{ActionID: "s", Loop: &domain.LoopConfig{While: "true"}, Chat: &domain.ChatConfig{
+		Prompt: "{{ input.tone }} {{ lang }} {{ inputs.size }} {{ arg }}",
+	}}
+	names := map[string]string{}
+	for what, change := range map[string]func(ctx *ExecutionContext){
+		"nothing": nil,
+		"other": func(ctx *ExecutionContext) {
+			ctx.Request = &RequestContext{Body: map[string]any{"unread": 1, "tone": nil}}
+		},
+		"body":   func(ctx *ExecutionContext) { ctx.Request = &RequestContext{Body: map[string]any{"tone": "kind"}} },
+		"query":  func(ctx *ExecutionContext) { ctx.Request = &RequestContext{Query: map[string]string{"lang": "nl"}} },
+		"client": func(ctx *ExecutionContext) { ctx.Request = &RequestContext{Client: "ann"} },
+		"tool":   func(ctx *ExecutionContext) { ctx.toolArgs = map[string]any{"arg": 1} },
+		"round":  func(ctx *ExecutionContext) { ctx.Items[loopKeyIndex] = 1 },
+		"inputs": func(ctx *ExecutionContext) {
+			ctx.CurrentComponent, ctx.componentInputs = "c", map[string]any{"c.size": 1}
+		},
+	} {
+		name := stepName(t, reads, change)
+		assert.Empty(t, names[name], what)
+		names[name] = what
+	}
+}
+
+func TestHashOf_AValueThatIsNoJSON(t *testing.T) {
+	assert.NotEqual(t, hashOf(func() {}), hashOf("x"))
+}
