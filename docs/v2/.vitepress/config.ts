@@ -144,6 +144,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Read a whole website', '/workflow/websites'],
   ['Workflow basics', 'Recordings, transcripts and subtitles', '/workflow/recordings'],
   ['Workflow basics', 'Tasks and decisions from a meeting', '/workflow/meeting-tasks'],
+  ['Workflow basics', 'Use an API from its documentation', '/workflow/use-an-api'],
   ['Workflow basics', 'Files on a server', '/workflow/file-servers'],
   ['Workflow basics', 'Pictures and photos', '/workflow/pictures'],
   ['Workflow basics', 'Calendars and appointments', '/workflow/calendar'],
@@ -656,6 +657,7 @@ export default defineConfig({
                 { text: 'Opens and makes zip files, reads saved emails', link: '/workflow/zip-and-email' },
                 { text: 'Reads and changes pictures', link: '/workflow/pictures' },
                 { text: 'Writes down recordings, makes subtitles', link: '/workflow/recordings' },
+                { text: 'Calls an API, from its curl command or OpenAPI file', link: '/workflow/use-an-api' },
                 { text: 'Fetches and sends files on SFTP, FTP, S3 or Nextcloud', link: '/workflow/file-servers' },
               ]
             },

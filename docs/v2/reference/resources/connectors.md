@@ -399,6 +399,7 @@ component:
     path: contacts?limit=10
 ```
 
+- [`kdeps add openapi`](/workflow/use-an-api#use-an-openapi-file) writes such a file for each call that you choose from the OpenAPI file of a service.
 - The step's output is the answer of the service, parsed when it is JSON.
 - `kdeps validate` checks the file: a key that does not exist, a template that reads an input or an `env:` name that is not there, and a token with no value.
 - A `chat:` calls it as a tool with `tools: {components: [crm]}`. An agent loop calls it with `loop: {tools: [crm]}`.

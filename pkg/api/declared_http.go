@@ -172,8 +172,17 @@ var declaredToolFuncs = template.FuncMap{
 		}
 		return parsed
 	},
-	"urlquery":   url.QueryEscape,
-	"urlpath":    url.PathEscape,
+	"urlquery": func(v any) string { return url.QueryEscape(templateText(v)) },
+	"urlpath":  func(v any) string { return url.PathEscape(templateText(v)) },
+	// text is a value as text: a large number has all its digits, a missing
+	// value is empty.
+	"text": templateText,
+	// query is the part of an address after the ?, from the arguments that
+	// the call has: {{query .args "limit" "page[size]=page_size"}}.
+	"query": templateQuery,
+	// pick is an object with the arguments that the call has, for a body:
+	// {{json (pick .args "name" "email")}}.
+	"pick":       templatePick,
 	"trimSuffix": strings.TrimSuffix,
 	"trimPrefix": strings.TrimPrefix,
 	// ext is the end of a file name with its dot: {{ext "photos/file_1.jpg"}} is .jpg.

@@ -144,6 +144,8 @@ func guideRules(kind string) []string {
 			"- `kdeps add COMPONENT ID --before STEP` adds a step that STEP reads,",
 			"  `kdeps rename OLD NEW` renames a step in every file, and",
 			"  `kdeps remove STEP` removes one.",
+			"- To call an HTTP API: `kdeps add curl URL -H ... -d ...` makes a step of the curl",
+			"  command in its docs, and `kdeps add openapi FILE` lists the calls of its OpenAPI file.",
 			"- A `chat` makes one model call. `loop: true` runs it as the agent loop,",
 			"  and a `loop:` mapping sets its rules (`tools`, `maxRounds`, `session`,",
 			"  `memory`).",
