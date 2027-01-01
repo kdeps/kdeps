@@ -96,3 +96,13 @@ func TestOpen_Errors(t *testing.T) {
 	require.ErrorContains(t, err, "ttl")
 	assert.Len(t, Hash([]byte("x")), 64)
 }
+
+func TestOpen_AnotherKdepsHasTheFile(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "listen.db")
+	first, err := Open(path, time.Hour)
+	require.NoError(t, err)
+	_, err = Open(path, time.Hour)
+	require.ErrorContains(t, err, "another kdeps runs this project")
+	require.NoError(t, first.Close())
+}

@@ -58,6 +58,28 @@ type collector struct {
 	job       *intake.Job
 	name      string // of the stored conversation
 	session   string // collect.session
+	unlock    func()
+}
+
+// lock waits until no other message of this conversation is in progress: two
+// of them at once would both complete it.
+func (c *collector) lock() error {
+	id := c.session
+	if id == "" {
+		if !c.visitor() {
+			return nil
+		}
+		id = c.ctx.Session.SessionID
+	}
+	workflow := ""
+	if c.ctx.Workflow != nil {
+		workflow = c.ctx.Workflow.Metadata.Name
+	}
+	unlock, err := c.e.conversations.Lock(c.ctx.Ctx, strings.Join([]string{workflow, c.name, id}, "\x00"))
+	if err == nil {
+		c.unlock = unlock
+	}
+	return err
 }
 
 // executeCollect takes the details out of the message of a person, keeps them
@@ -78,8 +100,9 @@ func (e *Executor) executeCollect(ctx *executor.ExecutionContext, config *domain
 	}
 	c := &collector{
 		e: e, ctx: ctx, config: resolved, collect: config.Collect,
-		evaluator: evaluator, env: executor.BuildLLMSubExecutorEnv(ctx),
+		evaluator: evaluator, env: executor.BuildLLMSubExecutorEnv(ctx), unlock: func() {},
 	}
+	defer func() { c.unlock() }()
 	if err = c.open(); err != nil {
 		return nil, fmt.Errorf("%s.%w", collectKey, err)
 	}
@@ -123,6 +146,9 @@ func (c *collector) open() error {
 		return errors.New("session: it is empty: give a value that each conversation has, such as the id of the chat")
 	}
 	c.session, c.name = session, collectStore+cmp.Or(c.config.Step, c.config.ActionID)
+	if err = c.lock(); err != nil {
+		return err
+	}
 	if err = c.load(); err != nil {
 		return err
 	}
@@ -192,8 +218,8 @@ func (c *collector) read(message string) (*intake.Turn, error) {
 	if strings.TrimSpace(message) == "" {
 		return &intake.Turn{}, nil // the start of a conversation: only ask
 	}
-	if c.job.State.Confirming && intake.SaysYes(message) {
-		return &intake.Turn{Confirmed: "yes"}, nil
+	if bare := intake.BareAnswer(message); c.job.State.Confirming && bare != "" {
+		return &intake.Turn{Confirmed: bare}, nil
 	}
 	turn, whole, err := c.job.Read(message)
 	if err != nil || whole {
@@ -227,8 +253,8 @@ func (c *collector) mocked(message string) (*intake.Turn, error) {
 	if err := json.Unmarshal([]byte(*c.config.MockReply), &answer); err != nil {
 		return nil, errors.New("mock: give the values of the message, such as {name: Ann, people: 4}")
 	}
-	if len(answer) == 0 && c.job.State.Confirming && intake.SaysYes(message) {
-		return &intake.Turn{Confirmed: "yes"}, nil
+	if bare := intake.BareAnswer(message); len(answer) == 0 && c.job.State.Confirming && bare != "" {
+		return &intake.Turn{Confirmed: bare}, nil
 	}
 	turn := &intake.Turn{}
 	return turn, c.job.Take(turn, message, answer)

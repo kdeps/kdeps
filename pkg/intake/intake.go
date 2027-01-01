@@ -526,6 +526,28 @@ var reYes = regexp.MustCompile(
 // model.
 func SaysYes(message string) bool { return reYes.MatchString(plain(message)) }
 
+var reNo = regexp.MustCompile(
+	`^(?:(?:no|nope|nah|n|wrong|incorrect)(?: (?:sorry|thanks|thank you))?|` +
+		`(?:(?:no|nope|sorry)(?: (?:sorry|thanks|thank you))? )?(?:that|this|it)(?: is| s) ` +
+		`(?:wrong|incorrect|not right|not correct))$`,
+)
+
+// SaysNo reports whether a message is only a no in English, which needs no
+// model.
+func SaysNo(message string) bool { return reNo.MatchString(plain(message)) }
+
+// BareAnswer is yes or no when the message says only that, in English, and
+// else empty.
+func BareAnswer(message string) string {
+	switch {
+	case SaysYes(message):
+		return yes
+	case SaysNo(message):
+		return no
+	}
+	return ""
+}
+
 // Stops reports whether the message is one of the words that end the
 // conversation.
 func Stops(message string, words []string) bool {

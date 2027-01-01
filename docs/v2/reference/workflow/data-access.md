@@ -183,6 +183,7 @@ Each `request` method has a `get()`/`info()` equivalent - use whichever reads cl
 | `request.file('name')`     | `get('name', 'file')`    |
 | `request.filepath('name')` | `get('name', 'filepath')`|
 | `request.filecount()`      | `info('filecount')`      |
+| `request.files()`          | `info('files')`          |
 | `request.method`           | `info('method')`         |
 
 ## See also
