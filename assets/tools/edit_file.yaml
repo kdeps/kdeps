@@ -2,10 +2,13 @@ version: 2.2.0
 category: code
 aliases: [edit, str_replace_editor, str_replace_based_edit_tool, replace_in_file, edit_text_file]  # other names a model may call it by
 description: |-
-  Edit one line of an existing file. Give file_path, the line to change (line, 1-based) or words that are on it (match), and either:
-  - text: the replacement. Without match, text is the whole new line: write the full line, not only the value that changes. With match, only those words are replaced on the line. text may span several lines. Unindented text keeps the indentation of the line it replaces.
+  Change one line of an existing file. Use read_file first to get the line number.
+  The safe call gives three things: line (the number of the line), match (the old words on that line, copied exactly) and text (the new words). Only those words change, and a wrong line number fails and changes nothing. Example: {"file_path": "/repo/app.py", "line": 12, "match": "timeout = 30", "text": "timeout = 60"}
+  Other calls:
+  - line and text, no match: text replaces the whole line. Write the full new line, not only the value that changes. text may span several lines. Unindented text keeps the indentation of the line it replaces.
+  - match and text, no line: the first line that contains match.
   - append: text inserted after the line (after the end of the file when neither line nor match is given).
-  Use read_file first to get line numbers. To create a file or rewrite a whole file, use write_file.
+  To create a file or rewrite a whole file, use write_file.
 constraints: give exactly one of text or append; the file must exist; with both line and match, the line must contain match
 outputFormat: the edited line number, the line as it was, and the line(s) as they now read with the line before and after
 seeAlso: read_file, write_file
@@ -19,10 +22,10 @@ parameters:
     description: 1-based line to edit (or to append after)
   match:
     type: string
-    description: Words on the line to edit. Without line, the first line containing them is used. With text, only these words are replaced.
+    description: The old words on the line, copied exactly. With text, only these words are replaced. Without line, the first line containing them is used.
   text:
     type: string
-    description: The whole new line. With match, the words that replace match on the line
+    description: With match, the new words that replace match. Without match, the whole new line
   append:
     type: string
     description: Text inserted after the line, or after the end of the file when neither line nor match is given

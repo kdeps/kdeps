@@ -104,6 +104,8 @@ If `text` has no indentation, the tool adds the indentation of line 12 to each l
 
 Only the first `30` on line 12 becomes `60`. Without `line`, the tool uses the first line that contains `match`.
 
+`line`, `match` and `text` together are the safe call, and the description of the tool tells the model to use it first: only the old words change, and a wrong line number fails and changes nothing. A small model that gives only `line` and `text` often writes only the new value, which then replaces the whole line.
+
 ### Append
 
 ```json

@@ -182,7 +182,7 @@ func TestEditFileTool_ResultShowsTheLineAsItWas(t *testing.T) {
 	agent.RegisterBuiltinTools(t.Context(), reg)
 	tool := reg.Get("edit_file")
 	require.NotNil(t, tool)
-	require.Contains(t, tool.Description, "write the full line, not only the value that changes")
+	require.Contains(t, tool.Description, "Write the full new line, not only the value that changes")
 
 	got, err := tool.Execute(map[string]any{"file_path": path, "line": 3, "text": "60"})
 	require.NoError(t, err)
