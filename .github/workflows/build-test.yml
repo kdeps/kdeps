@@ -517,7 +517,9 @@ jobs:
     # The packages below come from the apt mirror of the runner, which is
     # sometimes slow: this step took 5 minutes twice in one afternoon. The
     # downloaded packages are cached for each runner image, and a cache hit
-    # installs them with no network.
+    # installs them with no network. The e2e-debs-cache job saves that cache
+    # from main: a cache that a pull request or a merge queue run saves is
+    # not readable by the others.
     - name: Runner image version
       id: image
       run: echo "version=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
@@ -529,40 +531,7 @@ jobs:
         key: e2e-debs-v1-${{ steps.image.outputs.version }}
 
     - name: Install OS packages for e2e (wkhtmltopdf, espeak, espeak-ng, tesseract, imagemagick)
-      run: |
-        set -euo pipefail
-        debs="$HOME/e2e-debs"
-        if ls "$debs"/*.deb >/dev/null 2>&1 && sudo dpkg -i "$debs"/*.deb; then
-          echo "Installed from the package cache."
-          exit 0
-        fi
-        rm -rf "$debs"; mkdir -p "$debs/partial"
-        pkgs="espeak espeak-ng tesseract-ocr imagemagick"
-        # sudo is outside ci-retry.sh: the time limit then stops apt itself.
-        # Stopping a download is safe; the install after it has no limit.
-        sudo scripts/ci-retry.sh 300 apt-get update
-        # Ubuntu 26.04 dropped wkhtmltopdf. The jammy build still runs there.
-        # If it cannot be installed, the pdf e2e test skips.
-        candidate=$(apt-cache policy wkhtmltopdf | awk '/Candidate:/ {print $2; exit}')
-        if [ -n "$candidate" ] && [ "$candidate" != "(none)" ]; then
-          wk=wkhtmltopdf
-        else
-          wk="$debs/wkhtmltox.deb"
-          scripts/ci-retry.sh 90 curl -fsSL -o "$wk" \
-            https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-3/wkhtmltox_0.12.6.1-3.jammy_amd64.deb
-        fi
-        apt_get="apt-get -o Dir::Cache::archives=$debs"
-        # shellcheck disable=SC2086 # pkgs and apt_get are lists
-        if sudo scripts/ci-retry.sh 300 $apt_get install -y --download-only $pkgs "$wk"; then
-          sudo $apt_get install -y $pkgs "$wk"
-        else
-          echo "::warning::wkhtmltopdf is unavailable on this image; the pdf e2e test skips"
-          rm -f "$debs/wkhtmltox.deb"
-          sudo scripts/ci-retry.sh 300 $apt_get install -y --download-only $pkgs
-          sudo $apt_get install -y $pkgs
-        fi
-        sudo rm -rf "$debs/partial" "$debs/lock"
-        sudo chown -R "$(id -u):$(id -g)" "$debs"
+      run: scripts/ci-e2e-os-packages.sh
 
     # whisper.cpp has no apt package on Ubuntu noble (confirmed live: "E: Unable
     # to locate package whisper-cpp") -- build the whisper-cli binary from
@@ -920,6 +889,40 @@ jobs:
         with:
           path: *lint-cache-paths
           key: ${{ steps.key.outputs.key }}
+
+  e2e-debs-cache:
+    # Saves the OS packages that the Linux suites install (see "Cache OS
+    # packages for e2e" in test-linux). With a merge queue those suites do not
+    # run on a push to main, so nothing saved this cache where pull requests
+    # and queue runs can read it, and each new runner image sent every job
+    # back to the apt mirror. Runs on main pushes that change code and only
+    # downloads when this runner image has no cache yet. Not a required check.
+    needs: changes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Runner image version
+        id: image
+        run: echo "version=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - id: lookup
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/e2e-debs
+          key: e2e-debs-v1-${{ steps.image.outputs.version }}
+          lookup-only: true
+      - name: Download and install the packages
+        if: steps.lookup.outputs.cache-hit != 'true'
+        run: scripts/ci-e2e-os-packages.sh
+      - name: Save the packages
+        if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/e2e-debs
+          key: e2e-debs-v1-${{ steps.image.outputs.version }}
 
   windows-go-cache:
     # Saves the Windows Go build cache that test-windows-suites restores. Runs
