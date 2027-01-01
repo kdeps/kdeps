@@ -180,6 +180,29 @@ func InstalledAssetComponent(name string) (*domain.Component, error) {
 	return decodeComponent(data)
 }
 
+// InstalledAssetComponents reads every kdeps component that is on this
+// computer, by name, and downloads nothing. The set is opened once: under a
+// source directory each open reads every file of the set again, which took
+// most of the time of kdeps explain.
+func InstalledAssetComponents() map[string]*domain.Component {
+	out := map[string]*domain.Component{}
+	names := AssetComponentNames()
+	if len(names) == 0 {
+		return out
+	}
+	set := assets.Open(componentsSet)
+	for _, name := range names {
+		data, err := set.ReadFile(path.Join(componentsSet, name, componentsFile))
+		if err != nil {
+			continue
+		}
+		if comp, decodeErr := decodeComponent(data); decodeErr == nil {
+			out[name] = comp
+		}
+	}
+	return out
+}
+
 // AssetComponentNames lists the kdeps components on this computer.
 func AssetComponentNames() []string {
 	items, err := assets.Items(componentsSet, assets.Root())

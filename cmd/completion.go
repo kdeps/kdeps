@@ -327,8 +327,9 @@ func described(value, about string) string {
 // computer, and the ones that kdeps downloads on their first use.
 func publishedComponentNames() []string {
 	var out []string
+	installed := yamlparser.InstalledAssetComponents()
 	for _, name := range yamlparser.AssetComponentNames() {
-		if comp, err := yamlparser.InstalledAssetComponent(name); err == nil {
+		if comp := installed[name]; comp != nil {
 			out = append(out, described(name, comp.Metadata.Description))
 		}
 	}
