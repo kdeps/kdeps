@@ -35,7 +35,22 @@ fi
 SA_DIR=$(mktemp -d)
 SA_PID=""
 trap 'kill $SA_PID 2>/dev/null; rm -rf "$SA_DIR"' EXIT
-HP=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
+# A port below the range that the system hands out: the tests that run at the
+# same time ask for free ports, and this one is free while kdeps is down.
+HP=$(python3 - <<'PY'
+import random, socket
+
+while True:
+    port = random.randint(20000, 32000)
+    with socket.socket() as s:
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            continue
+    print(port)
+    break
+PY
+)
 mkdir -p "$SA_DIR/proj/resources" "$SA_DIR/home" "$SA_DIR/data"
 : > "$SA_DIR/prep.count"
 cat > "$SA_DIR/proj/workflow.yaml" <<YAML
