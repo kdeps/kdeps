@@ -47,6 +47,8 @@ var (
 	upgradeDetectFunc         = kupgrade.Detect
 	upgradePerformFunc        = kupgrade.Perform
 	upgradeCurrentVersionFunc = kupgrade.CurrentVersion
+	// stdoutIsTerminal reports whether a person reads the output.
+	stdoutIsTerminal = func() bool { return term.IsTerminal(int(os.Stdout.Fd())) }
 )
 
 // runUpgradeCmd implements "kdeps upgrade --self" (and "kdeps upgrade --self
@@ -121,12 +123,6 @@ func printKdepsState(ctx context.Context, w io.Writer) {
 		fmt.Fprintln(w, noUpgradeLine(result, false))
 	}
 }
-
-// stdoutIsTerminal reports whether a person reads the output (overridable in
-// tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var stdoutIsTerminal = func() bool { return term.IsTerminal(int(os.Stdout.Fd())) }
 
 // hintNewerKdeps tells a person at a terminal, after kdeps install, that there
 // is a newer kdeps: the agent they got can need it.
