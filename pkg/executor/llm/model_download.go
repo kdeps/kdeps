@@ -167,7 +167,19 @@ const defaultAria2cFlags = "-c -x 16 -s 16 --console-log-level=warn --summary-in
 const aria2cExitUnfinished = 7
 
 //nolint:gochecknoglobals // test-replaceable
-var downloadWithResumeFunc = downloadWithResume
+var (
+	downloadWithResumeFunc = downloadWithResume
+
+	// downloadWaits are the waits before the tries that follow a broken
+	// connection. The count starts again when a try brings new bytes.
+	downloadWaits = []time.Duration{
+		time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 16 * time.Second,
+	}
+
+	// downloadStall is how long a connection may bring nothing before kdeps
+	// takes it for broken. After a change of network it can stay open for ever.
+	downloadStall = time.Minute
+)
 
 // downloadWithResume tries to download url to dest using aria2c with resume
 // support and multi-connection acceleration. Returns nil on success. Returns

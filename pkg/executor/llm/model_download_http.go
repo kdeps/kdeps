@@ -48,20 +48,6 @@ const (
 	resumePerm         = 0o600
 )
 
-// downloadWaits are the waits before the tries that follow a broken
-// connection. The count starts again when a try brings new bytes.
-//
-//nolint:gochecknoglobals // test-replaceable
-var downloadWaits = []time.Duration{
-	time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 16 * time.Second,
-}
-
-// downloadStall is how long a connection may bring nothing before kdeps takes
-// it for broken. After a change of network it can stay open for ever.
-//
-//nolint:gochecknoglobals // test-replaceable
-var downloadStall = time.Minute
-
 var errDownloadStalled = errors.New("the connection brought no more data")
 
 // partNote is the content of the .resume file.
