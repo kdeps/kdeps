@@ -91,11 +91,16 @@ func (m *ModelManager) EnsureModel(ctx context.Context, config *domain.ChatConfi
 		return m.serveGGUFModelIfNeeded(ctx, config, port)
 	}
 
-	// An Ollama server may have the model already, so its start decides.
+	if backend == backendOllama {
+		// "ollama pull" asks the server to download, so the server starts first.
+		m.serveBackendModel(ctx, backend, config.Model, host, port)
+	}
 	if err := m.downloadModelIfOnline(ctx, backend, config.Model); err != nil {
 		m.logger.WarnContext(ctx, "model download failed", "backend", backend, "model", config.Model, "error", err)
 	}
-	m.serveBackendModel(ctx, backend, config.Model, host, port)
+	if backend != backendOllama {
+		m.serveBackendModel(ctx, backend, config.Model, host, port)
+	}
 	return nil
 }
 

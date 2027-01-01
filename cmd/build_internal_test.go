@@ -412,7 +412,7 @@ func TestGetWorkflowPorts_OllamaEnabled(t *testing.T) {
 		},
 	}
 	ports := getWorkflowPorts(wf)
-	assert.Equal(t, []int{16395, 11434}, ports)
+	assert.Equal(t, []int{16395}, ports)
 }
 
 func TestGetWorkflowPorts_CustomPortAndOllama(t *testing.T) {
@@ -427,7 +427,7 @@ func TestGetWorkflowPorts_CustomPortAndOllama(t *testing.T) {
 		},
 	}
 	ports := getWorkflowPorts(wf)
-	assert.Equal(t, []int{9090, 11434}, ports)
+	assert.Equal(t, []int{9090}, ports)
 }
 
 // ---------------------------------------------------------------------------

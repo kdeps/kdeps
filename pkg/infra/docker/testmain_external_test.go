@@ -35,7 +35,7 @@ func TestMain(m *testing.M) {
 		switch repo {
 		case "kdeps/kdeps":
 			return "2.0.0", nil
-		case "ollama/ollama":
+		case "ollama/ollama", "alpine/ollama":
 			return "0.5.0", nil
 		case "astral-sh/uv":
 			return "0.6.0", nil

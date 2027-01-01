@@ -28,7 +28,8 @@ import (
 const backendOllama = "ollama"
 
 // ResolveInstallOllama determines if Ollama should be installed or bundled.
-// Priority: explicit installOllama setting > chat resources with ollama backend >
+// Priority: explicit installOllama setting > chat resources with ollama backend (their own,
+// the one of this computer, or the one of deploy.runtime.env) >
 // KDEPS_LLM_ROUTER ollama routes. KDEPS_LLM_MODELS alone does not trigger install
 // (models resolve via the file backend).
 func ResolveInstallOllama(workflow *Workflow) bool {
@@ -37,7 +38,7 @@ func ResolveInstallOllama(workflow *Workflow) bool {
 		return *workflow.Settings.AgentSettings.InstallOllama
 	}
 
-	if NeedsOllamaAtRuntime(workflow) || hasOllamaChat(workflow) {
+	if NeedsOllamaAtRuntime(workflow) || hasOllamaChat(workflow) || envNamesOllama(workflow) {
 		return true
 	}
 
@@ -60,6 +61,14 @@ func hasOllamaChat(workflow *Workflow) bool {
 	return false
 }
 
+// envNamesOllama reports whether deploy.runtime.env makes ollama the backend of
+// the chat steps, with no address of a server that runs elsewhere.
+func envNamesOllama(workflow *Workflow) bool {
+	env := workflow.Settings.AgentSettings.Env
+	return HasChatResources(workflow) &&
+		env["KDEPS_DEFAULT_BACKEND"] == backendOllama && env["KDEPS_LLM_BASE_URL"] == ""
+}
+
 // NeedsOllamaAtRuntime checks if the workflow needs a local Ollama process at run time.
 // Backend is configured via KDEPS_DEFAULT_BACKEND (set from ~/.kdeps/config.yaml).
 // Empty backend defaults to "file", so only explicit "ollama" triggers this.
@@ -68,8 +77,7 @@ func NeedsOllamaAtRuntime(workflow *Workflow) bool {
 	if !HasChatResources(workflow) {
 		return false
 	}
-	backend := os.Getenv("KDEPS_DEFAULT_BACKEND")
-	return backend == backendOllama
+	return os.Getenv("KDEPS_DEFAULT_BACKEND") == backendOllama
 }
 
 // HasChatResources returns true if any workflow resource has a chat block.
