@@ -6,10 +6,6 @@ searchWords: score scoring rank ranking rate rating points grade grading rubric 
 
 Give each text of a list, such as a lead, an offer or a support answer, a score from 0 to 100 on your own criteria, with the best first and the words that show why. The model only chooses a level for each criterion, such as `no date` or `within 3 months`. kdeps turns the levels into points and applies the weights.
 
-::: info Needs a kdeps release after 3.48.0
-`harness.output.score` is not in release 3.48.0. Until the next release, take a [nightly build](/reference/start/installation#nightly-builds).
-:::
-
 ## Score a list
 
 <div v-pre>

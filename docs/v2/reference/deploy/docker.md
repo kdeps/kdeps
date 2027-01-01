@@ -159,7 +159,7 @@ resource into the image (`/app/.kdeps/models/`). The container is a standard
 llamafile serves itself in the container. You do not manage an extra process.
 A chat step with another `backend`, or a project with the address of
 [a model server](/reference/llm-server/#kubernetes) in `runtime.env`, gets no
-model file (in a kdeps release after 3.48.0).
+model file.
 
 ```text
 default (file backend)     -> FROM alpine:latest or ubuntu:latest
@@ -253,7 +253,7 @@ Override any field with an explicit semver (`v1.2.3` or `1.2.3`). Use `latest` o
 deploy:
   runtime:
     versions:
-      kdeps: v3.48.0   # optional - default: the version of the kdeps that builds the image (for a source build: the newest stable release)
+      kdeps: v3.49.0   # optional - default: the version of the kdeps that builds the image (for a source build: the newest stable release)
       ollama: 0.5.4    # optional - default: newest ollama/ollama release
       uv: 0.6.3        # optional - default: newest astral-sh/uv release
 ```
@@ -341,7 +341,7 @@ RUN apk upgrade --no-cache && \
 
 # Install kdeps via official install script. Released CLIs pin both the
 # script ref and the binary tag to their own version; dev builds use main.
-RUN curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/v3.48.0/install.sh | sh -s -- -b /usr/local/bin v3.48.0
+RUN curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/v3.49.0/install.sh | sh -s -- -b /usr/local/bin v3.49.0
 
 # kdeps assets (harness, tool definitions, model registries, ...) from the
 # machine running kdeps build: the binary ships none, so the container needs

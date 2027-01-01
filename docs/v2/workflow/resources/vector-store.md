@@ -6,7 +6,7 @@ searchWords: vector database duplicate duplicates documents added twice qdrant a
 
 The `vector_store` component adds documents to a vector database, such as Qdrant, Chroma or pgvector, and finds the ones with a similar meaning. For a search with no database and no embedding model, use the [embedding component](/workflow/resources/embedding).
 
-Most of this page needs a kdeps release after 3.48.0. In 3.48.0 and older, `embedBackend: ollama` fails, each other backend uses its default model in place of `embedModel`, and only Qdrant (with a collection that you made), Weaviate and Redis work.
+Most of this page needs kdeps 3.49.0 or newer. In 3.48.0 and older, `embedBackend: ollama` fails, each other backend uses its default model in place of `embedModel`, and only Qdrant (with a collection that you made), Weaviate and Redis work.
 
 ## Basic usage
 

@@ -63,7 +63,7 @@ evals:
 
 You can mock any step: a model call, an HTTP request, a script. A step with no `mock:` runs for real in `kdeps test`: a paid model gets a call that you pay for, and an HTTP request goes out.
 
-To make a test from a request that failed (in a release after 3.48.0), run `kdeps replay --save NAME`: it writes the request and what the steps before returned. See [Keep the input as a test](/workflow/debug#keep-the-input-as-a-test).
+To make a test from a request that failed, run `kdeps replay --save NAME`: it writes the request and what the steps before returned. See [Keep the input as a test](/workflow/debug#keep-the-input-as-a-test).
 
 ## What you can check
 

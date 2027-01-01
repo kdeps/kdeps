@@ -275,7 +275,7 @@ After the list, the log says how many items failed: `failed: "3 of 400"`.
 
 ## Long lists that stop
 
-A list of 400 rows can take an hour. When row 300 fails, or when you press Ctrl+C, the results of the first 299 rows are lost. With `resume: true`, the next run goes on from row 300. It needs a kdeps release after 3.48.0:
+A list of 400 rows can take an hour. When row 300 fails, or when you press Ctrl+C, the results of the first 299 rows are lost. With `resume: true`, the next run goes on from row 300. For example:
 
 <div v-pre>
 

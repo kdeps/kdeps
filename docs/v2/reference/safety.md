@@ -34,8 +34,8 @@ A package that you bought on kdeps.io is the one run that does not default to fu
 | The agent loops, calling the same tools again and again | Tool budgets block new calls after the limit | No | `pkg/agent/tool_budget_events_test.go` |
 | A large request exhausts memory | The body size limit and preflight refuse oversized requests | No | `pkg/bodylimit/bodylimit_test.go`, `pkg/agent/request_body_preflight_test.go` |
 | Untrusted input is run as an expression | Interpolated values are not parsed again as expressions | No | `pkg/parser/expression/interpolation_injection_test.go` |
-| A secret appears in logs | The log shows the shape of a value and not its text. In the releases after 3.48.0, each value that `secret()` gave is `[redacted]` in the log, in a recorded session, and in the address of a failed `http_request` | No | `pkg/executor/log_redact_test.go`, `pkg/secrets/hide_internal_test.go` |
-| A key goes to another site with a redirect | `http_request` and the connectors send only standard headers, such as `Accept`, to the new host (releases after 3.48.0) | No | `pkg/nethosts/redirect_test.go` |
+| A secret appears in logs | The log shows the shape of a value and not its text. Each value that `secret()` gave is `[redacted]` in the log, in a recorded session, and in the address of a failed `http_request` | No | `pkg/executor/log_redact_test.go`, `pkg/secrets/hide_internal_test.go` |
+| A key goes to another site with a redirect | `http_request` and the connectors send only standard headers, such as `Accept`, to the new host | No | `pkg/nethosts/redirect_test.go` |
 | Malformed YAML or model output crashes kdeps | The parsers return an error, never a panic. Fuzz targets run in CI | No | `make fuzz` |
 
 ## Not covered
