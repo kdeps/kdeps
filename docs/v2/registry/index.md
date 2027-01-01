@@ -45,7 +45,7 @@ A finished project is a folder with `workflow.yaml`. There are two ways to give 
 
 **One file, for a colleague.** `kdeps build --to package . --output dist/` makes `dist/<name>-<version>.kdeps`. The colleague runs it with `kdeps run <name>-<version>.kdeps --dev`. See [Standalone binaries](/deploy/binaries) for a file that needs no kdeps.
 
-**By name, for everybody.** You need a free GitHub account and [git](https://git-scm.com/downloads): the project goes into a public GitHub repository. You need no account on kdeps.io. Write in `workflow.yaml` what the agent does (`metadata.description`), then run this in the project folder:
+**By name, for everybody.** The project goes into a public GitHub repository, so you need a free GitHub account and [git](https://git-scm.com/downloads), and no account on kdeps.io. Write in `workflow.yaml` what the agent does (`metadata.description`), then run this in the project folder:
 
 ```bash
 kdeps publish
@@ -66,9 +66,11 @@ Error: my-agent 1.0.0 is not on GitHub yet. Do these steps:
   kdeps publish        # prints the formula, and a link that sends it to kdeps.io
 ```
 
-After the push, everybody can install it from GitHub with `kdeps install <owner>/<repo>`. The second `kdeps publish` prints the formula: a small file with the address and the checksum of the release. It also prints a link to a GitHub page that has the formula filled in. Open the link, sign in, and propose the file as a pull request.
+1. Run the commands of the list. After the push, everybody can install the agent with `kdeps install <owner>/<repo>`.
+2. Run `kdeps publish` again. It prints the formula, a small file with the address and the checksum of the release, and a link to GitHub with the formula filled in.
+3. Open the link, sign in, and propose the file as a pull request.
 
-`kdeps publish` with no address needs a kdeps release after 3.48.0. With 3.48.0 or older, run the commands of the list yourself, then `kdeps publish <owner>/<repo>@v1.0.0`. That form works from any folder, and also with a newer kdeps.
+With kdeps 3.48.0 or older, run the commands of the list yourself, then `kdeps publish <owner>/<repo>@v1.0.0`.
 
 The formula can go into one of two registries, as `formulas/<name>.yaml`:
 

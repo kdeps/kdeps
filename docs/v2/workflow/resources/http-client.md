@@ -45,7 +45,7 @@ apiResponse:
     raw: get('fetch').body                # the body as text
 ```
 
-`kdeps add http_request` writes `failOnError: true` in the new step: a status of 400 or higher stops the run at this step, and the error names the status and the address. To go on with such an answer, set `failOnError: false` and check `statusCode`. A step with no `failOnError` goes on too, and `kdeps run` logs a warning for each such answer.
+With `failOnError: true`, which `kdeps add` writes in a new step, a status of 400 or higher stops the run. Without it, the run goes on with a warning in the log: check `statusCode` in the next step.
 
 ## A list in pages
 

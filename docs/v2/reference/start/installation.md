@@ -280,6 +280,8 @@ kdeps model --list      # see all known model aliases
 kdeps upgrade models       # newest registry (harvested nightly from HuggingFace)
 ```
 
+On a Mac with an Apple chip and no Command Line Tools of Apple, a llamafile model such as `llama3.2` runs on the processor only. With the tools, it also uses the graphics chip: `xcode-select --install`. kdeps 3.48.0 and older need the tools to start such a model.
+
 ## First-run setup
 
 The first time you run kdeps in a terminal with no `~/.kdeps/config.yaml`, it

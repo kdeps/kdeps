@@ -259,7 +259,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 |------|-----------------|-------------|
 | `embedding_vectorize` | (none) | Convert texts to vectors with an embedding model of `openai`, `google` or `ollama`. In a workflow, `fromJSON(fromJSON(get('ID')).vectors)` is the list of vectors |
 | `embedding_search` | (none) | Semantic search over the local embedding DB |
-| `retrieve_context` | `KDEPS_RAG_BASE_URL` | Get chunks from a [search service of your own](/workflow/resources/rag#share-one-search-between-agents) (only registered when the URL is set). `KDEPS_RAG_API_KEY` is its key, if it checks one |
+| `retrieve_context` | `KDEPS_RAG_BASE_URL` | Get chunks from a [search service of your own](/reference/resources/retrieve-context) (only registered when the URL is set). `KDEPS_RAG_API_KEY` is its key, if it checks one |
 | `cohere_rerank` | `COHERE_API_KEY` | Rerank results using Cohere |
 | `voyageai_rerank` | `VOYAGEAI_API_KEY` | Rerank results using VoyageAI |
 | `jina_rerank` | `JINA_API_KEY` | Rerank results using Jina |
