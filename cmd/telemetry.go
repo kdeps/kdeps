@@ -153,6 +153,22 @@ func telemetryCommand(c *cobra.Command) string {
 	return strings.TrimPrefix(c.CommandPath(), c.Root().Name()+" ")
 }
 
+// telemetryRuns reports whether target does its work with these arguments:
+// kdeps --version, kdeps with no argument and kdeps new --help only print.
+func telemetryRuns(target *cobra.Command, args []string) bool {
+	names := false
+	for _, arg := range args {
+		switch arg {
+		case "--":
+			return true
+		case "--help", "-h", "--version", "-v":
+			return false
+		}
+		names = names || !strings.HasPrefix(arg, "-")
+	}
+	return names || target.HasParent()
+}
+
 // start asks the question when it is time to, and starts the report of this
 // process in the Recorder of ctx. The returned func sends it.
 func (h telemetryHost) start(
@@ -162,7 +178,7 @@ func (h telemetryHost) start(
 		// A program made by kdeps build --to binary: its users are not ours.
 		return func(*cobra.Command, error) {}
 	}
-	if target, _, err := root.Find(args); err == nil {
+	if target, rest, err := root.Find(args); err == nil && telemetryRuns(target, rest) {
 		h.ask(telemetryCommand(target), os.Stdin, os.Stderr)
 	}
 	rec := phonehome.From(ctx)

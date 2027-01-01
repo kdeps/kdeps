@@ -41,7 +41,17 @@ Check the install:
 kdeps --version
 ```
 
-If the shell does not find `kdeps`, open a new terminal. [Installation](/start/installation) has the other ways to install.
+If the shell does not find `kdeps`, open a new terminal.
+
+You see some questions, one time each. Press Enter to answer no to the two questions of kdeps:
+
+| Question | Answer |
+| :--- | :--- |
+| `Do you want to proceed with the trust change? [y/n]` | Homebrew asks this before it installs from `kdeps/tap`. Type `y`. |
+| `Send the reports? [y/N]` | kdeps asks if it may send [anonymous usage reports](/privacy#usage-reports). Press Enter to send none. |
+| `Set up language models in ~/.kdeps/config.yaml?` | Press Enter. Step 9 adds a language model. |
+
+[Installation](/start/installation) has the other ways to install.
 
 ## 2. Make a project
 
