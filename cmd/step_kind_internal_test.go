@@ -104,6 +104,23 @@ func TestPlanWorkflow_ListsTheStepsOfAProjectWithAMistake(t *testing.T) {
 		"  fetch     resources/fetch.yaml has a mistake, so kdeps cannot read it\n"+
 		"  response  gives the answer; reads llm, fetch\n", out.String())
 
+	// The file that does not parse is the one that reads the others: its
+	// requires: is taken from its text, so the order is still that of a run.
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "response.yaml"),
+		[]byte("actionId: response\nflow:\n  requires:\n    - llm\n    - \"fetch\"  # new\napiResponse: [oops\n"),
+		0o600))
+	require.NoError(t, os.WriteFile(fetch, []byte("actionId: fetch\ntool: calc\n"), 0o600))
+	out.Reset()
+	require.Error(t, planWorkflow(&out, path, &RunFlags{}))
+	assert.Equal(t, "Steps of plan-test, in the order they run:\n"+
+		"  llm       asks the model llama3.2\n"+
+		"  fetch     runs the tool calc\n"+
+		"  response  resources/response.yaml has a mistake, so kdeps cannot read it; reads llm, fetch\n",
+		out.String())
+	assert.Equal(t, []string{"a", "b"}, requiresInText("x: 1\nrequires: [a, 'b'] # two\n"))
+	assert.Nil(t, requiresInText("requires:\nname: x\n"))
+	assert.Nil(t, requiresInText("name: x\n"))
+
 	// A requires: of no step: the steps have no order, so they are by name.
 	require.NoError(t, os.Remove(fetch))
 	wire("llm, nope")

@@ -146,8 +146,9 @@ func TestAssetInfo_ComponentsIsAShortListOfNames(t *testing.T) {
 	writeComponentNames(&b, nil)
 	assert.Contains(t, b.String(), "No items installed yet")
 	b.Reset()
-	writeComponentNames(&b, []setItemLine{{id: "components/old_one", state: "removed"}})
-	assert.Contains(t, b.String(), "- old_one (removed)\n")
+	writeComponentNames(&b, []setItemLine{{id: "components/old_one", state: removedState}, {id: "components/new"}})
+	assert.Contains(t, b.String(), "1 components.")
+	assert.NotContains(t, b.String(), "old_one", "kdeps info NAME does not take a removed component")
 }
 
 func TestAssetInfoWithNoCatalog(t *testing.T) {

@@ -23,6 +23,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -189,6 +190,38 @@ func planBrokenSteps(w io.Writer, workflow *domain.Workflow, dir string) {
 	stepLines(w, "  ", steps, unread)
 }
 
+var (
+	reRequiresLine = regexp.MustCompile(`^\s*requires:\s*(.*)$`)
+	reRequiresItem = regexp.MustCompile(`^\s*-\s*["']?([A-Za-z0-9_.-]+)["']?\s*(?:#.*)?$`)
+	reStepName     = regexp.MustCompile(`[A-Za-z0-9_.-]+`)
+)
+
+// requiresInText reads the names under the first requires: of a step file
+// that does not parse as YAML: a list on the line ([a, b]) or one name on
+// each next line (- a).
+func requiresInText(text string) []string {
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		m := reRequiresLine.FindStringSubmatch(strings.TrimRight(line, "\r"))
+		if m == nil {
+			continue
+		}
+		if rest, _, _ := strings.Cut(m[1], "#"); strings.TrimSpace(rest) != "" {
+			return reStepName.FindAllString(rest, -1)
+		}
+		var names []string
+		for _, next := range lines[i+1:] {
+			item := reRequiresItem.FindStringSubmatch(strings.TrimRight(next, "\r"))
+			if item == nil {
+				break
+			}
+			names = append(names, item[1])
+		}
+		return names
+	}
+	return nil
+}
+
 // stepsReadAlone reads each file of resources/ alone, for a project with a
 // file that does not parse. The second value names the steps whose file is
 // the one with the mistake, and that file. Steps written in workflow.yaml
@@ -213,7 +246,9 @@ func stepsReadAlone(dir string) (*domain.Workflow, map[string]string) {
 		step := &domain.Resource{}
 		data, readErr := os.ReadFile(file)
 		if readErr != nil || yaml.Unmarshal(data, step) != nil || step.ActionID != id {
-			step = &domain.Resource{ActionID: id}
+			// The order of a run needs what the step reads, so the names
+			// under requires: are taken from the text of the file.
+			step = &domain.Resource{ActionID: id, Requires: requiresInText(string(data))}
 			unread[id] = file
 			if rel, relErr := filepath.Rel(dir, file); relErr == nil {
 				unread[id] = filepath.ToSlash(rel)
