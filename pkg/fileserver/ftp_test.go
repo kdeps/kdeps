@@ -42,6 +42,8 @@ import (
 
 // ftpFake is an FTP server for ann with the password pw over a folder.
 type ftpFake struct {
+	refuse     string // the answer to every password
+	implicit   bool   // encrypted from the first word
 	dir        string
 	tls        *tls.Config
 	keepsFiles bool // a new name that another file has is an error
@@ -74,17 +76,22 @@ func (f *ftpFake) disk(name string) string {
 type ftpTalk struct {
 	*ftpFake
 
-	conn  net.Conn
-	lines *bufio.Reader
-	data  net.Listener
-	from  string
+	conn        net.Conn
+	lines       *bufio.Reader
+	data        net.Listener
+	from        string
+	isProtected bool // after PROT P
 }
 
 func (f *ftpFake) serve(conn net.Conn) {
+	if f.implicit {
+		conn = tls.Server(conn, f.tls)
+	}
 	talk := &ftpTalk{ftpFake: f, conn: conn, lines: bufio.NewReader(conn)}
 	defer func() { _ = talk.conn.Close() }()
 	commands := map[string]func(arg string){
 		"AUTH": talk.auth,
+		"PROT": func(arg string) { talk.isProtected = arg == "P"; talk.say("200 ok") },
 		"PASS": talk.pass,
 		"EPSV": talk.epsv,
 		"MLSD": talk.list,
@@ -132,6 +139,10 @@ func (f *ftpTalk) auth(string) {
 }
 
 func (f *ftpTalk) pass(password string) {
+	if f.refuse != "" {
+		f.say(f.refuse)
+		return
+	}
 	if password != "pw" && password != "anonymous" {
 		f.say("530 no")
 		return
@@ -153,6 +164,10 @@ func (f *ftpTalk) epsv(string) {
 // transfer gives the connection for a file to use, or says that there is none.
 func (f *ftpTalk) transfer(problem error, use func(io.ReadWriter)) {
 	defer func() { _ = f.data.Close() }()
+	if f.tls != nil && !f.isProtected {
+		f.say("522 Data connections must be encrypted.") // as vsftpd
+		return
+	}
 	if problem != nil {
 		f.say("550 no")
 		return
@@ -229,9 +244,34 @@ func TestFTP_Encryption(t *testing.T) {
 	require.Equal(t, []string{"in/a.txt", "in/empty.txt"}, find(t, server, "in", false))
 	require.NoError(t, server.Close())
 
+	// Port 990: encrypted from the first word, and the files only after PROT P.
+	implicit := startFTP(t, &ftpFake{implicit: true, tls: &tls.Config{
+		Certificates: []tls.Certificate{certificate}, MinVersion: tls.VersionTLS12,
+	}})
+	implicit.URL = strings.Replace(implicit.URL, "ftp://", "ftps://", 1)
+	fileserver.SetImplicitPort(t, implicit.URL[strings.LastIndex(implicit.URL, ":")+1:])
+	server, err = fileserver.Open(t.Context(), implicit)
+	require.NoError(t, err)
+	put(t, server, "in/a.txt", "x")
+	require.Equal(t, []string{"in/a.txt"}, find(t, server, "in", false))
+	require.NoError(t, server.Close())
+
 	nethosts.TrustCertificates(nil)
 	_, err = fileserver.Open(t.Context(), account)
 	require.ErrorContains(t, err, "network.ca_file")
+}
+
+// The words of Pure-FTPd, vsftpd and ProFTPD for a sign-in without encryption.
+func TestFTP_ServerWantsEncryption(t *testing.T) {
+	for _, refuse := range []string{
+		"421 Sorry, cleartext sessions and weak ciphers are not accepted on this server.",
+		"530 Non-anonymous sessions must use encryption.",
+		"550 SSL/TLS required on the control channel",
+	} {
+		account := startFTP(t, &ftpFake{refuse: refuse})
+		_, err := fileserver.Open(t.Context(), account)
+		require.ErrorContains(t, err, "takes only encrypted connections: write ftps:// in FILE_SERVER_URL", refuse)
+	}
 }
 
 func TestFTP_Errors(t *testing.T) {

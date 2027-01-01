@@ -34,7 +34,7 @@ Or use the [vault](/workflow/secrets) for each of them: `kdeps secret set file_s
 | Server | `FILE_SERVER_URL` |
 |---|---|
 | SFTP | `sftp://files.example.com` |
-| FTP with encryption | `ftps://files.example.com` |
+| FTP with encryption | `ftps://files.example.com`, or `ftps://files.example.com:990` when the provider says "implicit TLS" (in a release after 3.48.0) |
 | FTP without encryption | `ftp://files.example.com?encryption=none` |
 | Nextcloud and other WebDAV servers | `https://cloud.example.com/remote.php/dav/files/ann` |
 | Amazon S3 | `s3://my-bucket` |
@@ -300,6 +300,7 @@ kdeps run
 | `this is not a private key of OpenSSH` | Change a `.ppk` file of PuTTY with `puttygen KEY.ppk -O private-openssh -o KEY` |
 | `is on the server already` | Set `overwrite: true`, or give the file another name |
 | `ftp:// sends the password without encryption` | Write `ftps://`, or add `?encryption=none` |
+| `takes only encrypted connections` | Write `ftps://` in place of `ftp://` |
 | `the certificate of the server ... is not from an authority that this computer knows` | Set [`network.ca_file`](/workflow/company-network) to the certificate of the server or the company |
 
 ## Read next

@@ -40,9 +40,18 @@ component:
   with:
     backend: local
     baseURL: http://localhost:8080/v1
-    model: my-image-model
+    model: stablediffusion
+    size: 256x256
     prompt: "A red fox in the snow"
 ```
+
+This example runs with LocalAI, which downloads its models at the first start:
+
+```bash
+docker run -d -p 8080:8080 localai/localai:latest-aio-cpu
+```
+
+With 4 processor cores and no graphics card, a picture of 256x256 took a bit more than 2 minutes. The step stops after 5 minutes, so a larger picture can need a graphics card.
 
 ## Test without a provider
 

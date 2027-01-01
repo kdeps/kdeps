@@ -289,7 +289,8 @@ func (c *Client) inFolder(ctx context.Context, folder *url.URL) ([]Calendar, err
 		out = append(out, Calendar{Name: p.Name, URL: to})
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("the account on %s has no calendar for events", c.base.Host)
+		return nil, fmt.Errorf("the account on %s has no calendar for events: make one first, "+
+			"in the calendar program or on the website of the server", c.base.Host)
 	}
 	slices.SortStableFunc(out, func(a, b Calendar) int { return strings.Compare(a.Name, b.Name) })
 	return out, nil
