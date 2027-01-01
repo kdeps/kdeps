@@ -1,6 +1,6 @@
 name: Tutorials with a real model
 
-# Follows the Quickstart and the five tutorials as a newcomer does: the
+# Follows the Quickstart, Make your first agent your own and the five tutorials as a newcomer does: the
 # released kdeps from the install script, the real llama3.2 (1.1 GB) and
 # ministral3 (3.2 GB) and qwen3.5:4b (3.9 GB), each request of the pages. It
 # prints the answers, the waiting times and what kdeps shows, for a person to
@@ -11,8 +11,8 @@ on:
   workflow_dispatch:
     inputs:
       parts:
-        description: "Names of the parts, such as: examples (see tests/e2e/realmodel/run.sh). Empty: the Quickstart and the tutorials"
-        default: ""
+        description: 'Parts to follow, with spaces between, such as "quickstart customize" or "examples" (default: the Quickstart and the tutorials)'
+        required: false
       version:
         description: "Release of kdeps, such as 3.48.0. Empty: what the install script gives"
         default: ""
@@ -36,5 +36,6 @@ jobs:
       - name: Follow the Quickstart and the tutorials
         env:
           PARTS: ${{ inputs.parts }}
-        # shellcheck disable=SC2086  # one word for each part
-        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE" $PARTS
+        run: |
+          read -ra parts <<< "$PARTS"
+          bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE" "${parts[@]}"

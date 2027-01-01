@@ -42,8 +42,7 @@ If the shell does not find `kdeps`, open a new terminal.
 
 ## What kdeps needs
 
-- **`python3`** for steps that run Python, and for some components. A new project needs none: if no Python 3 on your computer starts, kdeps downloads one (about 25 MB) for PyBot, the rule-based chatbot of a new project. kdeps 3.48.0 and older do not, and need `python3` for PyBot too. On Windows: `winget install Python.Python.3.12`. On a Mac: `xcode-select --install`.
-- **The Command Line Tools of Apple** make local models faster on a Mac with an Apple chip: `xcode-select --install`. If you have Homebrew, you have them. [More](/reference/start/installation#local-llms-no-install-needed).
+- **`python3`** for PyBot, the rule-based chatbot of a new project, and for steps that run Python. On Windows: `winget install Python.Python.3.12`. On a Mac: `xcode-select --install`. That command is also necessary for [local models on a Mac with an Apple chip](/reference/start/installation#local-llms-no-install-needed); if you have Homebrew, you have it already. Releases after 3.48.0 download a Python (about 25 MB) for PyBot if there is none.
 - **Disk space for a model**, if you use a local language model. The smallest one is 1.1 GB. `kdeps model NAME` tells you if the disk and the memory are sufficient.
 - **No account and no API key.** A cloud model needs the key of its provider.
 
@@ -54,10 +53,7 @@ kdeps upgrade --self                           # the newest stable release
 kdeps upgrade --self --target-version 3.48.0   # one version, also an older one
 ```
 
-- On kdeps 3.46.0 or older, the command is `kdeps --upgrade`. `kdeps upgrade --self` is new in 3.47.0.
-- kdeps does not update itself. A server stays on its version until you run the command.
-- `kdeps upgrade` without `--self` is a different command: it updates the assets and packages that kdeps downloaded, not kdeps.
-- Before an upgrade, read the [Upgrade notes](/reference/upgrade-notes): what changed for a project that already runs, and what you must do. [Before you upgrade](/reference/stability#before-you-upgrade) has the steps, and [Update kdeps](/reference/start/installation#update-kdeps) has what is different with Homebrew, Scoop and Windows. If the new version breaks your agent, `--target-version` is the way back.
+kdeps does not update itself. Before an upgrade, read the [Upgrade notes](/reference/upgrade-notes): what changed for a project that already runs, and what you must do. If the new version breaks your agent, `--target-version` is the way back. [Update kdeps](/reference/start/installation#update-kdeps) has what is different with Homebrew, Scoop, Windows and old versions.
 
 To uninstall kdeps, see [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 

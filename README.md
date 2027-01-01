@@ -67,7 +67,7 @@ curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        # Windows PowerShell
 ```
 
-**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB).
+**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that needs `python3`. Releases after 3.48.0 download a Python if there is none.
 
 ```bash
 kdeps new my-agent && cd my-agent
@@ -100,6 +100,8 @@ kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
 kdeps doctor                  # check the setup if something does not work
 ```
 
+To give the agent its own role, edit the text below `scenario:` in `resources/llm.yaml`. [Make your first agent your own](https://kdeps.com/workflow/customize) shows this and the other first changes: the model, the page, and a step that looks something up.
+
 The project is a folder of YAML files:
 
 ```text
@@ -112,7 +114,7 @@ my-agent/
     index.html       # the web page
 ```
 
-**From an older kdeps?** kdeps 3.47 gave some commands a new name and does not have the old ones: `kdeps exec NAME` is `kdeps run NAME`, `kdeps bundle package` is `kdeps build --to package`, and `kdeps llm` is `kdeps model-server`. An old name fails and prints the new one. The full list is in [Names that changed](https://kdeps.com/reference/cli#names-that-changed).
+**From an older kdeps?** Some commands have a new name since kdeps 3.47, such as `kdeps build` for `kdeps bundle build`. See [Names that changed](https://kdeps.com/reference/cli#names-that-changed).
 
 The [quickstart on kdeps.com](https://kdeps.com/workflow/quickstart) explains each file and each command. The [installation guide](https://kdeps.com/start/installation) has the other ways to install. Then do a [tutorial](https://kdeps.com/tutorials/): each one builds a useful agent from an empty folder.
 
@@ -141,36 +143,16 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 
 ## What you can build
 
-| | Example |
+| To build | Guides and examples |
 |---|---|
-| A chat bot on Telegram, Slack, Discord or WhatsApp | [Chat bots](https://kdeps.com/workflow/chat-bots) |
-| An agent that tells you when a price, a page, a feed or a folder changes | [Watch for changes](https://kdeps.com/workflow/watch) |
-| A bot that takes reminders, or a follow-up some days after an order | [Reminders and follow-ups](https://kdeps.com/workflow/later) |
-| Answers over your own documents (RAG), offline | [Which way to read your own documents](https://kdeps.com/workflow/resources/rag#which-way-to-read-your-own-documents), [`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files) |
-| Tools for Claude, Cursor or any MCP client | [`examples/mcp-tools`](examples/mcp-tools) |
-| An API that keeps orders, notes or to-dos in its own database | [Store data](https://kdeps.com/workflow/databases) |
-| A limit on the tokens and the cost of your agents | [Usage and cost](https://kdeps.com/workflow/usage) |
-| An agent that reads and writes files: PDF, Excel, Word, PowerPoint, zip, saved emails, JSON, XML, YAML, Markdown | [PDF](https://kdeps.com/workflow/pdf), [Office files](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [data files](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html) |
-| An agent that sorts tickets, emails or reviews into your categories, and shows how many it got right | [Sort messages into categories](https://kdeps.com/workflow/categories) |
-| An agent that says what people talk about in hundreds of reviews, with counts and quotes | [Find the themes in feedback](https://kdeps.com/workflow/themes) |
-| An agent that scores leads or offers on your criteria, and shows why | [Score and rank a list](https://kdeps.com/workflow/score) |
-| An agent that finds the customer of each bank payment, also when the name is written in another way | [Match two lists](https://kdeps.com/workflow/match-lists) |
-| An agent that asks for the details of a booking or a request, one question at a time, and checks each answer | [Collect details in a chat](https://kdeps.com/workflow/collect-details) |
-| An agent that answers from your own documents, shows the sentence it comes from, and says when there is no answer | [Answer from your own documents](https://kdeps.com/workflow/answer-from-documents) |
-| An agent that takes the data out of invoices, orders and other documents, and shows which ones a person must look at | [Take data out of documents](https://kdeps.com/workflow/extract-data) |
-| An agent that answers questions about an Excel file or a database, with the right numbers | [Ask questions about your tables](https://kdeps.com/workflow/ask-tables) |
-| An agent that writes product texts, posts and summaries with your length and your words, and checks them | [Write texts to your rules](https://kdeps.com/workflow/write-texts) |
-| An agent that corrects the spelling of letters and Word files, and shows each change | [Correct spelling and grammar](https://kdeps.com/workflow/correct-texts) |
-| An agent that translates texts, the language files of an app, subtitles or a Word file | [Translate texts and files](https://kdeps.com/workflow/translations) |
-| An agent that answers from all the pages of a website, or finds its broken links | [Read a whole website](https://kdeps.com/workflow/websites) |
-| An agent that finds who does what before when in a meeting, an email thread or a chat | [Tasks and decisions from a meeting](https://kdeps.com/workflow/meeting-tasks) |
-| The minutes of a recorded meeting, or subtitles for a video | [Recordings, transcripts and subtitles](https://kdeps.com/workflow/recordings) |
-| An agent that fetches and sends files on SFTP, FTP, S3 or Nextcloud | [Files on a server](https://kdeps.com/workflow/file-servers) |
-| An agent that knows your calendar, offers free times and makes appointments | [Calendars and appointments](https://kdeps.com/workflow/calendar) |
-| A report from an API or a CSV file, as a table, a download or an email | [Make a report](https://kdeps.com/workflow/reports) |
-| A nightly job that reads, sorts and reports | [Showcase](https://kdeps.com/examples/showcase) |
-| A team of agents that hand work to each other | [`examples/agency`](examples/agency) |
-| An AI appliance on a USB stick | [`kdeps build --to iso`](https://kdeps.com/reference/deploy/cli#kdeps-export-iso) |
+| Chat bots | [Telegram, Slack, Discord or WhatsApp](https://kdeps.com/workflow/chat-bots), [collect the details of a booking](https://kdeps.com/workflow/collect-details), [reminders and follow-ups](https://kdeps.com/workflow/later) |
+| Agents that watch and report | [Watch a price, a page, a feed or a folder](https://kdeps.com/workflow/watch), [reports as a table or an email](https://kdeps.com/workflow/reports), [nightly jobs](https://kdeps.com/examples/showcase) |
+| Answers from your own data | [Documents, with the source](https://kdeps.com/workflow/answer-from-documents), [Excel files and databases](https://kdeps.com/workflow/ask-tables), [a whole website](https://kdeps.com/workflow/websites), [RAG or agent loop](https://kdeps.com/workflow/resources/rag#which-way-to-read-your-own-documents) ([`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files)) |
+| Office work | [Data out of invoices and orders](https://kdeps.com/workflow/extract-data), [sort tickets and emails](https://kdeps.com/workflow/categories), [score leads or offers](https://kdeps.com/workflow/score), [match payments with customers](https://kdeps.com/workflow/match-lists), [themes in reviews](https://kdeps.com/workflow/themes), [tasks from a meeting](https://kdeps.com/workflow/meeting-tasks), [appointments in a calendar](https://kdeps.com/workflow/calendar) |
+| Texts, speech and subtitles | [Write to your rules](https://kdeps.com/workflow/write-texts), [correct spelling](https://kdeps.com/workflow/correct-texts), [translate files and apps](https://kdeps.com/workflow/translations), [recordings and subtitles](https://kdeps.com/workflow/recordings) |
+| Work on files | [PDF](https://kdeps.com/workflow/pdf), [Excel, Word and PowerPoint](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [JSON, XML and YAML](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html), [SFTP, FTP, S3 and Nextcloud](https://kdeps.com/workflow/file-servers) |
+| APIs and tools | [An API with its own database](https://kdeps.com/workflow/databases), [tools for Claude, Cursor or any MCP client](examples/mcp-tools), [a team of agents](examples/agency), [limits on tokens and cost](https://kdeps.com/workflow/usage) |
+| An AI appliance | [A USB stick that starts your agent](https://kdeps.com/reference/deploy/cli#kdeps-export-iso) |
 
 More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/). To build one of these step by step, start with a [tutorial](https://kdeps.com/tutorials/).
 

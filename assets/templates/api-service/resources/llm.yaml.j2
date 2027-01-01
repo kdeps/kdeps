@@ -18,10 +18,17 @@ chat:
     # PyBot: a rule-based chatbot with no model weights (14 MB download).
     # For a language model, run: kdeps model llama3.2 (1B, 1.1 GB llamafile, offline).
     # For better answers and tool calls, run: kdeps model ministral3 (3B, 3.2 GB).
+    # Default backend is "file": the model runs as a local server, no install needed.
+    # To use ollama instead: set KDEPS_DEFAULT_BACKEND=ollama and installOllama: true in workflow.yaml
     name: pybot
     timeout: 60s
   context:
-    # Default backend is "file": the model runs as a local server, no install needed.
-    # To use ollama instead: set KDEPS_DEFAULT_BACKEND=ollama and installOllama: true in workflow.yaml
-    role: user
+    scenario:
+      # Who the agent is and how it answers. Write your own text here.
+      # A language model follows it. PyBot does not: it has fixed answers.
+      - role: system
+        prompt: |
+          You are a helpful assistant.
+          Answer in a few short sentences.
+    # What the model gets for each request: q is the question of the user.
     prompt: "{% raw %}{{ get('q') }}{% endraw %}"

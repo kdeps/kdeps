@@ -487,7 +487,12 @@ func TestAddStep_BeforeNamesTheReader(t *testing.T) {
 	resp, _ := os.ReadFile(filepath.Join(dir, "resources", "response.yaml"))
 	assert.NotContains(t, string(resp), "- hi", "the target step does not read it")
 	assert.Contains(t, out.String(), "Added hi to the requires: of llm (resources/llm.yaml)")
-	assert.Contains(t, out.String(), "read its output in llm: get('hi')")
+	assert.Contains(t, out.String(), "read its output in the prompt of llm: {{ get('hi') }}",
+		"a prompt is text: the expression needs {{ }}")
+
+	out.Reset()
+	require.NoError(t, addStepWith(&out, dir, "chat", "topic", addInputs{before: "llm"}))
+	assert.Contains(t, out.String(), "read its answer in the prompt of llm: {{ get('topic').message.content }}")
 }
 
 func TestAddStep_BeforeRefusals(t *testing.T) {
@@ -511,16 +516,30 @@ func TestAddStep_BeforeRefusals(t *testing.T) {
 // result that has fields, and with no field for a text.
 func TestPrintAddNext_ReadsARealField(t *testing.T) {
 	var out bytes.Buffer
-	printAddNext(&out, assetComponent(t, "http_request"), nil, "resources/fetch.yaml", "response", "fetch")
+	printAddNext(
+		&out,
+		assetComponent(t, "http_request"),
+		nil,
+		"resources/fetch.yaml",
+		newStepReader{id: "response"},
+		"fetch",
+	)
 	assert.Contains(t, out.String(),
 		"  read its output in response: get('fetch').body (all fields: kdeps explain http_request)\n  kdeps validate\n")
 
 	out.Reset()
-	printAddNext(&out, assetComponent(t, "read_file"), nil, "resources/doc.yaml", "", "doc")
+	printAddNext(&out, assetComponent(t, "read_file"), nil, "resources/doc.yaml", newStepReader{}, "doc")
 	assert.Contains(t, out.String(), "  read its output, a text, in another step: get('doc')\n  kdeps validate\n")
 
 	out.Reset()
-	printAddNext(&out, assetComponent(t, "email_read"), nil, "resources/mail.yaml", "response", "mail")
+	printAddNext(
+		&out,
+		assetComponent(t, "email_read"),
+		nil,
+		"resources/mail.yaml",
+		newStepReader{id: "response"},
+		"mail",
+	)
 	assert.Contains(t, out.String(),
 		"  read its output in response: get('mail')[0].text (all fields: kdeps explain email_read)\n  kdeps validate\n")
 }

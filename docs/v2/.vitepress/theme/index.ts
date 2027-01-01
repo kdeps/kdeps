@@ -91,37 +91,44 @@ function observeReveals() {
 
 // Sections that moved to another page while their old page stayed. An old
 // link with one of these #sections goes to the page that has it now.
-const MOVED_SECTIONS: Record<string, [string, string[]]> = {
-  '/reference/resources/llm': ['/reference/workflow/tools', [
+const MOVED_SECTIONS: Record<string, [string, string[]][]> = {
+  '/reference/resources/llm': [['/reference/workflow/tools', [
     'tool-loop-behavior', 'longer-than-the-context-of-the-model',
     'kdeps-tools-by-name', 'component-tools-opt-in-allowlist',
-  ]],
-  '/reference/cli-dev': ['/reference/cli-machine', [
+  ]], ['/reference/resources/llm-output', [
+    'one-of-your-labels', 'a-translation', 'details-from-a-conversation',
+    'data-from-a-document', 'an-answer-with-its-source', 'a-text-that-keeps-to-rules',
+    'an-answer-from-tables', 'what-kdeps-checks-in-a-query', 'themes-of-a-list',
+    'scores-for-a-list', 'match-two-lists', 'correct-a-text',
+    'tasks-from-a-meeting',
+  ]]],
+  '/reference/cli-dev': [['/reference/cli-machine', [
     'kdeps-config', 'kdeps-usage', 'kdeps-clean', 'kdeps-forget', 'kdeps-backup', 'kdeps-secret',
     'kdeps-commands', 'kdeps-completion', 'kdeps-doctor', 'kdeps-upgrade',
     'assets-kdeps-install-update-upgrade-uninstall-list-profile', 'kdeps-llamafile',
     'kdeps-knowledge', 'check-the-mcp-servers-of-a-workflow',
-  ]],
-  '/reference/workflow/input-sources': ['/reference/workflow/listeners', [
+  ]]],
+  '/reference/workflow/input-sources': [['/reference/workflow/listeners', [
     'ready-made-listeners', 'websocket', 'watch', 'folder', 'try-a-schedule',
     'try-an-event', 'skip-an-event', 'run-status', 'fan-out',
-  ]],
-  '/workflow/resources/vector-store': ['/reference/resources/vector-store', [
+  ]]],
+  '/workflow/resources/vector-store': [['/reference/resources/vector-store', [
     'inputs', 'supported-providers', 'mongodb', 'what-was-run', 'output',
-  ]],
-  '/workflow/resources/llm-backends': ['/reference/llm-server/providers', [
+  ]]],
+  '/workflow/resources/llm-backends': [['/reference/llm-server/providers', [
     'vertex-ai-google-cloud', 'google-cached-content-and-safety-threshold',
     'openai-legacy-token-param', 'openai-web-search',
     'anthropic-prompt-caching-and-extended-output', 'prompt-caching',
     'extended-output-128k-tokens', 'custom-beta-headers', 'ollama-native-options',
-  ]],
+  ]]],
 }
 
 function followMovedSection() {
   const id = decodeURIComponent(location.hash.slice(1))
   if (!id || document.getElementById(id)) return
   const moved = MOVED_SECTIONS[location.pathname.replace(/\.html$/, '')]
-  if (moved && moved[1].includes(id)) location.replace(moved[0] + '#' + id)
+  const target = moved?.find(([, ids]) => ids.includes(id))
+  if (target) location.replace(target[0] + '#' + id)
 }
 
 export default {
