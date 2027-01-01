@@ -7,6 +7,7 @@ name: LLM server pages with a real model
 # It runs only by hand (Actions, Run workflow). Not a check of a pull request.
 
 on:
+  pull_request:
   workflow_dispatch:
     inputs:
       build:
