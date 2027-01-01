@@ -51,8 +51,10 @@ var assetModes = map[string]string{
 
 // assetInfo is kdeps info for an asset set ("tools") or item
 // ("tools/read_file"): its purpose, where kdeps runs it and its state, as
-// markdown. ok is false when ref names no asset set.
-func assetInfo(ref string) (string, bool) {
+// markdown. ok is false when ref names no asset set. The list of all
+// components is short: names only, a line for each family. verbose gives the
+// long one, with where the set runs and a line for each item.
+func assetInfo(ref string, verbose bool) (string, bool) {
 	set, name, err := assets.SplitID(ref)
 	if err != nil || !slices.Contains(assets.Registered(), set) {
 		return "", false
@@ -68,10 +70,7 @@ func assetInfo(ref string) (string, bool) {
 	}
 	fmt.Fprintf(&b, "# %s\n\n", title)
 	if name == "" {
-		fmt.Fprintf(&b, "%s\n\n", info.Purpose)
-		writeAssetDetails(&b, set, info)
-		writeAssetFlow(&b, info, set)
-		writeSetItems(&b, set)
+		writeAssetSet(&b, set, info, verbose)
 		return b.String(), true
 	}
 	// Before the state is read: a component that is not on this computer is
@@ -130,14 +129,14 @@ func assetInfoByName(name string) (string, bool) {
 	for _, set := range []string{componentsAssetSet, toolsAssetSet} {
 		items, _ := assets.Items(set, assets.Root())
 		if slices.ContainsFunc(items, func(it assets.Item) bool { return it.Name == name && !it.Removed }) {
-			return assetInfo(assets.ID(set, name))
+			return assetInfo(assets.ID(set, name), false)
 		}
 	}
 	// Not on this computer yet: kdeps add downloads it, so info knows it too.
 	catalog := assetCatalog()
 	for _, set := range []string{componentsAssetSet, toolsAssetSet} {
 		if _, published := catalog[assets.ID(set, name)]; published {
-			return assetInfo(assets.ID(set, name))
+			return assetInfo(assets.ID(set, name), false)
 		}
 	}
 	return "", false
@@ -257,6 +256,56 @@ func setItemLines(set string, catalog map[string]assets.IndexItem) []setItemLine
 
 // notInstalledState marks an item that kdeps downloads on its first use.
 const notInstalledState = "not installed"
+
+// writeAssetSet is kdeps info SET: the purpose of the set, where it runs and
+// its items. The components are a short list of names unless verbose.
+func writeAssetSet(b *strings.Builder, set string, info assets.SetInfo, verbose bool) {
+	fmt.Fprintf(b, "%s\n\n", info.Purpose)
+	if set == componentsAssetSet && !verbose {
+		writeComponentNames(b, setItemLines(set, assetCatalog()))
+		return
+	}
+	writeAssetDetails(b, set, info)
+	writeAssetFlow(b, info, set)
+	writeSetItems(b, set)
+}
+
+// writeComponentNames is the short list of the components: the names alone,
+// one line for each family of names (file_server_get, file_server_put), so
+// that the list fits a screen. A person picks a family, then asks about one.
+func writeComponentNames(b *strings.Builder, lines []setItemLine) {
+	if len(lines) == 0 {
+		fmt.Fprintf(b, "No items installed yet. Run `kdeps install %s` to load the catalog.\n", componentsAssetSet)
+		return
+	}
+	fmt.Fprintf(b, "%d components. Add one to a project: `kdeps add NAME ID`. What one does and its inputs: "+
+		"`kdeps info NAME`. Find one by a word: `kdeps explain WORD`. "+
+		"All with what they do: `kdeps info components --verbose`.\n\n", len(lines))
+	families := map[string][]string{}
+	var order []string
+	for _, l := range lines {
+		name := strings.TrimPrefix(l.id, componentsAssetSet+"/")
+		family, _, _ := strings.Cut(name, "_")
+		if l.state == "removed" {
+			name += " (removed)"
+		}
+		if families[family] == nil {
+			order = append(order, family)
+		}
+		families[family] = append(families[family], name)
+	}
+	var alone []string
+	for _, family := range order {
+		if names := families[family]; len(names) > 1 {
+			fmt.Fprintf(b, "- %s\n", strings.Join(names, ", "))
+		} else {
+			alone = append(alone, names...)
+		}
+	}
+	if len(alone) > 0 {
+		fmt.Fprintf(b, "- %s\n", strings.Join(alone, ", "))
+	}
+}
 
 // writeSetItems lists a set's items and their state: the ones on this
 // computer, and the published ones that kdeps downloads on first use.

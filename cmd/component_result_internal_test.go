@@ -137,7 +137,7 @@ func TestWriteComponentResult(t *testing.T) {
 	writeComponentResult(&b, &domain.Component{})
 	assert.Empty(t, b.String())
 
-	info, ok := assetInfo("components/sheet_read")
+	info, ok := assetInfo("components/sheet_read", true)
 	require.True(t, ok)
 	assert.Less(t, strings.Index(info, "## Usage"), strings.Index(info, "## Result"))
 	assert.Less(t, strings.Index(info, "## Result"), strings.Index(info, "## Where it runs"))
@@ -289,6 +289,16 @@ func TestExplainCmd_JSONHasTheFieldsOfAComponent(t *testing.T) {
 
 // The first field of outputFields is the one that kdeps shows in a read, so
 // it is a field that each answer has, or the value that the call was for.
+// A main field that is a list: the read is of a field of its first item, and
+// the fields of an item have a line of their own.
+func TestComponentResult_AListField(t *testing.T) {
+	result := resultOf(assetComponent(t, "feed_read"))
+	assert.Equal(t, "get('news').items[0].title", result.readExample("news"))
+	assert.Equal(t, "Fields: items, title, url\n"+
+		"Fields of each item of items: title, url, date, author, summary, id", result.fieldList())
+	assert.Equal(t, "get('cal').events[0].title", resultOf(assetComponent(t, "calendar_read")).readExample("cal"))
+}
+
 func TestComponentResult_MainFieldOfEachComponent(t *testing.T) {
 	for name, want := range map[string]string{
 		"exec": "stdout", "feed_read": "items", "calendar_read": "events", "calendar_free": "slots",

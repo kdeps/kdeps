@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: file_server_list
   description: "List the files on a server: SFTP, FTP, WebDAV (Nextcloud) or an S3 bucket. Needs the address and sign-in of your server in FILE_SERVER_URL"
-  version: "1.1.0"
+  version: "1.2.0"
 interface:
   inputs:
     - name: path
@@ -24,6 +24,8 @@ interface:
   # The answer of the tool, parsed from JSON
   output: "{{ fromJSON(output('call').body) }}"
   outputFields: [files, folders, count, more]
+  outputListFields:
+    files: [path, name, size, modified]
 resources:
   - actionId: call
     name: Call file_server_list

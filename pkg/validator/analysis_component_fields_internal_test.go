@@ -49,6 +49,10 @@ func componentFieldWorkflow(fetch *domain.Resource, reads ...string) *domain.Wor
 				Output: "{{ get('mixed.format') == 'json' ? fromJSON(output('call').body) : output('call').body }}",
 			}},
 			"bare": {},
+			"feed_read": {Interface: &domain.ComponentInterface{
+				OutputFields:     []string{"items", "title", "url"},
+				OutputListFields: map[string][]string{"items": {"title", "url", "date"}},
+			}},
 			"email_read": {Interface: &domain.ComponentInterface{
 				Output:           "{{ fromJSON(output('call').body) }}",
 				OutputItemFields: []string{"text", "subject", "from"},
@@ -63,6 +67,7 @@ func componentFieldWorkflow(fetch *domain.Resource, reads ...string) *domain.Wor
 			{ActionID: "search", Component: &domain.ComponentCallConfig{Name: "mixed"}},
 			{ActionID: "mail", Component: &domain.ComponentCallConfig{Name: "email_read"}},
 			{ActionID: "mails", Component: &domain.ComponentCallConfig{Name: "email_read"}, Loop: &domain.LoopConfig{}},
+			{ActionID: "feed", Component: &domain.ComponentCallConfig{Name: "feed_read"}},
 			{ActionID: "gone", Component: &domain.ComponentCallConfig{Name: "not-installed"}},
 			nil,
 			{ActionID: "response", APIResponse: &domain.APIResponseConfig{Response: response}},
@@ -87,6 +92,12 @@ func TestDetectComponentFieldMistakes(t *testing.T) {
 			"field subjct; did you mean get('mail')[2].subject?",
 		"output('mail')[0]?.size": "output('mail')[0].size: an item of the output of the step mail (email_read) has " +
 			"no field size. Its fields: text, subject, from",
+		"{{ get('feed').items[0].titel }}": "get('feed').items[0].titel: an item of items of the output of the step " +
+			"feed (feed_read) has no field titel; did you mean get('feed').items[0].title?",
+		"output('feed')?.items[i]?.size": "output('feed').items[i].size: an item of items of the output of the step " +
+			"feed (feed_read) has no field size. Its fields: title, url, date",
+		"get('feed').items.date": "get('feed').items.date: items of the output of the step feed (feed_read) is a " +
+			"list, which has no field date. Read it from an item: get('feed').items[0].date",
 	} {
 		issues := detectComponentFieldMistakes(componentFieldWorkflow(&domain.Resource{}, read, read))
 		require.Len(t, issues, 1, read)
@@ -104,7 +115,11 @@ func TestDetectComponentFieldMistakes_LeavesTheRest(t *testing.T) {
 		"get('run').anything", "get('plain').anything", "get('gone').anything", "get('q').text",
 		"data.get('fetch').title", "get('read')", "fromJSON(get('read')).rows", "get('lines').first",
 		"get('search').results", "get('mail')[0].subject", "get('mail')[1]?.text", "get('mail')", "len(get('mail'))",
-		"get('mails').subject", "get('mails')[0].nope", "get('fetch')[0].nope")))
+		"get('mails').subject", "get('mails')[0].nope", "get('fetch')[0].nope",
+		// A list field: a field of an item, a call on the list, a field that
+		// is no list, and a name below the list that no item has.
+		"get('feed').items[0].title", "get('feed').items[1]?.url", "get('feed').items.filter(.url != '')",
+		"get('feed').title.size", "get('feed').items.length", "get('feed').items")))
 
 	// These steps give another value than the result of the component.
 	for name, fetch := range map[string]*domain.Resource{

@@ -37,6 +37,13 @@ var reTextOutput = regexp.MustCompile(`^\{\{\s*output\(\s*['"][A-Za-z0-9_-]+['"]
 var reItemField = regexp.MustCompile(
 	`(?:^|[^\w.])(get|output)\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)\s*\[\s*(\d+)\s*\]\s*\??\.([A-Za-z_][A-Za-z0-9_]*)`)
 
+// reListField matches a field read below a field of the output of a step,
+// with or without the number of an item: get('feed').items[0].title,
+// get('feed').items.title. The last group is "(" when the name is called.
+var reListField = regexp.MustCompile(
+	`(?:^|[^\w.])((get|output)\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)\s*\??\.([A-Za-z_][A-Za-z0-9_]*)` +
+		`\s*(\[[^\]]*\])?)\s*\??\.([A-Za-z_][A-Za-z0-9_]*)\s*(\()?`)
+
 // detectComponentFieldMistakes finds get('ID').FIELD where ID is a step that
 // calls a component whose result has a fixed list of fields
 // (interface.outputFields), and FIELD is not in the list:
@@ -44,12 +51,17 @@ var reItemField = regexp.MustCompile(
 // finds a field read on a component whose result is text
 // (get('read').content for read_file) or a list (get('mail').subject for
 // email_read), which fails at a run, and a field that an item of such a list
-// does not have (get('mail')[0].subjct).
+// does not have (get('mail')[0].subjct). For a field that is a list
+// (interface.outputListFields) it finds a field that an item of it does not
+// have: get('feed').items[0].titel.
 func detectComponentFieldMistakes(workflow *domain.Workflow) []AnalysisIssue {
 	known := map[string]stepFields{}
 	for _, r := range workflow.Resources {
 		if fields := componentOutputFields(workflow, r); len(fields) > 0 {
-			known[r.ActionID] = stepFields{component: r.Component.Name, fields: fields}
+			known[r.ActionID] = stepFields{
+				component: r.Component.Name, fields: fields,
+				lists: resultInterface(workflow, r).OutputListFields,
+			}
 		} else if items := componentItemFields(workflow, r); len(items) > 0 {
 			known[r.ActionID] = stepFields{component: r.Component.Name, items: items}
 		} else if componentGivesText(workflow, r) {
@@ -77,6 +89,8 @@ type stepFields struct {
 	fields    []string
 	text      bool     // the result is a text, which has no fields
 	items     []string // the result is a list: the fields of an item of it
+	// lists has the fields that are lists, each with the fields of an item.
+	lists map[string][]string
 }
 
 // componentOutputFields lists the fields of the result of the step r, or nil
@@ -134,29 +148,57 @@ func resultInterface(workflow *domain.Workflow, r *domain.Resource) *domain.Comp
 // a component step does not have, each one time.
 func componentFieldMessages(r *domain.Resource, known map[string]stepFields) []string {
 	var out []string
+	add := func(message string) {
+		if message != "" && !slices.Contains(out, message) {
+			out = append(out, message)
+		}
+	}
 	for _, s := range slices.Concat(resourceExpressionStrings(r), stepStrings(r), bareExpressions(r)) {
 		for _, m := range reStepFields.FindAllStringSubmatch(s, -1) {
-			step, isKnown := known[m[2]]
-			if !isKnown || slices.Contains(step.fields, m[3]) {
-				continue
-			}
-			message := componentFieldProblem(m[1], m[2], m[3], step)
-			if !slices.Contains(out, message) {
-				out = append(out, message)
+			if step, isKnown := known[m[2]]; isKnown && !slices.Contains(step.fields, m[3]) {
+				add(componentFieldProblem(m[1], m[2], m[3], step))
 			}
 		}
 		for _, m := range reItemField.FindAllStringSubmatch(s, -1) {
-			step := known[m[2]]
-			if len(step.items) == 0 || slices.Contains(step.items, m[4]) {
-				continue
+			if step := known[m[2]]; len(step.items) > 0 && !slices.Contains(step.items, m[4]) {
+				add(itemFieldProblem(fmt.Sprintf("%s('%s')[%s]", m[1], m[2], m[3]), m[2], m[4], step))
 			}
-			message := itemFieldProblem(fmt.Sprintf("%s('%s')[%s]", m[1], m[2], m[3]), m[2], m[4], step)
-			if !slices.Contains(out, message) {
-				out = append(out, message)
-			}
+		}
+		for _, m := range reListField.FindAllStringSubmatch(s, -1) {
+			add(listFieldProblem(m, known[m[3]]))
 		}
 	}
 	return out
+}
+
+// listFieldProblem is the message for a read m (a match of reListField)
+// below a field of step that is a list: a field that an item does not have,
+// or a field of an item read on the list itself. It is "" for a correct
+// read, for a field that is no list, and for a name that is called.
+func listFieldProblem(m []string, step stepFields) string {
+	id, list, index, field := m[3], m[4], m[5], m[6]
+	path := fmt.Sprintf("%s('%s').%s%s", m[2], id, list, index)
+	fields := step.lists[list]
+	if len(fields) == 0 || m[7] != "" {
+		return ""
+	}
+	known := slices.Contains(fields, field)
+	if index == "" {
+		if !known {
+			return ""
+		}
+		return fmt.Sprintf("%s.%s: %s of the output of the step %s (%s) is a list, which has no field %s. "+
+			"Read it from an item: %s[0].%s", path, field, list, id, step.component, field, path, field)
+	}
+	if known {
+		return ""
+	}
+	message := fmt.Sprintf("%s.%s: an item of %s of the output of the step %s (%s) has no field %s",
+		path, field, list, id, step.component, field)
+	if closest := suggest.Closest(field, fields); closest != "" {
+		return fmt.Sprintf("%s; did you mean %s.%s?", message, path, closest)
+	}
+	return fmt.Sprintf("%s. Its fields: %s", message, strings.Join(fields, ", "))
 }
 
 // itemFieldProblem says that path.field reads no field of an item of the list that

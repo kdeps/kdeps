@@ -105,30 +105,30 @@ func stepDoes(r *domain.Resource) string {
 // does them, each with what it does and the steps that it reads, so that
 // nobody has to open every file of resources/ to know them.
 func planStepList(w io.Writer, workflow *domain.Workflow) {
+	stepList(w, "  ", "Steps, in the order they run:", workflow, nil)
+}
+
+// stepList prints header and the steps of the workflow in the order of a
+// run, and reports whether it could: a project with a step twice, a
+// requires: of no step or a circle has no order. unread names the steps whose
+// file kdeps cannot read, and the file of each.
+func stepList(w io.Writer, indent, header string, workflow *domain.Workflow, unread map[string]string) bool {
 	graph := executor.NewGraph()
 	for _, r := range workflow.Resources {
 		if r == nil || graph.AddResource(r) != nil {
-			return
+			return false
 		}
 	}
 	order, err := graph.GetExecutionOrder(workflow.Metadata.TargetActionID)
 	if err != nil || len(order) == 0 {
-		return
+		return false
 	}
-	width := 0
-	for _, r := range order {
-		width = max(width, len(r.ActionID))
-	}
-	fmt.Fprintln(w, "  Steps, in the order they run:")
+	fmt.Fprintln(w, indent+header)
 	ran := map[string]bool{}
 	for _, r := range order {
 		ran[r.ActionID] = true
-		line := fmt.Sprintf("    %-*s  %s", width, r.ActionID, stepDoes(r))
-		if len(r.Requires) > 0 {
-			line += "; reads " + strings.Join(r.Requires, ", ")
-		}
-		fmt.Fprintln(w, line)
 	}
+	stepLines(w, indent+"  ", order, unread)
 	var rest []string
 	for _, r := range workflow.Resources {
 		if !ran[r.ActionID] {
@@ -137,9 +137,92 @@ func planStepList(w io.Writer, workflow *domain.Workflow) {
 	}
 	if len(rest) > 0 {
 		slices.Sort(rest)
-		fmt.Fprintf(w, "    Not in this order, because no step above lists it in requires: %s\n",
-			strings.Join(rest, ", "))
+		fmt.Fprintf(w, "%s  Not in this order, because no step above lists it in requires: %s\n",
+			indent, strings.Join(rest, ", "))
 	}
+	return true
+}
+
+// stepLines prints one line for each step: its name, what it does and the
+// steps that it reads.
+func stepLines(w io.Writer, indent string, steps []*domain.Resource, unread map[string]string) {
+	width := 0
+	for _, r := range steps {
+		width = max(width, len(r.ActionID))
+	}
+	for _, r := range steps {
+		does := stepDoes(r)
+		if file := unread[r.ActionID]; file != "" {
+			does = file + " has a mistake, so kdeps cannot read it"
+		}
+		line := fmt.Sprintf("%s%-*s  %s", indent, width, r.ActionID, does)
+		if len(r.Requires) > 0 {
+			line += "; reads " + strings.Join(r.Requires, ", ")
+		}
+		fmt.Fprintln(w, line)
+	}
+}
+
+// planBrokenSteps shows the steps of a project that kdeps run --plan cannot
+// plan, above the error: a person who fixes a mistake needs the names of the
+// steps most. workflow is nil for a project that does not parse: each file
+// of resources/ is read alone then. When the steps have no order (a circle,
+// a requires: of no step), they are listed by name.
+func planBrokenSteps(w io.Writer, workflow *domain.Workflow, dir string) {
+	var unread map[string]string
+	if workflow == nil {
+		workflow, unread = stepsReadAlone(dir)
+	}
+	if workflow == nil || len(workflow.Resources) == 0 {
+		return
+	}
+	name := workflow.Metadata.Name
+	if name == "" {
+		name = "this project"
+	}
+	if stepList(w, "", fmt.Sprintf("Steps of %s, in the order they run:", name), workflow, unread) {
+		return
+	}
+	steps := slices.DeleteFunc(slices.Clone(workflow.Resources), func(r *domain.Resource) bool { return r == nil })
+	slices.SortStableFunc(steps, func(a, b *domain.Resource) int { return strings.Compare(a.ActionID, b.ActionID) })
+	fmt.Fprintf(w, "Steps of %s:\n", name)
+	stepLines(w, "  ", steps, unread)
+}
+
+// stepsReadAlone reads each file of resources/ alone, for a project with a
+// file that does not parse. The second value names the steps whose file is
+// the one with the mistake, and that file. Steps written in workflow.yaml
+// are not in it: without a workflow.yaml that parses, kdeps knows only
+// their names.
+func stepsReadAlone(dir string) (*domain.Workflow, map[string]string) {
+	project, err := loadStepProject(dir)
+	if err != nil {
+		return nil, nil
+	}
+	workflow := &domain.Workflow{}
+	workflow.Metadata.Name = yamlTopValue(project.wf, "name")
+	workflow.Metadata.TargetActionID = yamlTopValue(project.wf, "targetActionId")
+	unread := map[string]string{}
+	ids := make([]string, 0, len(project.steps))
+	for id := range project.steps {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	for _, id := range ids {
+		file := project.steps[id]
+		step := &domain.Resource{}
+		data, readErr := os.ReadFile(file)
+		if readErr != nil || yaml.Unmarshal(data, step) != nil || step.ActionID != id {
+			step = &domain.Resource{ActionID: id}
+			unread[id] = file
+			if rel, relErr := filepath.Rel(dir, file); relErr == nil {
+				unread[id] = filepath.ToSlash(rel)
+			}
+		}
+		step.SourceFile = file
+		workflow.Resources = append(workflow.Resources, step)
+	}
+	return workflow, unread
 }
 
 // projectStep is the step named id of the project in dir, nil when dir has
