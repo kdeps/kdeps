@@ -57,8 +57,10 @@ builds:
         {{- end }}
 
 release:
-  make_latest: true
-  prerelease: false
+  # A nightly build (vX.Y.Z-nightly<time>) is a pre-release and never the
+  # latest: the install commands and /releases/latest give the newest stable.
+  make_latest: "{{ not .Prerelease }}"
+  prerelease: auto
   # The first lines of the release notes: the list below them has every
   # commit, and a person who upgrades needs only what changes for a project.
   header: |
@@ -120,7 +122,9 @@ changelog:
 
 brews:
   - name: kdeps
-    skip_upload: false
+    # Only a stable release updates the formula: brew install must not give a
+    # nightly build (vX.Y.Z-nightly<time>).
+    skip_upload: auto
     commit_author:
       name: jjuliano
       email: joelbryan.julianoe@gmail.com
@@ -156,6 +160,7 @@ scoops:
     description: "Open-source runtime for AI workflows and agents in YAML, on your own hardware"
     license: Apache-2.0
     directory: bucket
+    skip_upload: auto # a stable release only, as in the Homebrew tap
     commit_author:
       name: jjuliano
       email: joelbryan.juliano@gmail.com

@@ -1,5 +1,5 @@
 ---
-searchWords: uninstall kdeps remove kdeps delete kdeps upgrade kdeps update kdeps go back to old version downgrade
+searchWords: nightly build stable release beta prerelease uninstall kdeps remove kdeps delete kdeps upgrade kdeps update kdeps go back to old version downgrade
 ---
 
 # Installation reference
@@ -30,7 +30,7 @@ scoop install kdeps
 
 ## Linux packages (deb, rpm, apk, Arch)
 
-Each release attaches native CLI packages, so the package manager tracks the install. Pick the file for your distro from the [releases page](https://github.com/kdeps/kdeps/releases/latest):
+Each release attaches native CLI packages, so the package manager tracks the install. Pick the file for your distro from the [newest stable release](https://github.com/kdeps/kdeps/releases/latest):
 
 ```bash
 sudo apt install ./kdeps_<version>_linux_amd64.deb            # Debian, Ubuntu
@@ -47,9 +47,7 @@ Use `linux_arm64` in the name on ARM machines.
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
 ```
 
-The script installs the latest release into `~/.local/bin`. It checks the download against the checksums of the release, and adds the folder to the `PATH` of your shell. It prints the file it changed. If the folder is already in your `PATH`, it changes no file.
-
-The script installs the newest build. On most days that is a nightly build, made from the newest code after the last stable release: `kdeps --version` then shows a name such as `3.48.0-nightly202701010948`. For a stable release, name its version.
+The script installs the newest stable release into `~/.local/bin`. It checks the download against the checksums of the release, and adds the folder to the `PATH` of your shell. It prints the file it changed. If the folder is already in your `PATH`, it changes no file.
 
 To install one version, or to use another folder, put the options after `sh -s --`:
 
@@ -71,6 +69,30 @@ Installs `kdeps.exe` into `%USERPROFILE%\.local\bin` and adds it to your user `P
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.48.0 -BinDir C:\tools\bin
 ```
+
+## Nightly builds {#nightly-builds}
+
+A nightly build has the newest code after the last stable release. It did not pass the full release tests. Take one only to try a change that is not in a release yet. No install command gives you one until you ask for it:
+
+::: code-group
+
+```bash [macOS or Linux]
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- nightly
+```
+
+```powershell [Windows (PowerShell)]
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag nightly
+```
+
+```bash [kdeps is installed]
+kdeps upgrade --self --nightly
+```
+
+:::
+
+- `kdeps --version` shows a name such as `3.48.0-nightly202701010948`: the code after 3.48.0. Until 3.48.0, the install script gave a nightly build on most days. If you have one, the next stable release replaces it: `kdeps upgrade --self`.
+- To go back to the stable release before that, run `kdeps upgrade --self --target-version 3.48.0`.
+- Homebrew and Scoop have stable releases only. For them, `kdeps upgrade --self --nightly` prints the commands to run.
 
 ## Windows (wget in WSL or Git Bash)
 
@@ -171,7 +193,7 @@ See [`kdeps completion`](/reference/cli-machine#kdeps-completion) for what Tab o
 kdeps upgrade --self
 ```
 
-This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps upgrade --self`](/reference/cli-machine#kdeps-upgrade) for nightly builds and older versions.
+This installs the newest stable release, or prints the command of your package manager. `kdeps upgrade`, with no dashes, is a different command: it updates the prompts, tools and packages that kdeps downloaded, not kdeps. See [`kdeps upgrade --self`](/reference/cli-machine#kdeps-upgrade) for older versions, and [Nightly builds](#nightly-builds).
 
 - With `--target-version`, kdeps asks before it installs. With an install from Homebrew or Scoop, it installs nothing: it prints the commands that get that version.
 - With Scoop, the command is `scoop update kdeps`. With Homebrew, it is `brew update && brew upgrade kdeps`.
