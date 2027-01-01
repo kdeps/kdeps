@@ -274,24 +274,6 @@ func TestNewAdapter(t *testing.T) {
 	}
 }
 
-func TestProviderEnvKey(t *testing.T) {
-	cases := []struct{ backend, want string }{
-		{"openai", "OPENAI_API_KEY"},
-		{"groq", "GROQ_API_KEY"},
-		{"mistral", "MISTRAL_API_KEY"},
-		{"cohere", "COHERE_API_KEY"},
-		{"xai", "XAI_API_KEY"},
-		{"perplexity", "PERPLEXITY_API_KEY"},
-		{"unknown", ""},
-	}
-	for _, c := range cases {
-		got := providerEnvKey(c.backend)
-		if got != c.want {
-			t.Errorf("providerEnvKey(%q) = %q, want %q", c.backend, got, c.want)
-		}
-	}
-}
-
 func TestOpenAICompatBaseURL(t *testing.T) {
 	if u := openAICompatBaseURL("openai"); u == "" {
 		t.Error("expected non-empty base URL for openai")

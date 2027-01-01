@@ -54,6 +54,7 @@ In PowerShell, use this form. kdeps prints it when an agent starts on Windows:
 - **A file upload** (`-F file=@invoice.pdf`) and a call with no body need only `curl.exe`.
 - **A JSON text for a kdeps flag** has the same problem. Save it in a file and give the file: `kdeps run . --event "@event.json"`.
 - **Git Bash and WSL** use the `curl` command of the section above.
+- **The Command Prompt (`cmd.exe`)** runs every `kdeps` command as written, but not the `curl` commands of these pages. Open PowerShell, or write the command on one line with `-d "{\"q\":\"Hello!\"}"` and `%AGENT_TOKEN%`. `set NAME=value` sets a variable.
 
 ## Python
 

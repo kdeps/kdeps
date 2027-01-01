@@ -228,7 +228,7 @@ func TestInstallComponentPythonPackages_Success(t *testing.T) {
 			},
 		},
 	}
-	_ = e.installComponentPythonPackages([]string{"example-pkg"}, ctx)
+	_, _ = e.componentVenv([]string{"example-pkg"}, ctx)
 }
 
 func TestInstallComponentPythonPackages_DefaultVersion(t *testing.T) {
@@ -252,7 +252,7 @@ func TestInstallComponentPythonPackages_DefaultVersion(t *testing.T) {
 			},
 		},
 	}
-	_ = e.installComponentPythonPackages([]string{}, ctx)
+	_, _ = e.componentVenv([]string{}, ctx)
 }
 
 func TestInstallComponentPythonPackages_WithRequirements(t *testing.T) {
@@ -283,7 +283,7 @@ func TestInstallComponentPythonPackages_WithRequirements(t *testing.T) {
 			},
 		},
 	}
-	_ = e.installComponentPythonPackages([]string{"requests"}, ctx)
+	_, _ = e.componentVenv([]string{"requests"}, ctx)
 }
 
 // ---------------------------------------------------------------------------

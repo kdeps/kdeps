@@ -1,4 +1,4 @@
-version: 1.1.1
+version: 1.2.0
 description: Retrieve semantically relevant text chunks from the configured RAG index. Use for finding code, documentation, or notes related to a query before implementing or answering. Requires KDEPS_RAG_BASE_URL pointing to a compatible RAG service.
 outputFormat: 'the chunks, best first, each as a line "[1] score=0.812 source=FILE" and its text, with a line --- between two chunks'
 parameters:
@@ -13,13 +13,15 @@ parameters:
 http:
   env:
     BASE_URL: [KDEPS_RAG_BASE_URL]
+    KEY: [KDEPS_RAG_API_KEY, ""]   # optional: only if the service checks a key
   method: POST
   url: '{{trimSuffix .env.BASE_URL "/"}}/v1/query'
   headers:
     Content-Type: application/json
+    Authorization: '{{with .env.KEY}}Bearer {{.}}{{end}}'
   body: '{"query": {{json .args.query}}, "top_k": {{min .args.top_k 32}}}'
   result: |-
-    {{range $i, $r := .response.results}}{{if $i}}---
+    {{/* a kdeps agent as the service puts its answer in data */}}{{range $i, $r := or (get .response "results") (get .response "data" "results")}}{{if $i}}---
     {{end}}[{{add $i 1}}] score={{printf "%.3f" $r.score}} source={{$r.source}}
     {{$r.text}}
     {{end}}

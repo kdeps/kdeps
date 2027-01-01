@@ -11,7 +11,7 @@ deploy:
     portNum: 443
 ```
 
-`certFile` and `keyFile` go directly under `deploy:`, not under `apiServer:`. If `KDEPS_BIND_PORT` is set (as in the [systemd unit](/deploy/keep-running)), it replaces `portNum`: set it to 443 too. The API and the [web server](/deploy/webserver) use the same certificate.
+`certFile` and `keyFile` go directly under `deploy:`, not under `apiServer:`. If `KDEPS_BIND_PORT` is set (as in [Keep an agent running](/deploy/keep-running#port-and-token)), it replaces `portNum`: set it to 443 too. The API and the [web server](/deploy/webserver) use the same certificate.
 
 ## Which way to choose
 
