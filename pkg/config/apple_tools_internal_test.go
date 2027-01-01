@@ -20,6 +20,7 @@ package config
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -27,21 +28,30 @@ import (
 )
 
 func TestAppleToolsMissing(t *testing.T) {
-	origOS, origArch, origDir := runtimeGOOS, runtimeGOARCH, appleToolsDir
-	t.Cleanup(func() { runtimeGOOS, runtimeGOARCH, appleToolsDir = origOS, origArch, origDir })
+	origOS, origArch, origDir, origLook := runtimeGOOS, runtimeGOARCH, appleToolsDir, execLookPath
+	t.Cleanup(func() {
+		runtimeGOOS, runtimeGOARCH, appleToolsDir, execLookPath = origOS, origArch, origDir, origLook
+	})
 	there := t.TempDir()
 	for _, tc := range []struct {
-		goos, arch, dir string
-		want            bool
+		goos, arch, dir, cc string
+		want                bool
 	}{
-		{"darwin", "arm64", "", true},
-		{"darwin", "arm64", there + "/gone", true},
-		{"darwin", "arm64", there, false},
-		{"darwin", "amd64", "", false},
-		{"linux", "arm64", "", false},
+		{"darwin", "arm64", "", "/usr/bin/cc", true},
+		{"darwin", "arm64", there + "/gone", "", true},
+		{"darwin", "arm64", there, "/usr/bin/cc", false},
+		{"darwin", "arm64", "", "/opt/nix/bin/cc", false},
+		{"darwin", "amd64", "", "", false},
+		{"linux", "arm64", "", "", false},
 	} {
 		runtimeGOOS, runtimeGOARCH = tc.goos, tc.arch
 		appleToolsDir = func(context.Context) string { return tc.dir }
+		execLookPath = func(string) (string, error) {
+			if tc.cc == "" {
+				return "", errors.New("not found")
+			}
+			return tc.cc, nil
+		}
 		assert.Equal(t, tc.want, AppleToolsMissing(t.Context()), "%+v", tc)
 
 		r := &doctorRunner{healthy: true}
@@ -51,7 +61,7 @@ func TestAppleToolsMissing(t *testing.T) {
 			continue
 		}
 		require.Len(t, r.checks, 1)
-		assert.Equal(t, HealthWarn, r.checks[0].Status)
-		assert.Equal(t, "xcode-select --install", r.checks[0].Fix)
+		assert.Equal(t, HealthPass, r.checks[0].Status, "a model runs without the tools")
+		assert.Contains(t, r.checks[0].Message, "xcode-select --install")
 	}
 }

@@ -38,12 +38,19 @@ func findAppleTools(ctx context.Context) string {
 	return strings.TrimSpace(string(out))
 }
 
+// appleCCStandIn is a file of each Mac. It starts the cc of the Command Line
+// Tools, or asks to install them when there are none.
+const appleCCStandIn = "/usr/bin/cc"
+
 // AppleToolsMissing is true on a Mac with an Apple chip that has no Command
-// Line Tools. A llamafile compiles its small loader with cc the first time it
-// starts there, so without the tools no local language model starts. A Mac with
-// Homebrew has the tools: Homebrew installs them.
+// Line Tools and no other cc. A llamafile compiles its Metal code with cc, so
+// without the tools a local language model runs on the processor only. A Mac
+// with Homebrew has the tools: Homebrew installs them.
 func AppleToolsMissing(ctx context.Context) bool {
 	if runtimeGOOS != "darwin" || runtimeGOARCH != "arm64" {
+		return false
+	}
+	if cc, err := execLookPath("cc"); err == nil && cc != appleCCStandIn {
 		return false
 	}
 	dir := appleToolsDir(ctx)
