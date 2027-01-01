@@ -29,36 +29,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
-
-	"github.com/spf13/cobra"
 )
-
-func newLLMModelsCmd() *cobra.Command {
-	kdeps_debug.Log("enter: newLLMModelsCmd")
-	var kind string
-	cmd := &cobra.Command{
-		Use:   "models [text]",
-		Short: "List the llamafile and GGUF models that kdeps knows by name",
-		Long: `List the model files that kdeps knows by name. Use a name in --model of kdeps model-server
-build, in kdeps model, or in model: of a chat.
-
-The list has one row for each model. Give a text to see the names that contain
-it, with each size of a model (gemma2:9b-q5). --verbose lists every name.
-kdeps upgrade models gets the newest list.
-
-Examples:
-  kdeps model --list qwen
-  kdeps model --list --type llamafile
-  kdeps model --list llama3 --type gguf`,
-		Args: cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			verbose, _ := cmd.Flags().GetBool("verbose")
-			return runLLMModels(kind, strings.Join(args, ""), verbose)
-		},
-	}
-	cmd.Flags().StringVar(&kind, "type", "", "Filter: llamafile | gguf | empty for both")
-	return cmd
-}
 
 const (
 	llmModelsPad       = 2

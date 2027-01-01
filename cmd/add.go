@@ -29,6 +29,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/api"
@@ -468,6 +469,9 @@ func insertRequires(lines []string, id string) ([]string, bool) {
 		}
 	}
 	if flowAt >= 0 {
+		if value := strings.TrimSpace(strings.TrimPrefix(lines[flowAt], "flow:")); value != "" && value[0] != '#' {
+			return extendInlineFlow(lines, flowAt, value, id)
+		}
 		child := childIndent(lines, flowAt)
 		return insertAt(lines, flowAt+1, child+"requires:", child+child+"- "+id), true
 	}
@@ -478,6 +482,36 @@ func insertRequires(lines []string, id string) ([]string, bool) {
 		}
 	}
 	return insertAt(lines, at, "flow:", "  requires:", "    - "+id), true
+}
+
+// extendInlineFlow adds id to requires: in a flow: that is written on one line,
+// such as flow: {requires: [a]}. It changes nothing when that value goes on to
+// the next lines, or has a requires: that is not a list.
+func extendInlineFlow(lines []string, i int, value, id string) ([]string, bool) {
+	var doc yaml.Node
+	if yaml.Unmarshal([]byte(value), &doc) != nil || doc.Content[0].Kind != yaml.MappingNode {
+		return lines, false
+	}
+	flow := doc.Content[0]
+	at := flowKey(flow, "requires")
+	if at < 0 {
+		flow.Content = append(flow.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: "requires"},
+			&yaml.Node{Kind: yaml.SequenceNode})
+		at = len(flow.Content) - 1
+	}
+	list := flow.Content[at]
+	if list.Kind != yaml.SequenceNode ||
+		slices.ContainsFunc(list.Content, func(n *yaml.Node) bool { return n.Value == id }) {
+		return lines, false
+	}
+	list.Content = append(list.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: id})
+	flow.Style, list.Style = yaml.FlowStyle, yaml.FlowStyle
+	text, err := yaml.Marshal(&doc)
+	if err != nil {
+		return lines, false
+	}
+	lines[i] = "flow: " + strings.TrimSpace(string(text))
+	return lines, true
 }
 
 // extendRequires adds id to the requires: on line i (indent and the text

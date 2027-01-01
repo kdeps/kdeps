@@ -79,6 +79,12 @@ one that it skips. Some tests need a running Docker daemon and are skipped with
 A statement counts as tested when a unit or an integration test runs it. When
 your tests raise the total, raise the percentage in `.coverage-floor` too.
 
+The tests in `tests/integration/databases` need a real server and are skipped
+without one. Name an empty database that they may fill in
+`KDEPS_TEST_POSTGRES_URL` (`postgres://user:pass@127.0.0.1:5432/kdeps_test`) and
+`KDEPS_TEST_MYSQL_URL` (`mysql://root:pass@127.0.0.1:3306/kdeps_test`). CI sets
+both.
+
 Run the tests as a normal user, with a network connection. As `root` (the
 default in many containers), the tests that expect a "permission denied" error
 fail, and with no network the tests that download a file fail.

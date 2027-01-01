@@ -363,8 +363,9 @@ func (s *sftpServer) Write(_ context.Context, name string, from io.ReadSeeker, s
 		if err = s.rename(part, s.at(name)); err == nil {
 			return nil
 		}
-		// A folder where a sign-in may only leave files allows no new name.
-		if _, seekErr := from.Seek(0, io.SeekStart); seekErr == nil {
+		// A folder where a sign-in may only leave files allows no new name. After
+		// another error, such as a lost connection, the file stays as it was.
+		if _, seekErr := from.Seek(0, io.SeekStart); seekErr == nil && isRefusal(err) {
 			err = s.send(s.at(name), from, size)
 		}
 	}

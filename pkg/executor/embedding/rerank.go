@@ -126,7 +126,7 @@ func cohereRerank(ctx context.Context, cfg *domain.EmbeddingConfig) (map[string]
 		doc := ""
 		if r.Document != nil {
 			doc = r.Document.Text
-		} else if r.Index < len(cfg.RerankDocuments) {
+		} else if r.Index >= 0 && r.Index < len(cfg.RerankDocuments) {
 			doc = cfg.RerankDocuments[r.Index]
 		}
 		results = append(results, RerankResult{

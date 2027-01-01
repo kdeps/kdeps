@@ -1384,75 +1384,13 @@ func (e *Executor) streamChatChunked(
 		chunkCfg.Prompt = chunk
 		chunkCfg.ChunkSize = 0 // prevent infinite recursion
 
-		content, _, cerr := e.streamChatOnce(ctx, &chunkCfg, w)
+		content, _, cerr := e.StreamChat(ctx, &chunkCfg, w)
 		if cerr != nil {
 			return combined.String(), nil, cerr
 		}
 		combined.WriteString(content)
 	}
 	return combined.String(), nil, nil
-}
-
-// streamChatOnce runs a single LLM call without chunking.
-func (e *Executor) streamChatOnce(
-	ctx context.Context, cfg *domain.ChatConfig, w io.Writer,
-) (string, []domain.StreamedToolCall, error) {
-	cfg = prepareCfg(ctx, cfg)
-	backend := cfg.Backend
-	if backend == "" {
-		backend = BackendFile
-	}
-
-	model, err := buildLangchainLLM(ctx, cfg)
-	if err != nil {
-		return "", nil, fmt.Errorf("stream: build llm: %w", err)
-	}
-
-	messages := buildLangchainMessagesForBackend(cfg, backend)
-	opts := buildStreamOpts(cfg, backend, w)
-
-	ctx = attachReasoningEcho(ctx, backend, cfg)
-	resp, err := generateAccounted(ctx, cfg, messages, func(ctx context.Context) (*llms.ContentResponse, error) {
-		return model.GenerateContent(ctx, messages, opts...)
-	})
-	if err != nil {
-		return "", nil, fmt.Errorf("stream: generate: %w", err)
-	}
-
-	if resp == nil || len(resp.Choices) == 0 {
-		return "", nil, nil
-	}
-
-	choice := resp.Choices[0]
-	content := stripTrailingSpecialTokens(choice.Content)
-
-	if cfg.ReasoningOut != nil {
-		// Captured separately from content: providers that require the reasoning
-		// to be replayed need it as its own field, not embedded in the text.
-		*cfg.ReasoningOut = choice.ReasoningContent
-	}
-
-	if cfg.Thinking != nil && cfg.Thinking.ReturnOutput && !cfg.Thinking.StreamThinking &&
-		choice.ReasoningContent != "" {
-		content = "<thinking>\n" + choice.ReasoningContent + "\n</thinking>\n\n" + content
-	}
-
-	var toolCalls []domain.StreamedToolCall
-	for _, tc := range mergeToolCallFragments(choice.ToolCalls) {
-		toolCalls = append(toolCalls, domain.StreamedToolCall{
-			ID:        tc.ID,
-			Name:      tc.FunctionCall.Name,
-			Arguments: toolCallArgs(tc.FunctionCall.Arguments),
-		})
-	}
-
-	if cfg.OutputParser != "" && len(toolCalls) == 0 {
-		if parsed, perr := applyOutputParser(cfg.OutputParser, content); perr == nil {
-			content = parsed
-		}
-	}
-
-	return content, toolCalls, nil
 }
 
 // TokenRecorder is an optional hook called after every GenerateContent call

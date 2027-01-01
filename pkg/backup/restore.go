@@ -80,8 +80,18 @@ func Read(src io.Reader, root, home string, now time.Time, dry bool) (Restored, 
 		settings, _ := os.ReadFile(filepath.Join(stage, "config.yaml"))
 		out.OldHome = strings.Contains(string(settings), m.Home)
 	}
+	// One file that cannot go to its place stops all of them before the first.
+	trial := out
 	for _, name := range names {
-		if err = out.place(stage, root, name, dry); err != nil {
+		if err = trial.place(stage, root, name, true); err != nil {
+			return out, err
+		}
+	}
+	if dry {
+		return trial, nil
+	}
+	for _, name := range names {
+		if err = out.place(stage, root, name, false); err != nil {
 			return out, err
 		}
 	}
@@ -155,6 +165,9 @@ func (r *Restored) place(stage, root, name string, dry bool) error {
 	from, to := filepath.Join(stage, filepath.FromSlash(name)), filepath.Join(root, filepath.FromSlash(name))
 	_, err := os.Lstat(to)
 	there := err == nil
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err // such as a file where the backup has a folder
+	}
 	if there {
 		same, sameErr := sameContent(from, to)
 		if sameErr != nil {

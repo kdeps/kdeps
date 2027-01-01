@@ -249,11 +249,12 @@ func annotateSearchMatches(results []map[string]interface{}, query string) {
 // firstMatchLine returns the 1-based line query first (case-insensitively)
 // occurs on in content, or 0 if it doesn't appear.
 func firstMatchLine(content, query string) int {
-	idx := strings.Index(strings.ToLower(content), strings.ToLower(query))
-	if idx < 0 {
+	// A place in the small letters is not one in content: İ gets longer.
+	before, _, found := strings.Cut(strings.ToLower(content), strings.ToLower(query))
+	if !found {
 		return 0
 	}
-	return 1 + strings.Count(content[:idx], "\n")
+	return 1 + strings.Count(before, "\n")
 }
 
 // searchLocalKey identifies a search by everything it asks for: the same words
