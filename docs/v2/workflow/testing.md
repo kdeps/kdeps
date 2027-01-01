@@ -87,4 +87,5 @@ A path is `$`, then `.key` or `[n]`: `$.data.items[0].name`.
 
 - [Evals reference](/reference/workflow/testing) - listeners, uploads, a step that fails, judges, and every check
 - [Function calling](/workflow/tools#test-it-with-no-model) - an eval where the model calls a tool
+- [Find the better model or prompt](/workflow/compare-models) - the same evals with two models, or before and after your change
 - [Answer quality](/workflow/quality) - check the text of a model with judges

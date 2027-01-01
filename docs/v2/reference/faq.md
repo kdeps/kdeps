@@ -24,7 +24,7 @@ Short answers, each with a link to the page that has the rest.
 
 ## Which model do I use?
 
-PyBot for the first test. Then `llama3.2` (1.1 GB), `ministral3` (3.2 GB, better answers) or `qwen3.5:4b` (3.9 GB, for tool calls). `kdeps model NAME` sets it. See [Local models](/start/local-models).
+PyBot for the first test. Then `llama3.2` (1.1 GB), `ministral3` (3.2 GB, better answers) or `qwen3.5:4b` (3.9 GB, for tool calls). `kdeps model NAME` sets it. See [Local models](/start/local-models). To see which one answers your own questions better, [compare them](/workflow/compare-models).
 
 Cloud models work too: OpenAI, Anthropic, Google, Groq, Mistral and [more](/workflow/resources/llm-backends), Ollama, and each server that speaks the OpenAI chat protocol.
 

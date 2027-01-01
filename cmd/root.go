@@ -517,7 +517,7 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 		return nil, false
 	}
 	switch top.Name() {
-	case "run", "build", "test", "replay":
+	case "run", "build", "test", "replay", "compare":
 		sets := runAssetSets(workflowPathFor(cmd))
 		if cmd.Name() == "build" {
 			sets = append(sets, "docker") // the Dockerfile templates
@@ -696,6 +696,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newFunctionsCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newExplainCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newTestCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newCompareCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRunCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newReplayCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newApproveCmd())

@@ -21,6 +21,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Record a run for a model to debug | [`kdeps run --instrument=NAME`](#kdeps-instrument) |
 | Answer a step that waits for a person | [`kdeps approve`](#kdeps-approve) |
 | Run a failed request again after a change | [`kdeps replay`](#kdeps-replay) |
+| Find out which model or which prompt is better | [`kdeps compare`](#kdeps-compare) |
 | See or cancel the reminders that wait | [`kdeps later`](#kdeps-later) |
 | Change a setting, store a key, free disk space, upgrade | [Machine commands](/reference/cli-machine) |
 
@@ -538,6 +539,11 @@ kdeps test [workflow.yaml | component.yaml | directory...] [flags]
 | `--fail-fast` | Stop at the first failing case | `false` |
 | `--run TEXT` | Run only the cases whose name contains the text, in upper or lower case | every case |
 | `--junit FILE` | Also write the results to the file as JUnit XML, for a CI server | |
+| `--model NAME` | Use this model in each chat step, and change no file. To see two models next to each other, use [`kdeps compare`](#kdeps-compare) | the model of the step |
+| `--step ID` | With `--model`: only this chat step gets the model | every chat step |
+| `--backend NAME` | With `--model`: the backend of a model that is not in the catalog, such as `groq` | |
+| `--repeat N` | Run each case this many times | `repeat:` of the case |
+| `--timeout TIME` | Time for a case that sets no `timeout:`, such as `2m` | `30s` |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 **Examples:**
@@ -552,7 +558,10 @@ kdeps test --junit results.xml           # Also write a report for CI
 kdeps test components/greeter            # The evals of a component
 kdeps test --verbose                     # Also show the engine log
 kdeps test agency.yaml                   # The evals of each agent
+kdeps test --model ministral3 --repeat 5 # Each case 5 times with another model
 ```
+
+`--model`, `--step`, `--backend`, `--repeat` and `--timeout` need a kdeps release after 3.48.0. In that release, the result of a case also shows as soon as the case ends, not after the last one.
 
 The request path is the same one a live client gets: middleware, bearer auth, route matching, executors, and `apiResponse` formatting. If a case sends no `Authorization` or `X-API-Key` header, kdeps sends it with `KDEPS_API_AUTH_TOKEN` as a bearer token. When that variable is not set, `kdeps test` makes a random token for the run. No port is bound, so the token does not leave the process. Setup matches `kdeps run`: `.j2` rendering, schema validation and environment setup. The model starts only when an eval can reach a chat step: an eval of `/health`, or one that expects a 4xx or 5xx status, needs no model.
 
@@ -852,6 +861,41 @@ kdeps replay 3 --all              # the third one, every step
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 The command ends with code `1` when a step fails, or when there is nothing to run.
+
+---
+
+## `kdeps compare`
+
+Run the evals of a project with two or more models, or with two versions of the project, and show the results next to each other: [Find the better model or prompt](/workflow/compare-models). This command needs a kdeps release after 3.48.0.
+
+```bash
+kdeps compare [MODEL...] [flags]
+```
+
+```bash
+kdeps compare ministral3                  # this model and the one that you use now
+kdeps compare llama3.2 claude-haiku-5-5   # these models
+kdeps compare                             # your files and the last commit
+kdeps compare --commit main               # your files and another branch, tag or commit
+kdeps compare ministral3 --ask "Where is my parcel?"   # one question, no evals
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--commit REV` | Compare your files with this commit, branch or tag | the last commit, when you name no model |
+| `--with FOLDER` | Compare your files with the version of the project in this folder | |
+| `--step ID` | Only this chat step gets the model | every chat step |
+| `--backend NAME` | The backend of a model that is not in the catalog, such as `groq` | |
+| `--ask TEXT` | Send this question in place of the evals, and show the answers. Repeat the flag for more questions. A JSON object is the whole body of the request | |
+| `--run TEXT` | Run only the cases whose name contains the text | every case |
+| `--repeat N` | Run each case this many times | `repeat:` of the case |
+| `--timeout TIME` | Time for a case that sets no `timeout:`, such as `2m`. A question of `--ask` has 5 minutes | `30s` |
+| `--answers` | Show every answer, also those of the evals that pass | `false` |
+| `--json` | Print the results as JSON | `false` |
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+| `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
+
+The results go to stdout, and the progress goes to stderr. The command ends with code `0` also when evals fail: to stop a CI job on a failed eval, use [`kdeps test`](#kdeps-test).
 
 ---
 

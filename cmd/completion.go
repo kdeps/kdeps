@@ -67,6 +67,7 @@ func argumentNames() map[string]names {
 		"instrument show": sessionNames,
 		"knowledge move":  lostProjectNames,
 		"replay":          requestNames,
+		"compare":         modelNames,
 		// A text of your own: the files of the folder are not it.
 		"commands":          noNames,
 		"forget":            noNames,
@@ -92,7 +93,7 @@ func argumentNames() map[string]names {
 
 // takesMany reports whether the command at path takes more than one argument.
 func takesMany(path string) bool {
-	return slices.Contains([]string{"clean", "edit", "install", "uninstall", "upgrade"}, path)
+	return slices.Contains([]string{"clean", "edit", "install", "uninstall", "upgrade", "compare"}, path)
 }
 
 // fileKinds are the endings of the files that a command takes, by the
@@ -154,6 +155,9 @@ func commandFlagNames() map[string]names {
 		"config --agent":          agentNames,
 		"replay --from":           projectStepNames,
 		"replay --only":           projectStepNames,
+		"test --model":            modelNames,
+		"test --step":             projectStepNames,
+		"compare --step":          projectStepNames,
 	}
 }
 

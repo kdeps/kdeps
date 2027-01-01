@@ -152,6 +152,7 @@ type scope struct {
 	meter *Meter
 	step  string
 	outer *scope
+	watch bool // it only looks on: the history starts at the run inside it
 }
 
 func scopeOf(ctx context.Context) *scope {
@@ -167,6 +168,13 @@ func scopeOf(ctx context.Context) *scope {
 func WithMeter(ctx context.Context) (context.Context, *Meter) {
 	m := &Meter{}
 	return context.WithValue(ctx, scopeKey{}, &scope{meter: m, outer: scopeOf(ctx)}), m
+}
+
+// Watch gives ctx a meter that counts the calls of the runs under it. For the
+// history and the limits, those runs stay runs of their own.
+func Watch(ctx context.Context) (context.Context, *Meter) {
+	m := &Meter{}
+	return context.WithValue(ctx, scopeKey{}, &scope{meter: m, watch: true, outer: scopeOf(ctx)}), m
 }
 
 // WithRun is WithMeter for the run of an agent. The calls of a run that no
@@ -206,11 +214,13 @@ func Record(ctx context.Context, step string, c Call) {
 		}
 		s.meter.add(id, c, cost)
 		step = "" // the id of a step means nothing in the run around it
-		if s.outer != nil {
+		switch {
+		case s.watch:
+		case s.outer != nil && !s.outer.watch:
 			if agent := s.meter.run.Agent; agent != "" && !slices.Contains(inside, agent) {
 				inside = append([]string{agent}, inside...)
 			}
-		} else {
+		default:
 			s.meter.remember(Entry{
 				Time: time.Now().UTC().Truncate(time.Second), Run: s.meter.run, Inside: inside, Step: id,
 				Model: c.Model, Backend: c.Backend,

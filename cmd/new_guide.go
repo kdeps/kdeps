@@ -154,6 +154,8 @@ func guideRules(kind string) []string {
 			"  {connectionName: main, query: ..., params: [...]}}`.",
 			"- Run it: `kdeps run --dev`. When a request fails, `kdeps replay --show` has what each",
 			"  step returned, and `kdeps replay` tries it again from that step after your change.",
+			"- After a change of a prompt: `kdeps compare` runs the evals with your files and with the",
+			"  last commit. `kdeps compare MODEL` does it with another model. Both need evals without `mock:`.",
 			"",
 			"Docs: https://kdeps.com/workflow/",
 		}

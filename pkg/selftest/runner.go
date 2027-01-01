@@ -44,6 +44,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/judge"
 	"github.com/kdeps/kdeps/v3/pkg/later"
 	"github.com/kdeps/kdeps/v3/pkg/textfind"
+	"github.com/kdeps/kdeps/v3/pkg/usage"
 )
 
 // DefaultTimeout bounds a test case that does not set timeout.
@@ -66,6 +67,8 @@ type Options struct {
 	Event EventRun
 	// Input runs the cases that have input:, with no route and no listener.
 	Input func(ctx context.Context, input map[string]any) (any, error)
+	// Done gets each result as soon as the case ends.
+	Done func(Result)
 	// Review asks tc.JudgeModel for a verdict on a judge with criteria.
 	Review func(ctx context.Context, tc domain.TestCase, spec domain.Judge, output string) judge.Verdict
 }
@@ -83,6 +86,11 @@ type Result struct {
 	// Notes say what went wrong in the run without an error, such as a read
 	// of a field that a step's output does not have. A failed case shows them.
 	Notes []string
+	// Took is how long one run of the case takes, without its judges: the
+	// middle one of the repeats.
+	Took time.Duration
+	// Used is what the model calls of all runs used, without the judges.
+	Used usage.Totals
 }
 
 // Passed reports whether the case satisfied every assertion.
@@ -103,6 +111,9 @@ func Run(
 	for _, tc := range tests {
 		res := runRepeated(ctx, handler, tc, opts)
 		results = append(results, res)
+		if opts.Done != nil {
+			opts.Done(res)
+		}
 		if res.Err != nil && opts.StopOnFailure {
 			break
 		}
@@ -121,8 +132,11 @@ func runRepeated(ctx context.Context, handler stdhttp.Handler, tc domain.TestCas
 	var last, lastFail Result
 	passes := 0
 	started := time.Now()
+	ctx, meter := usage.Watch(ctx)
+	took := make([]time.Duration, 0, repeat)
 	for range repeat {
 		last = runOne(ctx, handler, tc, opts)
+		took = append(took, last.Took)
 		if last.Err == nil {
 			passes++
 		} else {
@@ -140,6 +154,8 @@ func runRepeated(ctx context.Context, handler stdhttp.Handler, tc domain.TestCas
 		res = lastFail
 	}
 	res.Runs, res.Passes, res.Duration = repeat, passes, time.Since(started)
+	slices.Sort(took)
+	res.Took, res.Used = took[len(took)/2], meter.Total()
 	return res
 }
 
@@ -167,10 +183,11 @@ func runOne(ctx context.Context, handler stdhttp.Handler, tc domain.TestCase, op
 			break
 		}
 	}
+	took := time.Since(started)
 	if res.Err == nil {
 		res.Err = checkJudges(ctx, tc, res.Body, opts.Review)
 	}
-	res.Name, res.Duration = tc.Name, time.Since(started)
+	res.Name, res.Duration, res.Took = tc.Name, time.Since(started), took
 	return res
 }
 

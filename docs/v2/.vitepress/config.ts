@@ -165,6 +165,7 @@ const readingPath: [string, string, string][] = [
   ['The model', 'Function calling', '/workflow/tools'],
   ['The model', 'Answer quality', '/workflow/quality'],
   ['The model', 'Evals', '/workflow/testing'],
+  ['The model', 'Find the better model or prompt', '/workflow/compare-models'],
   ['The model', 'Usage and cost', '/workflow/usage'],
   ['Running it', 'Your data on disk', '/workflow/data-on-disk'],
   ['Running it', 'Personal data', '/workflow/personal-data'],
@@ -736,6 +737,7 @@ export default defineConfig({
             { text: 'Function calling', link: '/workflow/tools' },
             { text: 'Answer quality', link: '/workflow/quality' },
             { text: 'Test a workflow', link: '/workflow/testing' },
+            { text: 'Find the better model or prompt', link: '/workflow/compare-models' },
             { text: 'Usage and cost', link: '/workflow/usage' },
           ]
         },

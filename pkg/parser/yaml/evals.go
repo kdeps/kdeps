@@ -158,5 +158,6 @@ func (p *Parser) ComponentWorkflow(file string) (*domain.Workflow, *domain.Compo
 		return nil, nil, err
 	}
 	workflow.Components[name] = comp
+	domain.SwapModels(comp.Resources)
 	return workflow, comp, nil
 }
