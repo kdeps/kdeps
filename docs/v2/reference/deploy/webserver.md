@@ -287,7 +287,7 @@ if __name__ == '__main__':
 
 ## WebSocket support
 
-kdeps proxies WebSocket connections automatically:
+kdeps proxies WebSocket connections automatically, in a release after 3.48.0:
 
 ```yaml
 # workflow.yaml

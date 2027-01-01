@@ -1,3 +1,7 @@
+---
+searchWords: structured output json schema always the same json fields keys format of the answer valid json response format prompt model
+---
+
 # LLM resource
 
 The `chat:` resource sends a prompt to a language model and stores the reply as the resource's output.
@@ -44,6 +48,37 @@ apiResponse:
 ```
 
 A model that does not answer fails the step. It never gives an empty reply. To try again or to answer with a fixed text, see [Error handling](/workflow/error-handling).
+
+## Structured output: always the same JSON fields
+
+When a program reads the answer, give the chat a `schema` with the fields that you want:
+
+<div v-pre>
+
+```yaml
+# resources/sort.yaml
+actionId: sort
+chat:
+  model:
+    name: ministral3
+  context:
+    prompt: "{{ get('q') }}"
+  harness:
+    output:
+      schema:
+        type: object
+        required: [topic, urgent]
+        properties:
+          topic: {type: string}
+          urgent: {type: boolean}
+```
+
+</div>
+
+Then the output of the step is the JSON itself: `get('sort').topic`. An answer with no JSON, or with a field missing or of the wrong type, fails the step. To ask the model again, or to use a fixed answer, see [Error handling](/workflow/error-handling).
+
+- For a list of records, see [JSON shape](/reference/resources/llm#json-shape-timeout-and-streaming).
+- For one of your own labels, a score or data from a document, kdeps has [ready-made jobs](/reference/resources/llm-output). They need no schema.
 
 ## Read next
 

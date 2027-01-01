@@ -1,7 +1,7 @@
 ---
 title: Ask a person before a step runs
 description: Make a step of your agent wait until a person approves or rejects it, in the terminal, by email or with a link in a chat message.
-searchWords: approval approve approver approves reject wait for approval waiting step human in the loop person confirm confirmation notify sign off read-only agent permission
+searchWords: approval approve approver approves reject wait for approval waiting step human in the loop person confirm confirmation notify sign off read-only agent permission two people four eyes second approver
 ---
 
 # Ask a person before a step runs
@@ -57,6 +57,7 @@ kdeps does not send a message until you set one of these:
 ## Good to know
 
 - **The caller waits too.** For a long wait, start the run with a webhook: it answers at once, and the run stays on disk when kdeps restarts. A waiting API request fails at a restart. See [Requests that take minutes](/workflow/long-requests).
+- **One answer is sufficient.** The first person who answers decides, also when the email goes to more people. For two answers, put `approval:` on two steps that run one after the other. kdeps does not check that two different people answered.
 - **Do not use the `read-only` mode for this agent.** It refuses a step that changes something, also after a person approved it.
 - **Test it with no person.** In an eval, `approve: true` answers yes. See [Test an approval](/reference/workflow/testing#test-an-approval).
 

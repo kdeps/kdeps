@@ -1,7 +1,7 @@
 ---
 title: Items iteration
 description: Run a step one time for each entry of a list - one after the other or at the same time - and go on after a stop.
-searchWords: list batch bulk each every row rows iterate foreach for-each resume continue restart interrupted checkpoint progress crash skip done
+searchWords: list batch bulk each every row rows iterate foreach for-each resume continue restart interrupted checkpoint progress crash skip done continue a stopped list process many files records
 ---
 
 # Items iteration

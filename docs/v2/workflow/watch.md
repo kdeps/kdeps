@@ -1,7 +1,7 @@
 ---
 title: Watch for changes
 description: Make an agent that looks at a web page, a price, a news feed, a folder or a service on a timer, and acts only when something changed.
-searchWords: schedule scheduled cron timer every day every hour interval poll periodic job
+searchWords: schedule scheduled cron timer every day every hour interval poll periodic job new file in a folder watch a folder process every file inbox drop folder agent
 ---
 
 # Watch for changes

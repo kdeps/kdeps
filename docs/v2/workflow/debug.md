@@ -1,6 +1,6 @@
 ---
 description: Find why a step of your agent fails on your own computer. Read the error, see what each step received and returned, and send the same input again.
-searchWords: see input of a step see output of a step kdeps replay only one step again debug debugging local step input output received returned error fails failed rerun replay same input again inspect trace instrument
+searchWords: see input of a step see output of a step kdeps replay only one step again debug debugging local step input output received returned error fails failed rerun replay same input again inspect trace instrument continue from the failed step resume a run
 ---
 
 # Debug an agent on your computer
