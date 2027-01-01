@@ -43,12 +43,10 @@ type ftpServer struct {
 	base string
 }
 
-const ftpPort = "21"
-
-// ftpImplicitPort is the port where the encryption begins before the first word.
-//
-//nolint:gochecknoglobals // test-replaceable
-var ftpImplicitPort = "990"
+const (
+	ftpPort         = "21"
+	ftpImplicitPort = "990" // the encryption begins before the first word
+)
 
 // ftpWantsTLS finds the answer of a server that refuses a sign-in without
 // encryption. Each program has its own words and its own number for it.
@@ -87,7 +85,7 @@ func dialFTP(ctx context.Context, host string, address *url.URL, secret bool) (*
 		// Many servers take a connection for a file only from a session that they know.
 		ClientSessionCache: tls.NewLRUClientSessionCache(0),
 	}
-	implicit := secret && address.Port() == ftpImplicitPort
+	implicit := secret && (address.Port() == ftpImplicitPort || address.Query().Get("encryption") == "implicit")
 	isFirst := true
 	options := []ftp.DialOption{ftp.DialWithDialFunc(func(_, to string) (net.Conn, error) {
 		if isFirst {

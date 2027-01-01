@@ -244,12 +244,11 @@ func TestFTP_Encryption(t *testing.T) {
 	require.Equal(t, []string{"in/a.txt", "in/empty.txt"}, find(t, server, "in", false))
 	require.NoError(t, server.Close())
 
-	// Port 990: encrypted from the first word, and the files only after PROT P.
+	// As on port 990: encrypted from the first word, and the files only after PROT P.
 	implicit := startFTP(t, &ftpFake{implicit: true, tls: &tls.Config{
 		Certificates: []tls.Certificate{certificate}, MinVersion: tls.VersionTLS12,
 	}})
-	implicit.URL = strings.Replace(implicit.URL, "ftp://", "ftps://", 1)
-	fileserver.SetImplicitPort(t, implicit.URL[strings.LastIndex(implicit.URL, ":")+1:])
+	implicit.URL = strings.Replace(implicit.URL, "ftp://", "ftps://", 1) + "?encryption=implicit"
 	server, err = fileserver.Open(t.Context(), implicit)
 	require.NoError(t, err)
 	put(t, server, "in/a.txt", "x")
