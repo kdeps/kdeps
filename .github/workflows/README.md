@@ -17,7 +17,7 @@ Runs lint, the security scans, and the unit, integration and E2E suites on Linux
 
 The `coverage` job adds up the coverage of the unit and the integration tests and fails below the percentage in `.coverage-floor` (`scripts/coverage-merge.sh`). The code in `tests/` does not count.
 
-Two jobs on a push to main only save caches for the pull request runs, once a day or week: `lint-cache` (the Go caches and the golangci-lint results that `lint` reads) and `windows-go-cache`.
+Four jobs on a push to main only save caches that the pull request and queue runs read, and do nothing when the cache is there: `lint-cache` (once a day: the Go caches and the golangci-lint results that `lint` and the E2E shards read), `race-cache` (once a week: the race build that `test-race` reads), `windows-go-cache` (once a week) and `e2e-debs-cache` (once for each runner image).
 
 ### queue-removal.yml
 **Trigger**: The merge queue removes a pull request (`pull_request`, type `dequeued`)
