@@ -165,6 +165,8 @@ func testProject(cmd *cobra.Command, path string, flags *TestFlags) ([]junitSuit
 		return nil, err
 	}
 	args := []string{"test", path, "--fail-fast=" + strconv.FormatBool(flags.FailFast), "--run=" + flags.Run}
+	args = append(args, "--model="+flags.Model, "--backend="+flags.Backend, "--step="+flags.Step,
+		"--repeat="+strconv.Itoa(flags.Repeat), "--timeout="+flags.Timeout.String())
 	for _, name := range []string{"verbose", "debug"} {
 		if on, _ := cmd.Flags().GetBool(name); on {
 			args = append(args, "--"+name)

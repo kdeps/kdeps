@@ -79,12 +79,17 @@ func runComponentTests(
 	}
 	printEvalCount(len(cases), len(comp.Tests), comp.Metadata.Name)
 	results := selftest.Run(cmd.Context(), nil, cases, selftest.Options{
-		Dir:           filepath.Dir(path),
-		StopOnFailure: flags.FailFast,
-		Input:         componentRun(setupEngineAt(logLevel, debugMode), workflow, comp.Metadata.Name),
-		Review:        evalReview(setupEngineAt(logLevel, debugMode)),
+		DefaultTimeout: flags.Timeout,
+		Dir:            filepath.Dir(path),
+		StopOnFailure:  flags.FailFast,
+		Done:           flags.printResult,
+		Input:          componentRun(setupEngineAt(logLevel, debugMode), workflow, comp.Metadata.Name),
+		Review:         evalReview(setupEngineAt(logLevel, debugMode)),
 	})
 	flags.suites = append(flags.suites, evalSuite{name: comp.Metadata.Name, results: results})
+	if flags.job != nil {
+		return nil // kdeps compare reports the results
+	}
 	return reportTestResults(results)
 }
 

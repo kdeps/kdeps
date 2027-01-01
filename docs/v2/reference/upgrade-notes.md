@@ -64,6 +64,7 @@ We ran 126 projects with 3.48.0 and with the code after it: a new project of eac
 - The files of `kdeps build --to k8s` and `--to package` also take the API key of a model server of your own, when you give one. Before, kdeps left it out, and a server with a key answered 401.
 - `kdeps test` runs the expressions in `before:` of a step that a case mocks or fails. Before, a value that they set was empty in `assert.steps.ID.with` and in the later steps. A case that expected the empty value must change.
 - `kdeps test` also runs the expressions in `after:` of a step that a case mocks. Before, a value that they set from the output was empty in the later steps. Such an expression now reads the mock, so the mock must have the fields that it reads.
+- `kdeps test` prints the result of each case as soon as the case ends. Before, it printed all results after the last case. The lines are the same.
 - `kdeps run --dev` keeps the last 20 requests of the project, for 7 days, so that [`kdeps replay`](/workflow/debug#run-the-request-again) can run one again. Set `KDEPS_KEEP_REQUESTS=false` to keep none. `kdeps run` without `--dev` keeps none, as before.
 - A chat with `loop:` whose model gives no answer fails the step, so its `onError` applies. Before, the answer was the text "The model ended the turn without answering or calling a tool".
 - An `apiResponse` with `file:` and `response:` gives the response when the expression in `file:` gives nothing. Before, the caller got a 404.

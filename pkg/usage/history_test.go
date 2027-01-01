@@ -122,3 +122,20 @@ func TestRecord_AHistoryThatCannotBeWrittenStopsNothing(t *testing.T) {
 	usage.Record(ctx, "s", usage.Call{Input: 1})
 	assert.EqualValues(t, 1, usage.From(ctx).Total().Calls)
 }
+
+// kdeps test counts the calls of an eval around its runs: the history still has
+// the agent of the run.
+func TestWatch_TheRunInsideKeepsItsHistory(t *testing.T) {
+	dir := keepHistory(t)
+	ctx, seen := usage.Watch(t.Context())
+	run := usage.WithRun(ctx, usage.Run{Agent: "shop", Client: "ann"})
+	called := usage.WithRun(run, usage.Run{Agent: "helper"})
+	usage.Record(called, "ask", usage.Call{Model: "m", Input: 3, Output: 1})
+	assert.Equal(t, int64(1), seen.Total().Calls)
+	entries, err := usage.History(dir, time.Time{})
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	assert.Equal(t, "shop", entries[0].Agent)
+	assert.Equal(t, []string{"helper"}, entries[0].Inside)
+	require.NoError(t, usage.Allow(called, "m", "openai"))
+}

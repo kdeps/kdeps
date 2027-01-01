@@ -358,3 +358,20 @@ func TestRun_KeepsNotes(t *testing.T) {
 	require.Error(t, results[0].Err)
 	assert.Equal(t, []string{"get('llm').contnt is empty: get('llm') has no field contnt"}, results[0].Notes)
 }
+
+// Each case reports as soon as it ends, with the middle time of its runs.
+func TestRun_DoneAndTook(t *testing.T) {
+	var seen []string
+	handler := stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		time.Sleep(2 * time.Millisecond)
+		w.WriteHeader(stdhttp.StatusOK)
+	})
+	results := selftest.Run(t.Context(), handler, []domain.TestCase{
+		{Name: "a", Request: domain.TestRequest{Path: "/"}, Repeat: 3},
+		{Name: "b", Request: domain.TestRequest{Path: "/"}},
+	}, selftest.Options{Done: func(r selftest.Result) { seen = append(seen, r.Name) }})
+	assert.Equal(t, []string{"a", "b"}, seen)
+	assert.GreaterOrEqual(t, results[0].Took, 2*time.Millisecond)
+	assert.Less(t, results[0].Took, results[0].Duration)
+	assert.Zero(t, results[0].Used.Calls)
+}

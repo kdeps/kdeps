@@ -23,6 +23,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -38,12 +39,12 @@ import (
 //nolint:gochecknoglobals // fixed list
 var dotEnvCommands = map[string]bool{
 	"run": true, "validate": true, "test": true, "env": true, "model": true, "doctor": true, "replay": true,
-	"add": true,
+	"add": true, "compare": true,
 }
 
 // loadProjectDotEnv sets the variables of the project's .env that the shell
 // does not set. The project is the folder of the path argument, or the
-// current folder. kdeps model, replay and add name their folder with --dir.
+// current folder. kdeps model, replay, compare and add name their folder with --dir.
 // --env-file, or KDEPS_ENV_FILE, names another file to read in place of .env.
 func loadProjectDotEnv(cmd *cobra.Command, args []string) error {
 	isRoot := !cmd.HasParent()
@@ -64,7 +65,7 @@ func loadProjectDotEnv(cmd *cobra.Command, args []string) error {
 		args = installedAgentArg(args)
 	}
 	dir := projectDirOf(args)
-	if cmd.Name() == "model" || cmd.Name() == "replay" || cmd.Name() == "add" || isAddOpenAPI {
+	if cmd.Name() == "model" || slices.Contains([]string{"replay", "add", "compare"}, cmd.Name()) || isAddOpenAPI {
 		if f := cmd.Flags().Lookup("dir"); f != nil && f.Value.String() != "" {
 			dir = f.Value.String()
 		}
