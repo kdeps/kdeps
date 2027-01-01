@@ -176,7 +176,7 @@ func (w *writer) askJSON(instruction, prompt string, schema map[string]any, limi
 		return nil, context.Cause(w.ctx.Ctx)
 	}
 	chat := *w.config
-	chat.Themes, chat.Score, chat.Match, chat.Streaming, chat.Files = nil, nil, nil, false, nil
+	chat.Themes, chat.Score, chat.Match, chat.Tasks, chat.Streaming, chat.Files = nil, nil, nil, nil, false, nil
 	chat.Prompt, chat.LiteralPrompt, chat.PromptVars, chat.GoTemplate = prompt, true, nil, false
 	chat.AnswerForm, chat.JSONResponse, chat.JSONSchema, chat.CompactJSON = instruction, true, schema, true
 	if chat.Temperature == nil {

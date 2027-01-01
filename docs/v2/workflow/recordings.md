@@ -8,6 +8,7 @@ You have the recording of a meeting, a voice message or a video, and you want wh
 | What was said when | [`responseFormat: segments`](#with-the-times) |
 | Subtitles for a video | [`responseFormat: srt`](#subtitles-for-a-video) or `vtt` |
 | The minutes of a meeting | [`transcriptText(segments)`](#the-minutes-of-a-meeting) in the prompt of a chat |
+| Who does what before when | [`harness.output.tasks`](/workflow/meeting-tasks) |
 | The text of an `.srt` or `.vtt` file | [`load_document`](#read-the-transcript-of-zoom-or-teams) |
 | Subtitles that are too late, or in another language | [`subtitles(segments, 'srt', {shift: -2.5})`](#change-subtitles) |
 
@@ -100,6 +101,8 @@ chat:
 ```
 
 </div>
+
+For a list of the tasks, each with a name and a date that kdeps checks, see [Tasks and decisions from a meeting](/workflow/meeting-tasks).
 
 The model reads:
 

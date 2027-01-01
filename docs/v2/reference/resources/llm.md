@@ -585,6 +585,37 @@ The output of the step is `{"text": "We have 3 boxes.", "changes": [{"before": "
 
 `correct: true` has no settings, and `correct: en-GB` is short for a map with only `language`. Without a `temperature`, the chat uses 0. `correct` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Correct spelling and grammar](/workflow/correct-texts) for a guide.
 
+### Tasks from a meeting
+
+`tasks` finds who does what before when, and what was decided, in the prompt: a meeting, a thread of emails or a chat. kdeps checks that the names and the days are in the text, and works out the dates:
+
+<div v-pre>
+
+```yaml
+# resources/minutes.yaml
+chat:
+  context:
+    prompt: "{{ file('meeting.vtt') }}"
+  harness:
+    output:
+      tasks:
+        date: 2027-01-04
+        people: [Dana Cruz]
+```
+
+</div>
+
+The output of the step is `{"tasks": [{"what": "Book three rooms", "who": "Bo Smith", "due": "2027-01-08", "when": "this week", "said": "Bo Smith: I'll book three rooms this week."}], "decisions": [{"what": "...", "said": "..."}], "people": ["Bo Smith", "Dana Cruz"], "check": []}`. With times in the text, each task and decision has its `time`. `check` is a list of `what` and `reason`: things for a person to look at.
+
+| Key | Meaning |
+|---|---|
+| `date` | The day of the meeting, for words such as "tomorrow". The default is the day of each email or message, else today. |
+| `people` | Names that can get a task and do not speak in the text. |
+| `language` | The language to write in. The default is the language of the text. |
+| `note` | More for the model, such as what the meeting is about. |
+
+`tasks: true` has no settings. Without a `temperature`, the chat uses 0. `tasks` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Tasks and decisions from a meeting](/workflow/meeting-tasks) for a guide.
+
 ## Reasoning, few-shot, and extra sampling
 
 ```yaml

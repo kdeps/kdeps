@@ -1255,6 +1255,38 @@
                   ],
                   "additionalProperties": false
                 },
+                "tasks": {
+                  "description": "Finds who does what before when, and what was decided, in the meeting, the email thread or the chat in the prompt. kdeps works out the days, and checks that the names and the dates are in the text. Write true, or a mapping with settings. The output is {tasks: [{what, who, due, when, said, time}], decisions: [{what, said, time}], people, check: [{what, reason}]}.",
+                  "type": [
+                    "boolean",
+                    "object"
+                  ],
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "description": "The day of the meeting, such as 2027-01-04, for words such as tomorrow and Friday. Without it, kdeps takes the day of each email or message, else today."
+                    },
+                    "people": {
+                      "type": [
+                        "array",
+                        "string"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names that can get a task and do not speak in the text."
+                    },
+                    "language": {
+                      "type": "string",
+                      "description": "The language to write in, such as nl. The default is the language of the text."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "More for the model, such as what the meeting is about."
+                    }
+                  },
+                  "additionalProperties": false
+                },
                 "correct": {
                   "description": "Corrects the mistakes in the prompt, a text or a file, and nothing else: kdeps takes over only changes that are corrections. Write true, the language, or a mapping with more settings. The output is {text, changes: [{before, after, in}], check: [{before, after, in, reason}]}.",
                   "type": [

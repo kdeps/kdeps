@@ -164,6 +164,8 @@ type ChatConfig struct {
 	Match *Match `yaml:"match,omitempty"`
 	// Correct makes the answer the prompt without its mistakes.
 	Correct *Correct `yaml:"correct,omitempty"`
+	// Tasks finds who does what before when in a meeting, a thread or a chat.
+	Tasks *Tasks `yaml:"tasks,omitempty"`
 	// AnswerForm tells the model what to do and the form of its answer,
 	// in place of the text for JSONSchema. Runtime-only.
 	AnswerForm string `yaml:"-" json:"-"`
