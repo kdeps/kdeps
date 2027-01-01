@@ -552,7 +552,7 @@ The output of the step is `{"items": [{"nr": 1, "text": "IBM Corp", "amount": "1
 | `once` | `true`: each entry goes to one text at most. The default is `false`. |
 | `shortlist` | How many entries the model chooses from, from 2 to 50. The default is 10. |
 
-The model gets one question for each different text, and none for a text with the same words as an entry. Without a `temperature`, the chat uses 0. `match` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.47.0. See [Match two lists](/workflow/match-lists) for a guide.
+The model gets one question for each different text, and none for a text with the same words as an entry. Without a `temperature`, the chat uses 0. `match` does not go with `context.files`, `tools`, the other keys that set the form of the answer, `rag.chunk` or `loop`. This key needs a kdeps release after 3.48.0. See [Match two lists](/workflow/match-lists) for a guide.
 
 ## Reasoning, few-shot, and extra sampling
 

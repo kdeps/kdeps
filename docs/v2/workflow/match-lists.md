@@ -4,8 +4,8 @@ searchWords: match matching reconcile reconciliation link lookup vlookup fuzzy j
 
 # Match two lists
 
-::: info Needs a kdeps release after 3.47.0
-`harness.output.match` and `closest()` are new. Release 3.47.0 does not have these yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
+::: info Needs a kdeps release after 3.48.0
+`harness.output.match` and `closest()` are new. Release 3.48.0 does not have these yet. `kdeps --version` shows your release, and `kdeps upgrade --self` installs the newest one.
 :::
 
 The bank writes `BAKKERIJ VD MEER UTRECHT INV 2291`, and your customer is `Bakkerij Van der Meer B.V.`. A café orders `Loo roll 2 ply pack of 48`, and you sell `Toilet paper 2-ply 48 rolls`. This page shows how to find the right entry of a list for each text.
