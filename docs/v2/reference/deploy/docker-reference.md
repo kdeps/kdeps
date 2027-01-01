@@ -41,14 +41,19 @@ services:
 KDEPS_SECRET_SHOP_KEY=... docker compose up -d
 ```
 
-kdeps does not read the files that Docker Swarm puts in `/run/secrets`. For a Swarm service, give each value as a variable:
+### Docker Swarm
+
+The same file runs on a swarm. In the folder of the project, with each value in your shell:
 
 ```bash
-docker service create --name myagent --publish 16395:16395 \
-  --env KDEPS_API_AUTH_TOKEN \
-  --env KDEPS_SECRET_SHOP_KEY \
-  myregistry/myagent:1.0.0
+kdeps build --to package . --output dist/
+kdeps build dist/my-agent-1.0.0.kdeps
+docker stack deploy --detach=false -c dist/docker-compose.yml my-agent
 ```
+
+- `docker stack deploy` does not read `.env`. When a value is not set, it stops and names the variable.
+- With more than one server, each server pulls the image from a registry: see [Docker compose](/reference/deploy/docker#docker-compose) to use the tag that you pushed, and add `--with-registry-auth` when the registry has a login.
+- kdeps does not read the files that Swarm puts in `/run/secrets`.
 
 ### Enable logging
 
