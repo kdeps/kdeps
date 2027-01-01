@@ -29,13 +29,12 @@ import (
 // Expand is path with the home folder in place of a ~ at its start: ~/Scans,
 // or ~ alone. Another path, such as ~ann/x or ./~/x, stays as it is.
 func Expand(path string) string {
-	rest, found := strings.CutPrefix(path, "~")
-	if !found || (rest != "" && !os.IsPathSeparator(rest[0]) && rest[0] != '/') {
+	if path != "~" && !strings.HasPrefix(path, "~/") && !strings.HasPrefix(path, "~"+string(os.PathSeparator)) {
 		return path
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return path
 	}
-	return filepath.Join(home, rest)
+	return filepath.Join(home, strings.TrimPrefix(path, "~"))
 }
