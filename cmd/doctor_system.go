@@ -90,14 +90,14 @@ type doctorProbe struct {
 }
 
 // newDoctorProbe is the probe of this computer that doctor checks.
-func newDoctorProbe() doctorProbe {
+func newDoctorProbe(ctx context.Context) doctorProbe {
 	return doctorProbe{
 		home:     os.UserHomeDir,
 		freeDisk: freeDiskBytes,
 		totalRAM: totalMemoryBytes,
 		portFree: func(port int) bool {
 			addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-			ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", addr)
+			ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 			if err != nil {
 				return false
 			}

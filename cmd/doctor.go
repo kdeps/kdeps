@@ -168,7 +168,7 @@ var runDoctorCheckFunc = config.RunDoctor
 //
 //nolint:gochecknoglobals // test-replaceable hook
 var doctorSystemChecksFunc = func(ctx context.Context) []config.HealthCheck {
-	return doctorSystemChecks(ctx, newDoctorProbe())
+	return doctorSystemChecks(ctx, newDoctorProbe(ctx))
 }
 
 // configLoadStructFunc loads structured config (overridable in tests).
