@@ -49,6 +49,8 @@ curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
 
 The script installs the latest release into `~/.local/bin`. It checks the download against the checksums of the release, and adds the folder to the `PATH` of your shell. It prints the file it changed. If the folder is already in your `PATH`, it changes no file.
 
+The script installs the newest build. On most days that is a nightly build, made from the newest code after the last stable release: `kdeps --version` then shows a name such as `3.48.0-nightly202701010948`. For a stable release, name its version.
+
 To install one version, or to use another folder, put the options after `sh -s --`:
 
 ```bash
