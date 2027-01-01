@@ -60,5 +60,5 @@ func ranOutOfMemory(err error, log string) bool {
 	if !errors.As(err, &crash) {
 		return false
 	}
-	return noMemoryRe.MatchString(log) || (crash.ExitCode == killedExitCode && runtime.GOOS == "linux")
+	return noMemoryRe.MatchString(log) || (crash.ExitCode == killedExitCode && runtime.GOOS == goosLinux)
 }

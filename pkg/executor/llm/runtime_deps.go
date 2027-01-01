@@ -85,7 +85,7 @@ func remediateCrash(ctx context.Context, goos, logTail string) bool {
 		return remediateWindowsCrash(ctx)
 	case "darwin":
 		return remediateMacCrash(ctx, logTail)
-	case "linux":
+	case goosLinux:
 		return remediateLinuxCrash(ctx, logTail)
 	default:
 		return false
