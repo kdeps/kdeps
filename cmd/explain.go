@@ -148,10 +148,10 @@ func newExplainIndex(files []string, opts editorschema.Options) (*explainIndex, 
 		}
 		index.keys = append(index.keys, keys...)
 	}
+	index.results = resultsOf(opts.Components)
 	for _, c := range opts.Components {
 		index.calls[c.Metadata.Name] = editorschema.ComponentKeys(c)
 		index.names = append(index.names, c.Metadata.Name)
-		index.results[c.Metadata.Name] = resultOf(c)
 	}
 	return index, nil
 }

@@ -70,7 +70,29 @@ func resultOf(comp *domain.Component) componentResult {
 	if comp == nil {
 		return componentResult{}
 	}
-	result := toolResult(comp)
+	return resultIn(assets.Open(toolsAssetSet), comp)
+}
+
+// resultsOf is resultOf for many components. The set of the tools is opened
+// once for all of them: under a source directory each open reads every file
+// of the set again.
+func resultsOf(comps []*domain.Component) map[string]componentResult {
+	out := map[string]componentResult{}
+	if len(comps) == 0 {
+		return out
+	}
+	tools := assets.Open(toolsAssetSet)
+	for _, comp := range comps {
+		if comp != nil {
+			out[comp.Metadata.Name] = resultIn(tools, comp)
+		}
+	}
+	return out
+}
+
+// resultIn is resultOf with the set of the tools already open.
+func resultIn(tools assets.ReadFS, comp *domain.Component) componentResult {
+	result := toolResult(tools, comp)
 	if comp.Interface != nil {
 		output, _ := comp.Interface.Output.(string)
 		// A component with format: json gives a text unless the step asks
@@ -85,13 +107,13 @@ func resultOf(comp *domain.Component) componentResult {
 }
 
 // toolResult is what the tool of a component says about its result.
-func toolResult(comp *domain.Component) componentResult {
+func toolResult(tools assets.ReadFS, comp *domain.Component) componentResult {
 	var result componentResult
-	data, err := assets.Open(toolsAssetSet).ReadFile(toolsAssetSet + "/" + comp.Metadata.Name + ".yaml")
+	data, err := tools.ReadFile(toolsAssetSet + "/" + comp.Metadata.Name + ".yaml")
 	if err != nil {
 		// The sql component runs the tool sql_ops: the address that the
 		// component calls names its tool.
-		data, err = assets.Open(toolsAssetSet).ReadFile(toolsAssetSet + "/" + calledTool(comp) + ".yaml")
+		data, err = tools.ReadFile(toolsAssetSet + "/" + calledTool(comp) + ".yaml")
 	}
 	if err != nil || yaml.Unmarshal(data, &result) != nil {
 		return componentResult{}

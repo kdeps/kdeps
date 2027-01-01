@@ -99,11 +99,8 @@ func schemaOptions(dir string) (editorschema.Options, error) {
 	if components == nil {
 		components = map[string]*domain.Component{}
 	}
-	for _, name := range yamlparser.AssetComponentNames() {
-		if components[name] != nil {
-			continue
-		}
-		if comp, compErr := yamlparser.InstalledAssetComponent(name); compErr == nil {
+	for name, comp := range yamlparser.InstalledAssetComponents() {
+		if components[name] == nil {
 			components[name] = comp
 		}
 	}
