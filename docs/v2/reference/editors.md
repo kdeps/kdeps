@@ -1,6 +1,6 @@
 # Editors
 
-An editor can complete the keys of a kdeps file, show what each key does, and mark a mistake while you type.
+An editor can complete the keys of a kdeps file, show what each key does, and mark a mistake while you type. The schema of a file does the first two and marks a wrong key. [`kdeps lsp`](#every-mistake-while-you-type) marks the mistakes that `kdeps validate` finds.
 
 ## VS Code
 
@@ -63,13 +63,76 @@ kdeps schema resource                 # print one
 
 Then use the path in place of the address, for example `# yaml-language-server: $schema=../.kdeps-schema/resource.json` in a file of `resources/`. Run the command again when you change the inputs of a component.
 
-A component that the schema does not know is not a mistake in the editor. `kdeps validate` checks it.
+A component that the schema does not know is not a mistake for the schema. `kdeps validate` checks it, and [`kdeps lsp`](#every-mistake-while-you-type) shows its result in the editor.
 
-## Every mistake at once
+## Every mistake while you type
 
-The editor looks at one file. [`kdeps validate`](/reference/cli-dev#kdeps-validate) looks at the whole project: the names in `flow.requires`, expressions, routes, and more. Each mistake starts with its place, `file:line:column`, so an editor can jump to it.
+The schema looks at one file, and it does not read expressions. [`kdeps validate`](/reference/cli-dev#kdeps-validate) looks at the whole project: a field that a step does not give, a step that is gone, the names in `flow.requires`, routes, and more. `kdeps lsp` shows these mistakes in the editor while you type, on the line of each one. It checks the text that is in the editor, saved or not.
 
-To have them in the Problems list of VS Code, save this as `.vscode/tasks.json` and run the task with **Terminal > Run Build Task**:
+```yaml
+model: get('llm').modl     # the output of the chat step llm has no field modl; did you mean get('llm').model?
+```
+
+`kdeps lsp` is a language server. The editor starts it, so you name it one time. Use it together with the YAML language server, which gives completion and descriptions.
+
+### VS Code, Cursor, VSCodium, Windsurf
+
+```bash
+kdeps lsp --vscode            # VS Code
+kdeps lsp --vscode=cursor     # or: codium, windsurf, code-insiders
+```
+
+The command adds a small extension to the editor from a file. The extension is in no marketplace. It starts `kdeps lsp` for a folder that has a `workflow.yaml`, an `agency.yaml` or a `component.yaml`. The mistakes are in the **Problems** list, with `kdeps` after each.
+
+If the editor says that it cannot start kdeps, give the whole path of the program in the setting `kdeps.path`. Run the command again after you install a new kdeps, to get the extension of that version.
+
+### Neovim
+
+Neovim 0.11 or later, in `init.lua`:
+
+```lua
+vim.lsp.config('kdeps', {
+  cmd = { 'kdeps', 'lsp' },
+  filetypes = { 'yaml' },
+  root_markers = { 'agency.yaml', 'workflow.yaml', 'component.yaml' },
+})
+vim.lsp.enable('kdeps')
+```
+
+### Helix
+
+In `~/.config/helix/languages.toml`:
+
+```toml
+[language-server.kdeps]
+command = "kdeps"
+args = ["lsp"]
+
+[[language]]
+name = "yaml"
+language-servers = ["yaml-language-server", "kdeps"]
+```
+
+### Other editors
+
+Each editor that can start a language server can use `kdeps lsp`: Sublime Text with the LSP package, Emacs with eglot or lsp-mode, a JetBrains editor with LSP4IJ. Give it these values:
+
+| Value | Set it to |
+|---|---|
+| Command | `kdeps lsp` (it reads the standard input and writes the standard output) |
+| Files | YAML |
+| Folder of the project | The folder that has `workflow.yaml`, `agency.yaml` or `component.yaml` |
+
+### What it checks
+
+- The project of the file: the agency above it, else the workflow above it, else its component. A YAML file of no project gets no marks.
+- Each change, after you stop for a moment. A mistake that kdeps cannot place on a line is at the top of `workflow.yaml`.
+- A value that this computer does not have, such as an API key, is a warning and not an error, as with `kdeps validate --skip-env`.
+- `kdeps lsp` gives only the marks. It changes no file, and it does not run the project.
+
+### With no language server
+
+Each mistake of `kdeps validate` starts with its place, `file:line:column`, so an editor can jump to it. To have them in the Problems list of VS Code with no extension, save this as `.vscode/tasks.json` and run the task with **Terminal > Run Build Task**:
 
 ```json
 {

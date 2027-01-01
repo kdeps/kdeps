@@ -73,7 +73,8 @@ Accepts (the current folder when no path is given):
   - A file of resources/ or evals/: its project is checked, and the mistakes of the file are shown
 
 Each mistake starts with its place, file:line:column. --format json is for a
-program, and --format github shows the mistakes on a pull request.
+program, and --format github shows the mistakes on a pull request. An editor
+can show the mistakes while you type: kdeps help lsp
 
 A variable, key or secret that the project needs and this computer does not
 have is a mistake too. With --skip-env it is a warning: use it where only the
