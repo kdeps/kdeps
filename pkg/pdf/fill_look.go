@@ -561,6 +561,21 @@ func (k *ink) faceFor(r rune, text string) (*inkFace, error) {
 	return nil, errNoSign
 }
 
+// fontStream adds content as an encoded stream object, with its length as
+// Length1, as an embedded TrueType font and a ToUnicode map need.
+func (k *ink) fontStream(content []byte) (*types.IndirectRef, error) {
+	doc := k.file.doc
+	sd, err := doc.NewStreamDictForBuf(content)
+	if err != nil {
+		return nil, err
+	}
+	sd.Dict["Length1"] = types.Integer(len(content))
+	if err = sd.Encode(); err != nil {
+		return nil, err
+	}
+	return doc.IndRefForNewObject(*sd)
+}
+
 // finish puts the fonts in the file, with only the characters of the values.
 func (k *ink) finish() error {
 	doc := k.file.doc
@@ -569,22 +584,11 @@ func (k *ink) finish() error {
 		if err != nil {
 			return err
 		}
-		stream := func(content []byte) (*types.IndirectRef, error) {
-			sd, streamErr := doc.NewStreamDictForBuf(content)
-			if streamErr != nil {
-				return nil, streamErr
-			}
-			sd.Dict["Length1"] = types.Integer(len(content))
-			if streamErr = sd.Encode(); streamErr != nil {
-				return nil, streamErr
-			}
-			return doc.IndRefForNewObject(*sd)
-		}
-		file, err := stream(small)
+		file, err := k.fontStream(small)
 		if err != nil {
 			return err
 		}
-		letters, err := stream([]byte(one.toUnicode()))
+		letters, err := k.fontStream([]byte(one.toUnicode()))
 		if err != nil {
 			return err
 		}

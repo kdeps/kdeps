@@ -115,6 +115,22 @@ func toolRoundsBudget(model, backend string) int {
 	return budget
 }
 
+// splitRoundTrips segments messages into round-trips: each starts at an
+// assistant tool-call message and runs through the tool results that follow
+// it.
+func splitRoundTrips(rest []map[string]any) [][]map[string]any {
+	var rts [][]map[string]any
+	for i := 0; i < len(rest); {
+		j := i + 1
+		for j < len(rest) && msgRole(rest[j]) == roleTool {
+			j++
+		}
+		rts = append(rts, rest[i:j])
+		i = j
+	}
+	return rts
+}
+
 // windowToolHistory bounds the in-flight message array during a turn's tool
 // loop. When the transcript exceeds toolRoundsBudget it drops the oldest
 // complete tool round-trips (an assistant-with-tool_calls message plus every
@@ -153,17 +169,7 @@ func windowToolHistory(history []map[string]any, model, backend string) ([]map[s
 	headMsgs := history[:head]
 	rest := history[head:]
 
-	// Segment the tail into round-trips: each starts at an assistant tool-call
-	// message and runs through the tool results that follow it.
-	var rts [][]map[string]any
-	for i := 0; i < len(rest); {
-		j := i + 1
-		for j < len(rest) && msgRole(rest[j]) == roleTool {
-			j++
-		}
-		rts = append(rts, rest[i:j])
-		i = j
-	}
+	rts := splitRoundTrips(rest)
 	if len(rts) <= 1 {
 		return history, 0 // can't drop the only round-trip
 	}
