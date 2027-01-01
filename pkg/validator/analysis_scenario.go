@@ -19,6 +19,9 @@
 package validator
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
@@ -49,6 +52,38 @@ func detectScenarioInstructions(workflow *domain.Workflow) []AnalysisIssue {
 				})
 			}
 			break
+		}
+	}
+	return issues
+}
+
+// detectUnknownChatRole warns about a role that no model knows, such as
+// "role: You are a cook". The model gets the message as one of the user, and
+// never sees the text of the role. A role from an expression is not known here.
+func detectUnknownChatRole(workflow *domain.Workflow) []AnalysisIssue {
+	var issues []AnalysisIssue
+	warn := func(id, key, role string) {
+		switch role {
+		case "", "user", "human", scenarioRoleAssistant, "ai", scenarioRoleSystem, "tool":
+			return
+		}
+		if strings.ContainsAny(role, "{(") {
+			return
+		}
+		issues = append(issues, AnalysisIssue{
+			ActionID: id,
+			Severity: severityWarning,
+			Message: fmt.Sprintf("%s: %q is not a role (user, assistant, system), so the model does not see it. "+
+				"The instructions for the model go in chat.context as %s", key, role, scenarioExample),
+		})
+	}
+	for _, r := range workflow.Resources {
+		if r == nil || r.Chat == nil {
+			continue
+		}
+		warn(r.ActionID, "chat.context.role", r.Chat.Role)
+		for _, item := range r.Chat.Scenario {
+			warn(r.ActionID, "chat.context.scenario: role", item.Role)
 		}
 	}
 	return issues

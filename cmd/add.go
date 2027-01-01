@@ -182,8 +182,43 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	if wired {
 		fmt.Fprintln(w, notices.Text("add.wired", "id", id, "target", target, "file", relPath(dir, targetFile)))
 	}
-	printAddNext(w, comp, values, relPath(dir, file), target, id)
+	printAddNext(w, comp, values, relPath(dir, file), newStepReader{target, isChatStep(targetFile)}, id)
 	return nil
+}
+
+// newStepReader is the step that reads a new step. In a chat step, the
+// reading goes in the text of the prompt.
+type newStepReader struct {
+	id   string
+	chat bool
+}
+
+// place is where the reading goes, for a person.
+func (r newStepReader) place() string {
+	switch {
+	case r.id == "":
+		return "another step"
+	case r.chat:
+		return "the prompt of " + r.id
+	}
+	return r.id
+}
+
+// read is expr as it is written there: a prompt is text, so an expression in
+// it needs {{ }}.
+func (r newStepReader) read(expr string) string {
+	if r.chat {
+		return "{{ " + expr + " }}"
+	}
+	return expr
+}
+
+var reChatStep = regexp.MustCompile(`(?m)^chat:`)
+
+// isChatStep reports whether the resource file has a chat step.
+func isChatStep(file string) bool {
+	raw, err := os.ReadFile(file)
+	return err == nil && reChatStep.Match(raw)
 }
 
 // newStepID is the actionId of the new step: id, or a free name for kind
@@ -258,16 +293,20 @@ func inlineStepIDs(wf string) []string {
 }
 
 // printAddNext prints the next steps after kdeps add wrote file.
-func printAddNext(w io.Writer, comp *domain.Component, values map[string]string, file, target, id string) {
+func printAddNext(
+	w io.Writer,
+	comp *domain.Component,
+	values map[string]string,
+	file string,
+	reader newStepReader,
+	id string,
+) {
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, notices.Text("add.next_title"))
 	if missing := missingInputs(comp, values); len(missing) > 0 {
 		fmt.Fprintln(w, notices.Text("add.fill", "file", file, "inputs", strings.Join(missing, ", ")))
 	} else if len(values) == 0 {
 		fmt.Fprintln(w, notices.Text("add.edit", "file", file))
-	}
-	if target == "" {
-		target = "another step"
 	}
 	if comp != nil {
 		if ci, ok := validator.CodeInputOf(comp.Metadata.Name); ok {
@@ -279,7 +318,8 @@ func printAddNext(w io.Writer, comp *domain.Component, values map[string]string,
 	}
 	if comp == nil {
 		// A chat step's text is in .message.content.
-		fmt.Fprintln(w, notices.Text("add.next_chat", "id", id, "target", target))
+		fmt.Fprintln(w, notices.Text("add.next_chat",
+			"read", reader.read("get('"+id+"').message.content"), "target", reader.place()))
 		return
 	}
 	result := resultOf(comp)
@@ -291,7 +331,7 @@ func printAddNext(w io.Writer, comp *domain.Component, values map[string]string,
 		next = "add.next_text"
 	}
 	fmt.Fprintln(w, notices.Text(next,
-		"target", target, "read", result.readExample(id), "component", comp.Metadata.Name))
+		"target", reader.place(), "read", reader.read(result.readExample(id)), "component", comp.Metadata.Name))
 	if _, texts := notices.All(); texts["add.after."+comp.Metadata.Name] != "" {
 		fmt.Fprintln(w, notices.Text("add.after."+comp.Metadata.Name, "id", id))
 	}

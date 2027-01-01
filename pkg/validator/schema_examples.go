@@ -44,6 +44,8 @@ func fieldExamples() map[string]string {
 		"chat.context.prompt": `"What is the weather?"`,
 		"chat.context.role":   `"user" or "assistant"`,
 		"chat.model.timeout":  `"30s"`,
+		// The instructions of the model: a text in place of the list.
+		"chat.context.scenario": "a list of messages, " + scenarioExample,
 
 		// The levels of harness.output.score, under the name of a criterion.
 		"levels": `{no date: 0, this year: 1, this month: 2}, each level with its points`,

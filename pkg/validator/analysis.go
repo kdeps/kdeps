@@ -193,6 +193,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	// Models, backends and output settings that no call can use.
 	wa.Issues = append(wa.Issues, detectModelMistakes(workflow)...)
 	wa.Issues = append(wa.Issues, detectScenarioInstructions(workflow)...)
+	wa.Issues = append(wa.Issues, detectUnknownChatRole(workflow)...)
 	wa.Issues = append(wa.Issues, detectUnmaskedFiles(workflow)...)
 
 	wa.Issues = append(wa.Issues, detectValidationMistakes(workflow)...)
