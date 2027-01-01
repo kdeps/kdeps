@@ -185,10 +185,7 @@ part_swarm() {
     block "$SWARM_PAGE" "kdeps build --to package . --output dist/" > "$WORK/stack.sh"
     cat "$WORK/stack.sh"
     timeout 400 bash -ex "$WORK/stack.sh" && pass "the commands of the page" || fail "the commands of the page"
-    for h in localhost 127.0.0.1 "[::1]" "$HOST"; do curl -s -m 5 -o /dev/null -w "$h %{http_code}\n" "http://$h:16395/health"; done
-    docker exec "$(docker ps -q --filter name=my-agent_)" curl -s -m 5 http://localhost:16395/health; echo
-    lsmod | grep ip_vs; sudo iptables -L FORWARD -n | head; docker network ls
-    ask http://localhost:16395
+    ask http://127.0.0.1:16395 # not localhost: a swarm does not answer on IPv6
     for _ in $(seq 60); do docker service ls | grep -q 1/1 && break; sleep 1; done
     docker service ls
     docker service ls | grep -q 1/1 && pass "the service is healthy" || { fail "the service is not healthy"; docker service ps --no-trunc my-agent_my-agent; }

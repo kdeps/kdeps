@@ -53,6 +53,7 @@ docker stack deploy --detach=false -c dist/docker-compose.yml my-agent
 
 - `docker stack deploy` does not read `.env`. When a value is not set, it stops and names the variable.
 - With more than one server, each server pulls the image from a registry: see [Docker compose](/reference/deploy/docker#docker-compose) to use the tag that you pushed, and add `--with-registry-auth` when the registry has a login.
+- On the server itself, call `http://127.0.0.1:16395`. A swarm gives no answer on `localhost` when that name is an IPv6 address first.
 - kdeps does not read the files that Swarm puts in `/run/secrets`.
 
 ### Enable logging
