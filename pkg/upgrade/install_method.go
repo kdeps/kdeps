@@ -177,7 +177,8 @@ func instructionsFor(m Method, target string, exact bool, goarch string) string 
 				"  scoop uninstall kdeps\n" +
 				"  & ([scriptblock]::Create((irm " + scriptBase + "install.ps1))) -Tag v" + target
 		}
-		return "Installed with Scoop. Stop your agents and run:\n" + stopModelServers + "  scoop update kdeps"
+		return "Installed with Scoop. Stop your agents and run:\n" + stopModelServers +
+			"  scoop update\n  scoop update kdeps"
 	case MethodWinget:
 		return "Installed with winget. Run:\n  winget install Kdeps.Kdeps --version " + target
 	case MethodGoInstall:

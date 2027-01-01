@@ -91,7 +91,7 @@ func TestInstructions(t *testing.T) {
 	}{
 		{MethodHomebrew, false, []string{"brew upgrade kdeps"}},
 		{MethodHomebrew, true, []string{"brew uninstall kdeps", "install.sh | sh -s -- v3.40.0"}},
-		{MethodScoop, false, []string{"kdeps model --stop\n  scoop update kdeps"}},
+		{MethodScoop, false, []string{"kdeps model --stop\n  scoop update\n  scoop update kdeps"}},
 		{MethodScoop, true, []string{"kdeps model --stop\n  scoop uninstall kdeps", "install.ps1))) -Tag v3.40.0"}},
 		{MethodWinget, false, []string{"winget install Kdeps.Kdeps --version 3.40.0"}},
 		{MethodGoInstall, false, []string{"go install github.com/kdeps/kdeps/v3@v3.40.0"}},

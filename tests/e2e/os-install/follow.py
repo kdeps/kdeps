@@ -111,7 +111,7 @@ else:
     if WAY == "brew": t2.run("brew update && brew upgrade kdeps", 300)
     if WAY == "scoop":
         t2.run("scoop update kdeps", 300)
-        say("the agent is stopped, at once"); t1.ctrl_c(); t2.run("scoop update kdeps", 300); t2.run("kdeps model --stop"); time.sleep(11); t2.run("scoop update kdeps", 300)
+        say("the agent is stopped, at once"); t1.ctrl_c(); t2.run("scoop update", 60); t2.run("scoop update kdeps", 300); time.sleep(11); t2.run("scoop update kdeps", 300)
     t2.run("kdeps --version")
     if WAY != "scoop": say("the old agent still answers"); t2.run(ask)
     if WAY in ("ps", "script"):
@@ -134,7 +134,7 @@ else:
     say("kdeps model --stop while the agent runs"); t2.run("kdeps model --stop"); t2.run(ask)
     t1.ctrl_c(); left(); t2.run("cd ..")
     if WAY in ("brew", "scoop"):
-        say("go back to the older version, as kdeps prints"); out = t2.run(f"kdeps upgrade --self --target-version {OLD}")
+        say("go back to the older version, as kdeps prints"); t2.run("kdeps model --stop"); out = t2.run(f"kdeps upgrade --self --target-version {OLD}")
         for l in out[out.rindex("run:"):].splitlines()[1:]:
             if re.match(r"\s+(brew|scoop|curl|& \()", l): t2.run(l.strip(), 300)
         WAY = "script" if WAY == "brew" else "ps"; t2 = Term(SHELL, "2 new", str(work)); find(t2)
