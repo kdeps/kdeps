@@ -32,7 +32,7 @@ kdeps run --dev --debug   # runs with the full log
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
 
-To see the data of each step and try again with the same input, follow [Debug an agent on your computer](/workflow/debug).
+To see what each step returned, run `kdeps replay --show`. To try again with the same input after a change, run `kdeps replay`. Both need `kdeps run --dev` and a release after 3.48.0: [Debug an agent on your computer](/workflow/debug).
 
 ## Project errors
 
@@ -816,7 +816,7 @@ A workflow step records what it was given and what it returned, so you can see w
 {"ts":"2026-10-17T12:18:43Z","kind":"step_output","actionId":"fetch","output":{"statusCode":200,"data":{"products":[{"price":3}]}}}
 ```
 
-`step_input` holds the `with:` inputs of a component step after `{{ }}` and expressions. `step_output` holds the value that `get('<actionId>')` reads. A value whose key names a credential (Authorization, cookie, token, secret, password, api key) is recorded as `[redacted]`. A count of tokens, such as `promptTokens`, stays a number. The log shows only each output's shape (`object (5 keys)`). When a request fails, the error line says to run again with `--instrument`.
+`step_input` holds the `with:` inputs of a component step after `{{ }}` and expressions. `step_output` holds the value that `get('<actionId>')` reads. A value whose key names a credential (Authorization, cookie, token, secret, password, api key) is recorded as `[redacted]`. A count of tokens, such as `promptTokens`, stays a number. The log shows only each output's shape (`object (5 keys)`). When a request fails, the error line says to run again with `--instrument`, or under `--dev` to run `kdeps replay`.
 
 - A `model_request` has all data that kdeps sends to the model. kdeps records the system prompt and tool list one time. Then it records `{"unchanged_since_request": N}` until they change.
 - kdeps records a workflow `chat` call, and the internal calls of the agent loop (such as compaction), with `"source": "workflow"`. It records the messages and tool names, then the reply or error.

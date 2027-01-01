@@ -153,3 +153,38 @@ func TestEngine_MockedStepSetsTheValuesOfBefore(t *testing.T) {
 	_, err = run("noSuchFunction()", map[string]interface{}{"send": "ok"}, nil)
 	assert.ErrorContains(t, err, "before: ")
 }
+
+// after: of a step that a case mocks reads the mock, and the later steps read
+// the values that it sets.
+func TestEngine_MockedStepSetsTheValuesOfAfter(t *testing.T) {
+	engine := executor.NewEngine(context.Background(), nil)
+	engine.SetRegistry(executor.NewRegistry())
+	run := func(after string) (interface{}, error) {
+		return engine.Execute(&domain.Workflow{
+			APIVersion: "kdeps.io/v1", Kind: "Workflow",
+			Metadata: domain.WorkflowMetadata{Name: "mocked", Version: "1.0.0", TargetActionID: "answer"},
+			Resources: []*domain.Resource{
+				{
+					ActionID: "fetch", Component: &domain.ComponentCallConfig{Name: "no-such-component"},
+					After: []domain.InlineResource{
+						{Expr: after}, {Component: &domain.ComponentCallConfig{Name: "no-such-component"}},
+					},
+				},
+				{
+					ActionID: "answer", Requires: []string{"fetch"},
+					APIResponse: &domain.APIResponseConfig{Success: true, Response: "{{ get('seen') }}"},
+				},
+			},
+		}, &executor.RequestContext{
+			Ctx:    t.Context(),
+			Method: "POST",
+			Path:   "/x",
+			Mocks:  map[string]interface{}{"fetch": map[string]any{"n": "two"}},
+		})
+	}
+	out, err := run("set('seen', get('fetch').n)")
+	require.NoError(t, err)
+	assert.Equal(t, "two", out)
+	_, err = run("noSuchFunction()")
+	assert.ErrorContains(t, err, "after: ")
+}

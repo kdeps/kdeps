@@ -727,3 +727,11 @@ func (c ChunkCombine) Prompt() string {
 
 // InParts reports whether the chat asks the model about parts of a long text.
 func (c *ChatConfig) InParts() bool { return c.ChunkSize > 0 || c.ChunkText != "" }
+
+// MakesOutput reports whether a key of harness.output, such as summary or
+// extract, makes the output of the step out of what the model says.
+func (c *ChatConfig) MakesOutput() bool {
+	return c.Choices != nil || c.Translate != nil || c.Collect != nil || c.Extract != nil || c.Cite != nil ||
+		c.Write != nil || c.Query != nil || c.Themes != nil || c.Score != nil || c.Match != nil ||
+		c.Correct != nil || c.Tasks != nil || c.Summary != nil
+}

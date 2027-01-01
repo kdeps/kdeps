@@ -34,3 +34,12 @@ func TestIsSystemSentinel(t *testing.T) {
 		}
 	}
 }
+
+func TestChatConfig_MakesOutput(t *testing.T) {
+	if (&ChatConfig{}).MakesOutput() {
+		t.Error("a chat with no harness.output makes no output")
+	}
+	if !(&ChatConfig{Summary: &Summary{}}).MakesOutput() {
+		t.Error("harness.output.summary makes the output")
+	}
+}

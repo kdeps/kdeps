@@ -37,7 +37,7 @@ import (
 //
 //nolint:gochecknoglobals // fixed list
 var dotEnvCommands = map[string]bool{
-	"run": true, "validate": true, "test": true, "env": true, "model": true, "doctor": true,
+	"run": true, "validate": true, "test": true, "env": true, "model": true, "doctor": true, "replay": true,
 }
 
 // loadProjectDotEnv sets the variables of the project's .env that the shell
@@ -62,7 +62,7 @@ func loadProjectDotEnv(cmd *cobra.Command, args []string) error {
 		args = installedAgentArg(args)
 	}
 	dir := projectDirOf(args)
-	if cmd.Name() == "model" {
+	if cmd.Name() == "model" || cmd.Name() == "replay" {
 		if f := cmd.Flags().Lookup("dir"); f != nil && f.Value.String() != "" {
 			dir = f.Value.String()
 		}

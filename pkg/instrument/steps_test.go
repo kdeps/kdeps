@@ -112,3 +112,8 @@ func TestRedact_KeepsTokenCounts(t *testing.T) {
 	assert.Equal(t, Redacted, out["token"])
 	assert.Equal(t, Redacted, out["apiTokens"])
 }
+
+func TestSensitive(t *testing.T) {
+	assert.True(t, Sensitive("X-Api-Key"))
+	assert.False(t, Sensitive("X-Trace"))
+}

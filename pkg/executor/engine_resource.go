@@ -225,7 +225,7 @@ func (e *Engine) runOrMock(resource *domain.Resource, ctx *ExecutionContext) (in
 	steps.Ran(resource.ActionID)
 	output, mocked := mockedOutput(resource, ctx)
 	if ctx != nil && (mocked || domain.FailureOf(ctx.Ctx, resource.ActionID) != nil) {
-		err := e.valuesBefore(resource, ctx)
+		err := e.valuesOf("before", resource, resource.Before, ctx)
 		if resource.Component != nil {
 			var with map[string]any
 			if err == nil {
@@ -239,6 +239,9 @@ func (e *Engine) runOrMock(resource *domain.Resource, ctx *ExecutionContext) (in
 		steps.Called(resource.ActionID, params, err)
 	}
 	if mocked {
+		if err := e.valuesAfter(resource, ctx, output); err != nil {
+			return nil, err
+		}
 		steps.Ended(resource.ActionID)
 		return output, nil
 	}
@@ -249,20 +252,32 @@ func (e *Engine) runOrMock(resource *domain.Resource, ctx *ExecutionContext) (in
 	return output, err
 }
 
-// valuesBefore runs the expressions of before: of a step that a kdeps test
-// case mocks or fails: its with: and the later steps read what they set. The
-// calls in before: do not run, and a step with items or a loop sets other
+// valuesAfter runs the expressions of after: of a step that a kdeps test case
+// mocks: they read the mock, and the later steps read what they set.
+func (e *Engine) valuesAfter(resource *domain.Resource, ctx *ExecutionContext, output interface{}) error {
+	if len(resource.After) == 0 {
+		return nil
+	}
+	ctx.SetOutput(resource.ActionID, output)
+	return e.valuesOf("after", resource, resource.After, ctx)
+}
+
+// valuesOf runs the expressions of before: or after: of a step that a kdeps
+// test case mocks or fails: its with: and the later steps read what they set.
+// The calls in the list do not run, and a step with items or a loop sets other
 // values for each of them.
-func (e *Engine) valuesBefore(resource *domain.Resource, ctx *ExecutionContext) error {
+func (e *Engine) valuesOf(
+	key string, resource *domain.Resource, list []domain.InlineResource, ctx *ExecutionContext,
+) error {
 	if len(resource.Items) > 0 || resource.Loop != nil {
 		return nil
 	}
-	for _, inline := range resource.Before {
+	for _, inline := range list {
 		if inline.Expr == "" {
 			continue
 		}
 		if err := e.executeExpressions([]domain.Expression{{Raw: inline.Expr}}, ctx); err != nil {
-			return fmt.Errorf("before: %w", err)
+			return fmt.Errorf("%s: %w", key, err)
 		}
 	}
 	return nil

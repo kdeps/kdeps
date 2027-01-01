@@ -303,6 +303,7 @@ func (e *Engine) runResources(
 		begin := time.Now()
 		stepErr := e.runStep(workflow, resources[i], ctx, reqCtx)
 		times[i] = time.Since(begin)
+		recorderFrom(ctx.Ctx).stepEnded(ctx, resources[i], times[i], stepErr)
 		var suspended *SuspendedError
 		if stepErr != nil && !errors.As(stepErr, &suspended) {
 			mu.Lock()

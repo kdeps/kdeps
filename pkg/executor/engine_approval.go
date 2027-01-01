@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 
@@ -78,6 +79,10 @@ type resumeState struct {
 	outputs  map[string]any
 	approved string
 	workflow string
+	// items are the values of flow.items of the steps, and set the values that
+	// they saved with set().
+	items map[string][]any
+	set   map[string]json.RawMessage
 }
 
 // WithSuspend lets a step with approval: end the run with a SuspendedError
@@ -275,6 +280,8 @@ func resumeRun(ctx *ExecutionContext, hash string) error {
 	for id, out := range r.outputs {
 		ctx.SetOutput(id, out)
 	}
+	maps.Copy(ctx.ItemValues, r.items)
+	ctx.Memory.Restore(r.set)
 	return nil
 }
 

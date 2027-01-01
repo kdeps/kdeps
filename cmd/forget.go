@@ -60,7 +60,7 @@ it: an email address, a name, a phone number or the id of a conversation.
 kdeps forget looks in the conversations of chats with loop.session, the values
 of visitors (session:), the values that workflows save ('saved'), jobs for
 later, the results of lists that go on after a stop (flow.resume), what
-listeners keep, what you typed in kdeps run, runs recorded with --instrument,
+listeners keep, the last requests of kdeps run --dev, what you typed in kdeps run, runs recorded with --instrument,
 search indexes and temporary files. It deletes the whole conversation, session,
 value or recording, not only the text. It asks first.
 
@@ -184,7 +184,17 @@ type forgetPlan struct {
 // forgetKinds are the kinds of kdeps clean that can have the text of a person.
 func forgetKinds() []string {
 	return []string{
-		"sessions", "values", "later", "items", "listeners", "prompts", "logs", "indexes", "temp", "browser",
+		"sessions",
+		"values",
+		"later",
+		"items",
+		"listeners",
+		"requests",
+		"prompts",
+		"logs",
+		"indexes",
+		"temp",
+		"browser",
 	}
 }
 
@@ -221,6 +231,9 @@ func planForget(search *textSearch) (*forgetPlan, error) {
 				continue
 			case "later":
 				plan.jobs(item, search)
+				continue
+			case "requests":
+				plan.requests(item, search)
 				continue
 			case "items", "listeners", "prompts":
 				plan.files(item, search)
@@ -300,6 +313,25 @@ func (p *forgetPlan) jobs(item keptItem, search *textSearch) {
 				return dropErr
 			},
 		})
+	}
+}
+
+// requests adds the kept requests of one project with a text, each with its
+// uploaded files. The others stay.
+func (p *forgetPlan) requests(item keptItem, search *textSearch) {
+	for _, dir := range item.paths {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			if path := filepath.Join(dir, e.Name()); len(search.files(path, nil)) > 0 {
+				p.items = append(
+					p.items,
+					keptItem{name: item.name + "/" + e.Name(), paths: []string{path}, used: item.used},
+				)
+			}
+		}
 	}
 }
 

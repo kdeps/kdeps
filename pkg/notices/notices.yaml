@@ -743,3 +743,14 @@ lsp.vscode.by_hand: |-
     {file}
   In the editor, run "Extensions: Install from VSIX..." from the command list (Ctrl+Shift+P) and choose this file.
   For an editor with another command: kdeps lsp --vscode=cursor, --vscode=codium, --vscode=windsurf
+
+# kdeps replay: no request is kept yet.
+replay.none: "No request is kept for this project. Start it with kdeps run --dev, send a request, and run kdeps replay again."
+# kdeps replay: each step of the request ({request}) completed and is the same.
+replay.nothing: "{request}: no step failed or changed since. To run every step again, add --all. To start at a step, add --from STEP. To run one step, add --only STEP."
+# kdeps replay --save: the test that it wrote.
+replay.saved: |-
+  Wrote the test in {file}. It has the data of the request: read it before you share the project.
+  Add what the answer must have under assert:, then run: kdeps test --run {name}
+# After it: chat steps whose mock: kdeps cannot write.
+replay.saved_by_hand: "The test calls the model for {steps}. To test without a model, write what the model would say under mock:."

@@ -55,6 +55,17 @@ func (e *Engine) Execute(workflow *domain.Workflow, req interface{}) (interface{
 	// waits until the run, and its last step, finished.
 	defer runstate.Begin()()
 
+	// Before anything changes the request.
+	kept := e.keepRequest(workflow, req)
+	out, err := e.executeRequest(workflow, req, kept)
+	kept.end(req, err)
+	return out, err
+}
+
+// executeRequest runs workflow for req. kept records the run for kdeps replay.
+func (e *Engine) executeRequest(
+	workflow *domain.Workflow, req interface{}, kept *requestRecorder,
+) (interface{}, error) {
 	reqCtx, sessionID, err := e.resolveExecuteRequest(req)
 	if err != nil {
 		return nil, err
@@ -76,7 +87,7 @@ func (e *Engine) Execute(workflow *domain.Workflow, req interface{}) (interface{
 		return nil, err
 	}
 
-	out, err := e.forRun().executeRun(runCtx, workflow, reqCtx, sessionID)
+	out, err := e.forRun().executeRun(withRecorder(runCtx, kept), workflow, reqCtx, sessionID)
 	return out, runLimitError(runCtx, workflow, err)
 }
 

@@ -72,6 +72,7 @@ func TestListenOptions_RunsTheWorkflowWithTheEvent(t *testing.T) {
 	wf := listenWorkflow()
 	opts := listenOptions(eng, wf, filepath.Join("proj", "workflow.yaml"), false)
 	assert.Equal(t, "proj", opts.ProjectDir)
+	assert.Empty(t, opts.Replay, "no event is kept")
 	out, err := opts.Exec(t.Context(), "in", listen.Event{"line": "hello"})
 	require.NoError(t, err)
 	assert.Contains(t, toJSONString(t, out), `"got":"hello"`)
@@ -81,6 +82,10 @@ func TestListenOptions_RunsTheWorkflowWithTheEvent(t *testing.T) {
 	datadir.Unpacked(tmp, pkg)
 	opts = listenOptions(eng, wf, filepath.Join(tmp, "workflow.yaml"), false)
 	assert.Equal(t, pkg, opts.ProjectDir)
+
+	t.Setenv("HOME", t.TempDir())
+	keepRequests(eng, filepath.Join(tmp, "workflow.yaml"))
+	assert.Contains(t, listenOptions(eng, wf, filepath.Join(tmp, "workflow.yaml"), false).Replay, "kdeps replay --dir ")
 }
 
 func TestStartListenRunner_ErrorAndSignal(t *testing.T) {

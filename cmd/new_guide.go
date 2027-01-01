@@ -150,7 +150,8 @@ func guideRules(kind string) []string {
 			"- To store data, add `databases: {main: {setup: db/}}` to `workflow.yaml` and SQL files",
 			"  that make the tables to `db/`. A step uses it with `component: {name: sql, with:",
 			"  {connectionName: main, query: ..., params: [...]}}`.",
-			"- Run it: `kdeps run --dev`",
+			"- Run it: `kdeps run --dev`. When a request fails, `kdeps replay --show` has what each",
+			"  step returned, and `kdeps replay` tries it again from that step after your change.",
 			"",
 			"Docs: https://kdeps.com/workflow/",
 		}
