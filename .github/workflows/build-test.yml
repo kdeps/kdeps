@@ -648,9 +648,20 @@ jobs:
         path: coverage.out
         retention-days: 1
 
+    # Both servers are on the runner image, and are off until started.
+    - name: Start PostgreSQL and MySQL
+      if: matrix.suite == 'integration'
+      run: |
+        sudo systemctl start postgresql mysql
+        sudo -u postgres psql -c "CREATE USER kdeps PASSWORD 'kdeps'" -c "CREATE DATABASE kdeps_test OWNER kdeps"
+        mysql -uroot -proot -e "CREATE DATABASE kdeps_test"
+      timeout-minutes: 3
+
     - name: Test Integration
       if: matrix.suite == 'integration'
       env:
+        KDEPS_TEST_POSTGRES_URL: postgres://kdeps:kdeps@127.0.0.1:5432/kdeps_test
+        KDEPS_TEST_MYSQL_URL: mysql://root:root@127.0.0.1:3306/kdeps_test
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # the Docker deploy test reads releases/latest; no token hits the rate limit
       run: make test-integration
       timeout-minutes: 15

@@ -70,9 +70,6 @@ func ResolveLinuxKitFormat(format string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("unsupported format %q (supported: iso, raw, qcow2)", format)
 	}
-	if strings.HasPrefix(lk, "raw-bios") || strings.HasPrefix(format, "raw-bios") {
-		return "", fmt.Errorf("format %q is not supported for llm appliances; use iso or qcow2", format)
-	}
 	return lk, nil
 }
 
@@ -82,11 +79,7 @@ func DefaultISOOutputPath(engineID, format string) string {
 	if err != nil {
 		lk = "iso-efi"
 	}
-	ext := iso.GetFormatExtension(lk)
-	if ext == "" {
-		ext = ".iso"
-	}
-	return fmt.Sprintf("kdeps-llm-%s%s", engineID, ext)
+	return fmt.Sprintf("kdeps-llm-%s%s", engineID, iso.GetFormatExtension(lk))
 }
 
 // isoOutputPath is the file that BuildISO writes (the default name for the

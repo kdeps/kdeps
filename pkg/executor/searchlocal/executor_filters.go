@@ -38,28 +38,19 @@ import (
 // case-insensitive literal match when it does not, so queries with unbalanced
 // metacharacters (e.g. "func Start(") still work. rg is line-oriented, hence
 // multiline mode so ^ and $ anchor at line boundaries.
-type queryMatcher struct {
-	re      *regexp.Regexp
-	literal string
-}
+type queryMatcher struct{ re *regexp.Regexp }
 
 func newQueryMatcher(query string) *queryMatcher {
-	query = norm.NFC.String(query)
-	if re, err := regexp.Compile("(?im)" + query); err == nil {
-		return &queryMatcher{re: re}
+	query = norm.NFC.String(strings.ToValidUTF8(query, "\uFFFD"))
+	re, err := regexp.Compile("(?im)" + query)
+	if err != nil {
+		re = regexp.MustCompile("(?i)" + regexp.QuoteMeta(query))
 	}
-	return &queryMatcher{literal: strings.ToLower(query)}
+	return &queryMatcher{re: re}
 }
 
 // find returns the byte range of the first match in content, or -1, -1.
 func (m *queryMatcher) find(content string) (int, int) {
-	if m.re == nil {
-		idx := strings.Index(strings.ToLower(content), m.literal)
-		if idx < 0 {
-			return -1, -1
-		}
-		return idx, idx + len(m.literal)
-	}
 	loc := m.re.FindStringIndex(content)
 	if loc == nil {
 		return -1, -1

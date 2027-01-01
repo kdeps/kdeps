@@ -371,6 +371,8 @@ var (
 	reYAMLKey = regexp.MustCompile(`^(\s*)(- )?([A-Za-z_][A-Za-z0-9_-]*):(?:\s+(.*)|\s*)$`)
 	// reYAMLItem matches an item of a block list that is one name.
 	reYAMLItem = regexp.MustCompile(`^(\s*)- ["']?([A-Za-z][A-Za-z0-9_-]*)["']?\s*(#.*)?$`)
+	// reFlowRequires matches the requires: list in a flow: on one line.
+	reFlowRequires = regexp.MustCompile(`\brequires:\s*(\[[^\]]*\])`)
 	// reExprBlock matches a {{ }} block.
 	reExprBlock = regexp.MustCompile(`\{\{.*?\}\}`)
 	// reQuoted matches a text in quotes.
@@ -636,6 +638,11 @@ func (e *stepEditor) key(line string, m []string) lineEdit {
 		e.listKey = key
 	}
 	prefix := line[:len(line)-len(m[4])]
+	after := ""
+	if at := reFlowRequires.FindStringSubmatchIndex(rest); key == "flow" && at != nil {
+		// flow: {requires: [a, b]}: the list is in the line of another key.
+		key, prefix, rest, after = requiresKey, prefix+rest[:at[2]], rest[at[2]:at[3]], rest[at[3]:]
+	}
 	last := len(parents) - 1
 	switch {
 	case key == e.from && last >= 0 && keyNamesSteps(parents[last], parents[:last]):
@@ -643,9 +650,11 @@ func (e *stepEditor) key(line string, m []string) lineEdit {
 	case isStepValueKey(key) && e.quoted.MatchString(rest):
 		return e.swap(line, prefix+e.quoted.ReplaceAllString(rest, "${1}"+e.to+"${2}"))
 	case e.remove && key == requiresKey && e.inFlow.MatchString(rest):
-		return lineEdit{text: prefix + withoutFlowItem(rest, e.from), changed: true}
+		kept := withoutFlowItem(rest, e.from)
+		// A list that goes on in the next line is for the person.
+		return lineEdit{text: prefix + kept + after, changed: kept != rest, named: kept == rest}
 	case (listNamesSteps(key) || keyNamesSteps(key, parents)) && e.inFlow.MatchString(rest):
-		return e.swap(line, prefix+e.inFlow.ReplaceAllString(rest, "${1}"+e.to+"${2}"))
+		return e.swap(line, prefix+e.inFlow.ReplaceAllString(rest, "${1}"+e.to+"${2}")+after)
 	}
 	return lineEdit{text: line}
 }

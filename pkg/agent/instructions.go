@@ -94,7 +94,7 @@ func discoverInstructions(startDir string) string {
 				continue
 			}
 			if totalChars+len(f.Content) > maxTotalChars {
-				f.Content = f.Content[:maxTotalChars-totalChars]
+				f.Content = valuetext.Cut(f.Content, maxTotalChars-totalChars)
 			}
 			files = append(files, f)
 			totalChars += len(f.Content)

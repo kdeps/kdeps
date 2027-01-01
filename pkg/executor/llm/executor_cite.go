@@ -130,7 +130,8 @@ func (s *citer) passages(from any) ([]citation.Passage, error) {
 	return append(out, files.named...), nil
 }
 
-// value evaluates a setting. A list can have an expression in each item.
+// value evaluates a setting. A list can have an expression in each item, and a
+// record one in each value.
 func (s *citer) value(setting any) (any, error) {
 	switch v := setting.(type) {
 	case []any:
@@ -138,6 +139,15 @@ func (s *citer) value(setting any) (any, error) {
 		for i, item := range v {
 			var err error
 			if out[i], err = s.value(item); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
+	case map[string]any: // a text with its name: {text: "{{ get('page') }}", source: page}
+		out := make(map[string]any, len(v))
+		for key, item := range v {
+			var err error
+			if out[key], err = s.value(item); err != nil {
 				return nil, err
 			}
 		}

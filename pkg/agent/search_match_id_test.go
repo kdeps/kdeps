@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -118,4 +119,11 @@ func TestAnnotateSearchMatches_EmptyQueryIsNoOp(t *testing.T) {
 	annotateSearchMatches(results, "")
 	_, hasID := results[0]["match_id"]
 	assert.False(t, hasID)
+}
+
+// The small form of İ is longer than İ, so a place in the one text is none in
+// the other.
+func TestFirstMatchLine_LettersThatGrow(t *testing.T) {
+	assert.Equal(t, 2, firstMatchLine(strings.Repeat("İ", 50)+"\nneedle", "Needle"))
+	assert.Equal(t, 1, firstMatchLine(strings.Repeat("İ", 50)+"needle\n\n\n\n", "needle"))
 }

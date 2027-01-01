@@ -120,29 +120,6 @@ func missingPathError(path string) error {
 	return fmt.Errorf("%s does not exist: give a workflow.yaml or its folder%s", path, hint)
 }
 
-// resolveInstalledAgentWorkflow finds the workflow manifest for an installed agent.
-func resolveInstalledAgentWorkflow(name string) (string, error) {
-	agentsDir, err := kdepsAgentsDir()
-	if err != nil {
-		return "", err
-	}
-
-	if err = checkPackageName(name); err != nil {
-		return "", err
-	}
-	agentDir := filepath.Join(agentsDir, name)
-	if _, statErr := os.Stat(agentDir); os.IsNotExist(statErr) {
-		if near := suggest.Closest(name, listInstalledAgents(agentsDir)); near != "" {
-			return "", fmt.Errorf("agent %q is not installed; did you mean kdeps run %s?", name, near)
-		}
-		return "", fmt.Errorf(
-			"agent %q is not installed (looked in %s)\n\nInstall it with: kdeps install %s",
-			name, agentDir, name,
-		)
-	}
-	return resolveWorkflowInDir(agentDir)
-}
-
 // resolveWorkflowInDir searches dir for a workflow or agency manifest.
 func resolveWorkflowInDir(dir string) (string, error) {
 	kdeps_debug.Log("enter: resolveWorkflowInDir")

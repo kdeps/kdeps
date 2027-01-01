@@ -135,7 +135,7 @@ func rerankResults(cohereResp cohereRerankResponse, documents []string) []Rerank
 		doc := ""
 		if r.Document != nil {
 			doc = r.Document.Text
-		} else if r.Index < len(documents) {
+		} else if r.Index >= 0 && r.Index < len(documents) {
 			doc = documents[r.Index]
 		}
 		results = append(results, RerankResult{

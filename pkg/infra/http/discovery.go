@@ -139,7 +139,7 @@ func workflowDescription(workflow *domain.Workflow) string {
 func mcpServerCard(r *stdhttp.Request, workflow *domain.Workflow) map[string]any {
 	desc := workflowDescription(workflow)
 	if len(desc) > serverCardDescriptionMax {
-		desc = strings.TrimSpace(desc[:serverCardDescriptionMax-3]) + "..."
+		desc = strings.TrimSpace(strings.ToValidUTF8(desc[:serverCardDescriptionMax-3], "")) + "..."
 	}
 	name := cardNameUnsafe.ReplaceAllString(workflow.Metadata.Name, "-")
 	version := workflow.Metadata.Version

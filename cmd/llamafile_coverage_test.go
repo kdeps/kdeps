@@ -160,7 +160,7 @@ func TestWarmupLlamafiles_StartsEachModel(t *testing.T) {
 	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
 	t.Setenv("KDEPS_MODELS_DIR", t.TempDir()) // PyBot is not installed yet
 	orig := warmLocalModelFunc
-	t.Cleanup(func() { warmLocalModelFunc = orig })
+	t.Cleanup(func() { warmLocalModelFunc, modelsNotRunning = orig, nil })
 	var started []string
 	warmLocalModelFunc = func(_ context.Context, model string) error {
 		started = append(started, model)
