@@ -145,6 +145,8 @@ For one answer and not a list, use [`harness.output.cite`](/workflow/answer-from
 ## What kdeps checks
 
 - **Numbers.** Each number in a point must be in its sentences, or in the heading above them. If not, the model writes the point again. If that does not help, the point has the words of the document, and `check` says so.
+- **"Per week" and the like.** A point that says "per week" or "monthly" must have that from its sentences. A small model adds it on its own.
+- **The language.** A point that is clearly in another language than the document, or than `language`, is written again.
 - **Sentences that the model did not read.** When the model gives no good answer about a part of the text, the summary goes on without it, and `check` names the part.
 
 kdeps does not check the meaning of the words. A model can still write "solved within four hours" for "answered within four hours", or leave out something that matters to you. For a contract or a letter that you act on, read `said`.

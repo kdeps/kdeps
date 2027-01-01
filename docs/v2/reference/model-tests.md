@@ -10,6 +10,7 @@ How well the small local models do the jobs of `harness.output`, on texts that w
 | [Themes](#themes) | [`themes`](/workflow/themes) |
 | [Corrections](#corrections) | [`correct`](/workflow/correct-texts) |
 | [Tasks from a meeting](#tasks-from-a-meeting) | [`tasks`](/workflow/meeting-tasks) |
+| [Summaries](#summaries) | [`summary`](/workflow/summaries) |
 
 ## Questions about tables
 

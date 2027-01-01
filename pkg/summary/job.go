@@ -382,7 +382,8 @@ func (j *Job) sayShort(one group, wrong string) (string, error) {
 		b.WriteString("\nBe careful. Another writer made this mistake: " + wrong)
 	}
 	b.WriteString("\n\n")
-	if place := j.place(j.all[one.from]); place != "" {
+	// The title is not about this part, and came back in each point of a letter.
+	if place := j.place(j.all[one.from]); place != "" && !strings.Contains(j.title, place) {
 		b.WriteString("(" + place + ") ")
 	}
 	b.WriteString(reRuleNumber.ReplaceAllString(textOf(j.all, one), "$1$2"))
@@ -404,10 +405,11 @@ func (j *Job) problem(one group, text string) string {
 	}
 	first := j.all[one.from]
 	said := textOf(j.all, one)
-	rules := writing.Rules{
-		Language: j.Language, CheckNumbers: true,
-		Facts: []string{said, first.heading, j.title, j.Passages[first.passage].Place},
+	facts := []string{said, first.heading, j.title, j.Passages[first.passage].Place}
+	if rate := newRate(text, strings.Join(facts, "\n")); rate != "" {
+		return "The document does not say " + rate + " there."
 	}
+	rules := writing.Rules{Language: j.Language, CheckNumbers: true, Facts: facts}
 	for _, wrong := range rules.Check(text) {
 		switch {
 		case wrong.Rule != writing.RuleNumbers:
