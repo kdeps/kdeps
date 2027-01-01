@@ -39,10 +39,10 @@ var reItemField = regexp.MustCompile(
 
 // reListField matches a field read below a field of the output of a step,
 // with or without the number of an item: get('feed').items[0].title,
-// get('feed').items.title. The last group is "(" when the name is called.
+// get('feed').items.title, get('feed')?.items?.[0]?.title. The last group is "(" when the name is called.
 var reListField = regexp.MustCompile(
 	`(?:^|[^\w.])((get|output)\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)\s*\??\.([A-Za-z_][A-Za-z0-9_]*)` +
-		`\s*(\[[^\]]*\])?)\s*\??\.([A-Za-z_][A-Za-z0-9_]*)\s*(\()?`)
+		`\s*((?:\?\.)?\[[^\]]*\])?)\s*\??\.([A-Za-z_][A-Za-z0-9_]*)\s*(\()?`)
 
 // detectComponentFieldMistakes finds get('ID').FIELD where ID is a step that
 // calls a component whose result has a fixed list of fields
@@ -195,7 +195,7 @@ func componentFieldMessages(r *domain.Resource, known map[string]stepFields) []s
 // or a field of an item read on the list itself. It is "" for a correct
 // read, for a field that is no list, and for a name that is called.
 func listFieldProblem(m []string, step stepFields) string {
-	id, list, index, field := m[3], m[4], m[5], m[6]
+	id, list, index, field := m[3], m[4], strings.TrimPrefix(m[5], "?."), m[6]
 	path := fmt.Sprintf("%s('%s').%s%s", m[2], id, list, index)
 	fields := step.lists[list]
 	if len(fields) == 0 || m[7] != "" {

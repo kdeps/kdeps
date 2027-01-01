@@ -144,6 +144,18 @@ func TestPlanBrokenSteps_NothingWithNoSteps(t *testing.T) {
 		[]byte("actionId: a\ntool: calc\n"), 0o600))
 	planBrokenSteps(&out, nil, dir)
 	assert.Equal(t, "Steps of this project:\n  a  runs the tool calc\n", out.String())
+
+	// A step written in workflow.yaml is in the list too, also when
+	// workflow.yaml is the file with the mistake.
+	inline := "resources:\n  - actionId: tidy\n    tool: calc\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("kind: Workflow\n"+inline), 0o600))
+	out.Reset()
+	planBrokenSteps(&out, nil, dir)
+	assert.Equal(t, "Steps of this project:\n  a     runs the tool calc\n  tidy  runs the tool calc\n", out.String())
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte("kind: [oops\n"+inline), 0o600))
+	out.Reset()
+	planBrokenSteps(&out, nil, dir)
+	assert.Contains(t, out.String(), "  tidy  workflow.yaml has a mistake, so kdeps cannot read it\n")
 }
 
 func TestPlanStepList_NothingForAProjectItCannotOrder(t *testing.T) {

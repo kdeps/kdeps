@@ -224,9 +224,8 @@ func requiresInText(text string) []string {
 
 // stepsReadAlone reads each file of resources/ alone, for a project with a
 // file that does not parse. The second value names the steps whose file is
-// the one with the mistake, and that file. Steps written in workflow.yaml
-// are not in it: without a workflow.yaml that parses, kdeps knows only
-// their names.
+// the one with the mistake, and that file. A step written in workflow.yaml
+// is read from that file alone.
 func stepsReadAlone(dir string) (*domain.Workflow, map[string]string) {
 	project, err := loadStepProject(dir)
 	if err != nil {
@@ -255,6 +254,21 @@ func stepsReadAlone(dir string) (*domain.Workflow, map[string]string) {
 			}
 		}
 		step.SourceFile = file
+		workflow.Resources = append(workflow.Resources, step)
+	}
+	// The steps written in workflow.yaml: read from that file alone, or by
+	// name only when it is the file with the mistake.
+	inline := &domain.Workflow{}
+	readable := yaml.Unmarshal([]byte(project.wf), inline) == nil
+	for _, id := range project.inline {
+		step := &domain.Resource{ActionID: id}
+		at := slices.IndexFunc(inline.Resources, func(r *domain.Resource) bool { return r != nil && r.ActionID == id })
+		switch {
+		case readable && at >= 0:
+			step = inline.Resources[at]
+		default:
+			unread[id] = filepath.Base(project.wfPath)
+		}
 		workflow.Resources = append(workflow.Resources, step)
 	}
 	return workflow, unread

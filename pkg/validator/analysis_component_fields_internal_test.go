@@ -102,6 +102,8 @@ func TestDetectComponentFieldMistakes(t *testing.T) {
 			"feed (feed_read) has no field size. Its fields: title, url, date",
 		"get('table').rows[0].nam": "get('table').rows[0].nam: an item of rows of the output of the step table " +
 			"(lists_only) has no field nam; did you mean get('table').rows[0].name?",
+		"get('feed')?.items?.[0]?.titel": "get('feed').items[0].titel: an item of items of the output of the step " +
+			"feed (feed_read) has no field titel; did you mean get('feed').items[0].title?",
 		"get('feed').items.date": "get('feed').items.date: items of the output of the step feed (feed_read) is a " +
 			"list, which has no field date. Read it from an item: get('feed').items[0].date",
 	} {
@@ -124,7 +126,8 @@ func TestDetectComponentFieldMistakes_LeavesTheRest(t *testing.T) {
 		"get('mails').subject", "get('mails')[0].nope", "get('fetch')[0].nope",
 		// A list field: a field of an item, a call on the list, a field that
 		// is no list, and a name below the list that no item has.
-		"get('feed').items[0].title", "get('feed').items[1]?.url", "get('feed').items.filter(.url != '')",
+		"get('feed').items[0].title", "get('feed')?.items?.[0]?.url",
+		"get('feed').items[1]?.url", "get('feed').items.filter(.url != '')",
 		"get('feed').title.size", "get('feed').items.length", "get('feed').items",
 		// A component with list fields and no list of all fields.
 		"get('table').count", "get('table').rows[0].id")))
