@@ -21,6 +21,9 @@ package cmd
 import (
 	"bytes"
 	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -321,4 +324,51 @@ func TestShowModels_NamesCurrentAndFreeCloudModels(t *testing.T) {
 		_, err := describeModel(id, "")
 		require.NoError(t, err, id)
 	}
+}
+
+func TestModelCmd_Stop(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("KDEPS_MODELS_DIR", dir)
+	run := func(args ...string) (string, error) {
+		c := newModelCmd()
+		var out bytes.Buffer
+		c.SetOut(&out)
+		c.SetErr(&out)
+		c.SetArgs(args)
+		err := c.Execute()
+		return out.String(), err
+	}
+	out, err := run("--stop")
+	require.NoError(t, err)
+	assert.Equal(t, "No local model server runs.\n", out)
+
+	_, err = run("--stop", "llama3.2")
+	require.ErrorContains(t, err, "--stop takes no model name")
+
+	guard := func(name string, status int, header bool) {
+		file := filepath.Join(dir, name+".port")
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			if header {
+				w.Header().Set("X-Kdeps-Guard", "1")
+			}
+			w.WriteHeader(status)
+			if status == http.StatusNoContent {
+				_ = os.Remove(file)
+			}
+		}))
+		t.Cleanup(srv.Close)
+		_, port, _ := net.SplitHostPort(srv.Listener.Addr().String())
+		require.NoError(t, os.WriteFile(file, []byte(port), 0o600))
+	}
+	guard("pybot-7d63c7fbebb44c7e466e5c8b5c1f341ab767929e", http.StatusNoContent, true)
+	out, err = run("--stop")
+	require.NoError(t, err)
+	assert.Equal(t, "Stopped: pybot\n", out)
+
+	guard("llama3.2.llamafile", http.StatusConflict, true)
+	guard("old.gguf", http.StatusNotFound, false)
+	out, err = run("--stop")
+	require.ErrorContains(t, err, "a local model server still runs")
+	assert.Contains(t, out, "Still runs, a running agent uses it: llama3.2\n")
+	assert.Contains(t, out, "Still runs, an older kdeps started it: old\n")
 }

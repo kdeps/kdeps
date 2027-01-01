@@ -51,10 +51,12 @@ else
     test_failed "Telegram Bot - listener and reply component" "listener: telegram_updates or telegram_post missing"
 fi
 
-if env -u TELEGRAM_BOT_TOKEN -u TELEGRAM_TOKEN "$KDEPS_BIN" test "$WORKFLOW_PATH" 2>&1 | grep -q "2 passed, 0 failed"; then
+# The output goes to a variable first: a pipe into grep -q can close on kdeps.
+if TG_OUT=$(env -u TELEGRAM_BOT_TOKEN -u TELEGRAM_TOKEN "$KDEPS_BIN" test "$WORKFLOW_PATH" 2>&1) &&
+    grep -q "2 passed, 0 failed" <<<"$TG_OUT"; then
     test_passed "Telegram Bot - its evals pass with no bot token"
 else
-    test_failed "Telegram Bot - its evals pass with no bot token" "$("$KDEPS_BIN" test "$WORKFLOW_PATH" 2>&1 | tail -5)"
+    test_failed "Telegram Bot - its evals pass with no bot token" "$(tail -5 <<<"$TG_OUT")"
 fi
 
 test_skipped "Telegram Bot - Server test (requires external service/LLM)"

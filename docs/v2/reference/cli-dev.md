@@ -761,6 +761,7 @@ kdeps model ./my-model.gguf          # a model file, or its URL
 kdeps model my-model --backend groq  # a model that is not in the catalog
 kdeps model pybot                    # back to the default
 kdeps model llama3.2 --plan          # show the change and the disk and RAM check, write nothing
+kdeps model --stop                   # stop the local model servers that no running agent uses; needs no project
 ```
 
 ```text
@@ -779,6 +780,7 @@ Next: kdeps validate, then kdeps run --dev
 - For a local model with a size in the catalog, kdeps checks this computer. If the model needs a download, it compares the free disk of the models folder with the download size plus 1 GiB. It also compares the RAM with the model size plus 2 GiB. The RAM check is an estimate, not a measurement for each model.
 - A model that does not fit gives a warning. kdeps does not refuse the model. If kdeps cannot read a value, the line says "not checked".
 - `--plan` shows the same lines and the change to each file, and writes nothing.
+- `--stop` stops each local model server in the models folder that no running agent uses, and prints `Stopped: pybot`. After an agent stops, its model server stays for 10 more seconds (see [Server lifetime](/reference/start/local-models#server-lifetime)); on Windows it keeps `kdeps.exe` in use for that time. A model that a running agent uses keeps running: the line is `Still runs, a running agent uses it: pybot` and the exit code is `1`. With nothing to stop, the line is `No local model server runs.` It needs a kdeps release after 3.48.0.
 
 | Flag | Description | Default |
 |---|---|---|
@@ -787,6 +789,7 @@ Next: kdeps validate, then kdeps run --dev
 | `--plan` | Show the change and the disk and RAM check, and write nothing | `false` |
 | `--list` | List the local models that kdeps knows by name; with a name, those that contain it | `false` |
 | `--type` | With `--list`: only `llamafile` or `gguf` models | |
+| `--stop` | Stop the local model servers that no running agent uses | `false` |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 ---
