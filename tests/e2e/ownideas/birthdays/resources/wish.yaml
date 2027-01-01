@@ -1,9 +1,0 @@
-actionId: wish
-flow:
-  requires: [today]
-  items: ["{{ get('people') }}"]
-chat:
-  model:
-    name: llama3.2
-  context:
-    prompt: "Write one kind birthday sentence for {{ item.name }}, who likes {{ item.likes }}."

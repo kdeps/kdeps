@@ -1,5 +1,0 @@
-actionId: response
-flow:
-  requires: [make, score]
-apiResponse:
-  response: "{{ get('score')?.data ?? get('make').questions }}"

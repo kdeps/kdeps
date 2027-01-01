@@ -217,7 +217,7 @@ chat:
                 correct: {type: string, description: "the right option, word for word"}
 ```
 
-A later step reads `get('quiz').questions[0].question`. Do not leave out `type: object` and `properties:` at the top: without them the schema checks nothing, and a small model gives the schema back as its answer. `kdeps validate` warns about it in a release after 3.48.0.
+A later step reads `get('quiz').questions[0].question`. Ask for the right option as text, not as its number, because small models count badly. Do not leave out `type: object` and `properties:` at the top: without them the schema checks nothing, and a small model gives the schema back as its answer. `kdeps validate` warns about it in a release after 3.48.0.
 
 `schema` works with every provider. OpenAI and the local models also limit the model to the schema itself. For OpenAI, list all `properties` under `required`.
 

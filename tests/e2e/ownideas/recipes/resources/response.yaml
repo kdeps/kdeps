@@ -1,5 +1,0 @@
-actionId: response
-flow:
-  requires: [add, list, delete, shopping]
-apiResponse:
-  response: "{{ get('add') ?? get('list')?.data ?? get('delete') ?? get('shopping')?.data.items }}"

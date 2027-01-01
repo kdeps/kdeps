@@ -1,6 +1,0 @@
-actionId: today
-before:
-  - set('people', filter(fromCSV(file('birthdays.csv')), formatDate(.birthday, 'MM-DD') == formatDate(now(), 'MM-DD')))
-apiResponse:
-  response:
-    people: "{{ get('people') }}"
