@@ -95,6 +95,14 @@
           "type": "array",
           "description": "For a result that is a list: the names of all fields of an item of it. kdeps validate then finds a read of a field on the list itself, such as get('ID').NAME where get('ID')[0].NAME is meant, and a read of a field that an item does not have. Write the field that a step reads most first.",
           "items": {"type": "string", "minLength": 1}
+        },
+        "outputListFields": {
+          "type": "object",
+          "description": "For the fields of the result that are lists: the name of such a field of outputFields, and the names of all fields of an item of it, such as items: [title, url]. kdeps validate then finds a read of a field that an item does not have, such as get('ID').items[0].NAME, and a read of a field on the list itself. Write the field that a step reads most first.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1}
+          }
         }
       },
       "additionalProperties": false

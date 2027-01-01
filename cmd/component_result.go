@@ -53,6 +53,9 @@ type componentResult struct {
 	// ItemFields are the names of all fields of an item, when the result is
 	// a list (interface.outputItemFields), the one that a step reads most first.
 	ItemFields []string `yaml:"-"`
+	// ListFields has the fields that are lists (interface.outputListFields),
+	// each with the names of all fields of an item of it.
+	ListFields map[string][]string `yaml:"-"`
 }
 
 // known reports whether there is something to say about the result.
@@ -75,6 +78,7 @@ func resultOf(comp *domain.Component) componentResult {
 		result.Parsed = strings.Contains(output, "fromJSON(") && !strings.Contains(output, ".format')")
 		result.Fields = comp.Interface.OutputFields
 		result.ItemFields = comp.Interface.OutputItemFields
+		result.ListFields = comp.Interface.OutputListFields
 		result.Text = validator.GivesText(comp.Interface)
 	}
 	return result
@@ -137,6 +141,9 @@ const readID = "ID"
 // when it is a list, the whole result when it is text or not known.
 func (r componentResult) readExample(id string) string {
 	if len(r.Fields) > 0 {
+		if of := r.ListFields[r.Fields[0]]; len(of) > 0 {
+			return fmt.Sprintf("get('%s').%s[0].%s", id, r.Fields[0], of[0])
+		}
 		return fmt.Sprintf("get('%s').%s", id, r.Fields[0])
 	}
 	if len(r.ItemFields) > 0 {
@@ -174,7 +181,13 @@ func (r componentResult) fieldList() string {
 	if len(r.Fields) == 0 {
 		return ""
 	}
-	return "Fields: " + strings.Join(r.Fields, ", ")
+	lines := []string{"Fields: " + strings.Join(r.Fields, ", ")}
+	for _, name := range r.Fields {
+		if of := r.ListFields[name]; len(of) > 0 {
+			lines = append(lines, fmt.Sprintf("Fields of each item of %s: %s", name, strings.Join(of, ", ")))
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // writeComponentResult adds what a component gives back to kdeps info.
@@ -188,7 +201,7 @@ func writeComponentResult(b *strings.Builder, comp *domain.Component) {
 		fmt.Fprintf(b, "```text\n%s\n```\n\n", result.Gives)
 	}
 	if fields := result.fieldList(); fields != "" {
-		fmt.Fprintf(b, "%s\n\n", fields)
+		fmt.Fprintf(b, "%s\n\n", strings.ReplaceAll(fields, "\n", "\n\n"))
 	}
 	fmt.Fprintf(b, "%s\n", result.read())
 	if result.Notes != "" {

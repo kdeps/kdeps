@@ -266,7 +266,8 @@ var (
 	quotedInText = regexp.MustCompile(`"((?:[^"\\]|\\.)*)"|(\b\w+\('[^']+'\))|'([^']+)'|\b(\w+)\(\)`)
 	// readInText is a read of a field of a step that a message starts with:
 	// get('fetch').boddy, get('mail')[0].subjct. The file can read the step in more than one line.
-	readInText = regexp.MustCompile(`^(?:get|output)\('[A-Za-z0-9_-]+'\)(?:\[\d+\])?\.[A-Za-z_]\w*`)
+	readInText = regexp.MustCompile(
+		`^(?:get|output)\('[A-Za-z0-9_-]+'\)(?:\[\d+\])?\.[A-Za-z_]\w*(?:(?:\[[^\]]*\])?\.[A-Za-z_]\w*)?`)
 	// hintInText starts the part of a message that says what to write instead.
 	hintInText = regexp.MustCompile(`; did you mean|; write |\. Write|; available|\. To `)
 )

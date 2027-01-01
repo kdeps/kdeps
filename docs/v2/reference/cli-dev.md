@@ -83,7 +83,7 @@ When you configure `apiServer`, kdeps does not start without `KDEPS_API_AUTH_TOK
 
 ### Plan a run
 
-`kdeps run --plan` reads and validates the workflow, shows what `kdeps run` does, and stops. It starts no server and no model, downloads nothing, and changes no project file. It does not ask for missing configuration.
+`kdeps run --plan` reads and validates the workflow, shows what `kdeps run` does, and stops. For a project with a mistake it shows the steps and the error (see [below](#the-steps-of-a-project-with-a-mistake)). It starts no server and no model, downloads nothing, and changes no project file. It does not ask for missing configuration.
 
 ```text
 Plan for my-agent v1.0.0, nothing is started:
@@ -114,6 +114,22 @@ Next: kdeps run workflow.yaml without --plan starts it
 - **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them.
 - If the project has `.j2` templates of other files, such as `index.html.j2`, the plan counts them. `kdeps run` renders them first.
 - `--plan` reads a workflow. For an agency, run it on the `workflow.yaml` of each agent.
+
+#### The steps of a project with a mistake
+
+A project that does not validate has no plan. `kdeps run --plan` still shows its steps, above the error, because the names of the steps are what you need to correct it. This is so right after `kdeps add`, when the new step has an input to fill in:
+
+```text
+Steps of my-agent, in the order they run:
+  llm       asks the model ministral3
+  fetch     calls http_request
+  response  gives the answer; reads llm, fetch
+Error: workflow validation failed: resources/fetch.yaml:7:5: component "http_request" requires input "url" but it is empty: set it under with
+```
+
+- A file of `resources/` that does not parse has the line `resources/NAME.yaml has a mistake, so kdeps cannot read it` in place of what the step does. kdeps reads each other file alone.
+- When a mistake in `requires:` leaves no order (a name of no step, a circle), the block is `Steps of my-agent:` and lists the steps by name.
+- The command ends with the error and a status that is not 0, as before. This list needs a kdeps release after 3.48.0.
 
 A workflow with `deploy.scale.min: 0` scales to zero. `kdeps run` holds the port and starts the workflow in a worker process. The worker stops after `deploy.scale.idle` with no request, and the next request starts it again. A cold start with no model takes about 0.7s. `--dev`, `--interactive` and `--file` serve directly. See [Scale](/reference/workflow/configuration#scale).
 
@@ -189,8 +205,9 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 - Business rules
 - Static analysis (unreachable resources, bad expression refs, missing component inputs, chat tools that no resource runs)
 - A wrong field on the reply of a chat step: `get('llm').message.contnt` and `get('llm').content` are mistakes that name the correct read, `get('llm').message.content`. kdeps checks a chat step that gives the reply of the model as it is. A chat with `harness.output` (JSON, choices, extract, cite) has the fields of its own data, and kdeps does not check those
-- A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, the write tools such as `sheet_write` and `pdf_write`, `email_send`, `compare_files`, `office_texts`, `jev_decide`, the `later_` and `file_server_` tools, and a component of your own with `interface.outputFields`; `kdeps explain NAME` shows the fields): `get('fetch').boddy` is an error that names `get('fetch').body`. kdeps checks the first field only, so `get('fetch').data.title` is not checked below `data`
+- A wrong field on the result of a component that names its fields (`http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, the write tools such as `sheet_write` and `pdf_write`, `email_send`, `compare_files`, `office_texts`, `jev_decide`, the `later_` and `file_server_` tools, and a component of your own with `interface.outputFields`; `kdeps explain NAME` shows the fields): `get('fetch').boddy` is an error that names `get('fetch').body`. Below the first field kdeps checks a field that is a list with known items (next point); `get('fetch').data.title` is not checked below `data`
 - A field read on the result of a component that gives a list (`email_read`, and a component of your own with `interface.outputItemFields`): `get('mail').subject` is an error that names `get('mail')[0].subject`, and `get('mail')[0].subjct` is an error that names the field `subject`. At a run the first read fails with `cannot fetch subject from []interface {}`. This check needs a kdeps release after 3.48.0
+- A field of an item of a list that is a field of the result (`items` of `feed_read`, `events` of `calendar_read`, `slots` of `calendar_free`, `jobs` of `later_list`, `files` of `file_server_list`, `codes` of `qr_read`, `pages` of `site_pages`, `broken` of `site_check`, and a component of your own with `interface.outputListFields`): `get('news').items[0].titel` is an error that names `get('news').items[0].title`, and `get('news').items.title` is an error that names the read with `[0]`. At a run the first read is empty with no error. This check needs a kdeps release after 3.48.0
 - A field read on the result of a component that gives a text (`read_file`, `list_files`, `sql_query`, `web_scraper` and each component whose `interface.output` is the answer of its tool as it came): `get('page').content` is an error that names `get('page')`. At a run such a read fails with `cannot fetch content from string`. This check needs a kdeps release after 3.47.0
 - A read of a step that the project does not have: `get('summarize').message` gets a warning with the list of the steps, for example after `kdeps remove summarize`. A value of the request can have fields too, so this is a warning. A name under `validations` (`required`, `rules`, `params`, `headers`) gets none
 - A step with the name `llm`, `python`, `exec` or `http` that an expression reads as a name alone: <span v-pre>`{{ llm.message.content }}`</span> gets a warning that names <span v-pre>`{{ get('llm').message.content }}`</span>. `llm` alone is a value of kdeps (`llm.response('ID')`), not the step, so the read is empty. This check needs a kdeps release after 3.47.0
@@ -628,7 +645,7 @@ The line `read its output` has an expression that works as it is. For a componen
 - In a terminal, `kdeps add` asks for each required input that no `--with` sets: `url (URL to request; Enter to set it later):`. Type the value, or press Enter to fill it in later. A script, a pipe or a coding agent gets no question.
 - The Tab key completes the name of a step after `--before`, as it does for `kdeps rename` and `kdeps remove`, and the name of a component for `kdeps add`, `kdeps explain` and `kdeps info`, also one that kdeps has not downloaded yet.
 - For `chat`, the next steps say `get('NAME').message.content`: the text of the answer is in `message.content`.
-- The first argument is a component (one in `components/`, or a kdeps component) or `chat`. `kdeps info components` lists the kdeps components, each with its purpose and with `not installed` for one that kdeps downloads on its first use, and `kdeps info components/NAME` shows the inputs of one.
+- The first argument is a component (one in `components/`, or a kdeps component) or `chat`. `kdeps info components` lists the names of the kdeps components, one line for each family of names (`kdeps info components --verbose` has each with its purpose, and with `not installed` for one that kdeps downloads on its first use), and `kdeps info components/NAME` shows the inputs of one.
 - A name that no component has gives an error with the closest name, also for a component that is not on this computer yet: `no component named "htp_request" (did you mean "http_request"?)`. A word that is part of other names gives those names: `kdeps add email` answers `with "email" in the name: email_read, email_send`. `kdeps validate` gives the same help for a `component:` name in a resource file. A correct name needs no install: kdeps downloads the component the first time a project uses it.
 - The first argument can also be the folder of a component you wrote (`kdeps new NAME --template component`): a path with a `/`, or starting with `.` or `~`. kdeps copies it into `components/NAME/` (leaving out `.git`) and adds a step that calls it. When `components/NAME/` is already there, kdeps uses it as it is: delete it to copy the folder again.
 - `kdeps add connector NAME` writes `components/NAME/tool.yaml`, a call of a web service with a token, and a step that calls it. Edit the address, the token and the inputs in that file. See [Your own connector](/reference/resources/connectors#your-own-connector).

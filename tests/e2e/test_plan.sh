@@ -130,6 +130,24 @@ plan_main() {
     fi
     plan_kdeps model pybot >/dev/null
 
+    # A project with a mistake has no plan, but its steps are shown above the
+    # error: a new step of kdeps add has an input to fill in.
+    cp -r resources "$PLAN_DIR/resources.bak"
+    plan_kdeps add http_request fetch >/dev/null
+    out=$(plan_kdeps run workflow.yaml --plan)
+    rc=$?
+    if [ "$rc" -ne 0 ] && grep -qF "Steps of my-agent, in the order they run:" <<<"$out" &&
+        grep -qE "^  fetch +calls http_request$" <<<"$out" &&
+        grep -qE "^  response +gives the answer; reads llm, fetch$" <<<"$out" &&
+        grep -qF 'requires input "url" but it is empty' <<<"$out" &&
+        ! grep -qF "Plan for my-agent" <<<"$out"; then
+        test_passed "plan - kdeps run --plan shows the steps of a project with a mistake, then the error"
+    else
+        test_failed "plan - kdeps run --plan shows the steps of a project with a mistake, then the error" \
+            "exit $rc: $out"
+    fi
+    rm -rf resources && mv "$PLAN_DIR/resources.bak" resources
+
     # A package: extracted to a temp folder, planned, removed.
     if plan_kdeps build --to package . --output dist >"$PLAN_DIR/package.log"; then
         out=$(plan_kdeps run dist/my-agent-1.0.0.kdeps --plan)
