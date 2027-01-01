@@ -9,6 +9,10 @@ name: Tutorials with a real model
 
 on:
   workflow_dispatch:
+    inputs:
+      parts:
+        description: "Names of the parts, such as: examples (see tests/e2e/realmodel/run.sh). Empty: the Quickstart and the tutorials"
+        default: ""
 
 permissions:
   contents: read
@@ -24,4 +28,7 @@ jobs:
           curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Follow the Quickstart and the tutorials
-        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE"
+        env:
+          PARTS: ${{ inputs.parts }}
+        # shellcheck disable=SC2086  # one word for each part
+        run: bash tests/e2e/realmodel/run.sh "$GITHUB_WORKSPACE" $PARTS
