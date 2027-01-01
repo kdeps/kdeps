@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -65,18 +66,85 @@ func ensureWorkflowRuntimeConfig(dev, opensPort bool, workflows ...*domain.Workf
 // starts instead of failing the first request. kdeps validate reports the
 // same.
 func checkToolEnv(workflows []*domain.Workflow) error {
-	_, toolErrs := missingToolsAndEnv(workflows)
-	if len(toolErrs) == 0 {
+	_, gaps := missingToolsAndEnv(workflows)
+	if len(gaps) == 0 {
 		return nil
 	}
-	if !isScaleWorker() {
-		fmt.Fprintln(os.Stderr, "\n"+notices.Text("run.missing_config"))
-		for _, t := range toolErrs {
-			fmt.Fprintf(os.Stderr, "  %s\n", t)
-		}
-		fmt.Fprintln(os.Stderr)
+	if isScaleWorker() {
+		// A worker prints no block, so the error says all of it.
+		return fmt.Errorf("missing runtime configuration: %s", strings.Join(gapTexts(gaps), "; "))
 	}
-	return fmt.Errorf("missing runtime configuration: %s", strings.Join(toolErrs, "; "))
+	fmt.Fprintln(os.Stderr, "\n"+notices.Text("run.missing_config"))
+	for _, g := range gaps {
+		g.print()
+	}
+	fmt.Fprintln(os.Stderr)
+	return fmt.Errorf("missing runtime configuration: %s", strings.Join(gapNames(gaps), ", "))
+}
+
+// toolGap is one thing that a called tool or a model step needs and does not
+// have here.
+type toolGap struct {
+	name string // the tool or the step
+	text string // the whole sentence, for a place that shows no block
+	// sources has, for a tool with values that are not set, what would set
+	// each value (api.EnvUnsetError).
+	sources [][]string
+}
+
+// print writes the gap in the block of values that are not set: for a value
+// of a tool the shell line that sets it, as for a connection.
+func (g toolGap) print() {
+	if len(g.sources) == 0 {
+		fmt.Fprintf(os.Stderr, "  %s\n", g.text)
+		return
+	}
+	for _, srcs := range g.sources {
+		first := slices.IndexFunc(srcs, func(s string) bool { return !strings.Contains(s, " ") })
+		if first < 0 {
+			fmt.Fprintf(os.Stderr, "  %s: set %s\n", g.name, strings.Join(srcs, " or "))
+			continue
+		}
+		what := g.name
+		if others := slices.Delete(slices.Clone(srcs), first, first+1); len(others) > 0 {
+			what += ", or set " + strings.Join(others, " or ")
+		}
+		printMissingLine(shellSet(srcs[first], "<value>"), what)
+	}
+}
+
+// gapTexts is the whole sentence of each gap.
+func gapTexts(gaps []toolGap) []string {
+	out := make([]string, 0, len(gaps))
+	for _, g := range gaps {
+		out = append(out, g.text)
+	}
+	return out
+}
+
+// gapNames is the short name of each gap, for an error below the block that
+// has the rest: the step, and for a value of a tool the first variable that
+// sets it ("EXA_API_KEY for exa_search").
+func gapNames(gaps []toolGap) []string {
+	var out []string
+	add := func(name string) {
+		if !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	for _, g := range gaps {
+		if len(g.sources) == 0 {
+			add(g.name)
+		}
+		for _, srcs := range g.sources {
+			if len(srcs) == 0 {
+				add(g.name)
+				continue
+			}
+			add(srcs[0] + " for " + g.name)
+		}
+	}
+	return out
 }
 
 // ensureConnectionsAndKeys asks for (or prints) each missing connection, LLM
@@ -145,7 +213,7 @@ func checkRuntimeConfig(workflows ...*domain.Workflow) error {
 // runtimeConfigError is checkRuntimeConfig; with quiet it prints nothing.
 func runtimeConfigError(quiet bool, workflows []*domain.Workflow) error {
 	refs, modelBackends, _ := scanWorkflows(workflows)
-	missingEnvs, toolErrs := missingToolsAndEnv(workflows)
+	missingEnvs, gaps := missingToolsAndEnv(workflows)
 	var missingConns []connRef
 	var missingKeys []string
 	if len(refs) > 0 || len(modelBackends) > 0 {
@@ -153,11 +221,11 @@ func runtimeConfigError(quiet bool, workflows []*domain.Workflow) error {
 		missingConns = resolveConnections(cfg, refs)
 		missingKeys = resolveLLMKeys(cfg, modelBackends)
 	}
-	if len(missingConns) == 0 && len(missingKeys) == 0 && len(missingEnvs) == 0 && len(toolErrs) == 0 {
+	if len(missingConns) == 0 && len(missingKeys) == 0 && len(missingEnvs) == 0 && len(gaps) == 0 {
 		return nil
 	}
 	if quiet {
-		return missingConfig(missingConns, missingKeys, missingEnvs, toolErrs)
+		return missingConfig(missingConns, missingKeys, missingEnvs, gapTexts(gaps))
 	}
 	printMissingConnectionEnvVars(missingConns, missingKeys, false, false, modelBackends)
 	if len(missingConns) == 0 && len(missingKeys) == 0 {
@@ -166,13 +234,14 @@ func runtimeConfigError(quiet bool, workflows []*domain.Workflow) error {
 	for _, e := range missingEnvs {
 		printMissingLine(shellSet(e, ""), fmt.Sprintf("read with env('%s')", e))
 	}
-	for _, t := range toolErrs {
-		fmt.Fprintf(os.Stderr, "  %s\n", t)
+	for _, g := range gaps {
+		g.print()
 	}
-	if len(missingEnvs)+len(toolErrs) > 0 {
+	if len(missingEnvs)+len(gaps) > 0 {
 		fmt.Fprintln(os.Stderr)
 	}
-	return missingConfig(missingConns, missingKeys, missingEnvs, toolErrs)
+	// The block above has the rest, so the error has the names alone.
+	return missingConfig(missingConns, missingKeys, missingEnvs, gapNames(gaps))
 }
 
 // missingNames names each connection and API key that is not set.
@@ -377,8 +446,9 @@ var defaultedEnvPattern = regexp.MustCompile(`\benv\(\s*['"]([A-Za-z_][A-Za-z0-9
 // missingToolsAndEnv returns the unset values that the workflows need at run
 // time: each env('NAME') with no fallback in a workflow's own resources, and
 // the env sources that each called tool asset declares.
-func missingToolsAndEnv(workflows []*domain.Workflow) ([]string, []string) {
-	var envs, toolErrs, tools []string
+func missingToolsAndEnv(workflows []*domain.Workflow) ([]string, []toolGap) {
+	var envs, tools []string
+	var gaps []toolGap
 	for _, wf := range workflows {
 		if wf == nil {
 			continue
@@ -392,18 +462,23 @@ func missingToolsAndEnv(workflows []*domain.Workflow) ([]string, []string) {
 	}
 	for _, t := range tools {
 		if err := agent.DeclaredToolMissingEnv(t); err != nil {
-			toolErrs = append(toolErrs, err.Error())
+			gap := toolGap{name: t, text: err.Error()}
+			var unset *api.EnvUnsetError
+			if errors.As(err, &unset) {
+				gap.name, gap.sources = unset.Tool, unset.Sources
+			}
+			gaps = append(gaps, gap)
 		}
 	}
-	return envs, append(toolErrs, missingModels(workflows)...)
+	return envs, append(gaps, missingModels(workflows)...)
 }
 
 // missingModels names the chats that have no model to call: model: router
 // with no router in config.yaml, or no model at all with a cloud backend. It
 // leaves out the chats of components: a workflow loads each component of its
 // components folder, also the ones that it never calls.
-func missingModels(workflows []*domain.Workflow) []string {
-	var out []string
+func missingModels(workflows []*domain.Workflow) []toolGap {
+	var out []toolGap
 	for _, wf := range workflows {
 		if wf == nil {
 			continue
@@ -420,7 +495,7 @@ func missingModels(workflows []*domain.Workflow) []string {
 			}
 			for _, chat := range res.Chats() {
 				if why := llm.MissingModel(chat); why != "" {
-					out = append(out, res.ActionID+": "+why)
+					out = append(out, toolGap{name: res.ActionID, text: res.ActionID + ": " + why})
 				}
 			}
 		}

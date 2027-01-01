@@ -152,6 +152,9 @@ func (l *lister) read(s *shape, n node, depth int) {
 	if text, _ := n["description"].(string); s.description == "" {
 		s.description = text
 	}
+	if text, _ := n[textForAll].(string); s.description == "" {
+		s.description = text
+	}
 	if ref, ok := n["$ref"].(string); ok {
 		if isStepRef(ref) {
 			s.step = true

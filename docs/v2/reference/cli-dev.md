@@ -111,7 +111,7 @@ Next: kdeps run workflow.yaml without --plan starts it
 - **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule. For a poll, it shows the tool and the interval.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
 - **Connects to** lists the hosts that the steps name, with the steps that use each: where the data of a run goes. A host that [`deploy.allowedHosts`](/reference/workflow/configuration#allowed-hosts) does not allow shows `REFUSED`.
-- **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them.
+- **Configuration** lists missing connections, cloud API keys and environment variables. `kdeps run` stops on them. The block `Missing runtime configuration` above the plan has the line to type for each, and the last line is then `Next: set what is listed under "Missing runtime configuration", then kdeps run workflow.yaml without --plan starts it` (a kdeps release after 3.47.0).
 - If the project has `.j2` templates of other files, such as `index.html.j2`, the plan counts them. `kdeps run` renders them first.
 - `--plan` reads a workflow. For an agency, run it on the `workflow.yaml` of each agent.
 
@@ -227,6 +227,15 @@ Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env n
   or, for a SQLite file that kdeps makes in the project, add to workflow.yaml:   databases: {main: {}}
 
 Error: missing runtime configuration: sql connection "main"
+```
+
+A value that a component needs, such as the key of `exa_search`, is one line of the same block: the first variable that sets it, then the component and the other places that kdeps reads. The error names the variable and the component (a kdeps release after 3.47.0; before it, the block and the error had one long sentence for the component).
+
+```text
+Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:
+  export EXA_API_KEY="<value>"   # exa_search, or set METAPHOR_API_KEY
+
+Error: missing runtime configuration: EXA_API_KEY for exa_search
 ```
 
 A project that keeps its own data needs no connection string: with `databases:` in `workflow.yaml`, kdeps makes a SQLite file in the project. See [Store data](/workflow/databases).
@@ -536,6 +545,14 @@ Running 2 eval(s) for my-agent
 ```
 
 Exits `0` when every case passes and `1` when any case fails or the workflow defines no `evals:`. A failing case prints each check that failed and its status, then the error of an error response (each line indented under it), or else the first 400 bytes of the response.
+
+When a step that can change files or run commands ran and no `KDEPS_PERMISSION_MODE` is set, a warning follows the results: the steps had [full access](/reference/safety#the-default-is-unrestricted). The first `kdeps test` of a project in a day prints the whole warning. The later ones that day print one short line, so that many runs in a row stay easy to read (a kdeps release after 3.47.0; before it, each run printed the whole warning):
+
+```text
+Warning: Running with full access. Limit it: KDEPS_PERMISSION_MODE=workspace-write (https://kdeps.com/reference/safety).
+```
+
+Set the variable, also to `danger-full-access`, and neither line is printed.
 
 See [Test a workflow](/workflow/testing) for the `evals:` format and assertion reference.
 

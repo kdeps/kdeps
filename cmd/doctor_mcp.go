@@ -199,8 +199,8 @@ func doctorWorkflowChecks(ctx context.Context, inputPath string) ([]config.Healt
 // is not set.
 func projectVariables(workflows []*domain.Workflow) config.HealthCheck {
 	const name = "Variables"
-	envs, toolErrs := missingToolsAndEnv(workflows)
-	if len(envs)+len(toolErrs) == 0 {
+	envs, gaps := missingToolsAndEnv(workflows)
+	if len(envs)+len(gaps) == 0 {
 		return config.HealthCheck{
 			Name: name, Status: config.HealthPass, Message: "each variable that the steps read is set",
 		}
@@ -210,7 +210,7 @@ func projectVariables(workflows []*domain.Workflow) config.HealthCheck {
 		missing = append(missing, "not set: "+strings.Join(envs, ", "))
 	}
 	return config.HealthCheck{
-		Name: name, Status: config.HealthWarn, Message: strings.Join(append(missing, toolErrs...), "; "),
+		Name: name, Status: config.HealthWarn, Message: strings.Join(append(missing, gapTexts(gaps)...), "; "),
 		Fix: "set each in the .env of the project (kdeps env lists them)",
 	}
 }
