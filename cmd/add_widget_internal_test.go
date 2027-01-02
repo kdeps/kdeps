@@ -322,7 +322,8 @@ func TestAddWidget_NothingToOpen(t *testing.T) {
 		"        methods: [POST]\n        public: true\n    portNum: 16395\n"+
 			"    cors: {allowOrigins: ['*']}\n  limits: {tokens: {day: 5}}\n"+
 			"  webServer:\n    portNum: 16999\n    routes: [{path: /, serverType: static, publicPath: ./public}]\n", 1)
-	step := strings.Replace(widgetStep, "chat:\n", "chat:\n  loop: {tools: none, session: \"{{ info('sessionId') }}\"}\n", 1)
+	loop := "chat:\n  loop: {tools: none, session: \"{{ info('sessionId') }}\"}\n"
+	step := strings.Replace(widgetStep, "chat:\n", loop, 1)
 	dir := widgetProject(t, workflow, step)
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "public"), 0o750))
 	out, err := runAdd("", "widget", "--dir", dir, "--site", "https://a.example")
