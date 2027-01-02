@@ -40,7 +40,7 @@ kdeps --version     # prints the version
 kdeps doctor        # checks the setup: config, Python, disk, memory, port, network
 ```
 
-If the shell does not find `kdeps`, open a new terminal.
+If the terminal does not find `kdeps`, open a new one.
 
 The first commands of kdeps ask two questions, one time each: if it may send [anonymous usage reports](/privacy#usage-reports), and if you want to [set up language models](/reference/start/installation#first-run-setup) now. Press Enter to answer no to both. You can do each of them later.
 

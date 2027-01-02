@@ -298,6 +298,26 @@ const startMenu: MenuItem[] = [
   helpMenu,
 ]
 
+// The copy button leaves out the comment at the end of a shell command. zsh,
+// the shell of a Mac, does not know `#` on the command line: it gives the words
+// of the comment to the command, and `kdeps doctor   # checks the setup` fails.
+const shellComments = {
+  name: 'shell-comments',
+  line(this: { options: { lang: string } }, line: any) {
+    if (!/^(bash|sh|shell|zsh)$/.test(this.options.lang)) return
+    const text = (node: any): string => node.value ?? (node.children ?? []).map(text).join('')
+    let before = ''
+    let comment = false
+    for (const span of line.children) {
+      const part = text(span)
+      const starts = /^\s*#(\s|$)/.test(part) && /\s#/.test(before.slice(-1) + part)
+      comment ||= starts && before.trim() !== ''
+      if (comment) span.properties.class = 'vp-copy-ignore'
+      before += part
+    }
+  }
+}
+
 export default defineConfig({
   title: 'kdeps',
   description: SITE_DESCRIPTION,
@@ -1046,6 +1066,7 @@ export default defineConfig({
       dark: 'vitesse-dark'
     },
     lineNumbers: true,
+    codeTransformers: [shellComments],
     container: {
       tipLabel: 'Tip',
       warningLabel: 'Warning',

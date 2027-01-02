@@ -6,16 +6,17 @@ searchWords: change the prompt change the answer style change the web page html 
 
 # Make your first agent your own
 
-`kdeps new` makes an agent that answers each question in a general way. This page shows the four changes that make it yours. Start with the model: PyBot has fixed answers, and reads no role and no data. Then do the others in any order.
+`kdeps new` makes an agent that answers each question in a general way. This page shows the changes that make it yours. Start with the model: PyBot has fixed answers, and reads no role and no data. Then do the others in any order.
 
 | You want to change | Do this |
 | :--- | :--- |
 | How good the answers are | [Select a model](#change-the-model) with `kdeps model` |
 | Who the agent is, and how it answers | [Write its role](#give-it-a-role) in `resources/llm.yaml` |
 | The name, the text and the color of the page | [Edit the page](#change-the-page), `public/index.html` |
-| What the agent knows | [Add a step](#look-something-up) that gets data for the model |
+| What it knows about you or your work | [Write a text file](#your-own-facts), `notes.txt` |
+| What it can look up | [Add a step](#look-something-up) that gets data for the model |
 
-You need the project of the [Quickstart](/workflow/quickstart). Run `kdeps run --dev` in its folder and keep it open: it loads each file again when you save it. Use a second terminal, in the same folder, for the commands.
+You need the project of the [Quickstart](/workflow/quickstart). Run `kdeps run --dev` in its folder and keep it open: it loads each file again when you save it. Use a second terminal for the commands, and go to the folder there too: `cd my-agent`. [Step 6 of the Quickstart](/workflow/quickstart#_6-change-it) shows how to open a file.
 
 ## Change the model
 
@@ -62,9 +63,34 @@ Open `resources/llm.yaml`. Write your own text below `scenario:`:
 
 Save the file and ask a question on the page. Short, clear rules work best. A small model such as `llama3.2` does not obey each rule each time, for example the rule to talk about food only. If a rule is important, use a [larger model](#change-the-model).
 
+## Give it your own facts {#your-own-facts}
+
+The model does not know your shop, your team or your project. Write what it must know in a file `notes.txt`, in the project folder next to `workflow.yaml`. Plain sentences are good:
+
+```text
+We sell tea and mugs.
+We are open from Tuesday to Saturday, 10:00 to 18:00.
+```
+
+In `resources/llm.yaml`, change the last line, `prompt: "{{ get('q') }}"`, to these lines:
+
+<div v-pre>
+
+```yaml
+    prompt: |
+      Facts about our shop:
+      {{ file('notes.txt') }}
+
+      Question: {{ get('q') }}
+```
+
+</div>
+
+Save the file and ask: `When are you open?` When you change `notes.txt`, the next answer uses the new text. For many files or long ones, see [Answer from your own documents](/workflow/answer-from-documents).
+
 ## Change the web page {#change-the-page}
 
-The page is one file, `public/index.html`. Open it in an editor and search for these texts:
+The page is one file, `public/index.html`. Open it in a text editor (a double-click opens the browser) and search for these texts:
 
 | Search for | It is |
 | :--- | :--- |
@@ -80,7 +106,7 @@ To show one more value on the page, add it to `response:` in `resources/response
 
 ## Look something up
 
-A model knows nothing about today, and nothing about your own data. Add a step that gets the data before the model runs, then put the data in the prompt. This example gives the agent the weather in Amsterdam, from an API that needs no key.
+A model knows nothing about today. Add a step that gets the data before the model runs, then put the data in the prompt. This example gives the agent the weather in Amsterdam, from an API that needs no key.
 
 ```text
 question -> weather (gets the data) -> llm (reads it) -> response
@@ -102,7 +128,7 @@ kdeps add http_request weather --before llm `
 
 :::
 
-The command writes `resources/weather.yaml`. `--before llm` makes the step run before the step `llm`. The step does not change the answer until the prompt reads it. In `resources/llm.yaml`, change the line `prompt: "{{ get('q') }}"` to these lines:
+The command writes `resources/weather.yaml`. `--before llm` makes the step run before the step `llm`. The step does not change the answer until the prompt reads it. In `resources/llm.yaml`, change `prompt:` at the end of the file to these lines:
 
 <div v-pre>
 
@@ -133,8 +159,6 @@ Other steps work in the same way:
 
 Both give text. Put it in the prompt with <span v-pre>`{{ get('lookup') }}`</span>. [Find a component](/workflow/components) lists the other steps.
 
-A text file of your own needs no step. Put `notes.txt` in the project folder, and <span v-pre>`{{ file('notes.txt') }}`</span> in the prompt. For many files or long ones, see [Answer from your own documents](/workflow/answer-from-documents).
-
 ## If it does not work
 
 Run `kdeps validate` first. It names the file, the line and the correction.
@@ -145,6 +169,9 @@ Run `kdeps validate` first. It names the file, the line and the correction.
 | `Additional property system is not allowed` | The role goes in `scenario:`, as in [Give it a role](#give-it-a-role). |
 | `mapping values are not allowed in this context` | A text with a colon is on the line of `prompt:`. Write `prompt: \|`, and the text on the next lines. |
 | The agent does not use the data of the new step | Make sure that `prompt:` in `resources/llm.yaml` has the `get('NAME')` of the step. |
+| `mapping key "prompt" already defined` | The file has the old line `prompt:` and the new one. Delete the old one. |
+| `unrecognized character: U+2018` | The editor made a curly quote of a `'`. Type a straight one, or use a different editor. |
+| `file not found: notes.txt` | Put the file next to `workflow.yaml`. Notepad can name it `notes.txt.txt`: look with `ls`. |
 | The page is the same as before | Reload the page. Make sure that you edited the file in the folder where `kdeps run --dev` runs. |
 
 ## Read next

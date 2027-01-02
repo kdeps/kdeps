@@ -5,7 +5,7 @@ description: Build a kdeps agent from an empty folder that reads a web page and 
 
 # Build a page summarizer
 
-Build an API that gets the address of a web page and returns a summary of the page. You start with an empty folder and write four short files.
+Build an API, an agent that other programs can call, that gets the address of a web page and returns a summary of the page. You start with an empty folder and write four short files.
 
 ```text
 POST /summary {"url": "..."} -> fetch -> summary -> answer -> JSON reply
@@ -15,13 +15,15 @@ POST /summary {"url": "..."} -> fetch -> summary -> answer -> JSON reply
 
 ## 1. Make the project
 
-A project is a folder with a `workflow.yaml` file and a `resources/` folder.
+A project is a folder with a `workflow.yaml` file and a `resources/` folder. If the agent of the Quickstart still runs, stop it with `Ctrl+C`, and leave its folder with `cd ..`.
 
 ```bash
 mkdir page-summary
 cd page-summary
 mkdir resources
 ```
+
+Make each file of this tutorial in a text editor. Its first line is the name to save it with, in the folder `page-summary`. On Windows, `notepad workflow.yaml` makes the file with the correct name. On a Mac, use `touch workflow.yaml`, then `open -e workflow.yaml`.
 
 Write the workflow file. It names the project, the route of the API, and the step that makes the reply:
 
@@ -91,7 +93,7 @@ Routes:
 Server ready!
 ```
 
-In a second terminal, send the address of a page:
+In a second terminal (any folder is good), send the address of a page:
 
 ::: code-group
 
