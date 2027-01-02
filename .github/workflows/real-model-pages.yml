@@ -1,0 +1,103 @@
+name: Docs pages with a real model
+
+# Follows pages of the docs as a reader does, with the released kdeps from the
+# install script. It runs only by hand (Actions, Run workflow), because it needs
+# from 10 minutes to 2 hours. Not a check of a pull request. Choose what to
+# follow:
+#
+#   tutorials   the Quickstart, Make your first agent your own and the
+#               tutorials, with llama3.2, ministral3 and qwen3.5:4b. It prints
+#               the answers and the waiting times for a person to read.
+#   agent-loop  docs/v2/workflow/agent-loop, with qwen3.5:4b. It checks what
+#               kdeps did (a file, a line of the log), not how good an answer is.
+#   llm-server  docs/v2/llm-server and docs/v2/reference/llm-server, with
+#               Docker and small models.
+#   components  catalog components that need a host on the internet, a browser
+#               or a system package. No model.
+#
+# real-llm.yml is another thing: it runs each night and tests the code of main.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: What to follow
+        type: choice
+        options: [tutorials, agent-loop, llm-server, components]
+        default: tutorials
+      parts:
+        description: 'Only these parts, with spaces between, such as "quickstart customize" (default: all). The script in tests/e2e names them'
+        default: ""
+      build:
+        description: A release, or a build of the chosen branch
+        type: choice
+        options: [release, branch]
+        default: release
+      version:
+        description: "Release of kdeps, such as 3.48.0 (default: the newest)"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  follow:
+    name: ${{ inputs.pages }} ${{ matrix.parts }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        # All parts of these two take hours, so each part has its own runner.
+        parts: >-
+          ${{ fromJSON(
+            inputs.parts != '' && format('[{0}]', toJSON(inputs.parts)) ||
+            inputs.pages == 'agent-loop' && '["tools","limit","modes","approval","memory","subagent","skills","judges"]' ||
+            inputs.pages == 'llm-server' && '["ollama","llamacpp","coordinator","recipe","router","prefill","kubernetes"]' ||
+            '[""]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the released kdeps, as the Quickstart says
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- ${VERSION:+"$VERSION"}
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: inputs.build == 'branch'
+        with:
+          go-version-file: go.mod
+      - name: Use the kdeps of this branch
+        if: inputs.build == 'branch'
+        run: |
+          go build -o "$HOME/branch-bin/kdeps" .
+          echo "$HOME/branch-bin" >> "$GITHUB_PATH"
+      - name: Install uv for the Python steps
+        if: inputs.pages == 'tutorials' || inputs.pages == 'components'
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - name: Install what the components need
+        # tesseract: ocr_pdf. xclip and a screen: clipboard_copy. kdeps does
+        # not install a system package without root.
+        if: inputs.pages == 'components'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr xclip xvfb
+      - name: Follow the pages
+        env:
+          PAGES: ${{ inputs.pages }}
+          PARTS: ${{ matrix.parts }}
+        run: |
+          kdeps --version
+          read -ra parts <<< "$PARTS"
+          tests="$GITHUB_WORKSPACE/tests/e2e"
+          case "$PAGES" in
+            tutorials) bash "$tests/realmodel/run.sh" "$GITHUB_WORKSPACE" "${parts[@]}" ;;
+            agent-loop) bash "$tests/realmodel/agent_loop.sh" "$GITHUB_WORKSPACE" "${parts[@]}" ;;
+            llm-server) bash "$tests/realmodel/llm_server.sh" "$GITHUB_WORKSPACE" "${parts[@]}" ;;
+            components)
+              # Not in the checkout: there kdeps takes the components of the
+              # checkout, and a user has the published ones.
+              cd "$RUNNER_TEMP"
+              xvfb-run -a python3 "$tests/components/run.py" "$RUNNER_TEMP/components" "${parts[@]}"
+              ;;
+          esac

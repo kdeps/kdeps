@@ -404,7 +404,7 @@ df -h "$HOME" | tail -1
 for part in $PARTS; do
     case $part in
         tools | limit | modes | approval | memory | subagent | skills | judges) "part_$part" ;;
-        *) echo "unknown part: $part" ;;
+        *) echo "unknown part: $part"; FAILS=$((FAILS + 1)) ;;
     esac
     stop_server
 done

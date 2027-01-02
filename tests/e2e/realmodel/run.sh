@@ -337,7 +337,7 @@ for part in $PARTS; do
         notes-helper) notes_helper ;;
         telegram-bot) telegram_bot ;;
         examples) examples ;;
-        *) echo "unknown part: $part" ;;
+        *) echo "unknown part: $part"; exit 2 ;;
     esac
     stop_server
 done
