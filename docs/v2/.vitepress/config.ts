@@ -925,6 +925,7 @@ export default defineConfig({
           text: 'Examples',
           items: [
             { text: 'Overview', link: '/examples/' },
+            { text: 'Applications made with kdeps', link: '/examples/apps' },
             { text: 'Document summarizer', link: '/examples/file-processor' },
             { text: 'Batch processing', link: '/examples/batch-processing' },
             { text: 'Document search (RAG)', link: '/examples/rag-search' },
