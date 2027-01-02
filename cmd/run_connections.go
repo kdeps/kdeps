@@ -39,6 +39,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
 // connRef identifies a named connection referenced by a workflow resource.
@@ -81,9 +82,7 @@ func checkToolEnv(workflows []*domain.Workflow) error {
 		return fmt.Errorf("missing runtime configuration: %s", strings.Join(gapTexts(gaps), "; "))
 	}
 	fmt.Fprintln(os.Stderr, "\n"+missingConfigHead())
-	for _, g := range gaps {
-		g.print()
-	}
+	printGaps(gaps)
 	fmt.Fprintln(os.Stderr)
 	return fmt.Errorf("missing runtime configuration: %s", strings.Join(gapNames(gaps), ", "))
 }
@@ -96,6 +95,19 @@ type toolGap struct {
 	// sources has, for a tool with values that are not set, what would set
 	// each value (api.EnvUnsetError).
 	sources [][]string
+}
+
+// printGaps writes each gap. A value that is not set can be in a vault that is
+// locked, so it also says how to open that.
+func printGaps(gaps []toolGap) {
+	values := false
+	for _, g := range gaps {
+		g.print()
+		values = values || len(g.sources) > 0
+	}
+	if locked := secrets.Project().Locked(); values && len(locked) > 0 {
+		fmt.Fprintln(os.Stderr, notices.Text("run.vault_locked", "vaults", strings.Join(locked, ", ")))
+	}
 }
 
 // print writes the gap in the block of values that are not set: for a value

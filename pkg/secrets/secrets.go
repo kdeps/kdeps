@@ -501,6 +501,27 @@ func (r *Resolver) Paths() []string {
 	return out
 }
 
+// Locked returns the vaults that this run cannot open: the file is there, and
+// neither the environment nor a terminal gives the password.
+func (r *Resolver) Locked() []string {
+	kdeps_debug.Log("enter: Resolver.Locked")
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.password != "" || os.Getenv(EnvPassword) != "" || os.Getenv(EnvPasswordFile) != "" || isTerminal() {
+		return nil
+	}
+	var locked []string
+	for _, s := range r.sources {
+		if s.env || s.config {
+			continue
+		}
+		if _, err := os.Stat(s.path); err == nil {
+			locked = append(locked, s.path)
+		}
+	}
+	return locked
+}
+
 // open returns the secrets of s, reading it on first use.
 func (r *Resolver) open(s source) (map[string]string, error) {
 	if v, ok := r.vaults[s.path]; ok {
