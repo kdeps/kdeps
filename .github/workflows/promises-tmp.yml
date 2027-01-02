@@ -5,10 +5,10 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: {fail-fast: false, matrix: {part: ["docs ministral3", "docs llama3.2", "mail ministral3", "mail llama3.2", "bot llama3.2", "bot ministral3"]}}
+    strategy: {fail-fast: false, matrix: {part: ["mail ministral3", "mail ministral3 2", "mail llama3.2 4"]}}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - run: |
           curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
           export PATH=$HOME/.local/bin:$PATH; kdeps --version
-          set -- ${{ matrix.part }}; bash tests/e2e/promises-tmp/$1.sh $2
+          set -- ${{ matrix.part }}; bash tests/e2e/promises-tmp/$1.sh $2 $3

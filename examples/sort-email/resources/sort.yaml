@@ -16,5 +16,5 @@ chat:
       choices:
         Bills: an invoice, a bill, a receipt or a payment that is late
         Newsletters: news, offers and advertising that go to many people
-        Travel: a booking, a ticket, or a change of a trip or a hotel
-        Inbox: a person who writes to me, or anything else
+        Travel: a flight, a train or a hotel that I booked
+        Inbox: a message for me from a person, a school, a doctor or an office, a login code, or anything else
