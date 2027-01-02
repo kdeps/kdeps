@@ -3,7 +3,8 @@ name: LLM server pages with a real model
 # Follows the LLM server pages (docs/v2/llm-server, docs/v2/reference/llm-server)
 # with the released kdeps, Docker and small real models on the processor: a
 # server with and without a key, kdeps and the openai package of Python as
-# clients, the coordinator, and a recipe of your own.
+# clients, the coordinator, a recipe of your own, and the llm-d router with
+# Docker Compose.
 # It runs only by hand (Actions, Run workflow). Not a check of a pull request.
 
 on:
@@ -14,6 +15,11 @@ on:
         type: choice
         options: [release, branch]
         default: release
+      part:
+        description: One part, or all of them
+        type: choice
+        options: [all, ollama, llamacpp, coordinator, recipe, router, kubernetes]
+        default: all
 
 permissions:
   contents: read
@@ -25,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [ollama, llamacpp, coordinator, recipe, kubernetes]
+        part: ${{ fromJSON(inputs.part == 'all' && '["ollama","llamacpp","coordinator","recipe","router","kubernetes"]' || format('["{0}"]', inputs.part)) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps, as the Quickstart says

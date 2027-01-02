@@ -6,13 +6,14 @@
 # Each check prints "CHECK ok" or "CHECK FAIL". It checks what the server and
 # kdeps did, not how good an answer is.
 #
-# Usage: llm_server.sh REPO_ROOT [ollama|llamacpp|coordinator|recipe|kubernetes ...]
+# Usage: llm_server.sh REPO_ROOT [ollama|llamacpp|coordinator|recipe|router|kubernetes ...]
 # The part kubernetes needs kind and kubectl too. It is not in the default list.
+# The part router needs Docker Compose and the images of the llm-d router.
 # It needs Docker, curl, python3, 15 GB of free disk and the network.
 
 ROOT=$(cd "$1" && pwd)
 shift
-PARTS=${*:-ollama llamacpp coordinator recipe}
+PARTS=${*:-ollama llamacpp coordinator recipe router}
 WORK=$(mktemp -d "$HOME/llm-server-XXXXXX")
 FAILS=0
 APP_PID=""
@@ -305,6 +306,86 @@ part_recipe() {
     stop_servers
 }
 
+# The section "The router without Kubernetes" of the reference page: the
+# llm-d router and its proxy in their own images, started by kdeps with Docker
+# Compose, in front of two llama-server containers.
+router_asks() { # COUNT: COUNT different questions through the router; prints how many got HTTP 200
+    local ok=0 i
+    for i in $(seq 1 "$1"); do
+        [ "$(code http://127.0.0.1:8081/v1/chat/completions -H 'Content-Type: application/json' \
+            -d "{\"model\":\"m\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"Question $RANDOM: what is $i plus $i?\"}]}")" = 200 ] && ok=$((ok + 1))
+    done
+    echo "$ok"
+}
+# prompt_tokens PORT: the tokens that the server on PORT read since its start.
+prompt_tokens() {
+    curl -s -m 10 "http://127.0.0.1:$1/metrics" | awk '/^llamacpp:prompt_tokens_total/ {print int($2)}'
+}
+server_worked() { [ "$(prompt_tokens "$1")" -gt 0 ]; }
+part_router() {
+    title "The llm-d router in front of two servers, with Docker Compose and no Kubernetes"
+    new_home
+    cd "$WORK" || exit 1
+    show kdeps model-server run --engine llama-server --model "$GGUF_URL" -p 8001 -d
+    show kdeps model-server run --engine llama-server --model "$GGUF_URL" -p 8004 -d
+    check_model "the first server answers" 8001
+    check_model "the second server answers" 8004
+    check "the first server gives its load on /metrics" test "$(code http://127.0.0.1:8001/metrics)" = 200
+    local second
+    second=$(docker ps -q --filter publish=8004)
+
+    show kdeps model-server router --engine llama-server --server 127.0.0.1:8001 --server 127.0.0.1:8004 --start
+    local started=$?
+    check "router --start ends with no error" test "$started" = 0
+    local compose="docker compose -f $WORK/llm-router/docker-compose.yml"
+    local t0=$SECONDS
+    until [ "$(router_asks 1)" = 1 ] || [ $((SECONDS - t0)) -gt 180 ]; do sleep 3; done
+    note "the router answers after $((SECONDS - t0)) s"
+    $compose ps
+    check "the router and its proxy run" test "$($compose ps -q --status running | wc -l)" = 2
+    local ok
+    ok=$(router_asks 8)
+    note "$ok of 8 questions got an answer; tokens read: $(prompt_tokens 8001) and $(prompt_tokens 8004)"
+    check "8 of 8 questions get an answer through the router" test "$ok" = 8
+    check "the first server got work" server_worked 8001
+    check "the second server got work" server_worked 8004
+    code http://127.0.0.1:8081/v1/chat/completions -H 'Content-Type: application/json' \
+        -d '{"model":"m","stream":true,"max_tokens":8,"messages":[{"role":"user","content":"Say hello."}]}' > /dev/null
+    check "a streamed answer comes through the router" grep -q '^data: \[DONE\]' "$WORK/body"
+    note "the log of the router:"
+    $compose logs --no-log-prefix --tail 400 2>&1 | grep -iE '"level":"error"|panic|llamacpp' | cut -c1-400 | head -20
+
+    title "A server stops: the router reads the load and gives it no more work"
+    docker stop -t 2 "$second" > /dev/null
+    sleep 15
+    ok=$(router_asks 6)
+    note "$ok of 6 questions got an answer with one server stopped"
+    check "with one server stopped, 6 of 6 questions get an answer" test "$ok" = 6
+
+    title "--watch takes the stopped server out of the list and puts it back"
+    kdeps model-server router --engine llama-server --server 127.0.0.1:8001 --server 127.0.0.1:8004 \
+        --watch --watch-every 2s > "$WORK/watch.log" 2>&1 &
+    local watch=$!
+    sleep 12
+    cat "$WORK/llm-router/router/endpoints.yaml"
+    check "the stopped server is not in the list" not grep -q 8004 "$WORK/llm-router/router/endpoints.yaml"
+    docker start "$second" > /dev/null
+    wait_model 8004
+    sleep 8
+    check "the server is back in the list" grep -q 8004 "$WORK/llm-router/router/endpoints.yaml"
+    sleep 10
+    ok=$(router_asks 8)
+    note "$ok of 8 questions got an answer; tokens read by the server that came back: $(prompt_tokens 8004)"
+    check "8 of 8 questions get an answer after the server came back" test "$ok" = 8
+    check "the server that came back got work" server_worked 8004
+    kill -INT "$watch"
+    wait "$watch" 2> /dev/null
+    cut -c1-300 "$WORK/watch.log"
+    check "the containers are the same after the list changed" test "$($compose ps -q --status running | wc -l)" = 2
+    $compose down 2>&1 | tail -3
+    stop_servers
+}
+
 # The section Kubernetes of the page, in a throwaway kind cluster: kind load
 # stands for docker push.
 exec 3>&1 # check hides what its command prints: this goes past it
@@ -408,7 +489,7 @@ trap 'kind delete cluster --name llm > /dev/null 2>&1; stop_servers; rm -rf "$WO
 
 for part in $PARTS; do
     case $part in
-        ollama | llamacpp | coordinator | recipe | kubernetes) "part_$part" ;;
+        ollama | llamacpp | coordinator | recipe | router | kubernetes) "part_$part" ;;
         *) echo "unknown part: $part" ;;
     esac
 done
