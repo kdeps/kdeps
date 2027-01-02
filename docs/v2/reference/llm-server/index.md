@@ -351,14 +351,14 @@ kdeps writes the files into the folder `llm-router`, and `--start` runs them wit
 - A prompt with the same start goes to the same server, which has it in its cache. In a test with two servers of a 3B model on CPUs, the first request with a long prompt took 29 seconds, and the next three with the same start took less than 4 seconds each.
 - `--server` takes a host name or an IPv4 address. kdeps writes the address of a name into the files, because the router resolves no names. Run the command again if the address of a name changes.
 - The router reads the load of `vllm`, `sglang` and llama.cpp servers (`llama-server`, `gguf`, `llamacpp`), and sends nothing to a server that stopped. For the other engines it counts only its own requests, and a stopped server still gets requests (clients get the error 503).
-- A llama.cpp server gives its load only when it has no API key, and when its image is from a kdeps release after 3.50.0 (build it again if it is older). kdeps tells you when the router cannot read the load of a server.
+- A llama.cpp server gives its load only when it has no API key, and when its image is from kdeps 3.51.0 or newer (build it again if it is older). kdeps tells you when the router cannot read the load of a server.
 - **For the other engines, and for servers with a key, add `--watch`.** kdeps then stays and asks each server for its health page every 5 seconds (`--watch-every`). A server that gives no answer two times in a row leaves the list of the router, and it comes back when it answers again. Run it where it continues after you log out, for example as a systemd service. When you stop it, the router keeps its last list.
 - The containers use the network of the computer, which Docker does on Linux. The router also uses the ports `9002`, `9003` and `9090` (its metrics, with no password), and the proxy uses `19000` on `127.0.0.1`. Close `9002`, `9003` and `9090` to other computers with the firewall.
 - Tested with two `llama-server` servers on one Linux computer: start, an agent that asks through the router, a new list, a stopped server, and `--watch`. Not tested with real `vllm` or `sglang` servers on GPUs.
 
 ### Prefill servers without Kubernetes {#prefill-without-kubernetes}
 
-A long prompt makes a server slow for its other clients while the server reads it. With `vllm` you can give this work to other computers: a prefill server reads the prompt, and a decode server takes the result (the KV cache) over the network and writes the answer. This needs a kdeps release after 3.50.0.
+A long prompt makes a server slow for its other clients while the server reads it. With `vllm` you can give this work to other computers: a prefill server reads the prompt, and a decode server takes the result (the KV cache) over the network and writes the answer.
 
 On each computer that reads prompts:
 
@@ -400,7 +400,7 @@ kdeps model-server export iso --engine ollama --model llama3.2 --config-only -o 
 kdeps model-server export iso --engine ollama --model llama3.2 -o llm.iso
 ```
 
-Requires Docker and linuxkit (auto-downloaded, same tooling family as agent `export iso`). Formats: `iso` (default), and after 3.50.0 `raw` and `qcow2`.
+Requires Docker and linuxkit (auto-downloaded, same tooling family as agent `export iso`). Formats: `iso` (default), `raw` and `qcow2`.
 
 ## API key
 

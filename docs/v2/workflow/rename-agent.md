@@ -6,7 +6,7 @@ searchWords: rename agent change name of agent new name metadata.name move folde
 
 # Give an agent another name
 
-kdeps keeps what an agent saves by its name or by its folder. With another name in `workflow.yaml`, the agent starts with nothing: its conversations and saved values are still on the disk, but it does not find them. `kdeps rename` changes the name and takes everything along. This needs a kdeps release after 3.50.0.
+kdeps keeps what an agent saves by its name or by its folder. With another name in `workflow.yaml`, the agent starts with nothing: its conversations and saved values are still on the disk, but it does not find them. `kdeps rename` changes the name and takes everything along.
 
 ```bash
 kdeps rename shop store
@@ -77,7 +77,7 @@ Stop the agent, and run the first command in its folder. If the agent saved some
   This agent was in /home/ann/shop before. Came along: its versions for kdeps undo, feedback
 ```
 
-kdeps knows the earlier name and folder of an agent that ran with a release after 3.50.0. For an older one, run `kdeps rename --from shop` yourself. Write the earlier folder as a path if it was not next to this one: `kdeps rename --from ~/old/shop`.
+kdeps knows the earlier name and folder of an agent that ran with 3.51.0 or newer. For an older one, run `kdeps rename --from shop` yourself. Write the earlier folder as a path if it was not next to this one: `kdeps rename --from ~/old/shop`.
 
 ## An agent of an agency {#an-agent-of-an-agency}
 

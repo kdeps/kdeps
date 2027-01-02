@@ -6,7 +6,7 @@ searchWords: email agent answer emails automatically auto reply inbox mailbox gm
 
 # Answer emails
 
-An agent can read each new email of a mailbox and write an answer. It saves the answer as a draft, so a person reads it in the mail program and sends it. When you trust the answers, the agent sends them itself. This needs a kdeps release after 3.50.0, and [Python 3](/workflow/programs#python) on the computer.
+An agent can read each new email of a mailbox and write an answer. It saves the answer as a draft, so a person reads it in the mail program and sends it. When you trust the answers, the agent sends them itself. This needs kdeps 3.51.0 or newer, and [Python 3](/workflow/programs#python) on the computer.
 
 | You want | Go to |
 |---|---|

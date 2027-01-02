@@ -6,7 +6,7 @@ searchWords: copy duplicate clone fork an agent a project a step second agent sa
 
 # Make a second agent from one that you have
 
-You have an agent that works, and you need one that is almost the same: for another language, another customer or another shop. `kdeps copy` makes it. This needs a kdeps release after 3.50.0.
+You have an agent that works, and you need one that is almost the same: for another language, another customer or another shop. `kdeps copy` makes it.
 
 ```bash
 kdeps copy shop shop-nl

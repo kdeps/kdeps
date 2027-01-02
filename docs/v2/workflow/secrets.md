@@ -41,7 +41,7 @@ kdeps secret set NAME -> secrets.age (encrypted) -> secret('NAME') in a step
 
 If nothing holds the secret, kdeps does not start. The error names each place that it looked in and the command that adds the secret.
 
-`kdeps secret list` shows the names, never the values. `kdeps secret remove NAME` removes one. (`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
+`kdeps secret list` shows the names, never the values. `kdeps secret remove NAME` removes one. (In 3.50.0 and older, it is `rm`.)
 
 ## The key of a hosted model
 
@@ -75,7 +75,7 @@ A server has no terminal for the password. Give it one of these:
 
 ## Environment variables
 
-A value that is not a secret, such as an address, can be an environment variable. Put it in the file `.env` of the project, or set it in the shell. [`kdeps env`](/reference/cli-dev#kdeps-env) asks for each variable that the project needs and writes `.env` for you (in a release after 3.50.0). A variable in the shell wins over `.env`.
+A value that is not a secret, such as an address, can be an environment variable. Put it in the file `.env` of the project, or set it in the shell. [`kdeps env`](/reference/cli-dev#kdeps-env) asks for each variable that the project needs and writes `.env` for you. A variable in the shell wins over `.env`.
 
 ```bash
 # .env

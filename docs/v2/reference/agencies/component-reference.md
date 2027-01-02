@@ -113,7 +113,7 @@ interface:
       default: 0.7
 ```
 
-Write the inputs that people use most first. Of a component with more than 7 inputs, `kdeps add`, `kdeps explain` and `kdeps info` show each input that a call must set, each input with a `suggest:` value, and the first others until there are 5. They only name the rest (after 3.50.0).
+Write the inputs that people use most first. Of a component with more than 7 inputs, `kdeps add`, `kdeps explain` and `kdeps info` show each input that a call must set, each input with a `suggest:` value, and the first others until there are 5. They only name the rest.
 
 `type` is one of `string`, `integer`, `number`, `boolean`, `array`, `object`. Before the component runs, kdeps converts each `with:` value to its declared type:
 

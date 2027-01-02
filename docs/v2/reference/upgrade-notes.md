@@ -19,15 +19,14 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
-## After 3.50.0 (in the nightly build, not in a release yet)
+## 3.51.0
 
-We ran 143 projects with 3.50.0 and with the code after it: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results, with fewer false warnings. We also started the 121 agents that have an API, and sent them the same requests: the answers were the same, also with the data that 3.50.0 had saved. No project file needs a change for the new version to read it. Agents that 3.50.0 started in the background go on, and `kdeps running`, `logs`, `stop` and `restart` of the new version work with them.
+We ran 143 projects with 3.50.0 and with the code of 3.51.0: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results, with fewer false warnings. We also started the 121 agents that have an API, and sent them the same requests: the answers were the same, also with the data that 3.50.0 had saved. No project file needs a change for the new version to read it. Agents that 3.50.0 started in the background go on, and `kdeps running`, `logs`, `stop` and `restart` of the new version work with them.
 
 **You must do:** nothing in most projects. Run `kdeps validate` in the folder of each project: it finds the first two mistakes of this table. The other lines are for people with scripts, images or chat bots. [What changed](#what-changed) has the details of each.
 
 | Your project | What to do |
 |---|---|
-| Makes programs for several kinds of computers: `kdeps build --to binary` with no `--arch` | Add `--arch all`. With no `--arch`, the command now makes one program, for the kind of computer that it runs on. |
 | Has a value in `response:` that is a broken call, such as `get('q)` | Correct the value: the new version does not start the agent. `kdeps validate` shows the line. |
 | Has an expression with `let` and the name of a function, such as `let first = rows[0]` | Give the value another name: the new version does not start the agent. `kdeps validate` shows the step. |
 | Has a script that reads the table of `kdeps search` | Add `--verbose` to the command. |
@@ -36,9 +35,8 @@ We ran 143 projects with 3.50.0 and with the code after it: a new project of eac
 | Has a script with `--format json` of `kdeps running` or `kdeps history` | Write `--json`. |
 | Has a script with `kdeps edit NAME` for a formula | Write `kdeps edit --formula NAME`. |
 | Has a listener of Slack, Discord, WhatsApp or email, and a script that runs `kdeps validate` with no tokens | Add `--skip-env`: `kdeps validate` now also names the tokens of a listener. |
+| Makes programs for several kinds of computers: `kdeps build --to binary` with no `--arch` | Add `--arch all`. With no `--arch`, the command now makes one program, for the kind of computer that it runs on. |
 | Has an image from `kdeps build --to iso` with `--format raw` or `qcow2` | Build it again: the older images do not start. |
-
-The new commands and flags of this part need a kdeps release after 3.50.0.
 
 ### What is new
 
@@ -99,7 +97,7 @@ Commands and scripts:
 - `kdeps allow` refuses a mistyped name.
 - One flag for one thing: each command that can print JSON has `--json`. `kdeps validate`, `map`, `usage`, `chats` and `feedback` keep `--format json` too. `kdeps running` and `kdeps history` have only `--json`. `kdeps model NAME --dry-run` shows the change and writes nothing, as in the other commands that change something: it was `--plan`. An old flag fails and names the new one.
 - `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
-- `kdeps edit` opens `workflow.yaml`, and `kdeps edit STEP` opens a step. It no longer opens a formula by its name alone: use `kdeps edit --formula NAME` (after 3.50.0).
+- `kdeps edit` opens `workflow.yaml`, and `kdeps edit STEP` opens a step. It no longer opens a formula by its name alone: use `kdeps edit --formula NAME`.
 - `kdeps validate --fix` corrects more than the format of an older kdeps, so a script that runs it can change more lines. Look at them with `git diff`, or use `--dry-run`.
 - `kdeps new NAME --force` no longer deletes the old folder. It gives it the name `NAME.bak`, then `NAME.bak2`. Delete the copies that you do not need.
 - `kdeps doctor .`, `kdeps add` and the start of `kdeps run` say that [uv](/workflow/resources/python#install-uv) is missing when a step needs it. `kdeps doctor .` then ends with code `1`.

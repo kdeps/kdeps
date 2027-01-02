@@ -23,7 +23,7 @@ send -> smtp: "one email"
 |---|---|---|
 | `EMAIL_ADDRESS` | `email_address` | The address of the mailbox. It is the sender of each email. Required |
 | `EMAIL_PASSWORD` | `email_password` | The password, or the app password. Required without a sign-in |
-| `EMAIL_SIGN_IN` | `email_sign_in` | The sign-in for Outlook and Microsoft 365. `kdeps secret sign-in` makes it (after 3.50.0) |
+| `EMAIL_SIGN_IN` | `email_sign_in` | The sign-in for Outlook and Microsoft 365. `kdeps secret sign-in` makes it |
 | `EMAIL_USERNAME` | | The name to sign in with, when it is not the address (`apikey` for some mail services) |
 | `SMTP_HOST`, `SMTP_PORT` | | The server that sends. The host can hold the port: `mail.example.com:465` |
 | `IMAP_HOST`, `IMAP_PORT` | | The server that has the mailbox |
@@ -67,7 +67,7 @@ The connection is always encrypted: TLS on port 465 (SMTP) and 993 (IMAP), START
 
 The output is `{message_id, to, refused}`. `refused` has each address that the server did not take, with its reason. The step fails when the server takes none. With `EMAIL_SAVE_TO` set, `saved` has the path of the file and nothing is sent. With `draft`, `draft` has the name of the folder. With `keep_copy`, `copy` has the name of the folder, or the error: the email is out then, so the step does not fail.
 
-`answer`, `reply_all`, `draft` and `keep_copy` need a kdeps release after 3.50.0. In that release an email with `answer` or `in_reply_to` has the header `Auto-Submitted: auto-replied`, so that no program answers it. A draft does not have it, because a person sends it.
+`answer`, `reply_all`, `draft` and `keep_copy` need kdeps 3.51.0 or newer. An email with `answer` or `in_reply_to` has the header `Auto-Submitted: auto-replied`, so that no program answers it. A draft does not have it, because a person sends it.
 
 <div v-pre>
 
@@ -93,7 +93,7 @@ component:
 | `unread` | boolean | `false` | Only emails that nobody has read |
 | `from`, `subject` | string | | Only emails with this text in the sender or the subject |
 | `since` | string | | A date (`2026-12-01`) or a number of days (`7d`) |
-| `after` | string | | Only emails that came after this one, the oldest first: the `cursor` of an email, or a time (`2026-12-01T09:00:00Z`). After 3.50.0 |
+| `after` | string | | Only emails that came after this one, the oldest first: the `cursor` of an email, or a time (`2026-12-01T09:00:00Z`). |
 | `folder` | string | `INBOX` | The folder. A wrong name is an error that lists the folders |
 | `limit` | integer | `10` | How many emails at most, the newest first |
 | `mark_read` | boolean | `false` | Mark the returned emails as read, at the time of the read. A step that fails later does not make them unread again. Without it, the mailbox does not change |
@@ -102,7 +102,7 @@ component:
 
 The output is a list. Each email has `id`, `from`, `from_name`, `to`, `cc`, `subject`, `date`, `text`, `message_id`, `in_reply_to`, `attachments` and `unread`. An email that is only HTML gives its text without the tags. With `save_to`, `attachments` has the paths of the files.
 
-A kdeps release after 3.50.0 also gives these fields:
+kdeps 3.51.0 and newer also give these fields:
 
 | Field | Meaning |
 |---|---|
@@ -129,8 +129,6 @@ component:
 </div>
 
 ## `email_update`
-
-Needs a kdeps release after 3.50.0.
 
 | Input | Type | Default | Description |
 |---|---|---|---|
@@ -160,7 +158,7 @@ component:
 
 ## The listener `email_inbox`
 
-`listener: email_inbox` runs the workflow for each new email. It is a `poll:` of `email_read` each minute, and the event has the fields of `email_read`. It starts at the time of the first `kdeps run`, leaves out automatic emails, tries a failed run 3 times, and does not change the mailbox. [Answer emails](/workflow/answer-emails) shows it, and how to choose another folder or other emails. Needs a kdeps release after 3.50.0.
+`listener: email_inbox` runs the workflow for each new email. It is a `poll:` of `email_read` each minute, and the event has the fields of `email_read`. It starts at the time of the first `kdeps run`, leaves out automatic emails, tries a failed run 3 times, and does not change the mailbox. [Answer emails](/workflow/answer-emails) shows it, and how to choose another folder or other emails.
 
 ## With a model
 

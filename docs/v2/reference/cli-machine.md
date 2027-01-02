@@ -80,7 +80,7 @@ kdeps usage                                  # the last 30 days, by agent and mo
 kdeps usage --since today --by step          # what each step took today
 kdeps usage --since month --by day --agent shop
 kdeps usage --by client --format csv         # table (default), json or csv
-kdeps usage --json                           # as --format json (after 3.50.0)
+kdeps usage --json                           # as --format json
 ```
 
 See [Usage and cost](/workflow/usage#over-time).
@@ -148,7 +148,7 @@ kdeps secret edit            # decrypt into your editor, encrypt again on exit
 kdeps secret sign-in me@outlook.com   # sign in to an Outlook or Microsoft 365 mailbox
 ```
 
-(`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
+(In 3.50.0 and older, it is `rm`.)
 
 `kdeps secret set NAME VALUE` fails: a value on the command line stays in the shell history. The error shows the two forms to use: the prompt, or `printf %s "$VALUE" | kdeps secret set NAME`.
 
@@ -197,7 +197,7 @@ Tab completes the names that a command takes:
 | `kdeps explain functions` | The functions of expressions, each with what it gives |
 | `kdeps eval` | A function for a name that you started: `upp` gives `upper(`, and `'1 + upp` gives `'1 + upper(` |
 | `kdeps info`, `kdeps uninstall`, `kdeps upgrade` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
-| `kdeps install`, `kdeps store buy`, `kdeps edit --formula` (after 3.50.0) | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
+| `kdeps install`, `kdeps store buy`, `kdeps edit --formula` | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
 | `kdeps store trust` | The installed packages that you bought |
 | `kdeps run` | The installed agents (`kdeps run shop`), with the folders and the project files of this folder. After `./` or another path, files only |
 | `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
@@ -205,7 +205,7 @@ Tab completes the names that a command takes:
 | `kdeps compare` | Model names, as `kdeps model`. `--step` takes a chat step |
 | `kdeps replay` | The kept requests of the project. `--from` and `--only` take a step |
 | `kdeps feedback` | The rated answers of the project |
-| `kdeps chats` | The conversations of the project (in a release after 3.50.0) |
+| `kdeps chats` | The conversations of the project |
 | `kdeps later cancel`, `kdeps later run` | The jobs that wait for their time |
 | `kdeps secret remove` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
 | `kdeps instrument show`, `kdeps instrument remove` | Recorded sessions |

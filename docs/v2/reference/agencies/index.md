@@ -191,7 +191,7 @@ the Python packages, the OS packages, the models and the `env:` values of every 
 kdeps build --to iso my-agency-1.0.0.kagency
 ```
 
-This works after 3.50.0. With older versions the build stops with `failed to add workflow.yaml`.
+With kdeps 3.50.0 and older, the build stops with `failed to add workflow.yaml`.
 See [`kdeps build --to iso`](/reference/deploy/cli#kdeps-export-iso) for the formats, and how to start the image.
 
 ## Creating a self-contained binary

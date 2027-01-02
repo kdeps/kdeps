@@ -6,7 +6,7 @@ searchWords: conversations chats history transcript log messages questions visit
 
 # Read what people ask your agent
 
-The questions of real people show what your agent must know. `kdeps chats` shows them with the answers, and counts the questions that come more than once. This needs a kdeps release after 3.50.0.
+The questions of real people show what your agent must know. `kdeps chats` shows them with the answers, and counts the questions that come more than once.
 
 ```bash
 kdeps chats

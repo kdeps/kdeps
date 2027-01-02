@@ -6,7 +6,7 @@ searchWords: google sheets spreadsheet gsheet google form forms responses answer
 
 # Google Sheets
 
-An agent can read a Google Sheet, add and change rows, and start a run for each new row. This needs a kdeps release after 3.50.0.
+An agent can read a Google Sheet, add and change rows, and start a run for each new row.
 
 | You want to | You need |
 |---|---|

@@ -41,12 +41,12 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps run` | [Dev commands](/reference/cli-dev#kdeps-run) | Run a workflow locally |
 | `kdeps [path]` | [Dev commands](/reference/cli-dev#kdeps-path-run-a-workflow) | Run `path` or `./workflow.yaml`, as `kdeps run` |
 | `kdeps validate` | [Dev commands](/reference/cli-dev#kdeps-validate) | Validate workflow config |
-| `kdeps ask` | [Dev commands](/reference/cli-dev#kdeps-ask) | Ask an agent that runs, and show its answer (in a release after 3.50.0) |
+| `kdeps ask` | [Dev commands](/reference/cli-dev#kdeps-ask) | Ask an agent that runs, and show its answer |
 | `kdeps running` | [Dev commands](/reference/cli-dev#kdeps-running) | Show the agents that run on this computer, with their addresses |
 | `kdeps stop` | [Dev commands](/reference/cli-dev#kdeps-stop) | Stop an agent that runs on this computer |
 | `kdeps restart` | [Dev commands](/reference/cli-dev#kdeps-restart) | Start an agent in the background again, after a change or a stop |
 | `kdeps logs` | [Dev commands](/reference/cli-dev#kdeps-logs) | Show the output of an agent that runs in the background |
-| `kdeps env` | [Dev commands](/reference/cli-dev#kdeps-env) | Fill in the API keys and other variables that a project needs (the questions: in a release after 3.50.0) |
+| `kdeps env` | [Dev commands](/reference/cli-dev#kdeps-env) | Fill in the API keys and other variables that a project needs |
 | `kdeps eval` | [Dev commands](/reference/cli-dev#kdeps-eval) | Try an expression and print its result, without a project |
 | `kdeps explain functions` | [Dev commands](/reference/cli-dev#kdeps-explain-functions) | List the functions of expressions, find one by a word, and show its example |
 | `kdeps explain` | [Dev commands](/reference/cli-dev#kdeps-explain) | Show what a key of a workflow or a step does and the keys below it, find a key by a word, and show the inputs of a component |
@@ -56,8 +56,8 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call, a chat, a `curl` command, a call of an OpenAPI file or a web page |
 | `kdeps map` | [Dev commands](/reference/cli-dev#kdeps-map) | Show how the steps of a project fit together, as a list or a diagram |
-| `kdeps copy` | [Dev commands](/reference/cli-dev#kdeps-copy) | Make a new agent or a new step from one that you have (in a release after 3.50.0) |
-| `kdeps rename` | [Dev commands](/reference/cli-dev#kdeps-rename) | Rename a step of a project in every file that names it, or an agent with its data (an agent: in a release after 3.50.0) |
+| `kdeps copy` | [Dev commands](/reference/cli-dev#kdeps-copy) | Make a new agent or a new step from one that you have |
+| `kdeps rename` | [Dev commands](/reference/cli-dev#kdeps-rename) | Rename a step of a project in every file that names it, or an agent with its data |
 | `kdeps remove` | [Dev commands](/reference/cli-dev#kdeps-remove) | Remove a step of a project, and list what still reads it |
 | `kdeps undo` | [Dev commands](/reference/cli-dev#kdeps-undo) | Go back to an earlier version of a project, after a change that broke it |
 | `kdeps history` | [Dev commands](/reference/cli-dev#kdeps-history) | Show the earlier versions of a project, and what changed since one |
@@ -67,13 +67,13 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps forget` | [Machine commands](/reference/cli-machine#kdeps-forget) | Find what kdeps keeps about a person, and delete it |
 | `kdeps clean` | [Machine commands](/reference/cli-machine#kdeps-clean) | Show what kdeps keeps on this computer, and remove what you name |
 | `kdeps backup` / `kdeps restore` | [Machine commands](/reference/cli-machine#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
-| `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open the project or a step in your editor (after 3.50.0) |
+| `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open the project or a step in your editor |
 | `kdeps secret` | [Machine commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
 | `kdeps compare` | [Dev commands](/reference/cli-dev#kdeps-compare) | Compare models, or your changes with the last commit, on the tests of a project |
 | `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |
 | `kdeps feedback` | [Dev commands](/reference/cli-dev#kdeps-feedback) | Show what people said about the answers of your agent |
-| `kdeps chats` | [Dev commands](/reference/cli-dev#kdeps-chats) | Read the conversations that people have with your agent (in a release after 3.50.0) |
-| `kdeps measure` | [Dev commands](/reference/cli-dev#kdeps-measure) | Find out how many people your agent can serve at once (in a release after 3.50.0) |
+| `kdeps chats` | [Dev commands](/reference/cli-dev#kdeps-chats) | Read the conversations that people have with your agent |
+| `kdeps measure` | [Dev commands](/reference/cli-dev#kdeps-measure) | Find out how many people your agent can serve at once |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
 | `kdeps alerts` | [Dev commands](/reference/cli-dev#kdeps-alerts) | Show what fails in your running agents, and try the messages about it. |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
@@ -123,7 +123,7 @@ kdeps 3.47 gave these commands a new name, and does not have the old ones. An ol
 | `login`, `logout` | `kdeps store activate`, `kdeps store deactivate` |
 | `buy`, `license`, `seller` | `kdeps store buy`, `kdeps store license`, `kdeps store seller` |
 
-The release after 3.50.0 gives six more a new name. kdeps 3.50.0 and older have only the old ones.
+kdeps 3.51.0 gives six more a new name. kdeps 3.50.0 and older have only the old ones.
 
 | Old | New |
 |---|---|

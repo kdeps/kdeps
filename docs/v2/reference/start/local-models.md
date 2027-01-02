@@ -193,7 +193,7 @@ kdeps model --list qwen --type gguf
 kdeps model qwen3.5 --dry-run       # the size, and a check of your disk and RAM
 ```
 
-`--dry-run` needs a kdeps release after 3.50.0. In 3.50.0 and older, this flag is `--plan`.
+In 3.50.0 and older, this flag is `--plan`.
 
 The name of a family (`qwen3.5`) is its smallest original model. The `FROM` column shows who made the file. Some files are changed copies, and their repository name says so (for example `Uncensored` or `Distilled`).
 

@@ -6,7 +6,7 @@ searchWords: outlook hotmail live msn microsoft 365 office 365 exchange online m
 
 # Use an Outlook or Microsoft 365 mailbox
 
-Microsoft takes no password for a mailbox: a program must sign in with your browser. You do that one time, and kdeps keeps the sign-in in the [vault](/workflow/secrets). Then `email_read`, `email_send`, `email_update` and the listener `email_inbox` work as with any other mailbox. This needs a kdeps release after 3.50.0.
+Microsoft takes no password for a mailbox: a program must sign in with your browser. You do that one time, and kdeps keeps the sign-in in the [vault](/workflow/secrets). Then `email_read`, `email_send`, `email_update` and the listener `email_inbox` work as with any other mailbox.
 
 | You have | Do this |
 |---|---|

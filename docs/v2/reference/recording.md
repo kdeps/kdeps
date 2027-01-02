@@ -69,7 +69,7 @@ kdeps instrument path billing-bug     # the folder, to point a model's read_file
 kdeps instrument remove billing-bug
 ```
 
-(`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
+(In 3.50.0 and older, it is `rm`.)
 
 `--steps` prints a short list in place of the files. Each request has a block, and each step has its name and its data:
 

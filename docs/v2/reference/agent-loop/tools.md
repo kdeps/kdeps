@@ -512,7 +512,7 @@ kdeps allow                      # each token and whether it is valid
 kdeps allow --remove ID          # delete one
 ```
 
-Tokens are YAML files in `~/.kdeps/tokens`. Without a valid token, kdeps refuses the call, and the error gives the grant command. `--ttl` takes a duration such as `30m`, `1h` or `7d`. `kdeps allow` warns when nothing in the policy asks for the token. A new token or `--remove` applies to an agent that runs, with no restart. A change of the policy file applies at the next start of `kdeps run`. (`kdeps allow` is new after 3.50.0. In 3.50.0 and older, the commands are `token grant`, `token list` and `token revoke`.)
+Tokens are YAML files in `~/.kdeps/tokens`. Without a valid token, kdeps refuses the call, and the error gives the grant command. `--ttl` takes a duration such as `30m`, `1h` or `7d`. `kdeps allow` warns when nothing in the policy asks for the token. A new token or `--remove` applies to an agent that runs, with no restart. A change of the policy file applies at the next start of `kdeps run`. (In 3.50.0 and older, the commands are `token grant`, `token list` and `token revoke`.)
 
 ### Limits for the steps of a workflow
 

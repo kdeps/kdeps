@@ -28,7 +28,7 @@ A colleague then does:
 ```bash
 git clone https://github.com/acme/shop
 cd shop
-kdeps env                 # asks for each value and saves it in .env (after 3.50.0)
+kdeps env                 # asks for each value and saves it in .env
 kdeps run --dev
 ```
 
@@ -82,7 +82,7 @@ Put the values of staging in `.env.staging`, and name the file:
 kdeps run --env-file .env.staging
 ```
 
-kdeps reads it in place of `.env`. Git ignores `.env.staging` in a project that `kdeps new` made. `kdeps publish --check` finds such a file when git would publish it. (`publish --check` is new after 3.50.0. In 3.50.0 and older, the command is `verify`.)
+kdeps reads it in place of `.env`. Git ignores `.env.staging` in a project that `kdeps new` made. `kdeps publish --check` finds such a file when git would publish it. (In 3.50.0 and older, the command is `verify`.)
 
 ## Keep several agents in one repository
 
