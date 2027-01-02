@@ -6,7 +6,7 @@ metadata:
   description: |
     Entry agent. It checks the request, asks the security agent and the quality
     agent at the same time, then gives both answers to the report agent.
-  version: "1.1.0"
+  version: "1.1.1"
   targetActionId: review
 
 deploy:

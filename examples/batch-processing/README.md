@@ -21,7 +21,7 @@ curl -s http://localhost:16406/process \
   -d '{"items": [{"org": "golang", "repo": "go"}, {"org": "nodejs", "repo": "node"}, {"org": "rust-lang", "repo": "rust"}]}'
 ```
 
-The answer has one line for each repository, in the order of the request.
+The answer has one line for each repository, in the order of the request. For a repository that GitHub does not have, the line is `org/repo: Not Found`. GitHub answers 60 of these questions in an hour.
 
 The page cannot hold a token, so `/process` has `public: true` in `workflow.yaml`: anyone who can reach the port can use it. `hostIp: "127.0.0.1"` keeps it on your computer. In a container, set `KDEPS_BIND_HOST=0.0.0.0`.
 

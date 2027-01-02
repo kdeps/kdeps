@@ -7,7 +7,7 @@ Answers every message to your bot with a local model, and remembers each chat.
 ## You need
 
 - A Telegram account, and a bot token: create a bot with [@BotFather](https://t.me/botfather) (`/newbot`) and copy the token. It costs nothing.
-- 1.1 GB of disk space for the model, which downloads on the first message.
+- 1.1 GB of disk space for the model, and a computer with 4 GB of memory. The model downloads at the first start.
 
 Without a graphics card, a short answer takes 1 to 2 seconds.
 
@@ -25,7 +25,7 @@ kdeps install telegram-bot
 kdeps run telegram-bot
 ```
 
-Send your bot a message on Telegram. The first answer waits for the download of the model. Each message prints one line in the terminal: `[listen telegram_updates] {...}` with the message that the bot sent, or `skipped: the target step did not run` for a message with no text.
+When kdeps prints `Ready!`, send your bot a message on Telegram. Each message prints one line in the terminal: `[listen telegram_updates] {...}` with the message that the bot sent, or `skipped: the target step did not run` for a message with no text.
 
 The bot asks Telegram for new messages itself, so it needs no public address and no open port. It answers only while `kdeps run` runs.
 

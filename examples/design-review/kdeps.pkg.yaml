@@ -1,5 +1,5 @@
 name: design-review
-version: "1.1.1"
+version: "1.1.2"
 type: workflow
 description: "Four parallel reviewers check a design document; a rejection asks what to do next"
 tags:

@@ -35,7 +35,9 @@ In a release after 3.50.0, the list has two groups: the agents to run, and the s
 
 ## Run one {#install-an-example}
 
-`kdeps install NAME` downloads the agent, and `kdeps run NAME --dev` starts it. `--dev` makes an API token on the first run. To see its README first, run `kdeps info NAME`.
+`kdeps install NAME` downloads the agent, and `kdeps run NAME --dev` starts it. `--dev` makes an API token on the first run.
+
+Before you install, read its README with `kdeps info NAME`. The part **You need** gives the size of the model, the memory, and the programs or accounts. The first start downloads the model: wait for `Server ready!`.
 
 Each folder of [`examples/`](https://github.com/kdeps/kdeps/tree/main/examples) that is not on kdeps.io installs by its path:
 

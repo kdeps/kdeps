@@ -6,7 +6,7 @@ A page that answers questions from your PDF, Word and other files. It shows the 
 
 ## You need
 
-3.2 GB of disk space for the model, which downloads on the first run.
+3.2 GB of disk space for the model, and a computer with 8 GB of memory. The model downloads at the first start.
 
 Without a graphics card, an answer takes 4 to 20 seconds with short files, and up to 2 minutes with long ones.
 

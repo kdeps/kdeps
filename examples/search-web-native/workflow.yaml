@@ -3,7 +3,7 @@ kind: Workflow
 metadata:
   name: search-web-native
   description: "Answers a question from a web search (DuckDuckGo by default)"
-  version: "1.1.4"
+  version: "1.1.5"
   targetActionId: response
 deploy:
   apiServer:
