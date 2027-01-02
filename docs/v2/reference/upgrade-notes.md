@@ -25,7 +25,7 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **Changed:**
 
-- An image with Ollama in it now starts Ollama, and downloads the models of its chat steps before it takes requests. Before, the first question got `MODEL_NOT_FOUND`, and with `backend: ollama` only in `~/.kdeps/config.yaml` the container used a llamafile. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).
+- `kdeps build` can put Ollama in a CPU image again, and the image starts Ollama and downloads the models of its chat steps before it takes requests. Before, the build stopped with `mv: can't rename`, an image that did build gave `MODEL_NOT_FOUND` for the first question, and with `backend: ollama` only in `~/.kdeps/config.yaml` the container used a llamafile. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).
 - `kdeps run` starts Ollama before it downloads an Ollama model. Before, the first question failed when Ollama did not run yet.
 - For a CPU image with Ollama, `kdeps build` now takes the newest version that `alpine/ollama` has. Before, the build failed in the days after an Ollama release, when that image did not have it yet.
 - `kdeps build` no longer prints `-p 127.0.0.1:11434:11434`: Ollama listens only inside the container, so that port gave no answer.

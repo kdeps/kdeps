@@ -49,6 +49,7 @@ RUN apk upgrade --no-cache && \
 # Install prepackaged kdeps binary (self-contained, workflow embedded).
 # TARGETARCH is set automatically by `docker buildx build --platform`; for a
 # plain `docker build` it falls back to the host arch via `uname -m`.
+# alpine/ollama has no folder /usr/local/bin.
 ARG TARGETARCH
 {{- if .PrepackagedAMD64 }}
 COPY kdeps-linux-amd64 /tmp/kdeps-linux-amd64
@@ -57,6 +58,7 @@ COPY kdeps-linux-amd64 /tmp/kdeps-linux-amd64
 COPY kdeps-linux-arm64 /tmp/kdeps-linux-arm64
 {{- end }}
 RUN ARCH="${TARGETARCH:-$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')}" && \
+    mkdir -p /usr/local/bin && \
     if [ -f "/tmp/kdeps-linux-${ARCH}" ]; then \
         mv "/tmp/kdeps-linux-${ARCH}" /usr/local/bin/kdeps; \
     else \

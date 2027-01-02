@@ -23,6 +23,10 @@
 # that a real model answers (llama3.2:1b, a 1.3 GB download). It needs Docker
 # and the network. The workflow deploy-pages.yml runs it.
 #
+# Build KDEPS_BIN with "make build STATIC=1": then it goes into the image. With
+# another build the image gets the newest release, and that one can refuse the
+# newer assets of this checkout.
+#
 #   KDEPS_BIN=./kdeps bash tests/e2e/ollama_image.sh [step|config|offline|file|local]...
 
 set -uo pipefail

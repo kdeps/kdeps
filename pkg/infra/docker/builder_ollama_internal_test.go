@@ -86,6 +86,18 @@ func TestOllamaImage_ProgramAndModels(t *testing.T) {
 	}
 }
 
+// alpine/ollama has no /usr/local/bin, so the kdeps of a release could not move there.
+func TestPrepackagedKdeps_MakesItsFolder(t *testing.T) {
+	clearBackendEnv(t)
+	for _, baseOS := range []string{baseOSAlpine, baseOSUbuntu} {
+		b := &Builder{BaseOS: baseOS, PrepackagedBinaries: map[string]string{"amd64": "kdeps"}}
+		wf := ollamaImageWorkflow(nil, domain.ChatConfig{Backend: "ollama", Model: "m"})
+		dockerfile, err := b.GenerateDockerfile(t.Context(), wf)
+		require.NoError(t, err)
+		assert.Regexp(t, `(?s)mkdir -p /usr/local/bin.*mv "/tmp/kdeps-linux`, dockerfile)
+	}
+}
+
 // An ollama backend in the configuration of the computer that builds must be
 // the backend in the container too.
 func TestImageEnv_DefaultBackend(t *testing.T) {
