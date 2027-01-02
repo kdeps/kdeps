@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
 	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 func startHTTPServerWithEngine(
@@ -47,6 +48,10 @@ func startHTTPServerWithEngine(
 	if err != nil {
 		return fmt.Errorf("API server cannot start: %w", err)
 	}
+	httpServer, err := createHTTPServerWithEngineFunc(eng, workflow, workflowPath, devMode, debugMode)
+	if err != nil {
+		return err
+	}
 
 	fmt.Fprintf(progressOut(), "  Starting HTTP server on %s\n", addr)
 	printRoutesTo(progressOut(), workflow.Settings.APIServer)
@@ -54,13 +59,11 @@ func startHTTPServerWithEngine(
 	if os.Getenv(scaleDirectEnv) == "" { // a worker or a pod: the front or the cluster owns the address
 		printTryIt(workflow, addr)
 	}
+	if shareErr := printShare(os.Stdout, sharedServers{api: httpServer}, workflow, addr); shareErr != nil {
+		return shareErr
+	}
 	if devMode {
 		fmt.Fprintln(os.Stdout, "  Dev mode: File watching enabled")
-	}
-
-	httpServer, err := createHTTPServerWithEngineFunc(eng, workflow, workflowPath, devMode, debugMode)
-	if err != nil {
-		return err
 	}
 
 	start, shutdown := httpServerStartFunc, httpServerShutdownFunc // read once: start runs in a goroutine
@@ -117,12 +120,9 @@ func startBothServersWithEngine(
 	}
 	fmt.Fprintf(progressOut(), "  Starting server on %s (API + Web)\n", addr)
 	printServerReady(progressOut())
-	if os.Getenv(scaleDirectEnv) == "" {
-		printTryIt(workflow, addr)
-		// Only a person at a terminal gets the link: a log file must not hold a way in.
-		if devMode && term.IsTerminal(int(os.Stdout.Fd())) {
-			fmt.Fprint(os.Stdout, signInLink(httpServer, webServer, workflow, addr))
-		}
+	servers := sharedServers{api: httpServer, web: webServer}
+	if openErr := printWaysIn(servers, workflow, addr, devMode); openErr != nil {
+		return openErr
 	}
 
 	start, shutdown := httpServerStartFunc, httpServerShutdownFunc // read once: start runs in a goroutine
@@ -139,6 +139,22 @@ func startBothServersWithEngine(
 		"Server",
 		func() { webServer.Stop(processRoot()) },
 	))
+}
+
+// printWaysIn prints how to call the API and how to open the page, for this
+// computer and with --share for other people.
+func printWaysIn(servers sharedServers, workflow *domain.Workflow, addr string, devMode bool) error {
+	if os.Getenv(scaleDirectEnv) == "" {
+		printTryIt(workflow, addr)
+		// Only a person at a terminal gets the link: a log file must not hold a way in.
+		if devMode && term.IsTerminal(int(os.Stdout.Fd())) {
+			fmt.Fprint(os.Stdout, signInLink(servers.api, servers.web, workflow, addr))
+			if activeShare.Load() == nil {
+				fmt.Fprintln(os.Stdout, notices.Text("share.hint"))
+			}
+		}
+	}
+	return printShare(os.Stdout, servers, workflow, addr)
 }
 
 // startSplitServers runs the API and web servers on separate listeners when
@@ -161,6 +177,9 @@ func startSplitServers(
 	printServerReady(progressOut())
 	if os.Getenv(scaleDirectEnv) == "" {
 		printTryIt(workflow, apiAddr)
+	}
+	if shareErr := printShare(os.Stdout, sharedServers{api: httpServer}, workflow, apiAddr); shareErr != nil {
+		return shareErr
 	}
 
 	ctx := processRoot()

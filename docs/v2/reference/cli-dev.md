@@ -49,6 +49,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 |---|---|---|
 | `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: kdeps run prints `Reload failed:` with the file and the error (a mistyped key gets a did-you-mean), the last good workflow keeps answering, and each answer carries the error in a `Kdeps-Reload-Error` header until a save loads again. A save that loads can have warnings, such as `get('lm')` where the step is `llm`: kdeps run prints `Reloaded, with warnings:` and the warnings of `kdeps validate`, each with its file and line. It prints the same list when it starts. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
 | `--port, -p` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. | The port in `workflow.yaml` |
+| `--share`, `--share=ADDRESS` | Print a link and a QR code that open the agent on a phone or another computer. Each person gets a token of their own. Link and tokens end when kdeps stops. The server then listens for other computers, also when `hostIp` or `KDEPS_BIND_HOST` is `127.0.0.1`. `ADDRESS` is another address of this computer (`192.168.1.20`), or the one of a tunnel (`https://my.example.com`). With a tunnel, `hostIp` stays as it is. See [Show your agent to other people](/workflow/share). In a release after 3.49.0. | |
 | `--verbose` | Show each step of the start (load, validation, environment, models) and the log lines of each step of a request. Without it, `kdeps run` prints the workflow, warnings, the models that it starts and the address, and then one log entry for each request | `false` |
 | `--debug` | Enable debug logging | `false` |
 | `--interactive` | Open an [interactive prompt](/reference/workflow/input-sources#interactive-source) alongside the running workflow | `false` |
@@ -73,6 +74,7 @@ kdeps run workflow.yaml                    # Run from file
 kdeps run ./my-agent/                      # Run from a directory containing workflow.yaml
 kdeps run myapp.kdeps                      # Run from package
 kdeps run --dev                            # Load the project again on each save
+kdeps run --share                          # a link and a QR code for a phone or a colleague
 kdeps run workflow.yaml --debug            # Debug logging
 kdeps run workflow.yaml --port 8080        # Serve on port 8080
 kdeps run workflow.yaml --interactive      # prompt alongside server

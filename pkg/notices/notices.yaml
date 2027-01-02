@@ -41,6 +41,28 @@ run.signin: |-
   Open it signed in (the link works once, on this computer, for 10 minutes):
     {link}
 
+# kdeps run --share: a link for a phone or a colleague.
+share.hint: "\nOpen it on your phone, or let a colleague in the same network try it: kdeps run --dev --share"
+share.link: |-
+  For other people, and for your phone:
+    {link}
+share.scan: "  Or scan this with the camera of a phone:"
+share.token: "  The page asks for a token. This one is for other people: {token}"
+share.token_ends: "  The token works until you stop kdeps."
+share.ends: "  Each person who opens it gets a token of their own. Link and tokens end when you stop kdeps."
+share.open: "  Needs no link, so everybody who reaches this computer can use it: {what}"
+share.no_https: "  Do this in a network that you trust: there is no HTTPS, so others in it can read what people send."
+share.help: "  It does not open? The phone must be on the same Wi-Fi (not a guest network), and the firewall of this computer must let kdeps in."
+share.others: "  Other addresses of this computer: {addresses}"
+share.inside: "  kdeps runs in WSL or a container, which has an address of its own. Give the address of the computer: --share=192.168.1.20"
+share.no_page: |-
+  For a program on another computer:
+  {command}
+  To use it in a browser or on a phone, make a page first: kdeps add page
+share.no_server: "this project has no API and no web page, so other people have nothing to open. For a page with an API, see https://kdeps.com/workflow/web-page"
+share.no_network: "this computer is not in a network, so no other device can reach it. Connect it to Wi-Fi, then start kdeps again"
+share.bad_address: "--share={address} is not an address: write a name or an IP address, such as --share=192.168.1.20, or the address of a tunnel with no path, such as --share=https://my-name.example.com"
+
 # kdeps new: the project's .gitignore.
 new.gitignore: |
   # Keys and settings of this machine: never commit them.

@@ -261,8 +261,8 @@ func newCommandsCmd() *cobra.Command {
 		Long: `List the names of the kdeps commands, by task.
 
 With a word, list the commands that have the word in their name, their summary
-or their task, each with its summary. --verbose lists every command with its
-summary.`,
+or their task, each with its summary, and the flags that have it in their name.
+--verbose lists every command with its summary.`,
 		Example: `  kdeps commands             # the names, by task
   kdeps commands backup      # the commands for a word, with what each does
   kdeps commands --verbose   # every command with what it does`,
@@ -303,10 +303,40 @@ func findCommands(w io.Writer, root *cobra.Command, word string) error {
 		return strings.Contains(strings.ToLower(section.title), word) ||
 			strings.Contains(name, word) || strings.Contains(strings.ToLower(short), word)
 	})
-	if found == 0 {
+	flags := findFlags(root, word, found == 0)
+	if found == 0 && len(flags) == 0 {
 		return fmt.Errorf("no kdeps command has %q in its name or summary\nSee all of them: kdeps commands", word)
 	}
+	if len(flags) > 0 {
+		if found > 0 {
+			fmt.Fprintln(w)
+		}
+		fmt.Fprintf(w, "Flags:\n%s\n", strings.Join(flags, "\n"))
+	}
 	return nil
+}
+
+// findFlags lists the flags of the commands that have word as a part of their
+// name, such as --share. With inText, the description counts too.
+func findFlags(root *cobra.Command, word string, inText bool) []string {
+	var out []string
+	for _, section := range commandSections() {
+		for _, name := range section.names {
+			c, _, err := root.Find([]string{name})
+			if err != nil || c.Name() != name {
+				continue
+			}
+			c.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) {
+				_, usage := pflag.UnquoteUsage(f)
+				if !f.Hidden && (slices.Contains(strings.Split(f.Name, "-"), word) ||
+					inText && strings.Contains(strings.ToLower(usage), word)) {
+					first, _, _ := strings.Cut(usage, ". ")
+					out = append(out, fmt.Sprintf("kdeps %s --%s  %s", name, f.Name, strings.TrimSuffix(first, ".")))
+				}
+			})
+		}
+	}
+	return out
 }
 
 // printCommands lists the commands that keep takes (nil: all) with their

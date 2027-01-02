@@ -88,8 +88,8 @@ func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 	}
 	defer joinAgency(workflow, workflowPath)()
 	loadAgentProfile(workflow.Metadata.Name)
-	if portErr := applyPortFlag(workflow, flags.Port); portErr != nil {
-		return portErr
+	if flagErr := applyServerFlags(workflow, flags); flagErr != nil {
+		return flagErr
 	}
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		planBrokenSteps(w, workflow, filepath.Dir(workflowPath))
@@ -180,7 +180,7 @@ func planServed(workflow *domain.Workflow, mode executionMode) string {
 	s := workflow.Settings
 	switch mode {
 	case execModeBothServers, execModeWebServer, execModeAPIServer:
-		return "a server on " + planAddress(s.GetHostIP(), s.GetPortNum())
+		return "a server on " + planAddress(s.GetHostIP(), s.GetPortNum()) + planShare(workflow)
 	case execModeFile:
 		return "once, on the file from --file, stdin, KDEPS_FILE_PATH or input.file.path, then it stops"
 	case execModeListen:
@@ -278,6 +278,7 @@ func planAddress(host string, port int) string {
 	if override := os.Getenv("KDEPS_BIND_HOST"); override != "" {
 		host = override
 	}
+	host = sharedBindHost(host)
 	if override := http.BindPortFromEnv(0); override > 0 {
 		return fmt.Sprintf("%s:%d (KDEPS_BIND_PORT)", host, override)
 	}

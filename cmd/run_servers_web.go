@@ -73,6 +73,9 @@ func StartWebServer(workflow *domain.Workflow, workflowPath string, _ bool) erro
 	}
 	printServerReady(os.Stdout)
 	fmt.Fprint(os.Stdout, webPages(workflow, addr))
+	if shareErr := printShare(os.Stdout, sharedServers{}, workflow, addr); shareErr != nil {
+		return shareErr
+	}
 
 	// Create web server with pretty logging
 	logger := logging.NewLogger(false)

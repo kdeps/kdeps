@@ -153,7 +153,7 @@ kdeps secret edit            # decrypt into your editor, encrypt again on exit
 
 ## `kdeps commands`
 
-List the names of the commands by task, two lines for each task, so that the list fits a screen. With a word, list the commands that have the word in their name, their summary or their task, each with its summary. `--verbose` lists every command with its summary.
+List the names of the commands by task, two lines for each task, so that the list fits a screen. With a word, list the commands that have the word in their name, their summary or their task, each with its summary. In a release after 3.49.0, it also lists the flags that have the word in their name, such as `kdeps run --share`. If no command has the word, it looks in the descriptions of the flags too. `--verbose` lists every command with its summary.
 
 ```bash
 kdeps commands             # the names, by task

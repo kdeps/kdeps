@@ -35,6 +35,7 @@ const apiClientKey RequestContextKey = "api_client"
 type apiTokens struct {
 	main    string
 	clients map[string]string // name -> token
+	guests  *guestList
 }
 
 // apiTokensFromEnv reads KDEPS_API_AUTH_TOKEN and KDEPS_API_CLIENTS.
@@ -56,6 +57,14 @@ func apiTokensFromEnv() (apiTokens, error) {
 	return apiTokens{main: mainToken, clients: clients}, nil
 }
 
+// apiTokens are the tokens that this server takes: those of the environment
+// and those of its guests.
+func (s *Server) apiTokens() (apiTokens, error) {
+	tokens, err := apiTokensFromEnv()
+	tokens.guests = s.guests
+	return tokens, err
+}
+
 // match reports whether the request carries one of the tokens, and the name
 // of its client ("" for the main token). It compares with every token, so
 // the time it takes does not tell which one is close.
@@ -66,6 +75,9 @@ func (t apiTokens) match(r *stdhttp.Request) (string, bool) {
 		if constantTimeEqual(sent, token) {
 			client, ok = name, true
 		}
+	}
+	if guest, isGuest := t.guests.name(sent); isGuest {
+		client, ok = guest, true
 	}
 	return client, ok
 }

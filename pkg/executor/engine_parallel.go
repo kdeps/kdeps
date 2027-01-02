@@ -379,6 +379,9 @@ func (e *Engine) logRun(
 	var fields []any
 	if route != "" {
 		fields = append(fields, "route", route)
+		if ctx.Request.Client != "" {
+			fields = append(fields, "client", ctx.Request.Client)
+		}
 	}
 	fields = append(fields, "duration_ms", took.Milliseconds())
 	if len(slowest) > 0 {

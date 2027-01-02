@@ -143,8 +143,8 @@ type frontPort struct {
 // run serves the workflow itself.
 func scaleFrontPorts(workflow *domain.Workflow, flags *RunFlags) ([]frontPort, error) {
 	kdeps_debug.Log("enter: scaleFrontPorts")
-	if os.Getenv(scaleDirectEnv) != "" || flags.DevMode || flags.Interactive || flags.FileArg != "" ||
-		wantsStdinREPL(workflow) {
+	if os.Getenv(scaleDirectEnv) != "" || flags.DevMode || flags.Share != "" || flags.Interactive ||
+		flags.FileArg != "" || wantsStdinREPL(workflow) {
 		return nil, nil
 	}
 	settings := &workflow.Settings
