@@ -26,6 +26,7 @@ func openAPIDocument() oasDoc {
 		Info:    oasInfo{Title: "kdeps", Version: versionV1},
 		Paths: map[string]oasPath{
 			"/api":                       {Get: oasOpDoc("Core API versions", "APIVersions")},
+			stopPath:                     {Post: oasOpDoc("Stop this process", "Status")},
 			"/apis":                      {Get: oasOpDoc("API groups", "APIGroupList")},
 			"/openapi/v3":                {Get: oasOpDoc("This document", "OpenAPI document")},
 			toolsPrefix:                  {Get: oasOpDoc("List tools", kindToolList)},

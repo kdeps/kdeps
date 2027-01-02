@@ -63,9 +63,10 @@ of visitors (session:), the values that workflows save ('saved'), jobs for
 later, the results of lists that go on after a stop (flow.resume), what
 kdeps alerts shows, what listeners keep, the last requests of kdeps run --dev,
 what people said about answers, the earlier versions of your projects (kdeps
-undo), what you typed in kdeps run, runs recorded with --instrument, indexes and
-temporary files. It deletes the whole conversation, session, value, version or
-recording, not only the text. It asks first.
+undo), what you typed in kdeps run, the output of agents in the background
+(kdeps logs), runs recorded with --instrument, indexes and temporary files. It
+deletes the whole conversation, session, value, version, output or recording,
+not only the text. It asks first.
 
 It also names the notes and other files of ~/.kdeps with the text, and does not
 change them. It does not look in your project folders or in databases of your
@@ -196,6 +197,7 @@ func forgetKinds() []string {
 		"requests",
 		"feedback",
 		"versions",
+		"background",
 		"prompts",
 		"logs",
 		"indexes",
@@ -243,6 +245,9 @@ func planForget(search *textSearch) (*forgetPlan, error) {
 				continue
 			case "versions":
 				plan.versions(item, search)
+				continue
+			case "background":
+				plan.logs(item, search)
 				continue
 			case "items", "listeners", "prompts", "feedback":
 				plan.files(item, search)
@@ -364,6 +369,21 @@ func (p *forgetPlan) versions(item keptItem, search *textSearch) {
 				return store.Remove(numbers)
 			},
 		})
+	}
+}
+
+// logs adds the output of one agent in the background. Its record has no data.
+func (p *forgetPlan) logs(item keptItem, search *textSearch) {
+	for _, dir := range item.paths {
+		for _, path := range search.files(dir, func(path string) bool {
+			return filepath.Base(path) == backgroundRecord
+		}) {
+			p.items = append(p.items, keptItem{
+				name: item.name + "/" + filepath.Base(path), paths: []string{path}, used: item.used,
+				// Empty, and not gone: an agent can still write to it.
+				drop: func() error { return os.Truncate(path, 0) },
+			})
+		}
 	}
 }
 

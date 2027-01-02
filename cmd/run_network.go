@@ -113,6 +113,10 @@ func listenError(err error) error {
 	}
 	switch {
 	case errors.Is(err, syscall.EADDRINUSE), errors.Is(err, errWinAddrInUse):
+		if holder := agentOnPort(processRoot(), addr.Port); holder != nil {
+			return errors.New(notices.Text("run.port_of_agent",
+				"port", strconv.Itoa(addr.Port), "name", agentName(*holder), "command", stopCommand(*holder)))
+		}
 		return errors.New(notices.Text("run.port_in_use", "port", strconv.Itoa(addr.Port)))
 	case needsAdmin(addr.Port, err):
 		return errors.New(notices.Text("run.low_port",
@@ -136,8 +140,9 @@ func FindAvailablePort(host string, port int) (int, error) {
 			if offset > 0 {
 				fmt.Fprintf(
 					os.Stdout,
-					"  Warning: port %d in use, using port %d instead\n",
+					"  Warning: port %d in use%s, using port %d instead\n",
 					port,
+					portHolder(processRoot(), port),
 					candidate,
 				)
 			}

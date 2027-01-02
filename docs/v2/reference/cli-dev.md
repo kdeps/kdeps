@@ -17,6 +17,8 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Find the function for a task | [`kdeps functions distinct`](#kdeps-functions) |
 | See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
+| Start an agent and get the terminal back | [`kdeps run --background`](#kdeps-run) |
+| See which agents run, and stop one | [`kdeps running`](#kdeps-running), [`kdeps stop`](#kdeps-stop) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
 | Record a run for a model to debug | [`kdeps run --instrument=NAME`](#kdeps-instrument) |
@@ -52,6 +54,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: kdeps run prints `Reload failed:` with the file and the error (a mistyped key gets a did-you-mean), the last good workflow keeps answering, and each answer carries the error in a `Kdeps-Reload-Error` header until a save loads again. A save that loads can have warnings, such as `get('lm')` where the step is `llm`: kdeps run prints `Reloaded, with warnings:` and the warnings of `kdeps validate`, each with its file and line. It prints the same list when it starts. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
 | `--port, -p` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. | The port in `workflow.yaml` |
 | `--share`, `--share=ADDRESS` | Print a link and a QR code that open the agent on a phone or another computer. Each person gets a token of their own. Link and tokens end when kdeps stops. The server then listens for other computers, also when `hostIp` or `KDEPS_BIND_HOST` is `127.0.0.1`. `ADDRESS` is another address of this computer (`192.168.1.20`), or the one of a tunnel (`https://my.example.com`). With a tunnel, `hostIp` stays as it is. See [Show your agent to other people](/workflow/share). In a release after 3.49.0. | |
+| `--background` | Start the agent, and give the terminal back when it is ready. It runs until `kdeps stop`, also after you close the terminal. It does not work with a flag that needs the terminal or ends by itself, such as `--interactive`, `--share` or `--tick`. See [Run agents in the background](/workflow/background). In a release after 3.49.0. | `false` |
 | `--verbose` | Show each step of the start (load, validation, environment, models) and the log lines of each step of a request. Without it, `kdeps run` prints the workflow, warnings, the models that it starts and the address, and then one log entry for each request | `false` |
 | `--debug` | Enable debug logging | `false` |
 | `--interactive` | Open an [interactive prompt](/reference/workflow/input-sources#interactive-source) alongside the running workflow | `false` |
@@ -77,6 +80,7 @@ kdeps run ./my-agent/                      # Run from a directory containing wor
 kdeps run myapp.kdeps                      # Run from package
 kdeps run --dev                            # Load the project again on each save
 kdeps run --share                          # a link and a QR code for a phone or a colleague
+kdeps run --background                     # give the terminal back; kdeps stop ends it
 kdeps run workflow.yaml --debug            # Debug logging
 kdeps run workflow.yaml --port 8080        # Serve on port 8080
 kdeps run workflow.yaml --interactive      # prompt alongside server
@@ -816,6 +820,67 @@ Next:
 | Flag | Description | Default |
 |---|---|---|
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+
+---
+
+## `kdeps running`
+
+Show the agents that run on this computer: [See what runs](/workflow/background#see-what-runs). It lists each `kdeps run` of your account, in a terminal or in the background. This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps running
+kdeps running --format json
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--format` | `text` or `json`. In JSON, `status` is `running`, `starting` or `ended` | `text` |
+
+---
+
+## `kdeps stop`
+
+Stop an agent, and wait until its requests in progress are done: [Stop an agent](/workflow/background#stop-an-agent). This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps stop                          # the agent of this folder
+kdeps stop my-agent                 # a name, a folder or a port of kdeps running
+kdeps stop --all
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--all` | Stop every agent | `false` |
+| `--now` | End the requests in progress. An agent that does not answer ends after 20 seconds | `false` |
+
+The command ends with code `1` when there is no such agent.
+
+---
+
+## `kdeps restart`
+
+Start an agent in the background again with the same flags, after a change or when it ended: [Load a change](/workflow/background#load-a-change). This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps restart                       # the agent of this folder
+kdeps restart my-agent
+```
+
+---
+
+## `kdeps logs`
+
+Show the output of an agent that `kdeps run --background` started: [Read the output](/workflow/background#read-the-output). This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps logs                          # the agent of this folder
+kdeps logs my-agent --follow
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--lines`, `-n` | How many of the last lines to show | `50` |
+| `--follow`, `-f` | Show each new line, until Ctrl+C or the end of the agent | `false` |
 
 ---
 

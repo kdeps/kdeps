@@ -104,6 +104,7 @@ func startListenRunner(eng *executor.Engine, workflow *domain.Workflow, workflow
 	opts.Ready = func() {
 		fmt.Fprintf(os.Stdout, "  Listening: %d listener(s)\n", len(specs))
 		fmt.Fprintln(os.Stdout, "\nReady! Each event starts one run...")
+		announceReady("")
 	}
 	errChan := make(chan error, 1)
 	run := listenRunFunc // read once: the run outlives this function after a second signal
@@ -183,7 +184,7 @@ func startBackgroundListeners(
 				What: "The listeners are off. The server goes on.", Error: err.Error(),
 			})
 			if isScaleWorker() {
-				stopSignals.stop() // the front waits for the webhook port: it starts a worker on new ports
+				stopSignals.stop(frontStop) // the front waits for the webhook port: it starts a worker on new ports
 			}
 		}
 		done <- err

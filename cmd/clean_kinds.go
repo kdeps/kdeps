@@ -93,9 +93,7 @@ func keptKinds() []keptKind {
 			return append(itemsIn(kdepsHome("cache"), venvFolder, before),
 				itemsIn(kdepsHome("registries"), venvFolder, before)...)
 		}},
-		{"indexes", "search indexes of your folders", true, func(before time.Time) []keptItem {
-			return projectItems(before, "index.db", "graph.db")
-		}},
+		{"indexes", "search indexes of your folders", true, partsOfProjects("index.db", "graph.db")},
 		{"temp", "temporary files that an ended run left, older than a day", true, strayItems},
 		{"chats", "conversations of chats with loop.session", false, chatItems},
 		{"sessions", "values that workflows keep for a visitor (session:)", false, func(before time.Time) []keptItem {
@@ -114,6 +112,7 @@ func keptKinds() []keptKind {
 		{"requests", "the last requests of kdeps run --dev (kdeps replay)", false, partsOfProjects(replay.Folder)},
 		{"versions", "earlier versions of your projects (kdeps undo)", false, partsOfProjects(history.Folder)},
 		{"feedback", "what people said about answers (kdeps feedback)", false, partsOfProjects(feedback.Folder)},
+		{"background", "output of agents in the background (kdeps logs)", false, partsOfProjects(backgroundFolder)},
 		{"prompts", "what you typed in kdeps run", false, partsOfProjects("prompt")},
 		{"browser", "logins, downloads and recordings of browser steps", false, func(before time.Time) []keptItem {
 			var out []keptItem
