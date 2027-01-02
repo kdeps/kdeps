@@ -40,7 +40,8 @@ import (
 const (
 	toolsPrefix     = "/apis/" + groupTools + "/" + versionV1 + "/tools"
 	contentTypeText = "text/plain; charset=utf-8"
-	maxArgsBytes    = 1 << 20
+	// maxArgsBytes holds the texts of a folder of documents for one embedding call.
+	maxArgsBytes    = 32 << 20
 	kindToolList    = "ToolList"
 	msgBadJSON      = "invalid json"
 	msgBodyTooLarge = "body too large"
