@@ -121,6 +121,10 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		addSkippedCalls(msgs, response, calls)
 		l.messages = msgs
 	} else {
+		if l.noCallsReply(response) {
+			r, err := e.finalAnswer(l.call, l.messages, l.rc)
+			return r, true, err
+		}
 		note := l.guard.nudge(l.cfg, replyContent(response))
 		if note == "" {
 			return response, true, nil
@@ -132,6 +136,17 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		return nil, true, err
 	}
 	return next, false, nil
+}
+
+// noCallsReply reports a reply that is only an empty JSON array: a small model
+// that is told to write its tool calls as an array says "no calls" this way, and
+// gives no answer. A step that wants JSON can mean an empty list.
+func (l *toolLoop) noCallsReply(response map[string]interface{}) bool {
+	if l.cfg != nil && l.cfg.JSONResponse {
+		return false
+	}
+	text := strings.Trim(replyContent(response), "` \t\r\n")
+	return strings.Join(strings.Fields(strings.TrimPrefix(text, "json")), "") == "[]"
 }
 
 // withNudge adds the reply and the nudge that pushes back on it.

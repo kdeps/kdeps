@@ -1,0 +1,196 @@
+{
+ "name": "competitor-agency",
+ "version": "1.1.5",
+ "docs": "https://github.com/kdeps/packages/tree/main/agencies/competitor-agency#readme",
+ "title": "Competitor desk",
+ "accent": "#c2410c",
+ "tagline": "Researches competitors from a page, a web search or your notes, and keeps a map of who sells to whom.",
+ "actions": [
+  {
+   "id": "competitors",
+   "title": "Research a competitor",
+   "method": "POST",
+   "path": "/api/v1/competitors",
+   "group": "Research",
+   "prefill": true,
+   "hint": "Give a name, and a page or notes when you have them. With a name only, the desk searches the web. The same name again replaces the profile.",
+   "slow": "A local model reads the text: about one minute.",
+   "button": "Research",
+   "fields": [
+    {
+     "name": "name",
+     "label": "Name of the competitor",
+     "required": true
+    },
+    {
+     "name": "url",
+     "label": "Page to read",
+     "placeholder": "https://example.com/pricing",
+     "help": "Best the pricing page"
+    },
+    {
+     "name": "notes",
+     "label": "Notes",
+     "type": "textarea",
+     "help": "Text that you paste, such as a pricing page or a review. Works with no network"
+    },
+    {
+     "name": "query",
+     "label": "Search words",
+     "wide": true,
+     "help": "Default: the name and \"pricing plans\""
+    }
+   ],
+   "examples": [
+    {
+     "label": "From notes: Tidechat",
+     "values": {
+      "name": "Tidechat",
+      "notes": "Pricing page of Tidechat, copied 2026-12: Free plan for up to 10 people with 90 days of history. Pro costs $7 a user a month, with unlimited history and guest access. Business costs $12 a user a month with single sign-on and audit logs. Most customers are small agencies and software teams. Reviews praise the search and the calm design. Reviews complain that there is no on-premise version and that video calls drop with more than 8 people."
+     }
+    },
+    {
+     "label": "From a page: Rocket.Chat",
+     "values": {
+      "name": "Rocket.Chat",
+      "url": "https://raw.githubusercontent.com/RocketChat/Rocket.Chat/develop/README.md"
+     }
+    },
+    {
+     "label": "Name only: Zulip",
+     "values": {
+      "name": "Zulip"
+     }
+    }
+   ],
+   "view": {
+    "lead": [
+     "summary"
+    ],
+    "order": [
+     "name",
+     "pricing_model",
+     "price",
+     "segments",
+     "strengths",
+     "weaknesses",
+     "evidence",
+     "sources",
+     "warning"
+    ]
+   }
+  },
+  {
+   "id": "map",
+   "title": "Competitor map",
+   "method": "GET",
+   "path": "/api/v1/map",
+   "group": "Use",
+   "auto": true,
+   "hint": "Every competitor, the competitors for each segment and pricing model, and the segments that nobody serves.",
+   "view": {
+    "hide": [
+     "markdown"
+    ],
+    "order": [
+     "count",
+     "open_segments",
+     "competitors",
+     "segments",
+     "pricing"
+    ],
+    "columns": {
+     "competitors": [
+      "name",
+      "pricing_model",
+      "price",
+      "segments",
+      "strengths",
+      "weaknesses"
+     ],
+     "pricing": [
+      "pricing_model"
+     ]
+    }
+   }
+  },
+  {
+   "id": "brief",
+   "title": "Brief for your product",
+   "method": "POST",
+   "path": "/api/v1/brief",
+   "prefill": true,
+   "hint": "Describe your product. The lists come from the map with no model; the strategist agent writes where you can stand.",
+   "slow": "A local model writes the position: about 30 seconds.",
+   "button": "Write the brief",
+   "fields": [
+    {
+     "name": "product",
+     "label": "Your product",
+     "type": "textarea",
+     "required": true
+    }
+   ],
+   "examples": [
+    {
+     "label": "Team chat for freelancers",
+     "values": {
+      "product": "A hosted team chat for freelancers and agencies of up to ten people, with a one-time price for each workspace."
+     }
+    }
+   ],
+   "view": {
+    "lead": [
+     "position",
+     "watch"
+    ],
+    "order": [
+     "open_segments",
+     "crowded_segments",
+     "unused_pricing",
+     "opportunities",
+     "threats"
+    ]
+   }
+  },
+  {
+   "id": "ask",
+   "title": "Ask a question",
+   "method": "POST",
+   "path": "/api/v1/ask",
+   "group": "Ask",
+   "hint": "Ask about the map in plain words. An agent loop writes its own SELECT statements; it cannot change the data.",
+   "slow": "An agent loop with a local model: 1 to 4 minutes.",
+   "button": "Ask",
+   "prefill": true,
+   "fields": [
+    {
+     "name": "question",
+     "label": "Question",
+     "type": "textarea",
+     "required": true,
+     "rows": 2
+    }
+   ],
+   "examples": [
+    {
+     "label": "Which competitors have no free ...",
+     "values": {
+      "question": "Which competitors have no free plan, and what do they charge?"
+     }
+    },
+    {
+     "label": "Which segment has the most comp...",
+     "values": {
+      "question": "Which segment has the most competitors?"
+     }
+    }
+   ],
+   "view": {
+    "lead": [
+     "answer"
+    ]
+   }
+  }
+ ]
+}
