@@ -112,7 +112,7 @@ These commands work in the project folder:
 | `kdeps test` | Runs the tests of the project: no model, no token |
 | `kdeps doctor` | Checks the setup if something does not work |
 
-To open the agent on your phone, or to let a colleague in the same network try it, run `kdeps run --share` (in a release after 3.49.0). See [Show your agent to other people](https://kdeps.com/workflow/share).
+To open the agent on your phone, or to let a colleague in the same network try it, run `kdeps run --share`. See [Show your agent to other people](https://kdeps.com/workflow/share).
 
 ### Run a ready-made agent
 
@@ -265,7 +265,7 @@ kdeps build --to binary . --include-models
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
 
-For more than one machine, `kdeps model-server router` (in a release after 3.49.0) puts the [llm-d](https://github.com/llm-d/llm-d) router in front of your model servers with no Kubernetes, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
+For more than one machine, `kdeps model-server router` puts the [llm-d](https://github.com/llm-d/llm-d) router in front of your model servers with no Kubernetes, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 

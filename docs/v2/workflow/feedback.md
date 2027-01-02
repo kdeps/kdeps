@@ -6,7 +6,7 @@ searchWords: feedback rating rate answer thumbs up down yes no good bad wrong an
 
 # Hear when an answer is wrong
 
-The people who use your agent see its wrong answers first. With `feedback: true`, they can say so, and `kdeps feedback` shows you the question, the answer and what they said. This page needs a kdeps release after 3.49.0.
+The people who use your agent see its wrong answers first. With `feedback: true`, they can say so, and `kdeps feedback` shows you the question, the answer and what they said.
 
 ```bash
 kdeps add page --feedback
