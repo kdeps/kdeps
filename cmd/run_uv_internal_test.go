@@ -22,6 +22,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -161,4 +162,19 @@ func TestProjectsNeedUV_AgencyAndComponent(t *testing.T) {
 
 	assert.False(t, projectsNeedUV(write("broken/agency.yaml", "kind: [\n")))
 	assert.False(t, projectsNeedUV(write("part/component.yaml", "kind: Component\n")))
+}
+
+// kdeps add says it at once when the new step needs uv and it is missing.
+func TestUV_MissingAfterAdd(t *testing.T) {
+	for _, isThere := range []bool{true, false} {
+		comp := assetComponent(t, "browser")
+		setUV(t, isThere)
+		var out bytes.Buffer
+		printAddNext(&out, comp, nil, "resources/look.yaml", newStepReader{}, "look")
+		if isThere {
+			assert.NotContains(t, out.String(), uvInstall(runtime.GOOS))
+		} else {
+			assert.Contains(t, out.String(), uvInstall(runtime.GOOS))
+		}
+	}
 }
