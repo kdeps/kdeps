@@ -111,7 +111,7 @@ EOF
 API_PID=$!
 if wait_for_kdeps_port "$API_PORT" 30 "$API_PID" "$B_DIR/form.log"; then
     RESP=$(curl -s --max-time 600 "http://127.0.0.1:${KDEPS_BOUND_PORT}/go" 2>&1)
-    if echo "$RESP" | grep -q '"text":"Hello, kdeps"' && echo "$RESP" | grep -q '"title":"Form"'; then
+    if <<<"$RESP" grep -q '"text":"Hello, kdeps"' && <<<"$RESP" grep -q '"title":"Form"'; then
         test_passed "Browser - the component fills a form, clicks, and returns the page text"
     else
         test_failed "Browser - the component fills a form, clicks, and returns the page text" \

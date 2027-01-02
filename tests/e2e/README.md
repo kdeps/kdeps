@@ -63,6 +63,10 @@ of the script. If a scenario starts a server on a fixed port that the script
 does not name, add a comment that names it (`port 16395`, the default of
 kdeps). Prefer a free port.
 
+To look for a text in a variable, write `<<<"$OUT" grep -q "text"`, not
+`echo "$OUT" | grep -q "text"`. `grep -q` ends at the first match, and when
+`echo` is still writing then, the pipe fails although the text is there.
+
 The parts take about the same time: `e2e.sh` deals the scenarios by the seconds
 in `scenario-times.tsv` (a scenario that is not in the file counts as 10 s).
 When the CI shards drift apart, write the file again from a few green runs:

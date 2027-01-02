@@ -54,8 +54,8 @@ else
     test_failed "kdeps new - prints the folder, the two commands and where to read more" "$NEW_OUT"
 fi
 NEW_OUT=$("$KDEPS_BIN" new verbose-agent --verbose 2>/dev/null)
-if echo "$NEW_OUT" | grep -q "^  workflow.yaml$" && echo "$NEW_OUT" | grep -qF "npx skills add" \
-    && echo "$NEW_OUT" | grep -qF "kdeps add http_request fetch --with url=https://example.com"; then
+if <<<"$NEW_OUT" grep -q "^  workflow.yaml$" && <<<"$NEW_OUT" grep -qF "npx skills add" \
+    && <<<"$NEW_OUT" grep -qF "kdeps add http_request fetch --with url=https://example.com"; then
     test_passed "kdeps new --verbose - lists the files and says how to build on the project"
 else
     test_failed "kdeps new --verbose - lists the files and says how to build on the project" "$NEW_OUT"
@@ -189,7 +189,7 @@ fi
 
 # --- kdeps add writes a step, wires it into response, and the project validates ---
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request fetch 2>&1 </dev/null)
-if echo "$ADD_OUT" | grep -q "Created resources/fetch.yaml (calls the http_request component)" \
+if <<<"$ADD_OUT" grep -q "Created resources/fetch.yaml (calls the http_request component)" \
     && grep -q "    - fetch" "$RESP_RES" \
     && grep -q 'url: ""  # required' "$AGENT/resources/fetch.yaml"; then
     test_passed "kdeps add - writes resources/fetch.yaml and adds it to response's requires"
@@ -199,7 +199,7 @@ fi
 # The blank url: kdeps add writes fails validate, naming the file and the input.
 BLANK_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
 if ! "$KDEPS_BIN" validate "$WF" &>/dev/null \
-    && echo "$BLANK_OUT" | grep -q 'resources[^a-z]fetch.yaml:[0-9]*:[0-9]*: component "http_request" requires input "url" but it is empty'; then
+    && <<<"$BLANK_OUT" grep -q 'resources[^a-z]fetch.yaml:[0-9]*:[0-9]*: component "http_request" requires input "url" but it is empty'; then
     test_passed "kdeps add - validate fails on the blank url until it is set"
 else
     test_failed "kdeps add - validate fails on the blank url until it is set" "$(echo "$BLANK_OUT" | tail -3)"
@@ -215,21 +215,21 @@ fi
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request page --with url=https://example.com --with method=GET 2>&1 </dev/null)
 if grep -q '    url: "https://example.com"' "$AGENT/resources/page.yaml" \
     && grep -q '^    method: GET' "$AGENT/resources/page.yaml" \
-    && ! echo "$ADD_OUT" | grep -q "fill in the required inputs" \
+    && ! <<<"$ADD_OUT" grep -q "fill in the required inputs" \
     && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
     test_passed "kdeps add --with - sets the inputs, and the project validates with no edit"
 else
     test_failed "kdeps add --with - sets the inputs, and the project validates with no edit" "$ADD_OUT"
 fi
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request other --with ur=https://example.com 2>&1 </dev/null)
-if [ $? -ne 0 ] && echo "$ADD_OUT" | grep -q 'has no input "ur" (did you mean "url"?)' \
+if [ $? -ne 0 ] && <<<"$ADD_OUT" grep -q 'has no input "ur" (did you mean "url"?)' \
     && [ ! -e "$AGENT/resources/other.yaml" ]; then
     test_passed "kdeps add --with - a wrong input name names the closest one and writes no file"
 else
     test_failed "kdeps add --with - a wrong input name names the closest one and writes no file" "$ADD_OUT"
 fi
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_requst 2>&1)
-if [ $? -ne 0 ] && echo "$ADD_OUT" | grep -q 'did you mean "http_request"'; then
+if [ $? -ne 0 ] && <<<"$ADD_OUT" grep -q 'did you mean "http_request"'; then
     test_passed "kdeps add - a misspelled component names the closest one"
 else
     test_failed "kdeps add - a misspelled component names the closest one" "$ADD_OUT"
@@ -238,7 +238,7 @@ fi
 # --- kdeps add --before, kdeps rename and kdeps remove change a project that works ---
 LLM_RES="$AGENT/resources/llm.yaml"
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request lookup --with url=https://example.com --before llm 2>&1 </dev/null)
-if echo "$ADD_OUT" | grep -q "Added lookup to the requires: of llm (resources/llm.yaml)" \
+if <<<"$ADD_OUT" grep -q "Added lookup to the requires: of llm (resources/llm.yaml)" \
     && grep -q "    - lookup" "$LLM_RES" && ! grep -q "lookup" "$RESP_RES" \
     && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
     test_passed "kdeps add --before - the named step requires the new step, and the last step does not"
@@ -246,13 +246,13 @@ else
     test_failed "kdeps add --before - the named step requires the new step, and the last step does not" "$ADD_OUT"
 fi
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add http_request other --before lmm 2>&1 </dev/null)
-if [ $? -ne 0 ] && echo "$ADD_OUT" | grep -q "did you mean llm?" && [ ! -e "$AGENT/resources/other.yaml" ]; then
+if [ $? -ne 0 ] && <<<"$ADD_OUT" grep -q "did you mean llm?" && [ ! -e "$AGENT/resources/other.yaml" ]; then
     test_passed "kdeps add --before - a wrong step names the closest one and writes no file"
 else
     test_failed "kdeps add --before - a wrong step names the closest one and writes no file" "$ADD_OUT"
 fi
 REN_OUT=$(cd "$AGENT" && "$KDEPS_BIN" rename lookup source 2>&1 </dev/null)
-if echo "$REN_OUT" | grep -q "Renamed the step lookup to source in 2 files" \
+if <<<"$REN_OUT" grep -q "Renamed the step lookup to source in 2 files" \
     && grep -q "^actionId: source" "$AGENT/resources/source.yaml" && [ ! -e "$AGENT/resources/lookup.yaml" ] \
     && grep -q "    - source" "$LLM_RES" && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
     test_passed "kdeps rename - the step has its new name in every file, and the project validates"
@@ -268,8 +268,8 @@ else
 fi
 (cd "$AGENT" && "$KDEPS_BIN" rename answer llm >/dev/null 2>&1 </dev/null)
 REM_OUT=$(cd "$AGENT" && "$KDEPS_BIN" remove source 2>&1 </dev/null)
-if echo "$REM_OUT" | grep -q "Removed the step source (resources/source.yaml)" \
-    && echo "$REM_OUT" | grep -q "Took source out of the requires: in resources/llm.yaml" \
+if <<<"$REM_OUT" grep -q "Removed the step source (resources/source.yaml)" \
+    && <<<"$REM_OUT" grep -q "Took source out of the requires: in resources/llm.yaml" \
     && [ ! -e "$AGENT/resources/source.yaml" ] && ! grep -q -- "- source" "$LLM_RES" \
     && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
     test_passed "kdeps remove - the file and the requires: entry go, and the project validates"
@@ -278,7 +278,7 @@ else
 fi
 rm -f "$AGENT/resources/source.yaml.bak"
 REM_OUT=$(cd "$AGENT" && "$KDEPS_BIN" remove response 2>&1 </dev/null)
-if [ $? -ne 0 ] && echo "$REM_OUT" | grep -q "response is the step that gives the answer" && [ -e "$RESP_RES" ]; then
+if [ $? -ne 0 ] && <<<"$REM_OUT" grep -q "response is the step that gives the answer" && [ -e "$RESP_RES" ]; then
     test_passed "kdeps remove - the step that gives the answer stays"
 else
     test_failed "kdeps remove - the step that gives the answer stays" "$REM_OUT"
@@ -288,7 +288,7 @@ fi
 cp "$RESP_RES" "$RESP_RES.keep"
 sed -i.bak "s|get('llm').message.content|get('llm').message.contnt|" "$RESP_RES" && rm -f "$RESP_RES.bak"
 FIELD_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
-if [ $? -ne 0 ] && echo "$FIELD_OUT" | grep -qF "has no field contnt; did you mean get('llm').message.content?"; then
+if [ $? -ne 0 ] && <<<"$FIELD_OUT" grep -qF "has no field contnt; did you mean get('llm').message.content?"; then
     test_passed "kdeps validate - a wrong field on the reply of a chat step names the correct read"
 else
     test_failed "kdeps validate - a wrong field on the reply of a chat step names the correct read" "$(echo "$FIELD_OUT" | tail -3)"
@@ -314,7 +314,7 @@ else
 fi
 sed -i.bak "s|get('fetch').boddy|get('summarize').message.content|" "$RESP_RES" && rm -f "$RESP_RES.bak"
 FIELD_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
-if [ $? -eq 0 ] && echo "$FIELD_OUT" | grep -qF "get('summarize'): the project has no step summarize (steps: "; then
+if [ $? -eq 0 ] && <<<"$FIELD_OUT" grep -qF "get('summarize'): the project has no step summarize (steps: "; then
     test_passed "kdeps validate - a read of a step that the project does not have gets a warning with the steps"
 else
     test_failed "kdeps validate - a read of a step that the project does not have gets a warning with the steps" "$(echo "$FIELD_OUT" | tail -3)"
@@ -323,7 +323,7 @@ mv "$RESP_RES.keep" "$RESP_RES"
 
 # --- kdeps add python: request data goes in env:, and {{ }} inside the code warns ---
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add python transform 2>&1 </dev/null)
-if echo "$ADD_OUT" | grep -qF "pass request data in env: (Q: \"{{ get('q') }}\") and read os.environ['Q']"; then
+if <<<"$ADD_OUT" grep -qF "pass request data in env: (Q: \"{{ get('q') }}\") and read os.environ['Q']"; then
     test_passed "kdeps add python - next steps say to pass request data in env:"
 else
     test_failed "kdeps add python - next steps say to pass request data in env:" "$ADD_OUT"
@@ -337,7 +337,7 @@ component:
     script: print('{{ get("q") }}')
 PYEOF
 WARN_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
-if echo "$WARN_OUT" | grep -q "warning: .*resources[^a-z]transform.yaml:[0-9]*:[0-9]*: script: (python component) puts request data into the code"; then
+if <<<"$WARN_OUT" grep -q "warning: .*resources[^a-z]transform.yaml:[0-9]*:[0-9]*: script: (python component) puts request data into the code"; then
     test_passed "kdeps validate - warns when request data is pasted into a python script"
 else
     test_failed "kdeps validate - warns when request data is pasted into a python script" "$(echo "$WARN_OUT" | tail -4)"
@@ -353,7 +353,7 @@ component:
       Q: "{{ get('q') }}"
 PYEOF
 WARN_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
-if [ $? -eq 0 ] && ! echo "$WARN_OUT" | grep -q "puts request data"; then
+if [ $? -eq 0 ] && ! <<<"$WARN_OUT" grep -q "puts request data"; then
     test_passed "kdeps validate - no warning once the script reads env:"
 else
     test_failed "kdeps validate - no warning once the script reads env:" "$(echo "$WARN_OUT" | tail -4)"
@@ -364,14 +364,14 @@ COMP_SRC=$(mktemp -d)
 ( cd "$COMP_SRC" && "$KDEPS_BIN" new asker --template component >/dev/null 2>&1 )
 ADD_OUT=$(cd "$AGENT" && "$KDEPS_BIN" add "$COMP_SRC/asker" ask 2>&1 </dev/null)
 sed -i.bak "s|question: \"\"|question: \"{{ get('q') }}\"|" "$AGENT/resources/ask.yaml" 2>/dev/null && rm -f "$AGENT/resources/ask.yaml.bak"
-if echo "$ADD_OUT" | grep -q "to components/asker" && [ -f "$AGENT/components/asker/component.yaml" ] \
+if <<<"$ADD_OUT" grep -q "to components/asker" && [ -f "$AGENT/components/asker/component.yaml" ] \
     && grep -q "name: asker" "$AGENT/resources/ask.yaml" && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
     test_passed "kdeps add FOLDER - copies a component you wrote into components/ and calls it"
 else
     test_failed "kdeps add FOLDER - copies a component you wrote into components/ and calls it" "$ADD_OUT $("$KDEPS_BIN" validate "$WF" 2>&1 | tail -3)"
 fi
 INSTALL_OUT=$("$KDEPS_BIN" install "$COMP_SRC/asker" 2>&1)
-if echo "$INSTALL_OUT" | grep -q "is a component folder: to use it in a project, run kdeps add"; then
+if <<<"$INSTALL_OUT" grep -q "is a component folder: to use it in a project, run kdeps add"; then
     test_passed "kdeps install FOLDER - points a component folder at kdeps add"
 else
     test_failed "kdeps install FOLDER - points a component folder at kdeps add" "$INSTALL_OUT"
@@ -384,10 +384,10 @@ AG_DIR=$(mktemp -d)
 ROOT_OUT=$(cd "$AG_DIR/crew" && "$KDEPS_BIN" add chat ask 2>&1)
 AGENT_OUT=$(cd "$AG_DIR/crew" && "$KDEPS_BIN" add agent writer 2>&1)
 STEP_OUT=$(cd "$AG_DIR/crew" && "$KDEPS_BIN" add chat think --dir agents/example-agent 2>&1)
-if echo "$ROOT_OUT" | grep -q "this folder is an agency" \
+if <<<"$ROOT_OUT" grep -q "this folder is an agency" \
     && [ -f "$AG_DIR/crew/agents/writer/workflow.yaml" ] && grep -q "agents/writer" "$AG_DIR/crew/agency.yaml" \
-    && echo "$AGENT_OUT" | grep -q "name: Ask writer" \
-    && echo "$STEP_OUT" | grep -q "Added think to the requires: of response (workflow.yaml)" \
+    && <<<"$AGENT_OUT" grep -q "name: Ask writer" \
+    && <<<"$STEP_OUT" grep -q "Added think to the requires: of response (workflow.yaml)" \
     && grep -q "requires: \[askHelper, think\]" "$AG_DIR/crew/agents/example-agent/workflow.yaml" \
     && "$KDEPS_BIN" validate "$AG_DIR/crew/agency.yaml" &>/dev/null; then
     test_passed "kdeps add agent / kdeps add --dir agents/NAME - the agency grows and validates"
@@ -431,7 +431,7 @@ fi
 # --- a template that is not a project scaffold fails before it writes ---
 for tpl in knowledge resources no-such-template; do
     out=$("$KDEPS_BIN" new "scaffold-$tpl" --template "$tpl" 2>&1)
-    if [ $? -ne 0 ] && echo "$out" | grep -q "unknown template \"$tpl\": use one of agency, api-service" \
+    if [ $? -ne 0 ] && <<<"$out" grep -q "unknown template \"$tpl\": use one of agency, api-service" \
         && [ ! -e "scaffold-$tpl" ]; then
         test_passed "kdeps new --template $tpl - unknown template, nothing written"
     else

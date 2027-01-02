@@ -131,7 +131,7 @@ if grep -q "kdeps-subagent-" "$TEST_DIR/where.txt" 2>/dev/null; then
 else
     test_failed "Loop subagents - the subagent works in a copy and its file comes back" "resp=$RESP"
 fi
-if echo "$RESP" | grep -q "in the working directory now, not committed: where.txt"; then
+if <<<"$RESP" grep -q "in the working directory now, not committed: where.txt"; then
     test_passed "Loop subagents - the chat reads which files changed"
 else
     test_failed "Loop subagents - the chat reads which files changed" "resp=$RESP"

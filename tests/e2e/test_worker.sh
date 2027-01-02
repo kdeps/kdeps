@@ -126,7 +126,7 @@ if grep -qE "^(one|two) changed, not committed$" "$TEST_DIR/first.txt" 2>/dev/nu
 else
     test_failed "Worker - the subagent runs on a worker and its file comes back" "resp=$RESP $(tail -3 "$ROOT/one.log")"
 fi
-if echo "$RESP" | grep -q "in the working directory now, not committed: first.txt"; then
+if <<<"$RESP" grep -q "in the working directory now, not committed: first.txt"; then
     test_passed "Worker - the chat reads which files changed"
 else
     test_failed "Worker - the chat reads which files changed" "resp=$RESP"

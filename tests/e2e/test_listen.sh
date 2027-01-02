@@ -173,7 +173,7 @@ for _ in $(seq 1 100); do
         --data "$BODY" "http://127.0.0.1:$HPORT/hooks/github" 2>/dev/null) && [ -n "$REPLY" ] && break
     sleep 0.2
 done
-if printf '%s' "$REPLY" | grep -qF '"action":"opened"'; then
+if <<<"$REPLY" grep -qF '"action":"opened"'; then
     test_passed "listen - a signed webhook POST answers with the run result"
 else
     test_failed "listen - signed webhook" "reply=$REPLY $(tail -20 "$HDIR/out.log")"
@@ -410,7 +410,7 @@ else
 fi
 sed -i.bak 's/cron: "0 9 1 1 \*"/cron: "61 * * * *"/' "$SDIR/proj/workflow.yaml"
 OUT=$(srun validate workflow.yaml 2>&1)
-if [ $? -ne 0 ] && echo "$OUT" | grep -qF 'schedule.cron "61 * * * *"'; then
+if [ $? -ne 0 ] && <<<"$OUT" grep -qF 'schedule.cron "61 * * * *"'; then
     test_passed "listen - a bad schedule.cron fails validate"
 else
     test_failed "listen - bad cron" "$OUT"

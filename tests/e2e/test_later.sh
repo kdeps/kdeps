@@ -98,7 +98,7 @@ for _ in $(seq 1 100); do
 done
 
 OUT=$(ask '{"chat":42,"at":"in 2 seconds","text":"Call Anna","id":"soon"}')
-if echo "$OUT" | grep -qF '"id":"soon"' && wait_log '"remind":"Call Anna"' &&
+if <<<"$OUT" grep -qF '"id":"soon"' && wait_log '"remind":"Call Anna"' &&
     grep -F '"remind":"Call Anna"' "$WORK_DIR/out.log" | grep -F '"chat":42' | grep -qF '"order":12'; then
     test_passed "Later - a job runs at its time, with the input of the run that made it"
 else
@@ -110,15 +110,15 @@ LIST=$(k proj later)
 TICK=$(k proj run --tick reminders)
 GONE=$(k proj later cancel plants)
 AFTER=$(k proj later)
-if echo "$LIST" | grep -qF "plants  Water the plants  (in 3 hours)" && echo "$TICK" | grep -qF "Water the plants" &&
-    echo "$GONE" | grep -qF "Cancelled: plants" && echo "$AFTER" | grep -qF "No jobs wait"; then
+if <<<"$LIST" grep -qF "plants  Water the plants  (in 3 hours)" && <<<"$TICK" grep -qF "Water the plants" &&
+    <<<"$GONE" grep -qF "Cancelled: plants" && <<<"$AFTER" grep -qF "No jobs wait"; then
     test_passed "Later - kdeps later shows and cancels a job, --tick tries it"
 else
     test_failed "Later - kdeps later" "$LIST | $TICK | $GONE | $AFTER"
 fi
 
 OUT=$(ask '{"chat":42,"at":"tomorrow","text":"x","id":"y"}')
-if echo "$OUT" | grep -qF 'tomorrow at 9:00'; then
+if <<<"$OUT" grep -qF 'tomorrow at 9:00'; then
     test_passed "Later - a day with no time says what to write"
 else
     test_failed "Later - a day with no time says what to write" "$OUT"
@@ -255,7 +255,7 @@ fi
 sed '/id: reminders/,$d' "$WORK_DIR/proj/workflow.yaml" > "$WORK_DIR/short.yaml"
 cp "$WORK_DIR/short.yaml" "$WORK_DIR/proj/workflow.yaml"
 OUT=$(k proj validate workflow.yaml)
-if [ $? -ne 0 ] && echo "$OUT" | grep -qF "later: {}"; then
+if [ $? -ne 0 ] && <<<"$OUT" grep -qF "later: {}"; then
     test_passed "Later - validate asks for the listener that is missing"
 else
     test_failed "Later - validate asks for the listener that is missing" "$(echo "$OUT" | tail -5)"

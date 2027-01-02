@@ -92,7 +92,7 @@ deploy:
 EOF
 OUT=$(cd "$MG_DIR/repl" && printf 'hello\n/quit\n' | timeout 120 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
 PORT=$(cat "$PB_PORTFILE" 2>/dev/null)
-if ! echo "$OUT" | grep -q "PYBOT hello"; then
+if ! <<<"$OUT" grep -q "PYBOT hello"; then
     test_failed "model guard - a chat answers from the guarded model" "$(echo "$OUT" | tail -15) server log: $(tail -20 "$PB_LOG" 2>/dev/null)"
 elif [ -z "$PORT" ]; then
     test_passed "model guard - the model server stops after a normal exit"
@@ -140,7 +140,7 @@ if wait_for_kdeps_port "$API_PORT" 60 "$MG_PID" "$MG_DIR/api.log"; then
     kill -9 "$MG_PID" 2>/dev/null
     wait "$MG_PID" 2>/dev/null
     MG_PID=""
-    if ! echo "$RESP" | grep -q 'PYBOT hello' || [ -z "$PORT" ]; then
+    if ! <<<"$RESP" grep -q 'PYBOT hello' || [ -z "$PORT" ]; then
         test_failed "model guard - the model server stops after kill -9" "resp=$RESP port=$PORT log=$(tail -15 "$MG_DIR/api.log") server log: $(tail -20 "$PB_LOG" 2>/dev/null)"
     elif model_stops "$PORT" any; then
         test_passed "model guard - the model server stops after kill -9"
@@ -164,9 +164,9 @@ MG_PID=$!
 if wait_for_kdeps_port "$API_PORT" 60 "$MG_PID" "$MG_DIR/idle.log"; then
     RESP=$(curl -s --max-time 60 "http://127.0.0.1:${API_PORT}/hi?q=one" 2>&1)
     PORT=$(cat "$PB_PORTFILE" 2>/dev/null)
-    if [ -n "$PORT" ] && echo "$RESP" | grep -q 'PYBOT one' && port_file_goes && ! model_up "$PORT"; then
+    if [ -n "$PORT" ] && <<<"$RESP" grep -q 'PYBOT one' && port_file_goes && ! model_up "$PORT"; then
         RESP=$(curl -s --max-time 60 "http://127.0.0.1:${API_PORT}/hi?q=two" 2>&1)
-        if echo "$RESP" | grep -q 'PYBOT two'; then
+        if <<<"$RESP" grep -q 'PYBOT two'; then
             test_passed "model guard - idle stops the server, and the next request loads it again"
         else
             test_failed "model guard - idle stops the server, and the next request loads it again" "resp=$RESP log=$(tail -15 "$MG_DIR/idle.log")"

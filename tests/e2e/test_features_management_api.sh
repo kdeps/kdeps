@@ -165,7 +165,7 @@ if [ -n "$STATUS_RESP" ]; then
         fi
     else
         # Fallback: raw string checks
-        if echo "$STATUS_RESP" | grep -q '"status".*"ok"'; then
+        if <<<"$STATUS_RESP" grep -q '"status".*"ok"'; then
             test_passed "Management API - status body contains ok"
         else
             test_failed "Management API - status body contains ok" "response: $STATUS_RESP"
@@ -200,7 +200,7 @@ BAD_CODE=$(curl -s -o "$BAD_BODY" -w "%{http_code}" -X POST \
     -H "Authorization: Bearer ${MGMT_TOKEN}" "http://127.0.0.1:${MGMT_PORT}/_kdeps/reload" 2>/dev/null)
 PING=$(curl -s -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN}" "http://127.0.0.1:${MGMT_PORT}/api/v1/ping" 2>/dev/null)
 if [ "$BAD_CODE" = "422" ] && grep -qF "depends on unknown resource 'gone'" "$BAD_BODY" &&
-    echo "$PING" | grep -q '"pong":true'; then
+    <<<"$PING" grep -q '"pong":true'; then
     test_passed "Management API - reload of an invalid workflow is 422 and keeps the last good one"
 else
     test_failed "Management API - reload of an invalid workflow is 422 and keeps the last good one" \
@@ -220,7 +220,7 @@ _mgmt_put() { # path file
         "http://127.0.0.1:${MGMT_PORT}/_kdeps/$1" 2>/dev/null
 }
 PUSH_BODY=$(_mgmt_put workflow "$PUSH_DIR/p/workflow.yaml")
-if echo "$PUSH_BODY" | grep -q "kdeps build --to package" && [ -f "$TEST_DIR/resources/ping.yaml" ] &&
+if <<<"$PUSH_BODY" grep -q "kdeps build --to package" && [ -f "$TEST_DIR/resources/ping.yaml" ] &&
     grep -q "1\.0\.0" "$TEST_DIR/workflow.yaml"; then
     test_passed "Management API - a refused workflow push changes no file"
 else
@@ -228,7 +228,7 @@ else
 fi
 (cd "$PUSH_DIR/p" && "$KDEPS_BIN" build --to package . >/dev/null 2>&1)
 PUSH_BODY=$(_mgmt_put package "$(ls "$PUSH_DIR"/p/*.kdeps)")
-if echo "$PUSH_BODY" | grep -q '"version":"1.1.0"' && grep -q "1\.1\.0" "$TEST_DIR/workflow.yaml"; then
+if <<<"$PUSH_BODY" grep -q '"version":"1.1.0"' && grep -q "1\.1\.0" "$TEST_DIR/workflow.yaml"; then
     test_passed "Management API - a push of a kdeps build --to package file is served"
 else
     test_failed "Management API - a push of a kdeps build --to package file is served" "$PUSH_BODY"

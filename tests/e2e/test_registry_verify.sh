@@ -55,7 +55,7 @@ metadata:
   description: Answers
 YAML
 run_capturing "$KDEPS_BIN" verify "$TMP_CLEAN"
-if [ $EXIT_CODE -eq 0 ] && echo "$OUTPUT" | grep -qiE "ready|publish|ok|no issue"; then
+if [ $EXIT_CODE -eq 0 ] && <<<"$OUTPUT" grep -qiE "ready|publish|ok|no issue"; then
     test_passed "registry verify - clean directory exits 0"
 else
     test_failed "registry verify - clean directory exits 0" "exit=$EXIT_CODE output=$OUTPUT"
@@ -100,7 +100,7 @@ cat > "$TMP_MODEL/resource.yaml" <<'YAML'
 model: gpt-4o
 YAML
 run_capturing "$KDEPS_BIN" verify "$TMP_MODEL"
-if [ $EXIT_CODE -eq 0 ] && echo "$OUTPUT" | grep -qiE "WARN|warn"; then
+if [ $EXIT_CODE -eq 0 ] && <<<"$OUTPUT" grep -qiE "WARN|warn"; then
     test_passed "registry verify - hardcoded model exits 0 with WARN"
 else
     test_failed "registry verify - hardcoded model exits 0 with WARN" "exit=$EXIT_CODE output=$OUTPUT"

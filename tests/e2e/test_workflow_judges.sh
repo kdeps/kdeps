@@ -168,7 +168,7 @@ chat:
         allowedTools: [write_file]
 YAML
 BAD_OUT=$("$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
-if echo "$BAD_OUT" | grep -q 'chat.guardrails.judges\[0\]: judge "lonely" needs criteria or graders'; then
+if <<<"$BAD_OUT" grep -q 'chat.guardrails.judges\[0\]: judge "lonely" needs criteria or graders'; then
     test_passed "Workflow judges - a judge without criteria or graders is rejected"
 else
     test_failed "Workflow judges - a judge without criteria or graders is rejected" "$(echo "$BAD_OUT" | tail -5)"
@@ -190,7 +190,7 @@ chat:
         criteria: c
 YAML
 BOTH_OUT=$("$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
-if echo "$BOTH_OUT" | grep -q 'set judges or judgePreset, not both'; then
+if <<<"$BOTH_OUT" grep -q 'set judges or judgePreset, not both'; then
     test_passed "Workflow judges - judges and judgePreset together are rejected"
 else
     test_failed "Workflow judges - judges and judgePreset together are rejected" "$(echo "$BOTH_OUT" | tail -5)"
@@ -218,19 +218,19 @@ NOTES=$(echo "$RESP" | python3 -c 'import json,sys; d=json.load(sys.stdin); d=d.
 PRESET=$(echo "$RESP" | python3 -c 'import json,sys; d=json.load(sys.stdin); d=d.get("data",d); print(json.dumps(d.get("preset")))' 2>/dev/null)
 GRADED=$(echo "$RESP" | python3 -c 'import json,sys; d=json.load(sys.stdin); d=d.get("data",d); print(json.dumps(d.get("graded")))' 2>/dev/null)
 
-if echo "$NOTES" | grep -q "REVISED notes" && ! echo "$NOTES" | grep -q "DRAFT"; then
+if <<<"$NOTES" grep -q "REVISED notes" && ! <<<"$NOTES" grep -q "DRAFT"; then
     test_passed "Workflow judges - rejected draft is revised with the judges' feedback"
 else
     test_failed "Workflow judges - rejected draft is revised with the judges' feedback" "resp=$RESP"
 fi
 
-if echo "$GRADED" | grep -q "REVISED notes"; then
+if <<<"$GRADED" grep -q "REVISED notes"; then
     test_passed "Workflow judges - a grader-only judge rejects without a model call"
 else
     test_failed "Workflow judges - a grader-only judge rejects without a model call" "resp=$RESP"
 fi
 
-if echo "$PRESET" | grep -q "REVISED notes" && grep -q "scope, clarity, failure-modes, readiness" "$LOG_FILE"; then
+if <<<"$PRESET" grep -q "REVISED notes" && grep -q "scope, clarity, failure-modes, readiness" "$LOG_FILE"; then
     test_passed "Workflow judges - judgePreset runs the preset's judges"
 else
     test_failed "Workflow judges - judgePreset runs the preset's judges" "resp=$RESP"

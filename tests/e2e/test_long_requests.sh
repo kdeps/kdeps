@@ -108,15 +108,15 @@ RUNS="http://127.0.0.1:${PORT}/_kdeps/runs"
 R=$(start_run '{"topic":"tea","seconds":2}')
 FIRST=$(ask "$RUNS/$R")
 LAST=$(ask "$RUNS/$R?wait=30s")
-if [ "$(cat "$LR_DIR/code.txt")" = 202 ] && echo "$FIRST" | grep -qE '"state":"(queued|running)"' \
-    && echo "$LAST" | grep -q '"state":"done"' && echo "$LAST" | grep -q '"result":{"report":"All about tea"}'; then
+if [ "$(cat "$LR_DIR/code.txt")" = 202 ] && <<<"$FIRST" grep -qE '"state":"(queued|running)"' \
+    && <<<"$LAST" grep -q '"state":"done"' && <<<"$LAST" grep -q '"result":{"report":"All about tea"}'; then
     test_passed "long requests - 202 at once, and the result after the run"
 else
     test_failed "long requests - state" "code $(cat "$LR_DIR/code.txt"), first $FIRST, last $LAST"
 fi
 
 ANSWER=$(ask -w ' %{http_code}' "$RUNS/$R/result")
-if echo "$ANSWER" | grep -q '"success":true' && echo "$ANSWER" | grep -q ' 200$'; then
+if <<<"$ANSWER" grep -q '"success":true' && <<<"$ANSWER" grep -q ' 200$'; then
     test_passed "long requests - /result is the answer of the route"
 else
     test_failed "long requests - /result" "$ANSWER"
@@ -125,8 +125,8 @@ fi
 BAD=$(start_run '{"seconds":0}')
 FAILED_RUN=$(ask "$RUNS/$BAD?wait=30s")
 BAD_ANSWER=$(ask -w ' %{http_code}' "$RUNS/$BAD/result")
-if echo "$FAILED_RUN" | grep -q '"state":"failed"' && echo "$FAILED_RUN" | grep -q 'Give a topic' \
-    && echo "$BAD_ANSWER" | grep -q ' 422$'; then
+if <<<"$FAILED_RUN" grep -q '"state":"failed"' && <<<"$FAILED_RUN" grep -q 'Give a topic' \
+    && <<<"$BAD_ANSWER" grep -q ' 422$'; then
     test_passed "long requests - a run that fails has the message and the status of the route"
 else
     test_failed "long requests - failed run" "$FAILED_RUN, $BAD_ANSWER"
@@ -134,7 +134,7 @@ fi
 
 S=$(start_run '{"topic":"tea","seconds":1}')
 STREAM=$(ask -N -H 'Accept: text/event-stream' "$RUNS/$S")
-if echo "$STREAM" | grep -q '"event":"resource.completed".*"actionId":"work"' \
+if <<<"$STREAM" grep -q '"event":"resource.completed".*"actionId":"work"' \
     && echo "$STREAM" | tail -3 | grep -q '"state":"done"'; then
     test_passed "long requests - the stream has each step and then the state"
 else
@@ -144,7 +144,7 @@ fi
 C=$(start_run '{"topic":"tea","seconds":25}')
 ask -X POST "$RUNS/$C/cancel" > "$LR_DIR/cancel.txt"
 CANCELLED=$(ask "$RUNS/$C?wait=15s")
-if echo "$CANCELLED" | grep -q '"state":"cancelled"'; then
+if <<<"$CANCELLED" grep -q '"state":"cancelled"'; then
     test_passed "long requests - a cancel stops the run"
 else
     test_failed "long requests - cancel" "$(cat "$LR_DIR/cancel.txt"), $CANCELLED"
@@ -153,7 +153,7 @@ fi
 stop_kdeps
 if start_kdeps; then
     AGAIN=$(ask "http://127.0.0.1:${PORT}/_kdeps/runs/$R")
-    if echo "$AGAIN" | grep -q 'All about tea'; then
+    if <<<"$AGAIN" grep -q 'All about tea'; then
         test_passed "long requests - the result survives a restart of kdeps"
     else
         test_failed "long requests - restart" "$AGAIN, $(tail -10 "$LR_DIR/run.log")"

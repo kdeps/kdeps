@@ -104,7 +104,7 @@ mock_calls() { grep -c "BODYLIMIT" "${E2E_MOCK_LLM_LOG:-/dev/null}" 2>/dev/null 
 
 BEFORE=$(mock_calls)
 RESP=$(run_ask "default")
-if echo "$RESP" | grep -q "MOCK REPLY"; then
+if <<<"$RESP" grep -q "MOCK REPLY"; then
     test_passed "Workflow body limit - a request under the limit reaches the model"
 else
     test_failed "Workflow body limit - a request under the limit reaches the model" "resp=$RESP"
@@ -113,7 +113,7 @@ fi
 MID=$(mock_calls)
 RESP=$(run_ask "small" "$TEST_DIR/small")
 AFTER=$(mock_calls)
-if echo "$RESP" | grep -q "\"success\":false" && grep -q "exceeds openai limit of 20 bytes" "$LOG_FILE" && [ "$AFTER" = "$MID" ]; then
+if <<<"$RESP" grep -q "\"success\":false" && grep -q "exceeds openai limit of 20 bytes" "$LOG_FILE" && [ "$AFTER" = "$MID" ]; then
     test_passed "Workflow body limit - a request over the limit fails before the model call"
 else
     test_failed "Workflow body limit - a request over the limit fails before the model call" "resp=$RESP before=$BEFORE mid=$MID after=$AFTER"

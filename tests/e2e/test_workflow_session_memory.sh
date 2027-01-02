@@ -143,7 +143,7 @@ write_visits_project "$BAD_DIR" 16395 "session:
   ttl: one week"
 if BAD_OUT=$("$KDEPS_BIN" validate "$BAD_DIR/workflow.yaml" 2>&1); then
     test_failed "Session memory - validate refuses a bad ttl" "$BAD_OUT"
-elif echo "$BAD_OUT" | grep -q "session.ttl"; then
+elif <<<"$BAD_OUT" grep -q "session.ttl"; then
     test_passed "Session memory - validate refuses a bad ttl"
 else
     test_failed "Session memory - validate refuses a bad ttl" "$BAD_OUT"
