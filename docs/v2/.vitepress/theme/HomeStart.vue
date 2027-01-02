@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-const install = 'brew install kdeps/tap/kdeps && kdeps new my-agent'
+const install = 'brew install kdeps/tap/kdeps'
 const copied = ref(false)
 
 async function copy() {
@@ -21,7 +21,7 @@ async function copy() {
   <section class="start">
     <div class="container">
       <h2 class="section-title">Your first workflow, on your machine</h2>
-      <p class="section-sub">Install kdeps and make a project. The quickstart does the rest in about five minutes.</p>
+      <p class="section-sub">Install kdeps. The quickstart gives you an agent that answers in about five minutes.</p>
 
       <div class="cmd">
         <code><span class="prompt">$</span> {{ install }}</code>

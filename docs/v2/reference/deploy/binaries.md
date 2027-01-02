@@ -18,7 +18,7 @@ kdeps build --to binary myagent-1.0.0.kdeps --arch linux-amd64
 kdeps build --to binary myagent-1.0.0.kdeps --output dist/
 
 # Pin a specific kdeps runtime version
-kdeps build --to binary myagent-1.0.0.kdeps --kdeps-version 3.49.0
+kdeps build --to binary myagent-1.0.0.kdeps --kdeps-version 3.50.0
 ```
 
 ## How it works

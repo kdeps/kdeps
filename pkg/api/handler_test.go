@@ -83,7 +83,7 @@ func TestDiscovery_OpenAPI(t *testing.T) {
 	}
 	paths, _ := doc["paths"].(map[string]any)
 	wantPaths := []string{
-		"/api", "/api/stop", "/apis", "/openapi/v3",
+		"/api", "/api/agent", "/api/stop", "/apis", "/openapi/v3",
 		toolsPrefix, toolsPrefix + "/{name}/call",
 	}
 	if len(paths) != len(wantPaths) {

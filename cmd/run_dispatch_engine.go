@@ -71,9 +71,12 @@ func printRoutesTo(w io.Writer, serverConfig *domain.APIServerConfig) {
 	}
 }
 
-// printTryIt prints the TryIt text and the web pages, if any.
+// printTryIt prints the TryIt text, its kdeps ask command and the web pages, if any.
 func printTryIt(workflow *domain.Workflow, addr string) {
-	fmt.Fprint(os.Stdout, TryIt(workflow, addr)+mcpAddress(workflow, addr)+webPages(workflow, addr))
+	fmt.Fprint(
+		os.Stdout,
+		TryIt(workflow, addr)+tryAsk(workflow, addr)+mcpAddress(workflow, addr)+webPages(workflow, addr),
+	)
 }
 
 // mcpAddress is where MCP clients call the server, or "" without apiServer.mcp.

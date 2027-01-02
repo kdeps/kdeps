@@ -337,10 +337,11 @@ func runningFrom(ctx context.Context, log string) *api.Endpoint {
 }
 
 // watchRunLog keeps the log of this process small, when --background started it.
-func watchRunLog(ctx context.Context) {
+// It reports whether --background did.
+func watchRunLog(ctx context.Context) bool {
 	log := os.Getenv(runLogEnv)
 	if log == "" {
-		return
+		return false
 	}
 	_ = os.Unsetenv(runLogEnv) // not for the commands of the steps
 	describe(func(ep *api.Endpoint) { ep.Log = log })
@@ -358,6 +359,7 @@ func watchRunLog(ctx context.Context) {
 			}
 		}
 	}()
+	return true
 }
 
 // shortenLog moves the text of a log of more than limit bytes to the older log.
@@ -397,6 +399,7 @@ func describeRun(workflow *domain.Workflow, workflowPath string, flags *RunFlags
 	describe(func(ep *api.Endpoint) {
 		ep.Name, ep.Project, ep.Mode, ep.Worker = name, file, runMode(workflow, flags), isScaleWorker()
 	})
+	api.SetAgent(func() api.Agent { return askedAgent(name, workflow, workflowPath, flags.DevMode) })
 }
 
 func runMode(workflow *domain.Workflow, flags *RunFlags) string {

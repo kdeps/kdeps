@@ -178,7 +178,7 @@ func (s *Server) HandleFeedback(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		respondMiddlewareError(w, r, domain.ErrCodeRequestTooLarge, "the feedback is too long")
 		return
 	}
-	if json.NewDecoder(bytes.NewReader(body)).Decode(&said) != nil || said.Good == nil {
+	if json.Unmarshal(bytes.TrimPrefix(body, utf8BOM), &said) != nil || said.Good == nil {
 		respondMiddlewareError(w, r, domain.ErrCodeBadRequest,
 			`send JSON: {"good": true}, or {"good": false, "comment": "what was wrong"}`)
 		return

@@ -511,6 +511,7 @@ scenario test_feedback.sh
 scenario test_share.sh
 scenario test_undo.sh
 scenario test_background.sh
+scenario test_ask.sh
 
 [ -z "${E2E_LANE:-}" ] || _e2e_run_lane
 

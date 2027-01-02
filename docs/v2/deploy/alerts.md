@@ -6,7 +6,7 @@ searchWords: alert alerts alerting notify notification message monitor monitorin
 
 # Get a message when an agent fails
 
-An agent that runs on a schedule can fail each night, and nobody sees it: the error is only in the log. Give kdeps an address, and it sends one message when a failure starts and one when it is over. This needs a kdeps release after 3.49.0.
+An agent that runs on a schedule can fail each night, and nobody sees it: the error is only in the log. Give kdeps an address, and it sends one message when a failure starts and one when it is over.
 
 Make a webhook URL in Slack, and put it in the `.env` file of the project:
 
