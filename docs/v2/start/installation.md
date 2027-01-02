@@ -59,19 +59,13 @@ kdeps upgrade --self                           # the newest stable release
 kdeps upgrade --self --target-version 3.49.0   # one version, also an older one
 ```
 
-With Homebrew or Scoop, `kdeps upgrade --self` prints the command to run. If it says `unknown flag: --self`, your kdeps is older than 3.47.0: run the install command of this page again. That also works for each later version.
+With Homebrew or Scoop, `kdeps upgrade --self` prints the command to run. If it says `unknown flag: --self`, run the install command of this page again.
 
-Then get the parts that kdeps downloaded, and the newer versions of your installed agents:
-
-```bash
-kdeps upgrade                 # the tools and templates of kdeps
-kdeps upgrade --check         # lists the installed agents that have a newer version
-kdeps upgrade chatgpt-clone   # updates one agent
-```
+Then run `kdeps upgrade`, which gets the newest tools and templates. `kdeps upgrade --check` lists the installed agents that have a newer version, and `kdeps upgrade NAME` updates one.
 
 Your projects, settings and downloaded models stay as they are. An installed agent keeps the files that you added. If you changed a file that the new version also changes, your copy stays as `<file>.bak`.
 
-kdeps does not update itself. Before an upgrade, read the [Upgrade notes](/reference/upgrade-notes): what changed for a project that already runs, and what you must do. If the new version breaks your agent, `--target-version` is the way back. [Update kdeps](/reference/start/installation#update-kdeps) has what is different with Homebrew, Scoop, Windows and old versions.
+Before you update an agent that people use, read the [Upgrade notes](/reference/upgrade-notes). If the new version breaks it, `--target-version` is the way back. [Update kdeps](/reference/start/installation#update-kdeps) has the details for Homebrew, Scoop, Windows and old versions.
 
 To uninstall kdeps, see [Uninstall kdeps](/reference/start/installation#remove-kdeps).
 
