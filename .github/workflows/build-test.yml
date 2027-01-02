@@ -826,16 +826,18 @@ jobs:
         # once exceeded the windows-latest runner's page-file commit limit
         # ("VirtualAlloc ... errno=1455 / fatal error: out of memory" in
         # cmd/link). It runs the finished ones four at a time, and the tests of
-        # cmd in five parts.
+        # cmd in five parts at the same time.
         # The cmd shard also proves that the whole module builds and vets on
         # Windows, next to its tests. go build links nothing for more than one
         # package, so it does not add a linker.
         run: |
           set -euo pipefail
           split=()
+          lanes=4
           checks=""
           if [ "$UNIT_SHARD" = cmd ]; then
             pkgs=./cmd/...
+            lanes=5  # one for each part: with 4 the last part waited for the first to end
             split=(-split 'cmd=^TestCommands_InADamagedPlace$/^(a|an|no|nothing)_' -split 'cmd=^TestCommands_InADamagedPlace$' -split 'cmd=^TestCommands_WithSettings$' -split 'cmd=^Test[A-E]')
             (go build ./... && go vet ./...) > "$RUNNER_TEMP/checks.log" 2>&1 &
             checks=$!
@@ -844,7 +846,7 @@ jobs:
           fi
           [ -n "$pkgs" ] || { echo "shard $UNIT_SHARD has no packages" >&2; exit 1; }
           # shellcheck disable=SC2086 # pkgs is a list of packages
-          go run ./tools/testlanes "${split[@]}" -- -short -failfast -parallel 1 -count=1 -timeout=20m $pkgs
+          go run ./tools/testlanes -lanes "$lanes" "${split[@]}" -- -short -failfast -parallel 1 -count=1 -timeout=20m $pkgs
           if [ -n "$checks" ] && ! wait "$checks"; then
             cat "$RUNNER_TEMP/checks.log"
             echo "go build or go vet failed on Windows" >&2
