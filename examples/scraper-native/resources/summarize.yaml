@@ -2,6 +2,7 @@ actionId: summarize
 name: Summarize Page
 flow:
   requires: [fetch]
+# The model gets the first 2000 words of the page, without the list of its links.
 chat:
   model:
     name: llama3.2
@@ -16,4 +17,4 @@ chat:
 
       URL: {{ get('url') }}
       Content:
-      {{ output('fetch') }}
+      {{ truncateWords(split(output('fetch'), '\nLink: ')[0], 2000) }}

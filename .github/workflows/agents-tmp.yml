@@ -4,15 +4,15 @@ permissions: {contents: read}
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        part: [small scraper-native, small search-web-native, small voice-assistant, small telegram-bot, small mcp-tools, small design-review, small embedding-rag, small batch-processing, small codeguard-agency, small chatgpt-clone, pack bookkeeping-agency, pack competitor-agency, pack frontdesk-agency, pack leadscore-agency, pack product-agency, pack autoresearch-agent, pack docchase-agent, pack interview-agent, pack noshow-agent, pack persona-agent, pack purchasing-agent, pack skill-agent, pack status-digest-agent]
+        part: [two mcp ministral3, two mcp qwen3.5:4b, two mcp qwen3.5:2b, two tg b, two tg c, two tg m, two tg n, two scrape, two scrape ministral3, two batch, two skill orig-1, two skill orig-2, two skill fix-1, two skill fix-2, two skill fix-3, two skill qwen-1, two pack docchase-agent, two pack noshow-agent, two pack leadscore-agency, two pack purchasing-agent, two pack bookkeeping-agency]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh; echo "$HOME/.local/bin" >> $GITHUB_PATH; npm install --silent --prefix "$RUNNER_TEMP/pw" --no-save playwright-core@1.56.1; mkdir -p $RUNNER_TEMP/out
-      - run: kdeps --version; set -- $PART; PW=$RUNNER_TEMP/pw OUT=$RUNNER_TEMP/out bash tests/e2e/agents-tmp/$1.sh $2
+      - run: kdeps --version; set -- $PART; PW=$RUNNER_TEMP/pw OUT=$RUNNER_TEMP/out bash tests/e2e/agents-tmp/$1.sh $2 $3
         env: {PART: "${{ matrix.part }}"}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

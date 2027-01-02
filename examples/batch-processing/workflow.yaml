@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: batch-processing
   description: "Works through a list in parallel: here, the star count of each GitHub repository"
-  version: "1.1.0"
+  version: "1.1.1"
   targetActionId: api-response
 
 deploy:
@@ -61,7 +61,7 @@ resources:
       with:
         command: "echo"
         args:
-          - "{{default(safe(item, 'data.name'), 'N/A')}} has {{default(safe(item, 'data.stargazers_count'), 0)}} stars"
+          - "{{ safe(item, 'data.name') != nil ? item.data.name + ' has ' + string(item.data.stargazers_count) + ' stars' : input.items[item.index()].org + '/' + input.items[item.index()].repo + ': ' + string(default(safe(item, 'data.message'), 'no answer')) }}"
 
   # Format and return API response
   - actionId: api-response

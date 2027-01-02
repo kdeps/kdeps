@@ -89,7 +89,7 @@
       event.preventDefault();
       button.disabled = true;
       const start = Date.now();
-      const wait = () => show('busy', `Reading the files... ${Math.round((Date.now() - start) / 1000)} s\nThe first time takes longer: the model (about 2.3 GB) and the MCP server download.`);
+      const wait = () => show('busy', `Reading the files... ${Math.round((Date.now() - start) / 1000)} s\nThe first time takes longer: the MCP server downloads.`);
       wait();
       const timer = setInterval(wait, 1000);
       try {
