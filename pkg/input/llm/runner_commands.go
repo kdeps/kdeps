@@ -58,8 +58,8 @@ func (c *chat) command(line string) (bool, bool) {
 
 	case "/run", "/tool", "/component":
 		if len(args) == 0 {
-			fmt.Fprintf(w, "Usage: %s <actionId> [key=value ...]\n", cmd)
-			fmt.Fprintln(w, "       Use /list to see available actionIds.")
+			fmt.Fprintf(w, "Usage: %s STEP [key=value ...]\n", cmd)
+			fmt.Fprintln(w, "       /list shows the steps.")
 			return true, false
 		}
 		actionID := args[0]
@@ -137,8 +137,8 @@ func (c *chat) runAction(actionID string, params map[string]interface{}) bool {
 	// Verify the actionId is known.
 	known := resourceActionIDs(workflow)
 	if _, exists := known[actionID]; !exists {
-		fmt.Fprintf(w, "Error: unknown actionId %q\n", actionID)
-		fmt.Fprintln(w, "       Use /list to see available actionIds.")
+		fmt.Fprintf(w, "Error: this workflow has no step %q\n", actionID)
+		fmt.Fprintln(w, "       /list shows the steps.")
 		return false
 	}
 

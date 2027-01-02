@@ -80,6 +80,9 @@ func plainValueProblem(parser *expression.Parser, text string) (string, string) 
 		for _, name := range expression.UnknownCalls(text) {
 			return severityError, unknownFunctionMessage(name)
 		}
+		if err := expression.SyntaxError(text); err != nil && kdepsCall.MatchString(text) {
+			return severityError, syntaxMessage(text, err)
+		}
 		return "", ""
 	}
 	name := expression.CallAtStart(text)

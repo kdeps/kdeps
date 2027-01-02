@@ -16,11 +16,11 @@ The workflow runs these components as steps. In a chat loop, the same tools are 
 
 ## Requirements
 
-The `tesseract` binary on `PATH` (`apt install tesseract-ocr`, `brew install tesseract`). When it is missing, the component installs it with the package manager of the system (apt-get, apk or brew), and `kdeps build` puts it in the image. On Windows, and in a chat loop, install it yourself: the error names the package.
+[tesseract](/workflow/programs#tesseract) on the computer that runs kdeps. `kdeps build` puts it in the image. When it is missing, a step tries to install it: with Homebrew on a Mac, and with `apt-get` or `apk` on Linux if kdeps runs as root. In all other cases, and in a chat loop, install it yourself.
 
 The package has the data for English. For a different language, install its data: `apt install tesseract-ocr-deu`, `apk add tesseract-ocr-data-deu`, or `brew install tesseract-lang` (all languages). For an image, add the package to [`osPackages`](/reference/advanced-config).
 
-The first `ocr_pdf` call installs the Python packages `pypdfium2` and `pillow`. This needs the network.
+`ocr_pdf` also needs [uv](/workflow/resources/python#install-uv). Its first call installs the Python packages `pypdfium2` and `pillow`, which needs the network.
 
 ## Basic usage
 

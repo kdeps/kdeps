@@ -13,8 +13,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# E2E: a chat with memory in a folder that moved. kdeps says which project was
-# there before, and kdeps knowledge move gives the chat its memory back.
+# E2E: a chat with memory in a folder that moved. kdeps run brings the memory
+# along. When kdeps has no record of the agent (an older kdeps ran it), it says
+# which project was there before, and kdeps knowledge move brings the memory.
 
 set -uo pipefail
 
@@ -57,7 +58,19 @@ else
     test_failed "Knowledge move - the chat saves a fact" "$OUT"
 fi
 
-mv "$MOVE_DIR/old/shop" "$MOVE_DIR/new/shop"
+mkdir -p "$MOVE_DIR/between"
+mv "$MOVE_DIR/old/shop" "$MOVE_DIR/between/shop"
+: > "$E2E_MOCK_LLM_LOG"
+OUT=$(cd "$MOVE_DIR/between/shop" && SAY="which color" "$KDEPS_BIN" run workflow.yaml 2>&1 </dev/null)
+if <<<"$OUT" grep -q "Came along: the memory of its chats" && grep -q "e2eteal" "$E2E_MOCK_LLM_LOG"; then
+    test_passed "Knowledge move - kdeps run brings the memory of a moved folder"
+else
+    test_failed "Knowledge move - kdeps run brings the memory of a moved folder" "$OUT"
+fi
+
+# An older kdeps wrote no agent.json.
+find "$HOME/.kdeps" -name agent.json -delete
+mv "$MOVE_DIR/between/shop" "$MOVE_DIR/new/shop"
 OUT=$(cd "$MOVE_DIR/new/shop" && SAY="hello" "$KDEPS_BIN" run workflow.yaml 2>&1 </dev/null)
 if <<<"$OUT" grep -q "kdeps knowledge move shop"; then
     test_passed "Knowledge move - kdeps names the project of the old folder"

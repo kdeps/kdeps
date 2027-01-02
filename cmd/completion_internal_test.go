@@ -91,7 +91,7 @@ func TestCompletion_Arguments(t *testing.T) {
 	}
 
 	values, _ := offered(t, "add", "")
-	assert.Equal(t, "Make an HTTP request through the kdeps API", values["http_request"])
+	assert.Equal(t, "Get data from a web address (URL) or send data to it: call any HTTP API", values["http_request"])
 	assert.Equal(t, "a component of this project", values["greeter"])
 	values, _ = offered(t, "model", "qwen")
 	assert.NotContains(t, values, "qwen3:4b", "the sizes come after the name")
@@ -233,7 +233,7 @@ func TestCompletion_NamesOfPackagesAndComponents(t *testing.T) {
 	// A folder that is not a registry is passed over.
 	require.NoError(t, os.MkdirAll(filepath.Join(home, ".kdeps", "registries", "acme", "empty"), 0o750))
 
-	for _, line := range []string{"edit shop", "store buy shop", "install shop", "info shop", "edit other shop"} {
+	for _, line := range []string{"edit --formula shop", "store buy shop", "install shop", "info shop", "edit --formula other shop"} {
 		values, files := offered(t, strings.Split(line, " ")...)
 		assert.False(t, files, line)
 		assert.Equal(t, "Answers questions about orders", values["shop-agent"], line)
@@ -243,7 +243,7 @@ func TestCompletion_NamesOfPackagesAndComponents(t *testing.T) {
 
 	// kdeps info takes a component by its name alone.
 	values, _ = offered(t, "info", "http_req")
-	assert.Equal(t, "Make an HTTP request through the kdeps API", values["http_request"])
+	assert.Equal(t, "Get data from a web address (URL) or send data to it: call any HTTP API", values["http_request"])
 	values, _ = offered(t, "info", "components/http_req")
 	assert.NotContains(t, values, "http_request")
 }

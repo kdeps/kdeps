@@ -1,10 +1,14 @@
+---
+searchWords: example examples sample ideas inspiration what can I build use cases
+---
+
 # Examples
 
 Each example is a complete project. Copy its files and run the command on its page. A local model needs no API key.
 
 [Applications made with kdeps](/examples/apps) shows 11 complete applications, each with a video.
 
-To build an agent one step at a time, do a [tutorial](/tutorials/). The [ready-made agents on kdeps.io](https://kdeps.io/examples) need no copy: [install one by name](/registry/#install-an-example), or [make a project of it](/registry/#change-an-example) to change it. In PowerShell, write the commands as [On Windows](#on-windows) shows.
+To build an agent one step at a time, do a [tutorial](/tutorials/). The [ready-made agents on kdeps.io](https://kdeps.io/examples) need no copy: [install one by name](/registry/ready-made), or [make a project of it](/registry/ready-made#change-an-example) to change it. In PowerShell, write the commands as [On Windows](#on-windows) shows.
 
 ## Start here
 

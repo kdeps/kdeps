@@ -2,26 +2,26 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: exec
-  description: Run a shell command through the kdeps API and return its stdout, stderr and exit code
-  version: "1.3.0"
+  description: Run a shell command or a program, and get its output and exit code
+  version: "1.3.2"
 interface:
   inputs:
     - name: command
       type: string
       required: true
-      description: Command to run; sh -c on Unix, cmd /C on Windows, unless args are given
+      description: The command to run, such as ls -l. With args, only the name of the program
     - name: args
       type: array
-      description: Arguments for command. When set, command runs directly instead of through a shell
+      description: The words after the name of the program, as a list. The program then runs with no shell
     - name: env
       type: object
-      description: Extra environment variables as key-value pairs; the process environment is inherited
+      description: "More environment variables for the command, as {NAME: value}"
     - name: workingDir
       type: string
-      description: "Directory the command runs in. Default: the kdeps process working directory"
+      description: The folder where the command runs. Without it, the folder where kdeps runs
     - name: timeout
       type: string
-      description: Hard stop for the command, for example 30s; a bare number is seconds
+      description: Stop the command after this time, such as 30s. A number alone is seconds
     - name: failOnError
       type: boolean
       default: true

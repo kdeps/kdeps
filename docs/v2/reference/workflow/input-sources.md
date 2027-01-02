@@ -331,8 +331,8 @@ You: /quit
 | At the prompt | What it does |
 |---|---|
 | `/new` | Starts a new conversation: a new `get('session')`. The next `kdeps run` in this project continues it. |
-| `/run <actionId> key=value` | Runs one resource. Quote a value with spaces: `q="two words"`. |
-| `/list` | Shows the resources and components. |
+| `/run STEP key=value` | Runs one step, and the steps that it needs. Quote a value with spaces: `q="two words"`. |
+| `/list` | Shows the steps and the components. |
 | `/help` | Lists the commands. |
 | `/quit`, Ctrl+D | Leaves. |
 | Tab, up, Ctrl+R | Completes a command, repeats an earlier line, searches the earlier lines. |

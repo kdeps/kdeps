@@ -11,7 +11,7 @@ The workflow runs this resource as a step.
 
 ## Requirements
 
-`python3` (or `python`) on `PATH`. The operations are the `file_ops` tool. This tool is a `python:` block in `tools/file_ops.yaml`. The kdeps API serves it in the kdeps process. The component makes one call and returns the result. First, kdeps checks `path` and `source` against `KDEPS_WORKSPACE_ROOT` and the root-directory guard. kdeps permits paths under `~/.kdeps` and `/tmp`.
+[Python 3](/workflow/programs#python) on the computer that runs kdeps. The operations are the `file_ops` tool. This tool is a `python:` block in `tools/file_ops.yaml`. The kdeps API serves it in the kdeps process. The component makes one call and returns the result. First, kdeps checks `path` and `source` against `KDEPS_WORKSPACE_ROOT` and the root-directory guard. kdeps permits paths under `~/.kdeps` and `/tmp`.
 
 With no `KDEPS_WORKSPACE_ROOT`, a step reads and writes each path that the user of kdeps can, also `~/.kdeps/config.yaml` and files in `/etc`. Do not take `path` from a request. On a server, set `KDEPS_WORKSPACE_ROOT` to the folder that the steps can use: a path outside it then fails with `escapes workspace root`.
 

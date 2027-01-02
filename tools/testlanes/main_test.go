@@ -106,3 +106,58 @@ func TestPartsOf(t *testing.T) {
 	}, extra)
 	assert.Len(t, partsOf(job{Dir: filepath.Join(root, "pkg")}, root, byDir), 1)
 }
+
+// go test runs the parts in place of a test binary: each test runs once, and
+// the coverage profile is the one of the whole package.
+func TestParts_InPlaceOfATestBinary(t *testing.T) {
+	dir := t.TempDir()
+	program := filepath.Join(dir, "testlanes.exe")
+	built, err := exec.Command("go", "build", "-o", program, ".").CombinedOutput()
+	require.NoError(t, err, string(built))
+	files := map[string]string{
+		"go.mod":     "module lanes\n\ngo 1.25\n",
+		"one/one.go": "package one\n\nfunc A() int {\n\treturn 1\n}\n\nfunc B() int {\n\treturn 2\n}\n\nfunc C() int {\n\treturn 3\n}\n",
+		"one/one_test.go": "package one\n\nimport \"testing\"\n\n" +
+			"func TestA(t *testing.T) { A(); t.Log(\"ran A\") }\nfunc TestB(t *testing.T) { B(); t.Log(\"ran B\") }\n",
+		"two/two_test.go": "package two\n\nimport \"testing\"\n\nfunc TestTwo(t *testing.T) {}\n",
+		"bad/bad_test.go": "package bad\n\nimport \"testing\"\n\n" +
+			"func TestA(t *testing.T) { t.Error(\"this one is wrong\") }\nfunc TestB(t *testing.T) {}\n",
+	}
+	for name, text := range files {
+		file := filepath.Join(dir, "module", filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o750))
+		require.NoError(t, os.WriteFile(file, []byte(text), 0o600))
+	}
+	profile := filepath.Join(dir, "coverage.out")
+	run := func(args ...string) (string, error) {
+		wrapper := "'" + program + "' parts -split one=^TestA$ -split bad=^TestA$ --"
+		cmd := exec.Command("go", append([]string{"test", "-exec", wrapper, "-count=1"}, args...)...)
+		cmd.Dir = filepath.Join(dir, "module")
+		cmd.Env = append(os.Environ(), "GOFLAGS=-mod=mod")
+		out, runErr := cmd.CombinedOutput()
+		return string(out), runErr
+	}
+
+	out, err := run("-covermode=atomic", "-coverprofile="+profile, "./one", "./two")
+	require.NoError(t, err, out)
+	data, err := os.ReadFile(profile)
+	require.NoError(t, err)
+	assert.Equal(t, 1, strings.Count(string(data), "mode: "))
+	// One count for A and B, none for C: no test ran in both parts. A block
+	// starts at the func line or the line after it, by the version of Go.
+	hit := func(line string) int {
+		return len(regexp.MustCompile(`(?m)one\.go:`+line+`\.\S+ 1 1$`).FindAllString(string(data), -1))
+	}
+	assert.Equal(t, []int{1, 1, 0}, []int{hit("[34]"), hit("[78]"), hit("1[12]")}, string(data))
+
+	out, err = run("-v", "-run=^TestB$", "./one")
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "ran B")
+	assert.NotContains(t, out, "ran A", "the choice of -run holds")
+
+	out, err = run("./bad", "./two")
+	require.Error(t, err)
+	assert.Contains(t, out, "this one is wrong")
+	assert.Regexp(t, `(?m)^FAIL\tlanes/bad\t`, out)
+	assert.Regexp(t, `(?m)^ok  \tlanes/two\t`, out)
+}

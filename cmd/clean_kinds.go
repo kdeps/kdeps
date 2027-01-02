@@ -95,7 +95,7 @@ func keptKinds() []keptKind {
 		}},
 		{"indexes", "search indexes of your folders", true, partsOfProjects("index.db", "graph.db")},
 		{"temp", "temporary files that an ended run left, older than a day", true, strayItems},
-		{"chats", "conversations of chats with loop.session", false, chatItems},
+		{"chats", "conversations of chats with loop.session (kdeps chats)", false, chatItems},
 		{"sessions", "values that workflows keep for a visitor (session:)", false, func(before time.Time) []keptItem {
 			return itemsIn(kdepsHome("http-sessions"), databaseFile, before)
 		}},
@@ -218,12 +218,21 @@ func projectItems(before time.Time, names ...string) []keptItem {
 		}
 		item.drop = func() error {
 			err := removeAll(item.paths)
-			_ = os.Remove(folder) // only an empty folder goes
+			dropEmptyProject(folder)
 			return err
 		}
 		out = append(out, item)
 	}
 	return out
+}
+
+// dropEmptyProject deletes a folder that holds nothing, or only the name of its
+// agent.
+func dropEmptyProject(folder string) {
+	if left, err := os.ReadDir(folder); err == nil && len(left) == 1 && left[0].Name() == agentRecordFile {
+		_ = os.Remove(filepath.Join(folder, agentRecordFile))
+	}
+	_ = os.Remove(folder)
 }
 
 // measure is the size of the files in path and the time of the newest one. It

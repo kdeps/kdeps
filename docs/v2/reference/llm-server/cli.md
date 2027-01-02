@@ -270,8 +270,8 @@ Build (optional) Docker image and assemble LinuxKit config / bootable image.
 | `--engine` | The engine that serves the model, such as `ollama` (required). `kdeps model-server engines` lists them. |
 | `--model` | Model name |
 | `--tag` | Docker image tag |
-| `-o` / `--output` | Output path for `.iso` / `.qcow2` or YAML when `--config-only` |
-| `--format` | `iso` (default) or `qcow2` |
+| `-o` / `--output` | Output path for `.iso`, `.raw` or `.qcow2`, or YAML when `--config-only` |
+| `--format` | `iso` (default), `raw` or `qcow2` |
 | `--arch` | Architecture |
 | `--hostname` | Hostname |
 | `--size` | LinuxKit disk size (e.g. `8192M`) |

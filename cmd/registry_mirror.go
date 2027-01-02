@@ -74,7 +74,7 @@ served by any web server:
 
   export KDEPS_REGISTRY_MIRROR=/mnt/kdeps-mirror      # or https://mirror.internal/kdeps
   kdeps upgrade --check
-  kdeps install invoice-extractor
+  kdeps install chatgpt-clone
 
 Package archives are checked against the sha256 in their formula, from the
 mirror as from the internet.`,

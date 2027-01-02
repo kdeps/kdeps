@@ -1,16 +1,14 @@
 ---
 title: kdeps registry
 description: Find, install, and publish shared kdeps agents and components.
-searchWords: remove an agent delete an agent uninstall an agent ready-made share publish release update my own agent package colleague install by name
+searchWords: remove an agent delete an agent uninstall an agent ready-made share publish release update my own agent package colleague install by name send the project folder to somebody give away my agent friend
 ---
 
 # kdeps registry
 
-A registry is a GitHub repository of formula files that shares agents and
-components by name. A formula is a small YAML file that tells kdeps where to
-download one package and how to verify it. kdeps reads `kdeps/registry` and any registry you list
-under `registries:` in `~/.kdeps/config.yaml`, from a local copy, with no
-server. It is optional: you can build, run and deploy an agent without it.
+The registry is a public list of agents and components that you install by
+name. It is optional: you can build, run and deploy an agent without it. You can
+also [add a registry of your own](/reference/registry/cli#registries).
 
 ```bash
 kdeps search invoice                  # find an agent, or a step for a project
@@ -22,36 +20,9 @@ kdeps publish                         # in a project folder: the steps to publis
 
 `kdeps list` shows what is installed. `kdeps uninstall <name>` removes an agent, and stops when the agent has data.
 
-## Install an example
+## Use a ready-made agent
 
-The [ready-made agents on kdeps.io](https://kdeps.io/examples) install by name:
-
-```bash
-kdeps install chatgpt-clone
-kdeps run chatgpt-clone --dev        # then open http://localhost:16395
-```
-
-### Change an example {#change-an-example}
-
-An installed agent is for use, not for changes: `kdeps upgrade` replaces its files. To change one, make a project of it, with a name of your own (in a release after 3.50.0):
-
-```bash
-kdeps new my-chat --template chatgpt-clone
-cd my-chat
-kdeps run --dev
-```
-
-The project has all the files of the agent, and its version starts at 1.0.0. If you installed the agent before, kdeps copies that one, with the changes that you made to its files. Its databases and its `.env` stay where they are. It works for each free agent and agency of `kdeps search`.
-
-### If kdeps does not find it {#not-found}
-
-If your copy of the registry is older than the formula, kdeps downloads the registry again and then installs. Offline it cannot, so run `kdeps upgrade --check` once you are online, then install again.
-
-Each other folder of [`examples/`](https://github.com/kdeps/kdeps/tree/main/examples) installs by its path:
-
-```bash
-kdeps install kdeps/kdeps:examples/sql-advanced
-```
+To run an agent of somebody else, or to make a project of it that you can change, see [Ready-made agents](/registry/ready-made).
 
 ## Share your own agent
 
@@ -94,8 +65,6 @@ Error: my-agent 1.0.0 is not on GitHub yet. Do these steps:
 1. Run the commands of the list. After the push, everybody can install the agent with `kdeps install <owner>/<repo>`.
 2. Run `kdeps publish` again. It prints the formula, a small file with the address and the checksum of the release, and a link to GitHub with the formula filled in.
 3. Open the link, sign in, and propose the file as a pull request.
-
-With kdeps 3.48.0 or older, run the commands of the list yourself, then `kdeps publish <owner>/<repo>@v1.0.0`.
 
 The formula can go into one of two registries, as `formulas/<name>.yaml`:
 

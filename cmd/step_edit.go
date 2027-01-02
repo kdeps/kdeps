@@ -32,6 +32,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
@@ -40,34 +41,58 @@ import (
 const renameArgs = 2
 
 func newRenameCmd() *cobra.Command {
-	var dir string
+	ask := &renameAsk{}
 	c := &cobra.Command{
-		Use:   "rename OLD NEW",
-		Short: "Rename a step of a project in every file that names it",
-		Long: `Rename a step of a project.
+		Use:   "rename AGENT|STEP NEW",
+		Short: "Give an agent or a step another name, in every file that names it",
+		Long: `Give an agent, or a step of a project, another name.
 
-kdeps rename changes the actionId of the step OLD to NEW, and every place
-of the project that names the step: the requires: lists, get('OLD') and
-output('OLD') in expressions, metadata.targetActionId, script: of a chat
-tool, and mock: and assert.steps of the tests. A file resources/OLD.yaml
+kdeps rename AGENT NEW gives the agent (or the agency) another name. AGENT is
+its folder, or its name in its own folder or in the folder of its agency. The
+folder gets the new name too, and everything that kdeps keeps for the agent
+comes along: saved values, conversations, the values of visitors, reminders,
+feedback, usage, the memory of its chats and its versions for kdeps undo. In
+an agency, the steps that call the agent then call it by its new name.
+
+kdeps rename --from OLD is for an agent that got another name or another
+folder without this command. Run it in the folder of the agent: OLD is the
+name, or the folder, that it had before.
+
+kdeps rename STEP NEW changes the actionId of the step to NEW, and every place
+of the project that names the step: the requires: lists, get('STEP') and
+output('STEP') in expressions, metadata.targetActionId, script: of a chat
+tool, and mock: and assert.steps of the tests. A file resources/STEP.yaml
 becomes resources/NEW.yaml. Every other line stays as it is.
 
-A {{ }} block that reads the step as a name alone ({{ OLD.message.content }}
-in place of {{ get('OLD').message.content }}) is changed too, and so is a
-value of apiResponse.response with no {{ }} (answer: OLD.message.content).
+A {{ }} block that reads the step as a name alone ({{ STEP.message.content }}
+in place of {{ get('STEP').message.content }}) is changed too, and so is a
+value of apiResponse.response with no {{ }} (answer: STEP.message.content).
 kdeps rename lists, and does not change, a line where it cannot tell: a
-value with no {{ }} in another place (OLD.txt can be a file), a block with a
-let OLD of its own, and a step with the name of a value of kdeps, such as
+value with no {{ }} in another place (STEP.txt can be a file), a block with a
+let STEP of its own, and a step with the name of a value of kdeps, such as
 llm or request.`,
-		Example: `  kdeps rename llm answer          # the step llm is now answer
+		Example: `  kdeps rename shop store          # the agent in shop/, its folder and its data
+  kdeps rename . store             # the agent of this folder
+  kdeps rename --from shop         # it has a new name already: get its data back
+  kdeps rename llm answer          # the step llm is now answer
   kdeps rename fetch page --dir agents/helper`,
-		Args: cobra.ExactArgs(renameArgs),
+		Args: cobra.MaximumNArgs(renameArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return renameStep(cmd.OutOrStdout(), dir, args[0], args[1])
+			return ask.run(cmd.OutOrStdout(), args)
 		},
 	}
-	c.Flags().StringVar(&dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
+	c.Flags().StringVar(&ask.dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
+	c.Flags().StringVar(&ask.from, "from", "", "The name or the folder that the agent had before")
+	c.Flags().BoolVar(&ask.data, "data", false, "Take the data along when another agent has the old name too")
 	return c
+}
+
+// renamesStep reports whether a run of kdeps rename changes a step, for
+// kdeps undo. An agent goes back with kdeps rename: its data goes with it.
+func renamesStep(cmd *cobra.Command, args []string) bool {
+	from, _ := cmd.Flags().GetString("from")
+	dir, _ := cmd.Flags().GetString("dir")
+	return from == "" && len(args) == renameArgs && (&renameAsk{dir: dir}).agentOf(args[0], args[1]) == nil
 }
 
 func newRemoveCmd() *cobra.Command {
@@ -199,7 +224,7 @@ func renameStep(w io.Writer, dir, from, to string) error {
 		fmt.Fprintf(w, "%s is now %s\n", relPath(dir, p.steps[from]), relPath(dir, moved))
 	}
 	printPlaces(w,
-		fmt.Sprintf("Not changed, because kdeps cannot tell if %s is the step there. Look at each:", from), alone)
+		notices.Text("rename.look", "old", from, "what", "step"), alone)
 	fmt.Fprintln(w, "\nNext:\n  kdeps validate")
 	return nil
 }

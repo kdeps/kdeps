@@ -4,19 +4,22 @@ searchWords: deploy deployment production hosting host server ship release
 
 # kdeps deploy
 
-kdeps deploy ships the project that you tested on your computer, with no change to its files. The same `workflow.yaml` runs as a process on a server, a Docker container, a Kubernetes deployment, one binary, or an ISO for a virtual machine.
+kdeps deploy ships the project that you tested on your computer, with no change to its files. The same `workflow.yaml` runs as a process on a server, a Docker container, a Kubernetes deployment, one binary, or an image for a virtual machine.
 
 ## Select a way to ship
 
 | You have | Use | Read |
 | :--- | :--- | :--- |
+| A computer at home or at work that stays on | `kdeps run`, and a tunnel that gives it an address | [From your own computer](/deploy/own-computer) |
 | A new server and a domain name, for an agent that other people use | `kdeps run` behind HTTPS, from start to end | [Put your agent online](/deploy/online) |
 | One server, and kdeps installed on it | `kdeps run` with systemd, launchd or Task Scheduler | [Keep an agent running](/deploy/keep-running) |
 | Docker | `kdeps build` | [Docker](/deploy/docker) |
 | A Kubernetes cluster | The image, and the manifests that kdeps writes | [Kubernetes](/deploy/kubernetes) |
 | A machine with no Docker and no kdeps | `kdeps build --to binary`: one binary | [Standalone binaries](/deploy/binaries) |
 | A machine with no network | A binary with the model inside | [Standalone binaries](/deploy/binaries) |
-| A virtual machine with nothing on it | `kdeps build --to iso`, for an agent that stores no data | [ISO](/reference/deploy/cli#kdeps-export-iso) |
+| A virtual machine or a computer with nothing on it | `kdeps build --to iso`, for an agent that stores no data | [Bootable image](/reference/deploy/cli#kdeps-export-iso) |
+
+Not sure? [Compare the ways](/deploy/online#choose): what each one needs, and where the model runs.
 
 ## The steps
 

@@ -10,7 +10,7 @@ All commands support these global flags:
 |---|---|
 | `--verbose` | Show the INFO lines of kdeps itself (default: WARN), each step of the start of `kdeps run`, and the log lines of each step of a request. Without this flag, the run log of `kdeps run` has one entry for each request, and the warnings and errors |
 | `--debug` | Enable DEBUG-level log output with source locations |
-| `--instrument[=<name>]` | Record the run as a named session in `~/.kdeps/instrument/<name>/` (prompts, model and tool calls, workflow events, every log line) for a model to debug; bare `--instrument` (or `--instrument=auto`) names it by time. See [Record a session](/reference/troubleshooting#record-a-session-for-a-model-to-debug) and `kdeps instrument` |
+| `--instrument[=<name>]` | Record the run as a named session in `~/.kdeps/instrument/<name>/` (prompts, model and tool calls, workflow events, every log line) for a model to debug; bare `--instrument` (or `--instrument=auto`) names it by time. See [Recording of a run](/reference/recording) and `kdeps instrument` |
 
 ### Structured logging
 
@@ -46,7 +46,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps stop` | [Dev commands](/reference/cli-dev#kdeps-stop) | Stop an agent that runs on this computer |
 | `kdeps restart` | [Dev commands](/reference/cli-dev#kdeps-restart) | Start an agent in the background again, after a change or a stop |
 | `kdeps logs` | [Dev commands](/reference/cli-dev#kdeps-logs) | Show the output of an agent that runs in the background |
-| `kdeps env` | [Dev commands](/reference/cli-dev#kdeps-validate) | Print the variables that the project needs, as shell exports or as a `.env.example` |
+| `kdeps env` | [Dev commands](/reference/cli-dev#kdeps-validate) | Print the variables that the project needs and that are not set, as shell exports, or all of them as a `.env.example` |
 | `kdeps eval` | [Dev commands](/reference/cli-dev#kdeps-eval) | Try an expression and print its result, without a project |
 | `kdeps functions` | [Dev commands](/reference/cli-dev#kdeps-functions) | List the functions of expressions, find one by a word, and show its example |
 | `kdeps explain` | [Dev commands](/reference/cli-dev#kdeps-explain) | Show what a key of a workflow or a step does and the keys below it, find a key by a word, and show the inputs of a component |
@@ -56,7 +56,8 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call, a chat, a `curl` command, a call of an OpenAPI file or a web page |
 | `kdeps map` | [Dev commands](/reference/cli-dev#kdeps-map) | Show how the steps of a project fit together, as a list or a diagram |
-| `kdeps rename` | [Dev commands](/reference/cli-dev#kdeps-rename) | Rename a step of a project in every file that names it |
+| `kdeps copy` | [Dev commands](/reference/cli-dev#kdeps-copy) | Make a new agent or a new step from one that you have (in a release after 3.50.0) |
+| `kdeps rename` | [Dev commands](/reference/cli-dev#kdeps-rename) | Rename a step of a project in every file that names it, or an agent with its data (an agent: in a release after 3.50.0) |
 | `kdeps remove` | [Dev commands](/reference/cli-dev#kdeps-remove) | Remove a step of a project, and list what still reads it |
 | `kdeps undo` | [Dev commands](/reference/cli-dev#kdeps-undo) | Go back to an earlier version of a project, after a change that broke it |
 | `kdeps history` | [Dev commands](/reference/cli-dev#kdeps-history) | Show the earlier versions of a project, and what changed since one |
@@ -66,11 +67,13 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps forget` | [Machine commands](/reference/cli-machine#kdeps-forget) | Find what kdeps keeps about a person, and delete it |
 | `kdeps clean` | [Machine commands](/reference/cli-machine#kdeps-clean) | Show what kdeps keeps on this computer, and remove what you name |
 | `kdeps backup` / `kdeps restore` | [Machine commands](/reference/cli-machine#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
-| `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
+| `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open the project or a step in your editor (after 3.50.0) |
 | `kdeps secret` | [Machine commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
 | `kdeps compare` | [Dev commands](/reference/cli-dev#kdeps-compare) | Compare models, or your changes with the last commit, on the tests of a project |
 | `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |
 | `kdeps feedback` | [Dev commands](/reference/cli-dev#kdeps-feedback) | Show what people said about the answers of your agent |
+| `kdeps chats` | [Dev commands](/reference/cli-dev#kdeps-chats) | Read the conversations that people have with your agent (in a release after 3.50.0) |
+| `kdeps measure` | [Dev commands](/reference/cli-dev#kdeps-measure) | Find out how many people your agent can serve at once (in a release after 3.50.0) |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
 | `kdeps alerts` | [Dev commands](/reference/cli-dev#kdeps-alerts) | Show what fails in your running agents, and try the messages about it. |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |

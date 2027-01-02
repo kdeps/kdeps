@@ -2,62 +2,62 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: http_request
-  description: Make an HTTP request through the kdeps API
-  version: "1.6.0"
+  description: "Get data from a web address (URL) or send data to it: call any HTTP API"
+  version: "1.6.2"
 interface:
   inputs:
     - name: url
       type: string
       required: true
-      description: URL to request
-    - name: query
-      type: object
-      description: Query parameters added to the URL; kdeps encodes the values, a list repeats the parameter
+      description: The web address to call, such as https://api.example.com/items
     - name: method
       type: string
-      description: HTTP method (default GET)
-    - name: timeout
-      type: string
-      description: Request timeout, for example 30s
+      description: GET reads (default). POST, PUT, PATCH and DELETE send or change data
+    - name: query
+      type: object
+      description: "Values for the part of the address after the ?, such as {city: Paris}. kdeps encodes them; a list repeats the name"
     - name: headers
       type: object
-      description: HTTP headers as key-value pairs
+      description: "HTTP headers, such as {Accept: application/json}"
     - name: data
       type: object
-      description: Request body, as JSON or in the format of a Content-Type header (for POST, PUT, PATCH)
-    - name: files
-      type: object
-      description: Multipart form file fields; each value is a file path, data entries become text fields
+      description: "What to send with POST, PUT or PATCH, such as {name: Ann}. It goes as JSON, or in the format of a Content-Type header"
     - name: failOnError
       type: boolean
       default: false
       suggest: true
       description: "true: an answer such as 404 or 500 stops the run at this step. false: the step gives the answer and you read statusCode"
+    - name: timeout
+      type: string
+      description: How long to wait for the answer, such as 30s
+    - name: files
+      type: object
+      description: "Files to upload, as {field: path of the file}. The values of data go with them as the text fields of the form"
     - name: saveTo
       type: string
-      description: Absolute path to stream a 2xx response body into; returns savedTo and bytes
-    - name: retry
-      type: object
-      description: Retry block with maxAttempts, backoff, maxBackoff and retryOn status codes; three attempts when maxAttempts is not set
-    - name: cache
-      type: object
-      description: Cache block with ttl and key; presence enables response caching
+      description: Save the answer in this file, for a download. Write the whole path, from /. The result has savedTo and bytes in place of the body
     - name: pages
       type: object
-      description: "true gets every page of a list and gives one list in data; a number is the most pages; or a block with items, next, param, by, more, max, maxItems and wait"
+      description: For a list that the API gives in pages. true gets every page as one list in data; a number is the most pages; or a block with items, next, param, by, more, max, maxItems and wait
+    - name: retry
+      type: object
+      description: "Try again when the call fails, such as {maxAttempts: 3, backoff: 2s}. Also maxBackoff and retryOn (status codes). Three attempts when maxAttempts is not set"
+    - name: cache
+      type: object
+      description: "Keep the answer and use it again for a time, such as {ttl: 10m}. key is a name of your own for the kept answer"
     - name: connectionName
       type: string
       connection: http
-      description: Named connection in ~/.kdeps/config.yaml supplying auth and proxy
+      description: The name of an HTTP connection in ~/.kdeps/config.yaml, which has the sign-in and the proxy
     - name: accountName
       type: string
-      description: Named account under the agent identity; resolved as Basic Auth
+      description: The name of an account of your agent in ~/.kdeps/config.yaml. kdeps signs in with its user name and password (Basic Auth)
     - name: followRedirects
       type: boolean
-      description: Follow redirects; leave unset to follow, false to stop at the first 3xx
+      description: false stops when the address sends the call to another address. Without it, kdeps goes there
     - name: tls
       type: object
-      description: TLS block with insecureSkipVerify, certFile, keyFile and caFile
+      description: "Certificates for an https address of your own: certFile, keyFile, caFile. insecureSkipVerify: true checks no certificate"
   # The handler returns the executor's structured result (statusCode, headers,
   # body, url, method), the same shape the native resource produced.
   output: "{{ fromJSON(output('call').body) }}"

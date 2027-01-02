@@ -50,7 +50,7 @@ $ curl -s -H "Authorization: Bearer $TOKEN" "localhost:16395/_kdeps/runs/3f9c...
 | `running` | A step runs |
 | `waiting` | A step waits for an [approval](/workflow/approvals) |
 | `done` | `result` has the answer |
-| `failed` | `error` has the message that the caller of the route gets |
+| `failed` | `error` has the message that the caller of the route gets. For a field that a rule refuses, it is only `Input validation failed`: check the fields in your page too |
 | `cancelled` | Somebody stopped the run |
 
 The same in a page or a Node.js program:

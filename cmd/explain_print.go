@@ -74,6 +74,9 @@ func explainTitle(file string) string {
 // path, with the name of its file in front when another file has the path too.
 func explainRef(index *explainIndex, key editorschema.Key) string {
 	path := explainTyped(key.Path)
+	if component, ok := strings.CutPrefix(key.File, editorschema.CallFile("")); ok {
+		return domain.ExplainName(component) + strings.TrimPrefix(path, component)
+	}
 	if found := index.find(key.Path); len(found) > 0 && found[0].File == key.File {
 		return path
 	}
@@ -111,8 +114,7 @@ func printExplainKey(out io.Writer, index *explainIndex, key editorschema.Key, o
 	}
 	below := index.below(key)
 	if len(below) > 0 {
-		fmt.Fprintf(out, "\nKeys below it (%d):\n", len(below))
-		printExplainRows(out, below, explainName)
+		printExplainBelow(out, index, key, below)
 		fmt.Fprintf(out, "\nShow one:  kdeps explain %s", explainRef(index, below[0]))
 	}
 	fmt.Fprintln(out)
@@ -128,6 +130,26 @@ func printExplainKey(out io.Writer, index *explainIndex, key editorschema.Key, o
 		fmt.Fprintf(out, "Also a component:  kdeps explain component.%s\n", call[0].Path)
 	}
 	fmt.Fprintf(out, "Docs:  %s\n", explainDocs)
+}
+
+// printExplainBelow prints the keys below a key. Of a component with many
+// inputs it prints the main ones, and only the names of the others: --verbose
+// has a line for each.
+func printExplainBelow(out io.Writer, index *explainIndex, key editorschema.Key, below []editorschema.Key) {
+	more := index.moreInputs[key.Path]
+	if index.every || len(more) == 0 || key.File != editorschema.CallFile(key.Path) {
+		fmt.Fprintf(out, "\nKeys below it (%d):\n", len(below))
+		printExplainRows(out, below, explainName)
+		return
+	}
+	first := slices.DeleteFunc(slices.Clone(below), func(k editorschema.Key) bool {
+		return slices.Contains(more, explainName(k.Path))
+	})
+	fmt.Fprintf(out, "\nThe inputs that most steps use (%d of %d):\n", len(first), len(below))
+	printExplainRows(out, first, explainName)
+	fmt.Fprintln(out, "More inputs:")
+	printExplainNameLines(out, more)
+	fmt.Fprintf(out, "\nAll with what they do:  kdeps explain %s --verbose", explainRef(index, key))
 }
 
 // printExplainResult prints what a component gives to the step that calls it.

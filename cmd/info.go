@@ -40,8 +40,8 @@ var githubRawBaseURL = "https://raw.githubusercontent.com"
 
 // infoRefFormats:
 //   - bare name:          "scraper"  (local component / agent / agency)
-//   - owner/repo:         "jjuliano/my-ai-agent"  (root README of repo)
-//   - owner/repo:subdir:  "jjuliano/my-ai-agent:my-scraper"  (subdir README)
+//   - owner/repo:         "acme/my-agents"  (root README of repo)
+//   - owner/repo:subdir:  "acme/my-agents:scraper"  (subdir README)
 
 // localReadmeSearchDirs returns candidate directories to probe for a local README.
 func localReadmeSearchDirs(name string) []string {

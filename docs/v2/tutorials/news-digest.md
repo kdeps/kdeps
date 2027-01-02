@@ -18,7 +18,7 @@ tick -> feed -> news -> digest -> mail
 news -> mail: "no items: skip" {style.stroke-dash: 3}
 ```
 
-**Needs:** kdeps, 3.2 GB of free disk for the model `ministral3`, and an email account for step 4. Steps 1 and 2 need no model and no account.
+**Needs:** kdeps, [Python 3](/workflow/programs#python) for the step that reads the feed, 3.2 GB of free disk for the model `ministral3`, and an email account for step 4. Steps 1 and 2 need no model and no account.
 
 ## 1. Make the project
 
@@ -99,7 +99,7 @@ The output is the list of the new items, each with these fields:
 ]
 ```
 
-If the output is `[]`, the feed has no item of the last day. To continue with the tutorial, change `'1d'` to `'30d'`. Change it back at the end.
+If the output is `[]`, the feed has no item of the last day. To continue with the tutorial, change `'1d'` to `'30d'`. Change it back at the end. If you run the agent on weekdays only, write `'3d'`, or Monday has no news of the weekend.
 
 ## 3. Ask the model for a digest
 
@@ -279,7 +279,7 @@ Start the agent. It waits, and runs each day at 08:00:
 kdeps run
 ```
 
-The agent runs only while this command runs, and the computer must be on and awake at 08:00. To start it with the computer, or to run it on a server, see [Keep an agent running](/deploy/keep-running).
+The agent runs only while this command runs, and the computer must be on and awake at 08:00. For a computer that you switch on later, see [A computer that is not always on](/workflow/watch#a-computer-that-is-not-always-on). To start it with the computer, or to run it on a server, see [Keep an agent running](/deploy/keep-running).
 
 ## What you made
 

@@ -226,6 +226,7 @@ pkg/**/**/*.yaml
 # Embedded maps are source.
 !pkg/executor/llm/model_errors.yaml
 !pkg/notices/notices.yaml
+!pkg/suggest/everyday.yaml
 !pkg/editorschema/describe.yaml
 pkg/**/**/*.cover
 pkg/**/**/*.cov
@@ -241,6 +242,7 @@ local/
 !examples/**/public/**/*.html
 !examples/**/data/**/*.html
 !pkg/formpage/page.html
+!pkg/formpage/widget.html
 libssl*
 /kdeps-io
 claude-guides

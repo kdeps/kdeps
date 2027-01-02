@@ -1,9 +1,14 @@
+---
+title: kdeps LLM server
+description: Run a language model on one computer, and let the agents on your other computers use it. Put a router in front of more than one model server.
+searchWords: model server router load balancer load balancing llm-d two computers many computers several machines one model shared gpu server openai compatible scale slow
+---
+
 # kdeps LLM server
 
-kdeps LLM server builds a standalone OpenAI-compatible inference appliance, with no
-kdeps agent or workflow. An appliance is a machine or an image that does one task, here
-to serve models, and that needs no other setup. Build it one time (Docker, ISO, or Kubernetes). Each kdeps host on your
-network connects to it over `/v1`.
+Run a language model on one computer, and let the agents on your other computers use it. The server holds only the model, with no agent, and it speaks the OpenAI API. You can also build it one time as a Docker image, a bootable ISO or a Kubernetes file.
+
+Each computer that runs an agent connects to it over `/v1`:
 
 ```yaml
 # ~/.kdeps/config.yaml
@@ -62,11 +67,23 @@ kdeps model-server client-config --save --url http://127.0.0.1:8100/v1 --model c
 
 One query costs one call for each model, and the calls to merge. A query with `pick: all` and 2,000 models costs more than 2,000 calls.
 
-## More than one GPU
+## More than one model server
+
+When one model server is too slow for all your agents, start the same model on more computers and put a router in front of them. Your agents then call one address. The router sends each request to the server with the least work, and it sends a prompt with the same start to the server that has it in its cache.
+
+`kdeps model-server router` starts the [llm-d](https://github.com/llm-d/llm-d) router with Docker on a Linux computer. Start a model server on each computer first. This example has two `vllm` servers:
+
+```bash
+kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
+  --server 10.0.0.10:8000 --server 10.0.0.11:8000 --start
+kdeps model-server client-config --save --url http://127.0.0.1:8081/v1 --model Qwen/Qwen3-32B
+```
+
+On a computer that runs an agent, use the address of the router in place of `127.0.0.1`. To add or remove a server, run the first command again with the new list. [The router without Kubernetes](/reference/llm-server/#router-without-kubernetes) has the limits, and the ports to close.
+
+## More than one GPU {#more-than-one-gpu}
 
 On Kubernetes, `kdeps model-server export k8s` can split a large model over the GPUs of a pod (`--gpus`) or of several machines (`--nodes`). It can also put the [llm-d](https://github.com/llm-d/llm-d) router in front of many pods (`--router llm-d`). See [Distributed inference](/reference/llm-server/#distributed-inference).
-
-Without Kubernetes, `kdeps model-server router` puts the same router in front of model servers on plain computers. See [The router without Kubernetes](/reference/llm-server/#router-without-kubernetes).
 
 ## Read next
 

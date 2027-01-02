@@ -101,7 +101,7 @@ func Execute(v, c string) error {
 	// pflag's NoOptDefVal makes `--instrument name` leave name as a path.
 	// Fold that form into `--instrument=name` before cobra parses flags.
 	// SetArgs, not os.Args: the recorded command line stays what was typed.
-	rootCmd.SetArgs(normalizeInstrumentArgs(os.Args[1:]))
+	rootCmd.SetArgs(normalizeInstrumentArgs(withoutShellComment(os.Args[1:])))
 	stopTraces, traceErr := telemetry.Setup(processRoot())
 	if traceErr != nil {
 		fmt.Fprintf(os.Stderr, "kdeps: OpenTelemetry export is off: %v\n", traceErr)
@@ -226,6 +226,13 @@ func notCommandError(root *cobra.Command, args []string, typed string) error {
 			guess,
 		)
 	}
+	// A word that kdeps knows, such as email, is no typing error of a command.
+	_, word, _ := suggest.Everyday(typed)
+	exact := word != "" && strings.Contains(strings.ToLower(typed), word)
+	if hint := everydayHint(typed); hint != "" && (exact || len(nearCommands(root, typed)) == 0) {
+		return fmt.Errorf("%q is not a kdeps command or a file. %s\nRun kdeps --help to see the commands",
+			typed, hint)
+	}
 	return unknownCommandError(root, typed)
 }
 
@@ -254,6 +261,20 @@ func rejectUnknownSubcommands(parent *cobra.Command) {
 // unknownCommandError names the mistyped word, the commands close to it, and
 // a subcommand of another group with that exact name (package: bundle package).
 func unknownCommandError(cmd *cobra.Command, word string) error {
+	near := nearCommands(cmd, word)
+	msg := fmt.Sprintf("%q is not a %s command", word, cmd.CommandPath())
+	if !cmd.HasParent() {
+		msg = fmt.Sprintf("%q is not a kdeps command or a file", word)
+	}
+	if len(near) > 0 {
+		msg += ". Did you mean " + strings.Join(near, " or ") + "?"
+	}
+	return fmt.Errorf("%s\nRun %s --help to see the commands", msg, cmd.CommandPath())
+}
+
+// nearCommands are the commands below cmd that are close to word, and the
+// commands of its groups with exactly that name.
+func nearCommands(cmd *cobra.Command, word string) []string {
 	if cmd.SuggestionsMinimumDistance <= 0 {
 		cmd.SuggestionsMinimumDistance = 2
 	}
@@ -268,14 +289,7 @@ func unknownCommandError(cmd *cobra.Command, word string) error {
 			}
 		}
 	}
-	msg := fmt.Sprintf("%q is not a %s command", word, cmd.CommandPath())
-	if !cmd.HasParent() {
-		msg = fmt.Sprintf("%q is not a kdeps command or a file", word)
-	}
-	if len(near) > 0 {
-		msg += ". Did you mean " + strings.Join(near, " or ") + "?"
-	}
-	return fmt.Errorf("%s\nRun %s --help to see the commands", msg, cmd.CommandPath())
+	return near
 }
 
 // explainArgErrors replaces the raw cobra and pflag text for a wrong
@@ -342,6 +356,9 @@ func suggestFlag(c *cobra.Command, err error) error {
 	}
 	if c.Name() == "restart" && newRunCmd().Flags().Lookup(name) != nil {
 		return fmt.Errorf("%w\n%s", err, notices.Text("restart.flags", "flag", name))
+	}
+	if c.Name() == "add" && unknown && slices.Contains([]string{"name", "id", "as"}, name) {
+		return fmt.Errorf("%w\n%s", err, notices.Text("add.name_flag"))
 	}
 	var names []string
 	c.Flags().VisitAll(func(f *pflag.Flag) {
@@ -479,6 +496,7 @@ var assetFreeCommands = []string{
 	"functions",
 	"later",
 	"alerts",
+	"copy",
 	"rename",
 	"remove",
 	"undo",
@@ -496,7 +514,9 @@ var assetFreeCommands = []string{
 //nolint:gochecknoglobals // fixed table
 var commandSets = map[string][]string{
 	"feedback":  assets.BaseSets,
+	"chats":     assets.BaseSets,
 	"ask":       assets.BaseSets,
+	"measure":   assets.BaseSets,
 	"add":       assets.BaseSets,
 	"env":       assets.BaseSets,
 	"doctor":    nil,
@@ -536,11 +556,16 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 	}
 	switch top.Name() {
 	case "run", "build", "test", "replay", "compare":
-		sets := runAssetSets(workflowPathFor(cmd))
+		path := workflowPathFor(cmd)
+		to, _ := cmd.Flags().GetString("to")
+		if path != "" && (to == toBinary || to == toDocker || to == toISO) {
+			path = "packed.kdeps" // what these make runs a package, which loads each set that a run can need
+		}
+		sets := runAssetSets(path)
 		if cmd.Name() == "build" {
 			sets = append(sets, "docker") // the Dockerfile templates
 		}
-		if to, _ := cmd.Flags().GetString("to"); to == toK8s {
+		if to == toK8s {
 			sets = append(sets, "k8s")
 		}
 		return sets, true
@@ -613,6 +638,16 @@ func bootstrapRootConfig() error {
 // instrumentAuto is --instrument without a name (or --instrument=auto): the
 // session is named by its start time. Help shows it as [="auto"].
 const instrumentAuto = "auto"
+
+// withoutShellComment is args up to a "#" that stands alone. zsh, the shell of
+// a Mac, does not know comments on the command line: a pasted
+// "kdeps doctor   # checks the setup" arrives with the words of the comment.
+func withoutShellComment(args []string) []string {
+	if i := slices.Index(args, "#"); i > 0 {
+		return args[:i]
+	}
+	return args
+}
 
 // normalizeInstrumentArgs rewrites `--instrument name` to `--instrument=name`.
 // Bare `--instrument` stays bare (the session is named by its start time).
@@ -701,7 +736,8 @@ func addCommandToGroup(rootCmd *cobra.Command, groupID string, cmd *cobra.Comman
 func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newNewCmd())
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newAddCmd(), nil))
-	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRenameCmd(), nil))
+	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newCopyCmd(), copiesStep))
+	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRenameCmd(), renamesStep))
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRemoveCmd(), nil))
 	addCommandToGroup(rootCmd, groupDevelop, newAskCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRunningCmd())
@@ -726,6 +762,8 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newRunCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newReplayCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newFeedbackCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newChatsCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newMeasureCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newApproveCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newLaterCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newAlertsCmd())

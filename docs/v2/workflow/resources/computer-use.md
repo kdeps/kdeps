@@ -12,7 +12,7 @@ component:
     maxSteps: 10                     # stops after 10 steps
 ```
 
-Both models run on OpenRouter by default, with the key in `OPENROUTER_API_KEY`. The component needs a display: a desktop session, or Xvfb on a Linux server. For a web page whose selectors you know, the [`browser`](/workflow/resources/browser) component is faster and needs no model.
+Both models run on OpenRouter by default, with the key in `OPENROUTER_API_KEY`. The component needs [uv](/workflow/resources/python#install-uv), and a display: a desktop session, or Xvfb on a Linux server. For a web page whose selectors you know, the [`browser`](/workflow/resources/browser) component is faster and needs no model.
 
 ## Read next
 

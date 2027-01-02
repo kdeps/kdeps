@@ -31,17 +31,14 @@ import (
 // printHelp writes the available REPL commands to w.
 func printHelp(w io.Writer) {
 	fmt.Fprintln(w, "")
-	fmt.Fprintln(w, "Available commands:")
-	fmt.Fprintln(w, "  /run <actionId> [key=value ...]  Execute a resource, tool, or component directly")
-	fmt.Fprintln(w, "  /tool <actionId> [key=value ...]  Alias for /run (tool context)")
-	fmt.Fprintln(w, "  /component <actionId> [key=value ...]  Alias for /run (component context)")
-	fmt.Fprintln(w, "  /list  (/ls)                     List available resources and components")
-	fmt.Fprintln(w, "  /new                             Start a new conversation")
-	fmt.Fprintln(w, "  /help  (/?)                      Show this help message")
-	fmt.Fprintln(w, "  /quit  /exit                     Exit the interactive REPL")
+	fmt.Fprintln(w, "Type a message for the workflow, or a command:")
+	fmt.Fprintln(w, "  /new                    Start a new conversation")
+	fmt.Fprintln(w, "  /list                   List the steps and the components")
+	fmt.Fprintln(w, "  /run STEP [key=value]   Run one step, and the steps that it needs: /run llm q=\"two words\"")
+	fmt.Fprintln(w, "  /help                   Show this list")
+	fmt.Fprintln(w, "  /quit                   Leave")
 	fmt.Fprintln(w, "")
-	fmt.Fprintln(w, "Any other line is a message for the workflow. End a line with \\ to go on in the next one.")
-	fmt.Fprintln(w, "Quote a value with spaces: /run ask q=\"two words\". Tab completes a command, up repeats a line.")
+	fmt.Fprintln(w, "End a line with \\ to go on in the next one. Tab completes a command, up repeats a line.")
 	fmt.Fprintln(w, "Ctrl+C stops an answer.")
 	fmt.Fprintln(w, "")
 }
@@ -51,10 +48,10 @@ func printResources(w io.Writer, workflow *domain.Workflow) {
 	fmt.Fprintln(w, "")
 
 	if len(workflow.Resources) == 0 {
-		fmt.Fprintln(w, "Resources: (none)")
+		fmt.Fprintln(w, "Steps: (none)")
 	} else {
 		targetID := workflow.Metadata.TargetActionID
-		fmt.Fprintf(w, "Resources (%d):\n", len(workflow.Resources))
+		fmt.Fprintf(w, "Steps (%d):\n", len(workflow.Resources))
 
 		// Sort by actionId for stable output.
 		sorted := make([]*domain.Resource, len(workflow.Resources))
@@ -68,7 +65,7 @@ func printResources(w io.Writer, workflow *domain.Workflow) {
 			name := res.Name
 			suffix := ""
 			if id == targetID {
-				suffix = " (target)"
+				suffix = " (gives the answer)"
 			}
 			fmt.Fprintf(w, "  %-24s %s%s\n", id, name, suffix)
 		}

@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: discord_post
-  description: Write to the Discord API. Needs the token of a Discord bot in DISCORD_BOT_TOKEN
-  version: "1.0.1"
+  description: Send a message to a Discord channel. Needs the token of a Discord bot in DISCORD_BOT_TOKEN
+  version: "1.0.2"
 interface:
   inputs:
     - name: path

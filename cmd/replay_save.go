@@ -49,6 +49,13 @@ type savedCase struct {
 	Request  *savedRequest  `yaml:"request,omitempty"`
 	Mock     map[string]any `yaml:"mock,omitempty"`
 	Assert   map[string]any `yaml:"assert"`
+	Then     []savedStep    `yaml:"then,omitempty"`
+}
+
+// savedStep is a later request of a test, from the same client.
+type savedStep struct {
+	Request *savedRequest  `yaml:"request"`
+	Assert  map[string]any `yaml:"assert"`
 }
 
 type savedRequest struct {
@@ -82,7 +89,24 @@ func (r *replayRun) saveTest(workflow *domain.Workflow, one *replay.Record, keep
 	return newTest{name: r.save}.write(workflow, one, keeps)
 }
 
+// write writes the test of a request.
 func (t newTest) write(workflow *domain.Workflow, one *replay.Record, keeps func(string) bool) error {
+	return t.file(workflow, func(test *savedCase, evals, stem string) ([]string, error) {
+		var byHand []string
+		test.Mock, byHand = mocksOf(workflow, one, keeps)
+		err := test.start(workflow, one, evals, stem)
+		if err == nil && t.expect != "" {
+			test.Assert["body"] = map[string]any{"contains": t.expect}
+		}
+		return byHand, err
+	})
+}
+
+// file writes a test in a file of its own in evals/. fill adds what the test
+// sends and checks, and returns the steps whose mock a person must write.
+func (t newTest) file(
+	workflow *domain.Workflow, fill func(test *savedCase, evals, stem string) ([]string, error),
+) error {
 	name := strings.TrimSpace(t.name)
 	if slices.ContainsFunc(workflow.Tests, func(tc domain.TestCase) bool { return tc.Name == name }) {
 		return fmt.Errorf("the project has a test named %q: choose another name", name)
@@ -94,13 +118,9 @@ func (t newTest) write(workflow *domain.Workflow, one *replay.Record, keeps func
 		return fmt.Errorf("%s exists: choose another name", path)
 	}
 	test := savedCase{Name: name, Assert: map[string]any{}}
-	var byHand []string
-	test.Mock, byHand = mocksOf(workflow, one, keeps)
-	if err := test.start(workflow, one, evals, stem); err != nil {
+	byHand, err := fill(&test, evals, stem)
+	if err != nil {
 		return err
-	}
-	if t.expect != "" {
-		test.Assert["body"] = map[string]any{"contains": t.expect}
 	}
 	var data bytes.Buffer
 	for _, line := range t.notes {
@@ -108,13 +128,13 @@ func (t newTest) write(workflow *domain.Workflow, one *replay.Record, keeps func
 	}
 	enc := yaml.NewEncoder(&data)
 	enc.SetIndent(savedIndent)
-	if err := enc.Encode([]savedCase{test}); err != nil {
+	if err = enc.Encode([]savedCase{test}); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(evals, savedDirPerm); err != nil {
+	if err = os.MkdirAll(evals, savedDirPerm); err != nil {
 		return err
 	}
-	if err := os.WriteFile(path, data.Bytes(), savedFilePerm); err != nil {
+	if err = os.WriteFile(path, data.Bytes(), savedFilePerm); err != nil {
 		return err
 	}
 	out := progressOut()

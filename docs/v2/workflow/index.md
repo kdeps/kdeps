@@ -71,15 +71,19 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 | :--- | :--- |
 | Give each route its own steps and answer | [More than one route](/workflow/route-restrictions#one-answer-for-each-route) |
 | Keep a key out of the files | [Secrets and API keys](/workflow/secrets) |
+| See mistakes while you type | [Set up your editor](/reference/editors) |
 | Find a fault | [Debug on your computer](/workflow/debug), [See how the steps fit together](/workflow/see-the-steps) |
 | Take back a change | [Go back after a change](/workflow/undo) |
+| Start the next agent from this one | [Make a second agent from one that you have](/workflow/copy-agent) |
+| Rename an agent and keep its data | [Give an agent another name](/workflow/rename-agent) |
 | Check it with no model | [Test a workflow](/workflow/testing) |
-| Get better answers | [Find the better model or prompt](/workflow/compare-models), [Hear when an answer is wrong](/workflow/feedback) |
+| Get better answers | [Find the better model or prompt](/workflow/compare-models), [Hear when an answer is wrong](/workflow/feedback), [Read what people ask your agent](/workflow/conversations) |
 | Ask a person before a step | [Approvals](/workflow/approvals) |
 | Ask it something from the terminal | [Ask your agent in the terminal](/workflow/ask-your-agent) |
 | Keep it running with the terminal closed | [Run agents in the background](/workflow/background) |
-| Let other people use it | [Make a web page](/workflow/web-page), [Show it with a link](/workflow/share), [Put it online](/deploy/online) |
+| Let other people use it | [Make a web page](/workflow/web-page), [Put a chat button on your website](/workflow/chat-button), [Show it with a link](/workflow/share), [Put it online](/deploy/online) |
 | Give it away, or sell it | [Share your own agent](/registry/#share-your-own-agent), [Sell your agent](/registry/sell) |
+| Know how many people it can serve | [Find out how many people your agent can serve](/workflow/how-many-people) |
 | See what it uses and keeps | [Usage and cost](/workflow/usage), [Your data on disk](/workflow/data-on-disk) |
 
 ## Read next

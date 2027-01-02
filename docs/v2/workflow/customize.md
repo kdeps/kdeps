@@ -1,7 +1,7 @@
 ---
 title: Make your first agent your own
 description: Change the project that kdeps new made. Give the agent a language model, a role, your own facts, your own page, and a step that looks something up.
-searchWords: change the prompt change the answer style change the web page html design look customize customise change personalize role persona personality instructions system prompt character tone rename title color page first agent next after quickstart
+searchWords: change the prompt change the answer style change the web page html design look customize customise change personalize role persona personality instructions system prompt character tone rename title color page first agent next after quickstart change the colors colour logo picture answers about my shop company business teach it about my company my own information facts same answer every time pybot smarter better answers
 ---
 
 # Make your first agent your own
@@ -14,6 +14,7 @@ searchWords: change the prompt change the answer style change the web page html 
 | Who the agent is, and how it answers | [Write its role](#give-it-a-role) in `resources/llm.yaml` |
 | The name, the text and the color of the page | [Edit the page](#change-the-page), `public/index.html` |
 | What it knows about you or your work | [Write a text file](#your-own-facts), `notes.txt` |
+| What it remembers | [Keep or delete `loop:`](#remember) in `resources/llm.yaml` |
 | What it can look up | [Add a step](#look-something-up) that gets data for the model |
 
 You need the project of the [Quickstart](/workflow/quickstart). Keep `kdeps run --dev` open in its folder, and use a second terminal for the commands: go to the folder there too, with `cd my-agent`. [Step 6 of the Quickstart](/workflow/quickstart#_6-change-it) shows how to open a file.
@@ -108,6 +109,24 @@ In `resources/llm.yaml`, change the last line, `prompt: "{{ get('q') }}"`, to th
 
 Save both files and ask: `When are you open?` When you change `notes.txt`, the next answer uses the new text. `llama3.2` repeats a fact well, but it can make a mistake when it must think: in a test it said that this shop is closed on Thursday. `ministral3` was correct. For many files or long ones, see [Answer from your own documents](/workflow/answer-from-documents).
 
+## Let it remember the conversation {#remember}
+
+A new agent remembers what each browser asked, so "How do I cook the second one?" works. Look at the end of `resources/llm.yaml`. If your project is older and has no `loop:` there, add these lines at the end. `loop:` starts at the same column as `context:`:
+
+<div v-pre>
+
+```yaml
+# resources/llm.yaml, the last part
+  loop:
+    tools: none                          # talk only: the model gets no tools
+    session: "{{ info('sessionId') }}"   # one conversation for each browser
+    keep: 30d                            # kdeps deletes it 30 days after the last message
+```
+
+</div>
+
+The conversations are on your computer, in `~/.kdeps/sessions`. To answer each question by itself, delete the lines.
+
 ## Change the web page {#change-the-page}
 
 The page is one file, `public/index.html`. Open it in a text editor: a double-click opens the browser. On a Mac, close TextEdit first (`Cmd+Q`). The first command makes it show the code of a page. Without it, a save in TextEdit removes the field and the button.
@@ -199,7 +218,7 @@ Other steps work in the same way:
 | An article about the subject of the question | `kdeps add wikipedia lookup --before llm` | <span v-pre>`query: "{{ get('q') }}"`</span> |
 | The results of a web search | `kdeps add web_search lookup --before llm` | <span v-pre>`query: "{{ get('q') }}"`</span> |
 
-Both give text. Put it in the prompt with <span v-pre>`{{ get('lookup') }}`</span>. `kdeps info components` lists the other steps. See [Find a component](/workflow/components).
+Both need [Python 3](/workflow/programs#python) on the computer, and give text. Put it in the prompt with <span v-pre>`{{ get('lookup') }}`</span>. `kdeps info components` lists the other steps. See [Find a component](/workflow/components).
 
 ## If it does not work
 
@@ -221,7 +240,9 @@ Run `kdeps validate` first. It names the file, the line and the correction. To t
 
 - [Show your agent to other people](/workflow/share) - a phone or a colleague opens it, on your computer
 - [Tutorials](/tutorials/) - sort messages, get the news by email, make a chat bot
-- [A chat page that remembers the conversation](/examples/chat-web-app) - the starter answers each question by itself
+- [A chat page that shows the whole conversation](/examples/chat-web-app) - the page of the starter shows the last answer only
 - [Test a workflow](/workflow/testing) - keep the answers correct after a change
-- [Put your agent online](/deploy/online) - on a Linux server that you rent, with HTTPS
+- [Give it another name](/workflow/rename-agent) - and keep its data
+- [Make a second agent from this one](/workflow/copy-agent) - with its own name, port and data
+- [Put your agent online](/deploy/online) - from your own computer, or on a server that you rent
 - [Publish your agent](https://kdeps.io/publish) - put it on kdeps.io

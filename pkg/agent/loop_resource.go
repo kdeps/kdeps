@@ -57,7 +57,9 @@ func LoopResourceRunner(newEngine func() *executor.Engine, store *SessionStore) 
 		if err != nil {
 			return "", err
 		}
-		warnPybotLoop(req.Ctx, req.Model)
+		if !slices.Equal(req.Tools, []string{domain.LoopToolsNone}) {
+			warnPybotLoop(req.Ctx, req.Model)
+		}
 		cfg := Config{
 			Model:         req.Model,
 			Backend:       req.Backend,

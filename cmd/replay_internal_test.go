@@ -24,6 +24,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -221,4 +222,27 @@ func TestReplay_PlanAndCommand(t *testing.T) {
 	assert.Equal(t, `kdeps replay --dir "my shop"`, replayCommand(filepath.Join(dir, "my shop", "workflow.yaml")))
 	t.Setenv(replay.OffEnv, "false")
 	assert.Empty(t, replayCommand(filepath.Join(dir, "workflow.yaml")))
+}
+
+func TestReplay_RunsTheLastStep(t *testing.T) {
+	ask, workflow, r := replayProject(t, replay.Request{Method: "POST", Path: "/x", URL: "http://h/x"})
+	path := filepath.Join(ask.dir, "workflow.yaml")
+	run := func() error {
+		cmd := newReplayCmd()
+		cmd.SetContext(t.Context())
+		return ask.run(cmd, workflow, path, &RunFlags{}, false)
+	}
+	ask.options = executor.ReplayOptions{From: "answer"}
+	ask.save = "again"
+	require.NoError(t, run())
+	saved, err := os.ReadFile(filepath.Join(ask.dir, "evals", "again.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(saved), "path: /x")
+	require.ErrorContains(t, run(), "exists")
+
+	ask.save, ask.options.From = "", "nobody"
+	require.ErrorContains(t, run(), "nobody")
+	ask.ref = "7"
+	require.ErrorContains(t, run(), `no kept request "7"`)
+	assert.Equal(t, r.At.Local().AddDate(-1, 0, 0).Format(time.DateTime), requestTime(r.At.AddDate(-1, 0, 0)))
 }

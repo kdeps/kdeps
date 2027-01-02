@@ -56,16 +56,25 @@ func TestAssetInfo(t *testing.T) {
 // The name that kdeps add takes finds the component, and the name of a tool
 // that is no component finds the tool.
 func TestAssetInfoByName(t *testing.T) {
-	text, ok := assetInfoByName("http_request")
+	text, ok := assetInfoByName("http_request", false)
 	require.True(t, ok)
 	assert.Contains(t, text, "# components/http_request")
 	assert.Contains(t, text, "kdeps add http_request [ID]")
+	assert.Contains(t, text, "# more inputs: timeout, ")
+	assert.Contains(t, text, "`kdeps info http_request --verbose`")
+	assert.NotContains(t, text, "Loaded by:")
+	assert.NotContains(t, text, "Where it runs")
 
-	text, ok = assetInfoByName("ask_question")
+	text, ok = assetInfoByName("http_request", true)
+	require.True(t, ok)
+	assert.Contains(t, text, "    # tls: {}")
+	assert.Contains(t, text, "## Where it runs")
+
+	text, ok = assetInfoByName("ask_question", false)
 	require.True(t, ok)
 	assert.Contains(t, text, "# tools/ask_question")
 
-	_, ok = assetInfoByName("scraper")
+	_, ok = assetInfoByName("scraper", false)
 	assert.False(t, ok)
 }
 
@@ -106,10 +115,10 @@ func TestAssetInfoListsTheCatalog(t *testing.T) {
 	assert.Contains(t, text, "Send a test thing", "the purpose of an item that is not installed is from the catalog")
 	assert.Contains(t, text, "- Installed: no - `kdeps install components/zz_not_here`")
 
-	text, ok = assetInfoByName("zz_not_here")
+	text, ok = assetInfoByName("zz_not_here", false)
 	assert.True(t, ok, "the bare name too, as in kdeps add")
 	assert.Contains(t, text, "# components/zz_not_here")
-	text, ok = assetInfoByName("zz_other_set")
+	text, ok = assetInfoByName("zz_other_set", false)
 	assert.True(t, ok)
 	assert.Contains(t, text, "# tools/zz_other_set")
 
@@ -190,6 +199,9 @@ func TestAssetInfoWithNoCatalog(t *testing.T) {
 }
 
 func TestAddSuggestsAComponentThatIsNotOnThisComputer(t *testing.T) {
+	// Its own assets folder: kdeps add reads the list that kdeps saved there, and
+	// another test can have saved one in the shared folder.
+	t.Setenv("KDEPS_ASSETS_DIR", t.TempDir())
 	serveCatalog(t, map[string]assets.IndexItem{
 		"components/zz_send_parcel": {Latest: "1.0.0", Description: "Send a parcel"},
 		"tools/zz_send_parcels":     {Latest: "1.0.0", Description: "A tool, not a component"},

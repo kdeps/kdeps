@@ -143,7 +143,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 	wa.Issues = append(wa.Issues, detectDeprecations(workflow)...)
 	wa.Issues = append(wa.Issues, detectCORSCredentials(workflow)...)
 	wa.Issues = append(wa.Issues, detectCertificateFiles(workflow)...)
-	wa.Issues = append(wa.Issues, slices.Concat(detectWebRoutes(workflow), detectOldFormPages(workflow))...)
+	wa.Issues = append(wa.Issues, slices.Concat(detectWebRoutes(workflow), detectServedFiles(workflow))...)
 	wa.Issues = append(wa.Issues, detectTimezone(workflow)...)
 
 	if len(workflow.Resources) == 0 {

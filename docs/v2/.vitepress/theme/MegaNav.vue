@@ -27,7 +27,7 @@ license notices and attribution when redistributing derived code.
   and GitHub icon must still fit at 1280px (custom.css, NAVBAR).
 -->
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useData } from 'vitepress'
 
 interface MenuItem {
@@ -64,6 +64,7 @@ const categories: MenuCategory[] = [
         { title: 'Choose a model', desc: 'Local models by size, and how to change the model', link: '/start/local-models' },
         { title: 'Tutorials', desc: 'Build a useful agent from an empty folder, one step at a time', link: '/tutorials/' },
         { title: 'Examples', desc: 'Complete projects that you can copy', link: '/examples/' },
+        { title: 'Ready-made agents', desc: 'Run the agent of somebody else, or change it', link: '/registry/ready-made' },
         { title: 'Why kdeps?', desc: 'Cost, hardware, limits, and a comparison with n8n, Dify and LangChain', link: '/start/why-kdeps' },
       ],
     }],
@@ -92,7 +93,9 @@ const categories: MenuCategory[] = [
           { title: 'Find a guide', desc: 'All the guides, sorted by what the agent does', link: '/workflow/#find-a-guide' },
           { title: 'Run on a schedule', desc: 'A job each morning, or when a page, a feed or a folder changes', link: '/workflow/watch' },
           { title: 'Chat bots', desc: 'An agent that answers on Telegram, Slack, Discord or WhatsApp', link: '/workflow/chat-bots' },
+          { title: 'Put a chat button on your website', desc: 'One line of HTML for a website that you have', link: '/workflow/chat-button' },
           { title: 'Store data', desc: 'A SQLite or Postgres database that stays after a restart', link: '/workflow/databases' },
+          { title: 'Ask your agent in the terminal', desc: 'A question, a chat or a file, with no curl and no token', link: '/workflow/ask-your-agent' },
           { title: 'Test a workflow', desc: 'Evals with no model and no API key', link: '/workflow/testing' },
           { title: 'Usage and cost', desc: 'Tokens and money for each agent, model and day', link: '/workflow/usage' },
           { title: 'Secrets vault', desc: 'API keys encrypted in secrets.age. Read them with secret()', link: '/workflow/secrets' },
@@ -139,20 +142,23 @@ const categories: MenuCategory[] = [
         label: 'Deploy',
         items: [
           { title: 'Overview', desc: 'Which way to ship fits what you have', link: '/deploy/' },
-          { title: 'Put your agent online', desc: 'A server, a domain name, HTTPS, and a token for each person', link: '/deploy/online' },
+          { title: 'Show your agent to other people', desc: 'On a phone or for a colleague, with a link from your computer', link: '/workflow/share' },
+          { title: 'Put your agent online', desc: 'Compare the ways, then use a server with a domain name and HTTPS', link: '/deploy/online' },
+          { title: 'Put it online from your computer', desc: 'An address that stays, with no server and no domain name', link: '/deploy/own-computer' },
           { title: 'Keep an agent running', desc: 'One server with systemd: start at boot, restart, stop', link: '/deploy/keep-running' },
           { title: 'Look after a running agent', desc: 'Health check, logs of a failed run, limits', link: '/deploy/operate' },
+          { title: 'Get a message when an agent fails', desc: 'In Slack, Teams, Telegram, Discord or by email', link: '/deploy/alerts' },
+          { title: 'Backup and restore', desc: 'What kdeps keeps on disk, and how to move it', link: '/workflow/data-on-disk#back-up' },
+        ],
+      },
+      {
+        label: 'Package and serve',
+        items: [
           { title: 'Docker', desc: 'Build an image with no Dockerfile', link: '/deploy/docker' },
           { title: 'Kubernetes', desc: 'Scale to zero with Knative or KEDA', link: '/deploy/kubernetes' },
           { title: 'Standalone binaries', desc: 'One self-contained executable. You do not install a runtime', link: '/deploy/binaries' },
           { title: 'Web server mode', desc: 'Static files and a proxy to your web app', link: '/deploy/webserver' },
           { title: 'TLS and HTTPS', desc: 'Your own domain with a certificate', link: '/deploy/tls-https' },
-          { title: 'Backup and restore', desc: 'What kdeps keeps on disk, and how to move it', link: '/workflow/data-on-disk#back-up' },
-        ],
-      },
-      {
-        label: 'LLM server',
-        items: [
           { title: 'LLM server overview', desc: 'One model server that many computers share', link: '/llm-server/' },
           { title: 'LLM server providers', desc: 'The backends that it supports', link: '/reference/llm-server/providers' },
         ],
@@ -166,6 +172,7 @@ const categories: MenuCategory[] = [
     groups: [{
       items: [
         { title: 'Overview', desc: 'Find, install, and publish shared agents and components', link: '/registry/' },
+        { title: 'Ready-made agents', desc: 'Find one, run it, and make a project of it to change it', link: '/registry/ready-made' },
         { title: 'Share your own agent', desc: 'One file for a colleague, or by name for everybody', link: '/registry/#share-your-own-agent' },
         { title: 'Sell your agent', desc: 'A price, one command, and payouts to your bank', link: '/registry/sell' },
         { title: 'kdeps registry CLI', desc: 'Commands to install and publish', link: '/reference/registry/cli' },
@@ -195,6 +202,8 @@ const categories: MenuCategory[] = [
       items: [
         { title: 'Troubleshooting', desc: 'What an error message means, and how to fix it', link: '/reference/troubleshooting' },
         { title: 'FAQ', desc: 'Short answers to common questions', link: '/reference/faq' },
+        { title: 'Ask a question', desc: 'Discussions on GitHub, answered by people', link: 'https://github.com/kdeps/kdeps/discussions' },
+        { title: 'Go back after a change', desc: 'Your agent worked before: kdeps undo', link: '/workflow/undo' },
         { title: 'Debug on your computer', desc: 'See what each step received and returned, and try again', link: '/workflow/debug' },
         { title: 'Update kdeps', desc: 'Get a newer version, go back, or uninstall', link: '/start/installation#update-or-remove' },
         { title: 'Upgrade notes', desc: 'What each version changes for a project that you have', link: '/reference/upgrade-notes' },
@@ -208,6 +217,14 @@ const categories: MenuCategory[] = [
 ]
 
 const openKey = ref<string | null>(null)
+// A panel with two columns can be wider than the room at the right of its
+// button: move it to the left, so that all of it is on the screen.
+watch(openKey, () => {
+  const panel = document.querySelector<HTMLElement>('.mega-nav-trigger[aria-expanded="true"] ~ .mega-panel')
+  if (!panel) return
+  const over = panel.getBoundingClientRect().right + 8 - document.documentElement.clientWidth
+  if (over > 0) panel.style.marginLeft = `${-over}px`
+}, { flush: 'post' })
 let closeTimer: ReturnType<typeof setTimeout> | null = null
 
 function cancelClose() {

@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: sql
   description: Run SQL against PostgreSQL, MySQL/MariaDB, SQLite, SQL Server or Oracle - one query, or several in a transaction
-  version: "1.4.0"
+  version: "1.4.1"
 interface:
   inputs:
     - name: connectionName
@@ -13,29 +13,29 @@ interface:
       description: 'A name under databases: in workflow.yaml (a SQLite file that kdeps makes in the project), or under sql_connections in ~/.kdeps/config.yaml (postgres://, mysql://, sqlite://, sqlserver://, oracle://)'
     - name: query
       type: string
-      description: The statement; placeholders $1, ?, @p1 or :1 all work with every database
+      description: The SQL statement. Write $1, ?, @p1 or :1 for a value, with every database, and give the value in params
     - name: params
       type: array
       default: []
-      description: Values for the placeholders, in order; a list fills IN ($1). An object fills named placeholders such as :id
-    - name: transaction
-      type: boolean
-      default: false
-      description: Run the statement in a transaction; queries always run in one (all or nothing)
-    - name: queries
-      type: array
-      default: []
-      description: "Statements of one transaction: [{query, params}] or [{query, paramsBatch: [[...], [...]]}]"
+      description: The values for $1, $2 and so on, in order; a list fills IN ($1). An object fills names such as :id
     - name: format
       type: string
-      description: "SELECT result shape: '' or table (rows), row (the first row, or null), json (a JSON string), csv"
-    - name: timeout
-      type: string
-      description: Statement timeout as a duration (default KDEPS_SQL_TIMEOUT, else 30s)
+      description: "The form of the result: table (default, a list of rows), row (the first row, or null), json (text) or csv"
     - name: maxRows
       type: integer
       default: 0
-      description: SELECT rows to return at most (default KDEPS_SQL_MAX_ROWS, else 1000)
+      description: The most rows to return (default KDEPS_SQL_MAX_ROWS, else 1000)
+    - name: transaction
+      type: boolean
+      default: false
+      description: true undoes everything when the statement fails. queries always work so
+    - name: queries
+      type: array
+      default: []
+      description: "More than one statement, all or nothing: [{query, params}] or [{query, paramsBatch: [[...], [...]]}]"
+    - name: timeout
+      type: string
+      description: Stop the statement after this time, such as 30s (default KDEPS_SQL_TIMEOUT, else 30s)
   # The tool returns the value itself: {rowsAffected, data, columns} for every
   # SELECT (also 0 or 1 row; truncated: true when maxRows cut it), a JSON or CSV string, a DML summary, or a
   # transaction's list of results.

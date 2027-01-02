@@ -67,8 +67,8 @@ func TestPlanWorkflow_ListsTheSteps(t *testing.T) {
 	var out bytes.Buffer
 	require.NoError(t, planWorkflow(&out, filepath.Join(dir, "workflow.yaml"), &RunFlags{}))
 	assert.Contains(t, out.String(), "  Steps, in the order they run:\n"+
-		"    llm       asks the model llama3.2\n"+
-		"    response  gives the answer; reads llm\n"+
+		"    llm       asks the model llama3.2; no step reads its result\n"+
+		"    response  gives the answer; runs after llm\n"+
 		"    Not in this order, because no step above lists it in requires: extra\n")
 }
 
@@ -92,17 +92,17 @@ func TestPlanWorkflow_ListsTheStepsOfAProjectWithAMistake(t *testing.T) {
 	var out bytes.Buffer
 	require.ErrorContains(t, planWorkflow(&out, path, &RunFlags{}), `requires input "url"`)
 	assert.Equal(t, "Steps of plan-test, in the order they run:\n"+
-		"  llm       asks the model llama3.2\n"+
-		"  fetch     calls http_request\n"+
-		"  response  gives the answer; reads llm, fetch\n", out.String())
+		"  llm       asks the model llama3.2; no step reads its result\n"+
+		"  fetch     calls http_request; no step reads its result\n"+
+		"  response  gives the answer; runs after llm, fetch\n", out.String())
 
 	// kdeps validate shows the same steps above its error.
 	out.Reset()
 	require.ErrorContains(t, validatePaths(&out, formatText, true, []string{path}), `requires input "url"`)
 	assert.Contains(t, out.String(), "- Schema validation passed\n\nSteps of plan-test, in the order they run:\n"+
-		"  llm       asks the model llama3.2\n"+
-		"  fetch     calls http_request\n"+
-		"  response  gives the answer; reads llm, fetch\n\n")
+		"  llm       asks the model llama3.2; no step reads its result\n"+
+		"  fetch     calls http_request; no step reads its result\n"+
+		"  response  gives the answer; runs after llm, fetch\n\n")
 	out.Reset()
 	require.Error(t, validatePaths(&out, formatJSON, true, []string{path}))
 	assert.NotContains(t, out.String(), "Steps of", "the JSON of the problems has no step list")
@@ -119,7 +119,7 @@ func TestPlanWorkflow_ListsTheStepsOfAProjectWithAMistake(t *testing.T) {
 	assert.Equal(t, "Steps of plan-test, in the order they run:\n"+
 		"  llm       asks the model llama3.2\n"+
 		"  fetch     resources/fetch.yaml has a mistake, so kdeps cannot read it\n"+
-		"  response  gives the answer; reads llm, fetch\n", out.String())
+		"  response  gives the answer; runs after llm, fetch\n", out.String())
 
 	// The file that does not parse is the one that reads the others: its
 	// requires: is taken from its text, so the order is still that of a run.
@@ -132,7 +132,7 @@ func TestPlanWorkflow_ListsTheStepsOfAProjectWithAMistake(t *testing.T) {
 	assert.Equal(t, "Steps of plan-test, in the order they run:\n"+
 		"  llm       asks the model llama3.2\n"+
 		"  fetch     runs the tool calc\n"+
-		"  response  resources/response.yaml has a mistake, so kdeps cannot read it; reads llm, fetch\n",
+		"  response  resources/response.yaml has a mistake, so kdeps cannot read it; runs after llm, fetch\n",
 		out.String())
 	assert.Equal(t, []string{"a", "b"}, requiresInText("x: 1\nrequires: [a, 'b'] # two\n"))
 	assert.Equal(t, []string{"a", "b"}, requiresInText("requires:\n  # first\n\n  - a\n  - b\nname: x\n"))
@@ -145,8 +145,8 @@ func TestPlanWorkflow_ListsTheStepsOfAProjectWithAMistake(t *testing.T) {
 	out.Reset()
 	require.ErrorContains(t, planWorkflow(&out, path, &RunFlags{}), "nope")
 	assert.Equal(t, "Steps of plan-test:\n"+
-		"  llm       asks the model llama3.2\n"+
-		"  response  gives the answer; reads llm, nope\n", out.String())
+		"  llm       asks the model llama3.2; no step reads its result\n"+
+		"  response  gives the answer; runs after llm, nope\n", out.String())
 }
 
 func TestPlanBrokenSteps_NothingWithNoSteps(t *testing.T) {
@@ -195,14 +195,15 @@ func TestExplainCmd_AStepOfTheProject(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "fetch is a step of this project (resources/fetch.yaml): it calls http_request. "+
 		"A later step reads it with get('fetch').body.\n  read by response\n  named in workflow.yaml:9, 16, 24; resources/llm.yaml:8; "+
-		"resources/response.yaml:6, 10\nIts keys: kdeps explain http_request\n\nComponents\n")
+		"resources/response.yaml:6, 10\nKeys and components with the word fetch: kdeps explain fetch --verbose\n\nhttp_request\n")
+	assert.NotContains(t, out, "\nComponents\n")
 
 	// A name that is also a word of some keys: the sentence, then the keys.
 	out, err = runExplainCmd(t, "response", "--dir", dir)
 	require.NoError(t, err)
 	assert.Contains(t, out, "response is a step of this project (resources/response.yaml): it gives the answer.\n"+
-		"  reads fetch, llm\n  named in workflow.yaml:5\nIts keys: kdeps explain apiResponse\n\n")
-	assert.Contains(t, out, "apiResponse.response")
+		"  reads fetch, llm\n  named in workflow.yaml:5\nKeys and components with the word response: "+
+		"kdeps explain response --verbose\n\napiResponse\n")
 	_, err = runExplainCmd(t, "tidy", "--dir", dir)
 	require.ErrorContains(t, err, "no key matches", "a step in workflow.yaml of a project that kdeps cannot read")
 
@@ -212,7 +213,7 @@ func TestExplainCmd_AStepOfTheProject(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "llm is a step of this project (resources/llm.yaml): it asks the model pybot. "+
 		"A later step reads its reply with get('llm').message.content.\n  no step reads its result\n"+
-		"  named in resources/response.yaml:4\nIts keys: kdeps explain chat\n")
+		"  named in resources/response.yaml:4\nKeys and components with the word llm: kdeps explain llm --verbose\n\nchat\n")
 	// A name that is no word of a key or a component: the sentence, then
 	// the component that the step calls.
 	require.NoError(t, os.WriteFile(filepath.Join(whole, "resources", "zzpage.yaml"),
@@ -221,16 +222,18 @@ func TestExplainCmd_AStepOfTheProject(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "zzpage is a step of this project (resources/zzpage.yaml): it calls http_request. "+
 		"A later step reads it with get('zzpage').body.\n\nhttp_request\n")
-	assert.Contains(t, out, "Keys below it")
+	assert.Contains(t, out, "The inputs that most steps use (")
 	_, err = runExplainCmd(t, "nosuchstepatall", "--dir", whole)
 	require.ErrorContains(t, err, "no key matches")
 
-	// A key wins over a step, and --json is for a script.
+	// A step with the name of a key or a component: the step, then that key.
+	// --json is for a script.
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "resources", "chat.yaml"),
-		[]byte("actionId: chat\nchat:\n  model: pybot\n"), 0o600))
+		[]byte("actionId: chat\nchat:\n  model: {name: pybot}\n  context: {prompt: hi}\n"), 0o600))
 	out, err = runExplainCmd(t, "chat", "--dir", dir)
 	require.NoError(t, err)
-	assert.NotContains(t, out, "is a step of this project")
+	assert.True(t, strings.HasPrefix(out, "chat is a step of this project (resources/chat.yaml)"), out)
+	assert.Contains(t, out, "\n\nchat\n")
 	out, err = runExplainCmd(t, "fetch", "--dir", dir, "--json")
 	require.NoError(t, err)
 	assert.NotContains(t, out, "is a step of this project")
@@ -270,4 +273,33 @@ func TestMissingStepName_ListsTheStepsOfTheProject(t *testing.T) {
 	values, files := offered(t, "add", "http_request", "page", "--before", "")
 	assert.False(t, files)
 	assert.Contains(t, values, "llm")
+}
+
+// The list has the words of kdeps map: a step in requires: that nobody reads
+// does not change the answer.
+func TestStepsJoined(t *testing.T) {
+	chat := &domain.Resource{ActionID: "llm", Chat: &domain.ChatConfig{}, Requires: []string{"ok"}}
+	chat.Chat.Prompt = "{{ get('data') }}"
+	workflow := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "data", Exec: &domain.ExecConfig{}}, chat,
+		{ActionID: "ok", Approval: &domain.StepApprovalConfig{}},
+		{ActionID: "mail", Exec: &domain.ExecConfig{}},
+	}}
+	workflow.Metadata.TargetActionID = "llm"
+	links := linksOf(workflow, workflow.Resources)
+	assert.Equal(t, map[string]string{
+		"data": "", "llm": "; reads data; runs after ok", "ok": "", "mail": "; no step reads its result",
+	}, stepsJoined(workflow, workflow.Resources, links, nil))
+	assert.Empty(t, stepsJoined(workflow, workflow.Resources, links, map[string]string{"x": "x.yaml"})["mail"])
+}
+
+func TestInfoCmd_AStepOfTheProject(t *testing.T) {
+	dir := planProject(t, mustFreePort(t), "pybot")
+	t.Chdir(dir)
+	require.NoError(t, os.WriteFile(filepath.Join("resources", "zzpage.yaml"),
+		[]byte("actionId: zzpage\ntool: calc\n"), 0o600))
+	cmd := newRegistryInfoCmd()
+	cmd.SilenceErrors, cmd.SilenceUsage = true, true
+	cmd.SetArgs([]string{"zzpage"})
+	require.EqualError(t, cmd.Execute(), "zzpage is a step of this project: kdeps explain zzpage")
 }

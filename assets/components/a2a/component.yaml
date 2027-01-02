@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: a2a
-  description: Call one skill of an A2A agent, local or remote, through the kdeps API
-  version: "1.0.0"
+  description: Ask an agent of another system that speaks A2A to do a task
+  version: "1.0.1"
 interface:
   inputs:
     - name: skill

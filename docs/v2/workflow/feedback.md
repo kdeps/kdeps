@@ -1,7 +1,7 @@
 ---
 title: Hear when an answer is wrong
 description: Let the people who use your agent say if an answer was good, read what they say, and turn a wrong answer into a test.
-searchWords: feedback rating rate answer thumbs up down yes no good bad wrong answer review comment users complain satisfaction improve quality collect report meta.feedback
+searchWords: feedback rating rate answer thumbs up down yes no good bad wrong answer review comment users complain satisfaction improve quality collect report meta.feedback what do my users ask the answers are wrong
 ---
 
 # Hear when an answer is wrong
@@ -103,6 +103,7 @@ Tell people on your page who can read it. The page of `kdeps add page` does so. 
 
 ## Read next
 
+- [Read what people ask your agent](/workflow/conversations) - also the answers that nobody rated
 - [Test a workflow](/workflow/testing) - checks for an answer, with and without a model
 - [Find the better model or prompt](/workflow/compare-models) - your change and the last commit, on the same tests
 - [Answer quality](/workflow/quality) - what to change when answers are wrong

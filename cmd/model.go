@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -35,6 +36,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
@@ -193,7 +195,36 @@ func describeModel(name, backend string) (modelChoice, error) {
 	}
 	return modelChoice{}, fmt.Errorf(
 		"unknown model %q: use a local model (kdeps model --list), a cloud model id, "+
-			"or set the backend (kdeps model %s --backend NAME)%s", name, name, suggest.Hint(name, knownModelNames()))
+			"or set the backend (kdeps model %s --backend NAME)%s", name, name, modelHint(name))
+}
+
+// modelHint names the models that name can mean: for a family such as gpt the
+// models with it in their name, those of this computer first, else the nearest
+// name. It starts with the separator, and is "" when nothing is near.
+func modelHint(name string) string {
+	local := suggest.Containing(name, slices.DeleteFunc(localModelNames(), func(model string) bool {
+		return strings.Contains(model, ":") && !strings.Contains(name, ":") // one size of a model
+	}))
+	var cloud []string
+	for _, m := range executorLLM.KnownCloudModels {
+		cloud = append(cloud, m.ID)
+	}
+	cloud = suggest.Containing(name, cloud)
+	// One name is a typing error (lama3.2), several are a family.
+	if near := suggest.Hint(name, knownModelNames()); near != "" && len(local)+len(cloud) == 1 {
+		return near
+	}
+	hint := ""
+	if len(local) > 0 {
+		hint += "\n" + notices.Text("model.fit_local", "names", strings.Join(local, ", "))
+	}
+	if len(cloud) > 0 {
+		hint += "\n" + notices.Text("model.fit_cloud", "names", strings.Join(cloud, ", "))
+	}
+	if hint != "" {
+		return hint
+	}
+	return suggest.Hint(name, knownModelNames())
 }
 
 // modelFileBackend is the backend for the path or URL of a model file, or "".
@@ -662,14 +693,37 @@ func insertLine(lines []string, at int, line string) []string {
 	return lines
 }
 
-// hasToolLoop reports whether any chat file has a loop: block (tool-using agent).
+// hasToolLoop reports whether a chat in the files has an agent loop with
+// tools. A loop with tools: none only keeps the conversation: each model can
+// do that.
 func hasToolLoop(files []chatFile) bool {
 	for _, f := range files {
-		if strings.Contains(string(f.raw), "loop:") {
-			return true
+		decoder := yaml.NewDecoder(bytes.NewReader(f.raw))
+		for {
+			var doc yaml.Node
+			if decoder.Decode(&doc) != nil {
+				break
+			}
+			if nodeHasToolLoop(&doc) {
+				return true
+			}
 		}
 	}
 	return false
+}
+
+// nodeHasToolLoop looks for a chat: with a loop: that has tools, at any depth:
+// a step can be a file, or an entry of resources: in workflow.yaml.
+func nodeHasToolLoop(node *yaml.Node) bool {
+	if _, chat := yamlEntry(node, chatKind); chat != nil {
+		_, loop := yamlEntry(chat, "loop")
+		_, tools := yamlEntry(loop, "tools")
+		off := loop == nil || loop.Value == "false" || tools != nil && tools.Value == domain.LoopToolsNone
+		if !off {
+			return true
+		}
+	}
+	return slices.ContainsFunc(node.Content, nodeHasToolLoop)
 }
 
 // modelCallsTools reports whether the named model is known to call tools.

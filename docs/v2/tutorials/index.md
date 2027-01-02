@@ -1,20 +1,20 @@
 ---
 title: Tutorials
 description: Build a useful kdeps agent from an empty folder, one step at a time. Each tutorial ends with an agent that works and tests that need no model.
-searchWords: tutorial tutorials guide walkthrough step by step learn course lesson
+searchWords: tutorial tutorials guide walkthrough step by step learn course lesson edit a file which editor make a file notepad textedit nano
 ---
 
 # Tutorials
 
 Each tutorial builds one useful agent from an empty folder. You write each file, run the agent after each step, and see the result before you continue.
 
-| Tutorial | What the agent does | You start it with | You need |
-| :--- | :--- | :--- | :--- |
-| [Page summarizer](/tutorials/page-summary) | Reads a web page and returns a summary | A command | `llama3.2`, 1.1 GB |
-| [Ticket sorter](/tutorials/ticket-desk) | Sorts the messages of customers, and keeps them in a list with the urgent ones first | A command for each message | `ministral3`, 3.2 GB |
-| [News digest](/tutorials/news-digest) | Sends you the news by email each morning | Nothing: it has a schedule | `ministral3`, 3.2 GB, and an email account that is not from Microsoft |
-| [Notes helper](/tutorials/notes-helper) | Answers questions from a folder of notes, and can write a note | A command | `qwen3.5:4b`, 3.9 GB, and time: an answer takes minutes |
-| [Telegram bot](/tutorials/telegram-bot) | Answers the customers of a shop, and remembers each chat | A chat message | `llama3.2`, 1.1 GB, and a Telegram account |
+| Tutorial | What the agent does | You need |
+| :--- | :--- | :--- |
+| [Page summarizer](/tutorials/page-summary) | Reads a web page and returns a summary | `llama3.2`, 1.1 GB |
+| [Ticket sorter](/tutorials/ticket-desk) | Sorts the messages of customers, and keeps them in a list with the urgent ones first | `ministral3`, 3.2 GB |
+| [News digest](/tutorials/news-digest) | Sends you the news by email each morning | `ministral3`, 3.2 GB, and an email account that is not from Microsoft |
+| [Notes helper](/tutorials/notes-helper) | Answers questions from a folder of notes, and can write a note | `qwen3.5:4b`, 3.9 GB, and time: an answer takes minutes |
+| [Telegram bot](/tutorials/telegram-bot) | Answers the customers of a shop in a chat app, and remembers each chat | `llama3.2`, 1.1 GB, and a Telegram account |
 
 Start with the page summarizer: it is the shortest. Then do the one that you need.
 
@@ -51,7 +51,7 @@ On a computer with 4 processor cores and no graphics card, `llama3.2` and `minis
 
   Notepad asks if it must make a new file: select **Yes**. Make the file `.env` in the same way. A name that starts with a dot is hidden: Finder does not show it, but `ls -a` does.
 - **Change a file.** When a block has the name of a file that you have, replace all the text of the file. Only a block with `(add to the end)` or `(change this line)` keeps the rest.
-- **Run a command.** `kdeps` commands work in the project folder. A `curl` command works in each folder.
+- **Run a command.** `kdeps` commands work in the project folder. A `curl` command works in each folder. In a release after 3.50.0, [`kdeps ask`](/workflow/ask-your-agent) can replace it: `kdeps ask question="Where is the key?"`.
 - **Send your own text.** Use no `'` in it, as in `can't`: it ends the text of the command. If the terminal then shows only `>` or `quote>`, press `Ctrl+C`.
 - **You see a different result?** Run `kdeps validate`. It names the file, the line and the correction. Then see [Troubleshooting](/reference/troubleshooting).
 

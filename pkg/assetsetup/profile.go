@@ -766,6 +766,9 @@ func SelectProfileWith(ctx context.Context, w io.Writer, in io.Reader, name stri
 // check their keys on the first run as on every later one.
 func InstallComponentOnDemand(ctx context.Context, w io.Writer) func(id string) error {
 	return func(id string) error {
+		if assets.KnownMissing(id) {
+			return assets.ErrNoSuchItem
+		}
 		root, c := assets.Root(), assets.NewClient()
 		watchFirstUse(w, c, "")
 		changes, err := assets.Update(ctx, root, c, []string{id}, false)

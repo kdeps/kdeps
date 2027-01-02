@@ -162,6 +162,33 @@ func SavedIndex() (Index, error) {
 	return ParseIndex(data)
 }
 
+// recentIndexAge is how long KnownMissing trusts the saved index. It covers
+// the wrong names that a person types one after the other. It is short, so
+// that kdeps soon finds a component that is published after the download.
+const recentIndexAge = 10 * time.Minute
+
+// KnownMissing reports whether the saved index is new and does not list id, so
+// that kdeps can answer with no download. It is false with KDEPS_ASSETS_URL
+// set: a person who tests their own assets publishes an item and then uses it.
+func KnownMissing(id string) bool {
+	if os.Getenv("KDEPS_ASSETS_URL") != "" {
+		return false
+	}
+	info, err := os.Stat(filepath.Join(Root(), savedIndexFile))
+	if err != nil {
+		return false
+	}
+	if age := time.Since(info.ModTime()); age < 0 || age > recentIndexAge {
+		return false
+	}
+	idx, err := SavedIndex()
+	if err != nil {
+		return false
+	}
+	_, listed := idx.Items[id]
+	return !listed
+}
+
 // File downloads one published version and checks it against the index sha256.
 func (c *Client) File(ctx context.Context, id string, v IndexVersion) ([]byte, error) {
 	data, err := c.get(ctx, func(s source) string { return s.file(id, v.Version) })

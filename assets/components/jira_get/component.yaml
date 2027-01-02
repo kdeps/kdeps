@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: jira_get
-  description: "Read the Jira API. Needs a Jira account: JIRA_URL, JIRA_EMAIL and JIRA_API_TOKEN"
-  version: "1.1.1"
+  description: "Find and read Jira issues. Needs a Jira account: JIRA_URL, JIRA_EMAIL and JIRA_API_TOKEN"
+  version: "1.1.2"
 interface:
   inputs:
     - name: path

@@ -143,6 +143,9 @@ func devWarnings(workflow *domain.Workflow, workflowPath string, started bool) [
 		problems[i].File = validator.ShownPath(problems[i].File)
 		lines = append(lines, problems[i].String())
 	}
+	if slices.ContainsFunc(problems, canFix) {
+		lines = append(lines, notices.Text("fix.hint_mistakes"))
+	}
 	return lines
 }
 
@@ -554,6 +557,10 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 // what --dev found in the project.
 func introduceRun(workflow *domain.Workflow, workflowPath string, flags *RunFlags) {
 	describeRun(workflow, workflowPath, flags)
+	if !isScaleWorker() && !flags.stdio() {
+		knowAgents(progressOut(), filepath.Dir(startedFrom(workflowPath)))
+	}
+	warnSameName(progressOut(), filepath.Dir(workflowPath), workflow.Metadata.Name, flags.DevMode)
 	if flags.DevMode {
 		printDevWarnings(progressOut(), workflow, workflowPath)
 	}

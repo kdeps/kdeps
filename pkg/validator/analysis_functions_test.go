@@ -403,3 +403,26 @@ func TestFunctionHint(t *testing.T) {
 	assert.Equal(t, "did you mean slug()?", validator.FunctionHint("slugg"))
 	assert.Empty(t, validator.FunctionHint("frobnicate"))
 }
+
+// A response value without {{ }} that is a broken call fails on each request.
+func TestAnalyzeWorkflow_BrokenResponseCall(t *testing.T) {
+	t.Parallel()
+	for value, want := range map[string]string{
+		"get('q)":            "A quote does not close",
+		"get(\u2018q\u2019)": "type straight quotes, as in get('name')",
+		"get('q')":           "",
+		"It's a plain text":  "",
+	} {
+		wf := &domain.Workflow{Resources: []*domain.Resource{{
+			ActionID:    "answer",
+			APIResponse: &domain.APIResponseConfig{Response: map[string]any{"text": value}},
+		}}}
+		issues := validator.AnalyzeWorkflow(wf).Errors()
+		if want == "" {
+			assert.Empty(t, issues, value)
+			continue
+		}
+		require.Len(t, issues, 1, value)
+		assert.Contains(t, issues[0].Message, want)
+	}
+}

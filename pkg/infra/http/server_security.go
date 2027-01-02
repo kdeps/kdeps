@@ -51,9 +51,10 @@ func (s *Server) applySecurityMiddleware() error {
 		return err
 	}
 	// The rate limit runs before auth: wrong tokens count, so nobody can
-	// try tokens without a limit.
+	// try tokens without a limit. kdeps measure has no limit: it asks as many
+	// people, and the limit is for one.
 	limits := apiServerLimitConfig(api)
-	exemptHealth(s.Router, func(router *Router) {
+	exemptFrom(s.Router, isMeasured, func(router *Router) {
 		configureRateLimit(router, s.Workflow.Settings, limits, tokens, s.logger)
 	})
 	s.Router.Use(tokens.middleware(func(method, path string) bool {

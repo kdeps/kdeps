@@ -5,8 +5,8 @@
 <template>
   <section class="git-native">
     <div class="container">
-      <h2 class="section-title">The YAML is the behavior spec</h2>
-      <p class="section-sub">The YAML in your repository defines what the appliance does. A commit changes the behavior, and git history is its changelog.</p>
+      <h2 class="section-title">You see each change in git</h2>
+      <p class="section-sub">The YAML files say what the agent does. A commit changes the behavior, and git keeps the history.</p>
 
       <div class="diff-block kd-play">
         <div class="diff-head">git show HEAD - resources/llm.yaml</div>

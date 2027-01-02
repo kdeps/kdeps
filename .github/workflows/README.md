@@ -7,11 +7,11 @@ This directory contains the CI/CD workflows for the KDeps project.
 ### build-test.yml
 **Trigger**: Push to main, Pull Requests, Merge queue
 
-Runs lint, the security scans, and the unit, integration and E2E suites on Linux and Windows. The suites are split over runners so that no job takes much more than 5 minutes: unit, integration, two race shards and three E2E shards on Linux; three unit shards, integration and four E2E shards on Windows. Inside a job, tests that wait run next to each other: three E2E scenarios at a time (`E2E_LANES`), and on Windows four test binaries at a time (`tools/testlanes`). What runs depends on the event:
+Runs lint, the security scans, and the unit, integration and E2E suites on Linux and Windows. The suites are split over runners so that no job takes much more than 5 minutes: unit, integration, two race shards and three E2E shards on Linux; three unit shards, integration and four E2E shards on Windows. Inside a job, tests that wait run next to each other: three E2E scenarios at a time (`E2E_LANES`), and on Windows four test binaries at a time (`tools/testlanes`, which runs the tests of `cmd` in parts on both systems). What runs depends on the event:
 
 - **Pull request, with a merge queue on main**: lint, the security scans, the benchmarks, the Go unit and integration tests and the race tests on Linux. E2E and the Windows suites do not run here: the merge queue runs them before the change reaches main. The label `full-ci` on the pull request runs every suite on it too (add the label, then push or run the workflow again). A docs-only change runs nothing. The first failure cancels the rest.
 - **Pull request, with no merge queue on main**: everything, plus benchmarks. The `changes` job reads the rules of main on each run, so turning the queue off brings the full run back.
-- **Merge queue**: everything except the benchmarks, on the pull request merged with main and with the pull requests ahead of it. A failure takes the pull request out of the queue; the failed run is in the checks of the pull request. Each queue run first cancels the queue runs whose branch the queue deleted (`scripts/ci-cancel-stale-queue-runs.sh`).
+- **Merge queue**: everything except the benchmarks, on the pull request merged with main and with the pull requests ahead of it. When the pull request already passed every suite (label `full-ci`) on the same commit of main, the suites do not run again: its run tested the same source tree (`scripts/ci-already-tested.sh --queue`). A failure takes the pull request out of the queue; the failed run is in the checks of the pull request. Each queue run first cancels the queue runs whose branch the queue deleted (`scripts/ci-cancel-stale-queue-runs.sh`).
 - **Push to main**: nothing again when the same source tree already passed with every suite on its PR or in the merge queue (`scripts/ci-already-tested.sh`). A PR that merged behind main has a new tree, so the suites run. A push that only updates the model catalogs skips the Windows suites.
 - **Push to a branch without a PR**: nothing.
 
@@ -22,7 +22,7 @@ Four jobs on a push to main only save caches that the pull request and queue run
 ### queue-removal.yml
 **Trigger**: The merge queue removes a pull request (`pull_request`, type `dequeued`)
 
-When the cause is a failed check, `scripts/ci-queue-removal.sh` adds the label `full-ci` to the pull request, runs its newest Build and Test run again and writes a comment. Build and Test reads the labels at the time of the run, so the new run has every suite. The required checks stay pending until it ends, so the pull request can go back into the queue only after a full green run of its own. The workflow does nothing for a merge, for a removal by a person and for a pull request from a fork.
+When the cause is a failed check, `scripts/ci-queue-removal.sh` adds the label `full-ci` to the pull request, runs its newest Build and Test run again and writes a comment. Build and Test reads the labels at the time of the run, so the new run has every suite. The required checks stay pending until it ends, so the pull request can go back into the queue only after a full green run of its own. After a removal for any cause it also stops the queue run that the pull request left behind. The workflow does nothing for a merge and for a pull request from a fork.
 
 ### codeql.yml
 **Trigger**: Pull Requests, daily at 5:30 AM UTC, manual

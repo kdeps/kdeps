@@ -2,37 +2,37 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: python
-  description: Run a Python script through the kdeps API
-  version: "1.2.0"
+  description: Run Python code, and use what it prints in the next step
+  version: "1.2.2"
 interface:
   inputs:
     - name: script
       type: string
-      description: Inline Python source. Use scriptFile instead to run a file
+      description: The Python code. To run a file, use scriptFile
     - name: scriptFile
       type: string
-      description: "Path to a .py file. A relative path is looked up in the working directory, then in the project folder"
+      description: The path of a .py file. kdeps looks in the folder where it runs, then in the project folder
     - name: args
       type: array
-      description: Arguments passed to the script after the script path or -c
+      description: Values for the script, as a list. It reads them from sys.argv
+    - name: packages
+      type: array
+      description: The Python packages that the script needs, such as [requests]. kdeps installs them first. Without it, those of deploy.runtime
+    - name: timeout
+      type: string
+      description: Stop the script after this time, such as 30s. A number alone is seconds
     - name: env
       type: object
-      description: Extra environment variables as key-value pairs; the process environment is inherited
+      description: "More environment variables for the script, as {NAME: value}"
     - name: stdin
       type: string
       description: Text that the script reads from sys.stdin. Use it for data too large for args; a value that is not text goes in as JSON
-    - name: timeout
-      type: string
-      description: Hard stop for the script, for example 30s; a bare number is seconds
     - name: venvName
       type: string
-      description: Name of a dedicated virtual environment; omit to share the default one
+      description: The name of a Python environment of its own for this step. Without it, steps share one
     - name: pythonVersion
       type: string
-      description: Python version for the venv; defaults to deploy.runtime.pythonVersion, KDEPS_PYTHON_VERSION, then 3.12
-    - name: packages
-      type: array
-      description: Python packages installed into the venv before the script runs; defaults to those of deploy.runtime
+      description: The Python version, such as 3.12. Without it, the one of deploy.runtime.pythonVersion, KDEPS_PYTHON_VERSION, then 3.12
   requireOneOf:
     - [script, scriptFile]  # a call sets one of these
   # Each call posts to the kdeps API tool, which runs the python executor; the

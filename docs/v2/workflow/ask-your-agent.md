@@ -5,9 +5,10 @@ searchWords: kdeps ask send a request test my agent try it talk to my agent chat
 
 # Ask your agent in the terminal
 
-To ask an agent that runs, write the question after `kdeps ask`:
+Use `kdeps ask` to try your agent after a change, to chat with it, or to call it from a script. Start the agent, then write your question:
 
 ```bash
+kdeps run --background
 kdeps ask "What can you do?"
 ```
 

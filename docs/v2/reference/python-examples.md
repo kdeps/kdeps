@@ -4,6 +4,8 @@ Examples, error handling, and debugging guidance for the [`python` component](/w
 
 Each example passes request data and other steps' output to the script in `env:` and reads it with `os.environ`. Pasted into the code with <span v-pre>`{{ }}`</span>, a quote in the data breaks the script and a caller can send code that runs; `kdeps validate` warns about it.
 
+The examples need [uv](/workflow/resources/python#install-uv) on the computer. kdeps installs the packages that an example names.
+
 ## Examples
 
 ## Data transformation

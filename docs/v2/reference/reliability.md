@@ -37,6 +37,8 @@ flow:
 | No answer before `timeout`, llamafile or GGUF model, no `loop:` | Stops the call and fails with `MODEL_TIMEOUT`. It retries only when the step sets `model.retries:` | `model.timeout:`, `model.retries:` |
 | All retries fail | The resource fails and `onError` runs | `onError:` |
 
+The server of a llamafile or a GGUF model answers one call at a time, and does not stop a call when kdeps gives up. A second try then waits behind the first one, so kdeps makes only one.
+
 With `model: router` and the `fallback` strategy, a route that is not the last one gets one try with no wait, and then the next route takes over. Only the last route retries as in the table. See [LLM routing](/workflow/resources/llm-routing).
 
 The two kinds of retry multiply. A chat with `retries: 3` and `onError: {action: retry, maxRetries: 3}` makes up to 12 calls. If `onError` does the retrying, set `model.retries: 0`.

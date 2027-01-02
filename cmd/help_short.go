@@ -16,6 +16,7 @@ package cmd
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -60,15 +61,15 @@ func commandSections() []commandSection {
 	return []commandSection{
 		{
 			"Build a project",
-			[]string{"new", runName, "add", "rename", "remove", "undo", "history", "model", "replay", "test", "compare",
-				"validate", "env"},
+			[]string{"new", runName, "add", "copy", "rename", "remove", "undo", "history", "model", "replay", "test",
+				"compare", "validate", "env"},
 		},
 		{"Look something up", []string{"commands", "map", "explain", "functions", "eval", "schema"}},
 		{"Ship it", []string{"build", "export"}},
 		{
 			"Look after a running agent",
 			[]string{"ask", "running", "stop", "restart", "logs", "alerts", "approve", "reject", "later", "feedback",
-				"usage", "instrument", "worker"},
+				"chats", "measure", "usage", "instrument", "worker"},
 		},
 		{"Use packages of other people", []string{
 			"search", "info", "install", "list", "upgrade", "uninstall", "store", "trust",
@@ -306,7 +307,11 @@ func findCommands(w io.Writer, root *cobra.Command, word string) error {
 	})
 	flags := findFlags(root, word, found == 0)
 	if found == 0 && len(flags) == 0 {
-		return fmt.Errorf("no kdeps command has %q in its name or summary\nSee all of them: kdeps commands", word)
+		text := fmt.Sprintf("no kdeps command has %q in its name or summary", word)
+		if hint := everydayHint(word); hint != "" {
+			text += "\n" + hint
+		}
+		return errors.New(text + "\nSee all of them: kdeps commands")
 	}
 	if len(flags) > 0 {
 		if found > 0 {

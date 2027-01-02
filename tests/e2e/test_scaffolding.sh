@@ -196,6 +196,11 @@ if <<<"$ADD_OUT" grep -q "Created resources/fetch.yaml (calls the http_request c
 else
     test_failed "kdeps add - writes resources/fetch.yaml and adds it to response's requires" "$ADD_OUT"
 fi
+if <<<"$ADD_OUT" grep -qF "or give it to the model, in the prompt of llm: {{ get('fetch').body }}"; then
+    test_passed "kdeps add - says how the model reads the new step"
+else
+    test_failed "kdeps add - says how the model reads the new step" "$ADD_OUT"
+fi
 # The blank url: kdeps add writes fails validate, naming the file and the input.
 BLANK_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
 if ! "$KDEPS_BIN" validate "$WF" &>/dev/null \
@@ -283,6 +288,67 @@ if [ $? -ne 0 ] && <<<"$REM_OUT" grep -q "response is the step that gives the an
 else
     test_failed "kdeps remove - the step that gives the answer stays" "$REM_OUT"
 fi
+
+# --- kdeps copy makes a second agent, and takes a step from another project ---
+COPY="$(dirname "$AGENT")/copied-agent"
+COPY_OUT=$("$KDEPS_BIN" copy "$AGENT" "$COPY" 2>&1 </dev/null)
+if <<<"$COPY_OUT" grep -q "an agent of its own with the name copied-agent" \
+    && grep -q 'name: "copied-agent"' "$COPY/workflow.yaml" \
+    && [ "$(grep portNum "$COPY/workflow.yaml")" != "$(grep portNum "$WF")" ] \
+    && "$KDEPS_BIN" test "$COPY" &>/dev/null; then
+    test_passed "kdeps copy - the copy has its own name and port, and its tests pass"
+else
+    test_failed "kdeps copy - the copy has its own name and port, and its tests pass" "$COPY_OUT"
+fi
+(cd "$COPY" && "$KDEPS_BIN" add http_request facts --with url=https://example.com --before llm &>/dev/null </dev/null)
+COPY_OUT=$(cd "$AGENT" && "$KDEPS_BIN" copy facts --from "../$(basename "$COPY")" 2>&1 </dev/null)
+if grep -q "^actionId: facts" "$AGENT/resources/facts.yaml" && grep -q -- "- facts" "$RESP_RES" \
+    && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
+    test_passed "kdeps copy --from - the step comes from the other project, and the project validates"
+else
+    test_failed "kdeps copy --from - the step comes from the other project, and the project validates" "$COPY_OUT"
+fi
+(cd "$AGENT" && "$KDEPS_BIN" remove facts &>/dev/null </dev/null)
+rm -rf "$COPY" "$AGENT/resources/facts.yaml.bak"
+
+# --- kdeps rename gives an agent another name, and its data comes along ---
+RENAMES=$(mktemp -d)
+FIRST="e2e-first-$$"; SECOND="e2e-second-$$"; THIRD="e2e-third-$$"   # kdeps keeps data by the name
+mkdir -p "$RENAMES/$FIRST/resources"
+cat > "$RENAMES/$FIRST/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: $FIRST
+  version: "1.0.0"
+  targetActionId: count
+YAML
+cat > "$RENAMES/$FIRST/resources/count.yaml" <<'YAML'
+actionId: count
+before:
+  - set('runs', (get('runs', 'saved') || 0) + 1, 'saved')
+apiResponse:
+  response: "runs: {{ get('runs', 'saved') }}"
+YAML
+"$KDEPS_BIN" run "$RENAMES/$FIRST" &>/dev/null </dev/null
+REN_OUT=$(cd "$RENAMES" && "$KDEPS_BIN" rename $FIRST $SECOND 2>&1 </dev/null)
+REN_RUN=$("$KDEPS_BIN" run "$RENAMES/$SECOND" 2>&1 </dev/null)
+if <<<"$REN_OUT" grep -q "Came along: saved values" && <<<"$REN_RUN" grep -q "runs: 2"; then
+    test_passed "kdeps rename - an agent has its new name, and what it saved"
+else
+    test_failed "kdeps rename - an agent has its new name, and what it saved" "$REN_OUT $REN_RUN"
+fi
+sed -i.bak "s|name: $SECOND|name: $THIRD|" "$RENAMES/$SECOND/workflow.yaml"
+REN_RUN=$("$KDEPS_BIN" run "$RENAMES/$SECOND" 2>&1 </dev/null)
+REN_OUT=$(cd "$RENAMES/$SECOND" && "$KDEPS_BIN" rename --from $SECOND 2>&1 </dev/null)
+REN_RUN2=$("$KDEPS_BIN" run "$RENAMES/$SECOND" 2>&1 </dev/null)
+if <<<"$REN_RUN" grep -q "this agent was $SECOND before" && <<<"$REN_RUN2" grep -q "runs: 3"; then
+    test_passed "kdeps rename --from - an agent that got a new name by hand gets its data back"
+else
+    test_failed "kdeps rename --from - an agent that got a new name by hand gets its data back" "$REN_RUN $REN_OUT $REN_RUN2"
+fi
+"$KDEPS_BIN" clean "values/$THIRD.json" --yes &>/dev/null </dev/null
+rm -rf "$RENAMES" "$HOME"/.kdeps/projects/e2e-{first,second}-$$-* "$HOME"/.kdeps/before-rename-*/saved/"$THIRD.json"
 
 # --- kdeps validate finds a wrong field on the reply of a chat step ---
 cp "$RESP_RES" "$RESP_RES.keep"

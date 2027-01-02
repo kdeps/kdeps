@@ -199,6 +199,44 @@ func TestExplainCmd_JSONHasWhatAComponentGives(t *testing.T) {
 	assert.NotContains(t, out, `"gives"`)
 }
 
+// A component with many inputs shows the ones that most steps use, and names
+// the others; --verbose and --json have them all.
+func TestExplainCmd_TheMainInputsOfAComponent(t *testing.T) {
+	out, err := runExplainCmd(t, "http_request")
+	require.NoError(t, err)
+	assert.Contains(t, out, "\nThe inputs that most steps use (6 of 16):\n  url ")
+	assert.Contains(t, out, "\nMore inputs:\n  timeout, files, ")
+	assert.NotContains(t, out, "\n  tls ")
+	assert.Contains(t, out, "\nAll with what they do:  kdeps explain http_request --verbose\nShow one:")
+
+	// The name of a component that is a key of a step too.
+	out, err = runExplainCmd(t, "component.python")
+	require.NoError(t, err)
+	assert.Contains(
+		t,
+		out,
+		"kdeps explain component.python --verbose\nShow one:  kdeps explain component.python.script\n",
+	)
+
+	// A component with few inputs has no second list.
+	out, err = runExplainCmd(t, "sheet_read")
+	require.NoError(t, err)
+	assert.Contains(t, out, "\nKeys below it (6):\n")
+	assert.NotContains(t, out, "More inputs:")
+
+	out, err = runExplainCmd(t, "http_request", "--json")
+	require.NoError(t, err)
+	assert.Contains(t, out, `"http_request.tls"`)
+
+	index, err := explainIndexFor(t.TempDir(), false)
+	require.NoError(t, err)
+	index.every = true
+	var all strings.Builder
+	require.NoError(t, runExplain(&all, index, []string{"http_request"}, false))
+	assert.Contains(t, all.String(), "\nKeys below it (16):\n")
+	assert.Contains(t, all.String(), "\n  tls ")
+}
+
 func TestExplainCmd_AComponentWithTheNameOfAKey(t *testing.T) {
 	out, err := runExplainCmd(t, "exec")
 	require.NoError(t, err)

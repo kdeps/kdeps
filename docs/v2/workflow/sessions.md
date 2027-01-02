@@ -1,5 +1,5 @@
 ---
-searchWords: remember the conversation remember a user between requests login cookie
+searchWords: remember the conversation remember a user between requests login cookie remember what I said chat history conversation memory
 ---
 
 # Session configuration

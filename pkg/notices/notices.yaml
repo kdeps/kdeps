@@ -25,6 +25,8 @@ new.next.component: |-
 # kdeps new --template NAME, where NAME is no template of kdeps.
 new.template_unknown: "unknown template \"{name}\": use one of {templates}, or an agent that kdeps search lists{hint}"
 new.template_component: "{name} is a component, a step for a project. In a project folder: kdeps install {name}, then kdeps add {name}"
+# {src} is a project folder of the person.
+new.template_folder: "{src} is a project of yours. To make a new one from it: kdeps copy {src} {dest}"
 new.template_paid: "{name} is a paid package, so kdeps makes no project of it. Run it: kdeps run {name}"
 new.more: "More: {readme} (for a coding agent: {guide})"
 new.more.component: "For a coding agent: {guide}"
@@ -126,6 +128,26 @@ ask.url_project: "--url needs the project of that agent in this folder: it names
 ask.url_token: "the agent at {url} did not take the token of AGENT_TOKEN. Set the one that you got for it: {set}"
 ask.session_token: "--session needs the token of the agent in AGENT_TOKEN"
 ask.try: "The same, from another terminal:"
+# kdeps measure.
+measure.agree: "kdeps measure sends up to {count} requests to {name}. Each one runs the steps for real: a paid model costs money, and a step that sends an email sends one."
+measure.no_terminal: "{agree} To agree with no question: --yes"
+measure.nothing: "Nothing was sent."
+measure.start: "{name} at {url}, {route}"
+measure.first: "The first answer took {wait}. It is not in the table: a model can need time to start."
+measure.cached: "{step} keeps its answers (cache), so the same question costs no time again. Give more questions: --questions FILE"
+measure.stopped: "Stopped. The table has the rounds that were complete."
+measure.all_good: "{people} at once got every answer within {within}. To try more: --people {more}"
+measure.slow: "Up to {people} at once get an answer within {within}. With {next}, 19 of 20 answers took up to {wait}."
+measure.failed: "{failed} of {all} requests failed with {people} at once: {error}"
+measure.too_slow: "One person alone waits longer than {within}: 19 of 20 answers took up to {wait}. A smaller model is faster. To accept a longer wait: --within {try}"
+measure.good: "Up to {people} at once get every answer within {within}."
+measure.rate: "At most {count} answers a minute: enough for about {people} who ask one question a minute."
+measure.places: "It works on about {places} at the same time. The other people wait for a place."
+measure.concurrency: "deploy.limits.concurrency: {count} in workflow.yaml sets how many run at the same time. A higher number helps only when the model can do more at once."
+measure.max_concurrent: "deploy.apiServer.maxConcurrent: {count} in workflow.yaml refuses the people above that number."
+measure.rate_limit: "The rate limit takes all requests of this computer for one caller, so this is not the limit of your agent. Measure on the computer where the agent runs, with the agent started by this kdeps"
+measure.slowest: "The slowest step of each answer: {command}"
+measure.more: "How to serve more people: https://kdeps.com/workflow/how-many-people"
 # What an agent says, in its terminal or its log, when it is asked to stop.
 stopping.asked: "Stopping, because of kdeps stop or kdeps restart. The requests in progress get up to {drain} to finish"
 stopping.asked_now: "Stopping now, because of kdeps stop --now"
@@ -193,13 +215,15 @@ hosts.blind_step: "a list of allowed hosts is set, and kdeps cannot see or limit
 hosts.limit: "  Allowed hosts: {hosts}"
 validate.skip_env: "To check only the files, as in the check of a pull request: kdeps validate --skip-env"
 # kdeps validate --fix: after the list of changes. {files} is a number.
-fix.none: "Nothing to change: the files have the format of this kdeps."
+fix.none: "Nothing to change: kdeps has no correction for these files."
 fix.manual_only: "Nothing changed: the lines above need a change by hand."
 fix.dry_run: "Nothing changed yet: kdeps validate --fix changes {files} file(s)."
 fix.done: "Changed {files} file(s). See the changes with git diff."
 fix.done_copies: "Changed {files} file(s). Git did not have the old text of {kept} of them: it is next to each, in NAME.bak."
 # After the problems of a project that was made for an older kdeps.
 fix.hint: "This is the format of an older kdeps. To change the files to the format of this one: kdeps validate --fix"
+# After problems with a correction that is certain enough: a near name, a missing requires:.
+fix.hint_mistakes: "To let kdeps correct what it can: kdeps validate --fix"
 # A command, a flag or a project of an older kdeps, and what to use now.
 old.registry: "The registry commands have no group now: kdeps {sub}"
 old.submit: "Now: kdeps publish OWNER/REPO@TAG"
@@ -231,6 +255,9 @@ guess.ship: "To ship a project: kdeps build (a Docker image), or kdeps build --t
 guess.validate: "To check a project: kdeps validate"
 guess.uninstall: "To remove a step of a project: kdeps remove STEP. To remove an installed package: kdeps uninstall NAME"
 guess.ask: "To ask an agent that runs: kdeps ask \"Hello!\""
+guess.measure: "To find out how many people your agent can serve at once: kdeps measure \"Hello!\""
+guess.copy: "To make a new agent from one that you have: kdeps copy FOLDER NEW. To copy a step: kdeps copy STEP NEW"
+guess.rename: "To give an agent another name, with its data: kdeps rename FOLDER NEW. To rename a step: kdeps rename STEP NEW"
 guess.list: "To see what is installed: kdeps list"
 guess.version: "To see the version: kdeps --version"
 guess.running: "To see the agents that run on this computer: kdeps running. To see what a project would do: kdeps run --plan"
@@ -409,6 +436,15 @@ upgrade.kdeps_itself: |-
 # kdeps add: what was written and the next steps ({id} is the new step's
 # actionId, {file} its file, {target} the step that now requires it).
 add.wired: "Added {id} to the requires: of {target} ({file}), so it runs first."
+add.taken: |-
+  a step named {id} is already in {file}
+  To change it: kdeps edit {id}
+  To add another one: kdeps add {kind} {free}
+add.swapped: "the component comes first, then the name of the step: kdeps add {kind} {id}"
+add.name_flag: "The name of the step is the second word: kdeps add http_request fetch"
+# kdeps explain STEP: the word is in keys and components too. kdeps info STEP.
+explain.also: "Keys and components with the word {word}: kdeps explain {word} --verbose"
+info.step: "{id} is a step of this project: kdeps explain {id}"
 add.next_title: "Next:"
 # kdeps add FOLDER: the component folder was copied into the project, or a
 # copy was already there ({src} the folder, {dest} components/NAME).
@@ -447,6 +483,23 @@ search.packs: "Packs of tools for a model (kdeps install NAME):"
 search.more: "{count} more: kdeps search {query}"
 search.parts: "{count} more are parts of kdeps itself: kdeps search {query} --verbose"
 search.parts_only: "No agent and no step for {query}. {count} parts of kdeps itself have it: kdeps search {query} --verbose"
+# kdeps model WORD: the models with the word in their name.
+model.fit_local: "Local models: {names}"
+model.fit_cloud: "Cloud models: {names}"
+# kdeps edit NAME, where NAME is an agent of kdeps.io and no step.
+edit.agent: |-
+  {name} is a ready-made agent, and kdeps upgrade replaces its files. To change it, make a project of it:
+    kdeps new my-{name} --template {name}
+  To change its entry in the registry: kdeps edit --formula {name}
+edit.no_project: "no workflow.yaml in {dir}: go to the folder of a project first, or make one with: kdeps new my-agent"
+edit.no_formula: "name the package: kdeps edit --formula NAME"
+search.explain: "A key of the project does it too: kdeps explain {key}"
+search.all: "More: kdeps search {query}"
+search.chat: "Ask a model: an answer, a summary, a translation"
+search.templates: "Agents that fit (kdeps new NAME --template AGENT):"
+search.typo: "Nothing found for {query}. This is what fits {word}:"
+# A word that is no command and no key, but that kdeps has steps for.
+guess.everyday: "Steps for {word}: {steps}. Add one to a project: kdeps add NAME. Agents for it: kdeps search {word}"
 search.none: |-
   Nothing found for {query}. kdeps search lists every agent, kdeps info components every step.
   A step can call any API on the web: kdeps add http_request NAME
@@ -485,6 +538,23 @@ add.page.feedback_yourself: "Add this line to {file}, below apiServer:, so that 
 add.page.feedback_hint: "  to hear when an answer is wrong: kdeps add page --feedback"
 add.page.other_port: "  remove portNum of deploy.webServer: the page calls the API on its own port"
 add.page.token: "  for another person: kdeps config --add-client NAME makes a token, which the page asks for once. A route with public: true needs none"
+# kdeps add widget: {file} is the file that kdeps changed, {route} the route that
+# answers, {sites} websites, {address} a path on the server, {line} the script tag.
+add.widget.created: "Created {file}, a chat button for a website. It asks {route}."
+add.widget.replaced: "Wrote {file} again. The chat button asks {route}."
+add.widget.updated: "Updated {file}. It keeps your words and colors, and asks {route}."
+add.widget.page: "Created {file}, a page to try it."
+add.widget.public: "Set public: true for {route} in {file}: everybody who can reach the agent can use this route with no token."
+add.widget.public_yourself: "Add this line to the route {route} in {file}, because a visitor has no token:\n  public: true"
+add.widget.site: "Added {sites} to cors.allowOrigins in {file}: a website that is not in this list cannot use the agent."
+add.widget.site_yourself: "Add {sites} to deploy.apiServer.cors.allowOrigins in {file}, so that the website can use the chat."
+add.widget.remembers: "Set loop.session and streaming for the chat step {step} in {file}: it remembers what a visitor said, and shows its words at once."
+add.widget.try: "  kdeps run --dev      # then open the path {address} and try the chat"
+add.widget.no_memory: "  each question is a new conversation now. To let the chat remember: https://kdeps.com/workflow/chat-button#remember"
+add.widget.online: "  put the agent online: https://kdeps.com/deploy/online"
+add.widget.any_site: "  let only your website use it: kdeps add widget --site https://www.example.com"
+add.widget.limit: "  set a limit for the cost of the model: https://kdeps.com/workflow/chat-button#limits"
+add.widget.line: "  add this line to the pages of your website, before </body>, with the address of your agent:\n    {line}"
 add.openapi.calls: "Calls of {title} ({count}). Add one or more by name:"
 add.openapi.example: "  kdeps add openapi {file} {call}"
 add.openapi.example_chat: "  kdeps add openapi {file} {call} --chat llm   # the model of the step llm calls it"
@@ -498,11 +568,14 @@ add.fill: "  fill in the required inputs in {file}: {inputs}"
 add.edit: "  edit {file}"
 # kdeps add of a component that runs code (python, exec): request data goes in env:.
 add.code_input: "  pass request data in env: (Q: \"{{ get('q') }}\") and read {read}, not with {{ }} inside {input}:"
-add.next: "  read its output in {target}: {read}\n  kdeps validate"
+add.next: "  read its output in {target}: {read}"
 # kdeps add of a component that names the fields of its result ({read} has the
 # main one), and of one whose result is text.
-add.next_fields: "  read its output in {target}: {read} (all fields: kdeps explain {component})\n  kdeps validate"
-add.next_text: "  read its output, a text, in {target}: {read}\n  kdeps validate"
+add.next_fields: "  read its output in {target}: {read} (all fields: kdeps explain {component})"
+add.next_text: "  read its output, a text, in {target}: {read}"
+# After it, when a chat step runs before that reader.
+add.for_model: "  or give it to the model, in {target}: {read}"
+add.check: "  kdeps validate"
 add.next_chat: "  read its answer in {target}: {read}\n  kdeps validate"
 # kdeps add of a component whose tool needs a key that is not set ({need}:
 # the tool's own message, naming the variable and the vault secret).
@@ -550,7 +623,9 @@ llm.k8s.secret: "Make the secret first: kubectl create secret generic {secret} -
 file.disk_full: "The disk is full. Free some space (kdeps clean shows what kdeps keeps), then run the command again"
 file.denied: "Your account may not use {path}. Work in a folder of your own, such as one in your home folder. If a command with sudo made {path}, make it yours again with chown"
 # kdeps run NAME: the name is no file, no folder and no installed agent.
-run.install_first: "\nIf it is an agent on kdeps.io, install it first: kdeps install {name}"
+run.install_first: "If it is an agent on kdeps.io, install it first: kdeps install {name}"
+# The same, when the copy of the registry on this computer does not have it.
+run.no_agent: "No agent of kdeps.io has this name. Find one: kdeps search {name}"
 # kdeps run: a port that only an administrator may open.
 run.low_port: "port {port} is below {first}, and this system keeps those ports for the administrator. Set deploy.apiServer.portNum (or webServer.portNum) in workflow.yaml to a higher port, such as 16395, or run: kdeps run --port 16395"
 # kdeps run with a fixed port (KDEPS_BIND_PORT) that another agent or program has.
@@ -562,6 +637,7 @@ yaml.sign: "a value that starts with a sign such as @ or ` needs quotes around i
 yaml.open_quote: "a quote is opened on this line and not closed"
 yaml.no_colon: "a key needs a colon and a space after it, as in name: value"
 yaml.indent: "the line does not start in the same column as the other keys of its group, or the line above it is not complete"
+yaml.mapping: "the line starts too far to the right, or the line has two colons: put a text with a colon in quotes"
 yaml.not_keys: "this is not a kdeps file: a kdeps file has keys, such as apiVersion: and kind:, and this file is a text or a list"
 build.open_routes: |-
 
@@ -949,7 +1025,68 @@ replay.saved: |-
 # After it: chat steps whose mock: kdeps cannot write.
 replay.saved_by_hand: "The test calls the model for {steps}. To test without a model, write what the model would say under mock:."
 
-# Below a change of kdeps add, rename, remove, model or validate --fix.
+# kdeps copy FOLDER NEW: a new agent from one that the person has.
+copy.agent: "Created {dest}/, an agent of its own with the name {name}"
+copy.port: "Its port is {port}, because {old} is the port of the first one"
+copy.env: "Its .env has the same keys and tokens as the first one"
+copy.data_left: "Not copied, because it is the data of the first one: {files}. To copy it too: --data"
+copy.agency_names: "Its agents keep their names ({names}). What an agent saves belongs to its name, so give them other names if both agencies run on this computer: cd {dest} && kdeps rename {first} NEW"
+copy.listed: "Added {entry} to the agents: of agency.yaml"
+copy.next_in_agency: |2-
+
+  Next:
+    change what it does in {dest}
+    call it from another agent: agent: {name: {name}, params: {...}}
+copy.no_name: "name the new agent, for example: kdeps copy {src} my-new-agent"
+copy.inside: "{dest} is inside {src}: choose a folder next to it, such as kdeps copy {what} {better}"
+copy.data_runs: "{name} runs, and a copy of its databases can be incomplete. Stop it first: {command}"
+# kdeps copy STEP NEW.
+copy.step: "Created {file} (a copy of {what})"
+copy.also: "Copied with it: {files}"
+copy.kept: "Kept as they are in this project, and different in the other one: {files}"
+copy.unread: "No step requires {id}, so it does not run yet. Add it to the requires: of the step that reads it"
+copy.databases: "  define in workflow.yaml: databases: {names} (see {file})"
+copy.env_vars: "  set in .env: {names}"
+copy.routes: "  {id} runs only for {routes}, which this project does not have: change its validations.routes"
+copy.edit: "  change what it does: {file}"
+copy.no_step: "{error}\nTo copy an agent, give its folder: kdeps copy FOLDER NEW"
+copy.folder: "{what} is no step of this project, and no folder with an agent. To copy a step, run this in a project folder, or name it: kdeps copy STEP --from FOLDER"
+copy.taken: "this project has a step named {id}. Give the copy another name: {command}"
+# kdeps add PATH, where PATH is a step or a project.
+copy.add_step: "{src} is a step of another project. To copy it: kdeps copy {step} --from {project}"
+copy.add_project: "{src} is a project. To copy one of its steps: kdeps copy STEP --from {src} (its steps: {steps})"
+# kdeps run: two agents of this computer have one name.
+run.same_name: "  Warning: {other} has the name {name} too, so the two share what they keep: conversations, saved values, usage. Give this one a name of its own: {command} . NEW"
+
+# kdeps rename AGENT NEW: an agent gets another name.
+rename.agent: "The agent {old} is now {name}"
+rename.folder: "Its folder {old} is now {new}"
+rename.stays: "The folder keeps its name, because you are in it. To change that too: {command}"
+rename.brought: "Came along: {what}"
+rename.aside: "What was there by the new name is in {folder}"
+rename.look: "Not changed, because kdeps cannot tell if {old} is the {what} there. Look at each:"
+rename.shared: "{other} has an agent named {old} too, so what kdeps keeps by that name stays there. If it belongs to this one: {command}"
+rename.name_used: "kdeps keeps data of another agent named {name} ({what}), and this one would get it. Choose another name, or delete that data first: kdeps clean {items}"
+rename.bad_name: "{name} cannot be the name of an agent, because it is the name of its folder too: use letters, digits, - and _"
+rename.by_hand: "kdeps cannot change name: {old} in {file}, because it is not a plain text. Change it there, and then get the data: kdeps rename --from {old}"
+rename.inside: "you are in the folder of this agent, so kdeps cannot rename it. From the folder above: {command}"
+rename.other_agency: "kdeps rename does not take an agent in or out of an agency. To make a copy there: kdeps copy AGENT FOLDER"
+rename.runs: "{name} runs. Stop it first: {command}"
+rename.data_failed: "the agent has its new name, and some of its data did not come along. Try it again: {command}"
+rename.args: "name the agent or the step, and its new name: kdeps rename OLD NEW"
+rename.nothing: "{what} is no folder with an agent, and this folder has no project with a step or an agent of that name. Run this in the project folder, or name it: kdeps rename FOLDER NEW"
+rename.no_agent: "the agency has no agent named {what}. Its agents: {names}. To rename a step of one of them: add --dir and its folder"
+rename.no_step: "{error}\nTo rename this agent, which is {name}: kdeps rename . NEW"
+# kdeps rename --from OLD.
+rename.from_args: "--from gets the data of an agent that has its new name already, so it takes no other name: kdeps rename --from {from}. To change the name: kdeps rename . {name}"
+rename.still_there: "the agent {name} is still in {folder}, and keeps its data. To take it: add --data"
+rename.nothing_kept: "kdeps keeps nothing for an agent with the name or the folder {from}"
+# kdeps run: the agent got another name, or another folder, by hand.
+rename.was: "  Warning: this agent was {was} before, and what it kept by that name is not here: {what}. Get it: {command}. Or delete it: kdeps clean {items}"
+rename.folder_moved: "  This agent was in {old} before. Came along: {what}"
+rename.folder_failed: "  Warning: this agent was in {old} before, and its data did not come along: {error}"
+
+# Below a change of kdeps add, copy, rename, remove, model or validate --fix.
 undo.hint: "Take it back: {command}"
 # The same commands, when the project could not be kept first.
 undo.not_kept: "kdeps undo cannot take this back: {error}"
@@ -995,6 +1132,33 @@ feedback.hidden: "Not shown: {count} good without a comment. Show all: kdeps fee
 feedback.hint: |-
   One in full:            kdeps feedback {id}
   Make it a test:         kdeps feedback {id} --save "a name" --expect "a text of the right answer"
+
+# kdeps chats: nobody asked yet, the agent keeps no conversation, or there is no project here.
+chats.none: |-
+  Nobody had a conversation with this agent on this computer yet. A conversation starts at the first question.
+chats.none_here: |-
+  No agent on this computer kept a conversation yet. An agent keeps them when its chat step has loop.session:
+  https://kdeps.com/workflow/conversations
+chats.off: |-
+  This agent keeps no conversations: each question is on its own. To keep them, add these lines to the chat step:
+    loop:
+      tools: none                          # talk only: the model gets no tools
+      session: "{{ info('sessionId') }}"   # one conversation for each person
+      keep: 30d                            # then kdeps deletes the conversation
+  More: https://kdeps.com/workflow/conversations
+chats.hidden: "Not shown: {count} older. Show all: kdeps chats --all"
+chats.hidden_questions: "Not shown: {count} other questions. Show all: kdeps chats --questions --all"
+chats.hint: |-
+  One in full:            kdeps chats {id}
+  What people ask most:   kdeps chats --questions
+chats.hint_question: |-
+  The last conversation with a question:  kdeps chats {id}
+chats.follow: "Each new question comes here with its answer. Press Ctrl+C to stop."
+chats.no_route: |-
+  kdeps does not know which request made these questions, so it cannot write the test. It can when a route takes
+  one text, and that text is the only value in the prompt of the chat step: prompt: "{{ get('q') }}"
+# kdeps add widget: the chat remembers, so kdeps keeps what visitors ask.
+add.widget.read: "  read what visitors ask: kdeps chats"
 
 # kdeps compare: the project has no evals.
 compare.no_evals: |-

@@ -22,7 +22,7 @@ read the error -> read what each step returned -> correct -> kdeps replay -> kee
 | Take back the change that caused it | [`kdeps undo`](/workflow/undo) |
 | Know why a field of the answer is `null` | [A field of the answer is null](/reference/troubleshooting#a-field-of-the-answer-is-null) |
 
-The example on this page is an agent with three steps. `fetch` gets a price list from an API, `total` adds the prices in a Python script, and `response` answers.
+The example on this page is an agent with three steps. `fetch` gets a price list from an API, `total` adds the prices in a Python script, and `response` answers. To run it yourself, [install uv](/workflow/resources/python#install-uv) first: a Python step needs it.
 
 <div v-pre>
 
@@ -224,7 +224,7 @@ Request 1, 18:34:16
 | `asked`, `answered` | What a `chat` step sent to the model, and what the model answered |
 | `failed` | The error of the step that failed |
 
-The list cuts a value that is longer than 300 characters. [The files of a recording](/reference/troubleshooting#record-a-session-for-a-model-to-debug) have each value in full.
+The list cuts a value that is longer than 300 characters. [The files of a recording](/reference/recording) have each value in full.
 
 A recording holds the data of the requests, without values such as `Authorization` or `token`. Remove it when you are done: `kdeps instrument rm prices`.
 
@@ -248,7 +248,7 @@ kdeps instrument show prices
 
 ## Read next
 
-- [Troubleshooting](/reference/troubleshooting) - what each error means, and the full text on recordings
+- [Troubleshooting](/reference/troubleshooting) - what each error means
 - [Evals: test a workflow](/workflow/testing) - every check of an eval
 - [Error handling](/workflow/error-handling) - try a step again, or answer with a fallback
 - [Look after a running agent](/deploy/operate) - find a failed request on a server

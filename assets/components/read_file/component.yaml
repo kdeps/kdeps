@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: read_file
-  description: Read a file through the kdeps API and return its text
-  version: "1.1.1"
+  description: Read a text file, with a number before each line. For the plain text, use file
+  version: "1.1.2"
 interface:
   inputs:
     - name: file_path

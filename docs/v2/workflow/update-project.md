@@ -32,7 +32,7 @@ This is the format of an older kdeps. To change the files to the format of this 
 4. Change what is left. `change this by hand` marks each place that kdeps cannot decide. See [By hand](#by-hand).
 5. Run your tests, and start the project: `kdeps test`, then `kdeps run --dev`.
 
-`kdeps validate --fix` moves lines. Your comments, blank lines and texts stay as they are. It changes every YAML file of the project, also those of `agents/` and `components/`. To change one file, name it: `kdeps validate --fix resources/llm.yaml`. For a repository with several projects, name the folder above them.
+`kdeps validate --fix` also corrects [typing mistakes and a missing `requires:`](/reference/cli-dev#let-kdeps-correct-a-mistake) (after 3.50.0). It moves lines. Your comments, blank lines and texts stay as they are. It changes every YAML file of the project, also those of `agents/` and `components/`. To change one file, name it: `kdeps validate --fix resources/llm.yaml`. For a repository with several projects, name the folder above them.
 
 ## What changes
 
@@ -46,10 +46,10 @@ This is the format of an older kdeps. To change the files to the format of this 
 | `repl.executionType: stdin` | `deploy.input.sources: [interactive]` |
 | `tests:` | `evals:` |
 | `requires`, `items`, `loop`, `onError` of a step | the same keys under `flow:` |
-| `restrictToRoutes`, `restrictToHttpMethods`, `skipCondition`, `preflightCheck` | `routes`, `methods`, `skip`, `check` and `error` under `validations:` |
+| `restrictToRoutes`, `restrictToHttpMethods`, `allowedHeaders`, `allowedParams`, `skipCondition`, `preflightCheck` | `routes`, `methods`, `headers`, `params`, `skip`, `check` and `error` under `validations:` |
 | `chat.model: NAME`, `chat.prompt`, `chat.jsonResponse` and the other keys of a chat | in [groups](/reference/resources/llm#key-groups): `chat.model.name`, `chat.context.prompt`, `chat.harness.output.json` |
 | `chat.system` | a message with `role: system` in `chat.context.scenario` |
-| `exec:`, `python:`, `httpClient:`, `sql:`, `embedding:`, `searchLocal:` as a step | `component: {name: exec, with: {...}}`; `httpClient` is `http_request`, `searchLocal` is `search_local` |
+| `exec:`, `python:`, `httpClient:`, `sql:`, `git:`, `file:`, `embedding:`, `searchLocal:` as a step | `component: {name: exec, with: {...}}`; `httpClient` is `http_request`, `searchLocal` is `search_local` |
 | the components `scraper` and `searchWeb` | `web_scraper` and `web_search` |
 | `run:` around the keys of a step | the keys in the step itself |
 

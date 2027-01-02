@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -59,6 +60,9 @@ func adoptComponentFolder(w io.Writer, dir, src string) (string, error) {
 	src, err := expandHomePath(src)
 	if err != nil {
 		return "", err
+	}
+	if hint := copyInstead(src, dir); hint != "" {
+		return "", errors.New(hint)
 	}
 	info, err := os.Stat(src)
 	if err != nil || !info.IsDir() {

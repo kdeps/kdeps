@@ -7,7 +7,7 @@ markdownStyles: false   # the sections below bring their own styles
 hero:
   name: '<span class="kd-k">k</span>deps'
   text: AI workflows in YAML, on your own hardware
-  tagline: "An open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine, and the models can run there too. No account, no API bill, and no network necessary: a new project answers with PyBot, a built-in chatbot with fixed answers, and one command gives it a real local model."
+  tagline: "Make agents that answer questions from your documents, sort your email or reply in a chat. You write the steps as short text files (YAML). One open-source program runs them on your own computer or server, with a local model, or with a cloud model and your own key."
   actions:
     - theme: brand
       text: Build a workflow now
@@ -16,8 +16,8 @@ hero:
       text: What is kdeps?
       link: /start/
     - theme: alt
-      text: Ship it offline
-      link: /deploy/
+      text: What can I build?
+      link: /workflow/#find-a-guide
 
 ---
 

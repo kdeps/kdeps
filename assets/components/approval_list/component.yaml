@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: approval_list
-  description: List approval tokens through the kdeps API
-  version: "1.0.2"
+  description: List the actions that wait for approval, and those that have it
+  version: "1.0.3"
 interface:
   inputs:
     - name: format

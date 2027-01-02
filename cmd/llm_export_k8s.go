@@ -61,9 +61,7 @@ func newLLMExportCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "export",
 		Short: "Make an ISO or the files for Kubernetes of a model server",
-		Long: `Export a standalone LLM server appliance.
-
-No workflow path is required.`,
+		Long:  `Make an ISO or the files for Kubernetes of a model server. It needs no project.`,
 	}
 	cmd.AddCommand(newLLMExportK8sCmd())
 	// ISO subcommand registered when implemented
@@ -71,9 +69,10 @@ No workflow path is required.`,
 	return cmd
 }
 
-const llmExportK8sLong = `Generate Deployment + Service YAML for a pre-built LLM appliance image.
+const llmExportK8sLong = `Write the Kubernetes files (a Deployment and a Service) that run a model server.
 
-Build and push the image first:
+Examples:
+  # Make the image and push it first
   kdeps model-server build --engine ollama --model llama3.2 --tag REG/llm:1
   docker push REG/llm:1
   kdeps model-server export k8s --image REG/llm:1 --engine ollama --model llama3.2 --storage 50Gi -o llm.yaml
@@ -92,9 +91,7 @@ Distributed inference, for the engines vllm and sglang:
 With --router, kdeps also writes the Helm values of the router next to the
 manifests, and shows the commands that install both:
   kdeps model-server export k8s --image REG/vllm:1 --engine vllm --model Qwen/Qwen3-32B \
-    --gpu cuda --gpus 2 --replicas 4 --router llm-d -o llm.yaml
-
-No workflow path is required.`
+    --gpu cuda --gpus 2 --replicas 4 --router llm-d -o llm.yaml`
 
 func newLLMExportK8sCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newLLMExportK8sCmd")

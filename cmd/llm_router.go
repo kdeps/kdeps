@@ -77,9 +77,6 @@ that has it in its cache.
 kdeps writes the files of the router into a folder. --start also starts it on
 this computer with Docker Compose (Linux).
 
-  kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
-    --server 10.0.0.10:8000 --server 10.0.0.11:8000 --start
-
 To add or remove a server, run the command again with the new list. A running
 router reads the new list by itself: it does not start again.
 
@@ -93,7 +90,16 @@ With --prefill-server, the work on a request is split: a prefill server reads
 the prompt and a --server writes the answer. Start them with
 kdeps model-server run --role prefill and --role decode (vllm).
 
-No workflow path is required.`
+It needs no project.
+
+Examples:
+  # Write the files of the router into the folder llm-router
+  kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
+    --server 10.0.0.10:8000 --server 10.0.0.11:8000
+
+  # Also start the router on this computer
+  kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
+    --server 10.0.0.10:8000 --server 10.0.0.11:8000 --start`
 
 func newLLMRouterCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newLLMRouterCmd")

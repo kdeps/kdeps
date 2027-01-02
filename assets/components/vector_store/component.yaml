@@ -2,46 +2,46 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: vector_store
-  description: "Run one vector store operation. Needs a vector database of your own, such as Qdrant, and an embedding model"
-  version: "1.1.1"
+  description: Save documents in your vector database and find those that fit a question. Needs a vector database of your own, such as Qdrant, and an embedding model
+  version: "1.1.3"
 interface:
   inputs:
     - name: operation
       type: string
       required: true
-      description: "add_documents or similarity_search"
+      description: add_documents saves documents. similarity_search finds the ones that fit a question
     - name: collection
       type: string
       required: true
-      description: Collection, index, or table name in the store
-    - name: provider
-      type: string
-      description: "Vector store backend: qdrant (default), chroma, pinecone, azureaisearch, opensearch, elasticsearch, weaviate, pgvector, postgres, alloydb, cloudsql, mariadb, dolt, mysql, mongodb, redis, bedrock"
-    - name: url
-      type: string
-      description: Endpoint or DSN for the store
-    - name: apiKey
-      type: string
-      description: "Auth token. For mongodb the database name (default kdeps); for opensearch/elasticsearch user:pass"
+      description: The name of the collection, index or table in the database
     - name: documents
       type: array
-      description: Documents to upsert for add_documents, each an object with content and optional metadata
+      description: "For add_documents: the documents to save, each an object with content and, when you want, metadata"
     - name: query
       type: string
-      description: Natural language search query (operation similarity_search)
+      description: "For similarity_search: the question, in plain words"
+    - name: url
+      type: string
+      description: The address of the database
+    - name: provider
+      type: string
+      description: "Which database: qdrant (default), chroma, pinecone, azureaisearch, opensearch, elasticsearch, weaviate, pgvector, postgres, alloydb, cloudsql, mariadb, dolt, mysql, mongodb, redis or bedrock"
+    - name: apiKey
+      type: string
+      description: The key of the database. For mongodb the database name (default kdeps); for opensearch and elasticsearch user:pass
     - name: topK
       type: number
       default: 5
-      description: Number of results to return for similarity_search
+      description: "For similarity_search: how many documents to give"
     - name: embedModel
       type: string
-      description: Embedding model used to vectorize documents and queries, for example text-embedding-3-small
+      description: The model that turns texts into numbers to compare, such as text-embedding-3-small
     - name: embedBackend
       type: string
-      description: "Embedding provider: openai, ollama, google, or system (follow KDEPS_DEFAULT_BACKEND)"
+      description: "Who runs that model: openai, ollama, google, or system (what KDEPS_DEFAULT_BACKEND says)"
     - name: embedBaseURL
       type: string
-      description: Custom base URL for an OpenAI-compatible embedding backend
+      description: The address of a model server of your own that speaks the OpenAI API
   # body is the handler text. The HTTP envelope stays inside the call.
   output: "{{ output('call').body }}"
 resources:

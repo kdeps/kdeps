@@ -2,6 +2,15 @@
 # Prints the PR run that already tested a source tree, or nothing.
 #
 #   scripts/ci-already-tested.sh <tree-sha> [<commit-sha>]
+#   scripts/ci-already-tested.sh --queue <tree-sha> <base-sha> <pr-number>
+#
+# The second form is for a merge queue run. A pull request run with every
+# suite (label full-ci) saves an artifact "tested-<tree>-<base>": the tree that
+# it tested, which is the pull request merged with main, and the commit of main
+# under it. When main did not move until the pull request reaches the front of
+# the queue, the queue would test the same tree on the same base again. The
+# artifact only names the candidate: the run must be of the head commit of this
+# pull request, from a branch of this repository, and green with every suite.
 #
 # build-test.yml calls this on a push to main: a squash merge of an up-to-date
 # PR has the same tree as the PR head, so the suite does not run again. It
@@ -23,14 +32,10 @@
 # Needs gh with a token (GH_TOKEN) and GITHUB_REPOSITORY.
 set -euo pipefail
 
-tree=${1:?usage: ci-already-tested.sh <tree-sha> [<commit-sha>]}
-commit=${2:-}
+usage="usage: ci-already-tested.sh <tree-sha> [<commit-sha>] | --queue <tree-sha> <base-sha> <pr-number>"
 repo=${GITHUB_REPOSITORY:-kdeps/kdeps}
 # The required status checks of main.
 required='["security-scan","docker-scan","lint","test","test-windows"]'
-
-runs="repos/$repo/actions/workflows/build-test.yml/runs?event=pull_request&per_page=100"
-same_tree=".workflow_runs[] | select(.head_commit.tree_id == \"$tree\") | .id"
 
 # Prints "full" when no required check of a run failed and its E2E and
 # Windows E2E jobs passed, "skipped" when no required check failed and those
@@ -44,6 +49,31 @@ run_state() {
         elif (\$ok | any(startswith(\"test-e2e\"))) and (\$ok | any(startswith(\"test-windows-e2e\"))) then \"full\"
         else \"skipped\" end" 2>/dev/null || true
 }
+
+# Prints the full green run of a pull request that tested this tree on this
+# base, or nothing: tested_on_pr <tree> <base> <pr-number>
+tested_on_pr() {
+  local head id
+  head=$(gh api "repos/$repo/pulls/$3" --jq .head.sha 2>/dev/null) || return 0
+  [ -n "$head" ] || return 0
+  for id in $(gh api "repos/$repo/actions/artifacts?name=tested-$1-$2&per_page=100" \
+    --jq ".artifacts[].workflow_run | select(.head_sha == \"$head\" and .head_repository_id == .repository_id) | .id" 2>/dev/null || true); do
+    if [ "$(run_state "$id")" = full ]; then
+      echo "$id"
+      return 0
+    fi
+  done
+}
+
+if [ "${1:-}" = --queue ]; then
+  tested_on_pr "${2:?$usage}" "${3:?$usage}" "${4:?$usage}"
+  exit 0
+fi
+
+tree=${1:?$usage}
+commit=${2:-}
+runs="repos/$repo/actions/workflows/build-test.yml/runs?event=pull_request&per_page=100"
+same_tree=".workflow_runs[] | select(.head_commit.tree_id == \"$tree\") | .id"
 
 ids=""
 if [ -n "$commit" ]; then
@@ -59,8 +89,11 @@ if [ -n "$commit" ]; then
     parent=${info#* }
     state=""
     found_id=""
-    for id in $(gh api "${runs/event=pull_request/event=merge_group}&head_sha=$c" \
-      --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$c_tree\") | .id" 2>/dev/null || true); do
+    pr=""
+    for id_pr in $(gh api "${runs/event=pull_request/event=merge_group}&head_sha=$c" \
+      --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$c_tree\") | \"\(.id):\(.head_branch | capture(\"/pr-(?<n>[0-9]+)-\").n)\"" 2>/dev/null || true); do
+      id=${id_pr%%:*}
+      pr=${id_pr#*:}
       state=$(run_state "$id")
       if [ -n "$state" ]; then found_id=$id; break; fi
     done
@@ -69,6 +102,12 @@ if [ -n "$commit" ]; then
       exit 0
     fi
     [ "$state" = skipped ] && [ -n "$parent" ] || break
+    # Skipped because the run of the pull request had tested the same tree?
+    found_id=$(tested_on_pr "$c_tree" "$parent" "$pr")
+    if [ -n "$found_id" ]; then
+      echo "$found_id"
+      exit 0
+    fi
     c=$parent
   done
   if heads=$(gh api "repos/$repo/commits/$commit/pulls" --jq '.[] | select(.merged_at != null) | .head.sha' 2>/dev/null); then

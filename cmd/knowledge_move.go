@@ -44,11 +44,10 @@ so that the chat finds its memory again. When a chat already ran in the new
 folder, its notes go into the project too: of two notes with the same key,
 the newer one stays.
 
-Without a name, it lists the projects whose folder is gone.
-
-  kdeps knowledge move                      list them
-  kdeps knowledge move shop                 the project shop is in this folder now
-  kdeps knowledge move shop ~/work/shop     it is in that folder`,
+Without a name, it lists the projects whose folder is gone.`,
+		Example: `  kdeps knowledge move                    # list them
+  kdeps knowledge move shop               # the project shop is in this folder now
+  kdeps knowledge move shop ~/work/shop   # it is in that folder`,
 		Args: cobra.MaximumNArgs(moveArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			v, _, err := knowledgeTarget(cmd)

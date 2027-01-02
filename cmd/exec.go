@@ -26,7 +26,6 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
-	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
@@ -75,7 +74,7 @@ func checkRunName(args []string) error {
 	}
 	hint := suggest.Hint(args[0], near)
 	if hint == "" && checkPackageName(args[0]) == nil {
-		hint = notices.Text("run.install_first", "name", args[0])
+		hint = "\n" + agentHint(args[0])
 	}
 	return fmt.Errorf("%q does not exist: give a workflow.yaml, its folder, or an installed agent (see kdeps list)%s",
 		args[0], hint)

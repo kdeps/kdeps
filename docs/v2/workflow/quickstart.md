@@ -1,5 +1,5 @@
 ---
-searchWords: getting started get started first agent first steps hello world begin beginner example
+searchWords: getting started get started first agent first steps hello world begin beginner example how do I open the terminal password for my agent token pybot
 ---
 
 # Quickstart: your first agent

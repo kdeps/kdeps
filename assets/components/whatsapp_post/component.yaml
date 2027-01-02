@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: whatsapp_post
-  description: Write to the WhatsApp Cloud API. Needs a WhatsApp Cloud API token in WHATSAPP_ACCESS_TOKEN
-  version: "1.0.1"
+  description: Send a WhatsApp message. Needs a WhatsApp Cloud API token in WHATSAPP_ACCESS_TOKEN
+  version: "1.0.2"
 interface:
   inputs:
     - name: path

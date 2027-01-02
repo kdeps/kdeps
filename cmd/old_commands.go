@@ -81,6 +81,12 @@ func guessedCommand(word string) string {
 		return notices.Text("guess.uninstall")
 	case "call", "send", "request", "curl", "question", "query", "post", "talk":
 		return notices.Text("guess.ask")
+	case "benchmark", "bench", "load", "stress", "loadtest", "load-test", "speed":
+		return notices.Text("guess.measure")
+	case "cp", "clone", "duplicate", "dup", "fork":
+		return notices.Text("guess.copy")
+	case "mv", "move", "ren":
+		return notices.Text("guess.rename")
 	case "ls":
 		return notices.Text("guess.list")
 	case "version":
@@ -258,6 +264,10 @@ func guessedFlag(c *cobra.Command, name string) string {
 	case "new":
 		if slices.Contains([]string{"from", "example", "starter", "like", "type"}, name) {
 			return "template"
+		}
+	case "add":
+		if name == "after" {
+			return "before"
 		}
 	case "stop":
 		if slices.Contains([]string{"f", "force", "kill"}, name) {

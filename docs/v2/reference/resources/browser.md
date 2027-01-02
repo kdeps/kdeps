@@ -12,7 +12,7 @@ component: browser -> POST http://kdeps.api/apis/tools.kdeps.io/v1/tools/browser
 
 ## Where it runs
 
-The workflow runs this component as a step. In a chat loop, the same tool is `browser`, with the aliases `browse` and `playwright`. Each call starts a new browser process. The first call installs `playwright` into the kdeps Python environment and downloads the engine's browser, so it needs network one time and takes about a minute. Later calls take about a second. If the download of Chromium fails, kdeps uses an installed Google Chrome or Microsoft Edge.
+The workflow runs this component as a step. In a chat loop, the same tool is `browser`, with the aliases `browse` and `playwright`. Each call starts a new browser process. The component needs [uv](/workflow/resources/python#install-uv) on the computer. The first call installs `playwright` into the kdeps Python environment and downloads the engine's browser, so it needs network one time and takes about a minute. Later calls take about a second. If the download of Chromium fails, kdeps uses an installed Google Chrome or Microsoft Edge.
 
 ## Inputs
 

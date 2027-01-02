@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: transcribe_audio_offline
-  description: Transcribe audio offline with whisper.cpp through the kdeps API
-  version: "1.1.0"
+  description: "Turn speech in an audio file into text on your computer (whisper.cpp): no API key"
+  version: "1.1.1"
 interface:
   inputs:
     - name: file

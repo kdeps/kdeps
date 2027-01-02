@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: browser
-  description: Drive a real browser with Playwright through the kdeps API
-  version: "1.2.0"
+  description: "Use a web page as a person does: click, fill in forms, sign in, take a screenshot"
+  version: "1.2.2"
 interface:
   inputs:
     - name: url
@@ -12,6 +12,16 @@ interface:
     - name: actions
       type: array
       description: "Steps in order, e.g. [{action: fill, selector: '#q', value: kdeps}, {action: press, key: Enter}]"
+    - name: waitFor
+      type: string
+      description: "Wait until this part of the page is there: a CSS selector, such as '#results'"
+    - name: extract
+      type: string
+      default: body
+      description: The part of the page to read the text from, as a CSS selector. Without it, the whole page
+    - name: sessionId
+      type: string
+      description: Keep cookies, storage and the current page between calls with the same id. With an open browser_session of this id, drive its window
     - name: engine
       type: string
       default: chromium
@@ -20,34 +30,24 @@ interface:
       type: boolean
       default: true
       description: Run without a window
-    - name: sessionId
-      type: string
-      description: Keep cookies, storage and the current page between calls with the same id. With an open browser_session of this id, drive its window
     - name: viewport
       type: object
       description: "{width, height}. Default: 1280x720"
     - name: timeout
       type: string
       default: 30s
-      description: Per-step timeout as a duration
-    - name: waitFor
-      type: string
-      description: Selector to wait for after the first page loads
+      description: How long each step can take, such as 30s
     - name: userAgent
       type: string
-      description: User-Agent override
+      description: The name of the browser that the website sees (User-Agent)
     - name: stealthMode
       type: boolean
       default: false
-      description: Launch flags and context settings that make automation less detectable
+      description: Make it harder for a website to see that a program uses the browser
     - name: acceptDialogs
       type: boolean
       default: false
       description: Press OK in the dialogs of the page. The default presses Cancel
-    - name: extract
-      type: string
-      default: body
-      description: Selector of the element whose text the output holds
     - name: maxText
       type: integer
       default: 20000

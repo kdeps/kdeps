@@ -39,9 +39,7 @@ engine comes from a recipe. For the models, see kdeps model --list.
 
 Stock recipes ship with kdeps. Override or add recipes in:
   ~/.kdeps/llm-servers/*.yaml
-  ./llm-servers/*.yaml
-
-No workflow path is required.`,
+  ./llm-servers/*.yaml`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runLLMList(cmd)

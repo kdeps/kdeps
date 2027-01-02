@@ -101,6 +101,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Workflow', '/workflow/'],
   ['Workflow basics', 'Resources', '/workflow/resources'],
   ['Workflow basics', 'Find a component', '/workflow/components'],
+  ['Workflow basics', 'Programs that some steps need', '/workflow/programs'],
   ['Workflow basics', 'Execution flow', '/workflow/execution-flow'],
   ['Workflow basics', 'workflow.yaml', '/workflow/configuration'],
   ['Workflow basics', 'Input sources', '/workflow/input-sources'],
@@ -160,6 +161,8 @@ const readingPath: [string, string, string][] = [
   ['Data and checks', 'See how the steps fit together', '/workflow/see-the-steps'],
   ['Data and checks', 'Debug on your computer', '/workflow/debug'],
   ['Data and checks', 'Go back after a change', '/workflow/undo'],
+  ['Data and checks', 'Make a second agent from one that you have', '/workflow/copy-agent'],
+  ['Data and checks', 'Give an agent another name', '/workflow/rename-agent'],
   ['The model', 'LLM resource', '/workflow/resources/llm'],
   ['The model', 'Local models', '/start/local-models'],
   ['The model', 'LLM backends', '/workflow/resources/llm-backends'],
@@ -182,10 +185,13 @@ const readingPath: [string, string, string][] = [
   ['Control flow', 'Sessions', '/workflow/sessions'],
   ['Control flow', 'CORS', '/workflow/cors'],
   ['Control flow', 'Make a web page for your agent', '/workflow/web-page'],
+  ['Control flow', 'Put a chat button on your website', '/workflow/chat-button'],
   ['Control flow', 'Show your agent to other people', '/workflow/share'],
   ['Control flow', 'Run agents in the background', '/workflow/background'],
   ['Control flow', 'Ask your agent in the terminal', '/workflow/ask-your-agent'],
   ['Control flow', 'Hear when an answer is wrong', '/workflow/feedback'],
+  ['Control flow', 'Read what people ask your agent', '/workflow/conversations'],
+  ['Control flow', 'Find out how many people your agent can serve', '/workflow/how-many-people'],
   ['Control flow', 'Call your agent from a program', '/workflow/call-your-agent'],
   ['Control flow', 'Use your agent in Claude and Cursor', '/workflow/use-in-apps'],
   ['Resources', 'API response', '/workflow/resources/api-response'],
@@ -230,6 +236,7 @@ const readingPath: [string, string, string][] = [
   ['Agencies', 'Agent resource', '/agencies/agent-resource'],
   ['Deploy', 'Deploy', '/deploy/'],
   ['Deploy', 'Put your agent online', '/deploy/online'],
+  ['Deploy', 'Put your agent online from your own computer', '/deploy/own-computer'],
   ['Deploy', 'Look after a running agent', '/deploy/operate'],
   ['Deploy', 'Keep an agent running', '/deploy/keep-running'],
   ['Deploy', 'Get a message when an agent fails', '/deploy/alerts'],
@@ -241,6 +248,7 @@ const readingPath: [string, string, string][] = [
   ['Deploy', 'Data sovereignty', '/start/data-sovereignty'],
   ['Deploy', 'LLM server', '/llm-server/'],
   ['Share', 'Registry', '/registry/'],
+  ['Share', 'Ready-made agents', '/registry/ready-made'],
   ['Share', 'Sell your agent', '/registry/sell'],
   ['Share', 'Examples', '/examples/'],
 ]
@@ -253,6 +261,7 @@ const helpMenu: MenuItem = {
   items: [
     { text: 'Troubleshooting: errors and fixes', link: '/reference/troubleshooting' },
     { text: 'Frequently asked questions', link: '/reference/faq' },
+    { text: 'Go back after a change', link: '/workflow/undo' },
     { text: 'Debug on your computer', link: '/workflow/debug' },
     { text: 'Update kdeps', link: '/start/installation#update-or-remove' },
     { text: 'Glossary', link: '/reference/glossary' },
@@ -291,9 +300,11 @@ const startMenu: MenuItem[] = [
     items: [
       { text: 'Guides for each task', link: '/workflow/#find-a-guide' },
       { text: 'Find a component', link: '/workflow/components' },
+      { text: 'Ready-made agents', link: '/registry/ready-made' },
       { text: 'Examples', link: '/examples/' },
+      { text: 'Show your agent to other people', link: '/workflow/share' },
       { text: 'Put your agent online', link: '/deploy/online' },
-      { text: 'Share your agent', link: '/registry/#share-your-own-agent' },
+      { text: 'Send or publish your agent', link: '/registry/#share-your-own-agent' },
       { text: 'Data sovereignty', link: '/start/data-sovereignty' },
     ]
   },
@@ -424,6 +435,7 @@ export default defineConfig({
           { text: 'Choose a model', link: '/start/local-models' },
           { text: 'Tutorials', link: '/tutorials/' },
           { text: 'Examples', link: '/examples/' },
+          { text: 'Ready-made agents', link: '/registry/ready-made' },
         ]
       },
       { text: 'Workflows', link: '/workflow/' },
@@ -433,6 +445,7 @@ export default defineConfig({
         text: 'Deploy',
         items: [
           { text: 'Overview', link: '/deploy/' },
+          { text: 'Show your agent to other people', link: '/workflow/share' },
           { text: 'Put your agent online', link: '/deploy/online' },
           { text: 'Keep an agent running', link: '/deploy/keep-running' },
           { text: 'LLM server', link: '/llm-server/' },
@@ -454,6 +467,7 @@ export default defineConfig({
         items: [
           { text: 'Troubleshooting', link: '/reference/troubleshooting' },
           { text: 'FAQ', link: '/reference/faq' },
+          { text: 'Go back after a change', link: '/workflow/undo' },
           { text: 'Update kdeps', link: '/start/installation#update-or-remove' },
           { text: 'Glossary', link: '/reference/glossary' },
           { text: `Changelog (v${navVersion})`, link: 'https://github.com/kdeps/kdeps/releases' },
@@ -486,6 +500,7 @@ export default defineConfig({
             { text: 'CLI reference', link: '/reference/cli' },
             { text: 'Dev commands', link: '/reference/cli-dev' },
             { text: 'Machine commands', link: '/reference/cli-machine' },
+            { text: 'Recording of a run', link: '/reference/recording' },
             { text: 'Expression functions', link: '/reference/expression-functions' },
             { text: 'Function list', link: '/reference/function-list' },
             { text: 'Key list', link: '/reference/key-list' },
@@ -495,7 +510,7 @@ export default defineConfig({
             { text: 'kdeps API', link: '/reference/api' },
             { text: 'Security', link: '/reference/security' },
             { text: 'Advanced config', link: '/reference/advanced-config' },
-            { text: 'Editors', link: '/reference/editors' },
+            { text: 'Set up your editor', link: '/reference/editors' },
             { text: 'Skill for coding agents', link: '/reference/ai-assisted-authoring' },
           ]
         },
@@ -646,6 +661,7 @@ export default defineConfig({
             { text: 'Tutorials', link: '/tutorials/' },
             { text: 'Resource catalog', link: '/workflow/resources' },
             { text: 'Find a component', link: '/workflow/components' },
+            { text: 'Programs that some steps need', link: '/workflow/programs' },
             { text: 'Execution flow', link: '/workflow/execution-flow' },
             { text: 'workflow.yaml', link: '/workflow/configuration' },
           ]
@@ -739,6 +755,7 @@ export default defineConfig({
           items: [
             { text: 'Input sources', link: '/workflow/input-sources' },
             { text: 'Make a web page for your agent', link: '/workflow/web-page' },
+            { text: 'Put a chat button on your website', link: '/workflow/chat-button' },
             { text: 'Show your agent to other people', link: '/workflow/share' },
             { text: 'Run agents in the background', link: '/workflow/background' },
             { text: 'Ask your agent in the terminal', link: '/workflow/ask-your-agent' },
@@ -762,6 +779,8 @@ export default defineConfig({
             { text: 'See how the steps fit together', link: '/workflow/see-the-steps' },
             { text: 'Debug on your computer', link: '/workflow/debug' },
             { text: 'Go back after a change', link: '/workflow/undo' },
+            { text: 'Copy an agent or a step', link: '/workflow/copy-agent' },
+            { text: 'Give an agent another name', link: '/workflow/rename-agent' },
           ]
         },
         {
@@ -775,6 +794,7 @@ export default defineConfig({
             { text: 'Test a workflow', link: '/workflow/testing' },
             { text: 'Find the better model or prompt', link: '/workflow/compare-models' },
             { text: 'Hear when an answer is wrong', link: '/workflow/feedback' },
+            { text: 'Read what people ask your agent', link: '/workflow/conversations' },
             { text: 'Usage and cost', link: '/workflow/usage' },
           ]
         },
@@ -792,6 +812,7 @@ export default defineConfig({
           text: 'Run it for real',
           collapsed: true,
           items: [
+            { text: 'How many people it can serve', link: '/workflow/how-many-people' },
             { text: 'Your data on disk', link: '/workflow/data-on-disk' },
             { text: 'Personal data', link: '/workflow/personal-data' },
             { text: 'Company network', link: '/workflow/company-network' },
@@ -904,6 +925,7 @@ export default defineConfig({
           text: 'kdeps LLM server',
           items: [
             { text: 'Overview', link: '/llm-server/' },
+            { text: 'More than one model server', link: '/llm-server/#more-than-one-model-server' },
             { text: 'Backend config (in workflow)', link: '/workflow/resources/llm-backends' },
             { text: 'Model server commands', link: '/reference/llm-server/cli' },
             { text: 'LLM providers', link: '/reference/llm-server/providers' },
@@ -918,6 +940,7 @@ export default defineConfig({
           items: [
             { text: 'Overview', link: '/deploy/' },
             { text: 'Put your agent online', link: '/deploy/online' },
+            { text: 'Online from your own computer', link: '/deploy/own-computer' },
             { text: 'Look after a running agent', link: '/deploy/operate' },
             { text: 'Keep an agent running', link: '/deploy/keep-running' },
             { text: 'Get a message when an agent fails', link: '/deploy/alerts' },
@@ -938,7 +961,7 @@ export default defineConfig({
           text: 'kdeps registry',
           items: [
             { text: 'Overview', link: '/registry/' },
-            { text: 'Install an example', link: '/registry/#install-an-example' },
+            { text: 'Ready-made agents', link: '/registry/ready-made' },
             { text: 'Share your own agent', link: '/registry/#share-your-own-agent' },
             { text: 'Sell your agent', link: '/registry/sell' },
             { text: 'Registry commands', link: '/reference/registry/cli' },
@@ -1020,7 +1043,7 @@ export default defineConfig({
             // other words ("agent", "then"), on each page. The other words of
             // the query must decide.
             boostTerm(term: string, _i: number, terms: string[]) {
-              const common = /^(a|an|and|are|as|at|be|by|can|do|does|each|for|from|how|i|in|is|it|its|me|my|of|on|or|our|own|that|the|this|to|what|when|where|which|who|why|will|with|you|your)$/
+              const common = /^(a|an|and|are|as|at|be|by|can|did|do|does|each|for|from|how|i|in|is|it|its|me|my|not|of|on|or|our|own|that|the|this|to|what|when|where|which|who|why|will|with|you|your)$/
               return terms.length > 1 && common.test(term) ? 0.05 : 1
             },
             // The short guide page comes before its "full text" twin in
@@ -1089,6 +1112,14 @@ export default defineConfig({
           }
         }
       })
+      // A browser can break a line after a hyphen: on a phone, `kdeps run --dev`
+      // became `kdeps run --` and `dev`. Keep a flag in one piece. A long flag
+      // can still break, or it makes a table wider than the screen.
+      const inlineCode = md.renderer.rules.code_inline!
+      md.renderer.rules.code_inline = (...args) =>
+        inlineCode(...args).replace(
+          /(^|[\s>([|,/])(--?[A-Za-z][\w-]{0,17})(?![\w-])/g,
+          '$1<span class="kd-flag">$2</span>')
       md.use(d2, {
         layout: Layout.ELK,
         // One light SVG per diagram. No darkTheme: D2 would switch on the OS
@@ -1409,12 +1440,14 @@ async function writeLlmsTxt(srcDir: string, outDir: string) {
     `1. If you can install a skill, use the kdeps skill: \`npx skills add https://github.com/kdeps/skill --skill kdeps\`. It has the rules of the files and tested examples: ${site}/reference/ai-assisted-authoring`,
     '2. Make the project with `kdeps new NAME`. Do not write `workflow.yaml` from memory. Read the `AGENTS.md` that the command writes into the project: it has the rules for that project.',
     '3. Add each step with `kdeps add COMPONENT ID`. `kdeps info components` lists the components, `kdeps info components/NAME` shows the inputs of one, and `kdeps explain WORD` says what a key does.',
+    '   People expect a chat to remember. When `resources/llm.yaml` has no `loop:`, add `loop: {tools: none, session: "{{ info(\'sessionId\') }}", keep: 30d}` below `chat:`. Give a local model at most 3000 characters of a page or a document: more takes minutes on a computer with no graphics card.',
     '4. After each change, run `kdeps validate --format json`. It names the file, the line and the correction.',
     '5. Write a case under `evals:` for each behavior, with `mock:` for the model steps, and run `kdeps test`. It needs no model and no port.',
     '6. When a request to `kdeps run --dev` fails, `kdeps replay --show` has what each step returned, and `kdeps replay` tries it again from that step after your change: ' + `${site}/workflow/debug`,
     '7. When a change made the project worse, `kdeps undo` takes it back, and `kdeps history` lists the versions: ' + `${site}/workflow/undo`,
     '8. `kdeps run` does not return while the agent runs. Start it with `kdeps run --background`, read its output with `kdeps logs`, and end it with `kdeps stop`: ' + `${site}/workflow/background`,
-    '9. To try an agent that runs, use `kdeps ask "TEXT"` or `kdeps ask FIELD=VALUE`. It needs no token, no JSON and no curl, and `--json` prints the full answer: ' + `${site}/workflow/ask-your-agent`,
+    '9. To try an agent that runs, use the `curl` command that `kdeps run --dev` prints. In a release after 3.50.0 (look at `kdeps --version`), `kdeps ask "TEXT"` or `kdeps ask FIELD=VALUE` needs no token, no JSON and no curl: ' + `${site}/workflow/ask-your-agent`,
+    '10. At the end, tell the person in plain words how to start the agent, use it, change it, and take a change back. For somebody who does not use a terminal, make a file to double-click: ' + `${site}/workflow/background#start-it-with-a-double-click`,
     '',
     `Read the page of a task before you write its files: ${site}/workflow/components lists the tasks. Do not guess a key: the reference pages below hold every key.`,
     '',

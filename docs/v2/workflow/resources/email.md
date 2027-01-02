@@ -6,6 +6,8 @@ searchWords: send email mail smtp imap gmail outlook inbox
 
 Two kdeps components work with a mailbox. `email_send` sends an email. `email_read` reads emails as a list. Both sign in with one address and its password.
 
+**Needs:** [Python 3](/workflow/programs#python) on the computer that runs kdeps.
+
 ## Set the account
 
 Give kdeps the address and the password one time. Use the vault, or a `.env` file in the project folder:

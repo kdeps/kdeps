@@ -1,7 +1,7 @@
 ---
 title: Get a message when an agent fails
 description: Hear in Slack, Teams, Telegram, Discord or by email that an agent that runs by itself fails, and when it works again.
-searchWords: alert alerts alerting notify notification message monitor monitoring failure fails failed down outage error slack teams telegram discord google chat ntfy webhook email healthchecks uptime heartbeat dead man switch cron silent night
+searchWords: alert alerts alerting notify notification message monitor monitoring failure fails failed down outage error slack teams telegram discord google chat ntfy webhook email healthchecks uptime heartbeat dead man switch cron silent night email me when it breaks tell me when it fails agent stopped
 ---
 
 # Get a message when an agent fails
@@ -112,6 +112,30 @@ KDEPS_ALERT_PING=https://hc-ping.com/...
 ```
 
 `kdeps run` calls the URL each 5 minutes while it runs. When the calls stop, the monitor sends you a message. The calls say only that kdeps runs: a failed run comes through `KDEPS_ALERT_TO`.
+
+### A computer that you switch off each evening
+
+There, a call each 5 minutes gives an alarm each night. Leave `KDEPS_ALERT_PING` out, and let the agent call the monitor one time, after its work:
+
+<div v-pre>
+
+```yaml
+# resources/done.yaml, the last step: put its name in targetActionId
+actionId: done
+flow:
+  requires: [list]
+validations:
+  skip:
+    - output('list') == nil               # no work in this run
+component:
+  name: http_request
+  with:
+    url: "{{ env('MONITOR_URL') }}"        # https://hc-ping.com/... in .env
+```
+
+</div>
+
+In the monitor, set the days of the schedule and enough extra time, such as 10:00 for a list that must be there at 7:00. You then get a message on each day with no list, whatever the cause: a failed step, a program that does not start, or a computer that is off.
 
 ## In a container
 

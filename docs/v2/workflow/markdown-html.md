@@ -1,6 +1,6 @@
 # Markdown and web pages
 
-A model answers in Markdown: `**bold**`, lists, tables. A browser and an email program show HTML. A web page that your agent reads is HTML, and a model reads Markdown better. A step can change one into the other, and take the parts of a Markdown text as values. You need no Python for this.
+A model answers in Markdown: `**bold**`, lists, tables. A browser and an email program show HTML. A web page that your agent reads is HTML, and a model reads Markdown better. A step can change one into the other, and take the parts of a Markdown text as values. You write no Python for this.
 
 | You have | You want | Write |
 |---|---|---|

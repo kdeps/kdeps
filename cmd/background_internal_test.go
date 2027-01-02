@@ -26,6 +26,8 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -430,4 +432,49 @@ func TestRunMode(t *testing.T) {
 	assert.Equal(t, "-", shownAddress(api.Endpoint{Name: "x", Mode: api.ModeApp}))
 	assert.Equal(t, "(starts)", shownAddress(api.Endpoint{Name: "x"}))
 	assert.Equal(t, "443", agentPort(api.Endpoint{URL: "https://shop.example.com"}))
+}
+
+// An agent that is busy, and one of a kdeps that is too old to stop this way.
+func TestStop_WaitsForAnAgent(t *testing.T) {
+	shop := backgroundHome(t)
+	run := ranBefore(t, shop, "")
+	status := http.StatusNotFound
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			w.WriteHeader(status)
+		}
+	}))
+	t.Cleanup(server.Close)
+	const noProcess = 1 << 30
+	ep := api.Endpoint{
+		PID: noProcess, Name: "shop", Addr: server.Listener.Addr().String(), Log: run.log(), Ready: true,
+	}
+	require.ErrorContains(t, askStop(t.Context(), ep, false), "shop")
+	assert.True(t, backgroundRuns()[0].Stopped, "a person stopped it")
+	status = http.StatusInternalServerError
+	require.ErrorContains(t, askStop(t.Context(), ep, false), "stop shop: ")
+	require.NoError(t, askStop(t.Context(), ep, true))
+
+	ctx, cancel := context.WithTimeout(t.Context(), stopNotice+time.Second)
+	defer cancel()
+	var out bytes.Buffer
+	require.ErrorIs(t, awaitStop(ctx, &out, ep, false), context.DeadlineExceeded)
+	assert.Equal(t, 1, strings.Count(out.String(), "--now"), "it says one time that it waits")
+}
+
+func TestPastRuns_ThoseThatNobodyStoppedFirst(t *testing.T) {
+	backgroundHome(t)
+	folder := t.TempDir()
+	for i, name := range []string{"a", "b", "c", "d"} {
+		project := filepath.Join(folder, name)
+		require.NoError(t, os.Mkdir(project, 0o755))
+		run := ranBefore(t, project, "")
+		run.Stopped, run.Started = i%2 == 0, run.Started.Add(time.Duration(i)*time.Hour)
+		require.NoError(t, run.save())
+	}
+	var names []string
+	for _, run := range pastRuns(nil) {
+		names = append(names, run.Name)
+	}
+	assert.Equal(t, []string{"d", "b", "c", "a"}, names)
 }

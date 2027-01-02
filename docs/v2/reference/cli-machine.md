@@ -188,7 +188,7 @@ Tab completes the names that a command takes:
 | `kdeps functions` | The functions of expressions, each with what it gives |
 | `kdeps eval` | A function for a name that you started: `upp` gives `upper(`, and `'1 + upp` gives `'1 + upper(` |
 | `kdeps info`, `kdeps uninstall`, `kdeps upgrade` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
-| `kdeps install`, `kdeps store buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
+| `kdeps install`, `kdeps store buy`, `kdeps edit --formula` (after 3.50.0) | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
 | `kdeps trust` | The installed packages that you bought |
 | `kdeps run` | The installed agents (`kdeps run shop`), with the folders and the project files of this folder. After `./` or another path, files only |
 | `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
@@ -196,6 +196,7 @@ Tab completes the names that a command takes:
 | `kdeps compare` | Model names, as `kdeps model`. `--step` takes a chat step |
 | `kdeps replay` | The kept requests of the project. `--from` and `--only` take a step |
 | `kdeps feedback` | The rated answers of the project |
+| `kdeps chats` | The conversations of the project (in a release after 3.50.0) |
 | `kdeps later cancel`, `kdeps later run` | The jobs that wait for their time |
 | `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
 | `kdeps instrument show`, `kdeps instrument rm` | Recorded sessions |
@@ -444,14 +445,14 @@ The free text models of OpenRouter are a separate registry, `models/openrouter`.
 Manages the [knowledge vault](/workflow/agent-loop/knowledge): markdown notes that a workflow `chat` recalls on each call, with no full read. On by default in `~/.kdeps/notes`, as soon as `init` or `add` makes that folder. The structural graph refreshes before a chat call's recall, on a vault search with `graphBoost`, and on skill linking. `kdeps knowledge build` runs that build by hand. `--extract` adds the model step and is off unless set.
 
 ```bash
-kdeps knowledge init [folder]       # scaffold projects/, shared/, inbox/, archive/, KDEPS.md (default ~/.kdeps/notes)
+kdeps knowledge init [folder]       # make the folder for the notes (default ~/.kdeps/notes)
 kdeps knowledge add "Refunds" "The refund window is 45 days."   # write a note; without the text argument it reads stdin
 kdeps knowledge move                # list the projects whose folder is gone
 kdeps knowledge move shop ~/work/shop   # give a project its new folder; without a folder, the current one
 kdeps knowledge build               # graph under ~/.kdeps/knowledge/<vault-id>; changed notes only
 kdeps knowledge build --extract     # the subagent model reads changed notes first: inferred edges with confidence
 kdeps knowledge build --export      # also copy GRAPH_REPORT.md and graph.html into the vault
-kdeps knowledge check               # structural one-home: duplicate summaries, canonical ids, dangling links
+kdeps knowledge check               # facts in two places, and links to no note
 kdeps knowledge recall "why monthly billing"   # what recall would give a chat, with the relation chain
 kdeps knowledge explain "billing"   # matching edges, with the file and line each one came from
 kdeps knowledge report              # print GRAPH_REPORT.md (deterministic communities)

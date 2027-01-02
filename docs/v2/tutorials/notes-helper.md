@@ -11,7 +11,7 @@ Build an API that answers questions from a folder of notes. You do not tell the 
 POST /ask {"question": "..."} -> helper (list_files, read_file, ...) -> answer
 ```
 
-**Needs:** kdeps, and 3.9 GB of free disk for the model `qwen3.5:4b`. A smaller model such as `llama3.2` does not call tools. Step 5 needs no model.
+**Needs:** kdeps, [Python 3](/workflow/programs#python) for the file tools, and 3.9 GB of free disk for the model `qwen3.5:4b`. A smaller model such as `llama3.2` does not call tools. Step 5 needs no model.
 
 **Time:** a model that calls tools is slow on a computer with no graphics card. With 4 processor cores, the first answer needs 4 to 6 minutes, and a later one needs 1 to 4 minutes. [Make the answers faster](#make-the-answers-faster) cuts the first wait to about 2.5 minutes.
 

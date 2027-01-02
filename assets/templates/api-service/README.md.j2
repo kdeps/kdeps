@@ -6,8 +6,11 @@
 
 1. Run in development mode:
    ```bash
-   kdeps run --dev   # the first run makes an API token (print it: kdeps config --token)
+   kdeps run --dev
    ```
+
+   The first run makes an API token, the password for your agent.
+   `kdeps config --token` prints it. `Ctrl+C` stops the agent.
 
 2. If kdeps prints a link that opens the page signed in, open it: it works
    once. Or open http://localhost:{{ port }} and enter the API token. This
@@ -36,6 +39,7 @@ Keep `kdeps run --dev` open: it loads each file again when you save it.
 | Who the agent is, and how it answers | Edit the text below `scenario:` in `resources/llm.yaml`. It needs a language model: PyBot has fixed answers |
 | The model | Run `kdeps model llama3.2` in this folder. See [Model](#model) |
 | The page | Edit `public/index.html`: the name is in `<title>` and `<h1>`, the first question in `value="Hello!"`. Then reload the page |
+| What the agent remembers | It remembers the conversation of each browser for 30 days, in `~/.kdeps/sessions`. To answer each question by itself, delete `loop:` and the lines below it in `resources/llm.yaml` |
 | What the agent knows | Add a step that gets the data, and put its output in the prompt. See [Add a step](#add-a-step) |
 
 With examples: https://kdeps.com/workflow/customize

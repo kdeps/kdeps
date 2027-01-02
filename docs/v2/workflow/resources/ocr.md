@@ -2,6 +2,8 @@
 
 The `ocr_image` component extracts text from an image, and `ocr_pdf` from a scanned PDF. Both use [tesseract](https://github.com/tesseract-ocr/tesseract) on your computer, with no API key.
 
+**Needs:** [tesseract](/workflow/programs#tesseract) on the computer that runs kdeps. `ocr_pdf` also needs [uv](/workflow/resources/python#install-uv). On a Mac with Homebrew, the first call installs tesseract. The image of `kdeps build` has it.
+
 ```text
 image -> tesseract (local) -> text
 ```
@@ -17,8 +19,6 @@ component:
 ```
 
 For a scanned PDF, use `name: ocr_pdf` and give the PDF as `file`. `pages: 1-3,7` reads only those pages.
-
-You do not have to install tesseract on Linux or macOS. When it is missing, the first call installs it with the package manager of the system (apt-get, apk or brew). On Windows, install it yourself.
 
 ## Read the result
 

@@ -133,7 +133,7 @@ Examples:
   kdeps run myapp.kdeps
 
   # Run an agent that kdeps install put on this computer
-  kdeps run invoice-extractor
+  kdeps run chatgpt-clone
 
   # Run with debug logging
   kdeps run workflow.yaml --debug
@@ -161,7 +161,7 @@ Examples:
   # configuration, and start nothing
   kdeps run workflow.yaml --plan
 
-  # Start interactive LLM REPL alongside normal workflow execution
+  # Also talk to it in this terminal
   kdeps run workflow.yaml --interactive
   kdeps run my-agency.kagency --interactive`
 
@@ -223,8 +223,8 @@ func addRunModeFlags(runCmd *cobra.Command, flags *RunFlags) {
 	)
 	runCmd.Flags().BoolVar(
 		&flags.Interactive, "interactive", false,
-		"Run the workflow as normal and simultaneously open an interactive LLM REPL in the terminal. "+
-			"Lets you invoke the workflow, tools, and components interactively alongside the running agent or agency.",
+		"Also open a prompt in this terminal, while the project runs: type a message for it, "+
+			"or /run STEP to run one step. /help there lists the commands.",
 	)
 	runCmd.Flags().BoolVar(
 		&flags.Memory, "memory", false,

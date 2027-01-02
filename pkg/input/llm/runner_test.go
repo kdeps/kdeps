@@ -347,8 +347,8 @@ func TestRunWithIO_ListCommand_ShowsResources(t *testing.T) {
 	if !strings.Contains(out, "chat") {
 		t.Errorf("expected chat in /ls output, got: %q", out)
 	}
-	if !strings.Contains(out, "(target)") {
-		t.Errorf("expected '(target)' marker for targetActionId, got: %q", out)
+	if !strings.Contains(out, "(gives the answer)") {
+		t.Errorf("expected '(gives the answer)' marker for targetActionId, got: %q", out)
 	}
 }
 
@@ -363,8 +363,8 @@ func TestRunWithIO_RunCommand_UnknownActionID(t *testing.T) {
 	if err := llminput.RunWithIO(context.Background(), wf, eng, nil, r, &w); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !strings.Contains(w.String(), "unknown actionId") {
-		t.Errorf("expected 'unknown actionId' error, got: %q", w.String())
+	if !strings.Contains(w.String(), "no step") {
+		t.Errorf("expected 'no step' error, got: %q", w.String())
 	}
 }
 

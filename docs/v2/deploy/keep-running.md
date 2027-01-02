@@ -1,5 +1,5 @@
 ---
-searchWords: restart reboot crash boot always running service systemd daemon background macos mac launchd launchctl plist windows task scheduler scheduled task autostart startup always on server
+searchWords: restart reboot crash boot always running service systemd daemon background macos mac launchd launchctl plist windows task scheduler scheduled task autostart startup always on server start when the computer starts start automatically turn on
 ---
 
 # Keep an agent running (always on)
@@ -11,7 +11,7 @@ searchWords: restart reboot crash boot always running service systemd daemon bac
 | With the terminal closed, until the computer stops | [`kdeps run --background`](/workflow/background): one command, and nothing to set up |
 | Always: also after a restart or a failure | This page: the service manager of your system starts it |
 
-To put an agent on a new server for other people, with HTTPS, follow [Put your agent online](/deploy/online). Its [first step](/deploy/online#_1-check-who-can-use-it) is a list of what to check when other people can reach the agent.
+For an agent that other people use from another place, this page is one step of [Put your agent online from your own computer](/deploy/own-computer). On a new server, follow [Put your agent online](/deploy/online). Its [first step](/deploy/online#_1-check-who-can-use-it) is a list of what to check when other people can reach the agent.
 
 Do [the first step](#port-and-token), then go to your system: [Linux](#linux-systemd), [macOS](#macos-launchd) or [Windows](#windows-task-scheduler). For a container, go to [Docker](#docker) or [Kubernetes](#kubernetes).
 
@@ -31,7 +31,7 @@ Make a token of your own with `openssl rand -hex 32`, or print the one of `kdeps
 
 ## Linux: systemd
 
-Go to the project folder and make the service. The command fills in your user, the folder and the path of kdeps:
+Go to the project folder and make the service. The command fills in your user, the folder, the path of kdeps and your `PATH`, so the steps find the same programs as in your terminal:
 
 ```bash
 chmod 600 .env
@@ -44,6 +44,7 @@ Wants=network-online.target
 [Service]
 User=$USER
 WorkingDirectory=$PWD
+Environment="PATH=$PATH"
 ExecStart=$(command -v kdeps) run workflow.yaml
 Restart=on-failure
 RestartSec=5

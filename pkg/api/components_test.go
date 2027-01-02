@@ -28,6 +28,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // componentName returns the component directory that wraps a tool. Most
@@ -176,6 +178,56 @@ func TestEveryShippedComponentCallsTheAPI(t *testing.T) {
 		require.Contains(t, body, apiPrefix, "%s must reach kdeps through the kdeps API", entry.Name())
 		require.NotRegexp(t, nativeExecutor, body,
 			"%s must not run an executor itself; move the work behind an API tool", entry.Name())
+	}
+}
+
+// TestEveryComponentSaysWhatItIsFor guards the text that a person picks a step
+// by, in kdeps search, kdeps info and the Tab key: it says what the step does
+// for them, not which API kdeps calls. What the step needs comes after that.
+func TestEveryComponentSaysWhatItIsFor(t *testing.T) {
+	const most = 120 // letters before "Needs": a person reads a list of these
+	dir := filepath.Join("..", "..", "assets", "components")
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	howItWorks := regexp.MustCompile(`(?i)kdeps API|^(Read|Write to) the .*\bAPI\b|^Run one `)
+	for _, entry := range entries {
+		data, readErr := os.ReadFile(filepath.Join(dir, entry.Name(), "component.yaml"))
+		require.NoError(t, readErr)
+		var comp struct {
+			Metadata struct {
+				Description string `yaml:"description"`
+			} `yaml:"metadata"`
+		}
+		require.NoError(t, yaml.Unmarshal(data, &comp), entry.Name())
+		purpose, _, _ := strings.Cut(comp.Metadata.Description, ". Needs ")
+		require.NotEmpty(t, purpose, entry.Name())
+		require.NotRegexp(t, howItWorks, purpose, entry.Name())
+		require.LessOrEqual(t, len(purpose), most, "%s: %s", entry.Name(), purpose)
+	}
+}
+
+// TestMainInputsOfCommonComponents guards the order of the inputs of the
+// components with many: kdeps add, explain and info show the first ones, and
+// only name the others. A new input goes below these.
+func TestMainInputsOfCommonComponents(t *testing.T) {
+	for name, want := range map[string]string{
+		"http_request":     "url, method, query, headers, data, failOnError",
+		"python":           "script, scriptFile, args, packages, timeout",
+		"file":             "operation, path, content, source, pattern",
+		"sql":              "connectionName, query, params, format, maxRows",
+		"email_send":       "to, subject, text, html, attachments",
+		"browser":          "url, actions, waitFor, extract, sessionId",
+		"load_document":    "source, type, sections, chunkSize, chunkOverlap",
+		"vector_store":     "operation, collection, documents, query, url",
+		"transcribe_audio": "file, language, responseFormat, backend, model",
+	} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "assets", "components", name, "component.yaml"))
+		require.NoError(t, err)
+		var comp domain.Component
+		require.NoError(t, yaml.Unmarshal(data, &comp), name)
+		first, more := comp.Interface.MainInputs()
+		require.Equal(t, want, domain.InputNames(first), name)
+		require.NotEmpty(t, more, name)
 	}
 }
 

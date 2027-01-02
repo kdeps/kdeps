@@ -222,7 +222,7 @@ address in a browser: you pay there, on Stripe's page.
 With a saved license key, the address carries a one-time code: the purchase
 joins your key, whatever email you type at the checkout. With no key, kdeps.io
 sends a key to the email you pay with: give it to kdeps store activate.`,
-		Example: `  kdeps store buy invoice-agency`,
+		Example: `  kdeps store buy ai-radio`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: buyCmd.RunE")

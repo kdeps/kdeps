@@ -1,4 +1,5 @@
 ---
+searchWords: private privacy is my data private
 title: Data Sovereignty
 description: Run your own LLM and the workflow on servers you control, in the region you choose. Prompts, code, and data stay inside your boundary. No third-party AI provider is in the loop.
 ---

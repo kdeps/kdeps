@@ -35,6 +35,7 @@ import (
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
@@ -51,13 +52,14 @@ const completionTimeout = 2 * time.Second
 func argumentNames() map[string]names {
 	return map[string]names{
 		"add":             stepNames,
-		"rename":          projectStepNames,
+		"copy":            copyNames,
+		"rename":          renameNames,
 		"remove":          projectStepNames,
 		"approve":         approvalNames,
 		"reject":          approvalNames,
 		"clean":           cleanNames,
 		"store buy":       formulaNames,
-		"edit":            formulaNames,
+		"edit":            editNames,
 		"trust":           boughtNames,
 		"functions":       functionNames,
 		"info":            infoNames,
@@ -73,6 +75,7 @@ func argumentNames() map[string]names {
 		"logs":            backgroundNames,
 		"history":         versionNames,
 		"feedback":        ratedNames,
+		"chats":           talkNames,
 		"compare":         modelNames,
 		// A text of your own: the files of the folder are not it.
 		"commands":          noNames,
@@ -141,6 +144,7 @@ func folderFlags() map[string][]string {
 	return map[string][]string{
 		"dir": nil, "vault": nil,
 		"output": {"build", "schema"},
+		"from":   {"copy"},
 	}
 }
 
@@ -167,8 +171,10 @@ func commandFlagNames() map[string]names {
 		"knowledge build --model": modelNames,
 		"usage --agent":           agentNames,
 		"add --before":            projectStepNames,
+		"copy --before":           projectStepNames,
 		"config --agent":          agentNames,
 		"ask --agent":             runningNames,
+		"measure --agent":         runningNames,
 		"replay --from":           projectStepNames,
 		"replay --only":           projectStepNames,
 		"test --model":            modelNames,
@@ -189,7 +195,7 @@ func choiceNames() map[string][]string {
 		"search --type":                       {"component", "workflow", "agency", "tool"},
 		"publish --type":                      {"asset-group", "profile"},
 		"model-server client-config --format": {"yaml", "env", "export"},
-		"model-server export iso --format":    {"iso", "qcow2"},
+		"model-server export iso --format":    {"iso", "raw", "qcow2"},
 		"build --to":                          shipTargetNames(),
 		"build --format":                      {"iso", "raw", "qcow2"},
 		"build --gpu":                         gpus,
@@ -395,15 +401,40 @@ func stepNames(cmd *cobra.Command, _ string) []string {
 	dir, _ := cmd.Flags().GetString("dir")
 	out := []string{described(chatKind, "Ask a model"), described(connectorKind, "Your own connector to a service"),
 		described("curl", "A step from a curl command"), described("openapi", "Calls of an API from its OpenAPI file"),
-		described(pageKind, "A web page with a form for each route")}
+		described(pageKind, "A web page with a form for each route"),
+		described(widgetKind, "A chat button for a website that you have")}
 	if isAgencyDir(dir) {
 		return append(out, described(agentKind, "One more agent of this agency"))
 	}
 	return append(out, componentNames(dir)...)
 }
 
-// projectStepNames are the steps of the project, for kdeps rename and
-// kdeps remove.
+// editNames are the steps of the project, or with --formula the packages of
+// the registries.
+func editNames(cmd *cobra.Command, typed string) []string {
+	if formula, _ := cmd.Flags().GetBool("formula"); formula {
+		return formulaNames(cmd, typed)
+	}
+	return projectStepNames(cmd, typed)
+}
+
+// renameNames are what kdeps rename can rename: the steps of the project, the
+// agents of the agency, and the agents in this folder.
+func renameNames(cmd *cobra.Command, typed string) []string {
+	out := projectStepNames(cmd, typed)
+	dir, _ := cmd.Flags().GetString("dir")
+	for _, member := range manifest.AgencyAgents(dir) {
+		if name := nameOfProject(member); name != "" {
+			out = append(out, described(name, "an agent of this agency"))
+		}
+	}
+	for _, project := range projectsIn(".") {
+		out = append(out, described(project, "an agent in this folder"))
+	}
+	return out
+}
+
+// projectStepNames are the steps of the project, for kdeps remove.
 func projectStepNames(cmd *cobra.Command, _ string) []string {
 	dir, _ := cmd.Flags().GetString("dir")
 	p, err := loadStepProject(dir)
@@ -411,6 +442,27 @@ func projectStepNames(cmd *cobra.Command, _ string) []string {
 		return nil
 	}
 	return p.names()
+}
+
+// copyNames are what kdeps copy can copy: the steps of the project, or of the
+// one that --from names, and the agents in this folder.
+func copyNames(cmd *cobra.Command, _ string) []string {
+	dir, _ := cmd.Flags().GetString("dir")
+	from, _ := cmd.Flags().GetString("from")
+	if from != "" {
+		dir = from
+	}
+	var out []string
+	if p, err := loadStepProject(dir); err == nil {
+		out = p.names()
+	}
+	if from != "" {
+		return out
+	}
+	for _, project := range projectsIn(".") {
+		out = append(out, described(project, "an agent in this folder"))
+	}
+	return out
 }
 
 func approvalNames(cmd *cobra.Command, _ string) []string {

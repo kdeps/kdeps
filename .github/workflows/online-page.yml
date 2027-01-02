@@ -1,0 +1,45 @@
+name: Online page
+
+# Follows the page "Put your agent online" on the runner itself: a service,
+# Caddy, and a token for a person. tests/e2e/online_page.sh takes the commands
+# from the page, so it runs when the page changes, and when the code of the
+# deploy pages changes (see deploy-pages.yml). Not a required check.
+
+on:
+  pull_request:
+    paths:
+      - 'pkg/infra/docker/**'
+      - 'pkg/infra/k8s/**'
+      - 'pkg/infra/python/**'
+      - 'assets/docker/**'
+      - 'cmd/build_docker*.go'
+      - 'cmd/export_k8s*.go'
+      - 'cmd/package_archive.go'
+      - 'docs/v2/deploy/online.md'
+      - 'tests/e2e/online_page.sh'
+      - '.github/workflows/online-page.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: online-page-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  online-page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build kdeps binary
+        run: make build STATIC=1  # then the image gets this kdeps, not the newest release
+      - name: Follow the page Put your agent online
+        env:
+          KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
+          KDEPS_BIN: ${{ github.workspace }}/kdeps
+        run: sudo --preserve-env=KDEPS_ASSETS_SRC,KDEPS_BIN bash tests/e2e/online_page.sh

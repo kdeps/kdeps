@@ -105,7 +105,7 @@ func (v *validation) localModels(dir string, workflow *domain.Workflow) error {
 	for i := range problems {
 		problems[i].File = validator.ShownPath(problems[i].File)
 	}
-	return &validator.ProblemsError{Problems: problems}
+	return markFixable(&validator.ProblemsError{Problems: problems})
 }
 
 // backendOfWorkflowEnv is the backend that deploy.runtime.env sets for the chat
@@ -218,6 +218,7 @@ func (v *validation) packageFile(path string) error {
 	err = inside.directory(dir)
 	inPackage := func(problems []validator.Problem) {
 		for i := range problems {
+			problems[i].Fixable = false // kdeps validate --fix changes no package
 			if rel, relErr := filepath.Rel(dir, problems[i].File); relErr == nil && filepath.IsLocal(rel) {
 				problems[i].File = rel
 			}

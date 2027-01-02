@@ -23,9 +23,6 @@
         <div class="book-body">
           <h3 class="book-title">AI Appliances</h3>
           <p class="book-subtitle">Build &amp; Deploy Autonomous AI Agents and Agencies in YAML</p>
-          <p class="book-desc">
-            From a first workflow to an offline appliance in production.
-          </p>
           <p class="book-meta">Free. PDF, EPUB, or read on the web.</p>
           <span class="read-link">Read the book -></span>
         </div>
@@ -115,12 +112,6 @@
   margin: 0;
 }
 
-.book-desc {
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--vp-c-text-2);
-  margin: 0;
-}
 
 .book-meta {
   font-size: 13px;

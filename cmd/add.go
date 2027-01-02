@@ -64,6 +64,8 @@ defaults to the component's name.
 
 --with NAME=VALUE sets an input, so the step is ready with no edit. In a
 terminal, kdeps add asks for each required input that you did not set.
+The new step has the inputs that most steps use, and the names of the
+others; --verbose writes a line for each input.
 
 COMPONENT can also be the folder of a component you wrote (kdeps new NAME
 --template component): kdeps add copies it into components/NAME/ first.
@@ -79,6 +81,9 @@ file, components/NAME/tool.yaml, with the address, the token and the inputs.
 
 kdeps add page makes a web page with a form for each route, so that other
 people can use the agent in a browser (kdeps add page --help says more).
+
+kdeps add widget makes a chat button for a website that you have: one line on
+its pages shows it (kdeps add widget --help says more).
 
 In an agency folder (it has agency.yaml), kdeps add agent NAME writes
 agents/NAME/workflow.yaml and lists it in agency.yaml. Add steps to an
@@ -103,6 +108,7 @@ func newAddCmd() *cobra.Command {
   kdeps add openapi openapi.json   # the calls of an API that has an OpenAPI file
   kdeps add connector crm          # your own component for an HTTP API
   kdeps add page                   # a web page with a form for each route
+  kdeps add widget                 # a chat button for a website that you have
   kdeps add agent helper           # in an agency: a new agent`,
 		Args: cobra.RangeArgs(1, addMaxArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -124,7 +130,7 @@ func newAddCmd() *cobra.Command {
 			if isAgent {
 				return addAgent(cmd.OutOrStdout(), dir, id)
 			}
-			in := addInputs{pairs: with, ask: addAsker(cmd), before: before}
+			in := addInputs{pairs: with, ask: addAsker(cmd), before: before, every: wantsDetail(cmd)}
 			return addStepWith(cmd.OutOrStdout(), dir, args[0], id, in)
 		},
 	}
@@ -133,7 +139,7 @@ func newAddCmd() *cobra.Command {
 	c.Flags().StringVar(&before, "before", "",
 		"The step that reads the new step (default: the last step, metadata.targetActionId)")
 	c.Flags().StringVar(&dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
-	c.AddCommand(newAddCurlCmd(), newAddOpenAPICmd(), newAddPageCmd())
+	c.AddCommand(newAddCurlCmd(), newAddOpenAPICmd(), newAddPageCmd(), newAddWidgetCmd())
 	return c
 }
 
@@ -155,6 +161,9 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	var comp *domain.Component // nil for a chat step
 	if kind != chatKind && kind != "llm" {
 		if comp, err = findComponent(dir, kind); err != nil {
+			if isStepKind(id) && actionIDPattern.MatchString(kind) {
+				return errors.New(notices.Text("add.swapped", "kind", id, "id", kind))
+			}
 			return err
 		}
 	}
@@ -169,13 +178,26 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	body, what := chatStepYAML(place.id), "a chat step"
 	if comp != nil {
 		body, what = comp.CallYAMLWith(place.id, values), "calls the "+comp.Metadata.Name+" component"
+		if in.every {
+			body = comp.FullCallYAML(place.id, values)
+		}
 	}
 	reader, err := place.write(w, body, what)
 	if err != nil {
 		return err
 	}
+	if in.before == "" {
+		reader.model = place.modelBefore()
+	}
 	printAddNext(w, comp, values, relPath(dir, place.file), reader, place.id)
 	return nil
+}
+
+// isStepKind reports whether name is what kdeps add takes first: chat, or a
+// component of kdeps.
+func isStepKind(name string) bool {
+	return name == chatKind || slices.Contains(yamlparser.AssetComponentNames(), name) ||
+		slices.Contains(catalogComponentNames(publishedItems()), name)
 }
 
 // stepPlace is where a new step goes: its file, and the step that reads it.
@@ -230,7 +252,30 @@ func (p stepPlace) write(w io.Writer, body, what string) (newStepReader, error) 
 		fmt.Fprintln(w, notices.Text("add.wired",
 			"id", p.id, "target", p.target, "file", relPath(p.dir, targetFile)))
 	}
-	return newStepReader{p.target, isChatStep(targetFile)}, nil
+	return newStepReader{id: p.target, chat: isChatStep(targetFile)}, nil
+}
+
+// modelBefore is the one chat step of the project that the reader of the new
+// step reads, or "": a person who adds data mostly wants the model to have it.
+func (p stepPlace) modelBefore() string {
+	reader := p.steps[p.target]
+	if reader == "" || isChatStep(reader) {
+		return ""
+	}
+	raw, err := os.ReadFile(reader)
+	if err != nil {
+		return ""
+	}
+	var chats []string
+	for _, id := range requiresInText(string(raw)) {
+		if id != p.id && isChatStep(p.steps[id]) {
+			chats = append(chats, id)
+		}
+	}
+	if len(chats) != 1 {
+		return ""
+	}
+	return chats[0]
 }
 
 // newStepReader is the step that reads a new step. In a chat step, the
@@ -238,6 +283,8 @@ func (p stepPlace) write(w io.Writer, body, what string) (newStepReader, error) 
 type newStepReader struct {
 	id   string
 	chat bool
+	// model is a chat step before the reader that could read the step too.
+	model string
 }
 
 // place is where the reading goes, for a person.
@@ -278,7 +325,8 @@ func newStepID(id, kind string, steps map[string]string) (string, error) {
 		return "", fmt.Errorf("%q is not an actionId: use letters, digits, _ and -", id)
 	}
 	if _, taken := steps[id]; taken {
-		return "", fmt.Errorf("a step named %s is already in %s", id, steps[id])
+		return "", errors.New(notices.Text("add.taken",
+			"id", id, "file", steps[id], "kind", kind, "free", nextActionID(id, steps)))
 	}
 	return id, nil
 }
@@ -358,8 +406,21 @@ func printAddNext(
 	case result.Text:
 		next = "add.next_text"
 	}
-	fmt.Fprintln(w, notices.Text(next,
-		"target", reader.place(), "read", reader.read(result.readExample(id)), "component", comp.Metadata.Name))
+	fmt.Fprintln(w, notices.Text(
+		next,
+		"target",
+		reader.place(),
+		"read",
+		reader.read(result.readExample(id)),
+		"component",
+		domain.ExplainName(comp.Metadata.Name),
+	))
+	if reader.model != "" {
+		model := newStepReader{id: reader.model, chat: true}
+		fmt.Fprintln(w, notices.Text("add.for_model",
+			"target", model.place(), "read", model.read(result.readExample(id))))
+	}
+	fmt.Fprintln(w, notices.Text("add.check"))
 	if _, texts := notices.All(); texts["add.after."+comp.Metadata.Name] != "" {
 		fmt.Fprintln(w, notices.Text("add.after."+comp.Metadata.Name, "id", id))
 	}
@@ -409,7 +470,9 @@ func findComponent(dir, name string) (*domain.Component, error) {
 		return comp, nil
 	}
 	candidates := append(yamlparser.AssetComponentNames(), chatKind, "llm")
-	candidates = append(candidates, catalogComponentNames(assetCatalog())...)
+	// AssetComponent asked for the published list a moment ago and kdeps saved
+	// it: a second download only makes the person wait.
+	candidates = append(candidates, catalogComponentNames(publishedItems())...)
 	if entries, readErr := os.ReadDir(filepath.Join(dir, "components")); readErr == nil {
 		for _, e := range entries {
 			if e.IsDir() {
@@ -420,6 +483,8 @@ func findComponent(dir, name string) (*domain.Component, error) {
 	hint := ""
 	if c := suggest.Closest(name, candidates); c != "" {
 		hint = fmt.Sprintf(" (did you mean %q?)", c)
+	} else if more := nameIdeas(processRoot(), name, ideaSteps); more != "" {
+		return nil, fmt.Errorf("no component named %q\n%s", name, more)
 	} else if with := suggest.Containing(name, candidates); len(with) > 0 {
 		hint = fmt.Sprintf(" (with %q in the name: %s)", name, strings.Join(with, ", "))
 	}
@@ -461,9 +526,14 @@ func freeActionID(kind string, steps map[string]string) string {
 	if kind == "llm" {
 		kind = chatKind
 	}
-	id := kind
+	return nextActionID(kind, steps)
+}
+
+// nextActionID is name, or name2, name3... when a step has that name.
+func nextActionID(name string, steps map[string]string) string {
+	id := name
 	for n := 2; steps[id] != ""; n++ {
-		id = fmt.Sprintf("%s%d", kind, n)
+		id = fmt.Sprintf("%s%d", name, n)
 	}
 	return id
 }

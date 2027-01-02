@@ -1,10 +1,29 @@
-# Editors
+---
+title: Set up your editor
+description: Let VS Code, Cursor, Neovim, Helix or a JetBrains editor complete the keys of a kdeps file, mark each mistake while you type, and repair it with a quick fix.
+searchWords: editor vs code vscode extension plugin cursor windsurf neovim helix jetbrains autocomplete yaml completion intellisense lint linter language server lsp schema quick fix light bulb squiggle mark mistakes
+---
 
-An editor can complete the keys of a kdeps file, show what each key does, and mark a mistake while you type. The schema of a file does the first two and marks a wrong key. [`kdeps lsp`](#every-mistake-while-you-type) marks the mistakes that `kdeps validate` finds, and repairs a typo or adds a missing line with a [quick fix](#quick-fix).
+# Set up your editor
+
+An editor can find your mistakes before you run the agent. It completes the keys of a kdeps file, shows what each key does, marks a mistake while you type, and repairs many of them with a [quick fix](#quick-fix).
+
+In VS Code, this takes two steps:
+
+1. Install the [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml) of Red Hat. It completes the keys and describes them.
+2. Run this command one time. It marks [every mistake](#every-mistake-while-you-type) that `kdeps validate` finds:
+
+```bash
+kdeps lsp --vscode        # or --vscode=cursor, codium, windsurf
+```
+
+Then open the folder of your project. To try it, write `get('llm').modl` in `resources/response.yaml`: the editor marks it and offers `Change to get('llm').model`.
+
+For another editor, see [Neovim](#neovim), [Helix](#helix) and [the rest](#other-editors).
 
 ## VS Code
 
-Install the [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml) of Red Hat. That is all: the files that `kdeps new` and `kdeps add` write name their schema in the first line.
+The YAML extension needs no settings: the files that `kdeps new` and `kdeps add` write name their schema in the first line.
 
 ```yaml
 # yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json

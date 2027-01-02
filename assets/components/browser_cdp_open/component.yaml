@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: browser_cdp_open
-  description: Find the DevTools websocket of a running Chrome through the kdeps API
-  version: "1.0.0"
+  description: Connect to a Chrome browser that is already open, by its DevTools address
+  version: "1.0.1"
 interface:
   inputs: []
   # Chrome's /json/version reply, parsed from JSON: webSocketDebuggerUrl is

@@ -47,6 +47,25 @@ apiResponse:
     text: get('llm').answer     # field access when LLM returns JSON
 ```
 
+### When kdeps validate warns about get() {#when-kdeps-validate-warns-about-get}
+
+`get('code')` reads a value that `set()` stored. When each step that stores it can be skipped, or runs only for some routes or methods, `get('code')` can read a request field of that name instead. [`kdeps validate` warns about it](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores), also for `get('code', 200)`, because `get()` gives a default only after it looked in the request. Write `get('code', 'memory')`.
+
+The warning does not come when:
+
+- The name is a request field in `validations` (`required`, `rules`, `params`, `headers`). `get()` is then the correct way to read it.
+- A step that runs on every request for the reading step stores the value with `set()`, or the reading step stores it itself.
+- The read names its source: `get('code', 'memory')`, `get('q', 'body')`.
+- The step that reads has `validations.params`. `get()` then refuses a name that is not in the list.
+- The step that reads runs only when the storing step runs: it has the same `skip:` lines, and the same or fewer routes and methods.
+- The `skip:` line reads `item` in a step with `items:`. It leaves out one item, and the step still runs.
+- The name is the name of a step. In kdeps 3.47.0 and older, `get('order')` read the request when the step `order` had no output, and only `output('order')` was safe.
+
+`kdeps validate` cannot see these reads. Examine them yourself:
+
+- **A name that an expression makes**, such as `get('code' + string(n))`. Give the source: `get('code' + string(n), 'memory')`.
+- **A value that `set()` keeps for a later request**: `set('user', id, 'session')` or `set('last', n, 'saved')`. When nothing is kept, `get('user')` reads the request. Write `get('user', 'session')` or `get('last', 'saved')`.
+
 ## set() - store a value
 
 `set()` writes into memory by default. Memory lasts for the current request only: the next request, from the same caller or another one, starts empty. Pass `'session'` to keep a value for the same caller's next requests.
@@ -75,7 +94,7 @@ before:
 - `set('price', nil, 'saved')` removes it.
 - All callers share the values. For a value of one visitor, use `'session'`.
 - `'session'` does not work for this in a schedule, a poll or a file listener, because each of their runs is a new visitor. `kdeps validate` tells you.
-- The values are in one JSON file, `~/.kdeps/saved/NAME.json`, where NAME is `metadata.name`. Two projects with the same `metadata.name` on one computer share this file and replace the values of each other, so give each project its own name. You can read and change the file. In a container, keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data).
+- The values are in one JSON file, `~/.kdeps/saved/NAME.json`, where NAME is `metadata.name`. Two projects with the same `metadata.name` on one computer share this file and replace the values of each other, so give each project its own name. [`kdeps copy`](/workflow/copy-agent) does this, in a release after 3.50.0. You can read and change the file. In a container, keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data).
 - Each value is saved in one step. When two runs do "read, add 1, save" at the same moment, one of them can be lost: use a [database](/workflow/databases) for that, and for many records.
 
 ## Uploaded files

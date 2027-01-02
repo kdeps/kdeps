@@ -510,7 +510,7 @@ func TestAnalyzeWorkflow_GetTypoWarns(t *testing.T) {
 	}}
 	wa := validator.AnalyzeWorkflow(mkWorkflow("target", llm, resp))
 	require.Len(t, wa.Warnings(), 1)
-	assert.Contains(t, wa.Warnings()[0].Message, "get('llmm') names no resource; did you mean get('llm')?")
+	assert.Contains(t, wa.Warnings()[0].Message, "get('llmm') names no step; did you mean get('llm')?")
 }
 
 // get('NAME') with no field is a text of the request as often as a step: it
