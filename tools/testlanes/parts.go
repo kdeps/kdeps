@@ -27,6 +27,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -56,7 +57,12 @@ func runParts(out io.Writer, args []string) (bool, error) {
 	}
 	j := job{Binary: flags.Arg(0), Args: flags.Args()[1:], Dir: dir, Env: os.Environ()}
 	parts := partsOf(j, moduleRoot(dir), byDir)
-	if len(parts) == 1 {
+	// The parts choose tests with the same flags, so a choice of the caller
+	// (go test -run) would get lost.
+	chosen := slices.ContainsFunc(j.Args, func(a string) bool {
+		return strings.HasPrefix(a, "-test.run=") || strings.HasPrefix(a, "-test.skip=")
+	})
+	if len(parts) == 1 || chosen {
 		return runAlone(out, j)
 	}
 	// Each part has a folder of its own for the counters: a test binary puts

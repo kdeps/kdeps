@@ -149,6 +149,11 @@ func TestParts_InPlaceOfATestBinary(t *testing.T) {
 	}
 	assert.Equal(t, []int{1, 1, 0}, []int{hit("4"), hit("8"), hit("12")}, string(data))
 
+	out, err = run("-v", "-run=^TestB$", "./one")
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "ran B")
+	assert.NotContains(t, out, "ran A", "the choice of -run holds")
+
 	out, err = run("./bad", "./two")
 	require.Error(t, err)
 	assert.Contains(t, out, "this one is wrong")

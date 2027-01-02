@@ -495,6 +495,10 @@ jobs:
       id-token: write
     env:
       UV_NO_CACHE: 1
+      # A third of the processor time of the longest Go tests was garbage
+      # collection of small heaps. Collecting less often takes more memory, of
+      # which these runners have enough. E2E runs kdeps as users do.
+      GOGC: ${{ matrix.suite != 'e2e' && '400' || '' }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -611,7 +615,10 @@ jobs:
 
     - name: Test Unit
       if: matrix.suite == 'go'
-      run: make test-unit
+      # -p 6 on 4 processors: many tests wait for a timer or a program that
+      # they started. With 4 packages at a time the runner was idle for a
+      # quarter of the step, with 6 for an eighth.
+      run: make test-unit UNIT_FLAGS="-p 6"
       # make test-unit runs go test with -timeout=30m; the step must exceed that
       # so the Go timeout is the real guard and produces a goroutine dump on a
       # real hang instead of an opaque step kill (the previous 25m step killed
@@ -811,6 +818,7 @@ jobs:
         shell: bash
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
+          TESTLANES_GOGC: 400  # as on Linux, but not for the linker: see the memory limit below
           UNIT_SHARD: ${{ matrix.shard }}
         # Shard cmd tests ./cmd/...; shard k/n tests every n-th of the other
         # packages, so each package is in exactly one shard.
@@ -818,7 +826,7 @@ jobs:
         # once exceeded the windows-latest runner's page-file commit limit
         # ("VirtualAlloc ... errno=1455 / fatal error: out of memory" in
         # cmd/link). It runs the finished ones four at a time, and the tests of
-        # cmd in four parts.
+        # cmd in five parts.
         # The cmd shard also proves that the whole module builds and vets on
         # Windows, next to its tests. go build links nothing for more than one
         # package, so it does not add a linker.
