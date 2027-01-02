@@ -20,6 +20,7 @@ A component puts resources, configuration, and dependencies into one package. Co
 
 ```bash
 kdeps install acme/translate
+kdeps add translate             # in a project folder: adds it as a step (after 3.50.0)
 ```
 
 Call either kind with `component:`:

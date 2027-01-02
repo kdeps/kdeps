@@ -97,14 +97,18 @@ func grantToken(cmd *cobra.Command, scope, ttl, actor string) error {
 	if err != nil {
 		return err
 	}
+	warning, err := agent.CheckTokenScope(scope)
+	if err != nil {
+		return err
+	}
 	tok, err := agent.GrantCapabilityToken(scope, cmp.Or(actor, os.Getenv("USER")), lifetime, time.Now())
 	if err != nil {
 		return err
 	}
 	fmt.Fprintf(cmd.OutOrStdout(), "allowed %s until %s (id %s)\n",
 		tok.Scope, tok.ExpiresAt.Local().Format(time.RFC3339), tok.ID)
-	if w := agent.TokenScopeWarning(scope); w != "" {
-		fmt.Fprintf(cmd.ErrOrStderr(), "Warning: %s\n", w)
+	if warning != "" {
+		fmt.Fprintf(cmd.ErrOrStderr(), "Warning: %s\n", warning)
 	}
 	return nil
 }

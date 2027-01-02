@@ -101,8 +101,10 @@ The check stops with an error when:
   - the project file has no name or no version, or kdeps.pkg.yaml has others
 
 It warns when the package has no description or needs a certain model, or when
-git would publish a SQLite database. kdeps validate finds the mistakes in the
-project itself.`
+git would publish a SQLite database.
+
+Then it looks for the mistakes that kdeps validate finds, and stops with the
+first ones. A key that is not set on your computer is no mistake.`
 
 func newPublishCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newPublishCmd")
@@ -136,7 +138,7 @@ func newPublishCmd() *cobra.Command {
 	c.Flags().BoolVar(&o.noFetch, "no-fetch", false,
 		"For a free package: do not download the archive; leave sha256 and type empty")
 	c.Flags().BoolVar(&o.check, "check", false,
-		"Only check that the project is safe to publish: no keys in its files, a name, a version")
+		"Only check that the project can be published: no mistakes, no keys in its files, a name, a version")
 	for _, name := range []string{"monthly", "one-time", "name", "version", "type", "group", "no-fetch"} {
 		c.MarkFlagsMutuallyExclusive("check", name)
 	}

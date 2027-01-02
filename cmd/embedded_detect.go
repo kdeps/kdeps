@@ -95,6 +95,25 @@ func HasEmbeddedPackage(execPath string) bool {
 	return ok
 }
 
+// packedProgram is the command that started this program when it is one of
+// kdeps build --to binary, or "". Who runs it has no kdeps, so a text for that
+// person names the program.
+func packedProgram() string {
+	exe, err := osExecutable()
+	if err != nil || !HasEmbeddedPackage(exe) {
+		return ""
+	}
+	return shellPath(os.Args[0])
+}
+
+// tokenCommand prints the API token of this computer.
+func tokenCommand() string {
+	if program := packedProgram(); program != "" {
+		return program + " " + embeddedTokenFlag
+	}
+	return "kdeps config --token"
+}
+
 // DetectEmbeddedPackage inspects the binary at execPath for an appended .kdeps package.
 // Returns the raw package bytes and true when an embedded package is found.
 func DetectEmbeddedPackage(execPath string) ([]byte, bool) {

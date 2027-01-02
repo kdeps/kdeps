@@ -91,6 +91,18 @@ func TestClient_PruneDanglingImages_Mock_APIError(t *testing.T) {
 	assert.Contains(t, err.Error(), "prune")
 }
 
+func TestClient_Reachable(t *testing.T) {
+	up := newMockDockerClient(t, func(_ *http.Request) (*http.Response, error) {
+		return jsonResponse(http.StatusOK, map[string]string{}), nil
+	})
+	require.NoError(t, up.Reachable(t.Context()))
+
+	t.Setenv("DOCKER_HOST", "tcp://127.0.0.1:1")
+	down, err := docker.NewClient()
+	require.NoError(t, err)
+	require.ErrorContains(t, down.Reachable(t.Context()), "cannot reach Docker")
+}
+
 func TestClient_BuildImage_Mock_APIError(t *testing.T) {
 	c := newMockDockerClient(t, func(_ *http.Request) (*http.Response, error) {
 		return jsonResponse(http.StatusInternalServerError, map[string]string{"message": "server error"}), nil

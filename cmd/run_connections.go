@@ -846,7 +846,7 @@ func devAPIToken(missing, dev bool) (bool, error) {
 	if !missing || !dev || isScaleWorker() {
 		return missing, nil
 	}
-	if _, err := config.GenerateAndSaveAPIToken(stringWriter{progressOut()}); err != nil {
+	if _, err := config.GenerateAndSaveAPIToken(stringWriter{progressOut()}, tokenCommand()); err != nil {
 		return true, fmt.Errorf("make api auth token: %w", err)
 	}
 	return false, nil

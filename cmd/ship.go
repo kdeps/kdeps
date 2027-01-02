@@ -74,7 +74,8 @@ func newShipCmd() *cobra.Command {
 
   docker    a Docker image (the default)
   package   one file (.kdeps, .kagency or .komponent) that kdeps run starts
-  binary    a program that runs with no kdeps installed
+  binary    a program that runs with no kdeps installed, for your kind of
+            computer (--arch for another one)
   iso       an image that starts on bare metal or in a virtual machine
   k8s       the files for Kubernetes
 
@@ -83,7 +84,7 @@ agency.yaml, or a package.`,
 		Example: `  kdeps build                                  # a Docker image of this project
   kdeps build --tag registry.com/my-agent:v1   # with a name of your own
   kdeps build --to package --output dist/      # one file, in dist/
-  kdeps build --to binary --arch linux-amd64   # one program, for Linux
+  kdeps build --to binary --arch linux-amd64   # a program, for Linux
   kdeps build --to iso --format qcow2          # a disk for a virtual machine
   kdeps build --to k8s --output k8s.yaml       # the files for Kubernetes`,
 		Args: cobra.MaximumNArgs(1),
@@ -109,7 +110,7 @@ func addShipFlags(c *cobra.Command) {
 	}
 	shared := map[string]string{
 		"output": "Where to write it: a folder (package, binary) or a file (iso, k8s)",
-		"arch":   "The processor: linux-amd64 and others (binary), amd64 or arm64 (iso)",
+		"arch":   "The computer it is for: linux-amd64, windows-amd64, all and others (binary), amd64 or arm64 (iso)",
 	}
 	short := map[string]string{"output": "o", "image": "i"}
 	for name, f := range flags {

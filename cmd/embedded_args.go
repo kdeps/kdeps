@@ -32,10 +32,14 @@ const (
 	embeddedRun embeddedMode = iota
 	embeddedHelp
 	embeddedVersion
+	embeddedToken
 )
 
 // embeddedUsageExit is the exit code of a prepackaged binary given a
 // command or a path.
+// embeddedTokenFlag prints the API token, as kdeps config --token does.
+const embeddedTokenFlag = "--token"
+
 const embeddedUsageExit = 2
 
 // takesValue reports whether a kdeps run flag takes its value in the next
@@ -63,6 +67,8 @@ func parseEmbeddedArgs(args []string) (embeddedMode, []string, error) {
 			return embeddedHelp, nil, nil
 		case "--version", "version":
 			return embeddedVersion, nil, nil
+		case embeddedTokenFlag:
+			return embeddedToken, nil, nil
 		}
 	}
 	for i := 0; i < len(args); i++ {
@@ -86,10 +92,11 @@ func printEmbeddedHelp(w io.Writer, exe, ver string) {
 	fmt.Fprintf(w, "Usage:\n  %s [flags]\n\n", name)
 	fmt.Fprintln(w, "Flags (the flags of kdeps run):")
 	fmt.Fprintln(w, "  --port N          serve on port N, in place of the port in workflow.yaml")
-	fmt.Fprintln(w, "  --dev             dev mode")
+	fmt.Fprintln(w, "  --dev             on your own computer: make the API token by itself")
 	fmt.Fprintln(w, "  --plan            show what it would start, and start nothing")
 	fmt.Fprintln(w, "  --mcp | --a2a     serve the routes as MCP tools or A2A skills on stdin and stdout")
 	fmt.Fprintln(w, "  --debug           debug logging")
+	fmt.Fprintln(w, "  --token           print the API token that --dev made")
 	fmt.Fprintln(w, "  --version         print the kdeps version")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Environment:")

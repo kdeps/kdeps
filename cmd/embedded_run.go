@@ -21,6 +21,7 @@ package cmd
 import (
 	"archive/tar"
 	"compress/gzip"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -33,6 +34,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 
 	"github.com/kdeps/kdeps/v3/pkg/nethosts"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // RunEmbeddedPackage streams the embedded .kdeps/.kagency package directly from
@@ -67,6 +69,8 @@ func RunEmbeddedPackage(ver, commit, execPath string) int {
 	case mode == embeddedVersion:
 		fmt.Fprintf(os.Stdout, "kdeps %s (commit: %s), with a packaged workflow\n", ver, commit)
 		return 0
+	case mode == embeddedToken:
+		return printEmbeddedToken()
 	}
 	f, info, err := openExecutableWithError(execPath)
 	if err != nil {
@@ -111,13 +115,28 @@ func RunEmbeddedPackage(ver, commit, execPath string) int {
 	defer func() { os.Args = origArgs }()                               //nolint:reassign // restore original args on exit; intentional restore
 
 	if execErr := executeEmbeddedFunc(ver, commit); execErr != nil {
-		kdepslog.Error("embedded execution failed", "error", execErr)
+		// As written: a log record quotes it and hides its line breaks.
+		fmt.Fprintf(os.Stderr, "Error: %v\n", execErr)
 		return 1
 	}
 	return 0
 }
 
 // embeddedUsage prints a mistake in the arguments and returns the exit code.
+// printEmbeddedToken prints the API token of this computer.
+func printEmbeddedToken() int {
+	token, err := config.APIAuthTokenOf("")
+	if err == nil && token == "" {
+		err = errors.New(notices.Text("program.no_token"))
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		return 1
+	}
+	fmt.Fprintln(os.Stdout, token)
+	return 0
+}
+
 func embeddedUsage(err error) int {
 	fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 	return embeddedUsageExit

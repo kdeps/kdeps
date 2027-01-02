@@ -37,6 +37,27 @@ run_capturing() {
     OUTPUT=$("$@" 2>&1) || EXIT_CODE=$?
 }
 
+# Helper: a complete project in a new folder. Standard input is its one step.
+new_project() {
+    local dir
+    dir=$(mktemp -d)
+    mkdir "$dir/resources"
+    cat > "$dir/workflow.yaml" <<'YAML'
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: my-agent
+  version: 1.0.0
+  description: Answers
+  targetActionId: answer
+deploy:
+  runtime:
+    pythonVersion: "3.12"
+YAML
+    cat > "$dir/resources/answer.yaml"
+    echo "$dir"
+}
+
 # --- Test: help flag ---
 run_capturing "$KDEPS_BIN" publish --help
 if output_grep_i "verify|path|publish" "$OUTPUT"; then
@@ -46,14 +67,14 @@ else
 fi
 
 # --- Test: clean directory passes ---
-TMP_CLEAN=$(mktemp -d)
-cat > "$TMP_CLEAN/workflow.yaml" <<'YAML'
-kind: Workflow
-metadata:
-  name: my-agent
-  version: 1.0.0
-  description: Answers
+TMP_CLEAN=$(new_project <<'YAML'
+actionId: answer
+name: Answer
+apiResponse:
+  success: true
+  response: hello
 YAML
+)
 run_capturing "$KDEPS_BIN" publish --check "$TMP_CLEAN"
 if [ $EXIT_CODE -eq 0 ] && <<<"$OUTPUT" grep -qiE "ready|publish|ok|no issue"; then
     test_passed "registry verify - clean directory exits 0"
@@ -63,14 +84,17 @@ fi
 rm -rf "$TMP_CLEAN"
 
 # --- Test: hardcoded apiKey is rejected ---
-TMP_SECRET=$(mktemp -d)
-cat > "$TMP_SECRET/resource.yaml" <<'YAML'
-run:
-  chat:
+TMP_SECRET=$(new_project <<'YAML'
+actionId: answer
+name: Answer
+apiResponse:
+  success: true
+  response:
     apiKey: "sk-supersecret1234567890"
 YAML
+)
 run_capturing "$KDEPS_BIN" publish --check "$TMP_SECRET"
-if [ $EXIT_CODE -ne 0 ] && output_grep_i "ERROR|error.*apiKey|hardcoded" "$OUTPUT"; then
+if [ $EXIT_CODE -ne 0 ] && output_grep_i "apiKey|hardcoded" "$OUTPUT"; then
     test_passed "registry verify - hardcoded apiKey exits non-zero"
 else
     test_failed "registry verify - hardcoded apiKey exits non-zero" "exit=$EXIT_CODE output=$OUTPUT"
@@ -78,13 +102,15 @@ fi
 rm -rf "$TMP_SECRET"
 
 # --- Test: env() expression is allowed ---
-TMP_ENV=$(mktemp -d)
-printf 'metadata: {name: a, version: 1.0.0, description: d}\n' > "$TMP_ENV/workflow.yaml"
-cat > "$TMP_ENV/resource.yaml" <<'YAML'
-run:
-  chat:
-    apiKey: env("OPENAI_API_KEY")
+TMP_ENV=$(new_project <<'YAML'
+actionId: answer
+name: Answer
+apiResponse:
+  success: true
+  response:
+    apiKey: env("SHOP_KEY")
 YAML
+)
 run_capturing "$KDEPS_BIN" publish --check "$TMP_ENV"
 if [ $EXIT_CODE -eq 0 ]; then
     test_passed "registry verify - env() expression allowed"
@@ -94,11 +120,16 @@ fi
 rm -rf "$TMP_ENV"
 
 # --- Test: hardcoded model emits WARN but exits 0 ---
-TMP_MODEL=$(mktemp -d)
-printf 'metadata: {name: a, version: 1.0.0, description: d}\n' > "$TMP_MODEL/workflow.yaml"
-cat > "$TMP_MODEL/resource.yaml" <<'YAML'
-model: gpt-4o
+TMP_MODEL=$(new_project <<'YAML'
+actionId: answer
+name: Answer
+chat:
+  model:
+    name: gpt-4o
+  context:
+    prompt: hello
 YAML
+)
 run_capturing "$KDEPS_BIN" publish --check "$TMP_MODEL"
 if [ $EXIT_CODE -eq 0 ] && <<<"$OUTPUT" grep -qiE "WARN|warn"; then
     test_passed "registry verify - hardcoded model exits 0 with WARN"

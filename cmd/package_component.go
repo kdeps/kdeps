@@ -28,15 +28,13 @@ import (
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // printComponentPackageSuccess prints the post-package summary for components.
 func printComponentPackageSuccess(archivePath string) {
-	fmt.Fprintln(os.Stdout, "Component manifest validated")
-	fmt.Fprintln(os.Stdout, "Resources collected")
-	fmt.Fprintln(os.Stdout, "Package created")
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintf(os.Stdout, "Created: %s\n", archivePath)
+	fmt.Fprintf(os.Stdout, "Created: %s\n\n", archivePath)
+	fmt.Fprintln(os.Stdout, notices.Text("build.component_next", "file", shellPath(archivePath)))
 }
 
 // PackageComponentWithFlags packages a component directory into a .komponent archive.

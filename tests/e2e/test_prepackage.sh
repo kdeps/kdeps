@@ -148,7 +148,13 @@ test_prepackage_host_arch() {
     local bin_dir="$tmp_out/bin"
     mkdir -p "$bin_dir"
 
-    if "$KDEPS_BIN" build --to binary "$pkg_file" --arch "$host_arch" --output "$bin_dir" &>/dev/null; then
+    # With no --arch: one program, for this computer.
+    if "$KDEPS_BIN" build --to binary "$pkg_file" --output "$bin_dir" &>/dev/null; then
+        if [ -n "$(find "$bin_dir" -type f -name "*-$host_arch*")" ] && [ "$(find "$bin_dir" -type f | wc -l)" -eq 1 ]; then
+            test_passed "prepackage with no --arch makes one program, for this computer"
+        else
+            test_failed "prepackage with no --arch makes one program, for this computer" "$(ls "$bin_dir")"
+        fi
         # At least one binary should exist in bin_dir
         local binary
         binary="$(find "$bin_dir" -type f | head -1)"
@@ -165,7 +171,13 @@ test_prepackage_host_arch() {
             # The binary answers --help and --version, and refuses a command,
             # instead of starting the server for any argument.
             if [ "$goos" != "windows" ]; then
-                local help_out ver_out cmd_out cmd_rc
+                local help_out ver_out cmd_out cmd_rc token_out
+                token_out="$(env -u KDEPS_API_AUTH_TOKEN HOME="$tmp_out" USERPROFILE="$tmp_out" timeout 10 "$binary" --token 2>&1)"
+                if <<<"$token_out" grep -q 'start the program with --dev'; then
+                    test_passed "prepackaged binary --token says how to get a token"
+                else
+                    test_failed "prepackaged binary --token says how to get a token" "$token_out"
+                fi
                 help_out="$(timeout 10 "$binary" --help 2>&1)"
                 ver_out="$(timeout 10 "$binary" --version 2>&1)"
                 cmd_out="$(timeout 10 "$binary" secret list 2>&1)"; cmd_rc=$?
