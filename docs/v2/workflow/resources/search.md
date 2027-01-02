@@ -10,6 +10,8 @@ These components search: `web_search` and `exa_search` find pages on the web, `s
 
 ## web_search
 
+**Needs:** [Python 3](/workflow/programs#python) on the computer that runs kdeps.
+
 ```yaml
 # resources/find.yaml
 actionId: find

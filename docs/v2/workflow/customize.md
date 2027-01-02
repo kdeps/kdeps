@@ -199,7 +199,7 @@ Other steps work in the same way:
 | An article about the subject of the question | `kdeps add wikipedia lookup --before llm` | <span v-pre>`query: "{{ get('q') }}"`</span> |
 | The results of a web search | `kdeps add web_search lookup --before llm` | <span v-pre>`query: "{{ get('q') }}"`</span> |
 
-Both give text. Put it in the prompt with <span v-pre>`{{ get('lookup') }}`</span>. `kdeps info components` lists the other steps. See [Find a component](/workflow/components).
+Both need [Python 3](/workflow/programs#python) on the computer, and give text. Put it in the prompt with <span v-pre>`{{ get('lookup') }}`</span>. `kdeps info components` lists the other steps. See [Find a component](/workflow/components).
 
 ## If it does not work
 

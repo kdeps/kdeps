@@ -2,6 +2,8 @@
 
 The `file` component runs one filesystem operation (read, write, patch, list, delete, exists, mkdir, copy, move, append) and returns a structured result.
 
+**Needs:** [Python 3](/workflow/programs#python) on the computer that runs kdeps.
+
 ```yaml
 # resources/read.yaml
 actionId: readConfig

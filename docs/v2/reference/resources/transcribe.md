@@ -93,7 +93,7 @@ component:
     # model: small              # default base
 ```
 
-`whisper-cli` must be on `PATH` (`brew install whisper-cpp`, or build whisper.cpp). kdeps does not install it. When it is missing, the step fails and the error names it. Without `ffmpeg`, it reads flac, mp3, ogg and wav, and not the Opus sound of voice messages. The model must already be at `modelPath`, or at `ggml-base.en.bin` in the models directory (`$KDEPS_MODELS_DIR`, default `~/.kdeps/models`). Download it one time (142 MB):
+[whisper-cli](/workflow/programs#whisper-cli) must be on the computer that runs kdeps. kdeps does not install it. Without `ffmpeg`, it reads flac, mp3, ogg and wav, and not the Opus sound of voice messages. The model must already be at `modelPath`, or at `ggml-base.en.bin` in the models directory (`$KDEPS_MODELS_DIR`, default `~/.kdeps/models`). Download it one time (142 MB):
 
 ```bash
 mkdir -p ~/.kdeps/models

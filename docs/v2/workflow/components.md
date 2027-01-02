@@ -17,7 +17,7 @@ kdeps explain excel                # the components and keys for a word
 kdeps add pdf_write report         # write resources/report.yaml
 ```
 
-kdeps downloads a component the first time that a project uses it. A later step reads the result with `get('report')`.
+kdeps downloads a component the first time that a project uses it. Some components also need a program that you install one time, such as Python 3 or tesseract: see [Programs that some steps need](/workflow/programs). A later step reads the result with `get('report')`.
 
 ## Find it on this page
 

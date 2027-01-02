@@ -42,6 +42,8 @@ kdeps info tools --verbose   # each with what the model is told about it
 kdeps info tools/read_file   # one tool
 ```
 
+The file tools, `web_search`, `web_scraper` and `calculator` need [Python 3](/workflow/programs#python) on the computer. On Windows, `bash_exec` needs [bash](/workflow/programs#bash).
+
 ## Limit what the tools can do
 
 By default the tools have full access: they can write files and run commands. Set a permission mode to limit them:

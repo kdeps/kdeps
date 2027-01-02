@@ -8,7 +8,9 @@ The workflow runs this resource as a step.
 
 ## Requirements
 
-`git` and `python3` (or `python`) on `PATH`. The operations are the `git_ops` tool. This tool is a `python:` block in `tools/git_ops.yaml`. The kdeps API serves it in the kdeps process. The component makes one call and returns the result.
+**Needs:** [git](/workflow/programs#git) and [Python 3](/workflow/programs#python) on the computer that runs kdeps. The image of `kdeps build` has Python, but not git: add `osPackages: [git]` under [`deploy.runtime`](/reference/workflow/configuration).
+
+The operations are the `git_ops` tool. This tool is a `python:` block in `tools/git_ops.yaml`. The kdeps API serves it in the kdeps process. The component makes one call and returns the result.
 
 ## Basic usage
 

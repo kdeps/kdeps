@@ -1,6 +1,6 @@
 # Make a report
 
-Turn rows from a CSV file, an API or a database into a table, a CSV download or an email. You need no Python for this.
+Turn rows from a CSV file, an API or a database into a table, a CSV download or an email. You write no Python for this.
 
 ## A table from a CSV file
 
