@@ -4,7 +4,7 @@ searchWords: deploy deployment production hosting host server ship release
 
 # kdeps deploy
 
-kdeps deploy ships the project that you tested on your computer, with no change to its files. The same `workflow.yaml` runs as a process on a server, a Docker container, a Kubernetes deployment, one binary, or an ISO for a virtual machine.
+kdeps deploy ships the project that you tested on your computer, with no change to its files. The same `workflow.yaml` runs as a process on a server, a Docker container, a Kubernetes deployment, one binary, or an image for a virtual machine.
 
 ## Select a way to ship
 
@@ -16,7 +16,7 @@ kdeps deploy ships the project that you tested on your computer, with no change 
 | A Kubernetes cluster | The image, and the manifests that kdeps writes | [Kubernetes](/deploy/kubernetes) |
 | A machine with no Docker and no kdeps | `kdeps build --to binary`: one binary | [Standalone binaries](/deploy/binaries) |
 | A machine with no network | A binary with the model inside | [Standalone binaries](/deploy/binaries) |
-| A virtual machine with nothing on it | `kdeps build --to iso`, for an agent that stores no data | [ISO](/reference/deploy/cli#kdeps-export-iso) |
+| A virtual machine or a computer with nothing on it | `kdeps build --to iso`, for an agent that stores no data | [Bootable image](/reference/deploy/cli#kdeps-export-iso) |
 
 ## The steps
 

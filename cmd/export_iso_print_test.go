@@ -46,7 +46,7 @@ func TestPrintBuildResult_ISOEFI(t *testing.T) {
 	assert.Contains(t, out, "file=/fw/OVMF_CODE_4M.fd")
 	assert.Contains(t, out, "-cdrom /nonexistent.iso")
 	assert.Contains(t, out, "curl http://localhost:")
-	assert.Contains(t, out, "A USB drive, VMware, VirtualBox, Proxmox, Hyper-V: "+isoStartDocs)
+	assert.Contains(t, out, "VMware, VirtualBox, Proxmox, Hyper-V: "+isoStartDocs)
 	assert.NotContains(t, out, "--- VMware")
 	assert.LessOrEqual(t, strings.Count(out, "\n"), 14)
 }
@@ -54,7 +54,7 @@ func TestPrintBuildResult_ISOEFI(t *testing.T) {
 // A shell ends a command at a comment, so no line of the command has one
 // after its backslash.
 func TestPrintBuildResult_QEMUCommandCopiesInOnePiece(t *testing.T) {
-	for _, format := range []string{"iso-efi", "raw-bios", "raw-efi", "qcow2-bios"} {
+	for _, format := range []string{"iso-efi", "raw", "qcow2"} {
 		lines := qemuStartLines(format, "amd64", "/o.img", "-net nic", "/fw.fd")
 		for i, line := range lines {
 			assert.NotContains(t, line, "#", format)
@@ -71,28 +71,28 @@ func TestPrintBuildResult_NoFirmwareFound(t *testing.T) {
 
 func TestPrintBuildResult_Verbose(t *testing.T) {
 	out := isoResult(t, "/o.iso", "iso-efi", "amd64", "/fw.fd", true)
-	for _, want := range []string{"Bare Metal", "VMware", "VirtualBox", "Proxmox", "Hyper-V"} {
+	for _, want := range []string{"USB drive", "VMware", "VirtualBox", "Proxmox", "Hyper-V"} {
 		assert.Contains(t, out, want)
 	}
 	assert.NotContains(t, out, isoStartDocs)
 }
 
-func TestPrintBuildResult_RawBIOS(t *testing.T) {
-	out := isoResult(t, "/o.raw", "raw-bios", "amd64", "/fw.fd", true)
-	assert.Contains(t, out, "BIOS/Legacy")
+// A disk starts with BIOS and with UEFI, so the command needs no firmware.
+func TestPrintBuildResult_Raw(t *testing.T) {
+	out := isoResult(t, "/o.raw", "raw", "amd64", "/fw.fd", true)
+	assert.Contains(t, out, "in UEFI mode (Secure Boot off) or in BIOS mode")
 	assert.Contains(t, out, "-drive file=/o.raw,format=raw,if=virtio")
 	assert.NotContains(t, out, "pflash")
 }
 
-func TestPrintBuildResult_RawEFI(t *testing.T) {
-	out := isoResult(t, "/o.raw", "raw-efi", "arm64", "/fw.fd", true)
+func TestPrintBuildResult_RawARM(t *testing.T) {
+	out := isoResult(t, "/o.raw", "raw", "arm64", "/fw.fd", true)
 	assert.Contains(t, out, "qemu-system-aarch64 -M virt")
-	assert.Contains(t, out, "pflash")
-	assert.Contains(t, out, "Boot in UEFI mode")
+	assert.Contains(t, out, "pflash", "an ARM computer has no BIOS")
 }
 
 func TestPrintBuildResult_Qcow2(t *testing.T) {
-	out := isoResult(t, "/o.qcow2", "qcow2-bios", "amd64", "", true)
+	out := isoResult(t, "/o.qcow2", "qcow2", "amd64", "", true)
 	assert.Contains(t, out, "format=qcow2")
 	assert.Contains(t, out, "qemu-img convert")
 	assert.NotContains(t, out, "EFI firmware")
@@ -125,7 +125,7 @@ func TestPrintBuildResult_FindsTheFirmwareItself(t *testing.T) {
 }
 
 func TestOtherWays(t *testing.T) {
-	assert.Contains(t, otherWays("iso-efi"), "USB")
-	assert.NotContains(t, otherWays("qcow2-bios"), "USB")
-	assert.Contains(t, otherWays("raw-efi"), "disk")
+	assert.NotContains(t, otherWays("iso-efi"), "USB")
+	assert.NotContains(t, otherWays("qcow2"), "USB")
+	assert.Contains(t, otherWays("raw"), "USB")
 }

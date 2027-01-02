@@ -188,7 +188,7 @@ func TestBuildImageInternal_ChdirError(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestPrepareISOExportWorkflow_AbsError_Remaining(t *testing.T) {
+func TestExportISOInternal_AbsError_Remaining(t *testing.T) {
 	orig := filepathAbsFunc
 	t.Cleanup(func() { filepathAbsFunc = orig })
 	filepathAbsFunc = func(path string) (string, error) {
@@ -207,14 +207,10 @@ func TestPrepareISOExportWorkflow_AbsError_Remaining(t *testing.T) {
 			0644,
 		),
 	)
-	_, _, cleanup, err := prepareISOExportWorkflow(kdeps)
-	require.Error(t, err)
-	if cleanup != nil {
-		cleanup()
-	}
+	require.Error(t, exportISOInternal(&cobra.Command{}, []string{kdeps}, &ExportFlags{Format: "iso"}))
 }
 
-func TestPrepareISOExportWorkflow_ChdirError(t *testing.T) {
+func TestExportISOInternal_ChdirError(t *testing.T) {
 	orig := chdirToPackageDirFunc
 	t.Cleanup(func() { chdirToPackageDirFunc = orig })
 	chdirToPackageDirFunc = func(_ string) (func(), error) {
@@ -230,11 +226,7 @@ func TestPrepareISOExportWorkflow_ChdirError(t *testing.T) {
 			0644,
 		),
 	)
-	_, _, cleanup, err := prepareISOExportWorkflow(kdeps)
-	require.Error(t, err)
-	if cleanup != nil {
-		cleanup()
-	}
+	require.Error(t, exportISOInternal(&cobra.Command{}, []string{kdeps}, &ExportFlags{Format: "iso"}))
 }
 
 func TestBuildImageInternal_PackagePathAbsError(t *testing.T) {

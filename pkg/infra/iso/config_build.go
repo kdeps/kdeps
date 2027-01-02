@@ -17,44 +17,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-func addThinBuildSteps(config *LinuxKitConfig, imageName string, extraEnv []string) {
-	kdeps_debug.Log("enter: addThinBuildSteps")
-	config.Onboot = append(config.Onboot, LinuxKitImage{
-		Name:  "mount-data",
-		Image: "alpine:3.19",
-		Command: []string{
-			"sh", "-c",
-			"mkdir -p /mnt/data && mount /dev/vda2 /mnt/data || mount /dev/sda2 /mnt/data || true",
-		},
-		Capabilities: []string{"all"},
-		Binds:        []string{"/dev:/dev", "/mnt:/mnt:shared"},
-	})
-
-	config.Onboot = append(config.Onboot, LinuxKitImage{
-		Name:  "import-image",
-		Image: "linuxkit/containerd:" + linuxkitComponentTag,
-		Command: []string{
-			"sh", "-c",
-			"ctr -n services images import /mnt/data/image.tar",
-		},
-		Binds: []string{"/run/containerd:/run/containerd", "/mnt:/mnt"},
-	})
-
-	// Use a detached container to run kdeps in thin mode
-	config.Onboot = append(config.Onboot, LinuxKitImage{
-		Name:  "start-kdeps",
-		Image: "linuxkit/containerd:" + linuxkitComponentTag,
-		Command: []string{
-			"sh", "-c",
-			fmt.Sprintf(
-				"ctr -n services containers create --net-host%s %s kdeps && ctr -n services tasks start -d kdeps",
-				ctrEnvFlags(extraEnv), imageName,
-			),
-		},
-		Binds: []string{"/run/containerd:/run/containerd"},
-	})
-}
-
 func buildKdepsEnvList(workflow *domain.Workflow) []string {
 	envList := []string{
 		"KDEPS_BIND_HOST=0.0.0.0",
@@ -103,8 +65,8 @@ func buildKdepsBinds(workflow *domain.Workflow) []string {
 	return binds
 }
 
-func addFatBuildService(config *LinuxKitConfig, imageName string, workflow *domain.Workflow, extraEnv []string) {
-	kdeps_debug.Log("enter: addFatBuildService")
+func addService(config *LinuxKitConfig, imageName string, workflow *domain.Workflow, extraEnv []string) {
+	kdeps_debug.Log("enter: addService")
 	config.Services = append(config.Services, LinuxKitImage{
 		Name:         "kdeps",
 		Image:        imageName,
@@ -119,18 +81,6 @@ func addFatBuildService(config *LinuxKitConfig, imageName string, workflow *doma
 			"/etc/supervisord.conf",
 		},
 	})
-}
-
-// ctrEnvFlags renders extra env as ctr --env flags, each value single-quoted
-// for the onboot shell.
-func ctrEnvFlags(env []string) string {
-	var b strings.Builder
-	for _, kv := range env {
-		b.WriteString(" --env '")
-		b.WriteString(strings.ReplaceAll(kv, "'", `'"'"'`))
-		b.WriteString("'")
-	}
-	return b.String()
 }
 
 // mergeEnv joins KEY=VALUE lists. A later list wins for a key; the order of
