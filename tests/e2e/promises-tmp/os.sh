@@ -1,5 +1,5 @@
 # the two agents with a stand-in model and a real mail server (GreenMail), on macOS and Windows
-set -x; export HERE=$PWD/tests/e2e/promises-tmp KDEPS_LLM_OVERRIDE_URL=http://127.0.0.1:9911/v1; PY=$(command -v python3 || command -v python)
+set -x; export HERE=$PWD/tests/e2e/promises-tmp KDEPS_LLM_OVERRIDE_URL=http://127.0.0.1:9911/v1; PY=python3; [ "$OS" = Windows_NT ] && PY=python
 cd $HERE; curl -sSLO https://repo1.maven.org/maven2/com/icegreen/greenmail-standalone/2.1.2/greenmail-standalone-2.1.2.jar
 java -Dgreenmail.setup.test.all -Dgreenmail.auth.disabled -Dgreenmail.hostname=127.0.0.1 -Djava.net.preferIPv4Stack=true -jar greenmail-standalone-2.1.2.jar >gm.log 2>&1 &
 echo Bills > reply.txt; $PY standin.py & sleep 20; tail -5 gm.log; $PY seed.py || { sleep 15; $PY seed.py; }
