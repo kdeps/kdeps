@@ -41,10 +41,10 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps run` | [Dev commands](/reference/cli-dev#kdeps-run) | Run a workflow locally |
 | `kdeps [path]` | [Dev commands](/reference/cli-dev#kdeps-path-run-a-workflow) | Run `path` or `./workflow.yaml`, as `kdeps run` |
 | `kdeps validate` | [Dev commands](/reference/cli-dev#kdeps-validate) | Validate workflow config |
-| `kdeps running` | [Dev commands](/reference/cli-dev#kdeps-running) | Show the agents that run on this computer, with their addresses (in a release after 3.49.0) |
-| `kdeps stop` | [Dev commands](/reference/cli-dev#kdeps-stop) | Stop an agent that runs on this computer (in a release after 3.49.0) |
-| `kdeps restart` | [Dev commands](/reference/cli-dev#kdeps-restart) | Start an agent in the background again, after a change or a stop (in a release after 3.49.0) |
-| `kdeps logs` | [Dev commands](/reference/cli-dev#kdeps-logs) | Show the output of an agent that runs in the background (in a release after 3.49.0) |
+| `kdeps running` | [Dev commands](/reference/cli-dev#kdeps-running) | Show the agents that run on this computer, with their addresses |
+| `kdeps stop` | [Dev commands](/reference/cli-dev#kdeps-stop) | Stop an agent that runs on this computer |
+| `kdeps restart` | [Dev commands](/reference/cli-dev#kdeps-restart) | Start an agent in the background again, after a change or a stop |
+| `kdeps logs` | [Dev commands](/reference/cli-dev#kdeps-logs) | Show the output of an agent that runs in the background |
 | `kdeps env` | [Dev commands](/reference/cli-dev#kdeps-validate) | Print the variables that the project needs, as shell exports or as a `.env.example` |
 | `kdeps eval` | [Dev commands](/reference/cli-dev#kdeps-eval) | Try an expression and print its result, without a project |
 | `kdeps functions` | [Dev commands](/reference/cli-dev#kdeps-functions) | List the functions of expressions, find one by a word, and show its example |
@@ -57,8 +57,8 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps map` | [Dev commands](/reference/cli-dev#kdeps-map) | Show how the steps of a project fit together, as a list or a diagram |
 | `kdeps rename` | [Dev commands](/reference/cli-dev#kdeps-rename) | Rename a step of a project in every file that names it |
 | `kdeps remove` | [Dev commands](/reference/cli-dev#kdeps-remove) | Remove a step of a project, and list what still reads it |
-| `kdeps undo` | [Dev commands](/reference/cli-dev#kdeps-undo) | Go back to an earlier version of a project, after a change that broke it (in a release after 3.49.0) |
-| `kdeps history` | [Dev commands](/reference/cli-dev#kdeps-history) | Show the earlier versions of a project, and what changed since one (in a release after 3.49.0) |
+| `kdeps undo` | [Dev commands](/reference/cli-dev#kdeps-undo) | Go back to an earlier version of a project, after a change that broke it |
+| `kdeps history` | [Dev commands](/reference/cli-dev#kdeps-history) | Show the earlier versions of a project, and what changed since one |
 | `kdeps model` | [Dev commands](/reference/cli-dev#kdeps-model) | Show or switch the model of each chat step |
 | `kdeps config` | [Machine commands](/reference/cli-machine#kdeps-config) | Print the setup and the settings in use, and change a setting (`--set`) |
 | `kdeps usage` | [Machine commands](/reference/cli-machine#kdeps-usage) | Show the tokens and the cost of the model calls of your agents |
@@ -69,7 +69,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps secret` | [Machine commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
 | `kdeps compare` | [Dev commands](/reference/cli-dev#kdeps-compare) | Compare models, or your changes with the last commit, on the tests of a project |
 | `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |
-| `kdeps feedback` | [Dev commands](/reference/cli-dev#kdeps-feedback) | Show what people said about the answers of your agent (in a release after 3.49.0) |
+| `kdeps feedback` | [Dev commands](/reference/cli-dev#kdeps-feedback) | Show what people said about the answers of your agent |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
 | `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List the names of the commands by task; `kdeps commands WORD` finds one by a word |
@@ -225,7 +225,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_PYTHON_VERSION` | Global Python version (e.g., `3.12`) |
 | `KDEPS_OFFLINE_MODE` | Set `true` to download no models and no GitHub skills. PyBot can still come from the mirror in `KDEPS_REGISTRY_MIRROR`. A call to a model provider still goes out |
 | `KDEPS_KEEP_REQUESTS` | `false`: `kdeps run --dev` keeps no requests for [`kdeps replay`](/workflow/debug#where-the-requests-are) |
-| `KDEPS_KEEP_VERSIONS` | `false`: kdeps keeps no versions of your projects for [`kdeps undo`](/workflow/undo#where-the-versions-are). In a release after 3.49.0 |
+| `KDEPS_KEEP_VERSIONS` | `false`: kdeps keeps no versions of your projects for [`kdeps undo`](/workflow/undo#where-the-versions-are) |
 | `KDEPS_ENV_FILE` | A file to read in place of the `.env` of the project, as `--env-file` does |
 | `KDEPS_LLM_OVERRIDE_URL` | An OpenAI-compatible endpoint that gets all model calls from workflow chat resources and agent sessions, for all backends and models. kdeps does not download or start a local model, and you do not need an API key. Use it to test workflows and agents against a stub or mock server (CI, offline). Give the address without `/v1`: kdeps adds `/v1/chat/completions` |
 | `KDEPS_PERMISSION_MODE` | `read-only`, `workspace-write`, `danger-full-access`, or `ask` (a person approves each call that changes state). Unset is `danger-full-access`. Another value stops `kdeps run` and `kdeps validate` |

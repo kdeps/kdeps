@@ -338,7 +338,7 @@ This makes one group of 2 pods with 8 GPUs each, so the model has 16 GPUs. Only 
 
 ### The router without Kubernetes {#router-without-kubernetes}
 
-`kdeps model-server router` puts the same llm-d router in front of model servers on plain computers. It needs a kdeps release after 3.49.0. Start a model server on each computer first, for example with `kdeps model-server run`. Then run this on the computer that clients call:
+`kdeps model-server router` puts the same llm-d router in front of model servers on plain computers. It needs a kdeps release after 3.50.0. Start a model server on each computer first, for example with `kdeps model-server run`. Then run this on the computer that clients call:
 
 ```bash
 kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \

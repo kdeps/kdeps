@@ -6,7 +6,7 @@ searchWords: phone mobile iphone android tablet share link qr code colleague fri
 
 # Show your agent to other people
 
-`kdeps run --share` prints a link and a QR code. With them, you open your agent on a phone, or a colleague tries it. The agent stays on your computer. This page needs a kdeps release after 3.49.0.
+`kdeps run --share` prints a link and a QR code. With them, you open your agent on a phone, or a colleague tries it. The agent stays on your computer.
 
 ```bash
 kdeps run --share

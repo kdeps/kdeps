@@ -66,7 +66,7 @@ One query costs one call for each model, and the calls to merge. A query with `p
 
 On Kubernetes, `kdeps model-server export k8s` can split a large model over the GPUs of a pod (`--gpus`) or of several machines (`--nodes`). It can also put the [llm-d](https://github.com/llm-d/llm-d) router in front of many pods (`--router llm-d`). See [Distributed inference](/reference/llm-server/#distributed-inference).
 
-Without Kubernetes, `kdeps model-server router` (in a release after 3.49.0) puts the same router in front of model servers on plain computers. See [The router without Kubernetes](/reference/llm-server/#router-without-kubernetes).
+Without Kubernetes, `kdeps model-server router` (in a release after 3.50.0) puts the same router in front of model servers on plain computers. See [The router without Kubernetes](/reference/llm-server/#router-without-kubernetes).
 
 ## Read next
 
