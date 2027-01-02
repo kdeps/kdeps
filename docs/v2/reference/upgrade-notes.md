@@ -19,6 +19,18 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
+## After 3.50.0 (in the nightly build, not in a release yet)
+
+**You must do:** nothing, if the calls in your `apiResponse` values have no mistake.
+
+**New errors of `kdeps validate`:**
+
+- A response value that is a broken call, such as `get('q)` or a call with curly quotes, is now an error. Before, `kdeps validate` said that the project was good, and each request failed. The message says what to correct.
+
+**Changed:**
+
+- A `#` that stands alone ends a kdeps command. You can paste a command with a comment after it on a Mac too, where the words of the comment went to the command before. To send a `#` as the full text of an argument, add another character.
+
 ## 3.50.0
 
 We ran 128 projects with 3.49.0 and with the code of 3.50.0: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. We also started the 49 agents that have an API, and sent them the same requests: the answers were the same, also with the data that 3.49.0 had saved. No project file needs a change for the new version to read it.
