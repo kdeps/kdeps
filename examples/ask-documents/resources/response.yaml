@@ -1,0 +1,9 @@
+# 5. The JSON for the page.
+actionId: response
+flow:
+  requires: [reply]
+apiResponse:
+  response:
+    answer: get('reply').answer
+    sources: get('reply').sources
+    notRead: fromJSON(get('load')).notRead    # files that kdeps cannot read, such as a scan

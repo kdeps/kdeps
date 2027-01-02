@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask your documents</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #1b2430; --muted: #5c6773; --line: #cfd6de; --accent: #0b7285; --on: #fff; --bad: #b42318; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #10151b; --card: #19212a; --text: #e6ebf0; --muted: #9aa7b4; --line: #35414e; --accent: #3bc9db; --on: #06232a; --bad: #ff9c92; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 48px 20px; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; }
+    main { max-width: 680px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 30px; line-height: 1.25; }
+    p { margin: 8px 0 0; }
+    form { margin-top: 28px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; }
+    input { flex: 1 1 260px; min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; }
+    button { padding: 11px 20px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on); font: inherit; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    #result { margin-top: 24px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow-wrap: anywhere; white-space: pre-wrap; }
+    #result[data-state="busy"] { color: var(--muted); }
+    #result[data-state="error"] { color: var(--bad); }
+    blockquote { margin: 14px 0 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--muted); white-space: normal; }
+    cite { display: block; font-size: 15px; font-style: normal; }
+    footer { margin-top: 24px; color: var(--muted); font-size: 15px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Ask your documents</h1>
+    <p>The answers come from the files in the folder <code>docs</code>. Put your own files there.</p>
+
+    <form id="ask">
+      <label for="q">Your question</label>
+      <div class="row">
+        <input id="q" value="What may a hotel cost in Paris?" required autocomplete="off">
+        <button>Ask</button>
+      </div>
+    </form>
+
+    <div id="result" role="status" hidden></div>
+
+    <footer>The files, the question and the answer stay on your computer.</footer>
+  </main>
+
+  <script>
+    const form = document.getElementById('ask');
+    const result = document.getElementById('result');
+
+    // state is busy, done or error: the style of the box follows it.
+    function show(state, ...content) {
+      result.dataset.state = state;
+      result.replaceChildren(...content);
+      result.hidden = false;
+    }
+
+    function element(name, text) {
+      const made = document.createElement(name);
+      made.textContent = text;
+      return made;
+    }
+
+    // The sentence that the answer comes from, with its file and place.
+    function quote(source) {
+      const made = element('blockquote', source.quote);
+      made.append(element('cite', [source.source, source.place].filter(Boolean).join(', ')));
+      return made;
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button');
+      button.disabled = true;
+      show('busy', 'Reading the documents...');
+      try {
+        const response = await fetch('/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ q: form.elements.q.value.trim() }),
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(body?.error?.message || `The server answered with status ${response.status}.`);
+        const { answer, sources, notRead } = body.data;
+        const parts = [element('span', answer), ...(sources ?? []).map(quote)];
+        if (notRead?.length) {
+          const names = notRead.map((file) => `${file.file} (${file.why})`).join(', ');
+          parts.push(element('p', `kdeps cannot read: ${names}`));
+        }
+        show('done', ...parts);
+      } catch (error) {
+        // fetch throws a TypeError when it gets no answer at all.
+        show('error', error instanceof TypeError ? 'No answer from the server. Is kdeps still running?' : error.message);
+      }
+      button.disabled = false;
+    });
+  </script>
+</body>
+</html>

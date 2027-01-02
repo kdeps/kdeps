@@ -1,0 +1,12 @@
+# Moves the email. The folder is made when it is not there.
+actionId: move
+flow:
+  requires: [sort]
+validations:
+  skip:
+    - get('sort').choice == 'Inbox'
+component:
+  name: email_move           # components/email_move/tool.yaml
+  with:
+    id: "{{ input('id') }}"
+    to: "{{ get('sort').choice }}"
