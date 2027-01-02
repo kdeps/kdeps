@@ -27,6 +27,7 @@ import (
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 const msgEnvUnset = "required environment variables are not set"
@@ -108,7 +109,7 @@ func (s DeclaredSpec) envNames(want func(vars []string) bool) []string {
 			continue
 		}
 		for _, v := range vars {
-			if v != "" && !strings.HasPrefix(v, "secret:") {
+			if v != "" && !strings.HasPrefix(v, secretSource) && !strings.HasPrefix(v, tokenSource) {
 				out = append(out, v)
 				break
 			}
@@ -127,17 +128,26 @@ func (s DeclaredSpec) run(ctx context.Context, name string, args map[string]any)
 		if !ok {
 			return "", envUnsetError(name, s.Python.Env)
 		}
+		if err := makeTokens(ctx, name, env); err != nil {
+			return "", err
+		}
 		return callDeclaredPythonTool(ctx, name, s.Python, args, env)
 	case s.HTTP != nil:
 		env, ok := s.HTTP.ResolveEnv()
 		if !ok {
 			return "", envUnsetError(name, s.HTTP.Env)
 		}
+		if err := makeTokens(ctx, name, env); err != nil {
+			return "", err
+		}
 		return callDeclaredHTTPTool(ctx, name, s.HTTP, args, env)
 	case s.Exec != nil:
 		env, ok := s.Exec.ResolveEnv()
 		if !ok {
 			return "", envUnsetError(name, s.Exec.Env)
+		}
+		if err := makeTokens(ctx, name, env); err != nil {
+			return "", err
 		}
 		return callDeclaredExecTool(ctx, name, s.Exec, args, env)
 	}
@@ -202,7 +212,8 @@ func (e *EnvUnsetError) Set() string {
 }
 
 // envUnsetError names the sources of every env entry that has no value:
-// environment variables, and vault secrets for "secret:NAME" items.
+// environment variables, vault secrets for "secret:NAME" items, and the command
+// that signs in for a "token:NAME" item.
 func envUnsetError(tool string, env map[string][]string) error {
 	e := &EnvUnsetError{Tool: tool}
 	for _, name := range slices.Sorted(maps.Keys(env)) {
@@ -212,8 +223,10 @@ func envUnsetError(tool string, env map[string][]string) error {
 		}
 		var srcs []string
 		for _, v := range vars {
-			if secret, ok := strings.CutPrefix(v, "secret:"); ok {
+			if secret, ok := strings.CutPrefix(v, secretSource); ok {
 				srcs = append(srcs, "the vault secret "+secret)
+			} else if strings.HasPrefix(v, tokenSource) {
+				srcs = append(srcs, notices.Text("sign_in.source"))
 			} else if v != "" {
 				srcs = append(srcs, v)
 			}

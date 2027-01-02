@@ -305,7 +305,7 @@ func TestEmailSend_Errors(t *testing.T) {
 		"unknown server": {nil, map[string]string{"SMTP_HOST": ""}, "set SMTP_HOST to the SMTP server of test.example"},
 		"bad port":       {nil, map[string]string{"SMTP_PORT": "x"}, "SMTP_PORT is not a number"},
 		"microsoft": {nil, map[string]string{"SMTP_HOST": "", "EMAIL_ADDRESS": "a@outlook.com"},
-			"Microsoft accepts no password for outlook.com"},
+			"Microsoft takes no password for outlook.com"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			args := map[string]any{}
