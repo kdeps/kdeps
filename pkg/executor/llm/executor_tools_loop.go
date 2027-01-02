@@ -119,7 +119,11 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		if l.guard.repeating(calls) {
 			noTools := l.rc
 			noTools.Tools = nil
-			r, err := e.chatFollowUp(l.call, withNudge(l.messages, response, plainAnswerInstruction), noTools)
+			note := plainAnswerInstruction
+			if l.guard.ran {
+				note = finalAnswerInstruction
+			}
+			r, err := e.chatFollowUp(l.call, withNudge(l.messages, response, note), noTools)
 			return r, true, err
 		}
 		l.conv.set(l.messages)
@@ -130,7 +134,11 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		if l.noCallsReply(response) {
 			noTools := l.rc
 			noTools.Tools = nil
-			r, err := e.chatFollowUp(l.call, withNudge(l.messages, response, plainAnswerInstruction), noTools)
+			note := plainAnswerInstruction
+			if l.guard.ran {
+				note = finalAnswerInstruction
+			}
+			r, err := e.chatFollowUp(l.call, withNudge(l.messages, response, note), noTools)
 			return r, true, err
 		}
 		note := l.guard.nudge(l.cfg, replyContent(response))
