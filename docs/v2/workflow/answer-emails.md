@@ -26,7 +26,7 @@ kdeps test                     # no mailbox, no model; nothing is sent
 
 Write in `facts.md` what the agent may say: opening hours, prices, how to send something back. The model uses only these facts. For a question that they do not answer, it says that a colleague will look at it.
 
-Give kdeps the mailbox. Gmail, iCloud, Yahoo and Fastmail need an app password, not the password of the account: [The account](/reference/resources/email#the-account) says where to get one.
+Give kdeps the mailbox. Gmail, iCloud, Yahoo and Fastmail need an app password, not the password of the account: [The account](/reference/resources/email#the-account) says where to get one. For Outlook and Microsoft 365, [sign in with your browser](/workflow/outlook-mail) instead.
 
 ```bash
 kdeps secret set email_address
@@ -93,6 +93,8 @@ Set `draft: false` in `resources/reply.yaml`. First try it with `EMAIL_SAVE_TO=o
 - To let only some emails wait for a person, put [`approval:`](/reference/workflow/resources#approval) on the step.
 
 ## Sort the mailbox
+
+A ready-made agent that only sorts is on [Sort your email](/workflow/sort-email). It also works with kdeps 3.50.0. To sort in an agent of your own, use `email_update`.
 
 `email_update` moves an email to a folder, and marks it as read, unread or flagged. This agent lets a model choose one of three folders:
 
@@ -194,7 +196,7 @@ To take the amounts and dates out of an invoice, see [Data out of documents](/wo
 
 ## With kdeps 3.50.0 and older
 
-These versions do not have `email_inbox`, `answer` and `draft`. There, a [`poll:`](/reference/workflow/listeners) of `email_read` with `with: {unread: true, mark_read: true}` starts a run for each unread email, and the answer step sets `to`, `subject` and `in_reply_to` itself.
+These versions do not have `email_inbox`, `answer` and `draft`. To sort a mailbox with them, use [Sort your email](/workflow/sort-email). To answer, a [`poll:`](/reference/workflow/listeners) of `email_read` with `with: {unread: true, mark_read: true}` starts a run for each unread email, and the answer step sets `to`, `subject` and `in_reply_to` itself.
 
 ::: warning With mark_read, a failed run does not get the email again
 kdeps marks an email as read when it reads it, before the run starts. In 3.50.0 and older, `kdeps run --tick` marks all unread emails that it finds as read, and runs one of them.
@@ -202,6 +204,7 @@ kdeps marks an email as read when it reads it, before the run starts. In 3.50.0 
 
 ## Read next
 
+- [Use an Outlook or Microsoft 365 mailbox](/workflow/outlook-mail) - sign in with no password
 - [Email](/workflow/resources/email) - send an email, and set the account
 - [Email components reference](/reference/resources/email) - every input, and the errors
 - [Sort texts into categories](/workflow/categories) - better choices, and how to measure them

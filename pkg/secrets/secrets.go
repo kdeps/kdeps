@@ -370,6 +370,35 @@ func (r *Resolver) lookup(name string) (string, error) {
 	return "", fmt.Errorf("%w: %s (looked in: %s)", ErrNotFound, name, strings.Join(r.Paths(), ", "))
 }
 
+// Replace writes value in the vault that has old as the secret name, and does
+// nothing when no vault has it: the environment and config.yaml stay as they
+// are.
+func (r *Resolver) Replace(name, old, value string) error {
+	kdeps_debug.Log("enter: Resolver.Replace")
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, s := range r.sources {
+		if s.env || s.config || r.vaults[s.path][name] != old {
+			continue
+		}
+		password, err := r.unlock()
+		if err != nil {
+			return err
+		}
+		if err = Update(s.path, password, func(m map[string]string) error {
+			if m[name] == old { // else another kdeps was first
+				m[name] = value
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		r.vaults[s.path][name] = value
+		return nil
+	}
+	return nil
+}
+
 // Missing returns the names that no source holds. It reads config.yaml
 // first; it opens the vaults only for names still missing, asking for the
 // password at most once. With prompt false it does not ask, and a locked

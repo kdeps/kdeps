@@ -59,7 +59,7 @@ for every agent; --dir agents/NAME selects one.
 
 For a local model, it checks the free disk (for a download) and the RAM of
 this computer, and warns when the model may not fit. It never refuses one.
-With --plan, it shows the change and the check, and writes nothing.
+With --dry-run, it shows the change and the check, and writes nothing.
 
 --list shows the local models that kdeps knows by name, one row for each, with
 its size. With NAME it shows each size of the models with NAME in their name
@@ -83,7 +83,7 @@ func newModelCmd() *cobra.Command {
   kdeps model --list                # the local models that kdeps knows
   kdeps model llama3.2              # local 1B llamafile (1.1 GB, offline)
   kdeps model --list qwen           # the local models with qwen in the name
-  kdeps model llama3.2 --plan       # show the change and the disk and RAM check only
+  kdeps model llama3.2 --dry-run    # show the change and the disk and RAM check only
   kdeps model ministral3            # local 3B llamafile that calls tools
   kdeps model claude-sonnet-5-5     # a cloud model from the catalog
   kdeps model ./my-model.gguf       # a model file, or its URL
@@ -118,7 +118,7 @@ func newModelCmd() *cobra.Command {
 	}
 	c.Flags().StringVar(&dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
 	c.Flags().StringVar(&backend, "backend", "", "Backend for a model that is not in the catalog (for example groq)")
-	c.Flags().BoolVar(&plan, "plan", false, "Show the change and the disk and RAM check, and write nothing")
+	c.Flags().BoolVar(&plan, dryRunFlag, false, "Show the change and the disk and RAM check, and write nothing")
 	c.Flags().BoolVar(&list, "list", false,
 		"List the local models that kdeps knows; with NAME, those that have it in their name")
 	c.Flags().StringVar(&kind, "type", "", "With --list: only llamafile or gguf models")

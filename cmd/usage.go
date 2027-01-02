@@ -80,11 +80,12 @@ The cost needs the price of each model, under llm.prices in config.yaml.`,
 		},
 	}
 	flags := cmd.Flags()
-	flags.StringVar(&q.Since, "since", usage.DefaultSince, "today, month, a number of days (7d) or a date (2026-12-01)")
+	flags.StringVar(&q.Since, "since", usage.DefaultSince, "Today, month, a number of days (7d) or a date (2026-12-01)")
 	flags.StringVar(&q.By, "by", usage.DefaultBy,
 		"Group by "+strings.Join(usage.Groupings(), ", ")+" (comma-separated)")
 	flags.StringVar(&q.Agent, "agent", "", "Only this agent")
 	flags.StringVar(&format, "format", usageFormatTable, "Output format: table, json, csv")
+	addJSONFlag(cmd, &format)
 	_ = cmd.RegisterFlagCompletionFunc("by",
 		cobra.FixedCompletions(usage.Groupings(), cobra.ShellCompDirectiveNoFileComp))
 	_ = cmd.RegisterFlagCompletionFunc("since",

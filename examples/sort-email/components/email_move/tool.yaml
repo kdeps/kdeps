@@ -1,0 +1,77 @@
+version: 1.0.1
+description: Move an email to another folder of the mailbox. Makes the folder when it is not there.
+parameters:
+  id: {type: string, required: true, description: The id that email_read gives}
+  to: {type: string, required: true, description: 'The folder, such as Bills'}
+  from: {type: string, default: INBOX, description: The folder that the email is in}
+python:
+  timeout: 60s
+  env:
+    EMAIL_ADDRESS: [EMAIL_ADDRESS, "secret:email_address"]
+    EMAIL_PASSWORD: [EMAIL_PASSWORD, "secret:email_password", "token:email_sign_in"]  # the last: kdeps secret sign-in
+    EMAIL_USERNAME: [EMAIL_USERNAME, ""]
+    IMAP_HOST: [IMAP_HOST, ""]
+    IMAP_PORT: [IMAP_PORT, ""]
+  script: |
+    import base64, imaplib, json, os, re, ssl, sys
+
+    HOSTS = {
+        "gmail.com": "imap.gmail.com", "googlemail.com": "imap.gmail.com",
+        "icloud.com": "imap.mail.me.com", "me.com": "imap.mail.me.com", "mac.com": "imap.mail.me.com",
+        "yahoo.com": "imap.mail.yahoo.com", "fastmail.com": "imap.fastmail.com",
+    }
+    a = json.loads(sys.argv[1])
+    address, password = os.environ["EMAIL_ADDRESS"].strip(), os.environ["EMAIL_PASSWORD"]
+    domain = address.rpartition("@")[2].lower()
+    if domain in ("gmail.com", "googlemail.com"):
+        password = password.replace(" ", "")  # Google shows an app password in groups of four
+    token = password[7:] if password.startswith("Bearer ") else ""  # Outlook and Microsoft 365
+    host = (os.environ.get("IMAP_HOST") or HOSTS.get(domain) or (token and "outlook.office365.com") or "").strip()
+    if not host:
+        sys.exit("set IMAP_HOST to the IMAP server of " + domain)
+    host, _, port = host.partition(":")
+    port = int(os.environ.get("IMAP_PORT") or port or 993)
+
+    def folder(name):
+        """The name as IMAP writes it: letters such as é in modified UTF-7."""
+        out = re.sub(r"[^\x20-\x7e]+", lambda m: "&" + base64.b64encode(
+            m[0].encode("utf-16-be")).decode().rstrip("=").replace("/", ",") + "-", name.replace("&", "&-"))
+        return '"' + out.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+    def must(answer, what):
+        if answer[0] != "OK":
+            sys.exit("%s: %s" % (what, (answer[1] or [b""])[0]))
+        return answer[1]
+
+    try:
+        if port == 993:
+            c = imaplib.IMAP4_SSL(host, port, ssl_context=ssl.create_default_context(), timeout=30)
+        else:
+            c = imaplib.IMAP4(host, port, timeout=30)
+            if "STARTTLS" in c.capabilities:
+                c.starttls(ssl.create_default_context())
+            elif host not in ("localhost", "127.0.0.1"):
+                sys.exit(host + " offers no encryption: use port 993")
+        user = os.environ.get("EMAIL_USERNAME") or address
+        if token:
+            c.authenticate("XOAUTH2", lambda said: b"" if said else ("user=%s\x01auth=Bearer %s\x01\x01" % (user, token)).encode())
+        else:
+            c.login(user, password)
+        uid, to = str(a["id"]), folder(a["to"])
+        must(c.select(folder(a.get("from") or "INBOX")), "open the folder")
+        found = must(c.uid("FETCH", uid, "(FLAGS)"), "find the email")
+        if not found or found[0] is None:
+            sys.exit("there is no email with the id " + uid)
+        c.create(to)  # an error when the folder is there already
+        c.subscribe(to)
+        if "MOVE" in c.capabilities:
+            must(c.uid("MOVE", uid, to), "move the email")
+        else:
+            must(c.uid("COPY", uid, to), "copy the email")
+            must(c.uid("STORE", uid, "+FLAGS", "(\\Deleted)"), "remove the email from the old folder")
+            if "UIDPLUS" in c.capabilities:
+                c.uid("EXPUNGE", uid)
+        c.logout()
+    except (OSError, imaplib.IMAP4.error) as e:
+        sys.exit("%s:%d: %s" % (host, port, e))
+    print(json.dumps({"moved": True, "folder": a["to"]}, ensure_ascii=False))

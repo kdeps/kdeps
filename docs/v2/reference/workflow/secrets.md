@@ -60,14 +60,19 @@ Use it on a machine of your own where a password prompt is in the way. `config.y
 kdeps secret set github_token          # asks for the value (hidden) and the password
 printf '%s' "$TOKEN" | kdeps secret set github_token   # value from stdin, for scripts
 kdeps secret list                      # names only, never values
-kdeps secret rm github_token
+kdeps secret remove github_token
 kdeps secret edit                      # decrypt into $EDITOR, encrypt again on exit
+kdeps secret sign-in me@outlook.com    # the sign-in of a mailbox (after 3.50.0)
 kdeps secret set --global db.pass      # always ~/.kdeps/secrets.age
 ```
+
+(`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
 
 A command works on `./secrets.age` when the current folder holds `workflow.yaml` or `agency.yaml`, and on `~/.kdeps/secrets.age` otherwise. A name uses letters, digits, `_`, `.` and `-`. The first `set` or `edit` on a new vault asks for the password two times.
 
 `kdeps secret list` shows the names in the vault, then the names under `secrets:` in `config.yaml`, then the `KDEPS_SECRET_<NAME>` variables that are set, then the order `secret('NAME')` reads the places in. It never shows a value. In a project folder, `kdeps secret list --global` lists `~/.kdeps/secrets.age`.
+
+`kdeps secret sign-in` keeps the sign-in of an [Outlook or Microsoft 365 mailbox](/workflow/outlook-mail) in `email_sign_in`, and the address in `email_address`. kdeps renews `email_sign_in` each week that an agent uses it. That changes the file, also when it is in git.
 
 `kdeps secret edit` writes the decrypted map to a temporary file (mode `0600`), opens it in `$KDEPS_EDITOR`, `$VISUAL`, `$EDITOR`, then `vi`, and removes the file after the edit.
 

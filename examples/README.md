@@ -47,6 +47,7 @@ Each folder has a README with its inputs and a `curl` call.
 | [components-advanced](./components-advanced/) | Packed and unpacked components together |
 | [component-setup-teardown](./component-setup-teardown/) | Install dependencies before a run, clean up after it |
 | [auto-env](./auto-env/) | Environment variables scoped to each component |
+| [ask-documents](./ask-documents/) | A web page that answers questions from your PDF and Word files |
 | [embedding-rag](./embedding-rag/) | A web page to index documents and search them (RAG) |
 | [search-local-files](./search-local-files/) | Search local files through `search_local` |
 
@@ -56,6 +57,7 @@ Each folder has a README with its inputs and a `curl` call.
 |---------|---------------|
 | [http-advanced](./http-advanced/) | HTTP auth, retries, caching and custom headers |
 | [sql-advanced](./sql-advanced/) | Transactions, prepared statements and aggregations |
+| [sort-email](./sort-email/) | Moves each new email of a mailbox to a folder, with a connector of its own |
 | [batch-processing](./batch-processing/) | A web page that runs a resource once for each item of a list |
 | [shell-exec](./shell-exec/) | Run shell commands |
 | [fformat](./fformat/) | Convert and validate JSON, YAML, CSV, XML and TOML |

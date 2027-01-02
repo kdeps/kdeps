@@ -180,7 +180,7 @@ else
     test_failed "secret list wrong password" "$OUT"
 fi
 
-OUT=$(sec secret rm shared 2>&1)
+OUT=$(sec secret remove shared 2>&1)
 OUT2=$(sec run workflow.yaml 2>&1)
 if output_grep "Removed shared" "$OUT" && output_grep '"shared": "from-global"' "$OUT2"; then
     test_passed "secret rm drops the project value; the global value is used"

@@ -45,7 +45,7 @@ import (
 // KDEPS_PERMISSION_MODE set, the run mode of a bought package is ask, and in
 // that run a workflow step that can change state asks a person too (in ask
 // mode that a person sets, only the tool calls of a model ask). A package
-// stops asking when the person trusts it (kdeps trust).
+// stops asking when the person trusts it (kdeps store trust).
 //
 // This lets a person see and refuse what a bought package starts. It does not
 // isolate anything: a step that the person lets run has the rights of kdeps.
@@ -386,7 +386,7 @@ func writeTrustedPackages(trusted map[string]string) error {
 	if err = os.MkdirAll(filepath.Dir(path), trustedDirPerm); err != nil {
 		return err
 	}
-	head := "# Bought packages that run without questions. Change it with kdeps trust.\n"
+	head := "# Bought packages that run without questions. Change it with kdeps store trust.\n"
 	return os.WriteFile(path, append([]byte(head), data...), trustedFilePerm)
 }
 

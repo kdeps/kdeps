@@ -48,7 +48,7 @@ func TestAnalyzeWorkflow_UnknownFunction(t *testing.T) {
 	}
 	require.Len(t, msgs, 2)
 	assert.Contains(t, msgs[0],
-		"nosuchthing(), which is not a function of kdeps; kdeps functions lists them, and so does https://")
+		"nosuchthing(), which is not a function of kdeps; kdeps explain functions lists them, and so does https://")
 	assert.Contains(t, msgs[1], "splitt(), which is not a function of kdeps; did you mean split()?")
 }
 

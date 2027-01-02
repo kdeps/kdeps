@@ -9,12 +9,15 @@ A chat bot is a workflow with a listener and a connector. The listener starts on
 | You want | Go to |
 |---|---|
 | A Telegram bot | [Make a Telegram bot](#make-a-telegram-bot) |
+| A bot that knows your shop, your club or your work | [Tell the bot about you](#your-facts) |
 | A bot on a different service | Make the Telegram project first, then change it: [Slack](#slack), [Discord](#discord), [WhatsApp](#whatsapp) |
 | A bot that takes reminders | [A bot that reminds you](/workflow/later#a-bot-that-reminds-you) |
 | A bot that asks for the details of a booking or a request | [Collect details in a chat](/workflow/collect-details#in-a-chat-bot) |
 | To read a photo, or to answer with a file | [A photo that a user sends](#a-photo-that-a-user-sends), [Answer with a picture or a file](#answer-with-a-picture-or-a-file) |
 
 ## Make a Telegram bot
+
+**You need:** [kdeps](/start/installation), and a Telegram account.
 
 ```bash
 kdeps new my-bot --template telegram-bot
@@ -31,7 +34,34 @@ kdeps run
 
 The first `kdeps run` downloads the model of the bot, `llama3.2:1b` (1.1 GB), one time. In kdeps this is the same model as `llama3.2`. For a different model, run `kdeps model NAME` in the project folder before you start.
 
-Now send your bot a message. The bot needs no public URL.
+Now send your bot a message. It answers as long as `kdeps run` runs, and needs no public URL. `Ctrl+C` stops it.
+
+## Tell the bot about you {#your-facts}
+
+Write what the bot must know in a file `notes.txt` in the folder `my-bot`, for example:
+
+```text
+We sell tea and mugs. A mug costs 12 euros.
+We are open from Tuesday to Saturday, 10:00 to 18:00.
+```
+
+In `resources/llm.yaml`, change the first line of the role, `You are a helpful assistant in a Telegram chat.`, to these lines:
+
+<div v-pre>
+
+```yaml
+# resources/llm.yaml (part)
+      - role: system
+        prompt: |
+          You are the help desk of a small shop, in a Telegram chat.
+          Facts about the shop:
+          {{ file('notes.txt') }}
+          Answer in a few short sentences, in the language of the message.
+```
+
+</div>
+
+Stop the bot and start it again. Now ask it: `When are you open?` For PDF and Word files, see [Answer from your own documents](/workflow/answer-from-documents).
 
 ## How the bot works
 

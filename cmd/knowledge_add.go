@@ -41,7 +41,7 @@ const knowledgeAddArgs = 2
 func newKnowledgeAddCmd() *cobra.Command {
 	var n knowledge.NewNote
 	c := &cobra.Command{
-		Use:   "add <title> [text]",
+		Use:   "add TITLE [TEXT]",
 		Short: "Write a note into the vault",
 		Long: `Writes a markdown note with its front matter: shared/<title>.md, or
 projects/<name>/notes/<title>.md with --project. Without the text argument,
@@ -68,9 +68,9 @@ that exists is never replaced.`,
 			return runKnowledgeAdd(cmd, n)
 		},
 	}
-	c.Flags().StringVar(&n.Summary, "summary", "", "one line that recall shows (default: the first line of the text)")
-	c.Flags().StringArrayVar(&n.Tags, "tag", nil, "a tag of the note; repeat the flag for more")
-	c.Flags().StringVar(&n.Project, "project", "", "put the note in this project of the vault (default: shared/)")
+	c.Flags().StringVar(&n.Summary, "summary", "", "One line that recall shows (default: the first line of the text)")
+	c.Flags().StringArrayVar(&n.Tags, "tag", nil, "A tag of the note; repeat the flag for more")
+	c.Flags().StringVar(&n.Project, "project", "", "Put the note in this project of the vault (default: shared/)")
 	return c
 }
 

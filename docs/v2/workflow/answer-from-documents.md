@@ -6,9 +6,84 @@ searchWords: read my documents question answer documents sources citation cite q
 
 An agent can read your documents, such as a staff handbook or a product manual, and answer questions from them. It shows the sentence that the answer comes from, and says so when the files do not have the answer. The quote is a copy of your text, not the words of the model: kdeps gives a number to each sentence, and the model must name the sentence.
 
-## A folder of documents
+## Ask your own files {#a-folder-of-documents}
 
-This agent has two routes: `/update` reads the folder `docs`, and `/ask` answers. Put some Markdown, PDF or Word files in `docs`.
+**You need:** [kdeps](/start/installation), and 3.2 GB of free disk for the model. This ready-made agent has a page for your questions. Make a copy of it and start it:
+
+::: code-group
+
+```bash [macOS or Linux]
+kdeps install ask-documents
+cp -r ~/.kdeps/agents/ask-documents my-documents
+cd my-documents
+kdeps run --dev
+```
+
+```powershell [Windows (PowerShell)]
+kdeps install ask-documents
+Copy-Item -Recurse $HOME\.kdeps\agents\ask-documents my-documents
+cd my-documents
+kdeps run --dev
+```
+
+:::
+
+The first start downloads the model. Then open `http://localhost:16409` and select **Ask**. The answer comes from one of the two sample files in the folder `docs`:
+
+<figure class="doc-shot">
+  <img src="/demo/ask-documents.webp" alt="The page of the agent. The question is: What may a hotel cost in Paris? The answer is: A hotel in Paris may cost up to 210 euros per night. Below it is the sentence from docs/travel-policy.pdf, page 1: In London, Paris and Zurich the limit is 210 euros a night." width="820" height="294" loading="lazy">
+  <figcaption>The answer, and the sentence of the PDF file that it comes from.</figcaption>
+</figure>
+
+Now use your own files. Open `docs` from a second terminal, delete the samples, and put your files there:
+
+::: code-group
+
+```bash [macOS]
+open my-documents/docs
+```
+
+```bash [Linux]
+xdg-open my-documents/docs
+```
+
+```powershell [Windows (PowerShell)]
+explorer my-documents\docs
+```
+
+:::
+
+Ask again. You need no restart: kdeps reads the folder for each question.
+
+- **Files:** PDF, Word, Excel, PowerPoint, OpenDocument, Markdown and text files, also in subfolders. The page names each file that kdeps cannot read, such as a scan or an old `.doc`, and says why.
+- **Size:** at most about 1 MB of text for all files together. That is about 300 full pages. For more, make one copy of the agent for each subject.
+- **Time:** a few seconds for short files. With long files and no graphics card, an answer can take 1 to 2 minutes. To halve that, set `chunkSize: 800` in `resources/load.yaml` and `limit: 4` in `resources/find.yaml`: the model then reads less, and can miss the best sentence more often.
+- **Another subject:** you can run [more than one copy](/registry/ready-made#port-and-name).
+- **Who can open it:** only this computer. To show it to other people, see [Show your agent](/workflow/share).
+
+### Change how it answers {#tone-and-language}
+
+Open `resources/reply.yaml`. Add a line `note:` at the end, and write your own text after `notFound:`:
+
+<div v-pre>
+
+```yaml
+# resources/reply.yaml, the last part
+      cite:
+        from: "{{ get('find') }}"
+        notFound: Ik kan dit niet vinden. Vraag het aan Ann.
+        note: Always answer in Dutch. Use short words.
+```
+
+</div>
+
+Save the file and ask again. In a test, `ministral3` then gave its answers in Dutch. The quote below the answer stays in the language of your file. Without a language in `note:`, the answer is in the language of the question. If your text has a colon, put it between `"` and `"`.
+
+For another model, another port, or the steps to go back, see [Change a ready-made agent](/registry/ready-made#change-an-example).
+
+## The steps
+
+These are the steps of that agent. To add them to a project of yours, copy them:
 
 <div v-pre>
 
@@ -24,51 +99,45 @@ deploy:
   apiServer:
     portNum: 16395
     routes:
-      - path: /update
-        methods: [POST]
       - path: /ask
         methods: [POST]
 resources:
   - actionId: load
     validations:
-      routes: [/update]
+      required: [q]
     component:
       name: load_document
       with:
         source: docs                     # a folder, with its subfolders
-        sections: true                   # a document for each heading
+        sections: true                   # a text for each heading or page
   - actionId: fill
     flow:
       requires: [load]
-    validations:
-      routes: [/update]
     component:
       name: embedding
       with:
         operation: replace               # new texts in, old texts out
-        collection: helpdesk
+        collection: documents
         documents: "{{ get('load') }}"
   - actionId: find
-    validations:
-      routes: [/ask]
-      required: [question]
+    flow:
+      requires: [fill]
     component:
       name: embedding
       with:
         operation: search
-        collection: helpdesk
-        text: "{{ get('question') }}"
+        collection: documents
+        text: "{{ get('q') }}"
         limit: 6
   - actionId: reply
     flow:
       requires: [find]
-    validations:
-      routes: [/ask]
     chat:
       model:
         name: ministral3
+        timeout: 5m
       context:
-        prompt: "{{ get('question') }}"  # only the question
+        prompt: "{{ get('q') }}"         # only the question
       harness:
         output:
           cite:
@@ -76,11 +145,9 @@ resources:
             notFound: I cannot find this in our documents. Ask hr@example.com.
   - actionId: answer
     flow:
-      requires: [fill, reply]
+      requires: [reply]
     apiResponse:
-      response:
-        reply: "{{ output('reply') }}"
-        texts: "{{ output('fill')?.count }}"
+      response: "{{ get('reply') }}"
 ```
 
 </div>
@@ -88,19 +155,14 @@ resources:
 ::: code-group
 
 ```bash [macOS or Linux]
-kdeps run --dev
-export TOKEN=$(kdeps config --token)
-curl -X POST localhost:16395/update -H "Authorization: Bearer $TOKEN"
-curl -X POST localhost:16395/ask -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" -d '{"question": "What may a hotel cost in Paris?"}'
+curl -X POST localhost:16395/ask \
+  -H "Authorization: Bearer $(kdeps config --token)" \
+  -H "Content-Type: application/json" -d '{"q": "What may a hotel cost in Paris?"}'
 ```
 
 ```powershell [Windows (PowerShell)]
-kdeps run --dev
-$TOKEN = kdeps config --token
-curl.exe -X POST localhost:16395/update -H "Authorization: Bearer $TOKEN"
-'{"question": "What may a hotel cost in Paris?"}' | curl.exe -X POST localhost:16395/ask `
-  -H "Authorization: Bearer $TOKEN" `
+'{"q": "What may a hotel cost in Paris?"}' | curl.exe -X POST localhost:16395/ask `
+  -H "Authorization: Bearer $(kdeps config --token)" `
   -H "Content-Type: application/json" --data-binary '@-'
 ```
 
@@ -114,8 +176,8 @@ The output of the step `reply` is:
   "answer": "A hotel in Paris may cost up to 210 euros a night.",
   "sources": [
     {
-      "source": "docs/travel.md",
-      "place": "Travel policy (2026) > Hotels",
+      "source": "docs/travel-policy.pdf",
+      "place": "page 1",
       "quote": "In London, Paris and Zurich the limit is 210 euros a night.",
       "passage": 1
     }
@@ -130,8 +192,6 @@ The output of the step `reply` is:
 | `answer` | The answer, or your `notFound` text |
 | `sources` | One record for each text that the answer comes from: the file or address, the place in it (headings, page, sheet and row), the sentence, and the number of the text in `from` |
 | `check` | Numbers in the answer that your texts do not have, with `said` and `reason`. An empty list is good |
-
-After a file in `docs` changes, call `/update` again. To do that each night, see [Schedules](/reference/workflow/input-sources).
 
 The other parts of this page:
 
@@ -155,7 +215,7 @@ chat:
   model:
     name: ministral3
   context:
-    prompt: "{{ get('question') }}"
+    prompt: "{{ get('q') }}"
     files: [contract.pdf]
   harness:
     output:
@@ -187,7 +247,7 @@ component:
   name: write_file
   with:
     file_path: "questions/{{ uuid() }}.txt"
-    content: "{{ get('question') }}"
+    content: "{{ get('q') }}"
 ```
 
 </div>
@@ -220,7 +280,7 @@ In an [eval](/workflow/testing), the mock of the step is the answer. kdeps finds
 # workflow.yaml
 evals:
   - name: an unknown question gets our own text
-    request: {method: POST, path: /ask, body: {question: "Can I bring my dog?"}}
+    request: {method: POST, path: /ask, body: {q: "Can I bring my dog?"}}
     mock:
       reply: ""
     assert:

@@ -44,6 +44,7 @@ var secretNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
 //nolint:gochecknoglobals // replaced in tests
 var (
 	secretStdinIsTerminal = func() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
+	openBrowser           = startBrowser
 	secretReadHidden      = func() ([]byte, error) { return term.ReadPassword(int(os.Stdin.Fd())) }
 )
 
@@ -68,7 +69,7 @@ secret('NAME') looks in the project vault, then the secrets: map of
 		RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
 	cmd.PersistentFlags().Bool("global", false, "Use ~/.kdeps/secrets.age")
-	cmd.AddCommand(newSecretSetCmd(), newSecretListCmd(), newSecretRmCmd(), newSecretEditCmd())
+	cmd.AddCommand(newSecretSetCmd(), newSecretListCmd(), newSecretRmCmd(), newSecretEditCmd(), newSecretSignInCmd())
 	return cmd
 }
 
@@ -148,8 +149,8 @@ func newSecretListCmd() *cobra.Command {
 
 func newSecretRmCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:     "rm NAME",
-		Example: `  kdeps secret rm OPENAI_API_KEY`,
+		Use:     "remove NAME",
+		Example: `  kdeps secret remove OPENAI_API_KEY`,
 		Short:   "Remove a secret",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

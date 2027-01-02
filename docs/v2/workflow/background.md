@@ -63,7 +63,7 @@ The list has each `kdeps run` of your account on this computer: in a terminal, i
 
 The list also names an agent in the background that ended by itself, for example after a restart of the computer. `kdeps logs` shows why, `kdeps restart` starts it again, and `kdeps stop` takes it off the list.
 
-For a script, `kdeps running --format json` has the same as JSON, with the process number and the log file.
+For a script, `kdeps running --json` has the same as JSON, with the process number and the log file. This flag needs a kdeps release after 3.50.0: in 3.50.0 it is `--format` with the value `json`.
 
 ## Read the output
 

@@ -30,7 +30,6 @@ A chat step that names no model runs on `pybot`. Set the model of a project with
 
 ```bash
 kdeps model ministral3          # set it on each chat step
-kdeps model ministral3 --plan   # show the change only
 kdeps model                     # show the model of each chat step
 kdeps model --list                # list every model that kdeps knows
 ```

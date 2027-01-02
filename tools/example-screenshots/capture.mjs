@@ -40,7 +40,9 @@ function modelLogs() {
 }
 
 function start(dir) {
-  const child = spawn('kdeps', ['run', dir, '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  // In an empty folder: this checkout has a docs/ folder, and ask-documents reads docs/.
+  const cwd = mkdtempSync(path.join(tmpdir(), 'example-'));
+  const child = spawn('kdeps', ['run', dir, '--dev'], { cwd, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let log = '';
   const ready = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('not ready:\n' + log)), READY_MS);

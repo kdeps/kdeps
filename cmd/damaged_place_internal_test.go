@@ -188,7 +188,7 @@ model --list
 model --list qwen
 model --stop
 model llama3.2
-model llama3.2 --plan
+model llama3.2 --dry-run
 model pybot
 model my-model --backend groq
 model claude-sonnet-5-5

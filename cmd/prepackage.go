@@ -163,7 +163,7 @@ func newPrePackageCmd() *cobra.Command {
 		&flags.KdepsVersion,
 		"kdeps-version",
 		"",
-		"kdeps runtime version to embed (default: version of the running binary)",
+		"The kdeps version to embed (default: version of the running binary)",
 	)
 	cmd.Flags().BoolVar(
 		&flags.IncludeModels,

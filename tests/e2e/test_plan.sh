@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# E2E tests for kdeps model --plan and kdeps run --plan: each shows what the
+# E2E tests for kdeps model --dry-run and kdeps run --plan: each shows what the
 # command does, changes no project file, starts nothing and downloads nothing.
 
 set -uo pipefail
@@ -22,7 +22,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
 echo ""
-echo "Testing kdeps model --plan and kdeps run --plan..."
+echo "Testing kdeps model --dry-run and kdeps run --plan..."
 
 KDEPS_BIN="${KDEPS_BIN:-kdeps}"
 PLAN_DIR=$(mktemp -d)
@@ -99,17 +99,17 @@ plan_main() {
     fi
     plan_port_run
 
-    # kdeps model --plan: the disk and RAM lines, and no change.
-    out=$(plan_kdeps model llama3.2 --plan)
+    # kdeps model --dry-run: the disk and RAM lines, and no change.
+    out=$(plan_kdeps model llama3.2 --dry-run)
     rc=$?
     if [ "$rc" -eq 0 ] && grep -qF "Model: llama3.2, a local llamafile, 1.1 GB, kdeps downloads it on the first run" <<<"$out" &&
         grep -qE "^Disk: (.* free in .*|not checked .*)" <<<"$out" &&
         grep -qE "^Memory: " <<<"$out" &&
         grep -qF "Plan, nothing is written:" <<<"$out" &&
         [ "$(plan_sum)" = "$before" ] && [ -z "$(ls -A "$PLAN_MODELS")" ]; then
-        test_passed "plan - kdeps model --plan shows the disk and RAM check, writes nothing, downloads nothing"
+        test_passed "plan - kdeps model --dry-run shows the disk and RAM check, writes nothing, downloads nothing"
     else
-        test_failed "plan - kdeps model --plan shows the disk and RAM check, writes nothing, downloads nothing" \
+        test_failed "plan - kdeps model --dry-run shows the disk and RAM check, writes nothing, downloads nothing" \
             "exit $rc: $out"
     fi
 

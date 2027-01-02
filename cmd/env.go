@@ -41,7 +41,7 @@ func newEnvCmd() *cobra.Command {
 	example := false
 
 	envCmd := &cobra.Command{
-		Use:   "env [workflow.yaml | package.kdeps | agency.kagency]",
+		Use:   "env [PROJECT]",
 		Short: "Print the variables that a project reads, as lines for the shell or .env",
 		Long: `Print the variables that a project needs and that are not set here, as export
 lines for the shell: the API token, the keys of its models and services, and its
@@ -51,7 +51,8 @@ source. Nothing runs.
 A connection of ~/.kdeps/config.yaml has its values in the output, and they can
 hold a password.
 
-With no path, it is the project in the current folder. An agency has the
+PROJECT is a folder (default: the current one), its workflow.yaml or
+agency.yaml, a package, or an installed agent by its name. An agency has the
 variables of each of its agents.
 
 --example lists every variable that the project reads, set or not, with no

@@ -103,7 +103,7 @@ func newBuildCmd() *cobra.Command {
 	flags := &BuildFlags{}
 
 	buildCmd := &cobra.Command{
-		Use:   "build [path]",
+		Use:   "build [PROJECT]",
 		Short: "Build Docker image from workflow or agency",
 		Long:  buildLong,
 		Args:  cobra.MaximumNArgs(1),

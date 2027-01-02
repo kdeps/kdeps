@@ -100,11 +100,11 @@ func newConfigCmd() *cobra.Command {
 			return printConfig(cmd.OutOrStdout(), agentName)
 		},
 	}
-	c.Flags().BoolVar(&edit, "edit", false, "open ~/.kdeps/config.yaml in your editor")
-	c.Flags().BoolVar(&token, "token", false, "print the apiServer auth token only")
-	c.Flags().StringVar(&client, "add-client", "", "make an API token for the client `NAME`, save it and print it")
-	c.Flags().StringArrayVar(&set, "set", nil, "change one setting, `NAME=VALUE`, for example llm.backend=openai")
-	c.Flags().StringVar(&agentName, "agent", "", "use the profile of the agent `NAME` (agents.NAME)")
+	c.Flags().BoolVar(&edit, "edit", false, "Open ~/.kdeps/config.yaml in your editor")
+	c.Flags().BoolVar(&token, "token", false, "Print the apiServer auth token only")
+	c.Flags().StringVar(&client, "add-client", "", "Make an API token for the client `NAME`, save it and print it")
+	c.Flags().StringArrayVar(&set, "set", nil, "Change one setting, `NAME=VALUE`, for example llm.backend=openai")
+	c.Flags().StringVar(&agentName, "agent", "", "Use the profile of the agent `NAME` (agents.NAME)")
 	c.MarkFlagsMutuallyExclusive("edit", "token", "add-client", "set")
 	c.MarkFlagsMutuallyExclusive("agent", "edit")
 	c.MarkFlagsMutuallyExclusive("agent", "add-client")

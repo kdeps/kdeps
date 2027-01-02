@@ -46,7 +46,7 @@ it gets the time as its name. It is kept in ~/.kdeps/instrument/<name>/:
 func newInstrumentCmd() *cobra.Command {
 	c := &cobra.Command{
 		Use:   "instrument",
-		Short: "List, show and remove instrumented sessions (kdeps --instrument=<name>)",
+		Short: "Show the recordings of runs that you made with kdeps run --instrument",
 		Long:  instrumentLong,
 		Example: `  kdeps run --dev --instrument=slow-start    # record a run
   kdeps instrument show slow-start --steps   # what each step received and returned
@@ -59,7 +59,7 @@ func newInstrumentCmd() *cobra.Command {
 		RunE:  runInstrumentList,
 	})
 	show := &cobra.Command{
-		Use: "show <name>",
+		Use: "show NAME",
 		Example: `  kdeps run --instrument slow-start    # record a run
   kdeps instrument show slow-start
   kdeps instrument show slow-start --steps   # what each step received and returned`,
@@ -68,10 +68,10 @@ func newInstrumentCmd() *cobra.Command {
 		RunE:  runInstrumentShow,
 	}
 	show.Flags().Bool("steps", false,
-		"print a short list for a person: each step, what it received and what it returned")
-	show.Flags().Bool("trace", false, "also print trace.log (every log line and call-chain trace)")
+		"Print a short list for a person: each step, what it received and what it returned")
+	show.Flags().Bool("trace", false, "Also print trace.log (every log line and call-chain trace)")
 	c.AddCommand(show, &cobra.Command{
-		Use:     "path <name>",
+		Use:     "path NAME",
 		Example: `  kdeps instrument path slow-start`,
 		Short:   "Print a session's folder",
 		Args:    cobra.ExactArgs(1),
@@ -84,8 +84,8 @@ func newInstrumentCmd() *cobra.Command {
 			return nil
 		},
 	}, &cobra.Command{
-		Use:     "rm <name>",
-		Example: `  kdeps instrument rm slow-start`,
+		Use:     "remove NAME",
+		Example: `  kdeps instrument remove slow-start`,
 		Short:   "Delete a saved session",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

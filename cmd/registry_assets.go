@@ -65,39 +65,28 @@ func runAssets(cmd *cobra.Command, opts assetsetup.UpdateOptions) error {
 	return assetsetup.RunAssetUpdate(cmd.Context(), cmd.OutOrStdout(), opts)
 }
 
-// newRegistryProfileCmd is "kdeps profile": choose what kdeps
-// installs (the first-run picker), or switch to a named profile.
-func newRegistryProfileCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:   "profile [minimum|workflows|agent|deploy|full|custom|sets-and-items]",
-		Short: "Choose the asset profile: what kdeps installs and keeps current",
-		Long: `Install an asset profile and record it as what kdeps upgrade keeps current.
+const (
+	// profileFlag is the flag of kdeps install that chooses an asset profile.
+	profileFlag = "profile"
+	// profileList is the value of it that lets a person choose from a list.
+	profileList = "list"
+)
 
-An asset is a part of kdeps that it downloads when it needs it, such as a tool,
-a prompt or a template. A profile is a choice of them: minimum, workflows,
-agent, deploy or full. With custom, you tick sets or single items in a
-checklist, which lists the paid asset packs too.`,
-		Example: `  kdeps profile                          # choose from a list (needs a terminal)
-  kdeps profile agent
-  kdeps profile custom
-  kdeps profile docker,tools/bash_exec   # the base sets plus these sets and items`,
-		Args: cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			var in io.Reader
-			if config.CanPromptForConnections() {
-				in = cmd.InOrStdin()
-			}
-			name := ""
-			if len(args) == 1 {
-				name = args[0]
-			}
-			var opts assetsetup.ProfileOptions
-			if in != nil && (name == "" || name == "custom") {
-				opts = paidProfileOptions(cmd)
-			}
-			return assetsetup.SelectProfileWith(cmd.Context(), cmd.OutOrStdout(), in, name, opts)
-		},
+// installProfile is kdeps install --profile NAME: switch to the profile name,
+// or choose one (the first-run picker).
+func installProfile(cmd *cobra.Command, name string) error {
+	var in io.Reader
+	if config.CanPromptForConnections() {
+		in = cmd.InOrStdin()
 	}
+	if name == profileList {
+		name = ""
+	}
+	var opts assetsetup.ProfileOptions
+	if in != nil && (name == "" || name == "custom") {
+		opts = paidProfileOptions(cmd)
+	}
+	return assetsetup.SelectProfileWith(cmd.Context(), cmd.OutOrStdout(), in, name, opts)
 }
 
 // githubPrefix forces a GitHub ref ("github:tools/repo") whose owner shares

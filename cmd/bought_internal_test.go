@@ -142,7 +142,7 @@ func TestPrintBoughtNotice(t *testing.T) {
 	assert.Contains(t, text, "not a safety check")
 	assert.Contains(t, text, "kdeps does not isolate the commands")
 	assert.Contains(t, text, "kdeps asks you before each step of pack that can change something")
-	assert.Contains(t, text, "\n  kdeps trust pack\n")
+	assert.Contains(t, text, "\n  kdeps store trust pack\n")
 }
 
 func TestTrustCommand(t *testing.T) {
@@ -193,7 +193,7 @@ func TestTrustCommand(t *testing.T) {
 
 	terminal(false)
 	_, err = runLicenseCmd(t, newTrustCmd(), "y\n", "pack")
-	require.ErrorContains(t, err, "kdeps trust pack --yes")
+	require.ErrorContains(t, err, "kdeps store trust pack --yes")
 	out, err = runLicenseCmd(t, newTrustCmd(), "", "pack", "--yes")
 	require.NoError(t, err)
 	assert.Contains(t, out, "runs without questions now")

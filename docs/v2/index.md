@@ -7,7 +7,7 @@ markdownStyles: false   # the sections below bring their own styles
 hero:
   name: '<span class="kd-k">k</span>deps'
   text: AI workflows in YAML, on your own hardware
-  tagline: "Make agents that answer questions from your documents, sort your email or reply in a chat. You write the steps as short text files (YAML). One open-source program runs them on your own computer or server, with a local model, or with a cloud model and your own key."
+  tagline: "Make agents that <a href='/workflow/answer-from-documents'>answer questions from your documents</a>, <a href='/workflow/sort-email'>sort your email</a> or <a href='/workflow/chat-bots'>reply in a chat</a>. You write the steps as short text files (YAML). One open-source program runs them on your own computer or server, with a local model, or with a cloud model and your own key."
   actions:
     - theme: brand
       text: Build a workflow now

@@ -100,12 +100,12 @@ func keepsVersions(cmd *cobra.Command, changes func(cmd *cobra.Command, args []s
 
 // modelChanges reports whether a run of kdeps model writes a model.
 func modelChanges(cmd *cobra.Command, args []string) bool {
-	return len(args) > 0 && !anyFlag(cmd, "list", "plan", "stop")
+	return len(args) > 0 && !anyFlag(cmd, "list", dryRunFlag, "stop")
 }
 
 // fixChanges reports whether a run of kdeps validate changes files.
 func fixChanges(cmd *cobra.Command, _ []string) bool {
-	return anyFlag(cmd, "fix") && !anyFlag(cmd, "dry-run")
+	return anyFlag(cmd, "fix") && !anyFlag(cmd, dryRunFlag)
 }
 
 // anyFlag reports whether one of the true/false flags names of cmd is set.

@@ -297,14 +297,16 @@ func TestExplainCmd_NamesTheFunctionsOfAWord(t *testing.T) {
 	out, err := runExplainCmd(t, "upload")
 	require.NoError(t, err)
 	assert.Contains(t, out, `found for "upload"`)
-	assert.True(t, strings.HasSuffix(out,
-		"Functions of an expression for \"upload\": get, file, info. Show them:  kdeps functions upload\n"), out)
+	assert.True(t, strings.HasSuffix(
+		out,
+		"Functions of an expression for \"upload\": get, file, info. Show them:  kdeps explain functions upload\n",
+	), out)
 
 	// More functions than the line names.
 	names := foundFunctionNames(t, "list")
 	assert.Equal(t, `Functions of an expression for "list": `+
 		strings.Join(names[:explainFunctionNames], ", ")+
-		fmt.Sprintf(" and %d more. Show them:  kdeps functions list", len(names)-explainFunctionNames),
+		fmt.Sprintf(" and %d more. Show them:  kdeps explain functions list", len(names)-explainFunctionNames),
 		explainFunctionsLine("list"))
 
 	// A word of no function adds no line, and JSON stays JSON.
@@ -319,10 +321,10 @@ func TestExplainCmd_NamesTheFunctionsOfAWord(t *testing.T) {
 	// A word of a function alone.
 	_, err = runExplainCmd(t, "distinct")
 	require.EqualError(t, err,
-		`no key matches "distinct", but a function of an expression does: kdeps functions distinct`)
+		`no key matches "distinct", but a function of an expression does: kdeps explain functions distinct`)
 }
 
-// foundFunctionNames are the names of the functions that kdeps functions finds for a word.
+// foundFunctionNames are the names of the functions that kdeps explain functions finds for a word.
 func foundFunctionNames(t *testing.T, word string) []string {
 	t.Helper()
 	found, err := findFunctions(expression.Catalog(), word)

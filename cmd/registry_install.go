@@ -46,10 +46,11 @@ const (
 func newRegistryInstallCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryInstallCmd")
 	c := &cobra.Command{
-		Use:   "install <asset | package[@version] | owner/repo[:subdir][@tag] | URL | file.kdeps>...",
-		Short: "Install kdeps assets, or a workflow, agency, or component from the registry, GitHub, or a local file.",
-		Long: `Install kdeps assets, or a package from the kdeps registry, a GitHub repository,
-or a local archive.
+		Use:   "install NAME...",
+		Short: "Install an agent or a component: from kdeps search, GitHub or a file",
+		Long: `Install an agent or a component. NAME is a name from kdeps search, a GitHub
+repository, the address of a package, or a package file. A part of kdeps, such
+as tools/read_file, works too.
 
 Source is auto-detected from the ref format:
 
@@ -78,22 +79,45 @@ Behavior depends on package type:
     otherwise installs globally to ~/.kdeps/components/.
     Run "kdeps info <name>" to see its inputs.
 
+--profile installs a choice of the parts of kdeps (tools, prompts, templates),
+removes the others, and is what kdeps upgrade keeps current. NAME is minimum,
+workflows, agent, deploy, full, or sets and items with a comma between them.
+With custom, you tick them in a checklist, which has the paid asset packs too.
+
 Examples:
   kdeps install chatgpt-clone
   kdeps install acme/invoice-bot@v1.2.0
   kdeps install https://github.com/acme/invoice-bot
   kdeps install ./invoice-bot-1.2.0.kdeps
-  kdeps install finance-pack --group ledger`,
-		Args: cobra.MinimumNArgs(1),
+  kdeps install finance-pack --group ledger
+  kdeps install --profile agent
+  kdeps install --profile list                      # choose from a list (needs a terminal)
+  kdeps install --profile docker,tools/bash_exec    # the base sets plus these`,
+		Args: installArgs,
 		RunE: runRegistryInstall,
 	}
-	c.Flags().String(groupFlag, "", "install one `GROUP` of an asset pack, not all of it")
+	c.Flags().String(profileFlag, "",
+		"Choose which parts of kdeps are on this computer: the profile `NAME`, or list to choose from a list")
+	c.Flags().String(groupFlag, "", "Install one `GROUP` of an asset pack, not all of it")
 	return c
+}
+
+// installArgs wants names to install, or none next to --profile.
+func installArgs(cmd *cobra.Command, args []string) error {
+	kdeps_debug.Log("enter: installArgs")
+	if cmd.Flags().Changed(profileFlag) {
+		return cobra.NoArgs(cmd, args)
+	}
+	return cobra.MinimumNArgs(1)(cmd, args)
 }
 
 // runRegistryInstall installs the assets, then the packages that args name.
 func runRegistryInstall(cmd *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: registryInstallCmd.RunE")
+	if cmd.Flags().Changed(profileFlag) {
+		name, _ := cmd.Flags().GetString(profileFlag)
+		return installProfile(cmd, name)
+	}
 	assetRefs, pkgRefs := splitRefs(args)
 	if len(assetRefs) > 0 {
 		if err := runAssets(cmd, assetsetup.UpdateOptions{Items: assetRefs}); err != nil {

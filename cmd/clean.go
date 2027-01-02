@@ -69,7 +69,7 @@ removed. Your project folders are not in the list.`,
 	}
 	flags := cmd.Flags()
 	flags.BoolVar(&f.all, "all", false, "Remove every kind that comes back when kdeps needs it")
-	flags.BoolVar(&f.dryRun, "dry-run", false, "List each item that would go, and remove nothing")
+	flags.BoolVar(&f.dryRun, dryRunFlag, false, "List each item that would go, and remove nothing")
 	flags.BoolVar(&f.yes, "yes", false, "Do not ask before removing what does not come back")
 	flags.StringVar(&f.olderThan, "older-than", "", "Only what did not change for this time: 30d, 12h")
 	return cmd
@@ -272,7 +272,7 @@ func ownParts() []ownPart {
 		{name: "components", what: "installed components (kdeps uninstall NAME)"},
 		{name: "notes", what: "notes and memory of your agents (Markdown files)"},
 		{name: "knowledge", what: "the link graph of the notes"},
-		{name: "assets", what: "parts of kdeps itself (kdeps profile)"},
+		{name: "assets", what: "parts of kdeps itself (kdeps install --profile NAME)"},
 	}
 	for i, p := range parts {
 		parts[i].size, _ = measure(kdepsHome(p.name))

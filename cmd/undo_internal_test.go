@@ -160,15 +160,15 @@ func TestHistory_JSON(t *testing.T) {
 	undoProject(t)
 	mustUndo(t, keepsVersions(newRemoveCmd(), nil), "ask")
 	var list []listedVersion
-	require.NoError(t, json.Unmarshal([]byte(mustUndo(t, newHistoryCmd(), "--format", "json")), &list))
+	require.NoError(t, json.Unmarshal([]byte(mustUndo(t, newHistoryCmd(), "--json")), &list))
 	require.Len(t, list, 2)
 	assert.True(t, list[0].Current)
 	assert.Equal(t, "kdeps remove ask", list[0].By)
 	assert.Equal(t, []history.Edit{
 		{File: "resources/answer.yaml", What: history.Changed}, {File: "resources/ask.yaml", What: history.Removed},
 	}, list[0].Changes)
-	_, err := runUndo(t, newHistoryCmd(), "--format", "csv")
-	require.ErrorContains(t, err, "use text or json")
+	_, err := runUndo(t, newHistoryCmd(), "2", "--json")
+	require.ErrorContains(t, err, "leave out VERSION")
 }
 
 func TestUndo_OffOrNoProject(t *testing.T) {
@@ -196,7 +196,7 @@ func TestKeepsVersions_OnlyWhatChanges(t *testing.T) {
 	model := newModelCmd()
 	assert.False(t, modelChanges(model, nil))
 	assert.True(t, modelChanges(model, []string{"llama3.2"}))
-	require.NoError(t, model.Flags().Set("plan", "true"))
+	require.NoError(t, model.Flags().Set("dry-run", "true"))
 	assert.False(t, modelChanges(model, []string{"llama3.2"}))
 
 	validate := newValidateCmd()

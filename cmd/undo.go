@@ -88,7 +88,7 @@ or a file of more than 1 MB.`,
 	flags.BoolVar(&ask.redo, "redo", false, "Go forward again to the version that you came from")
 	flags.BoolVar(&ask.working, "working", false, "Go to the last version that answered a request or passed its tests")
 	flags.StringVar(&ask.file, "file", "", "Change only this file of the project")
-	flags.BoolVar(&ask.dryRun, "dry-run", false, "Show which files would change, and change nothing")
+	flags.BoolVar(&ask.dryRun, dryRunFlag, false, "Show which files would change, and change nothing")
 	flags.StringVar(&ask.dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
 	cmd.MarkFlagsMutuallyExclusive("redo", "working")
 	return cmd
@@ -131,11 +131,9 @@ clean versions deletes them, and KDEPS_KEEP_VERSIONS=false keeps none.`,
 	}
 	flags := cmd.Flags()
 	flags.StringVar(&ask.save, "save", "", "Give the project as it is now this name")
-	flags.StringVar(&ask.format, "format", formatText, "Output format of the list: text | json")
+	addJSONFlag(cmd, &ask.format)
 	flags.StringVar(&ask.dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
-	cmd.MarkFlagsMutuallyExclusive("save", "format")
-	_ = cmd.RegisterFlagCompletionFunc("format",
-		cobra.FixedCompletions([]string{formatText, usageFormatJSON}, cobra.ShellCompDirectiveNoFileComp))
+	cmd.MarkFlagsMutuallyExclusive("save", jsonFlagName)
 	return cmd
 }
 
@@ -350,9 +348,6 @@ type listedVersion struct {
 }
 
 func (a *undoAsk) list(w io.Writer) error {
-	if a.format != formatText && a.format != usageFormatJSON {
-		return fmt.Errorf("--format has no %q: use text or json", a.format)
-	}
 	k, release, err := a.open()
 	if err != nil {
 		return err
@@ -434,8 +429,8 @@ func (v *listedVersion) result() string {
 
 // show prints the lines that are different in the project now.
 func (a *undoAsk) show(w io.Writer, ref string) error {
-	if a.format != formatText {
-		return errors.New("--format is for the list: leave out VERSION")
+	if a.format == usageFormatJSON {
+		return errors.New("--json is for the list: leave out VERSION")
 	}
 	k, release, err := a.open()
 	if err != nil {

@@ -73,8 +73,9 @@ type TestFlags struct {
 	suites []evalSuite
 }
 
-const testLong = `Run every case under evals: in workflow.yaml (the current folder when no
-path is given).
+const testLong = `Run the tests of a project: each case under evals: in its workflow.yaml.
+PROJECT is a folder (default: the current one), a workflow.yaml or a
+component.yaml, or an installed agent by its name.
 
 No port is bound: each case is served in-process through the same router,
 middleware, and executors as kdeps run, so route matching, auth, and response
@@ -136,7 +137,7 @@ func newTestCmd() *cobra.Command {
 	flags := &TestFlags{}
 
 	testCmd := &cobra.Command{
-		Use:   "test [workflow.yaml | component.yaml | directory...]",
+		Use:   "test [PROJECT...]",
 		Short: "Run the tests of a project: the cases under evals: in workflow.yaml",
 		Long:  testLong,
 		RunE: func(cmd *cobra.Command, args []string) error {

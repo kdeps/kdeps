@@ -101,7 +101,8 @@ Examples:
 		},
 	}
 	c.Flags().
-		StringVar(&opts.format, "format", "", "Output format: text | mermaid | svg | json (default: text, or from the name of --output)")
+		StringVar(&opts.format, "format", "", "Output format: text, mermaid, svg, json (default: text, or from the name of --output)")
+	addJSONFlag(c, &opts.format)
 	c.Flags().StringVarP(&opts.output, "output", "o", "", "Write this file: .md, .svg, .mmd or .json")
 	c.Flags().
 		BoolVar(&opts.check, "check", false, "With --output: write nothing, and fail when the file is not as it would be written now")

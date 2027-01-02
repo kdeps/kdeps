@@ -1,0 +1,6 @@
+# The line that the terminal shows for the email.
+actionId: result
+flow:
+  requires: [move]
+apiResponse:
+  response: "{{ get('sort').choice }} <- {{ input('from') }}: {{ input('subject') }}"

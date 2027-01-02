@@ -20,6 +20,7 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -326,9 +327,17 @@ func (s *HTTPToolSpec) ResolveEnv() (map[string]string, bool) {
 }
 
 // envOrSecret returns the environment variable v, or the vault secret NAME
-// when v is "secret:NAME". A missing secret or a locked vault is "".
+// when v is "secret:NAME". A missing secret or a locked vault is "". For
+// "token:NAME" it is the sign-in, which makeTokens changes into a token.
 func envOrSecret(v string) string {
-	name, isSecret := strings.CutPrefix(v, "secret:")
+	if name, ok := strings.CutPrefix(v, tokenSource); ok {
+		kept := cmp.Or(os.Getenv(strings.ToUpper(name)), envOrSecret(secretSource+name))
+		if kept == "" {
+			return ""
+		}
+		return v + "=" + kept
+	}
+	name, isSecret := strings.CutPrefix(v, secretSource)
 	if !isSecret {
 		return os.Getenv(v)
 	}

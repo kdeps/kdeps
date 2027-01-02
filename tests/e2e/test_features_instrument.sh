@@ -35,13 +35,13 @@ fi
 
 CMD_HELP=$("$KDEPS_BIN" instrument --help 2>&1 || true)
 MISSING=""
-for sub in list show path rm; do
+for sub in list show path remove; do
     grep -qE "^  $sub +[A-Z]" <<<"$CMD_HELP" || MISSING="$MISSING $sub"
 done
 if [ -z "$MISSING" ]; then
-    test_passed "instrument - list, show, path and rm are in help"
+    test_passed "instrument - list, show, path and remove are in help"
 else
-    test_failed "instrument - list, show, path and rm are in help" "$CMD_HELP"
+    test_failed "instrument - list, show, path and remove are in help" "$CMD_HELP"
 fi
 
 INST_ROOT=$(mktemp -d)
@@ -148,7 +148,7 @@ else
     test_failed "instrument - path prints the folder" "$PATH_OUT"
 fi
 
-RM_OUT=$(KDEPS_INSTRUMENT_ROOT="$INST_ROOT" "$KDEPS_BIN" instrument rm e2e-session 2>&1 || true)
+RM_OUT=$(KDEPS_INSTRUMENT_ROOT="$INST_ROOT" "$KDEPS_BIN" instrument remove e2e-session 2>&1 || true)
 if output_grep_fixed "Removed instrumented session e2e-session" "$RM_OUT" && [ ! -d "$SESS" ]; then
     test_passed "instrument - rm deletes the session"
 else

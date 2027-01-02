@@ -84,7 +84,7 @@ func newExportISOCmd() *cobra.Command {
 	flags := &ExportFlags{}
 
 	isoCmd := &cobra.Command{
-		Use:   "iso [path]",
+		Use:   "iso [PROJECT]",
 		Short: "Export workflow or agency as bootable image",
 		Long:  exportISOLong,
 		Args:  cobra.MaximumNArgs(1),

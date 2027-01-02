@@ -57,6 +57,7 @@ const (
 // scripts/check-asset-versions.sh reads this list: one name on each line.
 func Examples() []string {
 	return []string{
+		"ask-documents",
 		"batch-processing",
 		"chatgpt-clone",
 		"codeguard-agency",
@@ -65,6 +66,7 @@ func Examples() []string {
 		"mcp-tools",
 		"scraper-native",
 		"search-web-native",
+		"sort-email",
 		"telegram-bot",
 		"voice-assistant",
 	}
@@ -137,7 +139,7 @@ func writeExample(src, out, formulas, fileBase, name string) (string, error) {
 }
 
 // packageOf describes the package in src. The folder, the project file and
-// kdeps.pkg.yaml must agree, as kdeps verify asks of any package.
+// kdeps.pkg.yaml must agree, as kdeps publish --check asks of any package.
 func packageOf(src, name string) (*manifest.Manifest, error) {
 	m, err := manifest.Package(src)
 	if err != nil {

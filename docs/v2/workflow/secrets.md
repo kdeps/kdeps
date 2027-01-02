@@ -41,7 +41,7 @@ kdeps secret set NAME -> secrets.age (encrypted) -> secret('NAME') in a step
 
 If nothing holds the secret, kdeps does not start. The error names each place that it looked in and the command that adds the secret.
 
-`kdeps secret list` shows the names, never the values. `kdeps secret rm NAME` removes one.
+`kdeps secret list` shows the names, never the values. `kdeps secret remove NAME` removes one. (`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
 
 ## The key of a hosted model
 

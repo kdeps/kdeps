@@ -321,7 +321,7 @@ kdeps test
 
 ## Next steps
 
-- Sort the emails of a mailbox, and not only the messages that you send. See [Answer each new email](/workflow/resources/email#answer-each-new-email).
+- Sort the emails of a mailbox, and not only the messages that you send. See [Sort your email](/workflow/sort-email).
 - Send a message to your team for each urgent ticket. See [Connectors](/workflow/resources/connectors).
 - Add a route for one ticket, such as `/tickets/:id`. See [Store data](/workflow/databases).
 - Check each field of the request. See [Validation](/workflow/validation).

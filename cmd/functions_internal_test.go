@@ -78,7 +78,7 @@ func TestFunctionsCmd_ListsTheNamesByGroup(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "Text forms (17)\n  slug fileName stripAccents camelCase")
 	assert.Contains(t, out, "\n\nPatterns (5)\n  match matchAll regexReplace regexSplit extract\n")
-	assert.Contains(t, out, "292 functions. Show one:  kdeps functions slug\n")
+	assert.Contains(t, out, "292 functions. Show one:  kdeps explain functions slug\n")
 	for _, line := range strings.Split(out, "\n") {
 		assert.LessOrEqual(t, len(line), functionsWidth, line)
 	}
@@ -132,7 +132,7 @@ func TestFunctionsCmd_FindsByWords(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "uniq(list)\n    Each value of a list one time\n"+
 		"unique(list)\n    Each value of a list one time; 1 and 1.0 are the same value\n\n"+
-		"2 functions. Show one with its example: kdeps functions uniq\n", out)
+		"2 functions. Show one with its example: kdeps explain functions uniq\n", out)
 
 	// Every word counts, a match in a name comes first, and a plural finds the word.
 	out, err = runFunctions(t, "lists", "sort")
@@ -161,9 +161,9 @@ func TestFunctionsCmd_NothingFound(t *testing.T) {
 	_, err := runFunctions(t, "toFixed")
 	require.EqualError(t, err, `no function matches "toFixed"; write formatNumber(number, digits)`)
 	_, err = runFunctions(t, "frobnicate")
-	require.EqualError(t, err, `no function matches "frobnicate"; kdeps functions lists every function`)
+	require.EqualError(t, err, `no function matches "frobnicate"; kdeps explain functions lists every function`)
 	_, err = runFunctions(t, "make", "coffee")
-	require.EqualError(t, err, `no function matches "make coffee"; kdeps functions lists every function`)
+	require.EqualError(t, err, `no function matches "make coffee"; kdeps explain functions lists every function`)
 }
 
 func TestFunctionsCmd_JSON(t *testing.T) {
@@ -186,7 +186,7 @@ func TestFunctionsCmd_JSON(t *testing.T) {
 	assert.NotContains(t, out, `"name": "get"`)
 }
 
-// The function list of the docs is what kdeps functions --markdown prints.
+// The function list of the docs is what kdeps explain functions --markdown prints.
 // After a change to functions.catalog, write the page again:
 //
 //	go run . functions --markdown > docs/v2/reference/function-list.md

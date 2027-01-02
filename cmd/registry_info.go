@@ -32,18 +32,19 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 )
 
 func newRegistryInfoCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryInfoCmd")
 	return &cobra.Command{
-		Use:   "info <asset | name | owner/repo/name | owner/repo[:subdir]>",
-		Short: "Show what a kdeps asset or a formula is, or a repository's README.",
-		Long: `Show what a kdeps asset is for, where kdeps runs it and its state; or a
-formula from the registries, a local component, agent or agency, or the README
-of a GitHub repository.
+		Use:   "info NAME",
+		Short: "Show what an agent, a component or a part of kdeps is, and how you use it",
+		Long: `Show what an agent, a component or a part of kdeps is, before or after you
+install it: what it is for, and how you use it. For a key of a YAML file, use
+kdeps explain.
 
-Reference formats:
+NAME is one of these:
   <set>/<name>              A kdeps asset (tools/read_file, harness/honesty, ...)
   <set>                     A kdeps asset set and its items. components is a
                             short list of names; --verbose has a line for each
@@ -55,10 +56,10 @@ Reference formats:
   <owner>/<repo>:<subdir>   README inside a subdirectory of a GitHub repository
 
 Examples:
-  kdeps info tools/read_file          # one asset of kdeps
-  kdeps info events                   # a set of them
+  kdeps info chatgpt-clone            # an agent, before or after you install it
   kdeps info http_request --verbose   # a component with every input
-  kdeps info chatgpt-clone            # a package, before or after you install it
+  kdeps info tools/read_file          # one part of kdeps
+  kdeps info events                   # a set of them
   kdeps info acme/tools/scraper       # a package of another registry
   kdeps info kdeps/skill              # the README of a GitHub repository`,
 		Args: cobra.ExactArgs(1),
@@ -112,6 +113,9 @@ func doRegistryInfo(cmd *cobra.Command, ref string) error {
 func noFormulaError(cmd *cobra.Command, ref string, err error) error {
 	if projectStep(".", ref) != nil {
 		return errors.New(notices.Text("info.step", "id", ref))
+	}
+	if slices.ContainsFunc(expression.Catalog(), func(f expression.FunctionDoc) bool { return f.Name == ref }) {
+		return errors.New(notices.Text("info.function", "name", ref))
 	}
 	return withIdeas(processParent(cmd.Context()), fmt.Errorf("info: %w", err), ref, ideaAll)
 }

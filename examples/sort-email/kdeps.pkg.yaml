@@ -1,0 +1,8 @@
+name: sort-email
+version: "1.0.2"
+type: workflow
+description: "Sorts the emails of your inbox into folders, with a model on your computer"
+tags:
+  - email
+  - categories
+  - llm

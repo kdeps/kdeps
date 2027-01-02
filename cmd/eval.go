@@ -72,7 +72,7 @@ with {{ }} in it works too. A text is printed as it is, and a list or a record
 as JSON. With no expression, kdeps eval reads one from each line that you type
 or pipe in, and a value that one line stores with set() is there for the next.
 
-kdeps functions lists the functions and finds one by what it does.
+kdeps explain functions lists the functions and finds one by what it does.
 
 Examples:
   # Try a function
@@ -216,7 +216,7 @@ func (s *evalSession) runAll(expressions []string, out, errOut io.Writer) error 
 func (s *evalSession) runLines(in io.Reader, out, errOut io.Writer, prompt bool) error {
 	if prompt {
 		fmt.Fprintln(errOut,
-			"Type an expression and press Enter. Ctrl+D or exit ends. kdeps functions lists the functions.")
+			"Type an expression and press Enter. Ctrl+D or exit ends. kdeps explain functions lists the functions.")
 	}
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), evalMaxLine)
@@ -283,7 +283,7 @@ func (s *evalSession) run(text string, out, errOut io.Writer) error {
 	}
 	if _, known := env[name]; name != "" && !known && (value == nil || value == "") {
 		if slices.Contains(expression.Functions(), name) {
-			fmt.Fprintf(errOut, "Note: %s is a function: write %s(). kdeps functions %s says what it takes.\n",
+			fmt.Fprintf(errOut, "Note: %s is a function: write %s(). kdeps explain functions %s says what it takes.\n",
 				name, name, name)
 		} else {
 			fmt.Fprintf(errOut, "Note: %s has no value. Store one with --set %s=VALUE, or with set('%s', VALUE)"+

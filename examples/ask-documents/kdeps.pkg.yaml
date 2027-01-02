@@ -1,0 +1,8 @@
+name: ask-documents
+version: "1.0.1"
+type: workflow
+description: "A page that answers questions from your PDF and Word files, and shows the sentence that it read"
+tags:
+  - rag
+  - documents
+  - pdf

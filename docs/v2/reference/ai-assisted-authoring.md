@@ -63,12 +63,14 @@ Projects the skill creates are distributable by default:
 
 ```bash
 kdeps validate
-kdeps verify
+kdeps publish --check
 git tag v1.0.0
 git push origin HEAD v1.0.0
 kdeps publish   # in the folder of the project
 # Then open a pull request at https://github.com/kdeps/registry with the printed formula
 ```
+
+(`publish --check` is new after 3.50.0. In 3.50.0 and older, the command is `verify`.)
 
 See the skill's [registry reference](https://github.com/kdeps/skill/blob/main/skills/kdeps/references/registry.md)
 for the full publish checklist.
