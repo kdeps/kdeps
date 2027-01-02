@@ -195,3 +195,33 @@ func docsCLICheckSections(t *testing.T, file, page string) int {
 	}
 	return len(heads)
 }
+
+// docsCLIShortFlag finds a flag with its one-letter form: `--output, -o`,
+// `--output`, `-o` and `-o` / `--output`.
+var docsCLIShortFlag = regexp.MustCompile(
+	"--([a-z][a-z-]*)`?, ?`?-([a-zA-Z])`|`-([a-zA-Z])`? ?/ ?`?--([a-z][a-z-]*)`")
+
+// TestDocsCLIReferenceShortFlags: a one-letter form of a flag on a command page
+// is one that a command of kdeps has for that flag.
+func TestDocsCLIReferenceShortFlags(t *testing.T) {
+	have := map[string]bool{}
+	var visit func(c *cobra.Command)
+	visit = func(c *cobra.Command) {
+		c.Flags().VisitAll(func(f *pflag.Flag) { have[f.Name+" "+f.Shorthand] = true })
+		for _, sub := range c.Commands() {
+			visit(sub)
+		}
+	}
+	visit(docsCLIRoot())
+	found := 0
+	for _, page := range []string{"cli-dev.md", "cli-machine.md", "deploy/cli.md", "registry/cli.md", "llm-server/cli.md"} {
+		data, err := os.ReadFile(filepath.Join(repoRoot(t), "docs", "v2", "reference", filepath.FromSlash(page)))
+		require.NoError(t, err)
+		for _, m := range docsCLIShortFlag.FindAllStringSubmatch(string(data), -1) {
+			found++
+			name, short := m[1]+m[4], m[2]+m[3]
+			assert.Truef(t, have[name+" "+short], "docs/v2/reference/%s: --%s has no form -%s", page, name, short)
+		}
+	}
+	assert.Greater(t, found, 10, "the collector found the flags")
+}

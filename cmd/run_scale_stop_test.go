@@ -108,7 +108,7 @@ func TestSignalFanout_StopAndStopNow(t *testing.T) {
 	fan := &signalFanout{}
 	before := make(chan os.Signal, 2)
 	fan.add(before)
-	fan.stop()
+	fan.stop(frontStop)
 	assert.Equal(t, frontStop, <-before)
 	after := make(chan os.Signal, 2)
 	fan.add(after)

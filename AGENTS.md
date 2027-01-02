@@ -40,7 +40,7 @@ text is in `cmd/new_guide.go`.
    kdeps new my-agent && cd my-agent
    kdeps validate workflow.yaml
    kdeps test .
-   kdeps run workflow.yaml
+   kdeps run --dev
    ```
 
    The new project uses PyBot (rule-based, no download). `kdeps model llama3.2`

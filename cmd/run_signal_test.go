@@ -183,7 +183,7 @@ func TestWaitForServer(t *testing.T) {
 		t.Fatal("the prompt did not wait for the server")
 	case <-time.After(50 * time.Millisecond):
 	}
-	serverStarts(ln.Addr().String())
+	serverStarts(nil, ln.Addr().String())
 	<-waited
 
 	// A server that does not start does not hold the prompt.

@@ -26,7 +26,7 @@ import (
 	"strings"
 )
 
-func newHandler(token string) http.Handler {
+func newHandler(token string) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api", authed(token, handleVersions))
 	mux.HandleFunc("GET /apis", authed(token, handleGroups))
@@ -39,6 +39,24 @@ func newHandler(token string) http.Handler {
 	mux.HandleFunc(toolsPrefix, authed(token, methodNotAllowed(http.MethodGet)))
 	mux.HandleFunc(toolsPrefix+"/{name}/call", authed(token, methodNotAllowed(http.MethodPost)))
 	return mux
+}
+
+// stopPath ends this process, for kdeps stop.
+const stopPath = "/api/stop"
+
+// handleStop runs the function of OnStop. The answer comes first: the process
+// can end at once.
+func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
+	stop := s.onStop.Load()
+	if stop == nil {
+		writeStatus(w, http.StatusNotImplemented, "this process does not stop over the kdeps API")
+		return
+	}
+	writeJSON(w, http.StatusOK, statusDoc{
+		Kind: kindStatus, Status: "Success", Message: "stopping", Code: http.StatusOK,
+	})
+	_ = http.NewResponseController(w).Flush()
+	go (*stop)(r.URL.Query().Get("now") == "true")
 }
 
 func authed(token string, next http.HandlerFunc) http.HandlerFunc {

@@ -30,6 +30,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
@@ -77,10 +78,12 @@ func parseDoctorSystemSpec(data []byte) (doctorSystemSpec, error) {
 // doctorProbe is what the system checks read from this computer. Tests
 // replace its functions.
 type doctorProbe struct {
-	home       func() (string, error)
-	freeDisk   func(dir string) uint64
-	totalRAM   func() uint64
-	portFree   func(port int) bool
+	home     func() (string, error)
+	freeDisk func(dir string) uint64
+	totalRAM func() uint64
+	portFree func(port int) bool
+	// portAgent is the running kdeps agent on port, or nil.
+	portAgent  func(port int) *api.Endpoint
 	lookPython func(ctx context.Context) bool
 	// ownPython reports whether kdeps has a Python for PyBot on this system,
 	// and whether it is downloaded.
@@ -107,6 +110,7 @@ func newDoctorProbe(ctx context.Context) doctorProbe {
 			_ = ln.Close()
 			return true
 		},
+		portAgent: func(port int) *api.Endpoint { return agentOnPort(ctx, port) },
 		lookPython: func(ctx context.Context) bool {
 			_, err := config.FindPython(ctx, config.PythonNames()...)
 			return err == nil
@@ -216,6 +220,13 @@ func portCheck(spec doctorSystemSpec, p doctorProbe) config.HealthCheck {
 	port := spec.Port.Port
 	if p.portFree(port) {
 		return config.HealthCheck{Name: "Port", Status: config.HealthPass, Message: fmt.Sprintf("%d is free", port)}
+	}
+	if holder := p.portAgent(port); holder != nil {
+		return config.HealthCheck{
+			Name:    "Port",
+			Status:  config.HealthPass,
+			Message: fmt.Sprintf("%d is used by your agent %s (kdeps running)", port, agentName(*holder)),
+		}
 	}
 	return config.HealthCheck{
 		Name:    "Port",

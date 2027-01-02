@@ -509,6 +509,7 @@ scenario test_add_page.sh
 scenario test_feedback.sh
 scenario test_share.sh
 scenario test_undo.sh
+scenario test_background.sh
 
 [ -z "${E2E_LANE:-}" ] || _e2e_run_lane
 
