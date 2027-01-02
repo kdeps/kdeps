@@ -12,17 +12,22 @@ browser -> https://agent.example.com -> Caddy (HTTPS) -> kdeps (this server only
 
 [Caddy](https://caddyserver.com/) is a small web server. It gets the HTTPS certificate and renews it. kdeps listens on the server itself only, so nobody can go around the HTTPS.
 
-::: tip New to servers?
-This page is for a person who has worked on a Linux server before. If you have not, there are two easier ways:
+## Is a server the best way for you? {#choose}
 
-- **Keep the agent on your own computer.** [Show your agent to other people](/workflow/share) needs no server. It works while the computer is on.
-- **Let a coding assistant do these steps with you.** See [Build an agent with an AI assistant](/workflow/ai-assistant#_5-change-it).
-:::
+| The agent runs on | You need | The model |
+| :--- | :--- | :--- |
+| **Your own computer**, the easiest way: [read this page](/deploy/own-computer) | A computer that stays on, and a free account for the address | The one that you use now, on your computer |
+| **A Linux server**: this page | To have worked on a Linux server before, a domain name, and a server that you pay each month | A small one, if the server has the memory. If not, a cloud model. |
+| **A container host**, a company that runs your image: [Docker](/deploy/docker#on-a-container-host) | To know Docker, and an account there | In the image, if the host gives it the memory. If not, a cloud model. |
+
+- **To show the agent for an hour**, send [a link](/workflow/share). That needs no account.
+- **A pipeline** is not one more place. It repeats the steps of a server or a container host for each change: see [A CI pipeline](/reference/deploy/). Start with no pipeline.
+- **A coding assistant** can do the steps of this page with you: see [Build an agent with an AI assistant](/workflow/ai-assistant#_5-change-it).
 
 ## What you need
 
 - **An agent that works on your computer**, for example the one of the [Quickstart](/workflow/quickstart).
-- **A Linux server** that you rent from a hosting provider, with Ubuntu 24.04 or Debian 12, or newer. 1 GB of memory is sufficient for the built-in chatbot. A local model needs about 2 GB more than its size: 4 GB for `llama3.2`.
+- **A Linux server** that you rent from a hosting provider, with Ubuntu 24.04 or Debian 12, or newer. 1 GB of memory is sufficient for the built-in chatbot. A local model needs about 2 GB more than its size: 4 GB for `llama3.2`. A [cloud model](/workflow/resources/llm-backends) needs no more than the chatbot: put its key in the `.env` file of the project, and step 2 copies it too.
 - **A domain name.** At the provider of the name, add an `A` record for `agent.example.com` with the IP address of the server.
 - **Ports 80 and 443 open**, if your provider has a firewall. Do not open 16395.
 
@@ -62,7 +67,7 @@ deploy:
   limits:
     tokens: {day: 200000}            # the model stops at this number: a limit for your costs
   apiServer:
-    trustedProxies: ["127.0.0.1"]    # Caddy: kdeps then counts the requests of each visitor apart
+    trustedProxies: ["127.0.0.1"]    # Caddy or a tunnel: kdeps then counts the requests of each visitor apart
 ```
 
 Without `trustedProxies`, all visitors share one [rate limit](/reference/security#rate-limiting), and one of them can lock out the others.
@@ -174,8 +179,7 @@ Give the service the address `https://agent.example.com/hooks/github`. A call wi
 Make one token for each person, and restart the agent:
 
 ```bash
-cd /opt/my-agent
-sudo -u agent -H kdeps config --add-client alice
+su - agent -c "kdeps config --add-client alice"
 systemctl restart my-agent
 ```
 
@@ -246,3 +250,4 @@ systemctl restart my-agent
 - [Secrets on a server](/workflow/secrets#on-a-server) - the keys of cloud models
 - [A token for each client](/reference/security#a-token-for-each-client)
 - [Docker](/deploy/docker#on-a-server) - the same with a container
+- [A CI pipeline](/reference/deploy/) - put each new version online with GitHub Actions or GitLab CI
