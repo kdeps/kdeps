@@ -61,17 +61,6 @@ func (m *mockRunner) Build(
 		return m.buildErr
 	}
 
-	// For kernel+initrd format (used by raw-bios two-step build),
-	// produce the expected kernel, initrd, and cmdline files.
-	if format == "kernel+initrd" {
-		base := filepath.Base(configPath)
-		base = base[:len(base)-len(filepath.Ext(base))] // strip .yml
-		_ = os.WriteFile(filepath.Join(outputDir, base+"-kernel"), []byte("fake-kernel"), 0644)
-		_ = os.WriteFile(filepath.Join(outputDir, base+"-initrd.img"), []byte("fake-initrd"), 0644)
-		_ = os.WriteFile(filepath.Join(outputDir, base+"-cmdline"), []byte("console=ttyS0"), 0644)
-		return nil
-	}
-
 	// Create a fake output file to simulate linuxkit producing output
 	ext := iso.GetFormatExtension(format)
 	if ext == "" {
@@ -80,11 +69,6 @@ func (m *mockRunner) Build(
 
 	fakeOutput := filepath.Join(outputDir, "kdeps"+ext)
 	return os.WriteFile(fakeOutput, []byte("fake-image-data"), 0644)
-}
-
-// mockAssembleRawBIOS simulates the raw-bios disk assembly (no Docker needed).
-func mockAssembleRawBIOS(_ context.Context, _, _, _, outputPath, _, _ string) error {
-	return os.WriteFile(outputPath, []byte("fake-raw-bios-disk"), 0644)
 }
 
 // mockNoOutputRunner succeeds without producing output files.
@@ -129,14 +113,9 @@ func TestGenerateConfig_Basic(t *testing.T) {
 
 func TestGenerateConfig_ExtraEnvReachesKdeps(t *testing.T) {
 	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "a", Version: "1"}}
-	fat, err := iso.GenerateConfigExtended("a:1", "kdeps", "", wf, false, "KDEPS_API_AUTH_TOKEN=s3cret")
+	cfg, err := iso.GenerateConfig("a:1", "kdeps", "", wf, "KDEPS_API_AUTH_TOKEN=s3cret")
 	require.NoError(t, err)
-	assert.Contains(t, fat.Services[len(fat.Services)-1].Env, "KDEPS_API_AUTH_TOKEN=s3cret")
-
-	thin, err := iso.GenerateConfigExtended("a:1", "kdeps", "", wf, true, "KDEPS_API_AUTH_TOKEN=it's")
-	require.NoError(t, err)
-	start := thin.Onboot[len(thin.Onboot)-1].Command[2]
-	assert.Contains(t, start, `--env 'KDEPS_API_AUTH_TOKEN=it'"'"'s'`, "quoted for the onboot shell")
+	assert.Contains(t, cfg.Services[len(cfg.Services)-1].Env, "KDEPS_API_AUTH_TOKEN=s3cret")
 }
 
 func TestGenerateConfig_WithEnvVars(t *testing.T) {
@@ -467,29 +446,6 @@ func TestBuilder_DefaultFormat(t *testing.T) {
 	assert.Equal(t, "iso-efi", builder.Format)
 }
 
-func TestBuilder_CustomFormat_RawBIOS(t *testing.T) {
-	runner := &mockRunner{}
-	builder := iso.NewBuilderWithRunner(runner)
-	builder.Format = "raw-bios"
-	builder.RawBIOSAssembleFunc = mockAssembleRawBIOS
-
-	workflow := &domain.Workflow{
-		Metadata: domain.WorkflowMetadata{
-			Name: "app",
-		},
-	}
-
-	outputPath := filepath.Join(t.TempDir(), "output.raw")
-
-	err := builder.Build(t.Context(), "app:1.0.0", workflow, outputPath, false)
-	require.NoError(t, err)
-
-	// raw-bios uses two-step build: linuxkit builds kernel+initrd first
-	require.Len(t, runner.buildCalls, 1)
-	assert.Equal(t, "kernel+initrd", runner.buildCalls[0].Format)
-	assert.FileExists(t, outputPath)
-}
-
 func TestBuilder_GenerateConfigYAML(t *testing.T) {
 	builder := iso.NewBuilderWithRunner(nil)
 	builder.Hostname = "my-host"
@@ -581,8 +537,8 @@ func TestLinuxKitDownloadURL(t *testing.T) {
 
 func TestGetFormatExtension(t *testing.T) {
 	assert.Equal(t, ".iso", iso.GetFormatExtension("iso-efi"))
-	assert.Equal(t, ".raw", iso.GetFormatExtension("raw-bios"))
-	assert.Equal(t, ".qcow2", iso.GetFormatExtension("qcow2-bios"))
+	assert.Equal(t, ".raw", iso.GetFormatExtension("raw"))
+	assert.Equal(t, ".qcow2", iso.GetFormatExtension("qcow2"))
 }
 
 // ========================
@@ -885,83 +841,6 @@ func TestBuilder_Build_EmptyArchDefaultsToRuntimeGOARCH(t *testing.T) {
 	assert.Equal(t, runtime.GOARCH, runner.buildCalls[0].Arch)
 }
 
-func TestBuilder_Build_RawBIOS_FallbackAssembler(t *testing.T) {
-	if testing.Short() {
-		t.Skip("Skipping test that requires a fake docker binary")
-	}
-
-	// Set up a fake docker on PATH that produces the expected outputs.
-	tmpDir := t.TempDir()
-	fakeDocker := filepath.Join(tmpDir, "docker")
-	dockerScript := `#!/bin/sh
-set -e
-if [ "$1" = "save" ]; then
-    touch "$3"
-    exit 0
-fi
-if [ "$1" = "run" ]; then
-    WORK_DIR=""
-    for arg in "$@"; do
-        if echo "$arg" | grep -q ":/work"; then
-            WORK_DIR=$(echo "$arg" | cut -d: -f1)
-        fi
-    done
-    if [ -n "$WORK_DIR" ]; then
-        echo "fake disk image" > "$WORK_DIR/disk.img"
-    fi
-    exit 0
-fi
-exit 0
-`
-	if err := os.WriteFile(fakeDocker, []byte(dockerScript), 0755); err != nil {
-		t.Fatalf("failed to create fake docker: %v", err)
-	}
-
-	oldPath := os.Getenv("PATH")
-	os.Setenv("PATH", tmpDir+":"+oldPath)
-	defer os.Setenv("PATH", oldPath)
-
-	// Builder with nil RawBIOSAssembleFunc — exercises the fallback to assembleRawBIOS.
-	runner := &mockRunner{}
-	builder := iso.NewBuilderWithRunner(runner)
-	builder.Format = "raw-bios"
-	// RawBIOSAssembleFunc is nil by default, triggering the fallback path.
-
-	workflow := &domain.Workflow{
-		Metadata: domain.WorkflowMetadata{
-			Name: "fallback-test",
-		},
-	}
-
-	outputPath := filepath.Join(t.TempDir(), "output.raw")
-	err := builder.Build(t.Context(), "fallback-test:1.0.0", workflow, outputPath, false)
-	require.NoError(t, err)
-
-	require.Len(t, runner.buildCalls, 1)
-	assert.Equal(t, "kernel+initrd", runner.buildCalls[0].Format)
-	assert.FileExists(t, outputPath)
-}
-
-func TestBuilder_Build_RawBIOSError(t *testing.T) {
-	runner := &mockRunner{
-		buildErr: errors.New("linuxkit kernel+initrd failed"),
-	}
-	builder := iso.NewBuilderWithRunner(runner)
-	builder.Format = "raw-bios"
-	builder.RawBIOSAssembleFunc = mockAssembleRawBIOS
-
-	workflow := &domain.Workflow{
-		Metadata: domain.WorkflowMetadata{
-			Name: "raw-bios-error-app",
-		},
-	}
-
-	outputPath := filepath.Join(t.TempDir(), "output.raw")
-	err := builder.Build(t.Context(), "raw-bios-error-app:1.0.0", workflow, outputPath, false)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "linuxkit kernel+initrd failed")
-}
-
 // ========================
 // GetFormatExtension unknown format
 // ========================
@@ -1014,10 +893,10 @@ func TestOllamaDetection_RouterConfig(t *testing.T) {
 }
 
 // ========================
-// GenerateConfigYAMLExtended with empty image name
+// GenerateConfigYAML with empty image name
 // ========================
 
-func TestBuilder_GenerateConfigYAMLExtended_EmptyImageName(t *testing.T) {
+func TestBuilder_GenerateConfigYAML_EmptyImageName(t *testing.T) {
 	builder := iso.NewBuilderWithRunner(nil)
 	workflow := &domain.Workflow{
 		Metadata: domain.WorkflowMetadata{
@@ -1025,7 +904,7 @@ func TestBuilder_GenerateConfigYAMLExtended_EmptyImageName(t *testing.T) {
 		},
 	}
 
-	_, err := builder.GenerateConfigYAMLExtended("", workflow, false)
+	_, err := builder.GenerateConfigYAML("", workflow)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "image name cannot be empty")
 }
@@ -1036,7 +915,7 @@ func TestBuilder_GenerateConfigYAMLExtended_EmptyImageName(t *testing.T) {
 
 func TestGenerateConfig_ImageEnvKeptAndOverridden(t *testing.T) {
 	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "a", Version: "1"}}
-	cfg, err := iso.GenerateConfigExtended("a:1", "kdeps", "", wf, false,
+	cfg, err := iso.GenerateConfig("a:1", "kdeps", "", wf,
 		"PATH=/usr/bin", "KDEPS_ASSETS_DIR=/app/.kdeps/assets", "KDEPS_BIND_HOST=127.0.0.1", "KDEPS_API_AUTH_TOKEN=t")
 	require.NoError(t, err)
 	env := cfg.Services[len(cfg.Services)-1].Env

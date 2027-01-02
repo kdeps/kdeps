@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -35,36 +36,14 @@ func TestNewExportISOCmd_RunE(t *testing.T) {
 	assert.Equal(t, "iso [path]", c.Use)
 }
 
-func TestPrepareISOExportWorkflow_AbsError(t *testing.T) {
-	tmp := t.TempDir()
-	kdeps := filepath.Join(tmp, "pkg.kdeps")
-	require.NoError(
-		t,
-		os.WriteFile(
-			kdeps,
-			buildMinimalKdepsArchive(t, "workflow.yaml", minimalWorkflowYAML()),
-			0644,
-		),
-	)
-	// Make cleanup path fail on abs by using removed dir - test chdir error via non-dir.
-	_, _, cleanup, err := prepareISOExportWorkflow(kdeps)
-	if err == nil && cleanup != nil {
-		cleanup()
-	}
-}
-
-func TestPrepareISOExportWorkflow_ParseError(t *testing.T) {
+func TestExportISOInternal_ParseError(t *testing.T) {
 	tmp := t.TempDir()
 	kdeps := filepath.Join(tmp, "pkg.kdeps")
 	require.NoError(
 		t,
 		os.WriteFile(kdeps, buildMinimalKdepsArchive(t, "workflow.yaml", "invalid: ["), 0644),
 	)
-	_, _, cleanup, err := prepareISOExportWorkflow(kdeps)
-	require.Error(t, err)
-	if cleanup != nil {
-		cleanup()
-	}
+	require.Error(t, exportISOInternal(&cobra.Command{}, []string{kdeps}, &ExportFlags{Format: "iso"}))
 }
 
 func TestNewExportISOCmd(t *testing.T) {
@@ -72,7 +51,7 @@ func TestNewExportISOCmd(t *testing.T) {
 	assert.Equal(t, "iso [path]", c.Use)
 }
 
-func TestPrepareISOExportWorkflow_InvalidWorkflow(t *testing.T) {
+func TestExportISOInternal_InvalidWorkflow(t *testing.T) {
 	tmp := t.TempDir()
 	badKdeps := filepath.Join(tmp, "bad.kdeps")
 	var buf bytes.Buffer
@@ -87,9 +66,5 @@ func TestPrepareISOExportWorkflow_InvalidWorkflow(t *testing.T) {
 	require.NoError(t, gz.Close())
 	require.NoError(t, os.WriteFile(badKdeps, buf.Bytes(), 0644))
 
-	_, _, cleanup, err := prepareISOExportWorkflow(badKdeps)
-	require.Error(t, err)
-	if cleanup != nil {
-		cleanup()
-	}
+	require.Error(t, exportISOInternal(&cobra.Command{}, []string{badKdeps}, &ExportFlags{Format: "iso"}))
 }

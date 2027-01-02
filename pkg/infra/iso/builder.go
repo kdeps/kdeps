@@ -46,7 +46,12 @@ var (
 const (
 	defaultHostname = "kdeps"
 	defaultFormat   = "iso-efi"
-	formatRawBIOS   = "raw-bios"
+)
+
+// The disk formats: kdeps makes the disk itself, LinuxKit makes the ISO.
+const (
+	FormatRaw   = "raw"
+	FormatQcow2 = "qcow2"
 )
 
 // GetFormatExtension maps LinuxKit output formats to file extensions.
@@ -55,27 +60,22 @@ func GetFormatExtension(format string) string {
 	switch format {
 	case "iso-efi":
 		return ".iso"
-	case formatRawBIOS, "raw-efi":
-		return ".raw"
-	case "qcow2-bios", "qcow2-efi":
-		return ".qcow2"
+	case FormatRaw, FormatQcow2:
+		return "." + format
 	default:
 		return ""
 	}
 }
 
-// RawBIOSAssembleFunc assembles a raw-bios disk from kernel+initrd files.
-type RawBIOSAssembleFunc func(ctx context.Context, kernelPath, initrdPath, cmdlinePath, outputPath, imageName, bootScript string) error
-
 // Builder builds bootable images from kdeps Docker images using LinuxKit.
 type Builder struct {
-	Runner              LinuxKitRunner
-	Hostname            string
-	Format              string              // Output format: "iso-efi" (default), "raw-bios", "qcow2-bios", etc.
-	Arch                string              // Target architecture: "amd64" (default), "arm64".
-	Size                string              // Disk image size (e.g. "4096M"). Empty = linuxkit default (1024M).
-	Env                 []string            // Extra KEY=VALUE env for the kdeps service, such as the API auth token.
-	RawBIOSAssembleFunc RawBIOSAssembleFunc // Override for testing; nil = use Docker-based assembleRawBIOS.
+	Runner       LinuxKitRunner
+	Hostname     string
+	Format       string           // Output format: "iso-efi" (default), "raw" or "qcow2".
+	Arch         string           // Target architecture: "amd64" (default), "arm64".
+	Size         string           // Disk image size (e.g. "4096M"). Empty = linuxkit default (1024M).
+	Env          []string         // Extra KEY=VALUE env for the kdeps service, such as the API auth token.
+	AssembleDisk DiskAssembleFunc // Override for testing; nil makes the disk with Docker.
 }
 
 // NewBuilder creates a new LinuxKit-based image builder.
@@ -120,9 +120,8 @@ func (b *Builder) Build(
 	}
 
 	format := resolveBuildFormat(b.Format)
-	isRaw := isThinBuildFormat(format)
 
-	configYAML, err := b.GenerateConfigYAMLExtended(kdepsImageName, workflow, isRaw)
+	configYAML, err := b.GenerateConfigYAML(kdepsImageName, workflow)
 	if err != nil {
 		return fmt.Errorf("failed to generate LinuxKit config: %w", err)
 	}
@@ -152,8 +151,8 @@ func (b *Builder) Build(
 	}
 
 	var outputFile string
-	if isRaw {
-		outputFile, err = b.buildRawImage(ctx, tmpPath, arch, buildDir, kdepsImageName)
+	if IsDiskFormat(format) {
+		outputFile, err = BuildDisk(ctx, b.Runner, b.AssembleDisk, tmpPath, format, arch, buildDir)
 	} else {
 		outputFile, err = b.buildImage(ctx, tmpPath, format, arch, buildDir)
 	}
