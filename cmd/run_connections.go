@@ -58,6 +58,10 @@ func ensureWorkflowRuntimeConfig(dev, opensPort bool, workflows ...*domain.Workf
 	if err := ensureConnectionsAndKeys(dev, opensPort, workflows); err != nil {
 		return err
 	}
+	// A warning: a request that does not reach the Python step works.
+	if missing := uvMissing(uvUsers(workflows)); missing != "" {
+		fmt.Fprintln(progressOut(), "Warning: "+missing)
+	}
 	return checkToolEnv(workflows)
 }
 
