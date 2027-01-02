@@ -26,6 +26,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/cmd"
+	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	executorExec "github.com/kdeps/kdeps/v3/pkg/executor/exec"
@@ -209,12 +210,24 @@ func tryItServer(t *testing.T, tpl, modelURL string) (*httptest.Server, []string
 	registry.SetPythonExecutor(executorPython.NewAdapter())
 	registry.SetLLMExecutor(executorLLM.NewAdapter(t.Context(), modelURL))
 	engine.SetRegistry(registry)
+	installLoopRunner(t, registry)
 	srv, err := httppkg.NewServer(wf, &cmd.RequestContextAdapter{Engine: engine}, slog.Default())
 	require.NoError(t, err)
 	srv.SetupRoutes()
 	ts := httptest.NewServer(httppkg.DebugModeMiddleware(true)(srv.Router.ServeHTTP))
 	t.Cleanup(ts.Close)
 	return ts, m[1:]
+}
+
+// installLoopRunner does what kdeps run does for a chat with loop:, which the
+// api-service template has.
+func installLoopRunner(t *testing.T, registry *executor.Registry) {
+	t.Helper()
+	executorLLM.SetLoopRunner(agent.LoopResourceRunner(func() *executor.Engine {
+		engine := executor.NewEngine(context.Background(), slog.Default())
+		engine.SetRegistry(registry)
+		return engine
+	}, agent.NewSessionStore(t.TempDir())))
 }
 
 // tryItSend sends the Try it request with body and returns the status and
@@ -396,6 +409,7 @@ func TestGoldenPath_EditLoop(t *testing.T) {
 	registry := executor.NewRegistry()
 	registry.SetLLMExecutor(executorLLM.NewAdapter(t.Context(), model.URL))
 	engine.SetRegistry(registry)
+	installLoopRunner(t, registry)
 	srv, err := httppkg.NewServer(wf, &cmd.RequestContextAdapter{Engine: engine}, slog.Default())
 	require.NoError(t, err)
 	srv.SetWorkflowPath(path)

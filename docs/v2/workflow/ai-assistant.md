@@ -109,7 +109,7 @@ Ask for one change at a time, in the same way:
 | `npx: command not found` | Install Node.js, or use the line with `llms.txt`. |
 | The answers are always the same | The agent still uses PyBot, which has fixed answers. Run `kdeps model llama3.2` in the project folder. |
 | The agent forgets what you asked before | Type: `Let the chat remember the conversation of each browser, with loop.session.` |
-| The answer takes minutes, or `MODEL_TIMEOUT` | A local model reads a long text slowly on a computer with no graphics card. Type: `Give the model at most 6000 characters of the page.` Or name a cloud model. |
+| The answer takes minutes, or `MODEL_TIMEOUT` | A local model reads a long text slowly on a computer with no graphics card. Type: `Give the model at most 3000 characters of the page.` Or name a cloud model. |
 | An error about a key or a token | Write the value in `.env`. `kdeps validate` names the variable. |
 
 ## Read next
