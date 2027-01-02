@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- Made by: kdeps add widget. A page to try the chat button. Everybody who
+     knows its address can open it, so delete this file when you do not need it. -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try the chat</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 640px; margin: 48px auto; padding: 0 20px; font: 17px/1.6 system-ui, sans-serif; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Try the chat</h1>
+    <p>This page is in the place of your website. The chat button is in the corner.</p>
+    <p>A link can open the chat too: <a href="#kdeps-chat">ask us</a>.</p>
+    <p>To put the button on your website, add this line to its pages, before <code>&lt;/body&gt;</code>:</p>
+    <p><code id="line"></code></p>
+  </main>
+  <script src="{{script}}" defer></script>
+  <script>
+    const file = new URL('{{script}}', location.href);
+    document.getElementById('line').textContent = `<script src="${file}" defer></` + 'script>';
+  </script>
+</body>
+</html>

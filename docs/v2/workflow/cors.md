@@ -109,6 +109,7 @@ The [MCP endpoint](/reference/workflow/input-sources#mcp-server) is stricter: wi
 
 ## Read next
 
+- [Put a chat button on your website](/workflow/chat-button) - kdeps writes `cors:` for it
 - [Call your agent from a program](/workflow/call-your-agent) - also from a web page
 - [Web server](/deploy/webserver) - let kdeps serve the page, and you need no CORS
 - [API server settings](/reference/workflow/configuration#api-server) - the other fields of `apiServer`

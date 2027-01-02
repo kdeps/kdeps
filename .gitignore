@@ -241,6 +241,7 @@ local/
 !examples/**/public/**/*.html
 !examples/**/data/**/*.html
 !pkg/formpage/page.html
+!pkg/formpage/widget.html
 libssl*
 /kdeps-io
 claude-guides

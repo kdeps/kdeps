@@ -80,6 +80,9 @@ file, components/NAME/tool.yaml, with the address, the token and the inputs.
 kdeps add page makes a web page with a form for each route, so that other
 people can use the agent in a browser (kdeps add page --help says more).
 
+kdeps add widget makes a chat button for a website that you have: one line on
+its pages shows it (kdeps add widget --help says more).
+
 In an agency folder (it has agency.yaml), kdeps add agent NAME writes
 agents/NAME/workflow.yaml and lists it in agency.yaml. Add steps to an
 agent with --dir agents/NAME.`
@@ -103,6 +106,7 @@ func newAddCmd() *cobra.Command {
   kdeps add openapi openapi.json   # the calls of an API that has an OpenAPI file
   kdeps add connector crm          # your own component for an HTTP API
   kdeps add page                   # a web page with a form for each route
+  kdeps add widget                 # a chat button for a website that you have
   kdeps add agent helper           # in an agency: a new agent`,
 		Args: cobra.RangeArgs(1, addMaxArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -133,7 +137,7 @@ func newAddCmd() *cobra.Command {
 	c.Flags().StringVar(&before, "before", "",
 		"The step that reads the new step (default: the last step, metadata.targetActionId)")
 	c.Flags().StringVar(&dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
-	c.AddCommand(newAddCurlCmd(), newAddOpenAPICmd(), newAddPageCmd())
+	c.AddCommand(newAddCurlCmd(), newAddOpenAPICmd(), newAddPageCmd(), newAddWidgetCmd())
 	return c
 }
 

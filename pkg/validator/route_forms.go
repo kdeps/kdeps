@@ -182,6 +182,11 @@ func requiredFields(steps []*domain.Resource) map[string]bool {
 	return required
 }
 
+// StepsOnRoute are the steps of the project that can run for the route.
+func StepsOnRoute(workflow *domain.Workflow, method, path string) []*domain.Resource {
+	return stepsOnRoute(workflow, method, path)
+}
+
 // stepsOnRoute are the steps of the project that can run for the route.
 func stepsOnRoute(workflow *domain.Workflow, method, path string) []*domain.Resource {
 	inside := map[string]bool{}

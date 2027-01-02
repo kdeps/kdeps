@@ -105,6 +105,7 @@ The page of a new project (`kdeps new`) has one question and one answer. `kdeps 
 
 ## Read next
 
+- [Put a chat button on your website](/workflow/chat-button) - for a website that you have already
 - [Validation](/workflow/validation) - which values the agent takes
 - [Web server](/deploy/webserver) - the other ways to serve a page
 - [Call your agent from a program](/workflow/call-your-agent) - the same routes from Python or JavaScript

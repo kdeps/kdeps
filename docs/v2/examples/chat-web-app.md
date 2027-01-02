@@ -200,6 +200,7 @@ The reply text comes from the model and varies. `success: true` with a `reply` s
 
 ## Next steps
 
+- [Put a chat button on your website](/workflow/chat-button) - a chat for a website that you have, with no code
 - [Static site tutorial](/examples/static-site) - web server mode on its own
 - [Stream the reply](/reference/resources/llm#stream-the-reply) - show the text while the model writes it
 - [LLM resource](/workflow/resources/llm) - `scenario:`, JSON mode
