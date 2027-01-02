@@ -40,15 +40,33 @@ import (
 
 var tryItCurl = regexp.MustCompile(`curl -X (\w+) http://[^/\s]+(\S+) \\[\s\S]*?-d '([^']*)'`)
 
+// writeModelReply answers as a model server does: in parts when the request
+// asks for a stream, and as one JSON object when it does not.
+func writeModelReply(w stdhttp.ResponseWriter, request []byte, text string) {
+	var req struct {
+		Stream bool `json:"stream"`
+	}
+	_ = json.Unmarshal(request, &req)
+	reply, _ := json.Marshal(text)
+	if req.Stream {
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, `data: {"choices":[{"index":0,"delta":{"role":"assistant","content":`+
+			string(reply)+"}}]}\n\n"+`data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}`+
+			"\n\ndata: [DONE]\n\n")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = io.WriteString(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":`+
+		string(reply)+`},"finish_reason":"stop"}]}`)
+}
+
 // TestGoldenPath_TryItAnswers: for each template that serves an API, kdeps
 // new writes a project, TryIt prints a curl command, and that exact request
 // gets a 200 answer from a server built from the project.
 func TestGoldenPath_TryItAnswers(t *testing.T) {
 	model := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-		_, _ = io.ReadAll(r.Body)
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":"MOCK REPLY"},`+
-			`"finish_reason":"stop"}]}`)
+		raw, _ := io.ReadAll(r.Body)
+		writeModelReply(w, raw, "MOCK REPLY")
 	}))
 	defer model.Close()
 
@@ -70,10 +88,8 @@ var tryItPowerShell = regexp.MustCompile("'([^']*)' \\| curl\\.exe -X (\\w+) htt
 // curl.exe and $env: on Windows, and its request answers on each system.
 func TestGoldenPath_TryItNoShell(t *testing.T) {
 	model := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-		_, _ = io.ReadAll(r.Body)
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":"MOCK REPLY"},`+
-			`"finish_reason":"stop"}]}`)
+		raw, _ := io.ReadAll(r.Body)
+		writeModelReply(w, raw, "MOCK REPLY")
 	}))
 	defer model.Close()
 	ts, _ := tryItServer(t, "api-service", model.URL)
@@ -112,7 +128,8 @@ func TestGoldenPath_ParallelTryItKeepsEachAnswer(t *testing.T) {
 				Content string `json:"content"`
 			} `json:"messages"`
 		}
-		_ = json.NewDecoder(r.Body).Decode(&req)
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &req)
 		last := ""
 		for _, msg := range req.Messages {
 			if msg.Role == "user" {
@@ -120,10 +137,7 @@ func TestGoldenPath_ParallelTryItKeepsEachAnswer(t *testing.T) {
 			}
 		}
 		time.Sleep(50 * time.Millisecond)
-		reply, _ := json.Marshal("ECHO " + last)
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":`+
-			string(reply)+`},"finish_reason":"stop"}]}`)
+		writeModelReply(w, raw, "ECHO "+last)
 	}))
 	defer model.Close()
 
@@ -358,10 +372,8 @@ func TestGoldenPath_FailedTryItNamesItsRequestID(t *testing.T) {
 // edit is refused, and the last good workflow keeps answering.
 func TestGoldenPath_EditLoop(t *testing.T) {
 	model := httptest.NewServer(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-		_, _ = io.ReadAll(r.Body)
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":"MOCK REPLY"},`+
-			`"finish_reason":"stop"}]}`)
+		raw, _ := io.ReadAll(r.Body)
+		writeModelReply(w, raw, "MOCK REPLY")
 	}))
 	defer model.Close()
 	rootEntryEnv(t)

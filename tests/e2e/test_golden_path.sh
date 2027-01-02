@@ -835,10 +835,10 @@ gp_model_download() {
     body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
         -H "Authorization: Bearer golden-token" \
         -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 90)
-    # The fake gives back what it got: the text of scenario: in the new
-    # project, then the question.
+    # The fake gives back what it got: the date (a chat with loop: gets it),
+    # the text of scenario: in the new project, then the question.
     if [ "$(tail -1 <<<"$body")" = "200" ] &&
-        grep -qE '"answer":"fake model: You are a helpful assistant\..*Hello!"' <<<"$body"; then
+        grep -qE '"answer":"fake model: .*You are a helpful assistant\..*Hello!"' <<<"$body"; then
         test_passed "golden path - the next request downloads the model and answers"
     else
         test_failed "golden path - the next request downloads the model and answers" \
