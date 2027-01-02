@@ -104,8 +104,6 @@ resources:
       response: "{{ get('chat')?.message?.content ?? (get('quote') ?? get('orders') ?? get('upload') ?? get('report') ?? get('words')) }}"
 EOF
 
-# Git Bash changes an argument such as /chat to a folder of Windows.
-export MSYS_NO_PATHCONV=1
 
 # ask_check NAME TEXT OUTPUT: the output has the text.
 ask_check() {

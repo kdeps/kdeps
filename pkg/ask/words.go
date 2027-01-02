@@ -60,6 +60,9 @@ var pairPattern = regexp.MustCompile(`^([\p{L}_][\p{L}\p{N}_.-]*)=((?s:.*))$`)
 func Parse(args []string) Words {
 	var w Words
 	for i, arg := range args {
+		if i == 0 {
+			arg = typedInGitBash(arg)
+		}
 		if i == 0 && strings.HasPrefix(arg, "/") && !strings.ContainsAny(arg, " \t\n") && !isFile(arg) {
 			w.Route = arg
 			continue
@@ -71,6 +74,22 @@ func Parse(args []string) Words {
 		w.Loose = append(w.Loose, arg)
 	}
 	return w
+}
+
+// typedInGitBash gives back the address that a person typed in Git Bash on
+// Windows, which makes /chat the path C:/Program Files/Git/chat before kdeps
+// sees it. The folder of Git Bash is in PATH, as the parent of usr\bin.
+func typedInGitBash(arg string) string {
+	if os.Getenv("MSYSTEM") == "" || isFile(arg) {
+		return arg
+	}
+	for folder := range strings.SplitSeq(os.Getenv("PATH"), ";") {
+		root, ok := strings.CutSuffix(strings.TrimRight(strings.ReplaceAll(folder, `\`, "/"), "/"), "/usr/bin")
+		if ok && root != "" && len(arg) > len(root) && strings.EqualFold(arg[:len(root)], root) && arg[len(root)] == '/' {
+			return arg[len(root):]
+		}
+	}
+	return arg
 }
 
 // Empty reports whether the person gave no value.

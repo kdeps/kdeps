@@ -246,3 +246,16 @@ func TestAnswer_Show(t *testing.T) {
 	assert.Equal(t, "a.json", named.FileName())
 	assert.Equal(t, "{}", named.Show().Text)
 }
+
+func TestParse_GitBash(t *testing.T) {
+	t.Setenv("PATH", `C:\Windows;C:\Program Files\Git\mingw64\bin;C:\Program Files\Git\usr\bin`)
+	t.Setenv("MSYSTEM", "MINGW64")
+	words := Parse([]string{"C:/Program Files/Git/orders/42", "Hi!"})
+	assert.Equal(t, "/orders/42", words.Route)
+	assert.Equal(t, []string{"Hi!"}, words.Loose)
+	assert.Empty(t, Parse([]string{"C:/Program Files/Gitea/x"}).Route, "another folder")
+	assert.Equal(t, "/chat", Parse([]string{"/chat"}).Route, "MSYS_NO_PATHCONV=1 is set")
+
+	t.Setenv("MSYSTEM", "")
+	assert.Empty(t, Parse([]string{"C:/Program Files/Git/orders/42"}).Route, "not in Git Bash")
+}
