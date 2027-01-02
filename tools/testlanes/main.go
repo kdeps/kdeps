@@ -153,7 +153,7 @@ func enqueue(queue, binary string, args []string) error {
 			own = append(own, a)
 		}
 	}
-	note, err := json.Marshal(job{Binary: kept, Args: own, Dir: dir, Env: os.Environ()})
+	note, err := json.Marshal(job{Binary: kept, Args: own, Dir: dir, Env: testEnv()})
 	if err != nil {
 		return err
 	}
@@ -163,6 +163,16 @@ func enqueue(queue, binary string, args []string) error {
 		return err
 	}
 	return os.Rename(tmp, slot+".json")
+}
+
+// testEnv is the environment for the tests. TESTLANES_GOGC is the GOGC of the
+// tests only: with GOGC itself the linker would take more memory too.
+func testEnv() []string {
+	env := os.Environ()
+	if v := os.Getenv("TESTLANES_GOGC"); v != "" {
+		env = append(env, "GOGC="+v)
+	}
+	return env
 }
 
 // run starts go test with the arguments and runs every binary that it builds.

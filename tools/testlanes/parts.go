@@ -27,13 +27,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 )
 
 const (
-	profileFlag = "-test.coverprofile="
-	modeLine    = "mode: "
+	profileFlag  = "-test.coverprofile="
+	coverDirFlag = "-test.gocoverdir="
+	modeLine     = "mode: "
 )
 
 // runParts takes the place of a test binary that go test started: it runs the
@@ -57,6 +59,13 @@ func runParts(out io.Writer, args []string) (bool, error) {
 	if len(parts) == 1 {
 		return runAlone(out, j)
 	}
+	// Each part has a folder of its own for the counters: a test binary puts
+	// all that it finds in there into its profile.
+	coverDirs, err := os.MkdirTemp(os.Getenv("GOTMPDIR"), "testlanes-")
+	if err != nil {
+		return false, err
+	}
+	defer os.RemoveAll(coverDirs)
 	profile := ""
 	for _, a := range j.Args {
 		if file, ok := strings.CutPrefix(a, profileFlag); ok {
@@ -69,9 +78,13 @@ func runParts(out io.Writer, args []string) (bool, error) {
 	var running sync.WaitGroup
 	for i, p := range parts {
 		if profile != "" {
-			own := fmt.Sprintf("%s.%d", profile, i)
-			profiles = append(profiles, own)
-			p.extra = append(p.extra, profileFlag+own) // the last one counts
+			own := filepath.Join(coverDirs, strconv.Itoa(i))
+			if err = os.Mkdir(own, 0o750); err != nil {
+				return false, err
+			}
+			profiles = append(profiles, own+".out")
+			// The last one of two equal flags counts.
+			p.extra = append(p.extra, coverDirFlag+own, profileFlag+own+".out")
 		}
 		running.Go(func() { passed[i] = runPart(out, mu, p) })
 	}

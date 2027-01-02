@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [base, warm, parts]
+        variant: [gogc, warm-parts-gogc]
         copy: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -18,35 +18,180 @@ jobs:
         with: {fetch-depth: 60}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version-file: go.mod}
-      - name: Tools, side by side
-        run: |
-          t() { s=$(date +%s); "$@" >/tmp/$1.log 2>&1; echo "$* rc=$? $(( $(date +%s)-s ))s"; }
-          uvx() { curl -LsSf https://astral.sh/uv/0.11.20/install.sh | sh; }
-          pw() { python3 -m pip install --quiet pyyaml requests beautifulsoup4 icalendar pdfkit playwright && ~/.local/bin/playwright install chromium || playwright install chromium; }
-          osp() { scripts/ci-e2e-os-packages.sh; }
-          nci() { npm ci; }
-          t uvx & t pw & t osp & t nci & wait
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - name: Install the tools that the tests use
+        run: scripts/ci-linux-tools.sh && echo "$HOME/.local/bin" >> $GITHUB_PATH
       - name: Cache of an older main
-        if: matrix.variant != 'base'
+        if: matrix.variant != 'gogc'
         run: |
           old=$(git rev-list HEAD --before="24 hours ago" -n1); [ -n "$old" ] || old=$(git rev-list HEAD | tail -1)
-          git log -1 --format='%h %cd' $old
           git checkout -q $old
-          time go test -short -covermode=atomic -run '^$' ./cmd/... ./pkg/... ./ > /dev/null
-          du -sh ~/.cache/go-build ~/go/pkg/mod
+          go test -short -covermode=atomic -run '^$' ./cmd/... ./pkg/... ./ > /dev/null
           git checkout -q -
           go build -o /tmp/testlanes ./tools/testlanes
       - name: Unit
-        env: {V: "${{ matrix.variant }}"}
+        env: {V: "${{ matrix.variant }}", GOGC: 400}
         run: |
-          lscpu | grep 'Model name'
+          lscpu | grep 'Model name'; free -m
           vmstat -t 5 > /tmp/vm &
           export KDEPS_MEMORY_DB_PATH=:memory:
           ex=()
-          [ $V = parts ] && ex=(-exec "/tmp/testlanes parts -split cmd=^TestCommands_InADamagedPlace\$ -split cmd=^TestCommands_WithSettings\$ -split cmd=^Test[A-E] --")
-          if [ $V = base ]; then time go test -short -covermode=atomic -run '^$' ./cmd/... ./pkg/... ./ >/dev/null; fi
-          time go test "${ex[@]}" -short -parallel 1 -count=1 -timeout=30m -covermode=atomic -coverprofile=coverage.out -json ./cmd/... ./pkg/... ./ > /tmp/out.json || { jq -r 'select(.Action=="fail")|.Package+" "+(.Test//"")' /tmp/out.json; grep FAIL /tmp/out.json | head; }
+          [ $V = gogc ] || ex=(-exec "/tmp/testlanes parts -split cmd=^TestCommands_InADamagedPlace\$ -split cmd=^TestCommands_WithSettings\$ -split cmd=^Test[A-E] --")
+          time go test "${ex[@]}" -short -parallel 1 -count=1 -timeout=30m -covermode=atomic -coverprofile=coverage.out -json ./cmd/... ./pkg/... ./ > /tmp/out.json || { jq -r 'select(.Action=="fail")|.Package+" "+(.Test//"")' /tmp/out.json; }
           go tool cover -func=coverage.out | tail -1
           jq -r 'select(.Test==null and (.Action=="pass" or .Action=="fail"))|[.Time[11:19],.Elapsed,.Package]|@tsv' /tmp/out.json | sort | tail -25
           cat /tmp/vm
+  race:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/2, 2/2]
+        gogc: [100, 400]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version-file: go.mod, cache: false}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-race-linux-${{ hashFiles('go.sum') }}-
+          restore-keys: |
+            go-race-linux-${{ hashFiles('go.sum') }}-
+            go-race-linux-
+      - run: scripts/ci-linux-tools.sh && echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - name: Test concurrency (-race)
+        run: go test -race -count=1 -timeout=10m -run 'Parallel|DevReload' ./tests/integration/cmd/
+        timeout-minutes: 15
+      # Every test of every package under pkg/. Shard k/n tests every n-th
+      # package, so each package is in exactly one shard. The long packages come
+      # first in the list, longest first, so that they are dealt out evenly: by
+      # name alone the five longest were all in shard 1/2, which took 2 minutes
+      # more than 2/2. One command per shard: with steps of their own pkg/agent
+      # and pkg/assetsetup ran one after the other, with most of the runner idle.
+      # The timeout of go test counts for each package, not for all of them.
+      - name: Test packages (-race)
+        env:
+          GOGC: ${{ matrix.gogc }}
+          RACE_SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          long=$(printf "$(go list -m)/pkg/%s\n" executor/llm pdf agent office api infra/http)
+          pkgs=$( (echo "$long"; go list ./pkg/... | grep -vxF "$long") | awk -v k="${RACE_SHARD%/*}" -v n="${RACE_SHARD#*/}" 'NR % n == k % n')
+          [ -n "$pkgs" ] || { echo "shard $RACE_SHARD has no packages" >&2; exit 1; }
+          # shellcheck disable=SC2086 # pkgs is a list of packages
+          free -m; lscpu | grep Model; go test -race -short -count=1 -timeout=20m $pkgs
+        timeout-minutes: 30
+
+  win:
+    strategy:
+      fail-fast: false
+      matrix:
+        gogc: ["", "400"]
+        shard: [cmd, 1/2]
+    runs-on: windows-latest
+    env:
+      # github.com/mattn/go-sqlite3 needs cgo; without a C compiler on PATH,
+      # CGO_ENABLED auto-disables and go-sqlite3 falls back to a stub that
+      # errors at runtime ("this is a stub") on every sqlite-backed test.
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Put the Go caches on the temporary drive
+        # The 1.4 GB Go cache downloads in 11 seconds, but unpacking it into
+        # the home folder on C: took 2.5 minutes of every Windows job. D: is
+        # the runner's temporary drive, where the checkout already is.
+        id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          # setup-go's cache key is go.sum only, with no fallback: after any
+          # go.sum change every Windows job built from cold (~4 min each), and
+          # main never saved the new key because its pushes skip these jobs.
+          # The Go cache is restored below with a fallback key instead.
+          cache: false
+
+      - name: Restore Go build cache
+        # The newest cache windows-go-cache saved on main: this go.sum first,
+        # else any older one. Go's build cache is content-addressed, so a
+        # stale entry only costs the packages that changed.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.gocache.outputs.dir }}
+          key: go-windows-${{ hashFiles('go.sum') }}-
+          restore-keys: |
+            go-windows-${{ hashFiles('go.sum') }}-
+            go-windows-
+
+      - name: Add MSYS2 mingw64 (gcc) to PATH
+        # windows-latest ships MSYS2 at C:\msys64 but doesn't put it on PATH.
+        shell: bash
+        run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+
+      - name: Install uv
+        # kdeps's default (file/llamafile) backend shells out to uv to set up
+        # its Python venv; without it on PATH, e2e's llamafile-e2e scenario
+        # fails with "uv: executable file not found".
+        # The PowerShell installer: install.sh needs unzip, which newer
+        # windows-latest images do not have.
+        shell: pwsh
+        env:
+          UV_INSTALL_DIR: ${{ github.workspace }}\..\uv-bin
+        run: |
+          irm https://astral.sh/uv/0.11.20/install.ps1 | iex
+          & "$env:UV_INSTALL_DIR\uv.exe" --version
+          "$env:UV_INSTALL_DIR" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Install Python e2e test deps
+        # e2e scripts' own tooling (not kdeps itself) parses workflow YAML and
+        # exercises the scraper example; windows-latest's system python3 has
+        # neither preinstalled, unlike ubuntu-latest's.
+        shell: bash
+        run: python3 -m pip install --quiet pyyaml requests beautifulsoup4
+
+      - name: Test Unit
+        shell: bash
+        env:
+          KDEPS_MEMORY_DB_PATH: ":memory:"
+          TESTLANES_GOGC: ${{ matrix.gogc }}
+          UNIT_SHARD: ${{ matrix.shard }}
+        # Shard cmd tests ./cmd/...; shard k/n tests every n-th of the other
+        # packages, so each package is in exactly one shard.
+        # testlanes builds the test binaries one at a time: linking several at
+        # once exceeded the windows-latest runner's page-file commit limit
+        # ("VirtualAlloc ... errno=1455 / fatal error: out of memory" in
+        # cmd/link). It runs the finished ones four at a time, and the tests of
+        # cmd in four parts.
+        # The cmd shard also proves that the whole module builds and vets on
+        # Windows, next to its tests. go build links nothing for more than one
+        # package, so it does not add a linker.
+        run: |
+          set -euo pipefail
+          split=()
+          checks=""
+          if [ "$UNIT_SHARD" = cmd ]; then
+            pkgs=./cmd/...
+            split=(-split 'cmd=^TestCommands_InADamagedPlace$/^(a|an|no|nothing)_' -split 'cmd=^TestCommands_InADamagedPlace$' -split 'cmd=^TestCommands_WithSettings$' -split 'cmd=^Test[A-E]')
+            (go build ./... && go vet ./...) > "$RUNNER_TEMP/checks.log" 2>&1 &
+            checks=$!
+          else
+            pkgs=$(go list ./pkg/... ./ | awk -v k="${UNIT_SHARD%/*}" -v n="${UNIT_SHARD#*/}" 'NR % n == k % n')
+          fi
+          [ -n "$pkgs" ] || { echo "shard $UNIT_SHARD has no packages" >&2; exit 1; }
+          # shellcheck disable=SC2086 # pkgs is a list of packages
+          go run ./tools/testlanes "${split[@]}" -- -short -failfast -parallel 1 -count=1 -timeout=20m $pkgs
+          if [ -n "$checks" ] && ! wait "$checks"; then
+            cat "$RUNNER_TEMP/checks.log"
+            echo "go build or go vet failed on Windows" >&2
+            exit 1
+          fi
+
