@@ -10,7 +10,7 @@ const apps = [
   { slug: 'map-kiosk', title: 'Offline map kiosk', line: 'A map that talks, with no network' },
   { slug: 'recruitment-agency', title: 'Recruitment agency', line: 'From an open role to the invoice' },
   { slug: 'story-video', title: 'Story video creator', line: 'One sentence becomes a video' },
-  { slug: 'videoke', title: 'Videoke creator', line: 'Karaoke videos from a MIDI file' },
+  { slug: 'property-maintenance', title: 'Property maintenance', line: 'Defect tickets for a hotel or a property' },
   { slug: 'reader-companion', title: 'Reader companion', line: 'A PDF book, read to you' },
   { slug: 'ai-radio', title: 'AI radio', line: 'A radio station that runs itself' },
 ]

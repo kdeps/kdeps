@@ -7,15 +7,14 @@
 <h3 align="center">AI workflows in YAML, on your own hardware.</h3>
 
 <p align="center">
-  kdeps is an open-source runtime for AI workflows and agents.<br>
-  You write the steps as YAML files, and one binary runs them on your own machine,<br>
-  and the models can run there too: no account, no API bill, and no network necessary.<br>
-  A new project answers with PyBot, a built-in chatbot with fixed answers.<br>
-  One command, <code>kdeps model llama3.2</code>, gives it a real local model.
+  Make agents that answer questions from your documents, sort your email or reply in a chat.<br>
+  You write the steps as short text files (YAML). One open-source program runs them<br>
+  on your own computer or server, with a local model, or with a cloud model and your own key.
 </p>
 
 <p align="center">
   <a href="https://kdeps.com/workflow/quickstart"><b>Quickstart</b></a> ·
+  <a href="#what-you-can-build">What you can build</a> ·
   <a href="https://kdeps.com">Docs</a> ·
   <a href="https://kdeps.com/examples/">Examples</a> ·
   <a href="https://kdeps.io">Registry</a> ·
@@ -32,7 +31,7 @@
 
 ---
 
-A schedule, a chat message, a file, a webhook or an API call starts a run. The steps run in a fixed order: checks, model calls, tools, HTTP requests, SQL and your scripts. A connector sends the answer.
+An API call, a chat message, a file or a schedule starts a run. The steps run in the order that you set. A step is a check, a model call, an HTTP request, a SQL query or [your own Python script](https://kdeps.com/workflow/resources/python). The answer goes out as JSON, a chat message, an email or a file.
 
 **What is different:** the whole agent is a folder of files. You review it in git, you test it with `kdeps test`, and you ship it together with its model as one binary, a container or a bootable ISO. Many other tools keep the logic in a web editor, need a cloud model, or leave the server for you to write.
 
@@ -44,7 +43,7 @@ A schedule, a chat message, a file, a webhook or an API call starts a run. The s
 
 ## Quickstart
 
-This takes about five minutes and downloads no model.
+This takes about five minutes and needs no account.
 
 **1. Install kdeps.** It needs no administrator rights. On macOS or Linux, if you have Homebrew:
 
@@ -66,7 +65,7 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 
 Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. kdeps asks two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both. If the terminal does not find `kdeps`, open a new one.
 
-**2. Make a project and run it.** The project answers with PyBot (14 MB), which runs on Python. If the computer has no `python3`, kdeps downloads one for it.
+**2. Make a project and run it.** The project answers with PyBot (14 MB), a test chatbot with fixed answers. Step 4 selects a real model. PyBot runs on Python: if the computer has no `python3`, kdeps downloads one for it.
 
 ```bash
 kdeps new my-agent
@@ -108,8 +107,9 @@ These commands work in the project folder:
 
 | Command | What it does |
 |---|---|
-| `kdeps model llama3.2` | Switches to a language model: 1.1 GB, runs offline |
-| `kdeps test` | Runs the tests of the project: no model, no token |
+| `kdeps model llama3.2` | Selects a real local model: a 1.1 GB download, for a computer with 4 GB of memory |
+| `kdeps model claude-sonnet-5-5` | Selects a cloud model. It needs your own key |
+| `kdeps test` | Runs the tests of the project, with a fixed reply in place of the model |
 | `kdeps doctor` | Checks the setup if something does not work |
 
 To open the agent on your phone, or to let a colleague in the same network try it, run `kdeps run --share`. See [Show your agent to other people](https://kdeps.com/workflow/share).
@@ -123,29 +123,7 @@ kdeps install chatgpt-clone
 kdeps run chatgpt-clone --dev
 ```
 
-To change one, make a project of it (in a release after 3.50.0). kdeps copies its files into `my-chat/`:
-
-```bash
-kdeps new my-chat --template chatgpt-clone
-```
-
-## Documentation
-
-| You want to | Read |
-|---|---|
-| Know what kdeps is, and if it fits | [What is kdeps?](https://kdeps.com/start/), [Why kdeps?](https://kdeps.com/start/why-kdeps) |
-| Make your first agent | [Quickstart](https://kdeps.com/workflow/quickstart): the steps above, with each file explained |
-| Build a useful agent, one step at a time | [Tutorials](https://kdeps.com/tutorials/): a page summarizer, a ticket sorter, a news digest, a notes helper, a Telegram bot |
-| Let a coding agent write the YAML | [Build an agent with an AI assistant](https://kdeps.com/workflow/ai-assistant) |
-| Move a script or a flow to kdeps | [From Python, LangChain, n8n or Dify](https://kdeps.com/workflow/move-to-kdeps) |
-| Choose a model | [Local models](https://kdeps.com/start/local-models) |
-| Look something up | [The parts of a project](https://kdeps.com/start/concepts), [Commands](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [functions](https://kdeps.com/reference/expression-functions), [ready-made steps](https://kdeps.com/workflow/components) |
-| Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting), [debug an agent](https://kdeps.com/workflow/debug), [go back after a change](https://kdeps.com/workflow/undo), [FAQ](https://kdeps.com/reference/faq) |
-| Ask your agent a question in the terminal | [Ask your agent](https://kdeps.com/workflow/ask-your-agent) (in a release after 3.50.0) |
-| See mistakes while you type | [Set up your editor](https://kdeps.com/reference/editors) |
-| See which agents run on your computer, or stop one | [Run agents in the background](https://kdeps.com/workflow/background) |
-| Let other people use your agent | [Put a chat button on your website](https://kdeps.com/workflow/chat-button) (in a release after 3.50.0), [show it with a link](https://kdeps.com/workflow/share), [put it online](https://kdeps.com/deploy/online), [publish it](https://kdeps.com/registry/#share-your-own-agent), [sell it](https://kdeps.com/registry/sell) |
-| Install in another way, or update | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
+To change one, see [Ready-made agents](https://kdeps.com/registry/ready-made).
 
 ## What you can build
 
@@ -160,6 +138,23 @@ kdeps new my-chat --template chatgpt-clone
 | An AI appliance | [A USB stick that starts your agent](https://kdeps.com/reference/deploy/cli#kdeps-export-iso) |
 
 [Find a guide](https://kdeps.com/workflow/#find-a-guide) has the full list, by task. More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/).
+
+## Documentation
+
+| You want to | Read |
+|---|---|
+| Know what kdeps is, and if it fits | [What is kdeps?](https://kdeps.com/start/), [Why kdeps?](https://kdeps.com/start/why-kdeps) |
+| Make your first agent | [Quickstart](https://kdeps.com/workflow/quickstart): the steps above, with each file explained |
+| Build a useful agent, one step at a time | [Tutorials](https://kdeps.com/tutorials/): a page summarizer, a ticket sorter, a news digest, a notes helper, a Telegram bot |
+| Let a coding agent write the YAML | [Build an agent with an AI assistant](https://kdeps.com/workflow/ai-assistant) |
+| Move a script or a flow to kdeps | [From Python, LangChain, n8n or Dify](https://kdeps.com/workflow/move-to-kdeps) |
+| Choose a model | [Local models](https://kdeps.com/start/local-models) |
+| Look something up | [The parts of a project](https://kdeps.com/start/concepts), [Commands](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [functions](https://kdeps.com/reference/expression-functions), [ready-made steps](https://kdeps.com/workflow/components) |
+| Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting), [debug an agent](https://kdeps.com/workflow/debug), [go back after a change](https://kdeps.com/workflow/undo), [FAQ](https://kdeps.com/reference/faq) |
+| See mistakes while you type | [Set up your editor](https://kdeps.com/reference/editors) |
+| See which agents run on your computer, or stop one | [Run agents in the background](https://kdeps.com/workflow/background) |
+| Let other people use your agent | [Show it with a link](https://kdeps.com/workflow/share), [put it online](https://kdeps.com/deploy/online), [publish it](https://kdeps.com/registry/#share-your-own-agent), [sell it](https://kdeps.com/registry/sell) |
+| Install in another way, or update | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
 
 ## Applications made with kdeps
 
@@ -189,13 +184,7 @@ Each of these applications is one kdeps project: YAML resources, a web page, and
 
 ## Paid packages
 
-Some packages on kdeps.io have a price:
-
-- **Buy.** `kdeps store buy <name>` shows what the files of the package can do, and prints the page to pay. `kdeps store activate` saves the license key that kdeps.io sends to your email.
-- **Run.** A package that you bought asks before each step that can change something, until you run `kdeps trust <name>`.
-- **Sell.** `kdeps publish` uploads your package with a price, and you get 85% of each payment.
-
-See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and [Sell your agent](https://kdeps.com/registry/sell).
+Some packages on kdeps.io have a price. `kdeps store buy <name>` shows what the files of the package can do, and prints the page to pay. See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages). You can also [sell your agent](https://kdeps.com/registry/sell): you get 85% of each payment.
 
 ## How it works
 
@@ -211,7 +200,7 @@ validations:
     - get('q') != ''           # 400 before any model call
 chat:
   model:
-    name: ministral3           # local model, no API key
+    name: llama3.2             # local model, no API key
   context:
     prompt: "{{ get('q') }}"
 ```
@@ -250,7 +239,7 @@ A `chat` with `loop:` calls tools over many rounds. It is one step of the workfl
 # resources/assistant.yaml
 chat:
   loop:
-    tools: [read_file, edit_file, bash_exec]   # the tools the agent may call
+    tools: [read_file, edit_file, bash_exec]   # list only what the task needs: bash_exec runs commands
 ```
 
 ```bash
@@ -263,27 +252,26 @@ See the [agent docs](https://kdeps.com/workflow/agent-loop/).
 
 ### 3. Deploy on your infrastructure
 
-Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO, or one binary. The first command makes a container image, the second one a binary with the model in it:
+The first command makes a container image. After `kdeps model llama3.2`, the other two make a program with the model in it, which needs no network. `--to` also makes a bootable ISO and the files for Kubernetes.
 
 ```bash
 kdeps build .
-kdeps build --to binary . --include-models
+kdeps build --to package .
+kdeps build --to binary my-agent-1.0.0.kdeps --include-models
 ```
 
-API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
+API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The image holds the vault in its encrypted form, and `KDEPS_VAULT_PASSWORD`, which you give at run time, opens it.
 
-For more than one machine, `kdeps model-server router` puts the [llm-d](https://github.com/llm-d/llm-d) router in front of your model servers with no Kubernetes, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
-
-See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
+See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and, for more than one machine, [LLM server](https://kdeps.com/llm-server/) and [subagents](https://kdeps.com/workflow/agent-loop/subagent).
 
 ## Why kdeps
 
 - **The agent is files.** The logic is YAML in git: a change is a pull request, and `kdeps test` runs its evals. No web editor holds the source of truth.
 - **The steps are fixed, the model is one step.** Checks run before the model, the steps run in the order you set, and the agent loop has a round limit. The text of a model can change from run to run. The steps around it do not.
-- **Your hardware, your data.** Local models through llamafile and Ollama are the default. Nothing leaves your network unless a step sends it. A cloud model is one setting, when you want one.
+- **Your hardware, your data.** Local models through llamafile and Ollama are the default. Nothing leaves your network unless a step sends it. A cloud model is one command, when you want one.
 - **No per-call bill.** Open source under Apache 2.0. A local model costs the electricity it uses.
 - **The server is built in.** One binary has the API, the queue, the retries, the auth, the rate limits, the schedules and the listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, folders, news feeds, a Chrome tab).
-- **Ships with its model.** A container, one binary with the model inside, a bootable ISO, or Kubernetes that scales to zero. It runs with no network.
+- **Ships with its model.** A container, one binary with the model inside, a bootable ISO, or Kubernetes that scales to zero. After the downloads, it runs with no network.
 - **Speaks the protocols.** Serve a workflow as an HTTP API, an MCP server or an A2A agent.
 
 ## How kdeps compares

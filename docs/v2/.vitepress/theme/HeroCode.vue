@@ -140,19 +140,19 @@ const providers = [
         <div class="link" aria-hidden="true"><span></span></div>
 
         <div class="pane">
-          <p class="pane-label"><span class="num">2</span>kdeps runs them as an API</p>
+          <p class="pane-label"><span class="num">2</span>kdeps runs them as an API and a web page</p>
           <TermCast
             name="quickstart"
             title="kdeps new my-agent, kdeps run --dev, curl"
             label="Terminal recording: kdeps new my-agent makes a project, kdeps run --dev starts the server, and a curl command gets a JSON answer."
             :width="1082"
             :height="830"
-          >A real session, not a mock-up. <a href="/workflow/quickstart">Do the same in five minutes -></a></TermCast>
+          >A real session. This answer is from PyBot, a small test chatbot with fixed answers. <code>kdeps model llama3.2</code> selects a real local model. <a href="/workflow/quickstart">Do the same in five minutes -></a></TermCast>
         </div>
       </div>
 
       <div class="providers">
-        <p class="providers-note">Local by default. Cloud models optional.</p>
+        <p class="providers-note">A local model, or a cloud model with your own key.</p>
         <div class="marquee">
           <p class="track">
             <span v-for="p in providers" :key="p">{{ p }}</span>
