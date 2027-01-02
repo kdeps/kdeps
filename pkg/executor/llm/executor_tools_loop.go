@@ -58,6 +58,10 @@ func ChatToolRounds() int {
 const finalAnswerInstruction = "Answer the original request now in plain text, using the tool " +
 	"results above. Do not call any tool and do not write a tool call."
 
+// plainAnswerInstruction asks for the answer after an empty list of tool calls.
+const plainAnswerInstruction = "You need no tool for this. Answer my last message now in plain sentences. " +
+	"Do not write a list, JSON or a tool call."
+
 func (e *Executor) handleToolCalls(
 	ctx *executor.ExecutionContext,
 	conv *toolConversation,
@@ -121,6 +125,10 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		addSkippedCalls(msgs, response, calls)
 		l.messages = msgs
 	} else {
+		if l.noCallsReply(response) {
+			r, err := e.answerAfterNoCalls(l, response)
+			return r, true, err
+		}
 		note := l.guard.nudge(l.cfg, replyContent(response))
 		if note == "" {
 			return response, true, nil
@@ -132,6 +140,28 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		return nil, true, err
 	}
 	return next, false, nil
+}
+
+// noCallsReply reports a reply that is only an empty JSON array: a small model
+// that is told to write its tool calls as an array says "no calls" this way, and
+// gives no answer. A step that wants JSON can mean an empty list.
+func (l *toolLoop) noCallsReply(response map[string]interface{}) bool {
+	if l.cfg != nil && l.cfg.JSONResponse {
+		return false
+	}
+	text := strings.Trim(replyContent(response), "` \t\r\n")
+	return strings.Join(strings.Fields(strings.TrimPrefix(text, "json")), "") == "[]"
+}
+
+// answerAfterNoCalls asks for the answer once more, without the tools.
+func (e *Executor) answerAfterNoCalls(l *toolLoop, response map[string]interface{}) (map[string]interface{}, error) {
+	noTools := l.rc
+	noTools.Tools = nil
+	note := plainAnswerInstruction
+	if l.guard.ran {
+		note = finalAnswerInstruction
+	}
+	return e.chatFollowUp(l.call, withNudge(l.messages, response, note), noTools)
 }
 
 // withNudge adds the reply and the nudge that pushes back on it.
