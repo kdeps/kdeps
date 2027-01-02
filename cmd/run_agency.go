@@ -46,6 +46,7 @@ import (
 // agencyRun is the agency of this process: the agents that an agent: step
 // can call, and the file kdeps run started from.
 type agencyRun struct {
+	name   string
 	file   string            // agency.yaml
 	paths  map[string]string // agent name to workflow file
 	entry  string            // the workflow file of the entry agent, "" with no agents
@@ -123,7 +124,7 @@ func readAgency(agencyPath string) (*domain.Agency, *agencyRun, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to parse agency: %w", err)
 	}
-	run := &agencyRun{file: agencyPath, parser: yamlParser}
+	run := &agencyRun{name: agency.Metadata.Name, file: agencyPath, parser: yamlParser}
 	var errs []error
 	for _, path := range agentPaths {
 		wf, parseErr := ParseWorkflowFile(path)

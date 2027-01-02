@@ -29,6 +29,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/netenv"
@@ -49,6 +50,7 @@ func healthyProbe(t *testing.T) doctorProbe {
 		freeDisk:   func(string) uint64 { return 100 << 30 },
 		totalRAM:   func() uint64 { return 16 << 30 },
 		portFree:   func(int) bool { return true },
+		portAgent:  func(int) *api.Endpoint { return nil },
 		lookPython: func(context.Context) bool { return true },
 		ownPython:  func(string) (bool, bool) { return false, false },
 		dial:       func(context.Context, string, time.Duration) error { return nil },
@@ -79,6 +81,15 @@ func TestDoctorSystemChecks_AllPass(t *testing.T) {
 		assert.Empty(t, c.Fix, c.Name)
 	}
 	assert.Contains(t, checkNamed(t, checks, "PyBot").Message, "the first kdeps run downloads it")
+}
+
+func TestDoctorSystemChecks_AnAgentHasThePort(t *testing.T) {
+	p := healthyProbe(t)
+	p.portFree = func(int) bool { return false }
+	p.portAgent = func(int) *api.Endpoint { return &api.Endpoint{Name: "shop"} }
+	c := checkNamed(t, doctorSystemChecks(context.Background(), p), "Port")
+	assert.Equal(t, config.HealthPass, c.Status)
+	assert.Contains(t, c.Message, "your agent shop")
 }
 
 func TestDoctorSystemChecks_EachFailurePrintsOneFix(t *testing.T) {

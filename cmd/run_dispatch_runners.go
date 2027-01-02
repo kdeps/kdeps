@@ -86,8 +86,10 @@ var promptAtTerminalFunc = llminput.AtTerminal
 // promptServerWait is how long the prompt waits for the server next to it.
 const promptServerWait = 10 * time.Second
 
-// serverStarts tells the prompt, if there is one, that a server opens addr.
-func serverStarts(addr string) {
+// serverStarts tells the prompt, if there is one, and the other kdeps commands
+// that the server of workflow opens addr.
+func serverStarts(workflow *domain.Workflow, addr string) {
+	go announceServer(processRoot(), workflow, addr)
 	if waits := openPrompt.server.Swap(nil); waits != nil {
 		*waits <- addr
 	}

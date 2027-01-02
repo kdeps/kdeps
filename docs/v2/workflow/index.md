@@ -76,6 +76,7 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 - [See how the steps fit together](/workflow/see-the-steps) - a list, or a diagram for the README
 - [Make a web page for your agent](/workflow/web-page) - a form for each route, with no HTML
 - [Show your agent to other people](/workflow/share) - a link and a QR code for a phone or a colleague
+- [Run agents in the background](/workflow/background) - see what runs, read its output, and stop it
 - [Ask a person first](/workflow/approvals) - a step that waits for a yes
 - [Secrets and API keys](/workflow/secrets) - also the key of a hosted model
 - [Go back after a change](/workflow/undo) - to the version that worked, with no git

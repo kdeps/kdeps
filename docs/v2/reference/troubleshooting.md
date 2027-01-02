@@ -118,7 +118,7 @@ The file that the command got is not a workflow, a resource or another kdeps fil
 Warning: port 16395 in use, using port 16396 instead
 ```
 
-This is not an error. A different program, or a second `kdeps run`, has the port, so kdeps uses the next free one. Use the address that `kdeps run` prints. To get the first port back, stop the other program.
+This is not an error. A different program, or a second `kdeps run`, has the port, so kdeps uses the next free one. Use the address that `kdeps run` prints. To get the first port back, stop the other program. In a release after 3.49.0, the warning names your agent that has the port, [`kdeps running`](/workflow/background) lists them all, and `kdeps stop` stops one.
 
 ```
 Error: server cannot start: port 16395 is in use: another program, or another kdeps run, has it.
