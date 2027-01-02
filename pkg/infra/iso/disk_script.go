@@ -39,8 +39,7 @@ tar --warning=no-unknown-keyword -xf system.tar -C /system
 rm system.tar
 # LinuxKit compresses the ARM kernel, and GRUB cannot start that file
 gunzip -c < /system/boot/kernel > kernel 2>/dev/null || cp /system/boot/kernel kernel
-rm /system/boot/*
-mksquashfs /system root.img -quiet -no-progress
+mksquashfs /system root.img -quiet -no-progress -e boot
 
 # The initrd, with the USB drivers of this kernel and what they need
 mkdir -p /initrd/bin /initrd/modules /initrd/dev /initrd/proc /initrd/sys /initrd/system
