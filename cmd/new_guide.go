@@ -161,12 +161,12 @@ func guideRules(kind string) []string {
 			"  you change the fields of a route (`validations:`); a field for a file has `type: file`.",
 			"- `kdeps add page --feedback` lets people say if an answer was good. `kdeps feedback` shows",
 			"  what they said, and `kdeps feedback ID --save NAME --expect TEXT` makes a test of it.",
+			"- `kdeps add widget` makes a chat button for another website. It opens the route to everybody.",
 			"- `kdeps map` shows the steps and which step reads which. `kdeps map --output README.md`",
 			"  draws them in the README: run it again after you add or remove a step.",
 			"- After a change of a prompt: `kdeps compare` runs the evals with your files and with the",
 			"  last commit. `kdeps compare MODEL` does it with another model. Both need evals without `mock:`.",
-			"",
-			"Docs: https://kdeps.com/workflow/",
+			"", "Docs: https://kdeps.com/workflow/",
 		}
 	}
 }

@@ -182,6 +182,7 @@ const readingPath: [string, string, string][] = [
   ['Control flow', 'Sessions', '/workflow/sessions'],
   ['Control flow', 'CORS', '/workflow/cors'],
   ['Control flow', 'Make a web page for your agent', '/workflow/web-page'],
+  ['Control flow', 'Put a chat button on your website', '/workflow/chat-button'],
   ['Control flow', 'Show your agent to other people', '/workflow/share'],
   ['Control flow', 'Run agents in the background', '/workflow/background'],
   ['Control flow', 'Ask your agent in the terminal', '/workflow/ask-your-agent'],
@@ -740,6 +741,7 @@ export default defineConfig({
           items: [
             { text: 'Input sources', link: '/workflow/input-sources' },
             { text: 'Make a web page for your agent', link: '/workflow/web-page' },
+            { text: 'Put a chat button on your website', link: '/workflow/chat-button' },
             { text: 'Show your agent to other people', link: '/workflow/share' },
             { text: 'Run agents in the background', link: '/workflow/background' },
             { text: 'Ask your agent in the terminal', link: '/workflow/ask-your-agent' },
