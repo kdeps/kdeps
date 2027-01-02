@@ -72,7 +72,7 @@ First [check who can use it](/deploy/online#_1-check-who-can-use-it). Then put H
 
 ## Keep the data
 
-What an agent saves is in the container, and goes with it when you replace the container. To keep it, give the folder a volume (after 3.49.0):
+What an agent saves is in the container, and goes with it when you replace the container. To keep it, give the folder a volume. This needs a kdeps release after 3.49.0. With 3.49.0, run `kdeps upgrade` first, then build the image again:
 
 ```bash
 docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN \

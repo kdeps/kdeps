@@ -186,11 +186,11 @@ RUN mkdir -p /app/.kdeps/models && \
 WORKDIR /app
 
 # Run as non-root (supervisord + kdeps; Ollama models live under /app/.ollama).
-RUN mkdir -p /app{{ if .InstallOllama }} /app/.ollama/models{{ end }}{{ range .DatabaseDirs }} "{{ . }}"{{ end }} && \
+RUN mkdir -p /app /home/kdeps/.kdeps{{ if .InstallOllama }} /app/.ollama/models{{ end }}{{ range .DatabaseDirs }} "{{ . }}"{{ end }} && \
     {{- range .DatabaseDirs }}
     chown -R kdeps:kdeps "{{ . }}" && \
     {{- end }}
-    find /app /var/log /entrypoint.sh /etc/supervisord.conf ! -user kdeps -exec chown -h kdeps:kdeps {} +
+    find /app /home/kdeps/.kdeps /var/log /entrypoint.sh /etc/supervisord.conf ! -user kdeps -exec chown -h kdeps:kdeps {} +
 # A number, not a name: Kubernetes starts a runAsNonRoot pod only when it can
 # read from the image that the user is not root.
 USER 101:102

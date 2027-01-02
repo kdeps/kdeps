@@ -24,7 +24,7 @@
 #
 # It needs Docker and minutes, so deploy-pages.yml runs it, not e2e.sh.
 #
-#   KDEPS_BIN=./kdeps bash tests/e2e/image_settings.sh alpine|ubuntu|offline|data|web|tls|agency|k8s
+#   KDEPS_BIN=./kdeps bash tests/e2e/image_settings.sh alpine|ubuntu|offline|data|web|tls|agency|k8s|released
 
 set -uo pipefail
 
@@ -534,6 +534,44 @@ YAML
         kill %% 2>/dev/null
     done
     kind delete cluster --name settings >/dev/null 2>&1
+}
+
+released() {
+    note "The newest release builds images with these templates"
+    # kdeps upgrade gives the templates to people who have a released kdeps, as
+    # soon as they are on main. A manual run of the workflow takes the
+    # published ones, a pull request the ones of this checkout.
+    curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- -b "$WORK/bin" >/dev/null 2>&1
+    KDEPS_BIN="$WORK/bin/kdeps"
+    "$KDEPS_BIN" --version || { fail "install the newest release"; return; }
+    unset KDEPS_ASSETS_SRC
+    "$KDEPS_BIN" upgrade 2>&1 | tail -15
+    if [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ]; then
+        mkdir -p "$WORK/templates" && cp -r "$REPO/assets/docker" "$WORK/templates/"
+        export KDEPS_ASSETS_SRC="$WORK/templates"
+    fi
+    for name in ubuntu ollama; do
+        runtime='{baseOS: ubuntu, osPackages: [ffmpeg, imagemagick, tesseract-ocr, poppler-utils], pythonPackages: ["requests>=2.0"]}'
+        [ "$name" = ollama ] && runtime='{installOllama: true}'
+        workflow "$name" out <<YAML
+deploy:
+  apiServer:
+    portNum: 16395
+    routes: [{path: /api/v1/x, methods: [GET]}]
+  runtime: $runtime
+YAML
+        cat >"$name/resources/out.yaml" <<'YAML'
+actionId: out
+before: ["set('s', get('s', 'saved', 0) + 1, 'saved')"]
+apiResponse:
+  response: {saved: "get('s', 'saved')"}
+YAML
+        build "$name"
+        for run in 1 2; do up "$name" -v "$name-state:/home/kdeps/.kdeps" "$name:1.0.0" && out="$(call "$name" /api/v1/x)"; done
+        echo "$out"
+        has "$out" '"saved":2' "$name: a saved value stays"
+    done
+    has "$(docker exec ollama curl -sS http://127.0.0.1:11434/api/version)" version "Ollama runs in the image"
 }
 
 case $PART in

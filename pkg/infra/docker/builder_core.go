@@ -42,7 +42,7 @@ const UsageDir = AppDir + "/usage"
 
 // dataDirs are the folders in the image that a volume can keep.
 func dataDirs(workflow *domain.Workflow) []string {
-	dirs := append(workflow.DataFolders(AppDir), StateDir)
+	dirs := workflow.DataFolders(AppDir)
 	if workflow.Settings.Limits.NeedsHistory() {
 		dirs = append(dirs, UsageDir)
 	}

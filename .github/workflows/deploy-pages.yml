@@ -84,7 +84,7 @@ jobs:
       fail-fast: false
       matrix:
         on: [ubuntu-latest]
-        part: [alpine, ubuntu, offline, data, web, tls, agency, k8s]
+        part: [alpine, ubuntu, offline, data, web, tls, agency, k8s, released]
         include:
           - {on: ubuntu-24.04-arm, part: alpine}
           - {on: ubuntu-24.04-arm, part: ubuntu}

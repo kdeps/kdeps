@@ -23,6 +23,14 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **You must do:** nothing in most projects.
 
+**With 3.49.0, `kdeps upgrade` brings some of these changes now.** It downloads the newest Docker templates. Run it, then build the image again:
+
+- An image with Ollama builds and starts Ollama.
+- An Ubuntu image with `osPackages` builds.
+- The home folder of an Ubuntu image is `/home/kdeps`, and an agent can write in a volume on `/home/kdeps/.kdeps`.
+
+The other changes need the next release.
+
 **Changed:**
 
 - `kdeps build` can put Ollama in a CPU image again, and the image starts Ollama and downloads the models of its chat steps before it takes requests. Before, the build stopped with `mv: can't rename`, an image that did build gave `MODEL_NOT_FOUND` for the first question, and with `backend: ollama` only in `~/.kdeps/config.yaml` the container used a llamafile. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).
