@@ -123,7 +123,9 @@ Error: directory already exists: my-agent (use --force to overwrite)
 Fix: to work on that project, go to its folder: `cd my-agent`. For a new project, use another name.
 
 ::: warning
-`--force` deletes the folder with all your files in it, and `kdeps undo` cannot bring them back. Use it only for a folder that you do not need. On Windows, while an agent of that folder runs, it deletes the files too, and then stops with `The process cannot access the file`.
+In kdeps 3.51.0 and older, `--force` deletes the folder with all your files in it, and `kdeps undo` cannot bring them back. On Windows, while an agent of that folder runs, it deletes the files too, and then stops with `The process cannot access the file`.
+
+A newer kdeps deletes nothing: the old folder gets the name `my-agent.bak`.
 :::
 
 ### kdeps run: the name does not exist
@@ -196,7 +198,7 @@ The second message is from Windows. kdeps could not write a file. The cause is n
 
 Fix: free some space, then run the command again. `kdeps clean` shows what kdeps keeps and how large it is, and removes nothing until you name it: `kdeps clean models --dry-run` lists each model. To keep the models on another disk, run `kdeps config --set llm.models_dir=FOLDER`.
 
-If `kdeps new` stopped halfway, add `--force` to the next try: the folder is there already. `--force` deletes it and makes it again.
+If `kdeps new` stopped halfway, add `--force` to the next try: the folder is there already. `--force` makes the project again.
 
 ### The kdeps assets are not installed {#kdeps-assets-are-not-installed}
 

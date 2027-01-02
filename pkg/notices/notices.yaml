@@ -28,6 +28,9 @@ new.template_component: "{name} is a component, a step for a project. In a proje
 # {src} is a project folder of the person.
 new.template_folder: "{src} is a project of yours. To make a new one from it: kdeps copy {src} {dest}"
 new.template_paid: "{name} is a paid package, so kdeps makes no project of it. Run it: kdeps run {name}"
+# kdeps new NAME --force, where the folder {dir} exists: it has the name {kept} now.
+new.old_folder: "The folder that was in {dir} is {kept} now. When you do not need it, delete it"
+new.folder_in_use: "A program can have it open: stop the agent of this folder (kdeps stop), close the terminal or editor that is in it, then run the command again"
 new.more: "More: {readme} (for a coding agent: {guide})"
 new.more.component: "For a coding agent: {guide}"
 # kdeps new --verbose: how to build on the project ({skill} the command that

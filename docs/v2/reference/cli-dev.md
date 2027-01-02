@@ -650,7 +650,7 @@ kdeps new [name] [flags]
 | Flag | Description | Default |
 |---|---|---|
 | `--template, -t` | Template to use, or the name of an agent of `kdeps search` (after 3.50.0) | `api-service` |
-| `--force` | Delete the folder of that name, with each file in it, and make it again | `false` |
+| `--force` | Make the project also when the folder exists. The old folder stays, with the name `NAME.bak`. kdeps 3.51.0 and older delete it, with each file in it | `false` |
 
 **Available templates:** `api-service`, `sql-agent` (an API that stores users in its own [database](/workflow/databases), with evals), `agency`, `email-bot` (the `email_inbox` listener: a draft for each new email, after 3.50.0), `telegram-bot` (the `telegram_updates` listener: messages answered by an LLM that remembers each chat, sent back with the `telegram_post` connector, and evals that need no token), `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat` on PyBot; inside a workflow directory it goes under `components/<name>/`)
 
@@ -666,7 +666,7 @@ kdeps new my-helper --template assistant     # coding assistant; then cd my-help
 kdeps new my-agency --template agency        # agency: an entry agent (POST /api/v1/chat) that asks a helper agent
 kdeps new my-tool --template component       # component; in a workflow: components/my-tool/
 kdeps new my-chat --template chatgpt-clone   # a project with the files of a ready-made agent
-kdeps new my-agent --force                   # deletes the folder my-agent first
+kdeps new my-agent --force                   # the old folder my-agent is my-agent.bak then (3.51.0: deleted)
 ```
 
 With the name of an agent that is no template, such as `chatgpt-clone`, `kdeps new` makes a project of that agent, so that you can change it. It takes the installed agent, or downloads it. The name is the one that you give, the version is 1.0.0, and the commands in the README are for a project folder. An agent of another registry is `OWNER/REPO/NAME`. It does not copy a paid package. See [Ready-made agents](/registry/ready-made#change-an-example).
