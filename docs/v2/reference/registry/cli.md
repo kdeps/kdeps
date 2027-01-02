@@ -40,7 +40,7 @@ Each is a top-level `kdeps` command.
 | `kdeps uninstall` | Remove assets, or an installed agent or component. The databases of an agent stay, unless you add `--delete-data` |
 | `kdeps run NAME` | Run an installed agent from any folder. `--dev` is as in `kdeps run --dev` |
 | `kdeps upgrade --check` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
-| `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
+| `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package). `--self` upgrades the kdeps program: see [Machine commands](/reference/cli-machine#kdeps-upgrade) |
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens that its tool definition adds in an agent loop to the LLM context; `--assets` counts the assets of kdeps on each shelf, with their context tokens; `kdeps list <shelf>` shows the assets of one shelf with version and state, and `--assets --verbose` shows them all |
 | `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `kdeps verify`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands. |
 | `kdeps publish OWNER/REPO@TAG` | The same for a release, from any folder: print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
@@ -102,7 +102,7 @@ The folder layout:
 | `https://example.com/invoice-bot-1.2.0.kdeps` | The archive at an address |
 | `./invoice-bot-1.2.0.kdeps` | A local archive |
 
-An agent or agency goes to `~/.kdeps/agents/<name>`, and `kdeps run <name>` runs it from any folder. A component goes to `components/` when the current folder is a project, else to `~/.kdeps/components`. After the install, kdeps prints the variables that the agent needs and that are not set, and the command to run it. Put the variables in the `.env` file of the agent. Before the first `kdeps run` or `kdeps run` on a computer, kdeps does not have the files that it needs to list the variables: `kdeps run` names them.
+An agent or agency goes to `~/.kdeps/agents/<name>`, and `kdeps run <name>` runs it from any folder. A component goes to `components/` when the current folder is a project, else to `~/.kdeps/components`. After the install, kdeps prints the variables that the agent needs and that are not set, and the command to run it. Put the variables in the `.env` file of the agent. Before the first `kdeps run` on a computer, kdeps does not have the files that it needs to list the variables: `kdeps run` names them.
 
 Write `github:tools/bot` when the owner has the name of an asset set (`tools`). kdeps does not check the code of a repository, an address or a local file against a checksum; it does so for a formula. To change an agent before you run it, use `git clone`.
 
@@ -131,7 +131,7 @@ kdeps writes the name, version, source and file checksums of a package to `.kdep
 
 ## Paid packages
 
-A formula with a `pricing:` block is a paid package. `kdeps search` and `kdeps info` show its price. The seller sets a price for each month or a one-time price. You pay on kdeps.io, and kdeps.io sends a license key to your email. You do not need an account.
+A formula with a `pricing:` block is a paid package. `kdeps search` and `kdeps info` show its price. The seller sets a price for each month or a one-time price. You pay on kdeps.io, and kdeps.io sends a license key to your email. You do not need an account. In the examples here, `invoice-agency` stands for the name of the package.
 
 ```text
 $ kdeps store buy invoice-agency
