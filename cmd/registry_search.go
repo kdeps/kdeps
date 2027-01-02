@@ -119,24 +119,27 @@ const componentSet = "components/"
 // printSearchGroups prints what a person can use: the agents, then the steps
 // for a project. It counts the parts of kdeps.
 func printSearchGroups(w io.Writer, fs []formulas.Formula, query string, limit int) {
-	var agents, steps, published []formulas.Formula
+	var agents, steps, published, packs []formulas.Formula
 	for _, f := range fs {
 		switch {
 		case isPublishedPackage(f) && f.Type == pkgTypeComponent:
 			published = append(published, f)
+		case isPublishedPackage(f) && isAssetPack(f.Type):
+			packs = append(packs, f)
 		case isPublishedPackage(f):
 			agents = append(agents, f)
 		case strings.HasPrefix(searchResultName(f), componentSet):
 			steps = append(steps, f)
 		}
 	}
-	parts := len(fs) - len(agents) - len(steps) - len(published)
+	parts := len(fs) - len(agents) - len(steps) - len(published) - len(packs)
 	shown := 0
 	for _, group := range []struct {
 		title string
 		found []formulas.Formula
 	}{
 		{"search.agents", agents}, {"search.steps", steps}, {"search.components", published},
+		{"search.packs", packs},
 	} {
 		// A name with the word in it comes before a description that has it.
 		slices.SortStableFunc(group.found, func(a, b formulas.Formula) int {

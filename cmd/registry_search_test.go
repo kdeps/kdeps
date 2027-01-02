@@ -198,6 +198,7 @@ func TestRegistrySearch_Groups(t *testing.T) {
 	paid.Pricing = &formulas.Pricing{OneTime: 9}
 	useFormulas(t, agent, named, paid,
 		packageFormula("chat-rank", "1.0.0", "component", "x"),
+		packageFormula("chat-tools", "1.0.0", "asset-group", "x"),
 		packageFormula("base-component-chat_send", "1.0.0", "kdeps-component", "x"),
 		packageFormula("base-tool-chat_send", "1.0.0", "tool", "x"),
 	)
@@ -205,11 +206,11 @@ func TestRegistrySearch_Groups(t *testing.T) {
 	require.NoError(t, doRegistrySearch(cmd, "chat", "", registrySearchDefaultLimit, false))
 	got := out.String()
 	assert.Regexp(t, `(?s)^Agents .*the-chat.*chat-pro  \$9.*mailer .*\.\.\.\n\nSteps for a project .*  chat_send .*`+
-		`Steps that people published .*chat-rank.*1 more are parts of kdeps itself: kdeps search chat --verbose\n$`, got)
+		`Steps that people published .*chat-rank.*Packs of tools .*chat-tools.*1 more are parts of kdeps itself: kdeps search chat --verbose\n$`, got)
 
 	out.Reset()
 	require.NoError(t, doRegistrySearch(cmd, "chat", "", 1, false))
-	assert.Contains(t, out.String(), "4 more: kdeps search chat --limit 0")
+	assert.Contains(t, out.String(), "5 more: kdeps search chat --limit 0")
 	assert.NotContains(t, out.String(), "mailer")
 
 	out.Reset()

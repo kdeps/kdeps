@@ -418,6 +418,7 @@ install.exec_api: "  kdeps run {name} --dev   # starts its API and makes an API 
 search.agents: "Agents (kdeps install NAME, then kdeps run NAME):"
 search.steps: "Steps for a project (kdeps add NAME):"
 search.components: "Steps that people published (kdeps install NAME, then kdeps add NAME):"
+search.packs: "Packs of tools for a model (kdeps install NAME):"
 search.more: "{count} more: kdeps search {query}"
 search.parts: "{count} more are parts of kdeps itself: kdeps search {query} --verbose"
 search.parts_only: "No agent and no step for {query}. {count} parts of kdeps itself have it: kdeps search {query} --verbose"
