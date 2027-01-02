@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -35,6 +36,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
@@ -691,14 +693,37 @@ func insertLine(lines []string, at int, line string) []string {
 	return lines
 }
 
-// hasToolLoop reports whether any chat file has a loop: block (tool-using agent).
+// hasToolLoop reports whether a chat in the files has an agent loop with
+// tools. A loop with tools: none only keeps the conversation: each model can
+// do that.
 func hasToolLoop(files []chatFile) bool {
 	for _, f := range files {
-		if strings.Contains(string(f.raw), "loop:") {
-			return true
+		decoder := yaml.NewDecoder(bytes.NewReader(f.raw))
+		for {
+			var doc yaml.Node
+			if decoder.Decode(&doc) != nil {
+				break
+			}
+			if nodeHasToolLoop(&doc) {
+				return true
+			}
 		}
 	}
 	return false
+}
+
+// nodeHasToolLoop looks for a chat: with a loop: that has tools, at any depth:
+// a step can be a file, or an entry of resources: in workflow.yaml.
+func nodeHasToolLoop(node *yaml.Node) bool {
+	if _, chat := yamlEntry(node, chatKind); chat != nil {
+		_, loop := yamlEntry(chat, "loop")
+		_, tools := yamlEntry(loop, "tools")
+		off := loop == nil || loop.Value == "false" || tools != nil && tools.Value == domain.LoopToolsNone
+		if !off {
+			return true
+		}
+	}
+	return slices.ContainsFunc(node.Content, nodeHasToolLoop)
 }
 
 // modelCallsTools reports whether the named model is known to call tools.
