@@ -27,8 +27,14 @@ import (
 	"runtime"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
-	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
+
+// skippedTarget is a kind of computer that got no program, and why.
+type skippedTarget struct {
+	arch string
+	err  error
+}
 
 func buildPrepackageTarget(
 	ctx context.Context,
@@ -37,11 +43,8 @@ func buildPrepackageTarget(
 ) (string, error) {
 	outName := prepackageOutputName(pkgName, target)
 	outPath := filepath.Join(outputDir, outName)
-	fmt.Fprintf(os.Stdout, "  [%s/%s] -> %s\n", target.GOOS, target.GOARCH, outName)
-
 	basePath, tempCreated, buildErr := resolveBaseBinary(ctx, ver, target, currentExec)
 	if buildErr != nil {
-		kdepslog.Warn("build skipped", "error", buildErr)
 		return "", buildErr
 	}
 	if tempCreated {
@@ -49,11 +52,10 @@ func buildPrepackageTarget(
 	}
 
 	if embedErr := AppendEmbeddedPackage(basePath, kdepsFile, outPath); embedErr != nil {
-		kdepslog.Error("build failed", "error", embedErr)
 		return "", embedErr
 	}
 
-	fmt.Fprintf(os.Stdout, "    Created: %s\n", outPath)
+	fmt.Fprintf(os.Stdout, "Created: %s\n", outPath)
 	return outPath, nil
 }
 
@@ -94,9 +96,7 @@ func PrePackageWithFlags(ctx context.Context, args []string, flags *PrePackageFl
 		return fmt.Errorf("failed to create output directory: %w", mkdirErr)
 	}
 
-	fmt.Fprintf(os.Stdout, "Prepackaging: %s\n", kdepsFile)
-	fmt.Fprintf(os.Stdout, "Package name: %s\n", pkgName)
-	fmt.Fprintf(os.Stdout, "Runtime version: %s\n\n", ver)
+	fmt.Fprintln(os.Stdout, notices.Text("build.program", "name", pkgName, "version", ver))
 
 	currentExec, execErr := osExecutable()
 	// The running kdeps is the base of its own platform, unless --kdeps-version
@@ -105,13 +105,14 @@ func PrePackageWithFlags(ctx context.Context, args []string, flags *PrePackageFl
 		currentExec = ""
 	}
 
-	var produced, skipped []string
+	var produced []string
+	var skipped []skippedTarget
 	for _, target := range targets {
 		outPath, buildErr := buildPrepackageTarget(
 			ctx, kdepsFile, ver, currentExec, flags.Output, pkgName, target,
 		)
 		if buildErr != nil {
-			skipped = append(skipped, fmt.Sprintf("%s/%s", target.GOOS, target.GOARCH))
+			skipped = append(skipped, skippedTarget{arch: target.GOOS + "-" + target.GOARCH, err: buildErr})
 			continue
 		}
 		produced = append(produced, outPath)
@@ -122,29 +123,24 @@ func PrePackageWithFlags(ctx context.Context, args []string, flags *PrePackageFl
 
 // printPrepackageSummary prints the produced/skipped results and returns nil
 // when at least one executable was created, or an error if none were produced.
-func printPrepackageSummary(produced, skipped []string) error {
+func printPrepackageSummary(produced []string, skipped []skippedTarget) error {
 	kdeps_debug.Log("enter: printPrepackageSummary")
-	fmt.Fprintln(os.Stdout)
-	if len(produced) > 0 {
-		fmt.Fprintf(os.Stdout, "%d executable(s) created:\n", len(produced))
-		for _, p := range produced {
-			fmt.Fprintf(os.Stdout, "  %s\n", p)
-		}
+	for _, s := range skipped {
+		fmt.Fprintln(os.Stdout, notices.Text("build.program_skipped", "arch", s.arch, "error", s.err.Error()))
 	}
-	if len(skipped) > 0 {
-		fmt.Fprintf(
-			os.Stdout,
-			"\nwarning: %d architecture(s) skipped (specify --kdeps-version with a published release to download base binaries):\n",
-			len(skipped),
-		)
-		for _, s := range skipped {
-			fmt.Fprintf(os.Stdout, "  %s\n", s)
-		}
-	}
-
 	if len(produced) == 0 {
 		return errors.New("no executables were created")
 	}
+	fmt.Fprintln(os.Stdout)
+	next := "build.program_next"
+	if len(produced) > 1 {
+		next = "build.programs_next"
+	}
+	program := produced[0]
+	if !filepath.IsAbs(program) {
+		program = "." + string(filepath.Separator) + program
+	}
+	fmt.Fprintln(os.Stdout, notices.Text(next, "program", shellPath(program)))
 	return nil
 }
 

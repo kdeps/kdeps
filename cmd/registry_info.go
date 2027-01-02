@@ -23,6 +23,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -51,6 +54,8 @@ NAME is one of these:
   <component>               A kdeps component (http_request): how a step calls it
                             and the inputs that most steps use; --verbose has all
   <name>                    A local component, agent or agency, else a formula
+  <file>                    A package file (my-agent-1.0.0.kdeps): what it is,
+                            what it needs, and its README
   <owner>/<repo>/<name>     A formula in the registry github.com/<owner>/<repo>
   <owner>/<repo>            Root README of a GitHub repository
   <owner>/<repo>:<subdir>   README inside a subdirectory of a GitHub repository
@@ -72,6 +77,10 @@ Examples:
 
 func doRegistryInfo(cmd *cobra.Command, ref string) error {
 	kdeps_debug.Log("enter: doRegistryInfo")
+
+	if isPackage(ref) && !strings.Contains(ref, "://") {
+		return printPackageFileInfo(cmd, ref)
+	}
 
 	// A bare name is a local component before an asset set of the same
 	// name ("memory"); a set/name ref is an asset item before a remote repo.
@@ -106,6 +115,48 @@ func doRegistryInfo(cmd *cobra.Command, ref string) error {
 	}
 
 	return printRemoteReadme(cmd, ref)
+}
+
+// printPackageFileInfo says what the package file that somebody sent is, and
+// what it needs, and runs nothing of it.
+func printPackageFileInfo(cmd *cobra.Command, file string) error {
+	if _, err := os.Stat(file); err != nil {
+		return missingPackageFile(file, err)
+	}
+	dir, cleanup, err := extractToTempDir(file)
+	if err != nil {
+		return fmt.Errorf("read %s: %w", file, err)
+	}
+	defer cleanup()
+	m, err := loadArchiveManifest(dir)
+	if err != nil {
+		return fmt.Errorf("read %s: %w", file, err)
+	}
+	w := cmd.OutOrStdout()
+	fmt.Fprintf(w, "%s %s (%s)\n", m.Name, cmp.Or(m.Version, "with no version"), m.Type)
+	if m.Description != "" {
+		fmt.Fprintf(w, "  %s\n", m.Description)
+	}
+	if filepath.Ext(file) == komponentExtension {
+		fmt.Fprintln(w, "\n"+notices.Text("info.component_file", "file", shellPath(file), "name", m.Name))
+	} else {
+		if vars, _ := agentNeeds(dir); len(vars) > 0 {
+			fmt.Fprintln(w, "\n"+notices.Text("info.file_needs", "vars", strings.Join(vars, ", ")))
+		}
+		fmt.Fprintln(w, "\n"+notices.Text("info.agent_file", "file", shellPath(file)))
+	}
+	if readme := findReadmeInDir(dir); readme != "" {
+		fmt.Fprint(w, "\n"+renderMarkdown(readme))
+	}
+	return nil
+}
+
+// missingPackageFile is the error for a package file that cannot be read.
+func missingPackageFile(file string, err error) error {
+	if errors.Is(err, fs.ErrNotExist) {
+		return errors.New(notices.Text("info.no_file", "file", file))
+	}
+	return err
 }
 
 // noFormulaError says what the name ref can be: a step of this project, or a

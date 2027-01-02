@@ -60,11 +60,11 @@ fi
 mkdir -p "$TOKEN_HOME/.kdeps/policy"
 printf 'tools:\n  bash_exec: T3\n' > "$TOKEN_HOME/.kdeps/policy/permission.yaml"
 OUTPUT=$(tok bash_exec --ttl 7d) || true
-TYPO=$(tok bash_exce) || true
+TYPO=$(tok bash_exce) && TYPO="accepted: $TYPO"
 if ! output_grep_fixed "Warning" "$OUTPUT" && output_grep_fixed 'did you mean "bash_exec"?' "$TYPO"; then
-    test_passed "[PASS] kdeps allow warns about a scope that opens nothing"
+    test_passed "[PASS] kdeps allow refuses a mistyped name"
 else
-    test_failed "[FAIL] kdeps allow warns about a scope that opens nothing" "got: $OUTPUT / $TYPO"
+    test_failed "[FAIL] kdeps allow refuses a mistyped name" "got: $OUTPUT / $TYPO"
 fi
 
 echo ""

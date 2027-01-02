@@ -729,10 +729,11 @@ func inSingleQuotes(text string) string {
 }
 
 // tryAsk is the kdeps ask command below the curl command of a server that
-// starts, or "". In a container the other terminal has no kdeps.
+// starts, or "". In a container the other terminal has no kdeps, and who runs
+// a program of kdeps build --to binary has none either.
 func tryAsk(workflow *domain.Workflow, addr string) string {
 	forms := validator.Forms(workflow)
-	if _, _, err := callAddress(addr); err != nil || len(forms) == 0 || insideContainer() {
+	if _, _, err := callAddress(addr); err != nil || len(forms) == 0 || insideContainer() || packedProgram() != "" {
 		return ""
 	}
 	several := slices.ContainsFunc(forms, func(f formpage.Form) bool { return f.Path != forms[0].Path })

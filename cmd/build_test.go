@@ -310,7 +310,7 @@ deploy:
 func TestBuildImage_InvalidPath(t *testing.T) {
 	err := cmd.BuildImage(&cobra.Command{}, []string{"/nonexistent/path"})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to access path")
+	assert.Contains(t, err.Error(), "does not exist")
 }
 
 func TestBuildImage_InvalidPackage(t *testing.T) {
@@ -387,7 +387,7 @@ func TestBuildImage_EmptyDirectory(t *testing.T) {
 func TestBuildImage_NonExistentFile(t *testing.T) {
 	err := cmd.BuildImage(&cobra.Command{}, []string{"/completely/nonexistent/file.yaml"})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to access path")
+	assert.Contains(t, err.Error(), "does not exist")
 }
 
 func TestBuildImage_UnsupportedGPUType(t *testing.T) {

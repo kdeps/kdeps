@@ -407,7 +407,7 @@ func warmupLlamafiles(workflow *domain.Workflow) {
 			continue
 		}
 		fmt.Fprintf(os.Stdout, "  %s is running\n", model)
-		if model == pybotModel {
+		if model == pybotModel && packedProgram() == "" {
 			fmt.Fprintln(os.Stdout, "    "+notices.Text("run.pybot_hint"))
 		}
 	}

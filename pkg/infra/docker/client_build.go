@@ -71,6 +71,7 @@ func (c *Client) BuildImage(
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	log := newBuildLog(ctx, os.Stdout)
 	scanner := bufio.NewScanner(resp.Body)
 	for scanner.Scan() {
 		buildResp, ok := parseBuildResponseLine(scanner.Bytes())
@@ -79,11 +80,12 @@ func (c *Client) BuildImage(
 		}
 
 		if buildErr := buildErrorFromResponse(buildResp); buildErr != nil {
+			log.printTail(os.Stderr)
 			return buildErr
 		}
 
 		if buildResp.Stream != "" {
-			_, _ = fmt.Fprint(os.Stdout, buildResp.Stream)
+			log.add(buildResp.Stream)
 		}
 	}
 
@@ -92,6 +94,15 @@ func (c *Client) BuildImage(
 	}
 
 	return nil
+}
+
+// Reachable is nil when Docker answers, or else says how to get there.
+func (c *Client) Reachable(ctx context.Context) error {
+	_, err := c.Cli.Ping(ctx, client.PingOptions{})
+	if client.IsErrConnectionFailed(err) {
+		return fmt.Errorf("%s\n(%w)", notices.Text("build.no_docker"), err)
+	}
+	return nil // any other trouble shows in the build, with its cause
 }
 
 // networkBuildArgs are the proxy and CA settings for the build, as build

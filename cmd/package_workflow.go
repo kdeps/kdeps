@@ -27,6 +27,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 )
@@ -55,19 +56,12 @@ func resolvePackageOutputDir(flags *PackageFlags, defaultName string) (string, s
 
 // printWorkflowPackageSuccess prints the post-package summary for workflows.
 func printWorkflowPackageSuccess(archivePath, composeNote string) {
-	fmt.Fprintln(os.Stdout, "Workflow validated")
-	fmt.Fprintln(os.Stdout, "Resources collected")
-	fmt.Fprintln(os.Stdout, "Dependencies resolved")
-	fmt.Fprintln(os.Stdout, "Package created")
-	fmt.Fprintln(os.Stdout)
 	fmt.Fprintf(os.Stdout, "Created: %s\n", archivePath)
 	if composeNote != "" {
 		fmt.Fprintln(os.Stdout, composeNote)
 	}
 	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "Next steps:")
-	fmt.Fprintf(os.Stdout, "  kdeps build %s               # Docker image\n", shellPath(archivePath))
-	fmt.Fprintf(os.Stdout, "  kdeps build --to binary %s   # one binary, no Docker\n", shellPath(archivePath))
+	fmt.Fprintln(os.Stdout, notices.Text("build.package_next", "file", shellPath(archivePath)))
 }
 
 // PackageWorkflowWithFlags packages a workflow into a .kdeps file with injected flags.

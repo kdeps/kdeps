@@ -70,7 +70,8 @@ func tgz(t *testing.T, files map[string]string) []byte {
 	return buf.Bytes()
 }
 
-const botProject = "apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: bot\n  version: 1.0.0\n  description: Answers\n"
+const botProject = "apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: bot\n  version: 1.0.0\n  description: Answers\n  targetActionId: act\n" +
+	"resources:\n  - actionId: act\n    apiResponse:\n      success: true\n"
 
 // publishHome is a project in the current folder, an empty home, a registry
 // with other, and a fake GitHub.
@@ -118,7 +119,6 @@ func TestPublish_ProjectFolder(t *testing.T) {
 	require.Error(t, err)
 	want := []string{
 		"bot 1.0.0 is not on GitHub yet",
-		"kdeps validate",
 		"git init -b main",
 		"git add .",
 		`git commit -m "Release 1.0.0"`,
@@ -189,7 +189,7 @@ func TestPublish_ProjectFolderErrors(t *testing.T) {
 	require.ErrorContains(t, err, "the project is the folder sub of its repository")
 	out, _, err := runNames(t, "publish", "--check", "sub")
 	require.NoError(t, err)
-	assert.Contains(t, out, "cd sub\n  kdeps validate\n  # this project is the folder sub")
+	assert.Contains(t, out, "cd sub\n  # this project is the folder sub")
 
 	// A folder with no project, and a price on a folder.
 	t.Chdir(t.TempDir())

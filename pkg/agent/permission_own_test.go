@@ -131,13 +131,19 @@ func TestOwnPolicy_RefusalsNameTheFile(t *testing.T) {
 	require.ErrorContains(t, stageGate(t.Context(), executor.Stage{Kind: "exec"}), p.own.path)
 }
 
-func TestTokenScopeWarning(t *testing.T) {
+func TestCheckTokenScope(t *testing.T) {
 	ownPolicyFile(t, "", "tools:\n  bash_exec: T3\nresources:\n  exec: T3\n")
-	assert.Empty(t, TokenScopeWarning("bash_exec"))
-	assert.Empty(t, TokenScopeWarning("stage:exec"))
-	assert.Contains(t, TokenScopeWarning("bash_exce"), `did you mean "bash_exec"?`)
-	assert.Contains(t, TokenScopeWarning("write_file"), "tools:\n  write_file: T3")
-	assert.Contains(t, TokenScopeWarning("stage:python"), "resources:\n  python: T3")
+	warning := func(scope string) string {
+		text, err := CheckTokenScope(scope)
+		require.NoError(t, err)
+		return text
+	}
+	assert.Empty(t, warning("bash_exec"))
+	assert.Empty(t, warning("stage:exec"))
+	_, err := CheckTokenScope("bash_exce")
+	require.EqualError(t, err, `kdeps has no bash_exce; did you mean "bash_exec"?`)
+	assert.Contains(t, warning("write_file"), "tools:\n  write_file: T3")
+	assert.Contains(t, warning("stage:python"), "resources:\n  python: T3")
 }
 
 func TestEventWarnings(t *testing.T) {

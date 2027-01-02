@@ -3,16 +3,19 @@
 This page lists every field and option. The [overview](/deploy/binaries) shows what it does and a first example.
 
 
-`kdeps build --to binary` embeds a `.kdeps` workflow archive directly into the kdeps binary, producing a single self-contained executable per architecture. Copy it to the target machine and run it - no kdeps installation required.
+`kdeps build --to binary` embeds a `.kdeps` workflow archive directly into the kdeps binary, producing one self-contained executable for the kind of computer that runs the command, or for the one that `--arch` names. Copy it to the target machine and run it - no kdeps installation required.
 
 ## Overview
 
 ```bash
-# Bundle for all architectures
+# For the kind of computer that you build on
 kdeps build --to binary myagent-1.0.0.kdeps
 
-# Bundle for a single target
+# For another kind
 kdeps build --to binary myagent-1.0.0.kdeps --arch linux-amd64
+
+# One of each (after 3.50.0; in 3.50.0, leave --arch out)
+kdeps build --to binary myagent-1.0.0.kdeps --arch all
 
 # Write to a custom directory
 kdeps build --to binary myagent-1.0.0.kdeps --output dist/
@@ -69,7 +72,7 @@ kdeps build --to binary dist/my-agent-1.0.0.kdeps --output dist/
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--output`, `-o` | `.` | Directory where binaries are written |
-| `--arch` | *(all)* | Limit to one target: `linux-amd64`, `darwin-arm64`, ... |
+| `--arch` | *(this computer)* | The target: `linux-amd64`, `darwin-arm64`, ..., or `all` for each one. In 3.50.0 and older, the default is each one |
 | `--kdeps-version` | *(running version)* | Specific kdeps release to download as base binary. In 3.48.0 and older, it has no effect on the binary for the platform of your own computer |
 | `--include-models` | off | Put the chat models inside, for a machine with no network. See [Packaging commands](/reference/deploy/cli#kdeps-bundle-prepackage) |
 
@@ -102,7 +105,7 @@ give `--kdeps-version <release>`.
 Raise `metadata.version`, package the project, and make the binary again. The name of the file has the version, so the old binary stays:
 
 ```bash
-kdeps build --to binary myagent-1.1.0.kdeps --output dist/   # dist/myagent-1.1.0-linux-amd64 and the others
+kdeps build --to binary myagent-1.1.0.kdeps --arch all --output dist/   # dist/myagent-1.1.0-linux-amd64 and the others
 ```
 
 ## Using with CI/CD
@@ -130,7 +133,8 @@ jobs:
       - name: Make the binaries
         run: |
           kdeps build --to package . --output dist/
-          kdeps build --to binary dist/*.kdeps --output binaries/
+          # In kdeps 3.50.0 and older, leave "--arch all" out
+          kdeps build --to binary dist/*.kdeps --arch all --output binaries/
 
       - uses: actions/upload-artifact@v4
         with:

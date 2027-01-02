@@ -384,8 +384,8 @@ func tryItToken() string {
 	agentName := config.ActiveAgent()
 	if cfg, err := config.LoadStructWithAgent(agentName); err == nil && cfg.APIAuthToken != "" &&
 		os.Getenv("KDEPS_API_AUTH_TOKEN") == cfg.APIAuthToken {
-		command := "kdeps config --token"
-		if ok, _ := config.HasAgentProfile(agentName); ok {
+		command := tokenCommand()
+		if ok, _ := config.HasAgentProfile(agentName); ok && packedProgram() == "" {
 			command += " --agent " + agentName
 		}
 		if out := shellOutput(command); out != "" {

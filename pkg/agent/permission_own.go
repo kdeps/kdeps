@@ -224,8 +224,9 @@ func knownToolNames(builtin permissionPolicy, workflow *domain.Workflow) []strin
 	return names
 }
 
-// TokenScopeWarning says why a token for scope opens nothing, or "".
-func TokenScopeWarning(scope string) string {
+// CheckTokenScope fails for a scope that is a mistyped name. Its text says why
+// a token for a correct scope opens nothing, or is "".
+func CheckTokenScope(scope string) (string, error) {
 	policy, builtin := loadPermissionPolicy(), builtinNames()
 	name, step := strings.CutPrefix(scope, "stage:")
 	table, key, known := policy.Tools, "tools", knownToolNames(builtin, nil)
@@ -234,17 +235,17 @@ func TokenScopeWarning(scope string) string {
 		known = append(known, slices.Collect(maps.Keys(builtin.Resources))...)
 	}
 	if requiredIn(policy, table, name) == PermissionToken {
-		return ""
+		return "", nil
 	}
 	if hint := typoHint(name, known); hint != "" {
-		return fmt.Sprintf("kdeps has no %s, so this token opens nothing%s", name, hint)
+		return "", fmt.Errorf("kdeps has no %s%s", name, hint)
 	}
 	path, err := userPermissionPolicyPath()
 	if err != nil {
 		path = "~/.kdeps/policy/permission.yaml"
 	}
-	return fmt.Sprintf("the tool policy asks no token for %s, so this one changes nothing. "+
-		"To make it need one, add to %s:\n%s:\n  %s: T3", name, path, key, name)
+	return fmt.Sprintf("%s runs without this already, so it changes nothing. "+
+		"To guard %s, add to %s:\n%s:\n  %s: T3", name, name, path, key, name), nil
 }
 
 // EventToolWarnings lists the tool names in the tools: list of an event that

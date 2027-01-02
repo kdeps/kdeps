@@ -19,7 +19,9 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -38,6 +40,9 @@ func resolveBuildWorkflowPaths(packagePath string) (string, string, func(), erro
 	// Check if packagePath exists and is a file or directory
 	info, statErr := os.Stat(packagePath)
 	if statErr != nil {
+		if errors.Is(statErr, fs.ErrNotExist) {
+			return "", "", nil, missingPathError(packagePath)
+		}
 		return "", "", nil, fmt.Errorf("failed to access path: %w", statErr)
 	}
 

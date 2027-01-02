@@ -117,7 +117,7 @@ func TestExportK8sInternal_InvalidPath(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "nonexistent")
 	err := exportK8sInternal(nil, []string{missing}, &K8sFlags{})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to access path")
+	assert.Contains(t, err.Error(), "does not exist: give a workflow.yaml or its folder")
 }
 
 func TestExportK8sInternal_WorkflowDir(t *testing.T) {
