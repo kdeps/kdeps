@@ -21,7 +21,9 @@ pkgs="espeak espeak-ng tesseract-ocr imagemagick"
 sudo scripts/ci-retry.sh 300 apt-get update
 # Ubuntu 26.04 dropped wkhtmltopdf. The jammy build still runs there.
 # If it cannot be installed, the pdf e2e test skips.
-candidate=$(apt-cache policy wkhtmltopdf | awk '/Candidate:/ {print $2; exit}')
+# awk reads to the end: when it stopped at the first match, apt-cache could
+# fail on the closed pipe (exit code 100) and end this script.
+candidate=$(apt-cache policy wkhtmltopdf | awk '/Candidate:/ && !found {print $2; found = 1}')
 if [ -n "$candidate" ] && [ "$candidate" != "(none)" ]; then
   wk=wkhtmltopdf
 else
