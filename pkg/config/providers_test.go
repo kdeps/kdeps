@@ -45,10 +45,23 @@ func TestCloudLLMProviders_DefaultModel(t *testing.T) {
 
 	// Left empty: platforms hosting many models with no single canonical
 	// default, none of which pkg/agent's own catalog picks either.
-	empty := []string{"openrouter", "huggingface", "cloudflare", "maritaca", "ernie", "bedrock", "watsonx"}
+	empty := []string{"openrouter", "huggingface", "cloudflare", "maritaca", "ernie", "aiapi-network", "bedrock", "watsonx"}
 	for _, name := range empty {
 		p, ok := byName[name]
 		require.True(t, ok, "provider %q missing from registry", name)
 		assert.Empty(t, p.DefaultModel, "provider %q", name)
 	}
+}
+
+func TestLookupProvider_AIAPINetwork(t *testing.T) {
+	p, ok := LookupProvider("aiapi-network")
+	require.True(t, ok)
+	assert.True(t, p.OpenAICompatible())
+	assert.Equal(t, "https://api.aiapi.network/v1", p.BaseURL())
+	assert.Equal(t, "aiapi_network_api_key", p.YAMLKey)
+	assert.Equal(t, "AIAPI_NETWORK_API_KEY", p.EnvVar)
+
+	spec, ok := providerByName("aiapi-network")
+	require.True(t, ok)
+	assert.Empty(t, spec.keyFallbacks)
 }

@@ -1,0 +1,11 @@
+# OpenAI-compatible LLM provider: kdeps registers a chat backend named after
+# this file and reads its key from llm.aiapi_network_api_key in ~/.kdeps/config.yaml.
+version: 1.0.0
+name: aiapi-network
+label: AI API (aiapi.network)
+order: 155                # position in provider lists and the setup prompt
+configKey: aiapi_network_api_key
+envVar: AIAPI_NETWORK_API_KEY
+url: https://api.aiapi.network
+chatPath: /v1/chat/completions
+hosts: [aiapi.network]

@@ -5,7 +5,7 @@ Overview: [LLM backends](/workflow/resources/llm-backends).
 
 Per-provider configuration for all backends supported by kdeps. Backend and API keys go in `~/.kdeps/config.yaml`. See [LLM backends](/workflow/resources/llm-backends) for routing and streaming.
 
-These OpenAI-compatible providers are YAML files in the `providers` asset set, not code: OpenAI, Mistral, Together, Perplexity, Groq, DeepSeek, OpenRouter, xAI, HuggingFace, Cloudflare, Maritaca, Ernie. `kdeps upgrade providers` refreshes their endpoints. To add a provider, add a file. See [OpenAI-compatible providers](/workflow/resources/llm-backends#openai-compatible-providers).
+These OpenAI-compatible providers are YAML files in the `providers` asset set, not code: OpenAI, Mistral, Together, Perplexity, Groq, DeepSeek, OpenRouter, xAI, HuggingFace, Cloudflare, Maritaca, Ernie, AI API. `kdeps upgrade providers` refreshes their endpoints. To add a provider, add a file. See [OpenAI-compatible providers](/workflow/resources/llm-backends#openai-compatible-providers).
 
 Every model here is probabilistic: the same prompt can return different text each call. Determinism comes from the [workflow](/workflow/) around the model, not from the model. See [Deterministic by design](/reference/start/why-kdeps#deterministic-by-design).
 
@@ -207,6 +207,19 @@ llm:
 ```
 
 Ids use the `provider/model` form, for example `google/gemma-4-31b-it:free`. The live catalog is at [openrouter.ai/models](https://openrouter.ai/models).
+
+## AI API (aiapi.network)
+
+One key for hosted models from several labs. Get a key at [aiapi.network/keys](https://aiapi.network/keys).
+
+```yaml
+# ~/.kdeps/config.yaml
+llm:
+  backend: aiapi-network
+  aiapi_network_api_key: ...   # or AIAPI_NETWORK_API_KEY
+```
+
+Put the model in `name:` below `model:`, for example `glm-5.3-flash` or `gpt-6.1-terra`. The provider file sets no default model, so it stays out of auto-router's cloud fallback.
 
 ## AWS bedrock
 

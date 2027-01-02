@@ -2274,7 +2274,7 @@ func TestSchemaValidator_GetEnumValues_EdgeCases(t *testing.T) {
 			expected: []interface{}{
 				"file", "gguf", "ollama", "openai", "anthropic", "google", "mistral",
 				"together", "perplexity", "cohere", "groq", "deepseek", "openrouter", "xai", "huggingface",
-				"cloudflare", "maritaca", "ernie", "bedrock", "watsonx",
+				"cloudflare", "maritaca", "ernie", "aiapi-network", "bedrock", "watsonx",
 			},
 		},
 		{
@@ -2332,7 +2332,7 @@ func TestSchemaValidator_GetEnumValues_EdgeCases(t *testing.T) {
 			expected: []interface{}{
 				"file", "gguf", "ollama", "openai", "anthropic", "google", "mistral",
 				"together", "perplexity", "cohere", "groq", "deepseek", "openrouter", "xai", "huggingface",
-				"cloudflare", "maritaca", "ernie", "bedrock", "watsonx",
+				"cloudflare", "maritaca", "ernie", "aiapi-network", "bedrock", "watsonx",
 			},
 		},
 		{

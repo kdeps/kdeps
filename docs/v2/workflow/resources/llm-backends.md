@@ -164,7 +164,7 @@ Run `kdeps config --edit` to open the config file, or edit it directly.
 
 ## OpenAI-compatible providers
 
-OpenAI, Mistral, Together, Perplexity, Groq, DeepSeek, OpenRouter, xAI, HuggingFace, Cloudflare, Maritaca and Ernie are not compiled into kdeps. Each is a file in the `providers` asset set (`kdeps upgrade providers`) that declares the chat endpoint and the key's source. For each file, kdeps:
+OpenAI, Mistral, Together, Perplexity, Groq, DeepSeek, OpenRouter, xAI, HuggingFace, Cloudflare, Maritaca, Ernie and AI API (aiapi.network) are not compiled into kdeps. Each is a file in the `providers` asset set (`kdeps upgrade providers`) that declares the chat endpoint and the key's source. For each file, kdeps:
 
 - registers a chat backend with that name, and exports the key from `config.yaml`
 - lists the provider in setup, in `kdeps doctor`, and in the permitted values of the `backend:` field
