@@ -92,6 +92,7 @@ const categories: MenuCategory[] = [
           { title: 'Find a guide', desc: 'All the guides, sorted by what the agent does', link: '/workflow/#find-a-guide' },
           { title: 'Run on a schedule', desc: 'A job each morning, or when a page, a feed or a folder changes', link: '/workflow/watch' },
           { title: 'Chat bots', desc: 'An agent that answers on Telegram, Slack, Discord or WhatsApp', link: '/workflow/chat-bots' },
+          { title: 'Put a chat button on your website', desc: 'One line of HTML for a website that you have', link: '/workflow/chat-button' },
           { title: 'Store data', desc: 'A SQLite or Postgres database that stays after a restart', link: '/workflow/databases' },
           { title: 'Ask your agent in the terminal', desc: 'A question, a chat or a file, with no curl and no token', link: '/workflow/ask-your-agent' },
           { title: 'Test a workflow', desc: 'Evals with no model and no API key', link: '/workflow/testing' },

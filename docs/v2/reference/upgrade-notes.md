@@ -29,6 +29,7 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 
 - New: [`kdeps ask "Hello!"`](/workflow/ask-your-agent) asks an agent that runs, with no `curl`, no token and no JSON.
 - New: [`kdeps new my-chat --template chatgpt-clone`](/registry/ready-made#change-an-example) makes a project of a ready-made agent.
+- New: [`kdeps add widget`](/workflow/chat-button) makes a chat button for a website that you already have.
 - `kdeps restart` checks the project first. With a mistake in it, the agent that runs goes on as it was. `--all` starts each agent in the background again.
 - `kdeps run --background` makes the API token on a computer that has none.
 - [`kdeps model-server router --watch`](/reference/llm-server/#router-without-kubernetes) takes a stopped model server out of the list of the router. The router also reads the load of llama.cpp servers.

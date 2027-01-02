@@ -144,7 +144,7 @@ kdeps new my-chat --template chatgpt-clone
 | Ask your agent a question in the terminal | [Ask your agent](https://kdeps.com/workflow/ask-your-agent) (in a release after 3.50.0) |
 | See mistakes while you type | [Set up your editor](https://kdeps.com/reference/editors) |
 | See which agents run on your computer, or stop one | [Run agents in the background](https://kdeps.com/workflow/background) |
-| Let other people use your agent | [Show it with a link](https://kdeps.com/workflow/share), [put it online](https://kdeps.com/deploy/online), [publish it](https://kdeps.com/registry/#share-your-own-agent), [sell it](https://kdeps.com/registry/sell) |
+| Let other people use your agent | [Put a chat button on your website](https://kdeps.com/workflow/chat-button) (in a release after 3.50.0), [show it with a link](https://kdeps.com/workflow/share), [put it online](https://kdeps.com/deploy/online), [publish it](https://kdeps.com/registry/#share-your-own-agent), [sell it](https://kdeps.com/registry/sell) |
 | Install in another way, or update | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
 
 ## What you can build
