@@ -77,10 +77,18 @@ func TestBuildDisk_Errors(t *testing.T) {
 	require.Error(t, err)
 }
 
+// useHome makes dir the home folder: Windows does not read HOME.
+func useHome(t *testing.T, dir string) {
+	t.Helper()
+	orig := osUserHomeDir
+	t.Cleanup(func() { osUserHomeDir = orig })
+	osUserHomeDir = func() (string, error) { return dir, nil }
+}
+
 // assembleDisk mounts one folder in the container and takes the file "disk".
 func TestAssembleDisk(t *testing.T) {
 	home, in := t.TempDir(), t.TempDir()
-	t.Setenv("HOME", home)
+	useHome(t, home)
 	orig := execCommandContext
 	t.Cleanup(func() { execCommandContext = orig })
 
@@ -116,7 +124,7 @@ func TestAssembleDisk(t *testing.T) {
 }
 
 func TestAssembleDisk_MissingInput(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	useHome(t, t.TempDir())
 	gone := filepath.Join(t.TempDir(), "gone")
 	require.ErrorContains(t, assembleDisk(t.Context(), gone, "amd64", FormatRaw, gone), "failed to move")
 }
