@@ -593,8 +593,9 @@ func runWorkflow(cmd *cobra.Command, workflow *domain.Workflow, workflowPath str
 	}
 	defer unlimit()
 	printHostLimit(withOtherAgents(workflow)...)
+	// An agent in the background cannot ask for a token, so it makes one.
 	if connErr := ensureWorkflowRuntimeConfig(
-		flags.DevMode || flags.Share != "", !flags.stdio(), withOtherAgents(workflow)...,
+		flags.DevMode || flags.Share != "" || flags.Background, !flags.stdio(), withOtherAgents(workflow)...,
 	); connErr != nil {
 		return withDoctorHint(connErr)
 	}
