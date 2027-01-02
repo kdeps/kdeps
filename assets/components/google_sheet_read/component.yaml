@@ -1,0 +1,50 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: google_sheet_read
+  description: "Read the rows of a Google Sheet, such as the answers of a Google Form. A public sheet needs no key"
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: url
+      type: string
+      required: true
+      description: "Address of the sheet, as your browser shows it"
+    - name: sheet
+      type: string
+      description: "Name of the sheet, as on its tab. Empty is the one that is open in the address"
+    - name: columns
+      type: array
+      description: "Names of the columns to return. Empty is all columns"
+    - name: headerRow
+      type: integer
+      description: "Number of the row with the names of the columns, when it is not the first row with a value"
+    - name: offset
+      type: integer
+      description: "Rows to skip"
+    - name: maxRows
+      type: integer
+      description: "The most rows to return. Empty is all rows"
+    - name: rowNumber
+      type: boolean
+      description: "true gives each row also rowNumber, its number in the sheet"
+  output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [rows, columns, sheet, sheets, count, total]
+resources:
+  - actionId: call
+    name: Call google_sheet_read
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/google_sheet_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 300s
+      data:
+        url: "{{ get('google_sheet_read.url') }}"
+        sheet: "{{ get('google_sheet_read.sheet') }}"
+        columns: "{{ get('google_sheet_read.columns') }}"
+        headerRow: "{{ get('google_sheet_read.headerRow') }}"
+        offset: "{{ get('google_sheet_read.offset') }}"
+        maxRows: "{{ get('google_sheet_read.maxRows') }}"
+        rowNumber: "{{ get('google_sheet_read.rowNumber') }}"

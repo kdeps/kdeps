@@ -1,4 +1,4 @@
-version: 1.38.0
+version: 1.39.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -29,6 +29,7 @@ tools:
   load_document: T0
   compare_files: T0
   sheet_read: T0
+  google_sheet_read: T0
   table_query: T0        # reads files into a database in memory; only SELECT runs
   file_server_list: T0   # lists files on the server in FILE_SERVER_URL
   pdf_form_read: T0
@@ -82,6 +83,7 @@ tools:
   write_file: T1
   edit_file: T1
   sheet_write: T1
+  google_sheet_write: T1  # adds and changes rows; Google keeps the old versions
   calendar_write: T1
   word_write: T1
   office_texts: T1

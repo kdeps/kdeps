@@ -112,6 +112,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Store data', '/workflow/databases'],
   ['Workflow basics', 'Make a report', '/workflow/reports'],
   ['Workflow basics', 'Excel, Word and PowerPoint files', '/workflow/office-files'],
+  ['Workflow basics', 'Google Sheets', '/workflow/google-sheets'],
   ['Workflow basics', 'PDF files', '/workflow/pdf'],
   ['Workflow basics', 'Zip files and saved emails', '/workflow/zip-and-email'],
   ['Workflow basics', 'JSON, XML, YAML and other data files', '/workflow/data-files'],
@@ -701,6 +702,7 @@ export default defineConfig({
               collapsed: true,
               items: [
                 { text: 'Reads Excel, Word and PowerPoint', link: '/workflow/office-files' },
+                { text: 'Reads and fills in Google Sheets', link: '/workflow/google-sheets' },
                 { text: 'Reads and makes PDF files', link: '/workflow/pdf' },
                 { text: 'Makes a report', link: '/workflow/reports' },
                 { text: 'Reads and writes JSON, XML and YAML files', link: '/workflow/data-files' },

@@ -29,6 +29,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/google"
 	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/office"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
@@ -72,6 +73,13 @@ func sheetRead(path string, args map[string]any) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	return tableResult(book.Names, sheet, table, args)
+}
+
+// tableResult is the answer with the columns and the rows that args ask for.
+func tableResult(
+	names []string, sheet *office.Sheet, table *office.Table, args map[string]any,
+) (map[string]any, error) {
 	columns, err := namesArg(args, argColumns)
 	if err != nil {
 		return nil, err
@@ -97,7 +105,7 @@ func sheetRead(path string, args map[string]any) (map[string]any, error) {
 		rows = rows[:min(limit, len(rows))]
 	}
 	out := map[string]any{
-		argSheet: sheet.Name, "sheets": book.Names, argColumns: table.Columns, argRows: rows,
+		argSheet: sheet.Name, "sheets": names, argColumns: table.Columns, argRows: rows,
 		"count": len(rows), "total": total,
 	}
 	if sheet.NoResult > 0 {
@@ -150,37 +158,9 @@ func sheetWrite(path string, args map[string]any) (map[string]any, error) {
 	if ext := strings.ToLower(filepath.Ext(path)); ext != ".xlsx" && ext != ".xlsm" {
 		return nil, errors.New("the name of an Excel file ends with .xlsx")
 	}
-	write := office.SheetWrite{
-		Sheet: stringArg(args, argSheet), HeaderRow: intArg(args, argHeaderRow),
-		Append: boolArg(args, argAppend), Key: stringArg(args, argKey),
-	}
-	var err error
-	if write.Columns, err = namesArg(args, argColumns); err != nil {
-		return nil, err
-	}
-	rows, err := jsonArg(args, argRows)
+	write, err := sheetWriteArgs(args)
 	if err != nil {
 		return nil, err
-	}
-	switch v := rows.(type) {
-	case nil:
-	case []any:
-		write.Rows = v
-	case map[string]any:
-		write.Rows = []any{v}
-	default:
-		return nil, errors.New("rows is a list of objects, such as [{\"city\": \"Delft\", \"total\": 4}]")
-	}
-	cells, err := jsonArg(args, argCells)
-	if err != nil {
-		return nil, err
-	}
-	var isObject bool
-	if write.Cells, isObject = cells.(map[string]any); cells != nil && !isObject {
-		return nil, errors.New("cells is an object, such as {\"B2\": 4}")
-	}
-	if rows == nil && len(write.Cells) == 0 {
-		return nil, errors.New("give rows or cells to write")
 	}
 	var done *office.SheetWritten
 	err = changeDocument(path, func(data []byte) ([]byte, error) {
@@ -200,6 +180,43 @@ func sheetWrite(path string, args map[string]any) (map[string]any, error) {
 	return out, nil
 }
 
+// sheetWriteArgs is what a call writes to a sheet.
+func sheetWriteArgs(args map[string]any) (office.SheetWrite, error) {
+	write := office.SheetWrite{
+		Sheet: stringArg(args, argSheet), HeaderRow: intArg(args, argHeaderRow),
+		Append: boolArg(args, argAppend), Key: stringArg(args, argKey),
+	}
+	var err error
+	if write.Columns, err = namesArg(args, argColumns); err != nil {
+		return write, err
+	}
+	rows, err := jsonArg(args, argRows)
+	if err != nil {
+		return write, err
+	}
+	switch v := rows.(type) {
+	case nil:
+	case []any:
+		write.Rows = v
+	case map[string]any:
+		write.Rows = []any{v}
+	default:
+		return write, errors.New("rows is a list of objects, such as [{\"city\": \"Delft\", \"total\": 4}]")
+	}
+	cells, err := jsonArg(args, argCells)
+	if err != nil {
+		return write, err
+	}
+	var isObject bool
+	if write.Cells, isObject = cells.(map[string]any); cells != nil && !isObject {
+		return write, errors.New("cells is an object, such as {\"B2\": 4}")
+	}
+	if rows == nil && len(write.Cells) == 0 {
+		return write, errors.New("give rows or cells to write")
+	}
+	return write, nil
+}
+
 // documentPath is the file of a call, when the call may use it.
 func documentPath(ctx context.Context, tool string, args map[string]any) (string, error) {
 	if err := ctxReady(ctx, tool); err != nil {
@@ -208,6 +225,10 @@ func documentPath(ctx context.Context, tool string, args map[string]any) (string
 	path := stringArg(args, argFilePath)
 	if path == "" {
 		return "", fmt.Errorf("%s: %s is required", tool, argFilePath)
+	}
+	if google.IsSheet(path) {
+		return "", fmt.Errorf("%s: this is the address of a Google Sheet: use %s or %s", tool,
+			toolGoogleSheetRead, toolGoogleSheetWrite)
 	}
 	path = callerFile(ctx, path)
 	if err := errors.Join(validateRootPath(path), validateWorkspace(path)); err != nil {

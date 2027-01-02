@@ -137,6 +137,10 @@ chat:
 
 An item has `id`, `title`, `url`, `date`, `author` and `summary` (text without HTML). To read a feed in a step of a schedule, use the component `feed_read`, as the [news digest tutorial](/tutorials/news-digest#_2-read-the-feed) does. `feed_read` needs [Python 3](/workflow/programs#python) on the computer.
 
+## Start a run for each new row of a Google Sheet
+
+`listener: google_sheet_rows` starts one run for each new row, such as an answer of a Google Form. See [Answer a Google Form](/workflow/google-sheets#answer-a-google-form).
+
 ## Do something with each new file
 
 A `folder:` listener starts one run for each file that comes into a folder, or that changes there: a scan, an invoice, an export.

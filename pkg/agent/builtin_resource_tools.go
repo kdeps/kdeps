@@ -86,7 +86,7 @@ func registerSearchLocalTool(ctx context.Context, reg *kdepstools.Registry) {
 // registerLoaderTool registers the tools for documents (load_document, sheet_read,
 // sheet_write, word_write, pdf_write, the ones for PDF forms, for archives, for
 // data files, for pictures, for web pages, for charts and for
-// questions over tables).
+// questions over tables, and for Google Sheets).
 // The handler is the kdeps API.
 func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "load_document", api.LoadDocument)
@@ -110,6 +110,8 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "qr_read", api.QRRead)
 	registerAPITool(ctx, reg, "compare_files", api.CompareFiles)
 	registerAPITool(ctx, reg, "table_query", api.TableQuery)
+	registerAPITool(ctx, reg, "google_sheet_read", api.GoogleSheetRead)
+	registerAPITool(ctx, reg, "google_sheet_write", api.GoogleSheetWrite)
 }
 
 // registerFileServerTools registers the tools for files on another computer.

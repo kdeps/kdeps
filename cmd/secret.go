@@ -32,6 +32,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/google"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
@@ -93,6 +94,14 @@ func newSecretSetCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			share := ""
+			if name == google.SecretName {
+				key, keyErr := google.ParseKey([]byte(value))
+				if keyErr != nil {
+					return fmt.Errorf("%w. Give the whole file: kdeps secret set %s < key.json", keyErr, name)
+				}
+				share = notices.Text("secrets.google_share", "email", key.Email) + "\n"
+			}
 			password, err := vaultPassword(path, true)
 			if err != nil {
 				return err
@@ -103,7 +112,7 @@ func newSecretSetCmd() *cobra.Command {
 			}); err != nil {
 				return err
 			}
-			fmt.Fprintf(cmd.OutOrStdout(), "Saved %s in %s\n", name, path)
+			fmt.Fprintf(cmd.OutOrStdout(), "Saved %s in %s\n%s", name, path, share)
 			return nil
 		},
 	}

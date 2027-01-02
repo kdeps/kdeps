@@ -671,7 +671,7 @@ workflow.yaml.
 | <span v-pre>`deploy.input.listen[].key`</span> | text | <span v-pre>Template over .event, such as {{.event.chat.id}}. Events with the same key run in order, others beside each other.</span> |
 | <span v-pre>`deploy.input.listen[].later`</span> | group of keys | Required. Runs the jobs that a step or a chat made with later_add, each at its time. Write later: {}. |
 | <span v-pre>`deploy.input.listen[].later.tries`</span> | number | How often a job runs that fails. Default 3. |
-| <span v-pre>`deploy.input.listen[].listener`</span> | text | Required. A listener that comes with kdeps, such as telegram_updates, email_inbox, slack_events, discord_gateway or whatsapp_webhook. |
+| <span v-pre>`deploy.input.listen[].listener`</span> | text | Required. A listener that comes with kdeps, such as telegram_updates, email_inbox, google_sheet_rows, slack_events, discord_gateway or whatsapp_webhook. |
 | <span v-pre>`deploy.input.listen[].poll`</span> | group of keys | Required. Asks another system for news again and again. Each item of the reply is an event. |
 | <span v-pre>`deploy.input.listen[].poll.cursor`</span> | text | <span v-pre>Template over .item that remembers how far kdeps is, such as {{.item.id}}. The next request reads it as .cursor.</span> |
 | <span v-pre>`deploy.input.listen[].poll.every`</span> | text | Time between two requests. Default 30s, at least 1s. |

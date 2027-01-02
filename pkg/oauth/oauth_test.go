@@ -4,7 +4,11 @@
 package oauth
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -118,4 +122,24 @@ func TestToken_OwnClientAndRefusal(t *testing.T) {
 	_, err := Token(t.Context(), srv.Client(), g)
 	require.ErrorContains(t, err, "invalid_client", "the given client trusts the server")
 	assert.Empty(t, Rotated(g))
+}
+
+// A service account signs the request with its key and sends no secret.
+func TestToken_ServiceAccount(t *testing.T) {
+	private, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	der, err := x509.MarshalPKCS8PrivateKey(private)
+	require.NoError(t, err)
+	srv, calls, grants := tokenServer(t, 3600)
+	g := Grant{
+		TokenURL: srv.URL, ClientID: "agent@example.com", PrivateKeyID: "k1", Scopes: []string{"read"},
+		PrivateKey: string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})),
+	}
+	for range 2 {
+		tok, tokenErr := Token(t.Context(), nil, g)
+		require.NoError(t, tokenErr)
+		assert.Equal(t, "tok-1", tok)
+	}
+	assert.Equal(t, int32(1), calls.Load())
+	assert.Equal(t, []string{"urn:ietf:params:oauth:grant-type:jwt-bearer:"}, *grants)
 }
