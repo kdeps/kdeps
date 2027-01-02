@@ -1,0 +1,12 @@
+name: Change (temporary)
+on: {push: {branches: [claude/project-thread-l1a8ws]}}
+permissions: {contents: read}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {part: [docs, chat]}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh; echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - run: kdeps --version; bash tests/e2e/change-tmp/run.sh ${{ matrix.part }}
