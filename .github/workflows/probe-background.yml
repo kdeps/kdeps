@@ -1,0 +1,105 @@
+name: probe-background
+on:
+  push:
+    branches: [claude/project-thread-g7j7ps]
+permissions:
+  contents: read
+jobs:
+  files:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Put the Go caches on the temporary drive
+        # The 1.4 GB Go cache downloads in 11 seconds, but unpacking it into
+        # the home folder on C: took 2.5 minutes of every Windows job. D: is
+        # the runner's temporary drive, where the checkout already is.
+        id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          # setup-go's cache key is go.sum only, with no fallback: after any
+          # go.sum change every Windows job built from cold (~4 min each), and
+          # main never saved the new key because its pushes skip these jobs.
+          # The Go cache is restored below with a fallback key instead.
+          cache: false
+
+      - name: Restore Go build cache
+        # The newest cache windows-go-cache saved on main: this go.sum first,
+        # else any older one. Go's build cache is content-addressed, so a
+        # stale entry only costs the packages that changed.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.gocache.outputs.dir }}
+          key: go-windows-${{ hashFiles('go.sum') }}-
+          restore-keys: |
+            go-windows-${{ hashFiles('go.sum') }}-
+            go-windows-
+
+      - name: Add MSYS2 mingw64 (gcc) to PATH
+        # windows-latest ships MSYS2 at C:\msys64 but doesn't put it on PATH.
+        shell: bash
+        run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+
+      - shell: bash
+        run: go test ./pkg/api -run 'TestProbe|TestDescribe_While' -count=1 -v 2>&1 | tail -40
+
+  restart:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Put the Go caches on the temporary drive
+        # The 1.4 GB Go cache downloads in 11 seconds, but unpacking it into
+        # the home folder on C: took 2.5 minutes of every Windows job. D: is
+        # the runner's temporary drive, where the checkout already is.
+        id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          # setup-go's cache key is go.sum only, with no fallback: after any
+          # go.sum change every Windows job built from cold (~4 min each), and
+          # main never saved the new key because its pushes skip these jobs.
+          # The Go cache is restored below with a fallback key instead.
+          cache: false
+
+      - name: Restore Go build cache
+        # The newest cache windows-go-cache saved on main: this go.sum first,
+        # else any older one. Go's build cache is content-addressed, so a
+        # stale entry only costs the packages that changed.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.gocache.outputs.dir }}
+          key: go-windows-${{ hashFiles('go.sum') }}-
+          restore-keys: |
+            go-windows-${{ hashFiles('go.sum') }}-
+            go-windows-
+
+      - name: Add MSYS2 mingw64 (gcc) to PATH
+        # windows-latest ships MSYS2 at C:\msys64 but doesn't put it on PATH.
+        shell: bash
+        run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+
+      - shell: bash
+        run: go build -o kdeps.exe . && bash probe.sh
+
