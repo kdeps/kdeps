@@ -64,6 +64,8 @@ Google gives a program an account of its own, a service account. You share a she
 
 Then delete the file that you downloaded: who has it can open the same sheets.
 
+In another terminal, `kdeps run` asks for the password of the vault. To start the agent in the background, set `KDEPS_VAULT_PASSWORD` first, as in step 5.
+
 Without a vault, set `GOOGLE_SERVICE_ACCOUNT` to the path of the file or to its text. kdeps also reads the path in `GOOGLE_APPLICATION_CREDENTIALS`.
 
 ## Add or change rows
@@ -89,7 +91,7 @@ component:
 |---|---|
 | Add rows at the end | `rows` |
 | Change the row of invoice 12, or add it | `rows: [{invoice: 12, paid: true}]` and `key: invoice` |
-| Replace all rows | `rows` and `replace: true` |
+| Replace all rows | `rows` and `replace: true`. Write all columns: a column that the new rows do not have goes away |
 | Fill in single cells | `cells: {B2: Ann, B3: 4}` |
 | Use another sheet, or add one | `sheet: Totals` |
 | Write a formula | `{formula: "SUM(B2:B9)"}` as the value |

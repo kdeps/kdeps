@@ -751,6 +751,8 @@ To keep the key out of plain text, store it in the vault. See [The key of a host
 
 When the message ends with `environment variable NAME`, an `env('NAME')` in the project has no value. Set `NAME` in the shell or in `.env`. See [Secrets and API keys](/workflow/secrets#environment-variables).
 
+If you saved the value with `kdeps secret set`, the vault is locked. kdeps asks for its password only in a terminal, and not with `--background`, in a script or in a service. Set the password first, in the variable `KDEPS_VAULT_PASSWORD`. See [On a server](/workflow/secrets#on-a-server).
+
 ### API answers 401 "authentication required"
 
 ```json
