@@ -25,10 +25,13 @@ concurrency:
 # never triggers leaves the check "expected" and blocks the PR forever. So the
 # workflow always runs; the `changes` job decides whether the real jobs execute:
 #   - `code`:           false for a docs-only diff (skip on PR and push).
-#   - `already_tested`: on push to main only, true when this exact source tree
+#   - `already_tested`: on push to main, true when this exact source tree
 #                       already passed on a PR branch or in the merge queue, so
 #                       a clean squash-merge does not re-run the identical suite. A merge that pulled
 #                       in other main commits has a different tree and still runs.
+#                       In the merge queue, true when the pull request already
+#                       passed every suite (label `full-ci`) on this exact tree
+#                       and this exact commit of main.
 #   - `light`:          on a pull request only, true when main has a merge queue.
 #                       The queue runs every suite on the pull request merged
 #                       with main and with the pull requests ahead of it, so
@@ -149,20 +152,60 @@ jobs:
           else
             echo 'linux_matrix=[{"suite":"go"},{"suite":"integration"},{"suite":"race","shard":"1/2"},{"suite":"race","shard":"2/2"},{"suite":"e2e","shard":"1/3"},{"suite":"e2e","shard":"2/3"},{"suite":"e2e","shard":"3/3"}]' >> "$GITHUB_OUTPUT"
           fi
+      # A pull request run with every suite says which tree it tests (the pull
+      # request merged with main) and on which commit of main, in the name of
+      # an artifact. The merge queue looks for that name below. The checks that
+      # compare with main use the base of the event, so the run counts only
+      # when that is the commit that it was merged with.
+      - id: record
+        if: ${{ github.event_name == 'pull_request' && steps.filter.outputs.code == 'true' && steps.mode.outputs.light != 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          info=$(timeout 30 gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '"\(.commit.tree.sha) \(.parents[0].sha)"')
+          tree=${info%% *}
+          parent=${info#* }
+          echo "tree $tree on $parent (base of the event: $BASE)"
+          [ "$parent" = "$BASE" ] || exit 0
+          echo "$info" > "$RUNNER_TEMP/tested-tree"
+          echo "name=tested-$tree-$parent" >> "$GITHUB_OUTPUT"
+      - name: Save the name of the tested tree
+        if: ${{ steps.record.outputs.name != '' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.record.outputs.name }}
+          path: ${{ runner.temp }}/tested-tree
+          retention-days: 1
+          overwrite: true
       # On push to main, skip the heavy jobs when this exact source tree was
       # already tested green on a PR branch (squash-merge of an up-to-date PR
       # yields a merge commit whose tree == the PR head tree). If the PR was
       # behind main, the squash pulls in other changes and the tree differs, so
-      # the suite runs. Never skips on pull_request - the PR is the thing under
-      # test. Fail-safe: any error here leaves already_tested unset -> jobs run.
+      # the suite runs. In the merge queue, the same when the pull request
+      # passed every suite on this tree and this commit of main. Never skips on
+      # pull_request - the PR is the thing under test. Fail-safe: any error here leaves already_tested unset -> jobs run.
       - id: tested
-        if: ${{ github.event_name == 'push' }}
+        if: ${{ github.event_name == 'push' || (github.event_name == 'merge_group' && steps.filter.outputs.code == 'true') }}
         continue-on-error: true
+        timeout-minutes: 2
         env:
           GH_TOKEN: ${{ github.token }}
+          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
-          run="$(scripts/ci-already-tested.sh "$(git rev-parse 'HEAD^{tree}')" "$GITHUB_SHA")"
+          tree=$(git rev-parse 'HEAD^{tree}')
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            # refs/heads/gh-readonly-queue/main/pr-<number>-<base commit>
+            pr=$(sed -n 's|.*/pr-\([0-9]*\)-[0-9a-f]*$|\1|p' <<< "$GITHUB_REF")
+            run="$(scripts/ci-already-tested.sh --queue "$tree" "$QUEUE_BASE" "$pr")"
+          else
+            run="$(scripts/ci-already-tested.sh "$tree" "$GITHUB_SHA")"
+          fi
           if [ -n "$run" ]; then
             echo "Source tree already tested green in run $run - skipping the suite."
             echo "already_tested=true" >> "$GITHUB_OUTPUT"
