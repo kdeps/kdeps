@@ -52,7 +52,7 @@ The script installs the newest stable release into `~/.local/bin`. It checks the
 To install one version, or to use another folder, put the options after `sh -s --`:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.50.0
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.49.0
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sudo sh -s -- -b /usr/local/bin   # all users
 ```
 
@@ -67,7 +67,7 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 Installs `kdeps.exe` into `%USERPROFILE%\.local\bin` and adds it to your user `PATH`. To pin a version or choose a different directory:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.50.0 -BinDir C:\tools\bin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.49.0 -BinDir C:\tools\bin
 ```
 
 ## Nightly builds {#nightly-builds}
@@ -91,7 +91,7 @@ kdeps upgrade --self --nightly
 :::
 
 - `kdeps --version` shows a name such as `3.48.0-nightly202701010948`: the code after 3.48.0. Before 3.49.0, the install script gave a nightly build on most days. If you have one, the next stable release replaces it: `kdeps upgrade --self`.
-- To go back to the stable release before that, run `kdeps upgrade --self --target-version 3.50.0`.
+- To go back to the stable release before that, run `kdeps upgrade --self --target-version 3.49.0`.
 - Homebrew and Scoop have stable releases only. For them, `kdeps upgrade --self --nightly` prints the commands to run.
 
 ## Windows (wget in WSL or Git Bash)
@@ -148,7 +148,7 @@ kdeps --version
 
 The output is similar to this:
 ```
-kdeps version 3.50.0 (commit: ...)
+kdeps version 3.49.0 (commit: ...)
 ```
 
 ## Tab completion
@@ -200,7 +200,7 @@ This installs the newest stable release, or prints the command of your package m
 - [Before you upgrade](/reference/stability#before-you-upgrade) has the steps for an agent that people use.
 - With `--target-version`, kdeps asks before it installs. With an install from Homebrew or Scoop, it installs nothing: it prints the commands that get that version.
 - With Homebrew, the command is `brew update && brew upgrade kdeps`. Homebrew lists what it updates and asks `Do you want to proceed with the upgrade?`: type `y`.
-- With Scoop, stop your agents (`kdeps stop --all`), then run `kdeps model --stop`, `scoop update` and `scoop update kdeps`. Scoop does not update a program that runs, and the program that holds the model of an agent stays for 10 seconds after the agent. On kdeps 3.48.0 and older, which have no `--stop`, wait these 10 seconds. Without the first `scoop update`, Scoop can say that your old version is the latest one.
+- With Scoop, stop your agents (`kdeps stop --all`, after 3.49.0), then run `kdeps model --stop`, `scoop update` and `scoop update kdeps`. Scoop does not update a program that runs, and the program that holds the model of an agent stays for 10 seconds after the agent. On kdeps 3.48.0 and older, which have no `--stop`, wait these 10 seconds. Without the first `scoop update`, Scoop can say that your old version is the latest one.
 - On Windows with kdeps 3.48.0 or older, update with no agent running: stop your agents and wait 10 seconds. The first update while an agent runs works, but the next one fails with `Access is denied` and keeps the version that you had. Newer releases update any number of times while an agent runs. The agent and its local model keep the version that they started with until you start the agent again.
 
 ## Uninstall kdeps {#remove-kdeps}
@@ -214,7 +214,7 @@ This installs the newest stable release, or prints the command of your package m
 
    Without `--encrypt`, the backup file holds your API keys as plain text.
 
-2. Stop all agents with [`kdeps stop --all`](/workflow/background#stop-an-agent), or each one with `Ctrl+C` in its terminal. The program that holds its local model, or PyBot, stays for 10 more seconds. On macOS and Linux, that does not stop the next steps. On Windows, that program keeps `kdeps.exe` and a file in `.kdeps` in use: you get `Access to the path ... is denied`, or Scoop says that kdeps is still running. Stop it at once:
+2. Stop all agents with [`kdeps stop --all`](/workflow/background#stop-an-agent) (after 3.49.0), or each one with `Ctrl+C` in its terminal. The program that holds its local model, or PyBot, stays for 10 more seconds. On macOS and Linux, that does not stop the next steps. On Windows, that program keeps `kdeps.exe` and a file in `.kdeps` in use: you get `Access to the path ... is denied`, or Scoop says that kdeps is still running. Stop it at once:
 
    ```bash
    kdeps model --stop

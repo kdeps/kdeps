@@ -187,7 +187,7 @@ the Python packages, the OS packages, the models and the `env:` values of every 
 
 ## Exporting as a bootable ISO
 
-An agency does not build as an ISO with kdeps 3.50.0 and older: `kdeps build --to iso` stops with
+An agency does not build as an ISO with kdeps 3.49.0 and older: `kdeps build --to iso` stops with
 `failed to add workflow.yaml`. Use a [Docker image](#running-as-docker) or a binary (below).
 
 ## Creating a self-contained binary

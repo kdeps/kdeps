@@ -78,13 +78,8 @@ expect() { # WHAT WANT GOT
     [ "$2" = "$3" ] && pass "$1: $3" || fail "$1: $3, not $2"
 }
 
-ports() { # the programs that hold port 80 or 443, on any address
-    ss -Hanptu '( sport = :80 or sport = :443 )'
-}
-
 [ "$(id -u)" = 0 ] || { echo "run it as root"; exit 1; }
 echo "127.0.0.1 agent.example.com" >>/etc/hosts
-PORTS_BEFORE="$(ports)"
 
 note "A new project, as on the computer of the reader"
 cd "$WORK" || exit 1
@@ -163,11 +158,6 @@ echo
 if [ "$FAILED" -gt 0 ]; then
     journalctl -u my-agent --no-pager -n 30
     journalctl -u caddy --no-pager -n 20
-    # Caddy sometimes cannot have port 443 on a runner: say which program has it.
-    echo "programs on ports 80 and 443, before Caddy was installed:"
-    echo "${PORTS_BEFORE:-none}"
-    echo "and now:"
-    ports
     echo "$FAILED failed"
     exit 1
 fi

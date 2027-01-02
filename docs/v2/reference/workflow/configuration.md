@@ -156,7 +156,7 @@ deploy:
       burst: 10                # burst allowance above the sustained rate
     maxBodyBytes: 1048576      # 1 MB -- excludes multipart file uploads
     maxConcurrent: 50          # max in-flight requests; 0 = unlimited
-    feedback: true             # people can rate an answer (see /workflow/feedback)
+    feedback: true             # people can rate an answer (see /workflow/feedback); after 3.49.0
 ```
 
 See [Security](/reference/advanced-config#security) for the full security reference.
@@ -177,7 +177,7 @@ DNS must point at this host. Open ports 80 and 443. Full guide: [TLS and HTTPS](
 
 ## Alerts
 
-When a failure of a workflow that runs by itself is worth a message. Where the message goes is a setting of the computer, `KDEPS_ALERT_TO`: see [Get a message when an agent fails](/deploy/alerts).
+When a failure of a workflow that runs by itself is worth a message. Where the message goes is a setting of the computer, `KDEPS_ALERT_TO`: see [Get a message when an agent fails](/deploy/alerts). These keys need a kdeps release after 3.49.0.
 
 ```yaml
 # workflow.yaml (part)

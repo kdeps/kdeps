@@ -219,7 +219,7 @@ kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
 kdeps model-server client-config --save --url http://127.0.0.1:8081/v1 --model Qwen/Qwen3-32B
 ```
 
-`--watch` and `--watch-every` need a kdeps release after 3.50.0. The command writes `docker-compose.yml` and the configuration of the router and of its proxy into the folder. Without `--start` it shows the command that starts them. How it works, and its limits: [The router without Kubernetes](/reference/llm-server/#router-without-kubernetes).
+The command, with `--watch` and `--watch-every`, needs a kdeps release after 3.49.0. It writes `docker-compose.yml` and the configuration of the router and of its proxy into the folder. Without `--start` it shows the command that starts them. How it works, and its limits: [The router without Kubernetes](/reference/llm-server/#router-without-kubernetes).
 
 ## kdeps model-server export k8s {#kdeps-llm-export-k8s}
 

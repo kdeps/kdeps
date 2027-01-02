@@ -70,7 +70,7 @@ A request with `"age": 12` gets status `422`:
 
 ## Check an uploaded file
 
-With `type: file`, a rule takes only the kinds of files that you name:
+With `type: file`, a rule takes only the kinds of files that you name (after 3.49.0):
 
 ```yaml
 validations:

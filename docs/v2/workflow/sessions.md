@@ -295,7 +295,7 @@ session:
   path: "/data/sessions.db"
 ```
 
-`kdeps build` makes the folder of `path` in the image, so that the agent can write in the volume. The `docker-compose.yml` of `kdeps build --to package` has this volume already. An image from kdeps 3.49.0 or older stops with `permission denied`: build it again.
+`kdeps build` makes the folder of `path` in the image, so that the agent can write in the volume. The `docker-compose.yml` of `kdeps build --to package` has this volume already. Both need a kdeps release after 3.49.0. With 3.49.0 or older, the container stops with `permission denied`.
 
 ### Shared sessions
 

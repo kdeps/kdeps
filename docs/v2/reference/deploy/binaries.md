@@ -18,12 +18,12 @@ kdeps build --to binary myagent-1.0.0.kdeps --arch linux-amd64
 kdeps build --to binary myagent-1.0.0.kdeps --output dist/
 
 # Pin a specific kdeps runtime version
-kdeps build --to binary myagent-1.0.0.kdeps --kdeps-version 3.50.0
+kdeps build --to binary myagent-1.0.0.kdeps --kdeps-version 3.49.0
 ```
 
 ## How it works
 
-kdeps adds the archive to the end of the kdeps binary. A 24-byte magic trailer marks the start of the archive, so the binary can find it at startup. When you run the prepackaged binary, it finds the embedded `.kdeps` archive and runs it automatically, exactly like `kdeps run`. The archive also has the kdeps assets of the packaging machine (harness, tool definitions, model registries, ...) under `.kdeps-assets/`. As a result, the binary runs offline with these assets. With kdeps 3.50.0 and older, build from a `.kdeps` file for that, not from a folder: see [Packaging commands](/reference/deploy/cli#kdeps-bundle-prepackage).
+kdeps adds the archive to the end of the kdeps binary. A 24-byte magic trailer marks the start of the archive, so the binary can find it at startup. When you run the prepackaged binary, it finds the embedded `.kdeps` archive and runs it automatically, exactly like `kdeps run`. The archive also has the kdeps assets of the packaging machine (harness, tool definitions, model registries, ...) under `.kdeps-assets/`. As a result, the binary runs offline with these assets. With kdeps 3.49.0 and older, build from a `.kdeps` file for that, not from a folder: see [Packaging commands](/reference/deploy/cli#kdeps-bundle-prepackage).
 
 ```d2
 direction: down

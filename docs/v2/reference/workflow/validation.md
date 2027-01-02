@@ -358,7 +358,7 @@ validations:
 
 `accept` has endings (`.pdf`) and media types (`image/png`, `image/*`). The media type is the one that the caller sends with the file, so `accept` finds a mistake of a person, not an attack. A step reads the file with `get('invoice', 'filepath')`. The command that `kdeps run` prints, the OpenAPI file and the [web page](/workflow/web-page) then send a file too.
 
-kdeps 3.49.0 and older have no `type: file`, and `required` refuses a field that has a file.
+This needs a kdeps release after 3.49.0. kdeps 3.49.0 and older have no `type: file`, and `required` refuses a field that has a file.
 
 ### Numbers and true/false from a URL or a form
 

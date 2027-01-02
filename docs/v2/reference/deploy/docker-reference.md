@@ -145,7 +145,7 @@ Behind the proxy of a company, see [Docker images](/workflow/company-network#doc
 ### Model download slow
 
 ```bash
-# Ollama: put the models in the image
+# Ollama: put the models in the image (after 3.49.0)
 KDEPS_OFFLINE_MODE=true kdeps build .
 ```
 

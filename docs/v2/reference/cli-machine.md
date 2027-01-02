@@ -153,7 +153,7 @@ kdeps secret edit            # decrypt into your editor, encrypt again on exit
 
 ## `kdeps commands`
 
-List the names of the commands by task, two lines for each task, so that the list fits a screen. With a word, list the commands that have the word in their name, their summary or their task, each with its summary. It also lists the flags that have the word in their name, such as `kdeps run --share`. If no command has the word, it looks in the descriptions of the flags too. `--verbose` lists every command with its summary.
+List the names of the commands by task, two lines for each task, so that the list fits a screen. With a word, list the commands that have the word in their name, their summary or their task, each with its summary. In a release after 3.49.0, it also lists the flags that have the word in their name, such as `kdeps run --share`. If no command has the word, it looks in the descriptions of the flags too. `--verbose` lists every command with its summary.
 
 ```bash
 kdeps commands             # the names, by task
@@ -195,7 +195,7 @@ Tab completes the names that a command takes:
 | `kdeps approve`, `kdeps reject` | The runs that wait for a person |
 | `kdeps compare` | Model names, as `kdeps model`. `--step` takes a chat step |
 | `kdeps replay` | The kept requests of the project. `--from` and `--only` take a step |
-| `kdeps feedback` | The rated answers of the project |
+| `kdeps feedback` | The rated answers of the project (in a release after 3.49.0) |
 | `kdeps later cancel`, `kdeps later run` | The jobs that wait for their time |
 | `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
 | `kdeps instrument show`, `kdeps instrument rm` | Recorded sessions |

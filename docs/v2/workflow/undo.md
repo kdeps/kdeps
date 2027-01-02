@@ -19,7 +19,7 @@ Changed your mind: kdeps undo --redo
 
 Run it again to take back the change before that one. You do not need git, and you do not save anything yourself. While `kdeps run --dev` runs, it loads the version that came back.
 
-To go back to an older version of kdeps itself, see [Installation](/start/installation).
+This needs a kdeps release after 3.49.0. To go back to an older version of kdeps itself, see [Installation](/start/installation).
 
 | You want to | Do this |
 | :--- | :--- |

@@ -45,7 +45,7 @@ A finished project is a folder with `workflow.yaml`. Choose how other people get
 
 | You want | Do this |
 | :--- | :--- |
-| Let a person try it now, on your computer | [`kdeps run --share`](/workflow/share): a link and a QR code |
+| Let a person try it now, on your computer | [`kdeps run --share`](/workflow/share): a link and a QR code (after 3.49.0) |
 | Give it to a colleague who has kdeps | [One file](#one-file-for-a-colleague) |
 | Let everybody install it, for free | [By name](#by-name-for-everybody) |
 | Ask a price for it | [Sell your agent](/registry/sell) |

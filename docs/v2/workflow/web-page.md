@@ -6,7 +6,7 @@ searchWords: web page website form ui user interface frontend front end html bro
 
 # Make a web page for your agent
 
-`kdeps add page` makes a web page with a form for each route of your agent. Other people then use the agent in a browser.
+`kdeps add page` makes a web page with a form for each route of your agent. Other people then use the agent in a browser. This page needs a kdeps release after 3.49.0.
 
 ```bash
 kdeps add page

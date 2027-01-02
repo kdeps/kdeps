@@ -135,7 +135,7 @@ validations:
     - {field: file, type: file, accept: [.pdf, .txt], maxItems: 5}
 ```
 
-See [Uploaded files](/reference/workflow/validation#uploaded-files) for each key.
+This needs a kdeps release after 3.49.0. See [Uploaded files](/reference/workflow/validation#uploaded-files) for each key.
 
 With this rule, `kdeps add page` also makes [a web page](/workflow/web-page) with a button to choose the files.
 

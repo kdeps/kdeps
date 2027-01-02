@@ -34,7 +34,7 @@ kdeps run --dev --debug   # runs with the full log
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
 
-To see what each step returned, run `kdeps replay --show`. To try again with the same input after a change, run `kdeps replay`. Both need `kdeps run --dev`: [Debug an agent on your computer](/workflow/debug). To go back to the version that worked, run [`kdeps undo`](/workflow/undo).
+To see what each step returned, run `kdeps replay --show`. To try again with the same input after a change, run `kdeps replay`. Both need `kdeps run --dev`: [Debug an agent on your computer](/workflow/debug). To go back to the version that worked, run [`kdeps undo`](/workflow/undo) (in a release after 3.49.0).
 
 ## Project errors
 
@@ -118,7 +118,7 @@ The file that the command got is not a workflow, a resource or another kdeps fil
 Warning: port 16395 in use, using port 16396 instead
 ```
 
-This is not an error. A different program, or a second `kdeps run`, has the port, so kdeps uses the next free one. Use the address that `kdeps run` prints. To get the first port back, stop the other program. The warning names your agent that has the port, [`kdeps running`](/workflow/background) lists them all, and `kdeps stop` stops one.
+This is not an error. A different program, or a second `kdeps run`, has the port, so kdeps uses the next free one. Use the address that `kdeps run` prints. To get the first port back, stop the other program. In a release after 3.49.0, the warning names your agent that has the port, [`kdeps running`](/workflow/background) lists them all, and `kdeps stop` stops one.
 
 ```
 Error: server cannot start: port 16395 is in use: another program, or another kdeps run, has it.
@@ -149,7 +149,7 @@ If `kdeps new` stopped halfway, add `--force` to the next try: the folder is the
 kdeps needs its parts, such as the schemas, and cannot download them.
 
 - **On your computer:** connect to the network and run the command again, or run the `kdeps install ...` command of the message.
-- **In a binary of `kdeps build --to binary`, on a machine with no network:** the binary was built from a folder (kdeps 3.50.0 and older). Package the project first and build from the `.kdeps` file: see [`kdeps build --to binary`](/reference/deploy/cli#kdeps-bundle-prepackage).
+- **In a binary of `kdeps build --to binary`, on a machine with no network:** the binary was built from a folder (kdeps 3.49.0 and older). Package the project first and build from the `.kdeps` file: see [`kdeps build --to binary`](/reference/deploy/cli#kdeps-bundle-prepackage).
 
 ### Your account may not use a folder
 
