@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.0.1
 description: Move an email to another folder of the mailbox. Makes the folder when it is not there.
 parameters:
   id: {type: string, required: true, description: The id that email_read gives}
