@@ -167,7 +167,7 @@ docker run --rm -p 80:80 -p 443:443 \
   myregistry/myagent:latest
 ```
 
-`kdeps build` makes the folder of `cacheDir` in the image, so that the agent can write in the volume (after 3.49.0).
+`kdeps build` makes the folder of `cacheDir` in the image, so that the agent can write in the volume.
 
 ```yaml
 # workflow.yaml (inside the package)

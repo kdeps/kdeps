@@ -21,7 +21,10 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -30,6 +33,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/formpage"
 )
 
 // approval_list with format json returns the tokens as a JSON list, and an
@@ -228,4 +233,42 @@ func TestEndpoint_DescribeAndStop(t *testing.T) {
 	require.True(t, <-stopped)
 	ep.Token = "wrong"
 	require.ErrorContains(t, ep.Stop(t.Context(), true), "401")
+}
+
+func TestEndpoint_Agent(t *testing.T) {
+	SetAgent(func() Agent { return Agent{} }) // nothing runs: no effect
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	s, err := Start(t.Context(), "", "")
+	require.NoError(t, err)
+	withdraw, err := Advertise(t.Context(), s, "/work/shop")
+	require.NoError(t, err)
+	defer withdraw()
+	ep := Running(t.Context())[0]
+	_, err = ep.Agent(t.Context())
+	require.ErrorIs(t, err, ErrNoAgent)
+	want := Agent{
+		Name:  "shop",
+		Token: "tok",
+		Forms: []formpage.Form{{Method: "GET", Path: "/", Fields: []formpage.Field{}}},
+	}
+	SetAgent(func() Agent { return want })
+	got, err := ep.Agent(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, want, *got)
+	ep.Token = "wrong"
+	_, err = ep.Agent(t.Context())
+	require.ErrorContains(t, err, "401")
+	ep.Addr = "127.0.0.1:1"
+	_, err = ep.Agent(t.Context())
+	require.Error(t, err)
+	ep.Addr = "no address"
+	_, err = ep.Agent(t.Context())
+	require.Error(t, err)
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "hi") }))
+	defer other.Close()
+	ep.Addr = other.Listener.Addr().String()
+	_, err = ep.Agent(t.Context())
+	require.ErrorContains(t, err, "the kdeps API: ")
 }
