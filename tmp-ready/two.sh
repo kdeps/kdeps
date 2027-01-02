@@ -13,7 +13,7 @@ up() { # DIR [VAR=VALUE...] : start, wait
 post() { echo "\$ $1 $2"; local t=$SECONDS; curl -s -m 1500 -X POST "$1" -H "Authorization: Bearer dev-token" -H 'Content-Type: application/json' -d "$2" -c jar -b jar | head -c "${3:-2500}"; echo; echo "--- $((SECONDS-t)) s"; }
 get() { echo "\$ GET $1"; curl -s "$1" -H "Authorization: Bearer dev-token" | head -c "${2:-2500}"; echo; }
 case $w in
-  mcp[abc])
+  mcp[a-e])
     echo "Buy milk and bread" > /tmp/note.txt; mkdir -p /tmp/recipes; echo "Pancakes: 2 eggs, 200 g flour, 400 ml milk" > /tmp/recipes/pancakes.txt
     (cd "$repo" && go build -o /tmp/kdeps-new .)
     v=${1#mcp}; for v in $v; do
