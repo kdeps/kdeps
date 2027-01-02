@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: tail_file
-  description: Read the last lines of a file through the kdeps API
-  version: "1.0.1"
+  description: Read the last lines of a file, such as a log
+  version: "1.0.2"
 interface:
   inputs:
     - name: file_path

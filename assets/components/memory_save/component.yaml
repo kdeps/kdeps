@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: memory_save
-  description: Save a fact through the kdeps API
-  version: "1.0.1"
+  description: Remember a fact, so that your agent knows it in later runs
+  version: "1.0.2"
 interface:
   inputs:
     - name: key

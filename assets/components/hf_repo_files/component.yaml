@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: hf_repo_files
-  description: List a HuggingFace repo's GGUF files through the kdeps API
-  version: "1.0.0"
+  description: List the model files (GGUF) of a HuggingFace repository, to choose one to download
+  version: "1.0.1"
 interface:
   inputs:
     - name: repo

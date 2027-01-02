@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: telegram_get
-  description: Read the Telegram Bot API. Needs the token of a Telegram bot in TELEGRAM_BOT_TOKEN
-  version: "1.0.1"
+  description: Get messages and chat details from Telegram. Needs the token of a Telegram bot in TELEGRAM_BOT_TOKEN
+  version: "1.0.2"
 interface:
   inputs:
     - name: path

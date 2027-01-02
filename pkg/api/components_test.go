@@ -179,6 +179,31 @@ func TestEveryShippedComponentCallsTheAPI(t *testing.T) {
 	}
 }
 
+// TestEveryComponentSaysWhatItIsFor guards the text that a person picks a step
+// by, in kdeps search, kdeps info and the Tab key: it says what the step does
+// for them, not which API kdeps calls. What the step needs comes after that.
+func TestEveryComponentSaysWhatItIsFor(t *testing.T) {
+	const most = 120 // letters before "Needs": a person reads a list of these
+	dir := filepath.Join("..", "..", "assets", "components")
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	howItWorks := regexp.MustCompile(`(?i)kdeps API|^(Read|Write to) the .*\bAPI\b|^Run one `)
+	for _, entry := range entries {
+		data, readErr := os.ReadFile(filepath.Join(dir, entry.Name(), "component.yaml"))
+		require.NoError(t, readErr)
+		var comp struct {
+			Metadata struct {
+				Description string `yaml:"description"`
+			} `yaml:"metadata"`
+		}
+		require.NoError(t, yaml.Unmarshal(data, &comp), entry.Name())
+		purpose, _, _ := strings.Cut(comp.Metadata.Description, ". Needs ")
+		require.NotEmpty(t, purpose, entry.Name())
+		require.NotRegexp(t, howItWorks, purpose, entry.Name())
+		require.LessOrEqual(t, len(purpose), most, "%s: %s", entry.Name(), purpose)
+	}
+}
+
 // sessionOpsTools are the tools that live only in an agent session. The
 // chat loop registers each one itself; they have no kdeps API route.
 func sessionOpsTools() []string {

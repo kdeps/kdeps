@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: sql_read
-  description: Run one read-only SQL statement against a named connection through the kdeps API
-  version: "1.2.0"
+  description: Read rows from a database in your kdeps config with SQL. It cannot change data
+  version: "1.2.1"
 interface:
   inputs:
     - name: connectionName

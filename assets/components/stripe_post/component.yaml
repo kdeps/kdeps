@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: stripe_post
-  description: Write to the Stripe API. Needs a Stripe key in STRIPE_SECRET_KEY
-  version: "1.0.1"
+  description: Create a payment link, a customer or an invoice in Stripe. Needs a Stripe key in STRIPE_SECRET_KEY
+  version: "1.0.2"
 interface:
   inputs:
     - name: path

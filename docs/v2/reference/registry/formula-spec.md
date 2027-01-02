@@ -119,7 +119,7 @@ type: kdeps-component    # kdeps- and the type of the item: kdeps-tool, kdeps-ev
 github: kdeps/packages
 tarball: https://raw.githubusercontent.com/kdeps/packages/main/assets/components/web_search/1.1.0.yaml
 sha256: 59d4c807...      # SHA256 of that YAML file
-description: Search the web through the kdeps API
+description: 'Search the web for a question (DuckDuckGo): no API key'
 tags: [kdeps, kdeps-component]
 license: Apache-2.0
 dependencies:            # the item's requires:, as package names; omitted when it has none

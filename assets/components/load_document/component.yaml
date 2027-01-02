@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: load_document
-  description: Load a document or a web page through the kdeps API
-  version: "1.9.0"
+  description: "Get the text of a document: PDF, Word, Excel, PowerPoint, or a web page"
+  version: "1.9.1"
 interface:
   inputs:
     - name: source

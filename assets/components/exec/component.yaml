@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: exec
-  description: Run a shell command through the kdeps API and return its stdout, stderr and exit code
-  version: "1.3.0"
+  description: Run a shell command or a program, and get its output and exit code
+  version: "1.3.1"
 interface:
   inputs:
     - name: command
