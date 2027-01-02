@@ -259,7 +259,7 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 		return err
 	}
 	defer withdraw()
-	watchRunLog(ctx)
+	flags.Background = watchRunLog(ctx)
 	inputPath := args[0]
 	stdout := reserveStdoutForResult(inputPath, flags)
 	defer stdout.release()

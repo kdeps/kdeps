@@ -118,6 +118,7 @@ new.gitignore: |
 # kdeps verify: how to publish what was checked ({steps} are the release.*
 # lines that the project still needs).
 verify.next: "Next:\n{steps}"
+verify.sell: "To sell it, do none of these git steps, which make the project public: https://kdeps.com/registry/sell"
 # The steps from a project folder to its formula (kdeps verify, kdeps publish).
 release.cd: "  cd {dir}"
 release.validate: "  kdeps validate"

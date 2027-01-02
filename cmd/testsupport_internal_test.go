@@ -85,7 +85,10 @@ type failingCloseListener struct {
 	net.Listener
 }
 
-func (f *failingCloseListener) Close() error { return errors.New("close failed") }
+func (f *failingCloseListener) Close() error {
+	_ = f.Listener.Close()
+	return errors.New("close failed")
+}
 
 type failingCloseConn struct {
 	net.Conn

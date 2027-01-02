@@ -163,6 +163,21 @@ func TestCheckPortAvailable_IPv6InUse(t *testing.T) {
 	require.Error(t, CheckPortAvailable("127.0.0.1", port))
 }
 
+// Windows lets a tcp4 and a tcp6 socket open a port that a dual-stack socket
+// has. Only the socket of the server itself finds that it is in use.
+func TestCheckPortAvailable_DualStackInUse(t *testing.T) {
+	orig := checkPortListenFunc
+	t.Cleanup(func() { checkPortListenFunc = orig })
+	port := mustFreePort(t)
+	checkPortListenFunc = func(ctx context.Context, network, addr string) (net.Listener, error) {
+		if network == "tcp" {
+			return nil, &net.OpError{Op: "listen", Net: network, Err: os.NewSyscallError("bind", syscall.EADDRINUSE)}
+		}
+		return (&net.ListenConfig{}).Listen(ctx, network, addr)
+	}
+	require.Error(t, CheckPortAvailable("0.0.0.0", port))
+}
+
 // A port that kdeps must take and cannot: the error gives the fix.
 func TestListenError(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

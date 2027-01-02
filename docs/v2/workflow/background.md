@@ -26,7 +26,7 @@ my-agent runs in the background, until you stop it or the computer stops.
   Stop it:      kdeps stop my-agent
 ```
 
-If this is the first agent on the computer, start it with `kdeps run --background --dev`, which makes the API token. Without one, the command ends with `apiServer requires KDEPS_API_AUTH_TOKEN`.
+If the computer has no API token yet, kdeps makes one. kdeps 3.50.0 does not: there, start the first agent with `kdeps run --background --dev`.
 
 The agent goes on when you close the terminal. It does not start again with the computer: for that, [give it to the service manager](/deploy/keep-running).
 
