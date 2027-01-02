@@ -224,6 +224,13 @@ func TestAddWidget_ChatOfItsOwn(t *testing.T) {
 		assert.Contains(t, out, "is a new conversation now")
 		assert.Equal(t, step, readIn(t, dir, "resources/answer.yaml"))
 	}
+	// Two chat steps: kdeps cannot say which one the visitor hears.
+	both := widgetProject(t, widgetWorkflow, widgetStep)
+	more := strings.Replace(widgetStep, "actionId: answer", "actionId: more", 1)
+	require.NoError(t, os.WriteFile(filepath.Join(both, "resources", "more.yaml"), []byte(more), 0o600))
+	said, err := runAdd("", "widget", "--dir", both)
+	require.NoError(t, err)
+	assert.Contains(t, said, "is a new conversation now")
 	// No chat step: kdeps does not know how the agent answers.
 	dir := widgetProject(t, widgetWorkflow, "actionId: answer\napiResponse: {response: \"{{ get('q') }}\"}\n")
 	out, err := runAdd("", "widget", "--dir", dir)
@@ -282,4 +289,65 @@ func TestMakePublic(t *testing.T) {
 	}
 	_, err := openYAML(filepath.Join(t.TempDir(), "no.yaml"))
 	require.Error(t, err)
+}
+
+// Files that kdeps cannot read or write give an error, and not a button that
+// does not work.
+func TestAddWidget_FileProblems(t *testing.T) {
+	add := func(dir string, args ...string) error {
+		_, err := runAdd("", append([]string{"widget", "--dir", dir}, args...)...)
+		return err
+	}
+	require.Error(t, add(widgetProject(t, "kind: [", widgetStep)))
+
+	dir := widgetProject(t, widgetWorkflow, widgetStep)
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "public", "chat.js"), 0o750))
+	require.Error(t, add(dir), "a folder has the name of the script")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "web"), nil, 0o600))
+	require.Error(t, writeWidget(&strings.Builder{}, dir, filepath.Join(dir, "web", "a.js"), nil, "created", ""))
+	require.Error(t, writeWidget(&strings.Builder{}, dir, filepath.Join(dir, "public", "chat.js"), nil, "created", ""))
+
+	require.Error(t, setWidgetAddress("", []byte("x"), "/chat.js"))
+	e, err := openYAML(filepath.Join(dir, "workflow.yaml"))
+	require.NoError(t, err)
+	e.file = filepath.Join(dir, "gone.yaml")
+	require.Error(t, e.save())
+	assert.False(t, e.accept([]string{"a: ["}))
+}
+
+// A website that kdeps knows already, or a workflow that every website can
+// use, needs no change. The next steps fit what the workflow has.
+func TestAddWidget_NothingToOpen(t *testing.T) {
+	workflow := strings.Replace(widgetWorkflow, "        methods: [POST]\n",
+		"        methods: [POST]\n        public: true\n    portNum: 16395\n"+
+			"    cors: {allowOrigins: ['*']}\n  limits: {tokens: {day: 5}}\n"+
+			"  webServer:\n    portNum: 16999\n    routes: [{path: /, serverType: static, publicPath: ./public}]\n", 1)
+	step := strings.Replace(widgetStep, "chat:\n", "chat:\n  loop: {tools: none, session: \"{{ info('sessionId') }}\"}\n", 1)
+	dir := widgetProject(t, workflow, step)
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "public"), 0o750))
+	out, err := runAdd("", "widget", "--dir", dir, "--site", "https://a.example")
+	require.NoError(t, err)
+	assert.Contains(t, out, "remove portNum of deploy.webServer")
+	for _, text := range []string{"cors.allowOrigins", "chat-button#limits", "is a new conversation now"} {
+		assert.NotContains(t, out, text)
+	}
+	assert.Equal(t, workflow, readIn(t, dir, "workflow.yaml"))
+	assert.Equal(t, step, readIn(t, dir, "resources/answer.yaml"))
+}
+
+// A model on one line, and a step with its own loop.
+func TestRememberChat(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "a.yaml")
+	require.NoError(t, os.WriteFile(file, []byte("actionId: a\nchat:\n  model: pybot\n"), 0o600))
+	e, err := openYAML(file)
+	require.NoError(t, err)
+	assert.True(t, e.rememberChat("a"))
+	assert.NotContains(t, strings.Join(e.lines, "\n"), "streaming")
+	assert.False(t, e.rememberChat("a"), "it has a loop: now")
+	assert.False(t, e.rememberChat("b"))
+
+	e.root = parseYAMLLines([]string{"list:", "  - {a: 1}"})
+	key, list := yamlAt(e.root, "list")
+	assert.False(t, e.addItem(key, list, "x"), "an item that is no text")
+	assert.Nil(t, yamlItem(nil, "a", "b"))
 }

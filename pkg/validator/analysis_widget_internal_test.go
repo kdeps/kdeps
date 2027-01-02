@@ -42,12 +42,14 @@ func TestDetectBrokenWidgets(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(w.Dir, "public", name), script, 0o600))
 	}
 	route := formpage.WidgetRoute{Method: "POST", Path: "/a", Field: "q"}
-	script, err := formpage.NewWidget(formpage.Widget{Route: route})
-	require.NoError(t, err)
+	script := formpage.NewWidget(formpage.Widget{Route: route})
 	write("chat.js", script)
 	write("own.js", []byte("alert(1)"))
+	require.NoError(t, os.Mkdir(filepath.Join(w.Dir, "public", "folder.js"), 0o750))
 	assert.Empty(t, detectBrokenWidgets(w))
 	assert.Empty(t, Pages(w))
+	write("a.html", []byte("<html>"))
+	assert.Equal(t, []string{filepath.Join(w.Dir, "public", "a.html")}, Pages(w))
 
 	api := w.Settings.APIServer
 	problem := func(want string) {

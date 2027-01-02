@@ -110,12 +110,9 @@ func WidgetWords() map[string]string {
 }
 
 // NewWidget makes the script with the settings of w.
-func NewWidget(w Widget) ([]byte, error) {
-	settings, err := widgetSettings(w)
-	if err != nil {
-		return nil, err
-	}
-	return []byte(strings.NewReplacer("{{settings}}", settings, "{{markdown}}", pageMarkdown()).Replace(widgetJS)), nil
+func NewWidget(w Widget) []byte {
+	fill := strings.NewReplacer("{{settings}}", widgetSettings(w), "{{markdown}}", pageMarkdown())
+	return []byte(fill.Replace(widgetJS))
 }
 
 // pageMarkdown is the function of the page that shows Markdown, with the
@@ -146,11 +143,7 @@ func UpdateWidget(script []byte, w Widget) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	settings, err := widgetSettings(w)
-	if err != nil {
-		return nil, err
-	}
-	return bytes.Join([][]byte{script[:start], []byte(settings), script[end:]}, nil), nil
+	return bytes.Join([][]byte{script[:start], []byte(widgetSettings(w)), script[end:]}, nil), nil
 }
 
 // WidgetPage is a page to try the script, which has the name script and is in
@@ -168,10 +161,10 @@ func widgetBlock(script []byte) (int, int, error) {
 	return start + len(widgetStart), end, nil
 }
 
-func widgetSettings(w Widget) (string, error) {
+func widgetSettings(w Widget) string {
 	if w.Questions == nil {
 		w.Questions = []string{}
 	}
-	out, err := json.MarshalIndent(w, "  ", "  ")
-	return string(out), err
+	out, _ := json.MarshalIndent(w, "  ", "  ") // texts and numbers: never fails
+	return string(out)
 }

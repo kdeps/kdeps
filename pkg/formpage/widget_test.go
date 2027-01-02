@@ -29,8 +29,7 @@ import (
 func TestWidget(t *testing.T) {
 	w := Widget{Title: "A </script> {{markdown}}", Color: "#fff", Words: WidgetWords(), File: "/chat.js",
 		Route: WidgetRoute{Method: "POST", Path: "/chat", Field: "q"}}
-	script, err := NewWidget(w)
-	require.NoError(t, err)
+	script := NewWidget(w)
 	assert.NotContains(t, string(script), "</script> ")
 	assert.Contains(t, string(script), "  function renderMarkdown(text, box) {")
 	assert.Equal(t, 1, strings.Count(string(script), "{{markdown}}"), "only the one in the title")

@@ -148,7 +148,7 @@ func addWidget(w io.Writer, flags widgetFlags, route string) error {
 	if err != nil {
 		return err
 	}
-	if err = setWidgetAddress(file, address); err != nil {
+	if err = setWidgetAddress(file, script, address); err != nil {
 		return err
 	}
 	if err = openToVisitors(w, workflow, flags.dir, wfPath, form.Path, origins); err != nil {
@@ -284,8 +284,7 @@ func widgetText(
 		script, updateErr := formpage.UpdateWidget(old, settings)
 		return script, "updated", updateErr
 	}
-	script, err := formpage.NewWidget(settings)
-	return script, map[bool]string{true: "replaced", false: "created"}[exists], err
+	return formpage.NewWidget(settings), map[bool]string{true: "replaced", false: "created"}[exists], nil
 }
 
 // withNewWords gives settings the words that an older kdeps did not have.
@@ -320,20 +319,16 @@ func widgetPage(file string) string { return strings.TrimSuffix(file, filepath.E
 
 // setWidgetAddress writes the path of the script on the server in the script,
 // which finds the address of the agent with it.
-func setWidgetAddress(file, address string) error {
-	raw, err := os.ReadFile(file)
-	if err != nil {
-		return err
-	}
-	settings, err := formpage.ReadWidget(raw)
+func setWidgetAddress(file string, script []byte, address string) error {
+	settings, err := formpage.ReadWidget(script)
 	if err != nil || address == "" || settings.File == address {
 		return err
 	}
 	settings.File = address
-	if raw, err = formpage.UpdateWidget(raw, settings); err != nil {
+	if script, err = formpage.UpdateWidget(script, settings); err != nil {
 		return err
 	}
-	return os.WriteFile(file, raw, 0o600)
+	return os.WriteFile(file, script, 0o600)
 }
 
 // openToVisitors lets the pages of other websites call the route with no token.
@@ -434,10 +429,7 @@ func refreshPublicPages(workflow *domain.Workflow) error {
 		public[form.Route()] = form.Public
 	}
 	for _, page := range validator.Pages(workflow) {
-		raw, err := os.ReadFile(page)
-		if err != nil {
-			return err
-		}
+		raw, _ := os.ReadFile(page) // one that kdeps cannot read has no forms
 		forms, err := formpage.Read(raw)
 		if err != nil {
 			continue // a page of the person, or one that kdeps validate names
