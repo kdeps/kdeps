@@ -43,6 +43,12 @@ import (
 // newFromAgent is kdeps new DIR --template AGENT: a project in dir with the
 // files of an installed agent, or of an agent of the registries.
 func newFromAgent(cmd *cobra.Command, dir, agentName string, force bool) error {
+	// A name with no separator is an agent first, and then a folder.
+	ofPerson := errors.New(notices.Text("new.template_folder", "src", shellPath(agentName), "dest", shellPath(dir)))
+	isFolder := manifest.IsProjectDir(agentName)
+	if isFolder && (strings.ContainsAny(agentName, `/\`) || agentName == ".") {
+		return ofPerson
+	}
 	stage, err := os.MkdirTemp("", "kdeps-new-*")
 	if err != nil {
 		return err
@@ -51,6 +57,9 @@ func newFromAgent(cmd *cobra.Command, dir, agentName string, force bool) error {
 	stage = filepath.Join(stage, "project")
 	// The files come first: with --force, a wrong name deletes no folder.
 	if err = stageAgent(cmd, stage, agentName); err != nil {
+		if isFolder {
+			return ofPerson
+		}
 		return err
 	}
 	name := filepath.Base(filepath.Clean(dir))

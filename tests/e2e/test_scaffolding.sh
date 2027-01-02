@@ -289,6 +289,28 @@ else
     test_failed "kdeps remove - the step that gives the answer stays" "$REM_OUT"
 fi
 
+# --- kdeps copy makes a second agent, and takes a step from another project ---
+COPY="$(dirname "$AGENT")/copied-agent"
+COPY_OUT=$("$KDEPS_BIN" copy "$AGENT" "$COPY" 2>&1 </dev/null)
+if <<<"$COPY_OUT" grep -q "an agent of its own with the name copied-agent" \
+    && grep -q 'name: "copied-agent"' "$COPY/workflow.yaml" \
+    && [ "$(grep portNum "$COPY/workflow.yaml")" != "$(grep portNum "$WF")" ] \
+    && "$KDEPS_BIN" test "$COPY" &>/dev/null; then
+    test_passed "kdeps copy - the copy has its own name and port, and its tests pass"
+else
+    test_failed "kdeps copy - the copy has its own name and port, and its tests pass" "$COPY_OUT"
+fi
+(cd "$COPY" && "$KDEPS_BIN" add http_request facts --with url=https://example.com --before llm &>/dev/null </dev/null)
+COPY_OUT=$(cd "$AGENT" && "$KDEPS_BIN" copy facts --from "../$(basename "$COPY")" 2>&1 </dev/null)
+if grep -q "^actionId: facts" "$AGENT/resources/facts.yaml" && grep -q -- "- facts" "$RESP_RES" \
+    && "$KDEPS_BIN" validate "$WF" &>/dev/null; then
+    test_passed "kdeps copy --from - the step comes from the other project, and the project validates"
+else
+    test_failed "kdeps copy --from - the step comes from the other project, and the project validates" "$COPY_OUT"
+fi
+(cd "$AGENT" && "$KDEPS_BIN" remove facts &>/dev/null </dev/null)
+rm -rf "$COPY" "$AGENT/resources/facts.yaml.bak"
+
 # --- kdeps validate finds a wrong field on the reply of a chat step ---
 cp "$RESP_RES" "$RESP_RES.keep"
 sed -i.bak "s|get('llm').message.content|get('llm').message.contnt|" "$RESP_RES" && rm -f "$RESP_RES.bak"

@@ -154,15 +154,16 @@ func madeBy(cmd *cobra.Command, args []string) string {
 // undoCommand is kdeps undo for the project of store, from this folder.
 func undoCommand(store *history.Store) string { return projectCommand("kdeps undo", store.Dir()) }
 
-// keepNewProject keeps the files that kdeps new wrote in dir as the first version.
-func keepNewProject(dir string) {
+// keepNewProject keeps the files that kdeps new or kdeps copy, named by, wrote
+// in dir as the first version.
+func keepNewProject(dir, by string) {
 	store := versionsOf(dir)
 	if store == nil {
 		return
 	}
 	if release, err := store.Hold(versionWait); err == nil {
 		defer release()
-		_, _, _ = store.Save("kdeps new") // kdeps undo then says that there is none
+		_, _, _ = store.Save(by) // kdeps undo then says that there is none
 	}
 }
 

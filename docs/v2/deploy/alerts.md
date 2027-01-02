@@ -113,6 +113,30 @@ KDEPS_ALERT_PING=https://hc-ping.com/...
 
 `kdeps run` calls the URL each 5 minutes while it runs. When the calls stop, the monitor sends you a message. The calls say only that kdeps runs: a failed run comes through `KDEPS_ALERT_TO`.
 
+### A computer that you switch off each evening
+
+There, a call each 5 minutes gives an alarm each night. Leave `KDEPS_ALERT_PING` out, and let the agent call the monitor one time, after its work:
+
+<div v-pre>
+
+```yaml
+# resources/done.yaml, the last step: put its name in targetActionId
+actionId: done
+flow:
+  requires: [list]
+validations:
+  skip:
+    - output('list') == nil               # no work in this run
+component:
+  name: http_request
+  with:
+    url: "{{ env('MONITOR_URL') }}"        # https://hc-ping.com/... in .env
+```
+
+</div>
+
+In the monitor, set the days of the schedule and enough extra time, such as 10:00 for a list that must be there at 7:00. You then get a message on each day with no list, whatever the cause: a failed step, a program that does not start, or a computer that is off.
+
 ## In a container
 
 `kdeps build` and `kdeps build --to k8s` put the names of these variables in the files that they make when they are set on your computer. Give the values to the container as for your [other secrets](/workflow/secrets). To see the errors, run `kdeps alerts --all` in the container. More copies of one agent each send their own messages.

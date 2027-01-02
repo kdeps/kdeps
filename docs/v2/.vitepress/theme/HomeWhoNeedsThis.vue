@@ -6,27 +6,27 @@
   <section class="who-needs">
     <div class="container">
       <h2 class="section-title">When you cannot send data to an external AI service</h2>
-      <p class="section-sub">The model ships with the workflow, so all of it runs inside your boundary.</p>
+      <p class="section-sub">The model can run on the same computer, so nothing has to leave your network.</p>
 
       <div class="kd-play cards">
-        <a href="/deploy/kubernetes" class="kd-stagger card" style="--i: 0">
+        <a href="/workflow/answer-from-documents" class="kd-stagger card" style="--i: 0">
           <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.700-7-5.500-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
-          <h3>Private enterprise AI</h3>
-          <p>A document agent in your own network. No data goes out.</p>
+          <h3>Answers from your documents</h3>
+          <p>Ask a handbook, a manual or a contract. The answer shows the sentence that it comes from.</p>
           <span class="more" aria-hidden="true">Read more -></span>
         </a>
 
         <a href="/deploy/binaries" class="kd-stagger card" style="--i: 1">
           <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></span>
-          <h3>Edge &amp; air-gapped AI</h3>
-          <p>One binary or a bootable ISO. It runs with no network.</p>
+          <h3>AI with no network</h3>
+          <p>One program with the model inside, or a USB stick that starts your agent.</p>
           <span class="more" aria-hidden="true">Read more -></span>
         </a>
 
         <a href="/workflow/quickstart" class="kd-stagger card" style="--i: 2">
           <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/></svg></span>
-          <h3>AI APIs without glue code</h3>
-          <p>A YAML file becomes an HTTP API and a container. You write no server code.</p>
+          <h3>An API with no server code</h3>
+          <p>YAML files become an HTTP API and a container. Your Python scripts can be steps.</p>
           <span class="more" aria-hidden="true">Read more -></span>
         </a>
       </div>

@@ -2,6 +2,18 @@
 
 An agent can read, search and answer in any language. This page says what kdeps does by itself, and what you can set.
 
+## Answer in the language of the question
+
+Most models do this by themselves: say nothing about it in the role first, and try your agent with a question in each language. If an answer comes in the wrong language, add this line at the end of the role, the system prompt of `resources/llm.yaml`:
+
+```text
+The language of your answer is always the language of the question, not of these notes.
+```
+
+Name no language there. `Answer an English question in English, and a German question in German` makes it worse: in a test with English notes and eight questions, `ministral3` then answered three of the five English questions in German. Without a word about the language, and with the line above, all eight answers were in the correct language.
+
+A step with [`cite`](/workflow/answer-from-documents) also does this by itself. Name no language in its `note:`.
+
 ## Files that are not UTF-8
 
 Text in kdeps is UTF-8. Excel and older programs often save another encoding, and then `é` or `東` is not readable. kdeps finds the encoding and reads the text as UTF-8:

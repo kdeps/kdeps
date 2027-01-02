@@ -179,7 +179,7 @@ func addAgent(w io.Writer, dir, name string) error {
 		return err
 	}
 	if listed {
-		fmt.Fprintf(w, "Added agents/%s to the agents: of agency.yaml\n", name)
+		fmt.Fprintln(w, notices.Text("copy.listed", "entry", "agents/"+name))
 	}
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, notices.Text("add.next_title"))

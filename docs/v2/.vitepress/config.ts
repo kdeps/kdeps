@@ -160,6 +160,7 @@ const readingPath: [string, string, string][] = [
   ['Data and checks', 'See how the steps fit together', '/workflow/see-the-steps'],
   ['Data and checks', 'Debug on your computer', '/workflow/debug'],
   ['Data and checks', 'Go back after a change', '/workflow/undo'],
+  ['Data and checks', 'Make a second agent from one that you have', '/workflow/copy-agent'],
   ['The model', 'LLM resource', '/workflow/resources/llm'],
   ['The model', 'Local models', '/start/local-models'],
   ['The model', 'LLM backends', '/workflow/resources/llm-backends'],
@@ -773,6 +774,7 @@ export default defineConfig({
             { text: 'See how the steps fit together', link: '/workflow/see-the-steps' },
             { text: 'Debug on your computer', link: '/workflow/debug' },
             { text: 'Go back after a change', link: '/workflow/undo' },
+            { text: 'Copy an agent or a step', link: '/workflow/copy-agent' },
           ]
         },
         {
@@ -1436,7 +1438,8 @@ async function writeLlmsTxt(srcDir: string, outDir: string) {
     '6. When a request to `kdeps run --dev` fails, `kdeps replay --show` has what each step returned, and `kdeps replay` tries it again from that step after your change: ' + `${site}/workflow/debug`,
     '7. When a change made the project worse, `kdeps undo` takes it back, and `kdeps history` lists the versions: ' + `${site}/workflow/undo`,
     '8. `kdeps run` does not return while the agent runs. Start it with `kdeps run --background`, read its output with `kdeps logs`, and end it with `kdeps stop`: ' + `${site}/workflow/background`,
-    '9. To try an agent that runs, use `kdeps ask "TEXT"` or `kdeps ask FIELD=VALUE`. It needs no token, no JSON and no curl, and `--json` prints the full answer: ' + `${site}/workflow/ask-your-agent`,
+    '9. To try an agent that runs, use the `curl` command that `kdeps run --dev` prints. In a release after 3.50.0 (look at `kdeps --version`), `kdeps ask "TEXT"` or `kdeps ask FIELD=VALUE` needs no token, no JSON and no curl: ' + `${site}/workflow/ask-your-agent`,
+    '10. At the end, tell the person in plain words how to start the agent, use it, change it, and take a change back. For somebody who does not use a terminal, make a file to double-click: ' + `${site}/workflow/background#start-it-with-a-double-click`,
     '',
     `Read the page of a task before you write its files: ${site}/workflow/components lists the tasks. Do not guess a key: the reference pages below hold every key.`,
     '',

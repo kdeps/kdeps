@@ -135,7 +135,7 @@ chat:
 
 </div>
 
-An item has `id`, `title`, `url`, `date`, `author` and `summary` (text without HTML). To read a feed in a step, use the [component](/reference/workflow/resources) with the same name.
+An item has `id`, `title`, `url`, `date`, `author` and `summary` (text without HTML). To read a feed in a step of a schedule, use the component `feed_read`, as the [news digest tutorial](/tutorials/news-digest#_2-read-the-feed) does. `feed_read` needs [Python 3](/start/installation#what-kdeps-needs) on the computer.
 
 ## Do something with each new file
 
@@ -277,6 +277,43 @@ deploy:
 | On a pattern that these cannot say | `cron: "0 9 * 1-6 1"` (Mondays from January to June), with five fields: minute, hour, day of the month, month, day of the week |
 
 The time is that of `timezone:`, or else of [the workflow](/reference/workflow/configuration#runtime). `kdeps run` must stay on for the schedule to work. To try the run now, use `kdeps run --tick morning`. [Listeners](/reference/workflow/listeners) has every key, and the [news digest tutorial](/tutorials/news-digest) builds a full project.
+
+### A computer that is not always on
+
+kdeps does not run the times that it missed while the computer was off. Let the schedule look each 10 minutes, and do the work one time a day:
+
+<div v-pre>
+
+```yaml
+# workflow.yaml (part)
+deploy:
+  input:
+    listen:
+      - id: morning
+        schedule:
+          cron: "*/10 7-18 * * mon-fri"   # each 10 minutes, from 7:00 to 18:50
+```
+
+```yaml
+# resources/list.yaml
+actionId: list
+validations:
+  skip:                                   # today's work is done
+    - get('lastDay', 'saved', '') == formatDate(now(), 'YYYY-MM-DD')
+component:
+  name: write_file
+  with:
+    file_path: list.txt
+    content: "The list of {{ formatDate(now(), 'D MMMM') }}"
+after:                                    # only when the step worked
+  - set('lastDay', formatDate(now(), 'YYYY-MM-DD'), 'saved')
+```
+
+</div>
+
+- The list is ready some minutes after you switch the computer on. When the step fails, kdeps tries again 10 minutes later.
+- In a project with more steps, save `lastDay` in the last one, and write the same `skip:` in each step that does work.
+- The agent must start with the computer: see [Keep an agent running](/deploy/keep-running).
 
 ## On a schedule and by hand, with a value that stays
 

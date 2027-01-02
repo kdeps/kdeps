@@ -8,6 +8,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 |---|---|
 | Start a new project | [`kdeps new my-agent`](#kdeps-new) |
 | Add a step to a project | [`kdeps add python`](#kdeps-add) |
+| Make a new agent or step from one that you have | [`kdeps copy shop shop-nl`](#kdeps-copy) |
 | Rename a step in every file that names it | [`kdeps rename llm answer`](#kdeps-rename) |
 | Remove a step | [`kdeps remove fetch`](#kdeps-remove) |
 | See the steps of a project, or draw them | [`kdeps map`](#kdeps-map) |
@@ -648,7 +649,7 @@ kdeps new [name] [flags]
 | Flag | Description | Default |
 |---|---|---|
 | `--template, -t` | Template to use, or the name of an agent of `kdeps search` (after 3.50.0) | `api-service` |
-| `--force` | Overwrite existing directory | `false` |
+| `--force` | Delete the folder of that name, with each file in it, and make it again | `false` |
 
 **Available templates:** `api-service`, `sql-agent` (an API that stores users in its own [database](/workflow/databases), with evals), `agency`, `telegram-bot` (the `telegram_updates` listener: messages answered by an LLM that remembers each chat, sent back with the `telegram_post` connector, and evals that need no token), `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat` on PyBot; inside a workflow directory it goes under `components/<name>/`)
 
@@ -663,7 +664,7 @@ kdeps new my-helper --template assistant     # coding assistant; then cd my-help
 kdeps new my-agency --template agency        # agency: an entry agent (POST /api/v1/chat) that asks a helper agent
 kdeps new my-tool --template component       # component; in a workflow: components/my-tool/
 kdeps new my-chat --template chatgpt-clone   # a project with the files of a ready-made agent
-kdeps new my-agent --force                   # Overwrite existing
+kdeps new my-agent --force                   # deletes the folder my-agent first
 ```
 
 With the name of an agent that is no template, such as `chatgpt-clone`, `kdeps new` makes a project of that agent, so that you can change it. It takes the installed agent, or downloads it. The name is the one that you give, the version is 1.0.0, and the commands in the README are for a project folder. An agent of another registry is `OWNER/REPO/NAME`. It does not copy a paid package. See [Ready-made agents](/registry/ready-made#change-an-example).
@@ -793,6 +794,29 @@ The argument is a folder, a `workflow.yaml`, an `agency.yaml`, a `.kdeps` or `.k
 | `--check` | With `--output`: write nothing, and fail when the file is not as kdeps would write it now | `false` |
 
 A project with a mistake shows the steps that kdeps can read, and the error below them.
+
+---
+
+## `kdeps copy`
+
+Make a new agent, or a new step, from one that you have: [Make a second agent from one that you have](/workflow/copy-agent). It needs a kdeps release after 3.50.0.
+
+```bash
+kdeps copy shop shop-nl             # a second agent, with its own name and port
+kdeps copy . ../shop-nl             # the same, from inside the project
+kdeps copy agents/greeter agents/closer   # in an agency: one more agent
+kdeps copy llm translate            # a second step like llm
+kdeps copy invoice --from ../shop   # a step of another project, with what it needs
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--data` | For an agent: copy its databases too | `false` |
+| `--from` | For a step: take it from the project in this folder | |
+| `--before` | For a step: the step that reads the new one | the last step, `metadata.targetActionId` |
+| `--dir` | For a step: the project folder that gets it | `.` |
+
+A name that is a step of this project and also a folder is the step. Write the folder as `./NAME`. [`kdeps undo`](#kdeps-undo) takes back a copy of a step. To take back a copy of an agent, delete its folder.
 
 ---
 

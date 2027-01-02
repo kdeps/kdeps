@@ -71,14 +71,17 @@ kdeps add http_request fetch --with url=https://example.com --before summary
 
 This puts `fetch` in the `requires:` of `summary`, so `get('fetch')` has a value when `summary` runs. Without `requires:`, `get('fetch')` can be empty there. For a step that is already in the project, write `requires: [fetch]` under `flow:` in `resources/summary.yaml`, as in the example at the top of this page.
 
-## Rename or remove a resource
+## Rename, remove or copy a resource
 
 ```bash
+kdeps copy llm translate        # a second step like llm
 kdeps rename llm answer         # the new name in every file: requires:, get('llm'), the tests
 kdeps remove fetch              # delete the step, and list the lines that still read it
 ```
 
 `kdeps rename` changes each place that names the step, and gives `resources/llm.yaml` the new name. `kdeps remove` deletes the file and takes the step out of each `requires:`. It does not change a line that reads the step, such as `get('fetch')` in a prompt: it lists each one for you. Run `kdeps validate` after both. See [`kdeps rename`](/reference/cli-dev#kdeps-rename) and [`kdeps remove`](/reference/cli-dev#kdeps-remove).
+
+`kdeps copy` also takes a step from another project, with what it needs: `kdeps copy invoice --from ../shop`. See [Copy a step](/workflow/copy-agent#copy-a-step). It needs a kdeps release after 3.50.0.
 
 ## Read next
 

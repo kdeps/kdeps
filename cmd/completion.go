@@ -51,6 +51,7 @@ const completionTimeout = 2 * time.Second
 func argumentNames() map[string]names {
 	return map[string]names{
 		"add":             stepNames,
+		"copy":            copyNames,
 		"rename":          projectStepNames,
 		"remove":          projectStepNames,
 		"approve":         approvalNames,
@@ -142,6 +143,7 @@ func folderFlags() map[string][]string {
 	return map[string][]string{
 		"dir": nil, "vault": nil,
 		"output": {"build", "schema"},
+		"from":   {"copy"},
 	}
 }
 
@@ -168,6 +170,7 @@ func commandFlagNames() map[string]names {
 		"knowledge build --model": modelNames,
 		"usage --agent":           agentNames,
 		"add --before":            projectStepNames,
+		"copy --before":           projectStepNames,
 		"config --agent":          agentNames,
 		"ask --agent":             runningNames,
 		"measure --agent":         runningNames,
@@ -423,6 +426,27 @@ func projectStepNames(cmd *cobra.Command, _ string) []string {
 		return nil
 	}
 	return p.names()
+}
+
+// copyNames are what kdeps copy can copy: the steps of the project, or of the
+// one that --from names, and the agents in this folder.
+func copyNames(cmd *cobra.Command, _ string) []string {
+	dir, _ := cmd.Flags().GetString("dir")
+	from, _ := cmd.Flags().GetString("from")
+	if from != "" {
+		dir = from
+	}
+	var out []string
+	if p, err := loadStepProject(dir); err == nil {
+		out = p.names()
+	}
+	if from != "" {
+		return out
+	}
+	for _, project := range projectsIn(".") {
+		out = append(out, described(project, "an agent in this folder"))
+	}
+	return out
 }
 
 func approvalNames(cmd *cobra.Command, _ string) []string {

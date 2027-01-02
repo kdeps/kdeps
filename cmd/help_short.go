@@ -61,8 +61,8 @@ func commandSections() []commandSection {
 	return []commandSection{
 		{
 			"Build a project",
-			[]string{"new", runName, "add", "rename", "remove", "undo", "history", "model", "replay", "test", "compare",
-				"validate", "env"},
+			[]string{"new", runName, "add", "copy", "rename", "remove", "undo", "history", "model", "replay", "test",
+				"compare", "validate", "env"},
 		},
 		{"Look something up", []string{"commands", "map", "explain", "functions", "eval", "schema"}},
 		{"Ship it", []string{"build", "export"}},
