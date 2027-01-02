@@ -249,6 +249,15 @@ jobs:
           trivyignores: .trivyignore
           skip-dirs: docs/v2/node_modules,kdeps-io,kdeps-io.bak,private,.git
           skip-files: coverage.out,coverage-integration.out
+      # Parsers take user YAML and LLM output. A short fuzz run per target
+      # catches panics on malformed input before release. It takes
+      # 3 minutes of processor time and is here because this job is the
+      # shortest one; docker-scan was 5 minutes long with it.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Fuzz smoke
+        run: make fuzz FUZZTIME=20s
 
   docker-scan:
     needs: changes
@@ -281,12 +290,6 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: 1
           trivyignores: .trivyignore
-      # Parsers take user YAML and LLM output. A short fuzz run per target
-      # catches panics on malformed input before release. It takes
-      # 3 minutes of processor time and is here because this job is the
-      # shortest one with a Go toolchain; lint was 6 minutes long with it.
-      - name: Fuzz smoke
-        run: make fuzz FUZZTIME=20s
 
   lint:
     needs: changes
@@ -633,12 +636,10 @@ jobs:
       if: matrix.suite == 'race' && matrix.shard == '1/2'
       run: go test -race -count=1 -timeout=10m -run 'Parallel|DevReload' ./tests/integration/cmd/
       timeout-minutes: 15
-    # Every test of every package under pkg/. Shard k/n tests every n-th
-    # package, so each package is in exactly one shard. The long packages come
-    # first in the list, longest first, so that they are dealt out evenly: by
-    # name alone the five longest were all in shard 1/2, which took 2 minutes
-    # more than 2/2. One command per shard: with steps of their own pkg/agent
-    # and pkg/assetsetup ran one after the other, with most of the runner idle.
+    # Every test of every package under pkg/, each package in exactly one shard
+    # (scripts/ci-shard-packages.sh). One command per shard: with steps of
+    # their own pkg/agent and pkg/assetsetup ran one after the other, with most
+    # of the runner idle.
     # The timeout of go test counts for each package, not for all of them.
     - name: Test packages (-race)
       if: matrix.suite == 'race'
@@ -646,8 +647,7 @@ jobs:
         RACE_SHARD: ${{ matrix.shard }}
       run: |
         set -euo pipefail
-        long=$(printf "$(go list -m)/pkg/%s\n" executor/llm pdf agent office api infra/http)
-        pkgs=$( (echo "$long"; go list ./pkg/... | grep -vxF "$long") | awk -v k="${RACE_SHARD%/*}" -v n="${RACE_SHARD#*/}" 'NR % n == k % n')
+        pkgs=$(scripts/ci-shard-packages.sh "$RACE_SHARD" "pkg/executor/llm pkg/pdf pkg/agent pkg/office pkg/api pkg/infra/http" ./pkg/...)
         [ -n "$pkgs" ] || { echo "shard $RACE_SHARD has no packages" >&2; exit 1; }
         # shellcheck disable=SC2086 # pkgs is a list of packages
         go test -race -short -count=1 -timeout=20m $pkgs
@@ -820,8 +820,8 @@ jobs:
           KDEPS_MEMORY_DB_PATH: ":memory:"
           TESTLANES_GOGC: 400  # as on Linux, but not for the linker: see the memory limit below
           UNIT_SHARD: ${{ matrix.shard }}
-        # Shard cmd tests ./cmd/...; shard k/n tests every n-th of the other
-        # packages, so each package is in exactly one shard.
+        # Shard cmd tests ./cmd/...; the other packages are dealt out to the
+        # other shards (scripts/ci-shard-packages.sh).
         # testlanes builds the test binaries one at a time: linking several at
         # once exceeded the windows-latest runner's page-file commit limit
         # ("VirtualAlloc ... errno=1455 / fatal error: out of memory" in
@@ -840,7 +840,7 @@ jobs:
             (go build ./... && go vet ./...) > "$RUNNER_TEMP/checks.log" 2>&1 &
             checks=$!
           else
-            pkgs=$(go list ./pkg/... ./ | awk -v k="${UNIT_SHARD%/*}" -v n="${UNIT_SHARD#*/}" 'NR % n == k % n')
+            pkgs=$(scripts/ci-shard-packages.sh "$UNIT_SHARD" "pkg/agent pkg/api pkg/editorschema pkg/input/listen pkg/worktree pkg/infra/python pkg/infra/http pkg/executor/python pkg/knowledge pkg/executor/llm" ./pkg/... ./)
           fi
           [ -n "$pkgs" ] || { echo "shard $UNIT_SHARD has no packages" >&2; exit 1; }
           # shellcheck disable=SC2086 # pkgs is a list of packages
