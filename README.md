@@ -135,7 +135,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | Look something up | [The parts of a project](https://kdeps.com/start/concepts), [Commands](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [functions](https://kdeps.com/reference/expression-functions), [ready-made steps](https://kdeps.com/workflow/components) |
 | Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting), [debug an agent](https://kdeps.com/workflow/debug), [go back after a change](https://kdeps.com/workflow/undo), [FAQ](https://kdeps.com/reference/faq) |
 | See which agents run on your computer, or stop one | [Run agents in the background](https://kdeps.com/workflow/background) |
-| Let other people use your agent | [Put your agent online](https://kdeps.com/deploy/online) |
+| Let other people use your agent | [Show it with a link](https://kdeps.com/workflow/share), [put it online](https://kdeps.com/deploy/online), [publish it](https://kdeps.com/registry/#share-your-own-agent), [sell it](https://kdeps.com/registry/sell) |
 | Install in another way, or update | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
 
 ## What you can build
@@ -186,7 +186,7 @@ Some packages on kdeps.io have a price:
 - **Run.** A package that you bought asks before each step that can change something, until you run `kdeps trust <name>`.
 - **Sell.** `kdeps publish` uploads your package with a price, and you get 85% of each payment.
 
-See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package).
+See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and [Sell your agent](https://kdeps.com/registry/sell).
 
 ## How it works
 

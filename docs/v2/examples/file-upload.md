@@ -121,6 +121,24 @@ flow:
 
 kdeps puts a random part before the name on disk. `info('filenames')` lists the names that the user gave, in the same order as `request.files()`. In a step with `items`, `{{ item }}` is the path, and `{{ info('filenames')[item.index()] }}` is the name.
 
+## Take only the files that you want
+
+Name the kinds and the number of files in `validations:` of `resources/file-processor.yaml`. A wrong file gets status `400`, and no step runs:
+
+```yaml
+# resources/file-processor.yaml
+validations:
+  methods: [POST]
+  routes: [/api/v1/upload]
+  required: [file]                 # 400 when there is no file
+  rules:
+    - {field: file, type: file, accept: [.pdf, .txt], maxItems: 5}
+```
+
+This needs a kdeps release after 3.49.0. See [Uploaded files](/reference/workflow/validation#uploaded-files) for each key.
+
+With this rule, `kdeps add page` also makes [a web page](/workflow/web-page) with a button to choose the files.
+
 ## Next steps
 
 - [Send a file](/reference/resources/api-response#send-a-file) - answer with a file

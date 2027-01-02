@@ -239,6 +239,7 @@ const readingPath: [string, string, string][] = [
   ['Deploy', 'Data sovereignty', '/start/data-sovereignty'],
   ['Deploy', 'LLM server', '/llm-server/'],
   ['Share', 'Registry', '/registry/'],
+  ['Share', 'Sell your agent', '/registry/sell'],
   ['Share', 'Examples', '/examples/'],
 ]
 
@@ -915,6 +916,7 @@ export default defineConfig({
             { text: 'Overview', link: '/registry/' },
             { text: 'Install an example', link: '/registry/#install-an-example' },
             { text: 'Share your own agent', link: '/registry/#share-your-own-agent' },
+            { text: 'Sell your agent', link: '/registry/sell' },
             { text: 'Registry commands', link: '/reference/registry/cli' },
             { text: 'Formula file', link: '/reference/registry/formula-spec' },
           ]

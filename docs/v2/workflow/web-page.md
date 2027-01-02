@@ -40,6 +40,7 @@ validations:
 apiResponse:
   response:
     message: "Thanks {{ get('name') }}"
+    note: get('note')
 ```
 
 </div>
@@ -55,7 +56,7 @@ apiResponse:
 | `description` | The help below the name |
 | `message` | The text when the value is wrong |
 
-The form also asks for each field that a step reads and no rule names, such as `get('note')`. In the list, `?` is an optional field.
+The form also asks for each field that a step reads and no rule names, such as `note` in this step. In the list, `?` is an optional field.
 
 The title of a form is the `description:` of its route in `workflow.yaml`.
 
