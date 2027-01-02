@@ -67,6 +67,17 @@ func TestDatabasePathsInAContainer(t *testing.T) {
 		LetsEncrypt: &domain.LetsEncryptConfig{CacheDir: "/var/lib/kdeps/letsencrypt/"},
 	}}
 	assert.Equal(t, []string{"/data", "/var/lib/kdeps/letsencrypt"}, wf.DataFolders("/app"))
+
+	wf = domain.Workflow{
+		Databases: map[string]domain.Database{
+			"b": {File: "/shop/x.db"},
+			"a": {File: "/data/x.db"},
+			"c": {File: "/data/y.db"},
+		},
+		Settings: domain.WorkflowSettings{Session: &domain.SessionConfig{Path: "data/sessions.db"}},
+	}
+	assert.Equal(t, []string{"/data", "/shop", "/app/data"}, wf.DataFolders("/app"), "the databases keep their volumes")
+
 	for _, session := range []domain.SessionConfig{
 		{}, {Path: ":memory:"}, {Path: "sessions.db"}, {Path: "/tmp/sessions.db"}, {Type: "memory", Path: "/data/x.db"},
 	} {

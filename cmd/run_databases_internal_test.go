@@ -234,3 +234,15 @@ func TestContainer_EachVolumeHasANameOfItsOwn(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal([]byte(body), &parsed), body)
 	assert.Len(t, parsed["volumes"], 5)
 }
+
+func TestDatabaseVolumes_KeepTheirNames(t *testing.T) {
+	wf := &domain.Workflow{
+		Metadata:  domain.WorkflowMetadata{Name: "shop"},
+		Databases: map[string]domain.Database{"orders": {File: "/data/orders.db"}},
+		Settings:  domain.WorkflowSettings{Session: &domain.SessionConfig{Path: "data/sessions.db"}},
+	}
+	assert.Equal(t, []databaseVolume{
+		{name: "shop-data", folder: "/data"},
+		{name: "shop-data-2", folder: "/app/data"},
+	}, databaseVolumes(wf), "a new volume for the sessions must not take the one of the database")
+}

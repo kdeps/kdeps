@@ -51,6 +51,8 @@ func (d Database) Path(name string) string {
 // when it runs in root, in a Linux container: of its databases, its session
 // file and its Let's Encrypt certificates. A file right in root has none: a
 // volume there would hide the whole project. Nothing in /tmp must stay.
+// The folders of the databases come first: a volume has its name from its place
+// here, and a session file must not take the name that a database has had.
 func (w *Workflow) DataFolders(root string) []string {
 	var out []string
 	add := func(dir string) {
@@ -58,21 +60,22 @@ func (w *Workflow) DataFolders(root string) []string {
 		if !path.IsAbs(dir) {
 			dir = path.Join(root, dir)
 		}
-		if dir = path.Clean(dir); dir != root && dir != "/" && dir != "/tmp" && !strings.Contains(dir, ":") {
+		dir = path.Clean(dir)
+		if dir != root && dir != "/" && dir != "/tmp" && !strings.Contains(dir, ":") && !slices.Contains(out, dir) {
 			out = append(out, dir)
 		}
 	}
 	for name, db := range w.Databases {
 		add(filepath.Dir(db.Path(name)))
 	}
+	slices.Sort(out) // the databases are a map, which has no order
 	if s := w.Settings.Session; s != nil && s.GetType() == "sqlite" && s.Path != "" && !strings.HasPrefix(s.Path, ":") {
 		add(path.Dir(filepath.ToSlash(s.Path)))
 	}
 	if le := w.Settings.LetsEncrypt; le != nil && le.CacheDir != "" {
 		add(le.CacheDir)
 	}
-	slices.Sort(out)
-	return slices.Compact(out)
+	return out
 }
 
 // DatabaseSetupPaths are the files and folders of setup: in the project, with
