@@ -7,7 +7,7 @@ Looks in your inbox each minute, and moves each new email to a folder: Bills, Ne
 ## You need
 
 - Python 3, and 3.2 GB of disk space for the model, which downloads on the first run.
-- A mailbox at Gmail, iCloud, Yahoo or Fastmail, or one with an IMAP server and a password. Outlook, Hotmail and Microsoft 365 do not work: Microsoft accepts no password for them.
+- A mailbox at Gmail, iCloud, Yahoo or Fastmail, or one with an IMAP server and a password. Outlook, Hotmail and Microsoft 365 take no password. A kdeps release after 3.50.0 signs in with your browser: https://kdeps.com/workflow/outlook-mail
 
 ## Run
 
@@ -40,7 +40,9 @@ Each step is explained on https://kdeps.com/workflow/sort-email.
 
 ## Your own folders
 
-The folders and what belongs in them are in `resources/sort.yaml`. The agent makes a folder that is not there. Keep `Inbox`: these emails stay where they are.
+The folders and what belongs in them are in `resources/sort.yaml`. The agent makes a folder that is not there. Keep `Inbox`: these emails stay where they are. After a change, stop the agent and start it again.
+
+The agent looks at each email one time. To sort the inbox again with new folders, or to go back after a change, see https://kdeps.com/workflow/sort-email#folders.
 
 ## Test
 

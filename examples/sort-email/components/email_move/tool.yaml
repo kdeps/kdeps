@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.0.1
 description: Move an email to another folder of the mailbox. Makes the folder when it is not there.
 parameters:
   id: {type: string, required: true, description: The id that email_read gives}
@@ -8,7 +8,7 @@ python:
   timeout: 60s
   env:
     EMAIL_ADDRESS: [EMAIL_ADDRESS, "secret:email_address"]
-    EMAIL_PASSWORD: [EMAIL_PASSWORD, "secret:email_password"]
+    EMAIL_PASSWORD: [EMAIL_PASSWORD, "secret:email_password", "token:email_sign_in"]  # the last: kdeps secret sign-in
     EMAIL_USERNAME: [EMAIL_USERNAME, ""]
     IMAP_HOST: [IMAP_HOST, ""]
     IMAP_PORT: [IMAP_PORT, ""]
@@ -25,7 +25,8 @@ python:
     domain = address.rpartition("@")[2].lower()
     if domain in ("gmail.com", "googlemail.com"):
         password = password.replace(" ", "")  # Google shows an app password in groups of four
-    host = (os.environ.get("IMAP_HOST") or HOSTS.get(domain) or "").strip()
+    token = password[7:] if password.startswith("Bearer ") else ""  # Outlook and Microsoft 365
+    host = (os.environ.get("IMAP_HOST") or HOSTS.get(domain) or (token and "outlook.office365.com") or "").strip()
     if not host:
         sys.exit("set IMAP_HOST to the IMAP server of " + domain)
     host, _, port = host.partition(":")
@@ -51,7 +52,11 @@ python:
                 c.starttls(ssl.create_default_context())
             elif host not in ("localhost", "127.0.0.1"):
                 sys.exit(host + " offers no encryption: use port 993")
-        c.login(os.environ.get("EMAIL_USERNAME") or address, password)
+        user = os.environ.get("EMAIL_USERNAME") or address
+        if token:
+            c.authenticate("XOAUTH2", lambda said: b"" if said else ("user=%s\x01auth=Bearer %s\x01\x01" % (user, token)).encode())
+        else:
+            c.login(user, password)
         uid, to = str(a["id"]), folder(a["to"])
         must(c.select(folder(a.get("from") or "INBOX")), "open the folder")
         found = must(c.uid("FETCH", uid, "(FLAGS)"), "find the email")

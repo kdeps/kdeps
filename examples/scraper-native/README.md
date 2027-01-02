@@ -13,6 +13,21 @@ kdeps run scraper-native --dev
 
 Then open http://localhost:16402. The model (about 1.1 GB) downloads on the first summary.
 
+## Change it
+
+Make a copy, and change the files there:
+
+```bash
+cp -r ~/.kdeps/agents/scraper-native my-summary
+cd my-summary
+kdeps run --dev
+```
+
+- **The length, the tone or the language:** change the line `Summarize the following web page content in 3-5 sentences.` in `resources/summarize.yaml`, for example to `Summarize the following web page content in Dutch, in one sentence.`
+- **Another model:** run `kdeps model ministral3` in the folder. It is slower, and better in other languages than English.
+
+To go back after a change, or for another port, see https://kdeps.com/registry/ready-made#change-an-example.
+
 ## Use it from a program
 
 ```bash

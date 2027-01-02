@@ -18,6 +18,21 @@ kdeps run search-web-native --dev
 
 Then open http://localhost:16398. The first answer waits for the download of the model.
 
+## Change it
+
+Make a copy, and change the files there:
+
+```bash
+cp -r ~/.kdeps/agents/search-web-native my-search
+cd my-search
+kdeps run --dev
+```
+
+- **The length, the tone or the language:** add a line above `Search results:` in `resources/answer.yaml`, such as `Answer in Dutch, in two sentences.`
+- **Another model:** run `kdeps model ministral3` in the folder. It is slower, and better in other languages than English.
+
+To go back after a change, or for another port, see https://kdeps.com/registry/ready-made#change-an-example.
+
 ## Use it from a program
 
 ```bash

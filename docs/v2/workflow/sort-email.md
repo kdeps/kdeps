@@ -12,7 +12,7 @@ This ready-made agent looks in your inbox each minute. A model on your computer 
 
 - [kdeps](/start/installation), [Python 3](/workflow/programs#python), and 3.2 GB of free disk for the model.
 - A mailbox at Gmail, iCloud, Yahoo or Fastmail, or at a provider that gives you an IMAP server and a password.
-- **Outlook, Hotmail and Microsoft 365 do not work:** Microsoft accepts no password for them.
+- **Outlook, Hotmail and Microsoft 365** take no password. A kdeps release after 3.50.0 [signs in with your browser](/workflow/outlook-mail).
 
 ## 1. Get the agent
 
@@ -105,7 +105,19 @@ The folders are in `resources/sort.yaml`. Write the name of a folder, then what 
         Inbox: a message for me from a person or an office, or anything else
 ```
 
-Keep the line `Inbox`: these emails stay where they are. The meaning after the name helps the model most. Keep the model `ministral3`: in a test it sorted 39 of 40 emails correctly, and the smaller `llama3.2` 12 of 40.
+Save the file, then stop the agent with `Ctrl+C` and start it again. Keep the line `Inbox`: these emails stay where they are. The meaning after the name helps the model most. Keep the model `ministral3`: in a test it sorted 39 of 40 emails correctly, and the smaller `llama3.2` 12 of 40.
+
+The agent looks at each email one time. To sort the newest 20 emails in the inbox again with your new folders, stop the agent, and let it forget what it saw:
+
+```bash
+kdeps clean listeners --dry-run
+kdeps clean listeners/my-email-65d044eae7b1 --yes
+kdeps run
+```
+
+The first command shows the name for the second one: it starts with the name of your folder. Emails that are in a folder stay there.
+
+For a second mailbox, make a second copy of the agent, with its own `.env`. To go back after a change, see [Change a ready-made agent](/registry/ready-made#go-back).
 
 ## If it does not work
 
@@ -113,7 +125,7 @@ Keep the line `Inbox`: these emails stay where they are. The meaning after the n
 | :--- | :--- |
 | `refused the sign-in` | Use an app password, not the password of your account |
 | `set IMAP_HOST` | Write the server of your provider in `.env`, as in [step 2](#connect) |
-| `Microsoft accepts no password` | Use a mailbox of a different provider |
+| `Microsoft takes no password`, `Microsoft accepts no password` | [Sign in to Outlook or Microsoft 365](/workflow/outlook-mail). This needs a kdeps release after 3.50.0 |
 | An email in the wrong folder | Move it back. Then make the [meaning](#folders) of the two folders clearer |
 
 ## Read next

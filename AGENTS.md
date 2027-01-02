@@ -116,8 +116,8 @@ changed. A change to a default, a flag or a resource field can break tests in
   the branch, correct the cause, and wait for the full run on the pull request
   (the label `full-ci`, which the Queue Removal workflow adds) to be green.
   Then turn auto-merge on again. Put it back with no change only when the log
-  shows that the failure is not from your change, and say so in a comment on
-  the pull request.
+  shows that the failure is not from your change: run Build and Test again on
+  the same commit, wait for green, and say so in a comment on the pull request.
 - A pull request with a conflict gets no checks, and auto-merge waits without
   end. After you turn auto-merge on, stay with the pull request until it is
   merged. When the Merge Conflicts workflow writes a comment on it, merge

@@ -17,9 +17,24 @@ kdeps run chatgpt-clone --dev
 
 Then open http://localhost:16395.
 
+## Change it
+
+Make a copy, and change the files there:
+
+```bash
+cp -r ~/.kdeps/agents/chatgpt-clone my-chat
+cd my-chat
+kdeps run --dev
+```
+
+- **Who the assistant is, its tone and its facts:** change the text below `prompt: |` in `resources/llm.yaml`, and save the file.
+- **The model:** select it on the page. For another first choice, move the word `selected` to its line in `public/index.html`. A browser that used the page before keeps the model that it had.
+- **The colors:** `public/styles.css`. The name of the page is in `public/index.html`.
+- **Another port, two copies, or back to the original:** see https://kdeps.com/registry/ready-made#change-an-example.
+
 ## Features
 
-- Pick a model in the sidebar (Llama and Qwen)
+- Pick a model in the sidebar (Llama, Ministral and Qwen)
 - Each browser has its own conversation, and "New chat" starts a new one
 - The page keeps its history too (browser localStorage)
 - Shows each reply while the model writes it
@@ -128,6 +143,7 @@ Get list of available models.
 | llama3.2:1b | 1B | Meta's smallest and fastest model (~1.1 GB) |
 | llama3.2:1b-q6 | 1B | Higher-quality quantization (~1.3 GB) |
 | llama3.2:3b | 3B | Balanced speed and quality (~2.2 GB) |
+| ministral3 | 3B | Better answers, also in other languages than English (~3.2 GB) |
 | llama3.1:8b | 8B | Stronger reasoning (~5.2 GB) |
 | qwen3.5:0.8b | 0.8B | Tiny, fast, multilingual (~1.3 GB) |
 | qwen3.5:2b | 2B | Multilingual support (~3 GB) |
@@ -161,28 +177,6 @@ docker run -p 127.0.0.1:16395:16395 chatgpt-clone:latest
 ```
 
 `-p 16395:16395` opens it to your network.
-
-## Customization
-
-### Change Default Model
-
-Edit `resources/llm.yaml`:
-```yaml
-before:
-  - "set('selectedModel', default(get('model'), 'llama3.2:3b'))"
-```
-
-### Add System Prompt
-
-Edit `resources/llm.yaml`:
-```yaml
-before:
-  - "set('systemPrompt', 'You are a coding assistant. Always provide examples.')"
-```
-
-### Change UI Theme
-
-Edit `public/styles.css` to customize colors, fonts, and layout.
 
 ## Troubleshooting
 

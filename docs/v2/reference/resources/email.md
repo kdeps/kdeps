@@ -22,7 +22,8 @@ send -> smtp: "one email"
 | Variable | Vault secret | Meaning |
 |---|---|---|
 | `EMAIL_ADDRESS` | `email_address` | The address of the mailbox. It is the sender of each email. Required |
-| `EMAIL_PASSWORD` | `email_password` | The password, or the app password. Required |
+| `EMAIL_PASSWORD` | `email_password` | The password, or the app password. Required without a sign-in |
+| `EMAIL_SIGN_IN` | `email_sign_in` | The sign-in for Outlook and Microsoft 365. `kdeps secret sign-in` makes it (after 3.50.0) |
 | `EMAIL_USERNAME` | | The name to sign in with, when it is not the address (`apikey` for some mail services) |
 | `SMTP_HOST`, `SMTP_PORT` | | The server that sends. The host can hold the port: `mail.example.com:465` |
 | `IMAP_HOST`, `IMAP_PORT` | | The server that has the mailbox |
@@ -36,11 +37,13 @@ kdeps knows the servers of these addresses:
 | `@icloud.com`, `@me.com`, `@mac.com` | `smtp.mail.me.com:587`, `imap.mail.me.com` | An app-specific password, from [account.apple.com](https://account.apple.com) |
 | `@yahoo.com` | `smtp.mail.yahoo.com:465`, `imap.mail.yahoo.com` | An app password |
 | `@fastmail.com` | `smtp.fastmail.com:465`, `imap.fastmail.com` | An app password |
+| `@outlook.com`, `@hotmail.com`, `@live.com`, `@msn.com` and those of other countries | `smtp-mail.outlook.com:587`, `outlook.office365.com` | None: [sign in](/workflow/outlook-mail) |
+| A company at Microsoft 365 | `smtp.office365.com:587`, `outlook.office365.com` | None: [sign in](/workflow/outlook-mail) |
 | Any other address | Set `SMTP_HOST` and `IMAP_HOST` | What your provider gives you |
 
 For your own domain at Google, set `SMTP_HOST=smtp.gmail.com:465` and `IMAP_HOST=imap.gmail.com`.
 
-Outlook.com and Microsoft 365 take no password for a mailbox, only OAuth sign-in, which these components do not have.
+Outlook.com and Microsoft 365 take no password for a mailbox. `kdeps secret sign-in me@outlook.com` signs in with your browser: [Use an Outlook or Microsoft 365 mailbox](/workflow/outlook-mail). kdeps 3.50.0 and older cannot open these mailboxes. `EMAIL_PASSWORD` and `email_password` win over a sign-in.
 
 The connection is always encrypted: TLS on port 465 (SMTP) and 993 (IMAP), STARTTLS on any other port. kdeps does not send the password to a server that offers neither, unless it is on `localhost`.
 
@@ -175,7 +178,7 @@ A `chat:` gets the two as tools with `tools: {components: [email_read, email_sen
 | `required environment variables are not set: set EMAIL_ADDRESS or the vault secret email_address` | Set the account |
 | `refused the sign-in as you@gmail.com: ... (Gmail takes an app password ...)` | Make an app password, and set it as `EMAIL_PASSWORD` |
 | `set SMTP_HOST to the SMTP server of example.com` | kdeps does not know the server of this address |
-| `Microsoft accepts no password for outlook.com mail` | Use an address of a different provider |
+| `Microsoft takes no password for outlook.com mail` | [Sign in](/workflow/outlook-mail). 3.50.0 and older say `accepts no password`, and cannot do it |
 | `offers no encryption, so kdeps does not send the password to it` | Use port 465 or 587 (SMTP), or 993 (IMAP) |
 | `there is no folder Archive; the folders are: ...` | Use a name from the list |
 | `no email with the id 12 in INBOX` | The email was moved or deleted. Or it is in another folder: set `folder` to its `folder` |
@@ -184,6 +187,7 @@ A `chat:` gets the two as tools with `tools: {components: [email_read, email_sen
 ## See also
 
 - [Answer emails](/workflow/answer-emails) - an agent for a mailbox
+- [Use an Outlook or Microsoft 365 mailbox](/workflow/outlook-mail) - the sign-in, and its errors
 - [Connectors](/reference/resources/connectors) - Slack, Telegram and other services
 - [Input sources](/reference/workflow/input-sources) - the fields of `poll:` and `schedule:`
 - [Approvals](/reference/workflow/resources) - ask a person before a step runs

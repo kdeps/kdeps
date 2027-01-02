@@ -27,6 +27,13 @@ All files together can have about 1 MB of text, which is about 300 full pages.
 
 More on https://kdeps.com/workflow/answer-from-documents.
 
+## Change it
+
+- **The language or the tone:** add a line `note: Always answer in Dutch.` at the end of `resources/reply.yaml`, below `notFound:` and in the same column.
+- **The text when there is no answer:** change `notFound:` in the same file.
+- **Another model:** run `kdeps model llama3.2` for faster answers. It finds fewer of them.
+- **Another port, two copies, or back to the original:** see https://kdeps.com/registry/ready-made#change-an-example.
+
 ## Use it from a program
 
 ```bash

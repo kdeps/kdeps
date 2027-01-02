@@ -92,6 +92,7 @@ func argumentNames() map[string]names {
 		"search":            noNames,
 		"secret remove":     secretNames,
 		"secret set":        secretNames,
+		"secret sign-in":    noNames,
 		"allow":             noNames,
 		"uninstall":         packageNames,
 		"upgrade":           packageNames,

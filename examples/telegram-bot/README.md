@@ -29,6 +29,21 @@ The bot asks Telegram for new messages itself, so it needs no public address and
 
 Anyone who finds the bot can write to it. To answer only some people, add a `validations.skip` line to `resources/llm.yaml` that compares `input('message').from.id` with their user IDs.
 
+## Change it
+
+Make a copy, and change the files there:
+
+```bash
+cp -r ~/.kdeps/agents/telegram-bot my-bot
+cd my-bot
+kdeps run
+```
+
+- **Who the bot is, its tone and its facts:** change the text below `prompt: |` in `resources/llm.yaml`. Your opening hours or prices can be lines there.
+- **Another model:** run `kdeps model ministral3` in the folder. It is slower, and better in other languages than English.
+
+To go back after a change, or for another port, see https://kdeps.com/registry/ready-made#change-an-example.
+
 ## Test
 
 This needs no Telegram account and no model, and sends nothing. In a clone of this repository:

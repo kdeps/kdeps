@@ -240,6 +240,19 @@ func TestSecretCmd_WriteFails(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestSecretCmd_LockedOrBroken(t *testing.T) {
+	vault := secretEnv(t)
+	require.NoError(t, secrets.Write(vault, "pw", map[string]string{"x": "v"}))
+	oldEditor := launchEditorFunc
+	t.Cleanup(func() { launchEditorFunc = oldEditor })
+	launchEditorFunc = func(string) error { return os.WriteFile(vault, []byte("broken"), 0o600) }
+	_, err := runSecret(t, "", "edit")
+	require.Error(t, err, "a vault that broke during the edit is not written over")
+	t.Setenv(secrets.EnvPassword, "")
+	_, err = runSecret(t, "", "remove", "x")
+	require.ErrorIs(t, err, secrets.ErrNoPassword)
+}
+
 func TestSecretCmd_NoHome(t *testing.T) {
 	secretEnv(t)
 	t.Setenv("HOME", "")

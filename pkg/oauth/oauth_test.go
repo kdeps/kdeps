@@ -91,3 +91,31 @@ func TestForget_KeepsARotatedRefreshToken(t *testing.T) {
 	assert.Equal(t, "a-2", tok)
 	assert.Equal(t, []string{"r-1", "r-2"}, seen, "the second refresh uses the rotated token")
 }
+
+func TestRotated_InParams(t *testing.T) {
+	var auth []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = append(auth, r.Header.Get("Authorization")+r.PostFormValue("client_id"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"access_token":"a","refresh_token":"newer","token_type":"Bearer","expires_in":3600}`))
+	}))
+	defer srv.Close()
+	g := Grant{TokenURL: srv.URL, ClientID: "app", RefreshToken: "old", InParams: true}
+	assert.Empty(t, Rotated(g), "no token yet")
+	_, err := Token(t.Context(), nil, g)
+	require.NoError(t, err)
+	assert.Equal(t, "newer", Rotated(g))
+	assert.Equal(t, []string{"app"}, auth, "one request, with no Authorization header")
+}
+
+func TestToken_OwnClientAndRefusal(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, `{"error":"invalid_client"}`, http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+	g := Grant{TokenURL: srv.URL, ClientID: "refused", ClientSecret: "s"}
+	Forget(g) // nothing is kept yet
+	_, err := Token(t.Context(), srv.Client(), g)
+	require.ErrorContains(t, err, "invalid_client", "the given client trusts the server")
+	assert.Empty(t, Rotated(g))
+}

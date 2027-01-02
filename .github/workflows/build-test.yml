@@ -38,7 +38,8 @@ concurrency:
 #                       the pull request itself runs lint, the scans, the
 #                       benchmarks, the Go tests and the race tests, and not
 #                       E2E or the Windows suites. The label `full-ci` on the
-#                       pull request runs every suite there too. With no merge
+#                       pull request runs every suite there too, until one
+#                       such run is green: then the label goes away. With no merge
 #                       queue, or when the question fails, every suite runs.
 #   - `catalog_only`:   on push to main only, true when the push changed nothing
 #                       but the model catalogs (assets/models/*.yaml, committed
@@ -64,6 +65,17 @@ jobs:
       linux_matrix: ${{ steps.mode.outputs.linux_matrix }}
       base: ${{ steps.record.outputs.base }}
     steps:
+      # Queue Removal runs this workflow again on a pull request that failed in
+      # the merge queue, so that its green light run no longer counts. Every
+      # suite on that same commit tells nothing new: 13 of 13 such runs on
+      # 2027-01-02 were stopped by the next push. So that attempt fails here at
+      # once, which keeps the pull request out of the queue. A push, or a run
+      # that a person starts again, has every suite (label full-ci).
+      - name: Not the commit that failed in the merge queue
+        if: ${{ github.event_name == 'pull_request' && github.run_attempt > 1 && github.triggering_actor == 'github-actions[bot]' }}
+        run: |
+          echo "::error::The merge queue removed this commit because a check failed there. Push a correction, or run this workflow again if the failure is not from this change: each of the two runs every suite."
+          exit 1
       - id: filter
         env:
           GIT_TOKEN: ${{ github.token }}
@@ -225,7 +237,7 @@ jobs:
   # waits for everything it needs. Inside a matrix, fail-fast does this.
   stop-after-lint:
     needs: lint
-    if: failure()
+    if: ${{ failure() && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     permissions: &stop-permissions
       actions: write
@@ -237,24 +249,48 @@ jobs:
 
   stop-after-scans:
     needs: [security-scan, docker-scan, bench]
-    if: failure()
+    if: ${{ failure() && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     permissions: *stop-permissions
     steps: *stop-steps
 
   stop-after-linux:
     needs: test-linux
-    if: failure()
+    if: ${{ failure() && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     permissions: *stop-permissions
     steps: *stop-steps
 
   stop-after-windows:
     needs: test-windows-suites
-    if: failure()
+    if: ${{ failure() && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     permissions: *stop-permissions
     steps: *stop-steps
+
+  # The label full-ci asks for one green run with every suite. Without this
+  # job it stayed on the pull request, and each later push ran every suite
+  # again before the queue did: 24 runs on 2027-01-02, of which one found a
+  # failure that the light run does not see. Add the label again for another
+  # full run.
+  full-run-done:
+    needs: [changes, lint, security-scan, docker-scan, bench, test, test-windows]
+    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' && needs.changes.outputs.light != 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Remove the label full-ci
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          labels="repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels"
+          if gh api "$labels" --jq '.[].name' | grep -qx full-ci; then
+            gh api -X DELETE "$labels/full-ci" > /dev/null
+            echo "Every suite passed: label full-ci removed."
+          fi
 
   # When the merge queue makes its branches again (main moved outside the
   # queue, or a pull request ahead failed), GitHub leaves the runs of the old

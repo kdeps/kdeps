@@ -58,7 +58,28 @@ Ask again. You need no restart: kdeps reads the folder for each question.
 - **Files:** PDF, Word, Excel, PowerPoint, OpenDocument, Markdown and text files, also in subfolders. The page names each file that kdeps cannot read, such as a scan or an old `.doc`, and says why.
 - **Size:** at most about 1 MB of text for all files together. That is about 300 full pages. For more, make one copy of the agent for each subject.
 - **Time:** a few seconds for short files. With long files and no graphics card, an answer can take 1 to 2 minutes. To halve that, set `chunkSize: 800` in `resources/load.yaml` and `limit: 4` in `resources/find.yaml`: the model then reads less, and can miss the best sentence more often.
+- **Another subject:** you can run [more than one copy](/registry/ready-made#port-and-name).
 - **Who can open it:** only this computer. To show it to other people, see [Show your agent](/workflow/share).
+
+### Change how it answers {#tone-and-language}
+
+Open `resources/reply.yaml`. Add a line `note:` at the end, and write your own text after `notFound:`:
+
+<div v-pre>
+
+```yaml
+# resources/reply.yaml, the last part
+      cite:
+        from: "{{ get('find') }}"
+        notFound: Ik kan dit niet vinden. Vraag het aan Ann.
+        note: Always answer in Dutch. Use short words.
+```
+
+</div>
+
+Save the file and ask again. In a test, `ministral3` then gave its answers in Dutch. The quote below the answer stays in the language of your file. Without a language in `note:`, the answer is in the language of the question. If your text has a colon, put it between `"` and `"`.
+
+For another model, another port, or the steps to go back, see [Change a ready-made agent](/registry/ready-made#change-an-example).
 
 ## The steps
 
