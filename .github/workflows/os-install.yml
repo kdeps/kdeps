@@ -1,0 +1,47 @@
+name: Install and Quickstart in real terminals (experiment)
+
+# Temporary: removed before the pull request is ready.
+
+on:
+  push:
+    branches: [claude/project-thread-yh1557]
+    paths: ['tests/e2e/os-install/**', '.github/workflows/os-install.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  follow:
+    name: ${{ matrix.target.part }} ${{ matrix.target.os }} ${{ matrix.target.shell }} ${{ matrix.target.way }}
+    runs-on: ${{ matrix.target.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - {part: quickstart, os: macos-latest, shell: zsh, way: brew}
+          - {part: quickstart, os: macos-15-intel, shell: zsh, way: script}
+          - {part: quickstart, os: windows-latest, shell: pwsh, way: ps}
+          - {part: quickstart, os: windows-latest, shell: powershell, way: ps}
+          - {part: quickstart, os: windows-latest, shell: pwsh, way: scoop}
+          - {part: quickstart, os: windows-latest, shell: gitbash, way: script}
+          - {part: quickstart, os: windows-11-arm, shell: powershell, way: ps}
+          - {part: update, os: macos-latest, shell: zsh, way: brew}
+          - {part: update, os: macos-latest, shell: zsh, way: script}
+          - {part: update, os: windows-latest, shell: powershell, way: ps}
+          - {part: update, os: windows-latest, shell: pwsh, way: scoop}
+          - {part: update, os: windows-latest, shell: gitbash, way: script}
+          - {part: customize, os: macos-latest, shell: zsh, way: script}
+          - {part: customize, os: windows-latest, shell: powershell, way: ps}
+          - {part: customize, os: windows-latest, shell: pwsh, way: ps}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+          PYTHONUNBUFFERED: '1'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" || python -m venv "$RUNNER_TEMP/v"
+          PY="$RUNNER_TEMP/v/bin/python"; [ -x "$PY" ] || PY="$RUNNER_TEMP/v/Scripts/python.exe"
+          "$PY" -m pip -q install ptyprocess; [ "$RUNNER_OS" = Windows ] && "$PY" -m pip -q install pywinpty
+          "$PY" tests/e2e/os-install/follow.py ${{ matrix.target.part }} ${{ matrix.target.shell }} ${{ matrix.target.way }}
