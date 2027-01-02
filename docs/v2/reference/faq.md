@@ -83,7 +83,7 @@ In the encrypted vault (`kdeps secret set NAME`), in `.env`, or in an environmen
 
 By default it can do everything. `KDEPS_PERMISSION_MODE=read-only` refuses each tool call and each step that changes something. Put the line in the `.env` file of the project to keep it. See [Limit what the tools can do](/workflow/agent-loop/tools#limit-what-the-tools-can-do).
 
-To make one step wait for a person, give it [`approval:`](/reference/workflow/resources#approval). An approval does not go around the mode: in `read-only`, the step waits for its approval and is then refused. Use `workspace-write` there, and put `approval:` on each step that changes something.
+To make one step wait for a person, give it [`approval:`](/workflow/approvals).
 
 ## Can the reply appear while the model writes it?
 

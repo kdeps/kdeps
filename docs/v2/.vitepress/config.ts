@@ -486,6 +486,7 @@ export default defineConfig({
             { text: 'Execution flow', link: '/reference/workflow/execution-flow' },
             { text: 'Function calling', link: '/reference/workflow/tools' },
             { text: 'Input sources', link: '/reference/workflow/input-sources' },
+            { text: 'Items', link: '/reference/workflow/items' },
             { text: 'Listeners', link: '/reference/workflow/listeners' },
             { text: 'Resources overview', link: '/reference/workflow/resources' },
             { text: 'Secrets reference', link: '/reference/workflow/secrets' },
@@ -1299,7 +1300,6 @@ export default defineConfig({
       'reference/workflow/expression-helpers': '/workflow/expression-helpers',
       'reference/workflow/cors': '/workflow/cors',
       'reference/workflow/sessions': '/workflow/sessions',
-      'reference/workflow/items': '/workflow/items',
       'reference/workflow/loop': '/workflow/loop',
       // Example pages: the short page and the walkthrough are one page now (2026-12).
       'reference/examples/agency': '/examples/agency',

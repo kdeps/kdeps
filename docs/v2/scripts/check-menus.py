@@ -66,7 +66,8 @@ def main() -> int:
 
     tasks = menus[menus.index("text: 'Build an agent that...'"):menus.index("text: 'Start a run'")]
     overview = Path("workflow/index.md").read_text(encoding="utf-8")
-    table = overview[overview.index("## Find a guide"):overview.index("## Common tasks")]
+    start = overview.index("## Find a guide")
+    table = overview[start:overview.index("\n## ", start)]
     for link in re.findall(r"link: '(/[^']*)'", tasks):
         if f"({link})" not in table:
             errors.append(f'{link}: not in "Find a guide" of workflow/index.md')

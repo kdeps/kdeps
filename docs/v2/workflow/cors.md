@@ -1,17 +1,19 @@
+---
+title: CORS configuration
+description: Name the web pages that can call your agent from a browser, and read the errors of a page that cannot.
+searchWords: cors cross origin browser web page frontend fetch blocked preflight allowOrigins another website csrf
+---
+
 # CORS configuration
 
-CORS controls which browser origins can call your API. Set it inside the `cors:` block under `apiServer:`. If there is no `cors:` block, kdeps accepts all origins, without credentials. See [A route with no token](#public-routes) for what this lets another website do. The `allowOrigins` list also names the origins that may open a WebSocket through the [web server](/reference/deploy/webserver#websocket-support).
+CORS says which web pages can call your agent from a browser. An origin is the start of the address of a page, such as `https://myapp.com`.
 
-The [MCP endpoint](/reference/workflow/input-sources#mcp-server) is the exception. Without a `cors:` block, it refuses a request from a web page of another origin with a `403`. To let a web page call it, name the origin of the page in `allowOrigins`.
-
-## Basic configuration
+With no `cors:` block, each web page can call your API, but without cookies. Your API token still protects the routes. That is sufficient while you build, also when your page runs on another port, such as `http://localhost:5173`. Before you go online, or when a [route has no token](#public-routes), name your own pages:
 
 ```yaml
 # workflow.yaml
 deploy:
   apiServer:
-    hostIp: "127.0.0.1"
-    portNum: 16395
     routes:
       - path: /api/v1/chat
         methods: [POST]
@@ -19,37 +21,13 @@ deploy:
       allowOrigins:
         - http://localhost:5173      # your web page in development
         - https://myapp.com
-      allowMethods:
-        - GET
-        - POST
-        - OPTIONS
-      allowHeaders:
-        - Content-Type
-        - Authorization
-      allowCredentials: true
-      maxAge: "24h"
 ```
 
-## Configuration fields
+- `http` and `https`, and each port, make an origin of their own. Name each one that you use.
+- A page that kdeps serves itself always passes. So does a program that is no browser, such as `curl`: CORS is not a login. To keep strangers out, use a [token](/reference/security#authentication).
+- kdeps answers the `OPTIONS` requests of a browser itself. Do not add `OPTIONS` to the `methods` of a route.
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `allowOrigins` | array | List of allowed origin domains. Use `"*"` for all origins (default: `["*"]`). |
-| `allowMethods` | array | List of HTTP methods allowed for CORS requests. Must be one of: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, `HEAD`. Default: all common methods. |
-| `allowHeaders` | array | List of request headers allowed in CORS requests (e.g., `Content-Type`, `Authorization`). Default: `Content-Type`, `Authorization`, `X-Api-Key`, `Accept`, `X-Requested-With`, `X-Session-Id`, `Idempotency-Key`. A list of your own replaces the default, so include `Authorization` or `X-Api-Key` in it. |
-| `exposeHeaders` | array | List of response headers exposed to clients (e.g., `X-Request-Id`). Default: `X-Request-Id`, `Retry-After`, `Idempotent-Replayed`, `Location`, `Kdeps-Feedback`. |
-| `allowCredentials` | boolean | Allows credentials (e.g., cookies, HTTP authentication) in CORS requests (default: `false`). Needs origins by name: with `"*"` in `allowOrigins`, kdeps turns it off. The API token in a header is not a credential in this sense and works without it. |
-| `maxAge` | string | How long a browser may keep a preflight answer (e.g., `"24h"`, `"10m"`). Unset: the browser's own default, 5 seconds in most browsers. |
-
-## Common scenarios
-
-### Default behavior
-
-By default, kdeps accepts all origins, without credentials (cookies). This suits local development, where the frontend (e.g. Vite on `:5173`) runs on a different port than the API (kdeps on `:16395`).
-
-kdeps compares the `Origin` of the request with your `allowOrigins` list, and answers with that origin in `Access-Control-Allow-Origin`.
-
-### A route with no token {#public-routes}
+## A route with no token {#public-routes}
 
 ::: warning Another website can use an agent on your computer
 `hostIp: "127.0.0.1"` keeps other computers out. It does not keep out a web page that you open in your browser. If a route has `public: true` and there is no `cors:` block, such a page can send requests to your agent and read the answers.
@@ -67,9 +45,10 @@ deploy:
       allowOrigins: [http://localhost:16395]   # only this page
 ```
 
-- Another page cannot read an answer.
-- kdeps also refuses a `POST`, `PUT`, `PATCH` or `DELETE` of another page with `403`, and runs no step.
-- In 3.48.0 and before, a page can still send a `POST` as `text/plain`: the steps run, and only the answer is hidden. For a step that changes data, add this check:
+Another page then cannot read an answer. kdeps also refuses its `POST`, `PUT`, `PATCH` and `DELETE` with `403`, and runs no step.
+
+::: details With kdeps 3.48.0 or older, add a check
+There, another page can still send a `POST` as `text/plain`: the steps run, and only the answer is hidden. For a step that changes data, add this check:
 
 ```yaml
 # resources/save.yaml
@@ -82,11 +61,30 @@ validations:
     message: send JSON
 ```
 
-A page that kdeps serves itself always passes, and so does a program that is no browser (it sends no `Origin`). So CORS is not a login. For a route that other computers can reach, use a [token](/reference/security#authentication).
+:::
 
-### Production: specific origins
+## CORS errors in the browser
 
-For production, limit the origins to specific domains:
+| You see | Do this |
+|---|---|
+| `No 'Access-Control-Allow-Origin' header` | Add the origin of the page to `allowOrigins`. |
+| `403` with `this web page is not in cors.allowOrigins` | The same. kdeps refuses a `POST`, `PUT`, `PATCH` or `DELETE` of a page that it does not know. |
+| The method is not allowed | Add it to `allowMethods`. |
+| A header is not allowed | Add it to `allowHeaders`. Your list replaces the default, so keep `Content-Type` and `Authorization` in it. |
+| An error about credentials | Set `allowCredentials: true`, and name each origin: `"*"` does not work with cookies. |
+
+## All fields
+
+| Field | Default | What it does |
+|-------|------|-------------|
+| `allowOrigins` | `["*"]` | The pages that can call the API. `"*"` is each page. These origins can also open a WebSocket through the [web server](/reference/deploy/webserver#websocket-support). |
+| `allowMethods` | All common methods | Of `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, `HEAD`. |
+| `allowHeaders` | `Content-Type`, `Authorization`, `X-Api-Key`, `Accept`, `X-Requested-With`, `X-Session-Id`, `Idempotency-Key` | The request headers that a page can send. |
+| `exposeHeaders` | `X-Request-Id`, `Retry-After`, `Idempotent-Replayed`, `Location`, `Kdeps-Feedback` | The response headers that a page can read. |
+| `allowCredentials` | `false` | Lets a page send cookies and HTTP logins. With `"*"` in `allowOrigins`, kdeps turns it off. An API token in a header works without it. |
+| `maxAge` | The time of the browser, 5 seconds in most | How long a browser keeps the answer to a preflight, such as `"10m"` or `"24h"`. |
+
+For example, for a web app that uses cookies:
 
 ```yaml
 # workflow.yaml
@@ -102,61 +100,15 @@ deploy:
       maxAge: "24h"
 ```
 
-`http://localhost:5173` and `https://myapp.com` are two origins. To use one file for development and production, put both in the list.
+The [MCP endpoint](/reference/workflow/input-sources#mcp-server) is stricter: without a `cors:` block, it refuses each web page of another origin with `403`.
 
-## How CORS works
+## How it works
 
-1. **Simple Requests**: For simple requests (GET, POST with certain content types), the browser sends the request directly with an `Origin` header. If the origin is not in the list, the browser hides the answer, and kdeps refuses a change: see [A route with no token](#public-routes).
+1. For a simple request, such as a `GET`, the browser sends it with an `Origin` header. kdeps compares it with your list, and names the origin in `Access-Control-Allow-Origin` of the answer. If it is not there, the browser hides the answer from the page.
+2. For another request, such as a `DELETE` or one with a header of your own, the browser first asks with an `OPTIONS` request (a preflight). It sends the real request only when kdeps accepts the origin, the method and the headers.
 
-2. **Preflight Requests**: For complex requests (PUT, DELETE, custom headers), the browser first sends an OPTIONS request (preflight). This request checks if the server accepts the real request.
+## Read next
 
-3. **Response Headers**: The server responds with CORS headers:
-   - `Access-Control-Allow-Origin`: the origins that the server accepts
-   - `Access-Control-Allow-Methods`: the HTTP methods that the server accepts
-   - `Access-Control-Allow-Headers`: the headers that the browser can send
-   - `Access-Control-Expose-Headers`: the response headers that the browser can read
-   - `Access-Control-Allow-Credentials`: if the server accepts credentials
-   - `Access-Control-Max-Age`: How long to cache preflight responses
-
-## Best practices
-
-### Security
-
-- **Restrict Origins in Production**: Use specific domains in `allowOrigins` instead of `"*"` to enhance security.
-- **Limit Methods and Headers**: Accept only the HTTP methods and headers that your API needs. This makes the attack surface smaller.
-- **Use HTTPS**: Always use HTTPS in production to protect credentials and data in transit.
-
-### Performance
-
-- **Set Appropriate MaxAge**: Set `maxAge` (e.g., `"1h"`) so that the browser does not send a preflight before each request.
-- **Minimize Exposed Headers**: Expose only headers that clients need.
-
-### Compatibility
-
-- **Disable Credentials When Possible**: Set `allowCredentials: false` if your API needs no cookies.
-- **Handle Preflight Requests**: kdeps answers `OPTIONS` itself. You do not add it to `methods` of a route.
-
-## Troubleshooting
-
-### CORS errors in browser
-
-If you see CORS errors in the browser console:
-
-1. **Verify Origins**: Make sure your frontend origin is in the `allowOrigins` list.
-2. **Check Methods**: Make sure that the HTTP method is in `allowMethods`.
-3. **Check Headers**: Verify custom headers are in `allowHeaders`.
-4. **Credentials Mismatch**: If you use credentials, make sure that `allowCredentials: true` is set and the origins are not `"*"`.
-
-### Common error messages
-
-- **"No 'Access-Control-Allow-Origin' header"**: Origin not in `allowOrigins`.
-- **`this web page is not in cors.allowOrigins`** (403): the same cause, for a `POST`, `PUT`, `PATCH` or `DELETE`.
-- **"Method not allowed"**: HTTP method not in `allowMethods`.
-- **"Header not allowed"**: Custom header not in `allowHeaders`.
-- **"Credentials not allowed"**: The request uses credentials with a wildcard origin (`"*"`).
-
-## See also
-
-- [Workflow configuration](/workflow/configuration) - Full workflow settings reference
-- [API server settings](/reference/workflow/configuration#api-server) - Complete API server configuration
-- [WebServer mode](/deploy/webserver) - Serving static files and proxying
+- [Call your agent from a program](/workflow/call-your-agent) - also from a web page
+- [Web server](/deploy/webserver) - let kdeps serve the page, and you need no CORS
+- [API server settings](/reference/workflow/configuration#api-server) - the other fields of `apiServer`

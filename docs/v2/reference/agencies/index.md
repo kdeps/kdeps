@@ -169,7 +169,6 @@ You can then use the `.kagency` archive as a directory:
 ```bash
 kdeps run     my-agency-1.0.0.kagency
 kdeps build   my-agency-1.0.0.kagency   # build Docker image
-kdeps build --to iso my-agency-1.0.0.kagency # export bootable ISO
 ```
 
 ## Running as Docker
@@ -188,16 +187,8 @@ the Python packages, the OS packages, the models and the `env:` values of every 
 
 ## Exporting as a bootable ISO
 
-```bash
-# Export to a bootable EFI ISO
-kdeps build --to iso my-agency/
-
-# Export from a packed archive
-kdeps build --to iso my-agency-1.0.0.kagency --output my-agency.iso
-```
-
-The ISO boots a minimal LinuxKit system that runs the agency's entry-point agent as a
-containerised service.
+An agency does not build as an ISO with kdeps 3.49.0 and older: `kdeps build --to iso` stops with
+`failed to add workflow.yaml`. Use a [Docker image](#running-as-docker) or a binary (below).
 
 ## Creating a self-contained binary
 
@@ -208,7 +199,7 @@ into the kdeps binary. The result is one binary with no dependencies:
 kdeps build --to binary my-agency-1.0.0.kagency --output dist/
 
 # The binary auto-detects the embedded archive and runs it
-./dist/my-agency-linux-amd64
+./dist/my-agency-1.0.0-linux-amd64
 ```
 
 When the binary runs, it reads its own bytes and extracts the embedded archive to a
