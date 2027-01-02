@@ -1,0 +1,33 @@
+version: 1.0.0
+kdeps: ">=3.50.1"
+category: file
+description: Add rows to a Google Sheet, or change them. The rows go below the ones in the sheet; with key, a row changes the row that has the same value in that column, or is added. The formats and the other sheets stay.
+constraints: 'It needs the Google key of the user (GOOGLE_SERVICE_ACCOUNT, or the vault secret google_service_account), and the user shares the sheet with the address in that key as an editor. Column names must be the ones in the sheet (google_sheet_read shows them). Only use replace when the user asks to replace all rows. A text that starts with = stays text; a formula is {"formula": "SUM(B2:B9)"}. It cannot make a new file: the user makes it in Google and gives its address.'
+outputFormat: '{"sheet", "added": rows, "changed": rows and cells}'
+seeAlso: google_sheet_read, sheet_write
+parameters:
+  url:
+    type: string
+    description: Address of the sheet in the browser, such as https://docs.google.com/spreadsheets/d/.../edit#gid=0
+    required: true
+  rows:
+    type: array
+    description: 'The rows, as objects: [{"city": "Delft", "total": 4}]. With columns, a row can be a list of values. A date is 2026-12-26 or 2026-12-26T10:30:00'
+  columns:
+    type: array
+    description: Names of the columns, in the order for an empty sheet. Without it, the order is alphabetical
+  sheet:
+    type: string
+    description: Name of the sheet, as on its tab. A sheet that is not there is added. Without it, the sheet that is open in the address
+  key:
+    type: string
+    description: 'Name of the column that says which row to change: {"invoice": 12, "paid": true} with key invoice changes only the paid column of invoice 12. The key rowNumber is the number of the row in the sheet'
+  replace:
+    type: boolean
+    description: 'true: the rows take the place of all rows that are in the sheet'
+  cells:
+    type: object
+    description: 'Values for single cells, such as a form: {"B2": "Ann", "B3": 4}'
+  headerRow:
+    type: integer
+    description: Number of the row with the names of the columns, when it is not the first row with a value

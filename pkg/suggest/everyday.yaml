@@ -27,6 +27,12 @@
   note: http_request calls any service on the web that has an API, such as an SMS provider.
 - words: [database, postgres, postgresql, mysql, mariadb, sqlite, oracle, mssql, db]
   steps: [sql, table_query]
+- words: [google sheet, gsheet, google form, google spreadsheet]
+  steps: [google_sheet_read, google_sheet_write]
+  note: A link to a public Google Doc, Sheet or Slides file also works in load_document.
+- words: [google doc, google slide, google drive]
+  steps: [load_document, google_sheet_read]
+  note: load_document takes the link of a file that anyone with the link can read.
 - words: [spreadsheet, excel, xlsx, csv, sheet, table]
   steps: [sheet_read, sheet_write, table_query]
 - words: [word, docx, powerpoint, pptx, office]

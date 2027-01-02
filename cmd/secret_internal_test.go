@@ -31,6 +31,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
+	"github.com/kdeps/kdeps/v3/tests/googletest"
 )
 
 // secretEnv gives a test a temp HOME, a temp working folder, the vault
@@ -121,6 +122,16 @@ func TestSecretCmd_ProjectVault(t *testing.T) {
 	out, err = runSecret(t, "", "list")
 	require.NoError(t, err)
 	assert.Contains(t, out, secrets.FileName+":\n  token\n")
+}
+
+// The key of a service account has the address that a sheet is shared with.
+func TestSecretCmd_GoogleKey(t *testing.T) {
+	secretEnv(t)
+	out, err := runSecret(t, googletest.Key(t), "set", "google_service_account")
+	require.NoError(t, err)
+	assert.Contains(t, out, "add this address as an editor: "+googletest.Email)
+	_, err = runSecret(t, "AIza", "set", "google_service_account")
+	require.ErrorContains(t, err, "kdeps secret set google_service_account < key.json")
 }
 
 func TestSecretCmd_SetErrors(t *testing.T) {

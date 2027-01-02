@@ -481,12 +481,15 @@ for tpl in api-service sql-agent agency assistant email-bot telegram-bot whatsap
 done
 rm -rf "$TPL_DIR"
 
-# --- --force overwrites existing project ---
-if "$KDEPS_BIN" new "$AGENT" --force >/dev/null 2>&1; then
-    test_passed "kdeps new --force - overwrites existing project"
+# --- --force makes a new project and keeps the old folder ---
+echo mine > "$AGENT/mine.txt"
+if "$KDEPS_BIN" new "$AGENT" --force >/dev/null 2>&1 && [ -f "$AGENT/workflow.yaml" ] \
+    && [ ! -e "$AGENT/mine.txt" ] && [ -f "$AGENT.bak/mine.txt" ]; then
+    test_passed "kdeps new --force - new project, and the old folder is NAME.bak"
 else
-    test_failed "kdeps new --force - overwrites existing project" "command failed"
+    test_failed "kdeps new --force - new project, and the old folder is NAME.bak" "$(ls -d "$AGENT"* 2>&1)"
 fi
+rm -rf "$AGENT.bak"
 
 # --- fails without --force on existing directory ---
 if ! "$KDEPS_BIN" new "$AGENT" 2>/dev/null; then

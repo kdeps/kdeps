@@ -88,6 +88,8 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolFileServerList,
 		toolFileServerMove,
 		toolFileServerPut,
+		toolGoogleSheetRead,
+		toolGoogleSheetWrite,
 		toolHTMLWrite,
 		toolHTTPRequest,
 		toolImageRead,
@@ -234,6 +236,17 @@ func TestTools_BadBodies(t *testing.T) {
 	_, err = decodeArgs(errReader{})
 	if err == nil || !strings.Contains(err.Error(), "boom") {
 		t.Fatal(err)
+	}
+}
+
+func TestDecodeArgs_TextsOfManyDocuments(t *testing.T) {
+	text := strings.Repeat("a", 2<<20)
+	args, err := decodeArgs(strings.NewReader(`{"documents":"` + text + `"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if args["documents"] != text {
+		t.Fatal("the texts did not arrive whole")
 	}
 }
 

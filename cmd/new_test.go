@@ -57,7 +57,7 @@ func TestRunNew_ExistingDirectoryWithoutForce(t *testing.T) {
 	// Should fail because directory exists and force is false
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "directory already exists")
-	assert.Contains(t, err.Error(), "--force deletes the folder and each file in it first")
+	assert.Contains(t, err.Error(), "--force gives this folder another name first, such as "+agentName+".bak")
 }
 
 func TestRunNew_ExistingDirectoryWithForce(t *testing.T) {
@@ -371,9 +371,9 @@ func TestRunNew_WithForceFlag(t *testing.T) {
 	require.NoError(t, cmd.RunNewWithFlags(nil, []string{existingDir}, flags))
 	_, err := os.Stat(filepath.Join(tmpDir, existingDir, "workflow.yaml"))
 	require.NoError(t, err)
-	// Old file should be gone
-	_, err = os.Stat(filepath.Join(tmpDir, existingDir, "old-file.txt"))
-	assert.True(t, os.IsNotExist(err))
+	// The old file is in the folder that got another name.
+	assert.NoFileExists(t, filepath.Join(tmpDir, existingDir, "old-file.txt"))
+	assert.FileExists(t, filepath.Join(tmpDir, "existing-agent.bak", "old-file.txt"))
 }
 
 func TestRunNew_WithTemplateFlag(t *testing.T) {

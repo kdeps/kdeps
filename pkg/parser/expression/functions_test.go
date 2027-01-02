@@ -47,3 +47,8 @@ func TestUnknownFunctions(t *testing.T) {
 	assert.Equal(t, []string{"nope"}, expression.UnknownCalls("nope() > 1"))
 	assert.Empty(t, expression.UnknownCalls("1 + 1"))
 }
+
+func TestTakenNames(t *testing.T) {
+	assert.Equal(t, []string{"first"}, expression.TakenNames("let first = 1; let mine = 2; first + mine"))
+	assert.Empty(t, expression.TakenNames("let broken("))
+}
