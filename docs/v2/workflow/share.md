@@ -101,7 +101,7 @@ A browser gives the microphone and the camera only to a page with HTTPS. For suc
 | The same, in a company or hotel network | Such a network can keep devices apart. Use a tunnel, or the hotspot of the phone. |
 | `this computer is not in a network` | Connect the computer to Wi-Fi, and start kdeps again. |
 | The link has the wrong address | Give the right one: `kdeps run --share=192.168.1.20`. kdeps lists the other addresses of the computer. |
-| `kdeps runs in WSL or a container` | Open the port to the computer first, for example with `docker run -p 16395:16395`. Then give the address of the computer: `--share=192.168.1.20`. |
+| A note about WSL or a container, below the link | Open the port to the computer first, for example with `docker run -p 16395:16395`. Then give the address of the computer: `--share=192.168.1.20`. |
 | The page does not accept the token | kdeps started again since that person opened the link. Send the new link. |
 
 ## Read next
