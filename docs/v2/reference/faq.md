@@ -16,7 +16,7 @@ Short answers, each with a link to the page that has the rest.
 | Do I need to write code? | No. You write YAML. Python and shell are optional, in [`python`](/reference/resources/python) and [`exec`](/reference/resources/exec) steps. |
 | Do I need a GPU? | No. The local models run on a CPU, but an [agent loop](/workflow/agent-loop/) then needs minutes for an answer. |
 | How much memory do I need? | 4 GB for the smallest language model, 8 GB for [the others that we suggest](/start/local-models#select-a-model). |
-| Do I need Python? | Only for PyBot, the chatbot of a new project, and for steps that run Python. For PyBot, kdeps downloads one if there is none. |
+| Do I need Python? | Only for PyBot, the chatbot of a new project, for steps that run Python, and for some ready-made steps, such as `feed_read` and `write_file`. For PyBot, kdeps downloads one if there is none. |
 | Do I need Docker? | No. You need Docker only to build a container image. |
 | Does it need the internet? | Only to download kdeps, a model and the components that you use, one time. After that, an agent with a local model runs offline. |
 | Where do I start? | The [Quickstart](/workflow/quickstart): a working agent in about five minutes. To run a ready-made one first, see [Ready-made agents](/registry/ready-made). |

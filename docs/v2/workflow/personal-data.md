@@ -39,6 +39,11 @@ deploy:
 
 With a hosted model, name only the hosts that the agent needs, such as `allowedHosts: [api.openai.com]`. A prompt from a stranger can then not make a step send data to another place. See [Allowed hosts](/reference/workflow/configuration#allowed-hosts).
 
+The copies of your files can still leave the computer:
+
+- **A folder that a cloud service copies**, such as iCloud, OneDrive, Google Drive or Dropbox. On many computers, the Desktop and the Documents folder are in one. Keep the project in another folder.
+- **A file that the agent made** and that you send by email.
+
 ## Hide it from the model
 
 A model seldom needs the real email address or phone number. With `mask: true`, it gets a placeholder such as `[EMAIL_1]`, and kdeps puts the value back in the answer:
