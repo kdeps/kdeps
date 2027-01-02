@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: python
-  description: Run a Python script through the kdeps API
-  version: "1.2.0"
+  description: Run Python code, and use what it prints in the next step
+  version: "1.2.1"
 interface:
   inputs:
     - name: script

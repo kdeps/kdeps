@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: github_get
-  description: Read the GitHub REST API. Needs a GitHub token in GITHUB_TOKEN
-  version: "1.1.1"
+  description: Get issues, pull requests, files and more from GitHub. Needs a GitHub token in GITHUB_TOKEN
+  version: "1.1.2"
 interface:
   inputs:
     - name: path

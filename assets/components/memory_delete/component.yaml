@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: memory_delete
-  description: Delete a memory entry through the kdeps API
-  version: "1.0.1"
+  description: Delete a fact that your agent remembers
+  version: "1.0.2"
 interface:
   inputs:
     - name: key

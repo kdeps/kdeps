@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: airtable_post
-  description: Write to the Airtable API. Needs an Airtable token in AIRTABLE_TOKEN
-  version: "1.0.1"
+  description: Add records to an Airtable table. Needs an Airtable token in AIRTABLE_TOKEN
+  version: "1.0.2"
 interface:
   inputs:
     - name: path

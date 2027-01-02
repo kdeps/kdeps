@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: vector_store
-  description: "Run one vector store operation. Needs a vector database of your own, such as Qdrant, and an embedding model"
-  version: "1.1.1"
+  description: Save documents in your vector database and find those that fit a question. Needs a vector database of your own, such as Qdrant, and an embedding model
+  version: "1.1.2"
 interface:
   inputs:
     - name: operation

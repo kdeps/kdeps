@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: write_file
-  description: Write or overwrite a text file through the kdeps API
-  version: "1.0.1"
+  description: Write text to a file. It replaces a file that is there
+  version: "1.0.2"
 interface:
   inputs:
     - name: file_path

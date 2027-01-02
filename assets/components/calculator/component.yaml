@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: calculator
-  description: Evaluate a math expression through the kdeps API
-  version: "1.1.0"
+  description: Work out a math expression, such as (3 + 4) * 2
+  version: "1.1.1"
 interface:
   inputs:
     - name: expression

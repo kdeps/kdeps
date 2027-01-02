@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: notion_post
-  description: Search, query and create in Notion. Needs a Notion token in NOTION_TOKEN
-  version: "1.1.1"
+  description: Find pages, read a database or add a page in Notion. Needs a Notion token in NOTION_TOKEN
+  version: "1.1.2"
 interface:
   inputs:
     - name: path

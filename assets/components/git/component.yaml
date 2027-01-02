@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: git
-  description: Structured git operations (status, diff, log, show, branch, remote, add, commit, checkout, init, clone, push, pull)
-  version: "1.2.0"
+  description: "Work with a git repository: status, diff, log, commit, branch, clone, pull, push"
+  version: "1.2.1"
 interface:
   inputs:
     - name: operation

@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: clipboard_copy
-  description: Copy text to the system clipboard through the kdeps API
-  version: "1.0.0"
+  description: Copy text to the clipboard of this computer
+  version: "1.0.1"
 interface:
   inputs:
     - name: text
