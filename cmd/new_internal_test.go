@@ -25,6 +25,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -87,14 +88,53 @@ func TestPrepareNewOutputDir_StatError_Final(t *testing.T) {
 	require.Error(t, prepareNewOutputDir("\x00bad", false))
 }
 
-func TestPrepareNewOutputDir_RemoveError(t *testing.T) {
-	orig := osRemoveAllNewFunc
-	t.Cleanup(func() { osRemoveAllNewFunc = orig })
-	osRemoveAllNewFunc = func(_ string) error { return errors.New("remove") }
-	tmp := t.TempDir()
-	sub := filepath.Join(tmp, "agent")
-	require.NoError(t, os.Mkdir(sub, 0755))
-	require.Error(t, prepareNewOutputDir(sub, true))
+func TestPrepareNewOutputDir_RenameError(t *testing.T) {
+	orig := osRenameNewFunc
+	t.Cleanup(func() { osRenameNewFunc = orig })
+	osRenameNewFunc = func(_, _ string) error { return errors.New("in use") }
+	dir := filepath.Join(t.TempDir(), "agent")
+	require.NoError(t, os.Mkdir(dir, 0755))
+	file := filepath.Join(dir, "notes.txt")
+	require.NoError(t, os.WriteFile(file, []byte("x"), 0644))
+	err := prepareNewOutputDir(dir, true)
+	require.ErrorContains(t, err, "stays as it is: in use")
+	require.ErrorContains(t, err, "kdeps stop")
+	assert.FileExists(t, file)
+}
+
+// kdeps new --force loses no file, also when it runs again and again.
+func TestMoveOldFolder(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, want := range []string{"mine.bak", "mine.bak2", "mine.bak3"} {
+		require.NoError(t, os.Mkdir("mine", 0755))
+		require.NoError(t, os.WriteFile(filepath.Join("mine", "notes.txt"), []byte(want), 0644))
+		var out strings.Builder
+		require.NoError(t, moveOldFolder(&out, "mine"))
+		assert.Contains(t, out.String(), want)
+		text, err := os.ReadFile(filepath.Join(want, "notes.txt"))
+		require.NoError(t, err)
+		assert.Equal(t, want, string(text))
+		assert.NoDirExists(t, "mine")
+	}
+
+	require.NoError(t, os.Mkdir("empty", 0755))
+	require.NoError(t, moveOldFolder(io.Discard, "empty"))
+	assert.NoDirExists(t, "empty")
+	assert.NoDirExists(t, "empty.bak")
+
+	// A file with that name is not lost.
+	require.NoError(t, os.WriteFile("plain", []byte("x"), 0644))
+	require.NoError(t, moveOldFolder(io.Discard, "plain"))
+	assert.FileExists(t, "plain.bak")
+
+	// kdeps would load a copy in components/ or agents/.
+	for _, in := range []string{"components", "agents"} {
+		tool := filepath.Join("project", in, "tool-"+in)
+		require.NoError(t, os.MkdirAll(tool, 0755))
+		require.NoError(t, os.WriteFile(filepath.Join(tool, "x.yaml"), []byte("x"), 0644))
+		require.NoError(t, moveOldFolder(io.Discard, tool))
+		assert.FileExists(t, filepath.Join("project", "tool-"+in+".bak", "x.yaml"))
+	}
 }
 
 func TestPrepareNewOutputDir_StatError(t *testing.T) {

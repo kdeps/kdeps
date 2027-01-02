@@ -20,17 +20,21 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
 	"github.com/spf13/cobra"
 
 	"github.com/kdeps/kdeps/v3/pkg/assetsetup"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/templates"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
@@ -46,10 +50,10 @@ const (
 //nolint:gochecknoglobals // test-replaceable hook
 var templatesNewGeneratorFunc = templates.NewGenerator
 
-// osRemoveAllNewFunc removes output dirs for new command (overridable in tests).
+// osRenameNewFunc moves the old folder of kdeps new --force (overridable in tests).
 //
 //nolint:gochecknoglobals // test-replaceable hook
-var osRemoveAllNewFunc = os.RemoveAll
+var osRenameNewFunc = os.Rename
 
 // NewFlags holds the flags for the new command.
 type NewFlags struct {
@@ -88,7 +92,7 @@ Examples:
 
 	newCmd.Flags().StringVarP(&flags.Template, "template", "t", "", "Project template: "+newTemplateNames+
 		", or the name of an agent of kdeps search")
-	newCmd.Flags().BoolVar(&flags.Force, "force", false, "Overwrite existing directory")
+	newCmd.Flags().BoolVar(&flags.Force, "force", false, "Make the project also when the folder exists: the old folder stays as NAME.bak")
 
 	return newCmd
 }
@@ -179,7 +183,8 @@ func finishNew(cmd *cobra.Command, outputDir, kind, name, templateName string, s
 	return nil
 }
 
-// prepareNewOutputDir validates or clears the target directory before generation.
+// prepareNewOutputDir checks that the target folder is free. With force it moves
+// the old one away.
 func prepareNewOutputDir(outputDir string, force bool) error {
 	_, statErr := os.Stat(outputDir)
 	if os.IsNotExist(statErr) {
@@ -190,13 +195,53 @@ func prepareNewOutputDir(outputDir string, force bool) error {
 	}
 	if !force {
 		return fmt.Errorf("directory already exists: %s. To work on that project, go to the folder: cd %q. "+
-			"To make a new one, use a different name (--force deletes the folder and each file in it first)",
-			outputDir, outputDir)
+			"To make a new one, use a different name (--force gives this folder another name first, such as %s)",
+			outputDir, outputDir, filepath.Base(outputDir)+backupExt)
 	}
-	if removeErr := osRemoveAllNewFunc(outputDir); removeErr != nil {
-		return fmt.Errorf("failed to remove existing directory: %w", removeErr)
+	return moveOldFolder(os.Stdout, outputDir)
+}
+
+// moveOldFolder gives the folder dir another name, so that kdeps new --force
+// makes a new one and no file of the person is lost. An empty folder goes.
+func moveOldFolder(w io.Writer, dir string) error {
+	if entries, readErr := os.ReadDir(dir); readErr == nil && len(entries) == 0 {
+		return os.Remove(dir)
 	}
+	to, err := oldFolderName(dir)
+	if err != nil {
+		return err
+	}
+	if err = osRenameNewFunc(dir, to); err != nil {
+		return fmt.Errorf("the folder %s stays as it is: %w\n%s", dir, err, notices.Text("new.folder_in_use"))
+	}
+	fmt.Fprintln(w, notices.Text("new.old_folder", "dir", dir, "kept", to))
 	return nil
+}
+
+// oldFolderName is a free name for the old folder dir: NAME.bak, NAME.bak2 and
+// so on. kdeps loads each folder in components/ and agents/, so the old folder
+// goes next to those.
+func oldFolderName(dir string) (string, error) {
+	full, err := filepath.Abs(dir)
+	if err != nil {
+		return "", err
+	}
+	parent := filepath.Dir(filepath.Clean(dir))
+	if slices.Contains([]string{"components", "agents"}, filepath.Base(filepath.Dir(full))) {
+		parent = filepath.Join(parent, "..")
+	}
+	first := filepath.Join(parent, filepath.Base(full)+backupExt)
+	name := first
+	for n := 2; ; n++ {
+		_, statErr := os.Lstat(name)
+		if errors.Is(statErr, fs.ErrNotExist) {
+			return name, nil
+		}
+		if statErr != nil {
+			return "", statErr
+		}
+		name = first + strconv.Itoa(n)
+	}
 }
 
 // templateSources and schemaSources are the readers ensureTemplateSchema uses.
