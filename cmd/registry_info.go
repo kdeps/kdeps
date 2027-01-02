@@ -46,6 +46,8 @@ Reference formats:
   <set>/<name>              A kdeps asset (tools/read_file, harness/honesty, ...)
   <set>                     A kdeps asset set and its items. components is a
                             short list of names; --verbose has a line for each
+  <component>               A kdeps component (http_request): how a step calls it
+                            and the inputs that most steps use; --verbose has all
   <name>                    A local component, agent or agency, else a formula
   <owner>/<repo>/<name>     A formula in the registry github.com/<owner>/<repo>
   <owner>/<repo>            Root README of a GitHub repository
@@ -54,6 +56,7 @@ Reference formats:
 Examples:
   kdeps info tools/read_file          # one asset of kdeps
   kdeps info events                   # a set of them
+  kdeps info http_request --verbose   # a component with every input
   kdeps info chatgpt-clone            # a package, before or after you install it
   kdeps info acme/tools/scraper       # a package of another registry
   kdeps info kdeps/skill              # the README of a GitHub repository`,
@@ -89,7 +92,7 @@ func doRegistryInfo(cmd *cobra.Command, ref string) error {
 	if bare || strings.Count(ref, "/") == 2 {
 		f, err := findFormula(processParent(cmd.Context()), ref)
 		if err != nil {
-			if text, ok := assetInfoByName(ref); bare && ok {
+			if text, ok := assetInfoByName(ref, verbose); bare && ok {
 				fmt.Fprint(cmd.OutOrStdout(), renderMarkdown(text))
 				return nil
 			}

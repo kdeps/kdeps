@@ -64,6 +64,8 @@ defaults to the component's name.
 
 --with NAME=VALUE sets an input, so the step is ready with no edit. In a
 terminal, kdeps add asks for each required input that you did not set.
+The new step has the inputs that most steps use, and the names of the
+others; --verbose writes a line for each input.
 
 COMPONENT can also be the folder of a component you wrote (kdeps new NAME
 --template component): kdeps add copies it into components/NAME/ first.
@@ -128,7 +130,7 @@ func newAddCmd() *cobra.Command {
 			if isAgent {
 				return addAgent(cmd.OutOrStdout(), dir, id)
 			}
-			in := addInputs{pairs: with, ask: addAsker(cmd), before: before}
+			in := addInputs{pairs: with, ask: addAsker(cmd), before: before, every: wantsDetail(cmd)}
 			return addStepWith(cmd.OutOrStdout(), dir, args[0], id, in)
 		},
 	}
@@ -173,6 +175,9 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	body, what := chatStepYAML(place.id), "a chat step"
 	if comp != nil {
 		body, what = comp.CallYAMLWith(place.id, values), "calls the "+comp.Metadata.Name+" component"
+		if in.every {
+			body = comp.FullCallYAML(place.id, values)
+		}
 	}
 	reader, err := place.write(w, body, what)
 	if err != nil {
@@ -362,8 +367,15 @@ func printAddNext(
 	case result.Text:
 		next = "add.next_text"
 	}
-	fmt.Fprintln(w, notices.Text(next,
-		"target", reader.place(), "read", reader.read(result.readExample(id)), "component", comp.Metadata.Name))
+	fmt.Fprintln(w, notices.Text(
+		next,
+		"target",
+		reader.place(),
+		"read",
+		reader.read(result.readExample(id)),
+		"component",
+		domain.ExplainName(comp.Metadata.Name),
+	))
 	if _, texts := notices.All(); texts["add.after."+comp.Metadata.Name] != "" {
 		fmt.Fprintln(w, notices.Text("add.after."+comp.Metadata.Name, "id", id))
 	}

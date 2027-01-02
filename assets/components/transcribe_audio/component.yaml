@@ -3,13 +3,20 @@ kind: Component
 metadata:
   name: transcribe_audio
   description: Turn speech in an audio or video file into text. Needs a key of OpenAI (OPENAI_API_KEY) or Groq (GROQ_API_KEY), or a server of your own
-  version: "1.3.2"
+  version: "1.3.3"
 interface:
   inputs:
     - name: file
       type: string
       required: true
       description: 'Path to the recording: any sound or video file'
+    - name: language
+      type: string
+      description: The language of the speech, such as en. Without it, the model finds it
+    - name: responseFormat
+      type: string
+      default: text
+      description: 'text, segments (a list with start, end and text), srt or vtt (subtitles), json or verbose_json'
     - name: backend
       type: string
       default: openai
@@ -17,22 +24,15 @@ interface:
     - name: model
       type: string
       description: 'Transcription model. Default: gpt-transcribe (openai; whisper-1 for srt, vtt and verbose_json), whisper-large-v3-turbo (groq), whisper-1 (local)'
-    - name: language
-      type: string
-      description: ISO-639-1 code, e.g. en; empty = auto-detect
     - name: baseURL
       type: string
-      description: Overrides the backend API base URL (the .../v1 part)
+      description: The address of a server of your own (the .../v1 part)
     - name: prompt
       type: string
-      description: Spelling hints for names and terms
-    - name: responseFormat
-      type: string
-      default: text
-      description: 'text, segments (a list with start, end and text), srt or vtt (subtitles), json or verbose_json'
+      description: Names and terms of the recording, so that they are spelled right
     - name: temperature
       type: string
-      description: Sampling temperature 0-1
+      description: From 0 to 1. A higher value lets the model guess more
   # body is the transcribed text, or the list of segments as JSON. The HTTP envelope stays inside the call.
   output: "{{ get('transcribe_audio.responseFormat') == 'segments' ? fromJSON(output('call').body) : output('call').body }}"
 resources:

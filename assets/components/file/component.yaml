@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: file
   description: "Work with files and folders: read, write, copy, move, delete, list"
-  version: "1.2.1"
+  version: "1.2.2"
 interface:
   inputs:
     - name: operation
@@ -12,42 +12,42 @@ interface:
       description: read, write, patch, list, delete, exists, mkdir, copy, move or append
     - name: path
       type: string
-      description: Target file or directory (the destination for copy and move); a relative path to read from is looked up in the working directory, then in the project folder
-    - name: source
-      type: string
-      description: Source path for copy and move
+      description: The file or folder to work with. For copy and move, where it goes. kdeps looks for a file to read in the folder where it runs, then in the project folder
     - name: content
       type: string
-      description: Text to write or append
+      description: The text to write or append
+    - name: source
+      type: string
+      description: "For copy and move: the file or folder to take"
+    - name: pattern
+      type: string
+      description: "For list: only the names that fit, such as *.csv"
     - name: patch
       type: string
-      description: Unified diff applied by patch
+      description: "For patch: the changes, in the form that git diff gives"
     - name: encoding
       type: string
       default: text
       description: read gives text (default) or base64; the name of an encoding reads or writes it, such as shift_jis, or utf-8-sig for a CSV file that Excel opens
-    - name: pattern
-      type: string
-      description: Glob on entry names for list (e.g. *.go)
     - name: recursive
       type: boolean
       default: false
-      description: list walks subdirectories
+      description: "For list: true also lists the folders below"
     - name: backup
       type: boolean
       default: false
-      description: write and patch copy the existing file to <path>.bak first
+      description: "For write and patch: true first copies the file to NAME.bak"
     - name: dryRun
       type: boolean
       default: false
-      description: Report what a changing operation would do without doing it
+      description: true says what would change, and changes nothing
     - name: mode
       type: string
-      description: Octal permissions for write (default 0644) and mkdir (default 0755)
+      description: Who can read and write a new file, as in chmod. Default 0644, and 0755 for mkdir
     - name: appendNewline
       type: boolean
       default: false
-      description: write and append end the content with a newline
+      description: "For write and append: true ends the text with a new line"
   output: "{{ fromJSON(output('fileOperation').body) }}"
 resources:
   # One call to the kdeps API's file_ops tool: the component holds no

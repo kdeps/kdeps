@@ -3,13 +3,22 @@ kind: Component
 metadata:
   name: generate_image
   description: "Make a picture from a text. Needs an OpenAI key in OPENAI_API_KEY, or a server of your own"
-  version: "1.0.1"
+  version: "1.0.2"
 interface:
   inputs:
     - name: prompt
       type: string
       required: true
       description: 'What the picture shows'
+    - name: size
+      type: string
+      description: 'WIDTHxHEIGHT, such as 1024x1024, 1536x1024 (wide) or 1024x1536 (tall). Default: auto'
+    - name: quality
+      type: string
+      description: 'low, medium, high or auto. A higher quality takes longer and costs more. Default: auto'
+    - name: outputFile
+      type: string
+      description: 'File to write. Default: a new file in the temporary folder of kdeps, kept for a day'
     - name: backend
       type: string
       default: openai
@@ -17,12 +26,6 @@ interface:
     - name: model
       type: string
       description: 'Image model. Default for openai: gpt-image-2.6-flare; gpt-image-2.6-sunburst gives the best quality'
-    - name: size
-      type: string
-      description: 'WIDTHxHEIGHT, such as 1024x1024, 1536x1024 (wide) or 1024x1536 (tall). Default: auto'
-    - name: quality
-      type: string
-      description: 'low, medium, high or auto. A higher quality takes longer and costs more. Default: auto'
     - name: background
       type: string
       description: 'transparent, opaque or auto. For transparent, use the format png or webp'
@@ -30,9 +33,6 @@ interface:
       type: string
       default: png
       description: 'png (default), jpeg or webp'
-    - name: outputFile
-      type: string
-      description: 'File to write. Default: a new file in the temporary folder of kdeps, kept for a day'
     - name: baseURL
       type: string
       description: 'Overrides the API base URL (the .../v1 part). Default for local: http://localhost:8080/v1'

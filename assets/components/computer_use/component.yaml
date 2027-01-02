@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: computer_use
   description: "Do a task on this computer's screen with Agent S. Needs a screen and the key of a vision model, such as OPENROUTER_API_KEY"
-  version: "1.0.1"
+  version: "1.0.2"
 interface:
   inputs:
     - name: task
@@ -13,32 +13,36 @@ interface:
     - name: provider
       type: string
       default: open_router
-      description: "Planning model provider: open_router, openai, anthropic, gemini, azure or vllm"
+      description: "Who runs the model that plans the work: open_router, openai, anthropic, gemini, azure or vllm"
     - name: model
       type: string
       default: google/gemini-3.8-flash
-      description: "Planning model id, a vision model"
-    - name: modelUrl
-      type: string
-      description: "Planning model endpoint. Default https://openrouter.ai/api/v1 for open_router"
+      description: The model that plans the work. It must be able to read pictures
     - name: apiKey
       type: string
-      description: "Planning model key. Default the provider's environment variable, e.g. OPENROUTER_API_KEY"
+      description: The key of that provider. Without it, kdeps reads the environment variable of the provider, such as OPENROUTER_API_KEY
+    - name: maxSteps
+      type: integer
+      default: 15
+      description: The most steps before the component stops
+    - name: modelUrl
+      type: string
+      description: The address of the planning model. Default https://openrouter.ai/api/v1 for open_router
     - name: groundProvider
       type: string
       default: open_router
-      description: "Grounding model provider: open_router, huggingface or vllm"
+      description: "Who runs the model that finds things on the screen: open_router, huggingface or vllm"
     - name: groundModel
       type: string
       default: bytedance/ui-tars-1.5-7b
-      description: "Grounding model id"
+      description: The model that finds things on the screen
     - name: groundUrl
       type: string
       default: https://openrouter.ai/api/v1
-      description: "Grounding model endpoint"
+      description: The address of that model
     - name: groundApiKey
       type: string
-      description: "Grounding model key. Default apiKey, then OPENROUTER_API_KEY"
+      description: The key for that model. Default apiKey, then OPENROUTER_API_KEY
     - name: groundingWidth
       type: integer
       default: 1920
@@ -47,14 +51,10 @@ interface:
       type: integer
       default: 1080
       description: "Height of the grounding model's coordinate space (1000 for UI-TARS-72B)"
-    - name: maxSteps
-      type: integer
-      default: 15
-      description: "Most steps before the component stops"
     - name: reflection
       type: boolean
       default: true
-      description: "Let a reflection call review each step"
+      description: Let a second call to the model check each step
     - name: outputDir
       type: string
       description: "Folder for one screenshot per step"

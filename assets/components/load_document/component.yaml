@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: load_document
   description: "Get the text of a document: PDF, Word, Excel, PowerPoint, or a web page"
-  version: "1.9.1"
+  version: "1.9.2"
 interface:
   inputs:
     - name: source
@@ -13,18 +13,9 @@ interface:
     - name: type
       type: string
       description: Document type, such as pdf, docx, xlsx, pptx, html, markdown, csv, json, jsonl, xml, yaml, toml, archive (zip, tar), email (eml, msg, mbox) or subtitles (srt, vtt). Omitted types follow the file extension
-    - name: columns
-      type: array
-      description: CSV and Excel - optional column filter. Empty loads all columns
-    - name: records
-      type: string
-      description: JSON, XML, YAML and TOML - where the records are, such as orders or Invoice.InvoiceLine. Gives one document for each record
     - name: sections
       type: boolean
       description: Markdown and HTML - true gives one document for each heading with the text below it. Subtitles - one for each minute
-    - name: password
-      type: string
-      description: PDF only - decryption password for encrypted PDFs
     - name: chunkSize
       type: number
       default: 0
@@ -33,6 +24,15 @@ interface:
       type: number
       default: 0
       description: Characters of overlap between consecutive chunks
+    - name: columns
+      type: array
+      description: CSV and Excel - optional column filter. Empty loads all columns
+    - name: records
+      type: string
+      description: JSON, XML, YAML and TOML - where the records are, such as orders or Invoice.InvoiceLine. Gives one document for each record
+    - name: password
+      type: string
+      description: PDF only - decryption password for encrypted PDFs
     - name: chunkSplitter
       type: string
       description: Splitting strategy when chunkSize is set - recursive (default), token, or markdown

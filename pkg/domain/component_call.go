@@ -20,15 +20,83 @@ package domain
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 )
 
+const (
+	// mainInputCount is how many inputs of a long list a person sees first.
+	mainInputCount = 5
+	// shortInputCount is the longest list of inputs that is shown whole: a
+	// line that names one or two others helps nobody.
+	shortInputCount = 7
+)
+
+// MainInputs splits the inputs in those that a new step needs or that most
+// steps use, and the others. A short list is whole in the first part. Of a
+// long one the first part has each input that a call must set, and the first
+// ones of the list up to five: a component has its most used inputs first. An
+// input with a suggested value is there too and does not count, because there
+// is nothing to think about. Both parts keep the order of the list.
+func (i *ComponentInterface) MainInputs() ([]ComponentInput, []ComponentInput) {
+	inputs := i.DeclaredInputs()
+	if len(inputs) <= shortInputCount {
+		return inputs, nil
+	}
+	must := func(in ComponentInput) bool {
+		return (in.Required && in.Default == nil) ||
+			slices.ContainsFunc(i.RequireOneOf, func(g []string) bool { return slices.Contains(g, in.Name) })
+	}
+	room := mainInputCount
+	for _, in := range inputs {
+		if must(in) {
+			room--
+		}
+	}
+	var first, more []ComponentInput
+	for _, in := range inputs {
+		switch {
+		case must(in) || in.Suggest != nil:
+			first = append(first, in)
+		case room > 0:
+			room--
+			first = append(first, in)
+		default:
+			more = append(more, in)
+		}
+	}
+	return first, more
+}
+
+// InputNames are the names of inputs, with commas between them.
+func InputNames(inputs []ComponentInput) string {
+	names := make([]string, 0, len(inputs))
+	for _, in := range inputs {
+		names = append(names, in.Name)
+	}
+	return strings.Join(names, ", ")
+}
+
+// ExplainName is what a person types after kdeps explain to see a component.
+// A name that is a key of a step too, such as python, needs "component." in
+// front: kdeps explain python shows the key.
+func ExplainName(component string) string {
+	if slices.ContainsFunc(
+		YAMLKeys(FileResource),
+		func(k YAMLKey) bool { return strings.EqualFold(k.Path, component) },
+	) {
+		return "component." + component
+	}
+	return component
+}
+
 // CallYAML is a resource that calls the component, as kdeps add writes it
 // and kdeps info shows it: each required input with an empty value to fill
 // in, and each optional input commented out, with its description. When no
-// input is required, the first one is written, so with: is not empty.
+// input is required, the first one is written, so with: is not empty. Of a
+// long list of inputs it has the main ones, and a line that names the others.
 func (c *Component) CallYAML(actionID string) string {
 	return c.CallYAMLWith(actionID, nil)
 }
@@ -37,6 +105,30 @@ func (c *Component) CallYAML(actionID string) string {
 // (kdeps add --with NAME=VALUE). An input that is not a string takes the
 // value as YAML: true, 3, [a, b], {a: 1}.
 func (c *Component) CallYAMLWith(actionID string, values map[string]string) string {
+	first, more := c.Interface.MainInputs()
+	shown := func(in ComponentInput) bool {
+		_, set := values[in.Name]
+		return set || slices.ContainsFunc(first, func(f ComponentInput) bool { return f.Name == in.Name })
+	}
+	more = slices.DeleteFunc(slices.Clone(more), shown)
+	call := c.callYAML(actionID, values, shown)
+	if len(more) > 0 {
+		call += fmt.Sprintf(
+			"    # more inputs: %s (kdeps explain %s --verbose)\n",
+			InputNames(more),
+			ExplainName(c.Metadata.Name),
+		)
+	}
+	return call
+}
+
+// FullCallYAML is CallYAMLWith with every input on a line of its own.
+func (c *Component) FullCallYAML(actionID string, values map[string]string) string {
+	return c.callYAML(actionID, values, func(ComponentInput) bool { return true })
+}
+
+// callYAML is the resource with a line for each input that shown accepts.
+func (c *Component) callYAML(actionID string, values map[string]string, shown func(ComponentInput) bool) string {
 	var b strings.Builder
 	name := c.Metadata.Name
 	title := c.Metadata.Description
@@ -54,6 +146,9 @@ func (c *Component) CallYAMLWith(actionID string, values map[string]string) stri
 		anyRequired = anyRequired || (in.Required && in.Default == nil)
 	}
 	for i, in := range c.Interface.Inputs {
+		if !shown(in) {
+			continue
+		}
 		required := in.Required && in.Default == nil
 		line := in.NewLineYAML()
 		value, set := values[in.Name]

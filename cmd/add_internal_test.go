@@ -377,6 +377,24 @@ func TestAddStepWith_SetsInputs(t *testing.T) {
 	assert.Contains(t, out.String(), "read its output in response: get('hi')")
 }
 
+// A component with many inputs gives a short step; --verbose writes them all.
+func TestAddStepWith_TheMainInputs(t *testing.T) {
+	dir := addProject(t)
+	var out bytes.Buffer
+	require.NoError(t, addStepWith(&out, dir, "http_request", "short", addInputs{pairs: []string{"timeout=5s"}}))
+	step, err := os.ReadFile(filepath.Join(dir, "resources", "short.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(step), "\n    timeout: 5s")
+	assert.Contains(t, string(step), "\n    # more inputs: files, ")
+	assert.NotContains(t, string(step), "# tls:")
+
+	require.NoError(t, addStepWith(&out, dir, "http_request", "long", addInputs{every: true}))
+	step, err = os.ReadFile(filepath.Join(dir, "resources", "long.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(step), "\n    # tls: {}")
+	assert.NotContains(t, string(step), "more inputs")
+}
+
 func TestAddStepWith_Refusals(t *testing.T) {
 	for pair, want := range map[string]string{
 		"who":       "write it as NAME=VALUE",

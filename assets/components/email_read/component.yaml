@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: email_read
   description: "Read emails of a mailbox over IMAP, as a list. Needs a mailbox: EMAIL_ADDRESS and EMAIL_PASSWORD"
-  version: "1.1.0"
+  version: "1.1.1"
 interface:
   inputs:
     - name: unread
@@ -23,16 +23,16 @@ interface:
       type: string
       required: false
       description: 'Only emails from this day on: a date (2026-12-01), or a number of days (7d)'
-    - name: folder
-      type: string
-      required: false
-      default: INBOX
-      description: 'The folder of the mailbox'
     - name: limit
       type: integer
       required: false
       default: 10
       description: 'How many emails to return at most'
+    - name: folder
+      type: string
+      required: false
+      default: INBOX
+      description: 'The folder of the mailbox'
     - name: mark_read
       type: boolean
       required: false
