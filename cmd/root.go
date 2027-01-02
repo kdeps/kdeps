@@ -335,8 +335,13 @@ func helpTopicArgs(c *cobra.Command, args []string) error {
 // what was typed, if one is close.
 func suggestFlag(c *cobra.Command, err error) error {
 	name, unknown := strings.CutPrefix(err.Error(), "unknown flag: --")
-	if !unknown || strings.Contains(name, "\n") {
+	if short, found := strings.CutPrefix(err.Error(), "unknown shorthand flag: '"); found {
+		name, _, _ = strings.Cut(short, "'")
+	} else if !unknown || strings.Contains(name, "\n") {
 		return err
+	}
+	if c.Name() == "restart" && newRunCmd().Flags().Lookup(name) != nil {
+		return fmt.Errorf("%w\n%s", err, notices.Text("restart.flags", "flag", name))
 	}
 	var names []string
 	c.Flags().VisitAll(func(f *pflag.Flag) {
@@ -344,7 +349,10 @@ func suggestFlag(c *cobra.Command, err error) error {
 			names = append(names, f.Name)
 		}
 	})
-	near := suggest.Closest(name, names)
+	near := guessedFlag(c, name)
+	if near == "" && unknown {
+		near = suggest.Closest(name, names)
+	}
 	if near == "" {
 		return err
 	}
