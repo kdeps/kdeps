@@ -1,0 +1,19 @@
+version: 1.0.0
+kdeps: ">=3.51.1"
+description: 'New issues and pull requests of a repository on GitHub: looks every minute and runs the workflow once for each one that comes after the first start. Give the repository in GITHUB_REPOSITORY, or with: {of: OWNER/REPO}. The event is the issue: input(''title''), input(''text''), input(''author''), input(''number''). With take: [comments], each comment runs the workflow; mention: "@my-bot" takes only what has that text in it. What a program wrote is left out. Answer with the github_answer component and to: "{{ input() }}".'
+requires:
+  tools/github_read: ">=1.0.0"
+# Each one runs once, also when kdeps stopped before it saved the cursor.
+idempotency:
+  key: '{{.event.cursor}}'
+# An agent that answers itself, or another program, can go on for ever.
+when: '{{not .event.automatic}}'
+poll:
+  tool: github_read
+  with:
+    after: '{{.cursor}}'
+    limit: 20
+  every: 60s
+  cursor: '{{.item.cursor}}'
+  start: '{{.now}}'
+  tries: 3

@@ -93,24 +93,31 @@ func exportCI(cmd *cobra.Command, path, service, output string, force bool) erro
 	}
 	text := notices.Text("export.ci."+service,
 		"version", ciVersion(version.Version), "path", shellPath(project), "uv", uv) + "\n"
-	if output == "-" {
-		_, err = fmt.Fprint(cmd.OutOrStdout(), text)
-		return err
-	}
 	if output == "" {
 		output = filepath.Join(root, filepath.FromSlash(file))
+	}
+	done := notices.Text("export.ci.done", "file", output, "path", shellPath(path))
+	return writeServiceFile(cmd, output, text, done, force)
+}
+
+// writeServiceFile writes the file that GitHub or GitLab reads, and says done.
+// The output - only shows it.
+func writeServiceFile(cmd *cobra.Command, output, text, done string, force bool) error {
+	if output == "-" {
+		_, err := fmt.Fprint(cmd.OutOrStdout(), text)
+		return err
 	}
 	if _, statErr := os.Stat(output); statErr == nil && !force {
 		return fmt.Errorf("%s exists: see the new one with --output -, or replace it with --force", output)
 	}
 	const dirMode, fileMode = 0o755, 0o644 // files of a repository, for everyone who works on it
-	if err = os.MkdirAll(filepath.Dir(output), dirMode); err != nil {
+	if err := os.MkdirAll(filepath.Dir(output), dirMode); err != nil {
 		return err
 	}
-	if err = os.WriteFile(output, []byte(text), fileMode); err != nil {
+	if err := os.WriteFile(output, []byte(text), fileMode); err != nil {
 		return err
 	}
-	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("export.ci.done", "file", output, "path", shellPath(path)))
+	fmt.Fprintln(cmd.OutOrStdout(), done)
 	return nil
 }
 

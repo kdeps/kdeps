@@ -1,0 +1,14 @@
+actionId: sort
+name: Choose a label
+chat:
+  model:
+    name: ministral3  # llamafile alias - auto-downloaded to ~/.kdeps/models (~3.2 GB, first run only)
+    timeout: 300s
+  context:
+    prompt: "{% raw %}{{ input('title') }}\n\n{{ truncate(input('text'), 6000) }}{% endraw %}"
+  harness:
+    output:
+      choices:  # labels that the repository has
+        bug: something does not work, or gives an error
+        enhancement: somebody asks for something new
+        question: somebody asks how something works

@@ -712,7 +712,7 @@ kdeps new [name] [flags]
 | `--template, -t` | Template to use, or the name of an agent of `kdeps search` (after 3.50.0) | `api-service` |
 | `--force` | Make the project also when the folder exists. The old folder stays, with the name `NAME.bak`. kdeps 3.50.0 and older delete it, with each file in it | `false` |
 
-**Available templates:** `api-service`, `sql-agent` (an API that stores users in its own [database](/workflow/databases), with evals), `agency`, `email-bot` (the `email_inbox` listener: a draft for each new email, after 3.50.0), `telegram-bot` (the `telegram_updates` listener: messages answered by an LLM that remembers each chat, sent back with the `telegram_post` connector, and evals that need no token), `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat` on PyBot; inside a workflow directory it goes under `components/<name>/`)
+**Available templates:** `api-service`, `sql-agent` (an API that stores users in its own [database](/workflow/databases), with evals), `agency`, `email-bot` (the `email_inbox` listener: a draft for each new email, after 3.50.0), `github-bot` (the `github_inbox` listener: a label and an answer for each new issue, after 3.51.0), `telegram-bot` (the `telegram_updates` listener: messages answered by an LLM that remembers each chat, sent back with the `telegram_post` connector, and evals that need no token), `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat` on PyBot; inside a workflow directory it goes under `components/<name>/`)
 
 **Examples:**
 
@@ -720,6 +720,7 @@ kdeps new [name] [flags]
 kdeps new my-agent                           # Uses api-service template
 kdeps new my-agent --template sql-agent      # SQL agent template
 kdeps new my-mail --template email-bot       # Email agent (email_inbox listener + a draft with email_send; after 3.50.0)
+kdeps new my-issues --template github-bot    # GitHub agent (github_inbox listener + github_answer; after 3.51.0)
 kdeps new my-bot --template telegram-bot     # Telegram bot (telegram_updates listener + telegram_post)
 kdeps new my-bot --template whatsapp-bot     # WhatsApp bot (whatsapp_webhook listener + whatsapp_post)
 kdeps new my-helper --template assistant     # coding assistant; then cd my-helper && kdeps

@@ -156,6 +156,10 @@ func runEvent(
 	if err != nil {
 		return fmt.Errorf("kdeps run --event: %w", err)
 	}
+	if event == nil {
+		fmt.Fprintf(os.Stdout, "\nThe listener %s takes no event like this one, so no run starts.\n", id)
+		return nil
+	}
 	return runOneEvent(cmd, workflow, workflowPath, flags, debugMode, id, event)
 }
 

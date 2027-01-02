@@ -34,7 +34,7 @@ func TestEveryday(t *testing.T) {
 		"inboxes":          {"inbox", "email_send"},
 		"send-an-email":    {"email", "email_send"},
 		"read_pdf":         {"pdf", "load_document"},
-		"pull request":     {"pull request", "github_get"},
+		"pull request":     {"pull request", "github_read"},
 		"emial":            {"email", "email_send"},
 		"postgrse":         {"postgres", "sql"},
 		"Summarise my day": {"summarize", "chat"},

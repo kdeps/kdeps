@@ -1,0 +1,41 @@
+version: 1.0.0
+kdeps: ">=3.51.1"
+category: web
+description: Answer an issue or a pull request on GitHub in one call. Writes a comment, sets and removes labels, assigns people, writes notes on lines of a pull request, and closes it.
+constraints: 'Everyone who can see the repository reads the comment. It needs GITHUB_TOKEN, GH_TOKEN or the vault secret github_token, with Issues and Pull requests set to read and write. Only labels that the repository has are good, unless new_labels is true. The lines of notes are the numbers in the diff of github_read.'
+outputFormat: '{"repo", "number", "comment": "new", "changed" or "", "url": of the comment, "labels": all labels now, "notes": how many are on a line, "state"}'
+seeAlso: github_read, github_post
+env:
+  GITHUB_TOKEN: [GITHUB_TOKEN, GH_TOKEN, "secret:github_token"]
+parameters:
+  to:
+    type: string
+    description: 'The issue or the pull request, as OWNER/REPO#12 or its address in the browser'
+    required: true
+  text:
+    type: string
+    description: The comment, as Markdown
+  name:
+    type: string
+    description: 'A name for the comment, such as review. The next answer with the same name changes this comment and does not add one'
+  labels:
+    type: array
+    description: 'Labels to add, such as [bug]'
+  remove_labels:
+    type: array
+    description: Labels to take away
+  new_labels:
+    type: boolean
+    description: 'true: a label that the repository does not have is made'
+  assign:
+    type: array
+    description: 'Names of people on GitHub who get the issue'
+  notes:
+    type: array
+    description: 'Comments on lines of a pull request: [{"file": "main.go", "line": 12, "text": "..."}]'
+  close:
+    type: boolean
+    description: 'true: close it'
+  reason:
+    type: string
+    description: 'With close, for an issue: completed, not_planned or duplicate. Default: completed'

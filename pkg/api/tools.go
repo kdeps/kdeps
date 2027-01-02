@@ -143,13 +143,19 @@ func init() {
 	RegisterTool(loadToolSpec(toolQRRead, "Read the QR codes and the barcode in a picture.", QRRead))
 	RegisterTool(loadToolSpec(toolCompareFiles, "Say what changed between two versions of a file.", CompareFiles))
 	RegisterTool(loadToolSpec(toolTableQuery, "Ask a question over CSV and Excel files with SQL.", TableQuery))
-	registerFileServerTools()
-	registerGoogleSheetTools()
+	registerServiceTools()
 	RegisterTool(loadToolSpec(toolSearchLocal, "Search local files.", SearchLocal))
 	RegisterTool(loadToolSpec(toolVectorStore, "Run one vector store operation.", VectorStore))
 	registerTimeTools()
 	registerApprovalTools()
 	registerInstructTool()
+}
+
+// registerServiceTools has the tools for other servers.
+func registerServiceTools() {
+	registerFileServerTools()
+	registerGoogleSheetTools()
+	registerGitHubTools()
 }
 
 func registerFileServerTools() {

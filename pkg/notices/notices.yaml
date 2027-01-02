@@ -901,6 +901,50 @@ export.ci.gitlab: |-
       reports:
         junit: results.xml
 
+# kdeps export action: the file with which GitHub runs an agent.
+export.action.done: |-
+  Wrote {file}
+  Commit it and push it to the main branch. Then open an issue: the run is under Actions in the repository.
+export.action.secrets: |-
+  The agent needs {names}. In the repository: Settings > Secrets and variables > Actions > New repository secret.
+export.action.listener: >-
+  the project has no listener for GitHub. Write this in workflow.yaml:
+  deploy: {input: {listen: [{listener: github_inbox}]}}, or start with
+  kdeps new NAME --template github-bot
+export.action.cache: |2-
+        - uses: actions/cache@v6  # the model is one download, and not one for each run
+          with:
+            path: ~/.kdeps/models
+            key: kdeps-models-${{ hashFiles('**/resources/**') }}
+            restore-keys: kdeps-models-
+export.action.file: |-
+  # Written by kdeps export action. GitHub runs the agent, with a token of its own.
+  name: {name}
+  on:
+  {events}
+
+  permissions:
+    contents: read
+    issues: write{pulls}
+
+  jobs:
+    agent:
+      if: github.event.sender.type != 'Bot'
+      runs-on: ubuntu-latest
+      timeout-minutes: 30
+      steps:
+        # This gets the main branch. Never get the branch of a pull request here:
+        # its author could then run programs with the secrets of this repository.
+        - uses: actions/checkout@v7
+        - name: Install kdeps
+          run: |
+            curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- {version}
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"{uv}{cache}
+        - name: Run the agent
+          env:
+            GITHUB_TOKEN: ${{ github.token }}{env}
+          run: kdeps run {path} --listener {listener} --event "@$GITHUB_EVENT_PATH"
+
 # A request that the network of a company refuses. {issuer} made the
 # certificate that the proxy or the server showed, {proxy} is the address of
 # the proxy, {file} is network.ca_file.

@@ -18,7 +18,12 @@
 
 package listen
 
-import "github.com/kdeps/kdeps/v3/pkg/domain"
+import (
+	"github.com/kdeps/kdeps/v3/pkg/api"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
+)
+
+const toolGitHub = "github_read"
 
 // Needs is what a listener must have before it starts: the sources of each
 // value (as in the env: of a tool, the first one with a value wins), and the
@@ -37,6 +42,9 @@ func NeedsOf(spec domain.ListenSpec) (Needs, error) {
 	n := Needs{Env: map[string][]string{}}
 	if p := spec.Poll; p != nil {
 		n.Tools = append(n.Tools, p.Tool)
+		if p.Tool == toolGitHub && p.With["of"] == nil {
+			n.Env["of"] = []string{api.GitHubRepository}
+		}
 	}
 	if ws := spec.Websocket; ws != nil {
 		for name, sources := range ws.Env {

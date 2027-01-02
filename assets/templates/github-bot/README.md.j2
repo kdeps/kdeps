@@ -1,0 +1,67 @@
+# {{ name }}
+
+{{ description }}
+
+An agent that gives each new issue of a GitHub repository a label and a first answer. The `github_inbox` listener gets each new issue, `sort` chooses the label, `llm` writes the answer, and `reply` writes both on GitHub.
+
+```text
+github_inbox (looks every minute) -> sort -> llm -> reply (github_answer)
+```
+
+## Quick Start
+
+1. Test the agent. This needs no token and no model:
+   ```bash
+   kdeps test
+   ```
+
+2. Write in `facts.md` what the agent may say. In `resources/sort.yaml`, write the labels that your repository has.
+
+3. Set the repository and a token. kdeps says where to get the token, and saves both in `.env`:
+   ```bash
+   kdeps env
+   ```
+   Give the token only this repository, and the permission **Issues: Read and write**.
+
+4. Try it on the newest issue. This writes a comment that everyone can read, so use a repository for tests first:
+   ```bash
+   kdeps run --tick github_inbox
+   ```
+
+5. Start the agent. It answers each issue that comes from now on:
+   ```bash
+   kdeps run
+   ```
+
+## Let GitHub run it
+
+With no computer that is always on, GitHub can run the agent for each new issue. Put this project in the repository, and write the file for GitHub Actions. It needs no token of yours:
+
+```bash
+kdeps export action
+```
+
+Commit the file and push it. More: https://kdeps.com/workflow/github
+
+## How it works
+
+- What a program wrote starts no run, also not an answer of this agent.
+- When a run fails, kdeps tries the issue again at the next look, 3 times at most.
+- To look at pull requests or comments too, change `take` in `workflow.yaml`.
+- To write only the label, take `text` and `llm` out of `resources/reply.yaml`.
+
+Change the model or the instructions in `resources/llm.yaml`.
+
+## Editor
+
+An editor completes the keys of these files, shows what each key does, and
+marks a mistake while you type. In VS Code, install the YAML extension of
+Red Hat; the first line of each file does the rest.
+
+With a kdeps after 3.48.0, the editor also marks each mistake that
+`kdeps validate` finds, and repairs a typo with a quick fix. Run this one time
+for VS Code, Cursor or VSCodium:
+
+    kdeps lsp --vscode
+
+Other editors: https://kdeps.com/reference/editors

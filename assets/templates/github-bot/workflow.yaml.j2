@@ -1,0 +1,41 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: {{ name }}
+  description: {{ description }}
+  version: "{{ version }}"
+  targetActionId: reply
+
+deploy:
+  input:
+    listen:
+      # Looks every minute for new issues in the repository in GITHUB_REPOSITORY.
+      # One run for each issue that comes after the first start. What a program
+      # wrote starts no run.
+      - listener: github_inbox
+        with:
+          take: [issues]               # also: pulls, comments
+
+# kdeps test runs these cases: no token, no model, nothing is sent.
+# Add a case for each behavior you want to keep.
+evals:
+  - name: answers a bug and gives it a label
+    event:
+      kind: issue
+      repo: ann/shop
+      number: 7
+      title: It crashes
+      text: When I press Save, the window closes.
+      author: bob
+    mock:
+      sort: {choice: bug}
+      llm: "Thank you. Which version do you use?"
+      reply: {comment: new}
+    assert:
+      steps:
+        reply:
+          with:
+            to: {repo: ann/shop, number: 7}
+            labels: [bug]
+            text: "Thank you. Which version do you use?"

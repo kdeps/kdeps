@@ -118,6 +118,13 @@ kdeps downloads a component the first time that a project uses it. Some componen
 | Read the emails of a mailbox | `email_read` | [Email](/workflow/resources/email) |
 | Read a calendar, find a free time, add an event | `calendar_read`, `calendar_free`, `calendar_write` | [Calendar](/workflow/calendar) |
 
+## GitHub
+
+| You want to | Component | Read |
+| :--- | :--- | :--- |
+| Read an issue or a pull request with its comments and its diff, or list the new ones | `github_read` | [GitHub issues and pull requests](/workflow/github) |
+| Comment, set labels, write notes on lines, close | `github_answer` | [GitHub issues and pull requests](/workflow/github) |
+
 ## Chat services
 
 Each service needs its token. See [Connectors](/workflow/resources/connectors) and [Chat bots](/workflow/chat-bots).

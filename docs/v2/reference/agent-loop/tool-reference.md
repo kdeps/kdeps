@@ -272,7 +272,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `office_texts`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `table_query`, `google_sheet_read`, `google_sheet_write`, `file_server_list`, `file_server_get`, `file_server_put`, `file_server_move`, `file_server_delete`, `site_read`, `site_pages`, `site_check`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. The `later_*` tools register in a workflow with a [`later` listener](/workflow/later). Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `office_texts`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `table_query`, `google_sheet_read`, `google_sheet_write`, `github_read`, `github_answer`, `file_server_list`, `file_server_get`, `file_server_put`, `file_server_move`, `file_server_delete`, `site_read`, `site_pages`, `site_check`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. The `later_*` tools register in a workflow with a [`later` listener](/workflow/later). Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -302,6 +302,8 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 
 | Tool | Required env var | Description |
 |------|-----------------|-------------|
+| `github_read` | none for a public repository, else `GITHUB_TOKEN`, `GH_TOKEN` or vault `github_token` | Read an issue or a pull request with its comments and its diff, or list the new ones. See [GitHub issues and pull requests](/workflow/github) |
+| `github_answer` | `GITHUB_TOKEN`, `GH_TOKEN` or vault `github_token` | Comment on an issue or a pull request, set labels, write notes on lines, close it |
 | `github_get` | `GITHUB_TOKEN`, `GH_TOKEN` or vault `github_token` | Read the GitHub REST API |
 | `github_post` | `GITHUB_TOKEN`, `GH_TOKEN` or vault `github_token` | Create GitHub issues, comments and pull requests |
 | `github_patch`, `github_put` | the same | Close and edit issues and pull requests, merge, write files |
