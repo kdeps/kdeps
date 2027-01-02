@@ -1,4 +1,0 @@
-.env
-**/data/*.db
-**/data/*.db-*
-llama.log
