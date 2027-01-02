@@ -62,6 +62,16 @@ The evals need no key either, when they do not call the outside world:
 - `mock:` gives a chat step or any other step a [fixed answer](/reference/workflow/testing#mock-a-step). A case that reaches a chat with no mock downloads and runs the model.
 - `env:` sets a [variable for one case](/reference/workflow/testing#set-environment-variables-for-a-case).
 
+A case that reaches a `python` step needs [uv](/workflow/resources/python#install-uv). Add its install command to the file, before the line with `kdeps test`:
+
+```yaml
+# .github/workflows/kdeps.yml (add before "Run the evals")
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+On GitLab, the line is `- curl -LsSf https://astral.sh/uv/install.sh | sh`.
+
 ## Keep staging apart
 
 Put the values of staging in `.env.staging`, and name the file:

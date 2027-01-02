@@ -39,8 +39,6 @@ deploy:
         methods: [POST]
       - path: /search
         methods: [POST]
-  runtime:
-    pythonVersion: "3.12"
 ```
 
 ## Step 3: index a document

@@ -941,21 +941,11 @@ failed to ensure venv: failed to create venv: uv is not installed, and kdeps bui
 
 The end of the message is `exec: "uv": executable file not found in $PATH`, or `in %PATH%` on Windows. Releases up to 3.47.0 print only that part.
 
-kdeps makes the Python environment of a step with [uv](https://docs.astral.sh/uv/). Each `python` step needs it, also one without `packages`, and also when the computer has Python. So do components such as `browser` and `ocr_pdf`. kdeps does not install uv. PyBot and the local language models do not need it.
+Each `python` step needs uv, also one without `packages`, and also when the computer has Python. So do components such as `browser` and `ocr_pdf`. `kdeps validate` and `kdeps doctor` do not tell you that it is missing.
 
-Fix: install uv, open a new terminal and start kdeps again.
+Fix: [install uv](/workflow/resources/python#install-uv), open a new terminal and start kdeps again.
 
-::: code-group
-
-```bash [macOS and Linux]
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-```powershell [Windows PowerShell]
-irm https://astral.sh/uv/install.ps1 | iex
-```
-
-:::
+If `uv --version` works in your terminal and the agent runs as a service, the service does not find uv: [install it for all users](/workflow/resources/python#uv-on-a-server).
 
 ## Exec errors
 

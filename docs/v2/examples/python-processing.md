@@ -6,9 +6,10 @@ receives request data, and how its printed output becomes the resource result.
 
 The `python` component runs a script and returns its stdout as the resource's
 output. If the script prints a JSON object, later resources can read its fields.
-Before the script runs, kdeps puts the values of expression placeholders into
-the script text. For this reason, put them in triple quotes to keep the script valid
-Python.
+The request data goes to the script in `env:`, and the script reads it with
+`os.environ`.
+
+Before you start, [install uv](/workflow/resources/python#install-uv) one time. kdeps runs Python steps with it.
 
 ## Step 1: create the project
 
