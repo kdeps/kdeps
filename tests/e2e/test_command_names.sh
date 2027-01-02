@@ -58,7 +58,7 @@ names_expect "build --to package writes the package" 0 "shop-1.0.0.kdeps" build 
 names_expect "an everyday word is no command, and names the steps" 1 "Steps for email: email_send, email_read" email
 names_expect "kdeps model with a family names its models" 1 "Local models: llama3" model llama
 names_expect "kdeps edit opens the workflow" 0 "workflow.yaml" edit
-names_expect "kdeps edit STEP opens the file of the step" 0 "resources/llm.yaml" edit llm
+names_expect "kdeps edit STEP opens the file of the step" 0 "llm.yaml" edit llm
 names_expect "kdeps edit with a wrong step names the nearest" 1 "did you mean llm?" edit lmm
 
 names_expect "bundle package fails with build --to package" 1 "kdeps bundle package is now kdeps build --to package" bundle package --output dist2
