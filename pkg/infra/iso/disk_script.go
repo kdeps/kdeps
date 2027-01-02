@@ -30,6 +30,10 @@ apk add --no-cache sfdisk mtools dosfstools qemu-img grub-efi \
     squashfs-tools kmod busybox-static $BIOS_TOOLS
 cd /work
 
+# LinuxKit compresses the ARM kernel, and GRUB cannot start that file
+if gunzip -c < kernel > image 2>/dev/null; then cat image > kernel; fi
+rm image
+
 # The initrd, with the USB drivers of this kernel and what they need
 unsquashfs -n -d /system root.img lib/modules
 mkdir -p /initrd/bin /initrd/modules /initrd/dev /initrd/proc /initrd/sys /initrd/system

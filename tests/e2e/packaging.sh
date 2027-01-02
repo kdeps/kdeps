@@ -24,7 +24,7 @@
 #
 # It needs Docker, QEMU and minutes, so packaging.yml runs it, not e2e.sh.
 #
-#   KDEPS_BIN=./kdeps bash tests/e2e/packaging.sh binary|iso|qcow2|raw|agency|server-iso|server-qcow2
+#   KDEPS_BIN=./kdeps bash tests/e2e/packaging.sh binary|iso|qcow2|raw|raw-arm|agency|server-iso|server-qcow2
 
 set -uo pipefail
 PART=$1
@@ -36,6 +36,8 @@ export HOME="$WORK/home" PATH="$WORK:$PATH" KDEPS_API_AUTH_TOKEN=test-token
 mkdir -p "$HOME"
 AGENT=http://localhost:16395
 QEMU_PID=
+LIMIT=180
+[ -e /dev/kvm ] || LIMIT=900 # QEMU emulates the processor
 
 stop() {
   [ -n "$QEMU_PID" ] || return 0
@@ -60,7 +62,7 @@ start() {
   bash run.sh > qemu.log 2>&1 & QEMU_PID=$!
   local from=$SECONDS
   until curl -sf -m 5 "$2" > /dev/null; do
-    if [ $((SECONDS-from)) -gt "${LIMIT:-180}" ] || ! kill -0 "$QEMU_PID" 2>/dev/null; then
+    if [ $((SECONDS-from)) -gt "$LIMIT" ] || ! kill -0 "$QEMU_PID" 2>/dev/null; then
       cat qemu.log; tr -d '\r' < serial.log | tail -60
       fail "$1: no answer in $((SECONDS-from))s"
     fi
@@ -75,6 +77,7 @@ image() {
   build --to iso my-agent --format "$1" --output "my-agent.$1"
   sed -n '/Image built/,$p' build.log; ls -la "my-agent.$1"
   start "$1" "$AGENT/health"
+  [ "$(uname -m)" = x86_64 ] || return 0 # an emulated ARM computer is too slow for a model
   ask -d '{"q":"Hello!"}' "$AGENT/api/v1/chat" | tee answer
   grep -q '"success": *true' answer || fail "$1: the agent gave no answer"
   echo
@@ -92,8 +95,9 @@ binary) # built first thing on a new computer, straight from the folder
   grep -q ' 200 ' answer || fail "the binary does not start with no network" ;;
 iso | qcow2)
   image "$PART" ;;
-raw) # one file for each kind of disk and firmware
+raw | raw-arm) # one file for each kind of disk and firmware
   image raw; stop
+  [ "$(uname -m)" = x86_64 ] || exit 0
   UEFI='s#-smp 2 .$#-smp 2 -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \\#'
   USB='s#-drive file=\(.*\),format=raw,if=virtio#-drive if=none,id=u,format=raw,file=\1 -device qemu-xhci -device usb-storage,drive=u#'
   start "raw, UEFI" "$AGENT/health" "$UEFI"; stop
