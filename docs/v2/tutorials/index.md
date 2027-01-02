@@ -6,7 +6,7 @@ searchWords: tutorial tutorials guide walkthrough step by step learn course less
 
 # Tutorials
 
-Each tutorial builds one useful agent from an empty folder. You write each file, run the agent after each step, and see the result before you continue.
+Each tutorial builds one useful agent from an empty folder. You write each file, run the agent after each step, and see the result before you continue. These agents have no web page: a command, a schedule or a chat message starts them. For a page that answers questions about your own work, [give the agent of the Quickstart your own facts](/workflow/customize#your-own-facts).
 
 | Tutorial | What you build | What starts a run | Model |
 | :--- | :--- | :--- | :--- |

@@ -1097,3 +1097,10 @@ html:not(.dark) .vp-doc tr:nth-child(2n) code { background: var(--vp-c-bg); }
   border: 1px solid var(--vp-c-border);
   border-radius: 2px;
 }
+
+/* The comment at the end of a shell command: selected and copied text leaves
+   it out, as the copy button does (shellComments in config.ts). */
+.vp-doc [class*='language-'] .vp-copy-ignore {
+  -webkit-user-select: none;
+  user-select: none;
+}
