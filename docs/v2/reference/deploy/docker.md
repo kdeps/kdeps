@@ -113,7 +113,7 @@ docker run --device=/dev/kfd --device=/dev/dri myregistry/myagent:latest
 
 kdeps automatically selects the base OS based on GPU requirements:
 
-- **No `--gpu` flag** -> Alpine (CPU-only, smallest images ~300MB)
+- **No `--gpu` flag** -> Alpine (CPU-only, smallest images, about 470 MB)
 - **`--gpu` specified** -> Ubuntu (GPU support, glibc-based)
 
 kdeps selects the OS automatically, for compatibility:
@@ -134,11 +134,13 @@ kdeps build myagent-1.0.0.kdeps --gpu cuda
 
 | Configuration | Base OS | Image Size | Use Case |
 |---------------|---------|------------|----------|
-| `kdeps build .` | **Alpine** | ~300MB | CPU-only, edge deployment |
-| `kdeps build . --gpu cuda` | **Ubuntu** | ~800MB+ | NVIDIA GPU inference |
-| `kdeps build . --gpu rocm` | **Ubuntu** | ~800MB+ | AMD GPU inference |
-| `kdeps build . --gpu intel` | **Ubuntu** | ~600MB+ | Intel GPU inference |
-| `kdeps build . --gpu vulkan` | **Ubuntu** | ~600MB+ | Cross-platform GPU |
+| `kdeps build .` | **Alpine** | about 470 MB (190 MB to download) | CPU-only, edge deployment |
+| `kdeps build . --gpu cuda` | **Ubuntu** | 800 MB or more | NVIDIA GPU inference |
+| `kdeps build . --gpu rocm` | **Ubuntu** | 800 MB or more | AMD GPU inference |
+| `kdeps build . --gpu intel` | **Ubuntu** | 600 MB or more | Intel GPU inference |
+| `kdeps build . --gpu vulkan` | **Ubuntu** | 600 MB or more | Cross-platform GPU |
+
+The model of a chat step, Python packages and system packages add to these sizes.
 
 Override the auto-selected distro in `workflow.yaml`:
 
