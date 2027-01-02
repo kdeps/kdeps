@@ -35,12 +35,11 @@ func newLLMShowCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "show <engine>",
 		Short: "Show what an engine is: its port, its models and what it needs",
-		Long: `Show ports, model strategy, and client contract for a recipe.
+		Long: `Show what an engine is: its port, where its model comes from, the GPUs that it
+takes, and the settings that point kdeps at it.
 
-Example:
-  kdeps model-server show ollama
-
-No workflow path is required.`,
+Examples:
+  kdeps model-server show ollama`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runLLMShow(cmd, args[0])

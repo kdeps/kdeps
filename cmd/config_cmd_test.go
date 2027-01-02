@@ -98,7 +98,7 @@ func TestConfigCmd_Token(t *testing.T) {
 	}
 
 	_, err := run()
-	require.ErrorContains(t, err, "kdeps run makes one")
+	require.ErrorContains(t, err, "kdeps run --dev makes one")
 
 	require.NoError(t, os.MkdirAll(filepath.Dir(cfgPath), 0o755))
 	require.NoError(t, os.WriteFile(cfgPath, []byte("api_auth_token: from-config\n"), 0o600))

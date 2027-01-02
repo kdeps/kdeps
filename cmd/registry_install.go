@@ -79,7 +79,7 @@ Behavior depends on package type:
     Run "kdeps info <name>" to see its inputs.
 
 Examples:
-  kdeps install invoice-extractor
+  kdeps install chatgpt-clone
   kdeps install acme/invoice-bot@v1.2.0
   kdeps install https://github.com/acme/invoice-bot
   kdeps install ./invoice-bot-1.2.0.kdeps

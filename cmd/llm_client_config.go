@@ -54,12 +54,10 @@ With --save, kdeps writes them to config.yaml. Your comments and your other
 settings stay. When --model is not given and the server has one model, kdeps
 uses that model.
 
-Example:
+Examples:
   kdeps model-server client-config --url http://192.168.1.50:8000/v1 --save
   kdeps model-server client-config --url http://192.168.1.50:8000/v1
-  kdeps model-server client-config --url http://llm:8000/v1 --format export
-
-No workflow path is required.`,
+  kdeps model-server client-config --url http://llm:8000/v1 --format export`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if f.Save {

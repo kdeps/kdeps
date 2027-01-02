@@ -93,3 +93,36 @@ func TestCommandHelp_Parts(t *testing.T) {
 	assert.Equal(t, "Do these.", helpSummary(c), "a long list is for --help")
 	assert.Equal(t, "  x 1", helpExamples(c))
 }
+
+// Each command that takes an argument or has a flag shows how to call it, in
+// the place where the short help finds it.
+func TestCommandHelp_HasAnExample(t *testing.T) {
+	var visit func(c *cobra.Command)
+	visit = func(c *cobra.Command) {
+		for _, sub := range c.Commands() {
+			visit(sub)
+		}
+		// The help of each shell under completion is the lines to type.
+		if c.Hidden || !c.HasParent() || c.HasSubCommands() || c.Name() == "help" || c.Parent().Name() == "completion" {
+			return
+		}
+		takes := strings.Contains(c.Use, " ")
+		c.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) {
+			takes = takes || !f.Hidden && f.Name != "help"
+		})
+		if takes {
+			assert.NotEmpty(t, helpExamples(c), "%s: add an example to its help", c.CommandPath())
+		}
+	}
+	visit(createRootCommand())
+}
+
+// kdeps env takes the flags of kdeps run and does nothing with them, so its
+// help does not name them.
+func TestEnvHelp_LeavesOutTheFlagsOfRun(t *testing.T) {
+	out, _, err := runNames(t, "env", "--help")
+	require.NoError(t, err)
+	assert.Contains(t, out, "--example")
+	assert.NotContains(t, out, "--port")
+	assert.NotContains(t, out, "--interactive")
+}

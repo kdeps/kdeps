@@ -106,8 +106,8 @@ Examples:
   kdeps upgrade --check                    # what is newer; install nothing
   kdeps upgrade --self                     # the kdeps program
   kdeps upgrade tools                      # every item in one set
-  kdeps upgrade harness/safety@1.2.0       # exactly that version, pinned
-  kdeps upgrade invoice-extractor          # a package, to the formula's version
+  kdeps upgrade harness/safety@1.0.0       # exactly that version, pinned
+  kdeps upgrade chatgpt-clone              # a package, to the formula's version
   kdeps upgrade acme/invoice-bot@v1.1.0    # a package, to a tag on GitHub
   kdeps upgrade ./bot-1.1.0.kdeps          # a package, to the version in the file`,
 		RunE: func(cmd *cobra.Command, args []string) error { return runUpgrade(cmd, args, o) },

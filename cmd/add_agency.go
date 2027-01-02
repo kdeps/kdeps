@@ -35,7 +35,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
-// noWorkflowError is kdeps add's error for a folder with no workflow.yaml. In
+// noWorkflowError is the error for a folder with no workflow.yaml. In
 // an agency it names the agent folders to run it in, and kdeps add agent.
 func noWorkflowError(dir string) error {
 	if _, err := os.Stat(filepath.Join(dir, "agency.yaml")); err == nil {
@@ -46,7 +46,8 @@ func noWorkflowError(dir string) error {
 		}
 		return errors.New(notices.Text("add.in_agency", "agents", strings.Join(agents, ", "), "example", example))
 	}
-	return fmt.Errorf("no workflow.yaml in %s: run kdeps add in a project folder (kdeps new NAME makes one)", dir)
+	return fmt.Errorf("no workflow.yaml in %s: run this command in a project folder, "+
+		"or name one with --dir (kdeps new NAME makes one)", dir)
 }
 
 // agencyAgentDirs lists the agent folders of the agency in dir (those with a

@@ -444,14 +444,14 @@ The free text models of OpenRouter are a separate registry, `models/openrouter`.
 Manages the [knowledge vault](/workflow/agent-loop/knowledge): markdown notes that a workflow `chat` recalls on each call, with no full read. On by default in `~/.kdeps/notes`, as soon as `init` or `add` makes that folder. The structural graph refreshes before a chat call's recall, on a vault search with `graphBoost`, and on skill linking. `kdeps knowledge build` runs that build by hand. `--extract` adds the model step and is off unless set.
 
 ```bash
-kdeps knowledge init [folder]       # scaffold projects/, shared/, inbox/, archive/, KDEPS.md (default ~/.kdeps/notes)
+kdeps knowledge init [folder]       # make the folder for the notes (default ~/.kdeps/notes)
 kdeps knowledge add "Refunds" "The refund window is 45 days."   # write a note; without the text argument it reads stdin
 kdeps knowledge move                # list the projects whose folder is gone
 kdeps knowledge move shop ~/work/shop   # give a project its new folder; without a folder, the current one
 kdeps knowledge build               # graph under ~/.kdeps/knowledge/<vault-id>; changed notes only
 kdeps knowledge build --extract     # the subagent model reads changed notes first: inferred edges with confidence
 kdeps knowledge build --export      # also copy GRAPH_REPORT.md and graph.html into the vault
-kdeps knowledge check               # structural one-home: duplicate summaries, canonical ids, dangling links
+kdeps knowledge check               # facts in two places, and links to no note
 kdeps knowledge recall "why monthly billing"   # what recall would give a chat, with the relation chain
 kdeps knowledge explain "billing"   # matching edges, with the file and line each one came from
 kdeps knowledge report              # print GRAPH_REPORT.md (deterministic communities)

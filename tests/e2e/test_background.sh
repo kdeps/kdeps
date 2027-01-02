@@ -189,6 +189,8 @@ bg_check "kdeps restart --all starts it" "clock runs in the background" "$(timeo
 bg_check "kdeps stop takes it off the list" "No agent runs on this computer" "$("$KDEPS_BIN" running 2>&1)"
 
 # The first agent on a computer has no API token yet: kdeps makes one.
+# It goes in a config of its own: with the config of the run, every later
+# script has a token.
 cd "$BG_DIR/shop" || exit 1
 output=$(env -u KDEPS_API_AUTH_TOKEN HOME="$BG_DIR/new" USERPROFILE="$BG_DIR/new" \
     KDEPS_CONFIG_PATH="$BG_DIR/new/config.yaml" "$KDEPS_BIN" run --background 2>&1 </dev/null)

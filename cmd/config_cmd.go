@@ -43,10 +43,7 @@ shows as "(set)".
 of the rest. It works with --set and --token too.
 
 --set NAME=VALUE changes one setting and keeps the comments of the file. Use it
-again for more settings. NAME= takes the setting away:
-  kdeps config --set resource_defaults.http.timeout=20s
-  kdeps config --agent shop --set defaults.permission_mode=read-only
-  kdeps config --set llm.models=llama3.2,qwen3
+again for more settings. NAME= takes the setting away.
 
 --edit opens ~/.kdeps/config.yaml in your editor ($KDEPS_EDITOR, $VISUAL,
 $EDITOR, then vi), and checks the file when you close it.
@@ -70,7 +67,13 @@ func newConfigCmd() *cobra.Command {
 		Use:   "config",
 		Short: "Show the kdeps setup: version, backend, model, folders and registries",
 		Long:  configLong,
-		Args:  cobra.NoArgs,
+		Example: `  kdeps config                                            # the setup and the settings
+  kdeps config --set resource_defaults.http.timeout=20s   # change a setting
+  kdeps config --token                                    # the API token, for a curl command
+  kdeps config --set llm.models=llama3.2,qwen3.5
+  kdeps config --agent shop --set defaults.permission_mode=read-only
+  kdeps config --add-client billing-app`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if edit {
 				return editConfig(cmd.OutOrStdout())
@@ -116,7 +119,7 @@ func printAPIToken(w io.Writer, agentName string) error {
 		return err
 	}
 	if tok == "" {
-		return errors.New("no api auth token yet: kdeps run makes one the first time it serves an API")
+		return errors.New("no API token yet: kdeps run --dev makes one for a project with an API")
 	}
 	fmt.Fprintln(w, tok)
 	return nil

@@ -34,8 +34,11 @@ else
 fi
 
 CMD_HELP=$("$KDEPS_BIN" instrument --help 2>&1 || true)
-if output_grep_fixed "instrument list" "$CMD_HELP" && output_grep_fixed "instrument show" "$CMD_HELP" \
-    && output_grep_fixed "instrument path" "$CMD_HELP" && output_grep_fixed "instrument rm" "$CMD_HELP"; then
+MISSING=""
+for sub in list show path rm; do
+    grep -qE "^  $sub +[A-Z]" <<<"$CMD_HELP" || MISSING="$MISSING $sub"
+done
+if [ -z "$MISSING" ]; then
     test_passed "instrument - list, show, path and rm are in help"
 else
     test_failed "instrument - list, show, path and rm are in help" "$CMD_HELP"

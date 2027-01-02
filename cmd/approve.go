@@ -122,7 +122,9 @@ func newRejectCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "reject [ID]",
 		Short: "Reject a step that waits for a person; its run fails (no ID: list what waits)",
-		Args:  cobra.MaximumNArgs(1),
+		Example: `  kdeps reject          # list what waits
+  kdeps reject apt-3    # fail the run`,
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runApprove(cmd.Context(), cmd.OutOrStdout(), args, false)
 		},

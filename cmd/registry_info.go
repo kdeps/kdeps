@@ -52,11 +52,11 @@ Reference formats:
   <owner>/<repo>:<subdir>   README inside a subdirectory of a GitHub repository
 
 Examples:
-  kdeps info tools/read_file
-  kdeps info events
-  kdeps info scraper
-  kdeps info acme/tools/scraper
-  kdeps info jjuliano/my-ai-agent:my-scraper`,
+  kdeps info tools/read_file          # one asset of kdeps
+  kdeps info events                   # a set of them
+  kdeps info chatgpt-clone            # a package, before or after you install it
+  kdeps info acme/tools/scraper       # a package of another registry
+  kdeps info kdeps/skill              # the README of a GitHub repository`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: registryInfoCmd.RunE")

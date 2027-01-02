@@ -43,20 +43,23 @@ func newEnvCmd() *cobra.Command {
 	envCmd := &cobra.Command{
 		Use:   "env [workflow.yaml | package.kdeps | agency.kagency]",
 		Short: "Print the variables that a project reads, as lines for the shell or .env",
-		Long: `Print a shell script with environment variable exports for every
-connection referenced by the workflow, or by each agent of the agency (the current folder when no
-path is given). Does NOT run the workflow.
+		Long: `Print the variables that a project needs and that are not set here, as export
+lines for the shell: the API token, the keys of its models and services, and its
+connections. Write them to a file, fill in the values, and read the file with
+source. Nothing runs.
 
-Use this to set up environment variables before running:
+A connection of ~/.kdeps/config.yaml has its values in the output, and they can
+hold a password.
 
-  eval "$(kdeps env)"
-  kdeps env workflow.yaml > env.sh && source env.sh
-  kdeps env my-agency.kagency
+With no path, it is the project in the current folder. An agency has the
+variables of each of its agents.
 
 --example lists every variable that the project reads, set or not, with no
-values: commit it, so that others who run the project know what to set.
-
-  kdeps env --example > .env.example`,
+values: commit it, so that others who run the project know what to set.`,
+		Example: `  kdeps env                            # what this project still needs
+  kdeps env > env.sh                   # fill in the values, then: source env.sh
+  kdeps env --example > .env.example   # the names only, for the other people of a team
+  kdeps env my-agency.kagency`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			return runEnv(projectArgs(args)[0], example)
@@ -84,7 +87,11 @@ values: commit it, so that others who run the project know what to set.
 	)
 	envCmd.Flags().BoolVar(&example, "example", false,
 		"Print a .env.example: the name of every variable that the project reads, with no values")
-	groupFlags(envCmd, "The same as in kdeps run", "events", "file", "interactive", "memory", "port")
+	// Flags of kdeps run that change nothing here. They still work, so that a
+	// script that gives them does not fail.
+	for _, name := range []string{"dev", "events", "file", "interactive", "memory", "port"} {
+		_ = envCmd.Flags().MarkHidden(name)
+	}
 
 	return envCmd
 }
@@ -149,8 +156,8 @@ func printEnvExports(workflows ...*domain.Workflow) {
 	cfg := configFor(workflows)
 
 	fmt.Fprint(os.Stderr, "\n# --- kdeps env exports ---\n")
-	fmt.Fprint(os.Stderr, "# Source this output to set environment variables:\n")
-	fmt.Fprint(os.Stderr, "#   eval \"$(kdeps env)\"\n#\n")
+	fmt.Fprint(os.Stderr, "# The variables that are not set here. To set them: kdeps env > env.sh,\n"+
+		"# fill in the values, then: source env.sh\n#\n")
 
 	printConnectionEnvExports(cfg, refs)
 	printLLMKeyEnvExports(cfg, modelBackends)
