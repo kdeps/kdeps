@@ -315,7 +315,7 @@ For `segments`, `srt` and `vtt`, the service must answer with times: the JSON of
 
 ## Declared python tools
 
-A tool whose definition has a `python:` block runs one Python script and needs no Go code. With no `packages:`, the script runs directly on the system `python3` (or `python`), with no venv. With `packages:`, it runs on the kdeps python runner behind the `python` tool, which installs them into a venv with `uv`. The script reads the call's arguments as a JSON object from `sys.argv[1]` and prints its answer. The script and its arguments reach python on stdin, so an argument of any size (a whole file's content) gets through.
+A tool whose definition has a `python:` block runs one Python script and needs no Go code. With no `packages:`, the script runs directly on the system `python3` (or `python`), with no venv. With `packages:`, it runs on the kdeps python runner behind the `python` tool, which installs them into a venv with [uv](/workflow/resources/python#install-uv). The script reads the call's arguments as a JSON object from `sys.argv[1]` and prints its answer. The script and its arguments reach python on stdin, so an argument of any size (a whole file's content) gets through.
 
 ```yaml
 # tools/word_count.yaml (or ~/.kdeps/tools/word_count.yaml)

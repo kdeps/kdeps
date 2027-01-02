@@ -20,7 +20,7 @@ The `tesseract` binary on `PATH` (`apt install tesseract-ocr`, `brew install tes
 
 The package has the data for English. For a different language, install its data: `apt install tesseract-ocr-deu`, `apk add tesseract-ocr-data-deu`, or `brew install tesseract-lang` (all languages). For an image, add the package to [`osPackages`](/reference/advanced-config).
 
-The first `ocr_pdf` call installs the Python packages `pypdfium2` and `pillow`. This needs the network.
+`ocr_pdf` also needs [uv](/workflow/resources/python#install-uv). Its first call installs the Python packages `pypdfium2` and `pillow`, which needs the network.
 
 ## Basic usage
 

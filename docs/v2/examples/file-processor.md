@@ -33,8 +33,6 @@ metadata:
   targetActionId: response      # the resource whose output is returned
 
 deploy:
-  runtime:
-    pythonVersion: "3.12"
   input:
     sources: [file]             # read one file, then exit
     file:

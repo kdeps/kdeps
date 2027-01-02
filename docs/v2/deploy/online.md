@@ -86,6 +86,8 @@ apt-get update && apt-get install -y caddy curl python3
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- -b /usr/local/bin
 ```
 
+If your project has a `python` step, also [install uv for all users](/workflow/resources/python#uv-on-a-server).
+
 If the server has kdeps 3.48.0 or older already, this updates it. Do not go online with those: they leave [a webhook](/reference/upgrade-notes#_3-49-0) and [MCP and A2A](/reference/security#public-routes) open.
 
 ## 4. Start the agent

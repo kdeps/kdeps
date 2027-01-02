@@ -31,7 +31,7 @@ Make a token of your own with `openssl rand -hex 32`, or print the one of `kdeps
 
 ## Linux: systemd
 
-Go to the project folder and make the service. The command fills in your user, the folder and the path of kdeps:
+Go to the project folder and make the service. The command fills in your user, the folder, the path of kdeps and your `PATH`, so the steps find the same programs as in your terminal:
 
 ```bash
 chmod 600 .env
@@ -44,6 +44,7 @@ Wants=network-online.target
 [Service]
 User=$USER
 WorkingDirectory=$PWD
+Environment="PATH=$PATH"
 ExecStart=$(command -v kdeps) run workflow.yaml
 Restart=on-failure
 RestartSec=5
