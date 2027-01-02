@@ -98,7 +98,7 @@ func TestEveryVariableHasHelp(t *testing.T) {
 		}
 	}
 	// What kdeps new says to set is what kdeps env asks for.
-	for _, name := range []string{"email-bot", "telegram-bot", "whatsapp-bot"} {
+	for _, name := range []string{"email-bot", "github-bot", "telegram-bot", "whatsapp-bot"} {
 		for _, s := range templateSetupFor(name) {
 			check(name, s.Env)
 		}

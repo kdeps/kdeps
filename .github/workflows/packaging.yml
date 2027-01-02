@@ -51,4 +51,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # kdeps build reads releases/latest
           KDEPS_BIN: ${{ github.workspace }}/kdeps
+          # A new asset of the pull request is not published yet.
+          KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
         run: bash tests/e2e/packaging.sh ${{ matrix.part }}

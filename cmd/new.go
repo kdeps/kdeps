@@ -112,7 +112,7 @@ func newArgs(cmd *cobra.Command, args []string) error {
 // newTemplateNames lists the kdeps new templates for the --template help.
 // Help works offline, so the list is fixed here; a test keeps it equal to
 // the templates asset set.
-const newTemplateNames = "api-service (default), agency, assistant, component, email-bot, sql-agent, telegram-bot, whatsapp-bot"
+const newTemplateNames = "api-service (default), agency, assistant, component, email-bot, github-bot, sql-agent, telegram-bot, whatsapp-bot"
 
 // RunNewWithFlags executes the new command with injected flags.
 func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {

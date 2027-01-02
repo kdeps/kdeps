@@ -101,6 +101,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps build --to k8s` | [Packaging commands](/reference/deploy/cli#kdeps-export-k8s) | Generate Kubernetes manifests |
 | `kdeps export openapi` | [Packaging commands](/reference/deploy/cli#kdeps-export-openapi) | Write an OpenAPI file for the API routes |
 | `kdeps export ci` | [Packaging commands](/reference/deploy/cli#kdeps-export-ci) | Write the file that checks and tests a project on GitHub or GitLab |
+| `kdeps export action` | [Packaging commands](/reference/deploy/cli#kdeps-export-action) | Write the file with which GitHub runs an agent for each new issue |
 | `kdeps export mcp` | [Packaging commands](/reference/deploy/cli#kdeps-export-mcp) | Connect an agent to Claude, Cursor, VS Code or Codex as a tool |
 | `kdeps model-server` | [Model server commands](/reference/llm-server/cli) | Run or ship a server that answers model calls |
 | `kdeps worker` | [Subagents](/reference/agent-loop/subagent#subagents-on-other-computers) | Run subagents here for a chat on another computer |

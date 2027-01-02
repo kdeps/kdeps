@@ -129,7 +129,7 @@ To change one, see [Ready-made agents](https://kdeps.com/registry/ready-made).
 
 | To build | For example |
 |---|---|
-| Chat bots | [Telegram, Slack, Discord or WhatsApp](https://kdeps.com/workflow/chat-bots), [answer emails](https://kdeps.com/workflow/answer-emails), [collect the details of a booking](https://kdeps.com/workflow/collect-details) |
+| Chat bots | [Telegram, Slack, Discord or WhatsApp](https://kdeps.com/workflow/chat-bots), [answer emails](https://kdeps.com/workflow/answer-emails), [answer GitHub issues](https://kdeps.com/workflow/github), [collect the details of a booking](https://kdeps.com/workflow/collect-details) |
 | Agents that watch and report | [Watch a price, a page, a feed or a folder](https://kdeps.com/workflow/watch), [reports as a table or an email](https://kdeps.com/workflow/reports) |
 | Answers from your own data | [Documents, with the source](https://kdeps.com/workflow/answer-from-documents), [Excel files and databases](https://kdeps.com/workflow/ask-tables), [a whole website](https://kdeps.com/workflow/websites) |
 | Office work | [Data out of invoices](https://kdeps.com/workflow/extract-data), [sort your email](https://kdeps.com/workflow/sort-email), [sort tickets](https://kdeps.com/workflow/categories), [match payments with customers](https://kdeps.com/workflow/match-lists), [tasks from a meeting](https://kdeps.com/workflow/meeting-tasks) |

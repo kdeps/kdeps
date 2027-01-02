@@ -52,6 +52,8 @@ deploy:
       - listener: email_inbox                # a new email (after 3.50.0)
       - listener: google_sheet_rows          # a new row of a Google Sheet (after 3.50.0)
         with: { url: https://docs.google.com/spreadsheets/d/YOUR-SHEET/edit }
+      - listener: github_inbox               # a new issue or pull request on GitHub (after 3.51.0)
+        with: { of: OWNER/REPO }
       - folder: { path: ~/Scans, match: "*.pdf" }   # each new file
       - id: weekly-scan
         schedule:
@@ -86,7 +88,7 @@ The same workflow can be a tool for an AI app. MCP (Model Context Protocol) is t
 
 ## A webhook
 
-A service such as GitHub, Stripe or a form tool can call your agent when something happens there. This project puts a label on each new issue of a GitHub repository:
+A service such as GitHub, Stripe or a form tool can call your agent when something happens there. This project puts a label on each new issue of a GitHub repository. In a release after 3.51.0, [`github_inbox`](/workflow/github) does that with no webhook and no public address.
 
 <div v-pre>
 

@@ -1,0 +1,13 @@
+actionId: reply
+name: Answer the issue
+flow:
+  requires:
+    - sort
+    - llm
+
+component:
+  name: github_answer
+  with:
+    to: "{% raw %}{{ input() }}{% endraw %}"  # the issue that started the run
+    text: "{% raw %}{{ get('llm').message.content }}{% endraw %}"
+    labels: ["{% raw %}{{ get('sort').choice }}{% endraw %}"]

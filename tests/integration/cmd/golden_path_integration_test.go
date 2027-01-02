@@ -82,7 +82,7 @@ func TestGoldenPath_NewUnknownTemplate(t *testing.T) {
 		require.Error(t, err, tpl)
 		assert.Contains(t, err.Error(), `unknown template "`+tpl+`"`)
 		assert.Contains(t, err.Error(),
-			"agency, api-service, assistant, component, email-bot, sql-agent, telegram-bot, whatsapp-bot")
+			"agency, api-service, assistant, component, email-bot, github-bot, sql-agent, telegram-bot, whatsapp-bot")
 		assert.NoDirExists(t, "x-"+tpl)
 	}
 }
@@ -101,8 +101,10 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 	t.Setenv("TELEGRAM_BOT_TOKEN", "test-token")
 	t.Setenv("EMAIL_ADDRESS", "me@example.com")
 	t.Setenv("EMAIL_PASSWORD", "test-password")
+	t.Setenv("GITHUB_TOKEN", "test-token")
+	t.Setenv("GITHUB_REPOSITORY", "ann/shop")
 	for _, tpl := range []string{
-		"agency", "api-service", "assistant", "component", "email-bot", "sql-agent", "telegram-bot", "whatsapp-bot",
+		"agency", "api-service", "assistant", "component", "email-bot", "github-bot", "sql-agent", "telegram-bot", "whatsapp-bot",
 	} {
 		name := "t-" + tpl
 		require.NoError(t, runRoot(t, "new", name, "--template", tpl), tpl)
@@ -157,7 +159,7 @@ func TestGoldenPath_TemplateEvalsPass(t *testing.T) {
 	t.Setenv("TELEGRAM_TOKEN", "")
 	t.Setenv("WHATSAPP_ACCESS_TOKEN", "")
 	t.Setenv("WHATSAPP_PHONE_NUMBER_ID", "")
-	for _, tpl := range []string{"api-service", "email-bot", "sql-agent", "telegram-bot", "whatsapp-bot"} {
+	for _, tpl := range []string{"api-service", "email-bot", "github-bot", "sql-agent", "telegram-bot", "whatsapp-bot"} {
 		name := "e-" + tpl
 		require.NoError(t, runRoot(t, "new", name, "--template", tpl), tpl)
 		data, err := os.ReadFile(filepath.Join(name, "workflow.yaml"))
@@ -304,5 +306,5 @@ func TestGoldenPath_ValidateNamesTheNextStep(t *testing.T) {
 	help, err = runRootOut(t, "new", "--help")
 	require.NoError(t, err)
 	assert.Contains(t, help, "Project template: api-service (default), agency, assistant, component, email-bot, "+
-		"sql-agent, telegram-bot, whatsapp-bot")
+		"github-bot, sql-agent, telegram-bot, whatsapp-bot")
 }

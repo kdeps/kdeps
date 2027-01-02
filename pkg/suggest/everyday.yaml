@@ -79,8 +79,10 @@
   steps: [embedding, embedding_search, vector_store, retrieve_context]
 - words: [payment, pay, checkout, subscription]
   steps: [stripe_get, stripe_post]
-- words: [issue, ticket, pull request, repository, repo]
-  steps: [github_get, github_post, jira_get, jira_post]
+- words: [github, pull request, repository, repo, code review]
+  steps: [github_read, github_answer, github_get, github_post]
+- words: [issue, ticket]
+  steps: [github_read, github_answer, jira_get, jira_post]
 - words: [crm, contact, lead, hubspot, salesforce]
   steps: [airtable_get, airtable_post, http_request]
   note: http_request calls any service on the web that has an API, such as your CRM.

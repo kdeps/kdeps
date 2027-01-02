@@ -40,6 +40,9 @@ type DeclaredSpec struct {
 	Exec   *ExecToolSpec   `yaml:"exec,omitempty"`
 	SQL    *SQLToolSpec    `yaml:"sql,omitempty"`
 	Python *PythonToolSpec `yaml:"python,omitempty"`
+	// Env is what a tool that is Go code reads, in the form of the env: of a
+	// block. It is no block: kdeps env, validate and deploy read it.
+	Env map[string][]string `yaml:"env,omitempty"`
 }
 
 // Declared reports whether the spec has an implementation block.
@@ -66,7 +69,8 @@ func (s DeclaredSpec) MissingEnv(name string) error {
 		env = map[string][]string{"DSN": {s.SQL.DSN}}
 		_, ok = s.SQL.ResolveDSN()
 	default:
-		return nil
+		env = s.Env
+		_, ok = (&HTTPToolSpec{Env: env}).ResolveEnv()
 	}
 	if ok {
 		return nil
@@ -107,6 +111,8 @@ func (s DeclaredSpec) envNames(want func(vars []string) bool) []string {
 		env = s.Python.Env
 	case s.SQL != nil:
 		env = map[string][]string{"DSN": {s.SQL.DSN}}
+	default:
+		env = s.Env
 	}
 	var out []string
 	for _, name := range slices.Sorted(maps.Keys(env)) {

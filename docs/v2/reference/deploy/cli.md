@@ -320,6 +320,25 @@ The path is a project, or a folder with several, in a git repository.
 
 ---
 
+## `kdeps export action`
+
+Write a file for GitHub Actions, so that GitHub runs the agent for each new issue, pull request or comment that its `github_inbox` listener takes. [GitHub issues and pull requests](/workflow/github#let-github-run-it) explains the steps. This needs a kdeps release after 3.51.0.
+
+```bash
+kdeps export action [path] [flags]
+```
+
+The path is one project, in the git repository whose issues it answers.
+
+**Flags:**
+
+| Flag | Short | Description | Default |
+|---|---|---|---|
+| `--output` | `-o` | Output file path, or `-` for stdout | `.github/workflows/NAME.yml` in the top folder of the repository, where `NAME` is the name of the workflow |
+| `--force` | | Replace the file when it exists | `false` |
+
+---
+
 ## `kdeps build --to k8s` {#kdeps-export-k8s}
 
 Write the Kubernetes files of a workflow: a Knative Service that scales to zero, or a Deployment, as `deploy.scale` says.

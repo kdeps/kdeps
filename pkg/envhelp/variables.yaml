@@ -150,6 +150,12 @@ GITHUB_TOKEN:
   what: A token of your GitHub account. Give it only the repositories that the agent needs.
   get: https://github.com/settings/personal-access-tokens
   starts: [ghp_, github_pat_, gho_, ghu_, ghs_]
+GITHUB_REPOSITORY:
+  what: The repository on GitHub that the agent works for, as OWNER/REPO.
+  example: your-name/your-repository
+GITHUB_API_URL:
+  what: The address of the API of your own GitHub Enterprise Server. Leave it empty for github.com.
+  example: https://github.example.com/api/v3
 JIRA_URL:
   what: The address of your Jira site.
   example: https://your-company.atlassian.net

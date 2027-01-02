@@ -40,7 +40,7 @@ const listenersSet = "listeners"
 //nolint:gochecknoglobals // fixed list
 var RequiredListeners = []string{
 	"telegram_updates", "slack_events", "discord_gateway", "whatsapp_webhook", "browser_cdp",
-	"email_inbox", "google_sheet_rows",
+	"email_inbox", "google_sheet_rows", "github_inbox",
 }
 
 //nolint:gochecknoinits // registers the set with the asset store

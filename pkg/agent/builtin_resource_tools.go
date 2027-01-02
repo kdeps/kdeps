@@ -112,6 +112,8 @@ func registerLoaderTool(ctx context.Context, reg *kdepstools.Registry) {
 	registerAPITool(ctx, reg, "table_query", api.TableQuery)
 	registerAPITool(ctx, reg, "google_sheet_read", api.GoogleSheetRead)
 	registerAPITool(ctx, reg, "google_sheet_write", api.GoogleSheetWrite)
+	registerAPITool(ctx, reg, "github_read", api.GitHubRead)
+	registerAPITool(ctx, reg, "github_answer", api.GitHubAnswer)
 }
 
 // registerFileServerTools registers the tools for files on another computer.

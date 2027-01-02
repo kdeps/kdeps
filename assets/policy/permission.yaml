@@ -1,4 +1,4 @@
-version: 1.39.0
+version: 1.40.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -48,6 +48,7 @@ tools:
   jina_rerank: T0
   jev_decide: T0         # reads only; sends its state to TypeSafe
   github_get: T0
+  github_read: T0
   slack_get: T0
   notion_get: T0
   airtable_get: T0
@@ -114,6 +115,7 @@ tools:
   browser: T1            # can submit forms, upload files and log in
   browser_session: T1    # starts a browser that other clients drive over CDP
   github_post: T1         # creates issues, comments and pull requests
+  github_answer: T1       # comments on issues and pull requests, labels and closes them
   github_patch: T1        # closes and edits issues, pull requests and comments
   github_put: T1          # writes files and merges pull requests
   slack_post: T1          # sends, updates and deletes messages

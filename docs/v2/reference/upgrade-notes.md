@@ -19,6 +19,14 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
+## After 3.51.0 (in the nightly build, not in a release yet)
+
+**You must do:** nothing.
+
+**Changed:**
+
+- New: [GitHub issues and pull requests](/workflow/github). `kdeps new my-issues --template github-bot` makes an agent that labels and answers each new issue. Its parts are for every project: the listener `github_inbox`, and the steps `github_read` and `github_answer`. `kdeps export action` writes the file with which GitHub runs the agent, with no server.
+
 ## After 3.50.0 (in the nightly build, not in a release yet)
 
 We ran 143 projects with 3.50.0 and with the code after it: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results, with fewer false warnings. We also started the 121 agents that have an API, and sent them the same requests: the answers were the same, also with the data that 3.50.0 had saved. No project file needs a change for the new version to read it. Agents that 3.50.0 started in the background go on, and `kdeps running`, `logs`, `stop` and `restart` of the new version work with them.

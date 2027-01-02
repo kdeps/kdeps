@@ -47,6 +47,8 @@ The `docker-compose.yml` of `kdeps build --to package` and the manifests of `kde
 
 | Component | Method | Token sources | Tool tier | Use it for |
 |---|---|---|---|---|
+| [`github_read`](/workflow/github) (after 3.51.0) | GET | `GITHUB_TOKEN`, `GH_TOKEN`, vault `github_token`; none for a public repository | T0 (read-only) | one issue or pull request in a short form, with its comments and its diff; a list of the new ones |
+| [`github_answer`](/workflow/github) (after 3.51.0) | POST, PATCH, DELETE | `GITHUB_TOKEN`, `GH_TOKEN`, vault `github_token` | T1 (workspace-write) | comments, labels, people, notes on lines, close |
 | `github_get` | GET | `GITHUB_TOKEN`, `GH_TOKEN`, vault `github_token` | T0 (read-only) | repositories, issues, pull requests, commits, files, search |
 | `github_post` | POST | `GITHUB_TOKEN`, `GH_TOKEN`, vault `github_token` | T1 (workspace-write) | new issues, comments, pull requests, labels |
 | `github_patch` | PATCH | same as `github_get` | T1 (workspace-write) | close, reopen and edit issues, pull requests and comments |

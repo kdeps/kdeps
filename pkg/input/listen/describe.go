@@ -21,6 +21,7 @@ package listen
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -29,7 +30,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/github"
 )
 
 // Info is what kdeps run --plan shows of a listener.
@@ -246,8 +249,12 @@ func EventNow(specs []domain.ListenSpec, id string, ev Event) (string, Event, er
 	case at < 0:
 		return "", nil, fmt.Errorf("no listener %q; the workflow has: %s", id, strings.Join(ids, ", "))
 	}
-	// A listener that is not installed gives no fields: the event is enough.
-	if full, err := resolve(specs[at]); err == nil && (full.Schedule != nil || full.Later != nil) {
+	full, _ := resolve(specs[at]) // a listener that is not installed gives no fields: the event is enough
+	if full.Poll != nil {
+		item, err := eventOfGitHub(full, ids[at], ev)
+		return ids[at], item, err
+	}
+	if full.Schedule != nil || full.Later != nil {
 		var fields map[string]any
 		if full.Schedule != nil {
 			fields = full.Schedule.Event
@@ -266,4 +273,35 @@ func tickEvent(fields map[string]any, at time.Time) Event {
 	maps.Copy(ev, fields)
 	ev["time"] = at.Format(time.RFC3339)
 	return ev
+}
+
+// eventOfGitHub changes an event that GitHub sent, such as the file of a run of
+// GitHub Actions, into the event that the listener gives for it. It is nil when
+// the listener starts no run for it. Another event stays as it is.
+func eventOfGitHub(full domain.ListenSpec, id string, ev Event) (Event, error) {
+	if full.Poll.Tool != toolGitHub {
+		return ev, nil
+	}
+	item, ok := github.FromEvent(ev)
+	if !ok {
+		return ev, nil
+	}
+	options, err := api.GitHubListOptions(full.Poll.With)
+	if err != nil {
+		return nil, err
+	}
+	if !options.Wants(item) {
+		var none Event
+		return none, nil
+	}
+	data, err := json.Marshal(item)
+	if err != nil {
+		return nil, err
+	}
+	out := Event{}
+	if err = json.Unmarshal(data, &out); err != nil {
+		return nil, err
+	}
+	tick, err := firstWanted([]Event{out}, id, full.When)
+	return tick.Event, err
 }

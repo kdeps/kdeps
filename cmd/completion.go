@@ -117,6 +117,7 @@ func fileKinds() map[string][]string {
 		"env":            project,
 		"map":            project,
 		"build":          project,
+		"export action":  project,
 		"export ci":      project,
 		"export mcp":     project,
 		"export openapi": project,

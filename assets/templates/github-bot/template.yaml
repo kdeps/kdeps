@@ -1,0 +1,9 @@
+version: 1.0.0
+kdeps: ">=3.51.1"
+requires:
+  components/github_answer: any
+# kdeps new names each setup entry before the run line. What a variable is:
+# pkg/envhelp/variables.yaml.
+setup:
+  - env: GITHUB_REPOSITORY
+  - env: GITHUB_TOKEN

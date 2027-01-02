@@ -1,0 +1,62 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: github_answer
+  description: "Comment on an issue or a pull request on GitHub, set its labels, assign people or close it. Needs a GitHub token in GITHUB_TOKEN"
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: to
+      type: object
+      required: true
+      description: 'The issue or the pull request: {{ input() }} in a run of the listener github_inbox, OWNER/REPO#12, or its address in the browser'
+    - name: text
+      type: string
+      description: 'The comment, as Markdown'
+    - name: name
+      type: string
+      description: 'A name for the comment, such as review. The next answer with the same name changes this comment and does not add one'
+    - name: labels
+      type: array
+      description: 'Labels to add. The repository must have them, unless new_labels is true'
+    - name: remove_labels
+      type: array
+      description: 'Labels to take away'
+    - name: new_labels
+      type: boolean
+      description: 'true makes a label that the repository does not have'
+    - name: assign
+      type: array
+      description: 'Names of people on GitHub who get the issue'
+    - name: notes
+      type: array
+      description: 'Comments on lines of a pull request, as {file, line, text}. The lines are the numbers in the diff of github_read'
+    - name: close
+      type: boolean
+      description: 'true closes it'
+    - name: reason
+      type: string
+      description: 'With close, for an issue: completed, not_planned or duplicate. Empty is completed'
+  output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [repo, number, comment, url, labels, notes, state]
+resources:
+  - actionId: call
+    name: Call github_answer
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/github_answer/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        to: "{{ get('github_answer.to') }}"
+        text: "{{ get('github_answer.text') }}"
+        name: "{{ get('github_answer.name') }}"
+        labels: "{{ get('github_answer.labels') }}"
+        remove_labels: "{{ get('github_answer.remove_labels') }}"
+        new_labels: "{{ get('github_answer.new_labels') }}"
+        assign: "{{ get('github_answer.assign') }}"
+        notes: "{{ get('github_answer.notes') }}"
+        close: "{{ get('github_answer.close') }}"
+        reason: "{{ get('github_answer.reason') }}"

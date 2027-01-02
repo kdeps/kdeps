@@ -1,0 +1,53 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: github_read
+  description: "Read an issue or a pull request on GitHub with its comments, or list the new ones. A public repository needs no token"
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: of
+      type: object
+      description: 'The issue or the pull request: OWNER/REPO#12, its address in the browser, or {{ input() }} in a run of the listener github_inbox. OWNER/REPO gives a list. Empty is the list of GITHUB_REPOSITORY'
+    - name: take
+      type: array
+      description: 'For a list: issues, pulls and comments. Empty is issues and pulls'
+    - name: state
+      type: string
+      description: 'For a list: open, closed or all. Empty is all'
+    - name: label
+      type: string
+      description: 'For a list: only issues and pull requests with this label'
+    - name: mention
+      type: string
+      description: 'For a list: only what has this text in it, such as @my-bot'
+    - name: after
+      type: string
+      description: 'For a list: only what came after this time, or after the cursor of an item, the oldest first'
+    - name: limit
+      type: integer
+      description: 'For a list: how many to return at most. Empty is 20'
+    - name: max_diff
+      type: integer
+      description: 'For a pull request: the most characters of the diff. Empty is 60000'
+  output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [kind, repo, number, url, title, text, author, member, automatic, labels, state, created, comments, conversation, draft, branch, into, commit, files, diff, left_out]
+resources:
+  - actionId: call
+    name: Call github_read
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/github_read/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 120s
+      data:
+        of: "{{ get('github_read.of') }}"
+        take: "{{ get('github_read.take') }}"
+        state: "{{ get('github_read.state') }}"
+        label: "{{ get('github_read.label') }}"
+        mention: "{{ get('github_read.mention') }}"
+        after: "{{ get('github_read.after') }}"
+        limit: "{{ get('github_read.limit') }}"
+        max_diff: "{{ get('github_read.max_diff') }}"

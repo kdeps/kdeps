@@ -426,6 +426,9 @@ func evalEventRun(engine *executor.Engine, workflow *domain.Workflow) selftest.E
 		if err != nil {
 			return nil, err
 		}
+		if event == nil {
+			return nil, fmt.Errorf("the listener %s starts no run for this event", id)
+		}
 		return engine.Execute(workflow, &executor.RequestContext{
 			Ctx: ctx, Method: stdhttp.MethodPost, Path: "/listen/" + id, Body: event, Event: true,
 			Approve: domain.ApproverFrom(ctx),

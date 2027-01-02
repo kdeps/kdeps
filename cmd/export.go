@@ -67,6 +67,7 @@ Kubernetes, see kdeps build.`,
 	exportCmd.AddCommand(newExportK8sCmd())
 	exportCmd.AddCommand(newExportOpenAPICmd())
 	exportCmd.AddCommand(newExportCICmd())
+	exportCmd.AddCommand(newExportActionCmd())
 	exportCmd.AddCommand(newExportMCPCmd())
 
 	return exportCmd

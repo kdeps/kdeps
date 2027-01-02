@@ -88,6 +88,8 @@ func TestTools_ListAndCall(t *testing.T) {
 		toolFileServerList,
 		toolFileServerMove,
 		toolFileServerPut,
+		toolGitHubAnswer,
+		toolGitHubRead,
 		toolGoogleSheetRead,
 		toolGoogleSheetWrite,
 		toolHTMLWrite,
