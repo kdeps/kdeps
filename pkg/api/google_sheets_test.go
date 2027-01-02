@@ -19,6 +19,7 @@
 package api_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -148,4 +149,14 @@ func TestGoogleSheetTools_PlacesOfTheKey(t *testing.T) {
 	out, err = callGoogle(t, "google_sheet_read", map[string]any{"url": googletest.URL})
 	require.NoError(t, err)
 	assert.Equal(t, 2.0, out["total"])
+}
+
+// A run that has ended starts no work.
+func TestSheetTools_EndedRun(t *testing.T) {
+	ended, stop := context.WithCancel(t.Context())
+	stop()
+	_, err := api.GoogleSheetRead(ended, map[string]any{"url": googletest.URL})
+	require.ErrorIs(t, err, context.Canceled)
+	_, err = api.SheetRead(ended, map[string]any{"file_path": "orders.xlsx"})
+	require.ErrorIs(t, err, context.Canceled)
 }
