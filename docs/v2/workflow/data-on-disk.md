@@ -58,7 +58,7 @@ These kinds do not come back, so `kdeps clean` lists them and asks. `kdeps clean
 | `items` | The results of lists that [go on after a stop](/workflow/items#long-lists-that-stop) (`flow.resume`). Without them, a list starts again |
 | `listeners` | What [listeners](/workflow/input-sources) have seen: their position in a file or list, their failed lines and webhook runs, and the keys of repeated requests. Without it, a listener starts as if it is new |
 | `requests` | The last requests of `kdeps run --dev` and what each step returned, for [`kdeps replay`](/workflow/debug#where-the-requests-are). Each one goes after 7 days |
-| `feedback` | What people said about answers, for [`kdeps feedback`](/workflow/feedback). Each one goes after 90 days |
+| `feedback` | What people said about answers, for [`kdeps feedback`](/workflow/feedback), in a release after 3.49.0. Each one goes after 90 days |
 | `prompts` | What you typed in the prompt of `kdeps run` |
 | `browser` | Logins, downloads and recordings of [browser](/workflow/resources/browser) steps |
 | `logs` | Runs recorded with `--instrument`. They hold prompts and answers |
