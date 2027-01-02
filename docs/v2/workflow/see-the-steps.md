@@ -34,7 +34,7 @@ Here `fetch` runs for nothing: no step reads what it gives. Nothing runs when yo
 | You want | Run |
 |---|---|
 | The steps of a project that is not in this folder | `kdeps map path/to/project` |
-| The steps of an agent that you installed | `kdeps map invoice-extractor` |
+| The steps of an agent that you installed | `kdeps map chatgpt-clone` |
 | A diagram in the README | [`kdeps map --output README.md`](#draw-the-steps-in-the-readme) |
 | A picture for a document or a presentation | [`kdeps map --output steps.svg`](#make-a-picture) |
 | One step, and each line that names it | [`kdeps explain llm`](#look-at-one-step) |
