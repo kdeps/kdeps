@@ -244,5 +244,5 @@ Run `kdeps validate` first. It names the file, the line and the correction. To t
 - [Test a workflow](/workflow/testing) - keep the answers correct after a change
 - [Give it another name](/workflow/rename-agent) - and keep its data
 - [Make a second agent from this one](/workflow/copy-agent) - with its own name, port and data
-- [Put your agent online](/deploy/online) - on a Linux server that you rent, with HTTPS
+- [Put your agent online](/deploy/online) - from your own computer, or on a server that you rent
 - [Publish your agent](https://kdeps.io/publish) - put it on kdeps.io

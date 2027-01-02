@@ -86,7 +86,7 @@ Yes, in an [agency](/reference/glossary#agency): a step with `agent:` runs the o
 
 ## How do I put an agent on a server?
 
-Follow [Put your agent online](/deploy/online). To start it with the computer, see [Keep an agent running](/deploy/keep-running). For Docker, Kubernetes or one binary, see [Deploy](/deploy/).
+The easiest way is [from your own computer](/deploy/own-computer). With a server, follow [Put your agent online](/deploy/online). To start it with the computer, see [Keep an agent running](/deploy/keep-running). For Docker, Kubernetes or one binary, see [Deploy](/deploy/).
 
 ## Where do I put secrets and API keys?
 

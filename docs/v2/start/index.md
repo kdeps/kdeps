@@ -31,7 +31,7 @@ an event starts a run  ->  the steps run  ->  the answer goes out
 2. [Do the quickstart](/workflow/quickstart) - a working agent in about five minutes.
 3. [Make that agent your own](/workflow/customize) - its role, its model, its page and what it knows.
 4. [Do a tutorial](/tutorials/) - build a useful agent from an empty folder, one step at a time.
-5. [Put your agent online](/deploy/online) - a server, a web address, and a token for each person.
+5. [Put your agent online](/deploy/online) - from your own computer or a server, with a token for each person.
 
 To try kdeps before you write something, run a [ready-made agent](/registry/ready-made):
 

@@ -236,6 +236,7 @@ const readingPath: [string, string, string][] = [
   ['Agencies', 'Agent resource', '/agencies/agent-resource'],
   ['Deploy', 'Deploy', '/deploy/'],
   ['Deploy', 'Put your agent online', '/deploy/online'],
+  ['Deploy', 'Put your agent online from your own computer', '/deploy/own-computer'],
   ['Deploy', 'Look after a running agent', '/deploy/operate'],
   ['Deploy', 'Keep an agent running', '/deploy/keep-running'],
   ['Deploy', 'Get a message when an agent fails', '/deploy/alerts'],
@@ -939,6 +940,7 @@ export default defineConfig({
           items: [
             { text: 'Overview', link: '/deploy/' },
             { text: 'Put your agent online', link: '/deploy/online' },
+            { text: 'Online from your own computer', link: '/deploy/own-computer' },
             { text: 'Look after a running agent', link: '/deploy/operate' },
             { text: 'Keep an agent running', link: '/deploy/keep-running' },
             { text: 'Get a message when an agent fails', link: '/deploy/alerts' },

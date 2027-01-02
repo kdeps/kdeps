@@ -70,6 +70,20 @@ First [check who can use it](/deploy/online#_1-check-who-can-use-it). Then put H
 - **Routes with `public: true`** need no token, and in a container `hostIp: "127.0.0.1"` does not close them. With `-p 127.0.0.1:...` they stay on the server. kdeps prints this form, and writes it in `docker-compose.yml`, when `hostIp` is `127.0.0.1`.
 - **The processor.** Build the image on the server, or on a computer with the same type of processor. An image from a Mac with an Apple chip does not start on most servers (`exec format error`).
 
+## On a container host
+
+A container host is a company that runs your image and gives it an address with HTTPS. You need no Caddy and no server. Each host has its own steps to send the image. Tell it this:
+
+| The host asks for | Answer |
+| :--- | :--- |
+| The port | `16395`. If the host needs another one, write it as `portNum` in `workflow.yaml`, and build again. |
+| The health check | `/health` |
+| Variables | `KDEPS_API_AUTH_TOKEN`, and the key of your cloud model if you use one |
+| A disk or a volume | `/home/kdeps/.kdeps`, to [keep the data](#keep-the-data) |
+| The memory | 512 MB for PyBot or a cloud model. A local model needs 2 GB more than its size. |
+
+Most hosts need an image for `linux/amd64`. First [check who can use it](/deploy/online#_1-check-who-can-use-it).
+
 ## Keep the data
 
 What an agent saves is in the container, and goes with it when you replace the container. To keep it, give the folder a volume. An image from kdeps 3.49.0 or older cannot write there: build it again first.
