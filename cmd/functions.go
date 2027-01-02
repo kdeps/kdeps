@@ -71,7 +71,7 @@ func newFunctionsCmd() *cobra.Command {
 	var asJSON, asMarkdown bool
 	cmd := &cobra.Command{
 		Use:   "functions [NAME | WORD...]",
-		Short: "List the functions of expressions, find one, and show an example",
+		Short: "Show what a function inside {{ }} does, and find the one for a task",
 		Long:  functionsLong,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()

@@ -726,7 +726,7 @@ gp_model_switch() {
     # The free OpenRouter choice it prints is a model kdeps model accepts as is.
     local free plan
     free=$(sed -n 's/^  kdeps model \([^ ]*\) .*free on OpenRouter.*/\1/p' <<<"$out")
-    plan=$("$KDEPS_BIN" model "$free" --plan </dev/null 2>&1)
+    plan=$("$KDEPS_BIN" model "$free" --dry-run </dev/null 2>&1)
     if [ -n "$free" ] && grep -q "a cloud model on openrouter" <<<"$plan"; then
         test_passed "golden path - kdeps model names a free OpenRouter model it accepts ($free)"
     else
@@ -741,12 +741,12 @@ gp_model_switch() {
     else
         test_failed "golden path - kdeps run --plan shows the server and the model, and changes no file" "$out"
     fi
-    out=$("$KDEPS_BIN" model llama3.2 --plan </dev/null 2>&1)
+    out=$("$KDEPS_BIN" model llama3.2 --dry-run </dev/null 2>&1)
     if grep -qF "Plan, nothing is written:" <<<"$out" && grep -qE "^Memory: " <<<"$out" &&
         grep -qF "resources/llm.yaml: pybot -> llama3.2" <<<"$out" && grep -q "^    name: pybot$" resources/llm.yaml; then
-        test_passed "golden path - kdeps model --plan shows the change and the RAM check, and writes nothing"
+        test_passed "golden path - kdeps model --dry-run shows the change and the RAM check, and writes nothing"
     else
-        test_failed "golden path - kdeps model --plan shows the change and the RAM check, and writes nothing" "$out"
+        test_failed "golden path - kdeps model --dry-run shows the change and the RAM check, and writes nothing" "$out"
     fi
     out=$("$KDEPS_BIN" model llama3.2 </dev/null 2>&1)
     if grep -qF "Model: llama3.2, a local llamafile, 1.1 GB" <<<"$out" &&

@@ -37,7 +37,7 @@ func newExportOpenAPICmd() *cobra.Command {
 	kdeps_debug.Log("enter: newExportOpenAPICmd")
 	var server, output string
 	c := &cobra.Command{
-		Use:   "openapi [path]",
+		Use:   "openapi [PROJECT]",
 		Short: "Export the API of a workflow as an OpenAPI file",
 		Long: `Write an OpenAPI 3.0 file (JSON) for the routes of a workflow: the paths and
 methods, the fields from validations:, the token, and the answers. Import it in
@@ -54,8 +54,8 @@ Examples:
 			return exportOpenAPI(cmd, orCurrentDir(args)[0], server, output)
 		},
 	}
-	c.Flags().StringVar(&server, "server", "", "the `URL` that clients call (default: from deploy in workflow.yaml)")
-	c.Flags().StringVarP(&output, "output", "o", "", "output file path (default: stdout)")
+	c.Flags().StringVar(&server, "server", "", "The `URL` that clients call (default: from deploy in workflow.yaml)")
+	c.Flags().StringVarP(&output, "output", "o", "", "Output file path (default: stdout)")
 	return c
 }
 

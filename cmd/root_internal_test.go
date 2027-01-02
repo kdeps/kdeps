@@ -258,7 +258,8 @@ func TestExplainArgErrors_FlagValue(t *testing.T) {
 
 func TestExplainArgErrors_HelpTopic(t *testing.T) {
 	_, err := runArgErrorsRoot("help", "nosuch")
-	require.EqualError(t, err, `"nosuch" is not a kdeps command or a file`+"\nRun kdeps --help to see the commands")
+	require.EqualError(t, err, `"nosuch" is not a kdeps command or a file`+
+		". To find a key, a step or a function for it: kdeps explain nosuch\nRun kdeps --help to see the commands")
 	_, err = runArgErrorsRoot("help", "doctr")
 	require.ErrorContains(t, err, "Did you mean kdeps doctor?")
 	out, err := runArgErrorsRoot("help", "validate")

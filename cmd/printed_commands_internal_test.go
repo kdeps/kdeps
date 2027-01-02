@@ -41,7 +41,7 @@ var printedCommandStart = regexp.MustCompile("(?:^\\s*(?:\\$\\s+)?|[`(]|Next:\\s
 var printedTemplateValue = regexp.MustCompile(`\{\{.*?\}\}`)
 
 // printedCommandStop reports whether tok ends a command inside a sentence, such
-// as "without" in "kdeps model x without --plan makes the change".
+// as "without" in "kdeps model x without --dry-run makes the change".
 func printedCommandStop(tok string) bool {
 	switch tok {
 	case "without", "then", "makes", "starts", "to", "and", "or", "before", "reports", "runs", "#":
@@ -145,7 +145,7 @@ func printedTexts(t *testing.T) map[string]string {
 	t.Setenv("KDEPS_ASSETS_SRC", assets) // absolute: the folder changes below
 	var buf bytes.Buffer
 	require.NoError(t, switchModel(&buf, dir, "llama3.2", "", true))
-	texts["model --plan"] = buf.String()
+	texts["model --dry-run"] = buf.String()
 	buf.Reset()
 	require.NoError(t, switchModel(&buf, dir, "llama3.2", "", false))
 	texts["model --dir"] = buf.String()
@@ -237,7 +237,7 @@ func TestResolvePrintedCommand_RejectsWrongCommands(t *testing.T) {
 		}
 		assert.True(t, failed, "%s must not resolve", line)
 	}
-	for _, line := range []string{"kdeps run --dev", "kdeps model llama3.2 --plan", "`kdeps validate .`"} {
+	for _, line := range []string{"kdeps run --dev", "kdeps model llama3.2 --dry-run", "`kdeps validate .`"} {
 		for _, args := range printedCommands(line) {
 			assert.NoError(t, resolvePrintedCommand(args), line)
 		}
@@ -248,7 +248,7 @@ func TestPrintedCommands_Extract(t *testing.T) {
 	assert.Equal(t, [][]string{{"validate"}, {"run", "--dev"}},
 		printedCommands("Next: kdeps validate, then kdeps run --dev"))
 	assert.Equal(t, [][]string{{"model", "x"}},
-		printedCommands("Next: kdeps model x without --plan makes the change"))
+		printedCommands("Next: kdeps model x without --dry-run makes the change"))
 	assert.Equal(t, [][]string{{"run", "--port", "VALUE"}},
 		printedCommands("   kdeps run --port {{ port }}   # note"))
 	assert.Empty(t, printedCommands("see ~/.kdeps/models and github.com/kdeps/kdeps"))

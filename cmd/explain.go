@@ -91,7 +91,7 @@ func newExplainCmd() *cobra.Command {
 	var dir string
 	cmd := &cobra.Command{
 		Use:   "explain [KEY | WORD...]",
-		Short: "Show what a key of a workflow or a step does, and find a key by a word",
+		Short: "Show what a key of a YAML file does, and find the key for a task",
 		Long:  explainLong,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()

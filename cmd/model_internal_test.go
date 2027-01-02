@@ -271,11 +271,11 @@ func TestModelHelpers_EdgeCases(t *testing.T) {
 			"m", "groq", cloud), "\n"), "a backend line is replaced")
 }
 
-// kdeps model through the command: show, then --plan.
+// kdeps model through the command: show, then --dry-run.
 func TestNewModelCmd(t *testing.T) {
 	dir := modelProject(t)
 	t.Setenv("KDEPS_MODELS_DIR", t.TempDir())
-	for _, args := range [][]string{{"--dir", dir}, {"llama3.2", "--plan", "--dir", dir}} {
+	for _, args := range [][]string{{"--dir", dir}, {"llama3.2", "--dry-run", "--dir", dir}} {
 		c := newModelCmd()
 		var out bytes.Buffer
 		c.SetOut(&out)

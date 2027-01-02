@@ -201,7 +201,7 @@ release.subfolder: "  # this project is the folder {folder} of its repository: p
 # kdeps model: the next step after a change ({arg} is " <dir>" or empty),
 # and after a --plan run ({model} is the model id).
 model.next: "Next: kdeps validate{arg}, then kdeps run{arg} --dev"
-model.plan_next: "Next: kdeps model {model} without --plan makes the change"
+model.plan_next: "Next: kdeps model {model} without --dry-run makes the change"
 # After kdeps model switches to a local model that is not yet downloaded.
 # {size} is the size string (for example "1.1 GB").
 model.download_next: "The first kdeps run will download {size} (progress shows the percent)."
@@ -265,6 +265,7 @@ guess.logs: "To read the output of an agent in the background: kdeps logs"
 guess.background: "To start an agent and get the terminal back: kdeps run --background. To start it with the computer: https://kdeps.com/deploy/keep-running"
 guess.steps: "To see the steps of a project: kdeps map. To see what a run does: kdeps run --plan. To add a step: kdeps add. The keys of a step: kdeps explain"
 guess.components: "To see the components of kdeps: kdeps info components. To find one by a word: kdeps explain WORD"
+guess.explain: "To find a key, a step or a function for it: kdeps explain {word}"
 guess.keys: "To see the keys of a step and of workflow.yaml: kdeps explain"
 # kdeps run with nothing to run, and with no API token.
 run.no_project: "\nTo make a project: kdeps new my-agent. If you have a project, go to its folder first, or give the folder to the command"
@@ -443,6 +444,7 @@ add.swapped: "the component comes first, then the name of the step: kdeps add {k
 add.name_flag: "The name of the step is the second word: kdeps add http_request fetch"
 # kdeps explain STEP: the word is in keys and components too. kdeps info STEP.
 explain.also: "Keys and components with the word {word}: kdeps explain {word} --verbose"
+info.function: "{name} is a function of an expression: kdeps functions {name}"
 info.step: "{id} is a step of this project: kdeps explain {id}"
 add.next_title: "Next:"
 # kdeps add FOLDER: the component folder was copied into the project, or a

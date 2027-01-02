@@ -266,8 +266,11 @@ func unknownCommandError(cmd *cobra.Command, word string) error {
 	if !cmd.HasParent() {
 		msg = fmt.Sprintf("%q is not a kdeps command or a file", word)
 	}
-	if len(near) > 0 {
+	switch {
+	case len(near) > 0:
 		msg += ". Did you mean " + strings.Join(near, " or ") + "?"
+	case !cmd.HasParent():
+		msg += ". " + notices.Text("guess.explain", "word", word)
 	}
 	return fmt.Errorf("%s\nRun %s --help to see the commands", msg, cmd.CommandPath())
 }

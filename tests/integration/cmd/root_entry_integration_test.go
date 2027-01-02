@@ -74,19 +74,19 @@ func TestRootEntry_UnknownCommandIsNamed(t *testing.T) {
 		want string
 	}{
 		{[]string{"nosuchcommand"}, `"nosuchcommand" is not a kdeps command or a file` +
-			"\nRun kdeps --help to see the commands"},
+			". To find a key, a step or a function for it: kdeps explain nosuchcommand\nRun kdeps --help to see the commands"},
 		{[]string{"package", "my-agent"}, `"package" is not a kdeps command or a file. ` +
 			"To ship a project: kdeps build (a Docker image), or kdeps build --to with package, binary, iso or k8s\nRun kdeps --help to see the commands"},
 		{[]string{"store", "nosuch"}, `"nosuch" is not a kdeps store command` +
 			"\nRun kdeps store --help to see the commands"},
 		{[]string{"llamafile", "list"}, "kdeps llamafile list is now kdeps model --list"},
 		{[]string{"help", "nosuch"}, `"nosuch" is not a kdeps command or a file` +
-			"\nRun kdeps --help to see the commands"},
+			". To find a key, a step or a function for it: kdeps explain nosuch\nRun kdeps --help to see the commands"},
 		{[]string{"doctor", "a", "b"}, "kdeps doctor does not use \"b\"" +
-			"\nUsage: kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]" +
+			"\nUsage: kdeps doctor [PROJECT] [flags]" +
 			"\nRun kdeps doctor --help for more"},
 		{[]string{"verify", "a", "b"}, "kdeps verify does not use \"b\"" +
-			"\nUsage: kdeps verify [path] [flags]\nRun kdeps verify --help for more"},
+			"\nUsage: kdeps verify [PROJECT] [flags]\nRun kdeps verify --help for more"},
 		{[]string{"run", "--port", "abc", "workflow.yaml"}, `--port needs a whole number, not "abc"` +
 			"\nRun kdeps run --help to see the flags"},
 	} {

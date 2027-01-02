@@ -27,10 +27,11 @@ import (
 func newRegistryVerifyCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryVerifyCmd")
 	return &cobra.Command{
-		Use:   "verify [path]",
-		Short: "Check a project before you publish it",
-		Long: `Check a project before you publish it. The path is a project folder, by
-default the current one.
+		Use:   "verify [PROJECT]",
+		Short: "Check that a project is safe to publish: no keys in its files, a name, a version",
+		Long: `Check that a project is safe to publish: no key in a file, and a name and a
+version. To find mistakes in it, use kdeps validate. PROJECT is a folder
+(default: the current one).
 
 An error (exit 1) when:
   - a file holds a key, or a credential field does not use env()
@@ -39,7 +40,6 @@ An error (exit 1) when:
 
 A warning when the package has no description or needs a certain model, or
 when git would publish a SQLite database.
-kdeps validate checks that the project itself is correct.
 
 Examples:
   kdeps verify

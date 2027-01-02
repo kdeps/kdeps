@@ -65,7 +65,7 @@ Accepts (the current folder when no path is given):
   - A package: .kdeps, .kagency or .komponent
   - A file of resources/ or evals/: its project is checked, and the mistakes of the file are shown
 
-Each mistake starts with its place, file:line:column. --format json is for a
+Each mistake starts with its place, file:line:column. --json is for a
 program, and --format github shows the mistakes on a pull request. An editor
 can show the mistakes while you type: kdeps help lsp
 
@@ -109,7 +109,7 @@ Examples:
   kdeps validate my-agent-1.0.0.kdeps
 
   # For an editor, a coding agent or a script
-  kdeps validate --format json
+  kdeps validate --json
 
   # In the check of a pull request, which has no keys
   kdeps validate --skip-env --format github
@@ -124,7 +124,7 @@ func newValidateCmd() *cobra.Command {
 	format := formatText
 	var skipEnv, fix, dryRun bool
 	cmd := &cobra.Command{
-		Use:   "validate [path...]",
+		Use:   "validate [PROJECT...]",
 		Short: "Check a project for mistakes",
 		Long:  validateLong,
 		RunE: func(_ *cobra.Command, args []string) error {
@@ -140,12 +140,14 @@ func newValidateCmd() *cobra.Command {
 			return validatePaths(os.Stdout, format, skipEnv, projectArgs(args))
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", formatText, "Output format: text | json | github")
+	cmd.Flags().StringVar(&format, "format", formatText, "Output format: text, json, github")
+	addJSONFlag(cmd, &format)
 	cmd.Flags().BoolVar(&skipEnv, "skip-env", false,
 		"Check only the files: a variable, key or secret that is not set here is a warning")
 	cmd.Flags().BoolVar(&fix, "fix", false,
 		"First correct what kdeps can: a near name, a missing requires:, the format of an older kdeps")
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "With --fix: only show the changes")
+	cmd.Flags().BoolVar(&dryRun, dryRunFlag, false, "With --fix: only show the changes")
+	groupFlags(cmd, "For a program", "format", jsonFlagName)
 	return cmd
 }
 

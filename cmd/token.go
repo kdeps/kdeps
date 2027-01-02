@@ -52,13 +52,13 @@ func newTokenCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newTokenCmd")
 	tokenCmd := &cobra.Command{
 		Use:   "token",
-		Short: "Grant, list and revoke capability tokens",
+		Short: "Allow a guarded tool or step for some time (the API token: kdeps config --token)",
 		Long:  tokenLong,
 	}
 
 	var ttl, actor string
 	grant := &cobra.Command{
-		Use:   "grant <scope>",
+		Use:   "grant SCOPE",
 		Short: "Issue a token for a scope",
 		Example: `  kdeps token grant bash_exec --ttl 1h
   kdeps token grant stage:exec --ttl 7d`,
@@ -83,8 +83,8 @@ func newTokenCmd() *cobra.Command {
 			return nil
 		},
 	}
-	grant.Flags().StringVar(&ttl, "ttl", "1h", "how long the token lasts, such as 30m, 1h or 7d")
-	grant.Flags().StringVar(&actor, "actor", "", "who is granting it (default $USER)")
+	grant.Flags().StringVar(&ttl, "ttl", "1h", "How long the token lasts, such as 30m, 1h or 7d")
+	grant.Flags().StringVar(&actor, "actor", "", "Who is granting it (default $USER)")
 
 	list := &cobra.Command{
 		Use:   "list",
@@ -94,7 +94,7 @@ func newTokenCmd() *cobra.Command {
 	}
 
 	revoke := &cobra.Command{
-		Use:     "revoke <id>",
+		Use:     "revoke ID",
 		Example: `  kdeps token revoke 3f2a9c1e   # kdeps token list shows the ids`,
 		Short:   "Delete a token",
 		Args:    cobra.ExactArgs(1),

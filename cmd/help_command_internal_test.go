@@ -33,7 +33,7 @@ func TestCommandHelp_ShortAndFull(t *testing.T) {
 	for _, args := range [][]string{{"help", "run"}, {"run", "-h"}} {
 		out, _, err := runNames(t, args...)
 		require.NoError(t, err)
-		assert.Contains(t, out, "Usage:\n  kdeps run [workflow.yaml")
+		assert.Contains(t, out, "Usage:\n  kdeps run [PROJECT]")
 		assert.Contains(t, out, "  kdeps run --dev\n")
 		assert.Contains(t, out, "Show what kdeps run would do, and start nothing\n", "the first sentence of a flag")
 		assert.NotContains(t, out, "--mcp")

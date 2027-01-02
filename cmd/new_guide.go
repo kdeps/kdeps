@@ -97,7 +97,7 @@ func agentGuide(kind, name string) string {
 	b.WriteString("kdeps YAML format, so what it writes validates. To install it:\n\n")
 	fmt.Fprintf(&b, "```bash\n%s\n```\n\n", skillInstallCmd)
 	b.WriteString("Without the skill, follow the rules below and check every change with `kdeps validate .`\n")
-	b.WriteString("(`--format json` gives file, line and column). `kdeps explain chat.loop` says what a key does and\n")
+	b.WriteString("(`--json` gives file, line and column). `kdeps explain chat.loop` says what a key does and\n")
 	b.WriteString("lists the keys below it, `kdeps explain WORD` finds a key, and `kdeps explain http_request` shows\n")
 	b.WriteString("the inputs of a component. `kdeps schema resource` prints every key of a step as JSON Schema.\n\n")
 	b.WriteString("## Rules\n\n")

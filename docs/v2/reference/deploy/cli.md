@@ -131,7 +131,7 @@ kdeps build --to binary my-agency-1.0.0.kagency --include-models
 Build Docker image from workflow.
 
 ```bash
-kdeps build [path] [flags]
+kdeps build [PROJECT] [flags]
 ```
 
 **Accepts:** directory, workflow file, or `.kdeps` package.

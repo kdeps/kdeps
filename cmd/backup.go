@@ -171,7 +171,7 @@ here is replaced, and the one from before goes to a folder of its own in
 			return runRestore(cmd, args[0], dry)
 		},
 	}
-	cmd.Flags().BoolVar(&dry, "dry-run", false, "List the files that would change, and change nothing")
+	cmd.Flags().BoolVar(&dry, dryRunFlag, false, "List the files that would change, and change nothing")
 	return cmd
 }
 

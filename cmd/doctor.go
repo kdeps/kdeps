@@ -34,9 +34,9 @@ import (
 func newDoctorCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newDoctorCmd")
 	return &cobra.Command{
-		Use:   "doctor [workflow.yaml | folder | package.kdeps | agency.yaml]",
+		Use:   "doctor [PROJECT]",
 		Short: "Check this computer and print a fix command for each problem",
-		Long: `Run diagnostic health checks for kdeps:
+		Long: `Check this computer for kdeps:
 
   - Config file existence and validity
   - Config validation warnings (typos, missing keys)
@@ -56,8 +56,8 @@ Each check that does not pass prints one fix command. --verbose also lists the
 checks that pass. The disk, RAM, port
 and network limits are in doctor_checks.yaml in the kdeps source.
 
-Give a workflow, its folder, a .kdeps package or an agency to also check its
-MCP servers: kdeps connects to each MCP server that a chat tool names, lists
+PROJECT is a folder, its workflow.yaml or agency.yaml, a package, or an installed
+agent by its name. With it, kdeps doctor also checks the MCP servers: kdeps connects to each MCP server that a chat tool names, lists
 its tools, and checks that each tool the workflow calls is there. A stdio
 server is started for the check and stopped after it.
 

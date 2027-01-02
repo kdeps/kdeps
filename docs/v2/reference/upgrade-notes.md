@@ -29,6 +29,8 @@ We ran 143 projects with 3.50.0 and with the code after it: a new project of eac
 |---|---|
 | Has a value in `response:` that is a broken call, such as `get('q)` | Correct the value: the new version does not start the agent. `kdeps validate` shows the line. |
 | Has a script that reads the table of `kdeps search` | Add `--verbose` to the command. |
+| Has a script with the flag `--plan` of `kdeps model` | Write `--dry-run`. |
+| Has a script with `--format json` of `kdeps running` or `kdeps history` | Write `--json`. |
 | Has a script with `kdeps edit NAME` for a formula | Write `kdeps edit --formula NAME`. |
 | Has an image from `kdeps build --to iso` with `--format raw` or `qcow2` | Build it again: the older images do not start. |
 
@@ -49,6 +51,8 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 - [`kdeps model-server router --watch`](/reference/llm-server/#router-without-kubernetes) takes a stopped model server out of the list of the router. The router also reads the load of llama.cpp servers.
 - `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
 - `kdeps edit` opens `workflow.yaml`, and `kdeps edit STEP` opens a step. It no longer opens a formula by its name alone: use `kdeps edit --formula NAME` (after 3.50.0).
+- One flag for one thing: each command that can print JSON has `--json`. `kdeps validate`, `map`, `usage`, `chats` and `feedback` keep `--format json` too. `kdeps running` and `kdeps history` have only `--json`. `kdeps model NAME --dry-run` shows the change and writes nothing, as in the other commands that change something: it was `--plan`. An old flag fails and names the new one.
+- The help writes each argument in one way: `[PROJECT]` is a folder, its `workflow.yaml`, a package or the name of an installed agent. `kdeps commands` has the commands to check a project, and those to see how an agent answers, in groups of their own.
 - The description of a component says what you can do with it, in `kdeps search`, `kdeps info` and the Tab key. In a chat with tools, the model reads the new text too. `kdeps upgrade` gets the new text.
 - `kdeps explain NAME`, `kdeps info NAME` and `kdeps add NAME` show the inputs that most steps use for a component with more than 7 inputs, such as 6 of the 16 of `http_request`, and only name the others. `--verbose` shows all. The inputs did not change, and `kdeps explain NAME --json` still has all of them. The descriptions of the inputs of 13 components are in plain words.
 - New: [`kdeps validate --fix`](/reference/cli-dev#let-kdeps-correct-a-mistake) also corrects a name with a typing mistake, and adds a step that another step reads to its `requires:`. Before, it only changed the format of an older kdeps. A script that runs it can now change more lines: look at them with `git diff`, or use `--dry-run`.

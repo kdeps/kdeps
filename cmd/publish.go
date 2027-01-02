@@ -114,14 +114,14 @@ func newPublishCmd() *cobra.Command {
 			return publishRef(cmd, pathArg(args)[0], o)
 		},
 	}
-	c.Flags().Float64Var(&o.monthly, "monthly", 0, "the price for each month, in US dollars (`PRICE`)")
-	c.Flags().Float64Var(&o.oneTime, "one-time", 0, "the price to pay one time, in US dollars (`PRICE`)")
-	c.Flags().StringVar(&o.name, "name", "", "the `NAME` of the package, in place of the name in the archive")
-	c.Flags().StringVar(&o.version, "version", "", "the `VERSION`, in place of the version in the archive")
-	c.Flags().StringVar(&o.typ, "type", "", "the `TYPE` of an archive with no project file: asset-group or profile")
-	c.Flags().StringVar(&o.group, "group", "", "upload FILE as the group `GROUP` of an asset pack")
+	c.Flags().Float64Var(&o.monthly, "monthly", 0, "The price for each month, in US dollars (`PRICE`)")
+	c.Flags().Float64Var(&o.oneTime, "one-time", 0, "The price to pay one time, in US dollars (`PRICE`)")
+	c.Flags().StringVar(&o.name, "name", "", "The `NAME` of the package, in place of the name in the archive")
+	c.Flags().StringVar(&o.version, "version", "", "The `VERSION`, in place of the version in the archive")
+	c.Flags().StringVar(&o.typ, "type", "", "The `TYPE` of an archive with no project file: asset-group or profile")
+	c.Flags().StringVar(&o.group, "group", "", "Upload FILE as the group `GROUP` of an asset pack")
 	c.Flags().BoolVar(&o.noFetch, "no-fetch", false,
-		"for a free package: do not download the archive; leave sha256 and type empty")
+		"For a free package: do not download the archive; leave sha256 and type empty")
 	groupFlags(c, "Asset pack", "group", "type")
 	return c
 }

@@ -87,7 +87,7 @@ The key is sent to kdeps.io and to no other host. Free packages need no key.`,
 			return nil
 		},
 	}
-	c.Flags().StringVar(&key, "key", "", "the license `KEY`; without it kdeps asks, or reads it from stdin")
+	c.Flags().StringVar(&key, "key", "", "The license `KEY`; without it kdeps asks, or reads it from stdin")
 	return c
 }
 

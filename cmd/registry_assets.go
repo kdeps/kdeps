@@ -70,7 +70,7 @@ func runAssets(cmd *cobra.Command, opts assetsetup.UpdateOptions) error {
 func newRegistryProfileCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "profile [minimum|workflows|agent|deploy|full|custom|sets-and-items]",
-		Short: "Choose the asset profile: what kdeps installs and keeps current",
+		Short: "Choose which parts of kdeps are on this computer and stay up to date",
 		Long: `Install an asset profile and record it as what kdeps upgrade keeps current.
 
 An asset is a part of kdeps that it downloads when it needs it, such as a tool,

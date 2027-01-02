@@ -174,7 +174,7 @@ func TestGoldenPath_ModelSwitch(t *testing.T) {
 	// --plan shows the change and writes nothing.
 	before, err := os.ReadFile(llm)
 	require.NoError(t, err)
-	require.NoError(t, runRoot(t, "model", "llama3.2", "--plan"))
+	require.NoError(t, runRoot(t, "model", "llama3.2", "--dry-run"))
 	after, err := os.ReadFile(llm)
 	require.NoError(t, err)
 	assert.Equal(t, string(before), string(after), "--plan writes nothing")

@@ -46,10 +46,11 @@ const (
 func newRegistryInstallCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryInstallCmd")
 	c := &cobra.Command{
-		Use:   "install <asset | package[@version] | owner/repo[:subdir][@tag] | URL | file.kdeps>...",
-		Short: "Install kdeps assets, or a workflow, agency, or component from the registry, GitHub, or a local file.",
-		Long: `Install kdeps assets, or a package from the kdeps registry, a GitHub repository,
-or a local archive.
+		Use:   "install NAME...",
+		Short: "Install an agent or a component: from kdeps search, GitHub or a file",
+		Long: `Install an agent or a component. NAME is a name from kdeps search, a GitHub
+repository, the address of a package, or a package file. A part of kdeps, such
+as tools/read_file, works too.
 
 Source is auto-detected from the ref format:
 
@@ -87,7 +88,7 @@ Examples:
 		Args: cobra.MinimumNArgs(1),
 		RunE: runRegistryInstall,
 	}
-	c.Flags().String(groupFlag, "", "install one `GROUP` of an asset pack, not all of it")
+	c.Flags().String(groupFlag, "", "Install one `GROUP` of an asset pack, not all of it")
 	return c
 }
 

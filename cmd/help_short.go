@@ -61,25 +61,25 @@ func commandSections() []commandSection {
 	return []commandSection{
 		{
 			"Build a project",
-			[]string{"new", runName, "add", "copy", "rename", "remove", "undo", "history", "model", "replay", "test",
-				"compare", "validate", "env"},
+			[]string{"new", runName, "add", "edit", "copy", "rename", "remove", "model", "undo", "history"},
 		},
+		{"Check a project", []string{"test", "validate", "replay", "compare", "env", "instrument"}},
 		{"Look something up", []string{"commands", "map", "explain", "functions", "eval", "schema"}},
 		{"Ship it", []string{"build", "export"}},
 		{
 			"Look after a running agent",
-			[]string{"ask", "running", "stop", "restart", "logs", "alerts", "approve", "reject", "later", "feedback",
-				"chats", "measure", "usage", "instrument", "worker"},
+			[]string{"running", "stop", "restart", "logs", "alerts", "approve", "reject", "later"},
 		},
+		{"See how an agent answers", []string{"ask", "chats", "feedback", "measure", "usage"}},
 		{"Use packages of other people", []string{
 			"search", "info", "install", "list", "upgrade", "uninstall", "store", "trust",
 		}},
-		{"Publish a package", []string{"verify", "publish", "edit"}},
+		{"Publish a package", []string{"verify", "publish"}},
 		{"Look after this computer", []string{
 			"doctor", "config", "secret", "token", "profile", "mirror", "clean", "forget", "backup", "restore",
 			"telemetry",
 		}},
-		{"Model servers and notes", []string{serverGroup, "knowledge"}},
+		{"Model servers and notes", []string{serverGroup, "worker", "knowledge"}},
 	}
 }
 

@@ -72,7 +72,7 @@ Examples:
 	cmd.Flags().StringVar(&f.URL, "url", "", "The address of the model server, such as http://192.168.1.50:8000/v1")
 	cmd.Flags().StringVar(&f.APIKey, "api-key", "", "The API key of the model server, when it asks for one")
 	cmd.Flags().StringVar(&f.Model, "model", "", "Optional model allowlist entry for yaml output")
-	cmd.Flags().StringVar(&f.Format, "format", "yaml", "Output format: yaml | env | export")
+	cmd.Flags().StringVar(&f.Format, "format", "yaml", "Output format: yaml, env, export")
 	cmd.Flags().BoolVar(&f.Save, "save", false, "Write the settings to ~/.kdeps/config.yaml")
 	_ = cmd.MarkFlagRequired("url")
 	return cmd

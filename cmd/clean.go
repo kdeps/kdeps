@@ -69,7 +69,7 @@ removed. Your project folders are not in the list.`,
 	}
 	flags := cmd.Flags()
 	flags.BoolVar(&f.all, "all", false, "Remove every kind that comes back when kdeps needs it")
-	flags.BoolVar(&f.dryRun, "dry-run", false, "List each item that would go, and remove nothing")
+	flags.BoolVar(&f.dryRun, dryRunFlag, false, "List each item that would go, and remove nothing")
 	flags.BoolVar(&f.yes, "yes", false, "Do not ask before removing what does not come back")
 	flags.StringVar(&f.olderThan, "older-than", "", "Only what did not change for this time: 30d, 12h")
 	return cmd

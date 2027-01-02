@@ -40,7 +40,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 Run a workflow locally (default execution mode).
 
 ```bash
-kdeps run [workflow.yaml | directory | package.kdeps | installed agent] [flags]
+kdeps run [PROJECT] [flags]
 ```
 
 **Arguments:**
@@ -196,7 +196,7 @@ kdeps ./my-agent/        # runs that workflow
 Validate workflow configuration against schema and business rules.
 
 ```bash
-kdeps validate [path...] [flags]
+kdeps validate [PROJECT...] [flags]
 ```
 
 A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder, a package (`.kdeps`, `.kagency`, `.komponent`), or one file of `resources/` or `evals/`. With no path, it is the current folder. For a folder that is no project itself, kdeps checks every project below it, each with its own `.env`. For one file of a project, kdeps reads the whole project and shows the mistakes of that file.
@@ -204,7 +204,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 | Flag | Description |
 |---|---|
 | `--format text` | For a person (default) |
-| `--format json` | For an editor, a coding agent or a script |
+| `--json`, `--format json` | For an editor, a coding agent or a script. The short form needs a release after 3.50.0 |
 | `--format github` | For GitHub Actions: the mistakes show on the lines of a pull request |
 | `--skip-env` | Check only the files: a variable, key or secret that is not set here, or a model name that this computer does not know, is a warning, not a mistake |
 | `--fix` | First correct what kdeps can: a near name, a step that is missing in `requires:` (after 3.50.0), and the format of an older kdeps. See [Let kdeps correct a mistake](#let-kdeps-correct-a-mistake) |
@@ -285,7 +285,7 @@ kdeps validate resources/llm.yaml           # one step, with the project around 
 kdeps validate agents/a agents/b            # several projects
 kdeps validate agents/                      # every project below agents/
 kdeps validate my-agent-1.0.0.kdeps         # a package
-kdeps validate --format json                # for a program
+kdeps validate --json                       # for a program
 ```
 
 **Output:**
@@ -569,7 +569,7 @@ The same keys are on the [key list](/reference/key-list) page. [`kdeps schema`](
 Run the `evals:` cases from `workflow.yaml` and the [`evals/` folder](/reference/workflow/testing#put-the-cases-in-a-folder) against the router of the workflow, in the process. kdeps does not bind a port.
 
 ```bash
-kdeps test [workflow.yaml | component.yaml | directory...] [flags]
+kdeps test [PROJECT...] [flags]
 ```
 
 **Flags:**
@@ -791,6 +791,7 @@ The argument is a folder, a `workflow.yaml`, an `agency.yaml`, a `.kdeps` or `.k
 |---|---|---|
 | `--output`, `-o` | Write this file. `.md` gets a diagram between two comment lines, and the rest of the file stays. `.svg` is a picture, `.mmd` is Mermaid text, `.json` has everything | stdout |
 | `--format` | `text`, `mermaid`, `svg` or `json` | `text`, or from the name of `--output` |
+| `--json` | The same as `--format json` (after 3.50.0) | `false` |
 | `--check` | With `--output`: write nothing, and fail when the file is not as kdeps would write it now | `false` |
 
 A project with a mistake shows the steps that kdeps can read, and the error below them.
@@ -912,12 +913,12 @@ Show the agents that run on this computer: [See what runs](/workflow/background#
 
 ```bash
 kdeps running
-kdeps running --format json
+kdeps running --json
 ```
 
 | Flag | Description | Default |
 |---|---|---|
-| `--format` | `text` or `json`. In JSON, `status` is `running`, `starting` or `ended` | `text` |
+| `--json` | Print the list as JSON, in which `status` is `running`, `starting` or `ended`. After 3.50.0; before, it was `--format` with the value `json` | `false` |
 
 ---
 
@@ -1004,7 +1005,7 @@ kdeps history --save "good answers" # name the project as it is now
 | Flag | Description | Default |
 |---|---|---|
 | `--save NAME` | Give the project as it is now this name. A version with a name stays | |
-| `--format` | `text` or `json`, for the list | `text` |
+| `--json` | Print the list as JSON. After 3.50.0; before, it was `--format` with the value `json` | `false` |
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 
 ---
@@ -1025,7 +1026,7 @@ kdeps model google/gemma-4-26b-a4b-it:free  # a free OpenRouter model (kdeps mod
 kdeps model ./my-model.gguf          # a model file, or its URL
 kdeps model my-model --backend groq  # a model that is not in the catalog
 kdeps model pybot                    # back to the default
-kdeps model llama3.2 --plan          # show the change and the disk and RAM check, write nothing
+kdeps model llama3.2 --dry-run       # show the change and the disk and RAM check, write nothing
 kdeps model --stop                   # stop the local model servers that no running agent uses; needs no project
 ```
 
@@ -1044,14 +1045,14 @@ Next: kdeps validate, then kdeps run --dev
 - An unknown name with no `--backend` is an error. kdeps suggests a close name. Run `kdeps model --list` for the local names.
 - For a local model with a size in the catalog, kdeps checks this computer. If the model needs a download, it compares the free disk of the models folder with the download size plus 1 GiB. It also compares the RAM with the model size plus 2 GiB. The RAM check is an estimate, not a measurement for each model.
 - A model that does not fit gives a warning. kdeps does not refuse the model. If kdeps cannot read a value, the line says "not checked".
-- `--plan` shows the same lines and the change to each file, and writes nothing.
+- `--dry-run` shows the same lines and the change to each file, and writes nothing.
 - `--stop` stops each local model server in the models folder that no running agent uses, and prints `Stopped: pybot`. After an agent stops, its model server stays for 10 more seconds (see [Server lifetime](/reference/start/local-models#server-lifetime)); on Windows it keeps `kdeps.exe` in use for that time. A model that a running agent uses keeps running: the line is `Still runs, a running agent uses it: pybot` and the exit code is `1`. With nothing to stop, the line is `No local model server runs.`
 
 | Flag | Description | Default |
 |---|---|---|
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 | `--backend` | Backend for a model that is not in the catalog | |
-| `--plan` | Show the change and the disk and RAM check, and write nothing | `false` |
+| `--dry-run` | Show the change and the disk and RAM check, and write nothing. After 3.50.0; before, it was `--plan` | `false` |
 | `--list` | List the local models that kdeps knows by name; with a name, those that contain it | `false` |
 | `--type` | With `--list`: only `llamafile` or `gguf` models | |
 | `--stop` | Stop the local model servers that no running agent uses | `false` |
@@ -1104,6 +1105,7 @@ kdeps feedback 3f2a9c --save "return time" --expect "30 days"
 | `--expect TEXT` | With `--save`: a text that the answer must have | |
 | `--remove` | Delete ID from the list | `false` |
 | `--format` | `text`, `json` or `csv` | `text` |
+| `--json` | The same as `--format json` (after 3.50.0) | `false` |
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`), or a `.kdeps` file | `.` |
 
 ---
@@ -1130,6 +1132,7 @@ kdeps chats --questions         # what people ask, the most frequent first
 | `--remove` | Delete the conversation ID | `false` |
 | `--agent NAME` | Only this agent (`metadata.name`), also outside its project | |
 | `--format` | `text`, `json` or `csv` | `text` |
+| `--json` | The same as `--format json` (after 3.50.0) | `false` |
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 
 ---
@@ -1146,7 +1149,7 @@ kdeps measure /quote city=Paris days=3 --within 5s
 
 | Flag | Description | Default |
 |---|---|---|
-| `--people`, `-p` | The most people at once to try, up to 1000 | `32` |
+| `--people` | The most people at once to try, up to 1000 | `32` |
 | `--within` | The longest wait for an answer that is good enough | `10s` |
 | `--questions FILE` | A file with one question on each line | |
 | `--yes` | Do not ask before the start: for a script | `false` |

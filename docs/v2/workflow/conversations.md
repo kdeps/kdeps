@@ -72,7 +72,7 @@ $ kdeps chats 9e64a6
 | Each question and answer as it comes | `kdeps chats --follow` |
 | Only the last week | `kdeps chats --since 7d` |
 | A spreadsheet with each question and its answer | `kdeps chats --format csv > questions.csv` |
-| All conversations as JSON | `kdeps chats --format json` |
+| All conversations as JSON | `kdeps chats --json` |
 
 `--questions` puts questions together when only the capitals, the spaces or the signs at the end are different. To put questions with the same meaning together, give the spreadsheet to an agent that [finds the themes](/workflow/themes).
 

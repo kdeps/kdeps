@@ -79,6 +79,7 @@ kdeps usage                                  # the last 30 days, by agent and mo
 kdeps usage --since today --by step          # what each step took today
 kdeps usage --since month --by day --agent shop
 kdeps usage --by client --format csv         # table (default), json or csv
+kdeps usage --json                           # as --format json (after 3.50.0)
 ```
 
 See [Usage and cost](/workflow/usage#over-time).
@@ -238,7 +239,7 @@ These reports are not the OpenTelemetry traces. The traces go to the endpoint th
 Run system health checks to diagnose common configuration and environment issues.
 
 ```bash
-kdeps doctor [workflow.yaml | folder | package.kdeps | agency.yaml] [flags]
+kdeps doctor [PROJECT] [flags]
 ```
 
 **Checks:**

@@ -293,7 +293,7 @@ func newTrustCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newTrustCmd")
 	var remove, yes bool
 	c := &cobra.Command{
-		Use:   "trust [NAME|FILE.kdeps]",
+		Use:   "trust [NAME | FILE]",
 		Short: "Let a bought package run without asking (no NAME: list the trusted ones)",
 		Long: `Let a package that you bought on kdeps.io run without questions.
 
@@ -332,8 +332,8 @@ these questions, for a trusted package too.`,
 			return runTrust(cmd, args[0], yes)
 		},
 	}
-	c.Flags().BoolVar(&remove, "remove", false, "make the package ask again")
-	c.Flags().BoolVar(&yes, "yes", false, "trust the package without the question")
+	c.Flags().BoolVar(&remove, "remove", false, "Make the package ask again")
+	c.Flags().BoolVar(&yes, "yes", false, "Trust the package without the question")
 	return c
 }
 
