@@ -61,6 +61,7 @@ type llmRouterFlags struct {
 	Engine  string
 	Model   string
 	Servers []string
+	Prefill []string
 	Port    int
 	Output  string
 	Start   bool
@@ -84,6 +85,10 @@ nothing to one that stopped. For other engines, and for a llama.cpp server
 with an API key, it counts its own requests only. --watch makes
 kdeps stay and ask each server for its health page: a server that stopped
 leaves the list of the router, and comes back when it answers again.
+
+With --prefill-server, the work on a request is split: a prefill server reads
+the prompt and a --server writes the answer. Start them with
+kdeps model-server run --role prefill and --role decode (vllm).
 
 It needs no project.
 
@@ -113,6 +118,8 @@ func newLLMRouterCmd() *cobra.Command {
 		"Model that the servers serve, for the client settings that kdeps shows")
 	cmd.Flags().StringSliceVar(&f.Servers, "server", nil,
 		"A model server, as HOST or HOST:PORT (default port: the port of the engine). Give it for each server")
+	cmd.Flags().StringSliceVar(&f.Prefill, "prefill-server", nil,
+		"A vllm server that only reads prompts (run --role prefill). Then each --server is a run --role decode")
 	cmd.Flags().IntVarP(&f.Port, "port", "p", llmexport.DefaultStandaloneRouterPort,
 		"Port where clients call the router")
 	cmd.Flags().StringVarP(&f.Output, "output", "o", llmRouterFolder, "Folder for the files of the router")
@@ -122,6 +129,7 @@ func newLLMRouterCmd() *cobra.Command {
 	cmd.Flags().DurationVar(&f.Every, "watch-every", llmRouterWatchEvery, "How often --watch asks each server")
 	groupFlags(cmd, "Files and port", "output", "port")
 	groupFlags(cmd, "Servers that stop", "watch", "watch-every")
+	groupFlags(cmd, "Prompt and answer on two servers", "prefill-server")
 	_ = cmd.MarkFlagRequired("engine")
 	_ = cmd.MarkFlagRequired("server")
 	return cmd
@@ -135,7 +143,7 @@ func runLLMRouter(cmd *cobra.Command, f *llmRouterFlags) error {
 	}
 	r := &entry.Recipe
 	router, err := llmexport.GenerateStandaloneRouter(llmexport.StandaloneRouterOptions{
-		Recipe: r, Servers: f.Servers, Port: f.Port,
+		Recipe: r, Servers: f.Servers, PrefillServers: f.Prefill, Port: f.Port,
 	})
 	if err != nil {
 		return err

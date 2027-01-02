@@ -835,10 +835,10 @@ gp_model_download() {
     body=$(curl -s -w '\n%{http_code}' -X POST "http://127.0.0.1:16395/api/v1/chat" \
         -H "Authorization: Bearer golden-token" \
         -H "Content-Type: application/json" -d '{"q":"Hello!"}' --max-time 90)
-    # The fake gives back what it got: the text of scenario: in the new
-    # project, then the question.
+    # The fake gives back what it got: the date (a chat with loop: gets it),
+    # the text of scenario: in the new project, then the question.
     if [ "$(tail -1 <<<"$body")" = "200" ] &&
-        grep -qE '"answer":"fake model: You are a helpful assistant\..*Hello!"' <<<"$body"; then
+        grep -qE '"answer":"fake model: .*You are a helpful assistant\..*Hello!"' <<<"$body"; then
         test_passed "golden path - the next request downloads the model and answers"
     else
         test_failed "golden path - the next request downloads the model and answers" \
@@ -873,7 +873,7 @@ gp_help_text() {
     local out
     out=$("$KDEPS_BIN" run --help 2>&1; "$KDEPS_BIN" new --help 2>&1)
     if ! LC_ALL=C grep -q '[^ -~]' <<<"$out" && grep -qF -- '--instrument string[="auto"]' <<<"$out" &&
-        grep -qF "Project template: api-service (default), agency, assistant, component, sql-agent, telegram-bot, whatsapp-bot" <<<"$out"; then
+        grep -qF "Project template: api-service (default), agency, assistant, component, email-bot, sql-agent, telegram-bot, whatsapp-bot" <<<"$out"; then
         test_passed "golden path - help is plain text and names the templates"
     else
         test_failed "golden path - help is plain text and names the templates" \

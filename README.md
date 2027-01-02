@@ -129,7 +129,7 @@ To change one, see [Ready-made agents](https://kdeps.com/registry/ready-made).
 
 | To build | For example |
 |---|---|
-| Chat bots | [Telegram, Slack, Discord or WhatsApp](https://kdeps.com/workflow/chat-bots), [collect the details of a booking](https://kdeps.com/workflow/collect-details) |
+| Chat bots | [Telegram, Slack, Discord or WhatsApp](https://kdeps.com/workflow/chat-bots), [answer emails](https://kdeps.com/workflow/answer-emails), [collect the details of a booking](https://kdeps.com/workflow/collect-details) |
 | Agents that watch and report | [Watch a price, a page, a feed or a folder](https://kdeps.com/workflow/watch), [reports as a table or an email](https://kdeps.com/workflow/reports) |
 | Answers from your own data | [Documents, with the source](https://kdeps.com/workflow/answer-from-documents), [Excel files and databases](https://kdeps.com/workflow/ask-tables), [a whole website](https://kdeps.com/workflow/websites) |
 | Office work | [Data out of invoices](https://kdeps.com/workflow/extract-data), [sort your email](https://kdeps.com/workflow/sort-email), [sort tickets](https://kdeps.com/workflow/categories), [match payments with customers](https://kdeps.com/workflow/match-lists), [tasks from a meeting](https://kdeps.com/workflow/meeting-tasks) |
@@ -270,7 +270,7 @@ See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/se
 - **The steps are fixed, the model is one step.** Checks run before the model, the steps run in the order you set, and the agent loop has a round limit. The text of a model can change from run to run. The steps around it do not.
 - **Your hardware, your data.** Local models through llamafile and Ollama are the default. Nothing leaves your network unless a step sends it. A cloud model is one command, when you want one.
 - **No per-call bill.** Open source under Apache 2.0. A local model costs the electricity it uses.
-- **The server is built in.** One binary has the API, the queue, the retries, the auth, the rate limits, the schedules and the listeners (Telegram, Slack, Discord, WhatsApp, webhooks, websockets, files, folders, news feeds, a Chrome tab).
+- **The server is built in.** One binary has the API, the queue, the retries, the auth, the rate limits, the schedules and the listeners (Telegram, Slack, Discord, WhatsApp, email, webhooks, websockets, files, folders, news feeds, a Chrome tab).
 - **Ships with its model.** A container, one binary with the model inside, a bootable ISO, or Kubernetes that scales to zero. After the downloads, it runs with no network.
 - **Speaks the protocols.** Serve a workflow as an HTTP API, an MCP server or an A2A agent.
 

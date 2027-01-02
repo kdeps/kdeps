@@ -1,0 +1,38 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: {{ name }}
+  description: {{ description }}
+  version: "{{ version }}"
+  targetActionId: reply
+
+deploy:
+  input:
+    listen:
+      # Looks in the mailbox every minute. One run for each email that comes
+      # after the first start. Newsletters, bounces and automatic answers start
+      # no run, and each email stays unread.
+      - listener: email_inbox
+        # with: {folder: Support}      # another folder than the inbox
+
+# kdeps test runs these cases: no mailbox, no model, nothing is sent.
+# Add a case for each behavior you want to keep.
+evals:
+  - name: puts an answer in the drafts
+    event:
+      from: ann@example.com
+      from_name: Ann
+      subject: Opening hours
+      text: Are you open on Sunday?
+      message_id: <1@example.com>
+    mock:
+      llm: "Hello Ann, yes, from 10:00 to 16:00."
+      reply: {draft: Drafts}
+    assert:
+      steps:
+        reply:
+          with:
+            draft: true
+            text: "Hello Ann, yes, from 10:00 to 16:00."
+            answer: {from: ann@example.com, subject: Opening hours}

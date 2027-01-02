@@ -21,6 +21,7 @@ an event starts a run  ->  the steps run  ->  the answer goes out
 ## What you can make
 
 - **An API.** A program sends a question and gets JSON back. The [Quickstart](/workflow/quickstart) makes one.
+- **An email agent** that writes a draft for each new email. See [Answer emails](/workflow/answer-emails).
 - **A chat bot** on Telegram, Slack, Discord or WhatsApp. See [Chat bots](/workflow/chat-bots).
 - **A job that runs with no one there.** It runs on a schedule, or when a page, a news feed or a folder changes. See [Run on a schedule](/workflow/watch#run-on-a-schedule) and [Watch for changes](/workflow/watch).
 - **An assistant that uses tools.** The model reads files, runs commands and calls APIs, inside limits that you set. See [Agent loop](/workflow/agent-loop/).

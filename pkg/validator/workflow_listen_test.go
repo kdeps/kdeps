@@ -140,6 +140,18 @@ func TestValidateInputConfig_Listen(t *testing.T) {
 		Listen: []domain.ListenSpec{{Listener: "slack_events"}, {Listener: "slack_events"}},
 	}
 	bad[`listener "a/b"`] = &domain.InputConfig{Listen: []domain.ListenSpec{{Listener: "a/b"}}}
+	one := func(s domain.ListenSpec) *domain.InputConfig {
+		return &domain.InputConfig{Listen: []domain.ListenSpec{s}}
+	}
+	with := map[string]any{"folder": "Support"}
+	bad["with goes with listener"] = one(domain.ListenSpec{With: with, File: file})
+	bad["write webhook.when"] = one(domain.ListenSpec{When: "true", Webhook: &domain.ListenWebhookSpec{Path: "/x"}})
+	bad["when does not go with later"] = one(domain.ListenSpec{When: "true", Later: &domain.ListenLaterSpec{}})
+	bad["poll.tries is 1 or more"] = one(domain.ListenSpec{Poll: &domain.ListenPollSpec{Tool: "t", Tries: -1}})
+	bad["poll.tries does not go with poll.watch"] = one(domain.ListenSpec{
+		Poll: &domain.ListenPollSpec{Tool: "t", Tries: 2, Watch: &domain.ListenWatchSpec{}},
+	})
+	require.NoError(t, v.ValidateInputConfig(one(domain.ListenSpec{Listener: "email_inbox", With: with, When: "true"})))
 	bad["set exactly one of listener, fifo"] = &domain.InputConfig{
 		Listen: []domain.ListenSpec{{Listener: "x", File: file}},
 	}

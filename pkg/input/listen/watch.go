@@ -114,7 +114,7 @@ func newPollWatch(spec, full domain.ListenSpec, id string, opts Options) *watch 
 		poll.Tool, poll.With, poll.Items, poll.Watch.ID, poll.Watch.Value, poll.Watch.Selector,
 	})
 	w := newWatch(id, string(of), statePath(opts.ProjectDir, id, eventWatch), poll.Watch.First, opts.Out)
-	w.waits = spec.Key == "" && spec.Delay == "" && spec.Debounce == ""
+	w.waits = inline(spec)
 	return w
 }
 
@@ -148,13 +148,7 @@ func CheckTools(specs []domain.ListenSpec) error {
 }
 
 // sees wraps the runs of the listener, to know which ones failed.
-func (w *watch) sees(exec ExecFunc) ExecFunc {
-	return func(ctx context.Context, id string, ev Event) (any, error) {
-		result, err := exec(ctx, id, ev)
-		w.failed.Store(err != nil)
-		return result, err
-	}
-}
+func (w *watch) sees(exec ExecFunc) ExecFunc { return noteFailure(exec, &w.failed) }
 
 // look is one thing in one look: its name, what is compared, and its event.
 type look struct {

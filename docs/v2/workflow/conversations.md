@@ -27,7 +27,7 @@ Run it in the project folder, on the computer where the agent runs. The agent ca
 
 ## Keep the conversations
 
-kdeps keeps a conversation only when the chat step has `loop.session`. [`kdeps add widget`](/workflow/chat-button) sets it, and the [chat bots](/workflow/chat-bots) have it. For another agent, add these lines:
+kdeps keeps a conversation only when the chat step has `loop.session`. A new project of `kdeps new` has it, [`kdeps add widget`](/workflow/chat-button) sets it, and the [chat bots](/workflow/chat-bots) have it. For another agent, add these lines:
 
 <div v-pre>
 
