@@ -139,22 +139,9 @@ func wordsOf(id string) []string {
 		}
 	case "services":
 		return []string{
-			"github_answer",
-			"github_post",
-			"github_patch",
-			"github_put",
-			"github_delete",
-			"notion_post",
-			"notion_patch",
-			"airtable_post",
-			"airtable_patch",
-			"airtable_delete",
-			"jira_post",
-			"jira_put",
-			"calendar_write",
-			"file_server_put",
-			"file_server_move",
-			"file_server_delete",
+			"github_answer", "github_post", "github_patch", "github_put", "github_delete",
+			"notion_post", "notion_patch", "airtable_post", "airtable_patch", "airtable_delete", "jira_post",
+			"jira_put", "calendar_write", "file_server_put", "file_server_move", "file_server_delete",
 			"google_sheet_write",
 		}
 	case "money":

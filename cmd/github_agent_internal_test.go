@@ -134,6 +134,7 @@ func exportActionText(t *testing.T, args ...string) (string, error) {
 
 func TestExportAction(t *testing.T) {
 	dir, _, _ := reviewerOfTheGuide(t, "")
+	t.Setenv("KDEPS_LLM_BASE_URL", "") // a server of your own needs no key
 	_, err := exportActionText(t, dir)
 	require.ErrorContains(t, err, "is in no git repository")
 	require.NoError(t, os.Mkdir(filepath.Join(dir, ".git"), 0o755))

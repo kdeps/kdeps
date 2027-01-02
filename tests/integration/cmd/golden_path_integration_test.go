@@ -101,6 +101,8 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 	t.Setenv("TELEGRAM_BOT_TOKEN", "test-token")
 	t.Setenv("EMAIL_ADDRESS", "me@example.com")
 	t.Setenv("EMAIL_PASSWORD", "test-password")
+	t.Setenv("GITHUB_TOKEN", "test-token")
+	t.Setenv("GITHUB_REPOSITORY", "ann/shop")
 	for _, tpl := range []string{
 		"agency", "api-service", "assistant", "component", "email-bot", "github-bot", "sql-agent", "telegram-bot", "whatsapp-bot",
 	} {
@@ -303,6 +305,6 @@ func TestGoldenPath_ValidateNamesTheNextStep(t *testing.T) {
 	assert.NotContains(t, help, "Instant startup")
 	help, err = runRootOut(t, "new", "--help")
 	require.NoError(t, err)
-	assert.Contains(t, help, "Project template: api-service (default), agency, assistant, component, email-bot, github-bot, "+
-		"sql-agent, telegram-bot, whatsapp-bot")
+	assert.Contains(t, help, "Project template: api-service (default), agency, assistant, component, email-bot, "+
+		"github-bot, sql-agent, telegram-bot, whatsapp-bot")
 }
