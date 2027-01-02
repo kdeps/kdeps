@@ -678,7 +678,7 @@ export default defineConfig({
               collapsed: true,
               items: [
                 { text: 'Answers in a chat app', link: '/workflow/chat-bots' },
-                { text: 'Answers and sorts emails', link: '/workflow/answer-emails' },
+                { text: 'Answers emails', link: '/workflow/answer-emails' },
                 { text: 'Asks for the details of a booking or a request', link: '/workflow/collect-details' },
                 { text: 'Writes a letter or an email to each person in a list', link: '/workflow/letters' },
                 { text: 'Knows your calendar', link: '/workflow/calendar' },

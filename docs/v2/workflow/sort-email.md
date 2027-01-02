@@ -102,10 +102,10 @@ The folders are in `resources/sort.yaml`. Write the name of a folder, then what 
       choices:
         Bills: an invoice, a bill, a receipt or a payment that is late
         School: a message of the school or about the football club
-        Inbox: a person who writes to me, or anything else
+        Inbox: a message for me from a person or an office, or anything else
 ```
 
-Keep the line `Inbox`: these emails stay where they are. The meaning after the name helps the model most.
+Keep the line `Inbox`: these emails stay where they are. The meaning after the name helps the model most. Keep the model `ministral3`: in a test it sorted 39 of 40 emails correctly, and the smaller `llama3.2` 12 of 40.
 
 ## If it does not work
 
@@ -119,5 +119,5 @@ Keep the line `Inbox`: these emails stay where they are. The meaning after the n
 ## Read next
 
 - [Sort messages into categories](/workflow/categories) - count how many are right, and show the model examples
-- [Email components](/workflow/resources/email) - send an email, or answer each new one
+- [Answer emails](/workflow/answer-emails) - an agent that writes a draft for each new email
 - [Reports](/workflow/reports) - get a summary by email
