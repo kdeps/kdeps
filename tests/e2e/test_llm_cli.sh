@@ -168,6 +168,41 @@ else
   test_failed "llm export k8s - several machines" "Output: $OUTPUT"
 fi
 
+# The llm-d router in front of model servers, with no Kubernetes
+OUTPUT=$("$KDEPS_BIN" model-server router --engine vllm --model org/m --server 127.0.0.1:18000 \
+  --server 127.0.0.1:18001 -p 8500 -o "$LLM_TMP/router" 2>&1 || true)
+if grep -q 'address: 127.0.0.1' "$LLM_TMP/router/router/endpoints.yaml" \
+  && grep -q 'port: "18001"' "$LLM_TMP/router/router/endpoints.yaml" \
+  && grep -q 'llm-d.ai/engine-type: vllm' "$LLM_TMP/router/router/endpoints.yaml" \
+  && grep -q 'type: file-discovery' "$LLM_TMP/router/router/config.yaml" \
+  && grep -q 'port_value: 8500' "$LLM_TMP/router/proxy/envoy.yaml" \
+  && grep -q 'llm-d-router-endpoint-picker' "$LLM_TMP/router/docker-compose.yml" \
+  && echo "$OUTPUT" | grep -q 'docker compose -f .*router/docker-compose.yml up -d' \
+  && echo "$OUTPUT" | grep -q 'http://127.0.0.1:8500/v1'; then
+  test_passed "llm router - files for plain computers"
+else
+  test_failed "llm router - files for plain computers" "Output: $OUTPUT"
+fi
+
+# A second run with a shorter list takes the server out
+OUTPUT=$("$KDEPS_BIN" model-server router --engine vllm --server 127.0.0.1:18001 -p 8500 -o "$LLM_TMP/router" 2>&1 || true)
+if ! grep -q '18000' "$LLM_TMP/router/router/endpoints.yaml" && grep -q '18001' "$LLM_TMP/router/router/endpoints.yaml"; then
+  test_passed "llm router - a new server list"
+else
+  test_failed "llm router - a new server list" "Output: $OUTPUT"
+fi
+
+# An engine without metrics for the router gets a note, and a URL is not a server
+OUTPUT=$("$KDEPS_BIN" model-server router --engine ollama --server 127.0.0.1:18000 -o "$LLM_TMP/router-ollama" 2>&1 || true)
+OUTPUT2=$("$KDEPS_BIN" model-server router --engine vllm --server http://127.0.0.1:18000 -o "$LLM_TMP/router-bad" 2>&1 || true)
+if echo "$OUTPUT" | grep -q 'cannot read the load of ollama servers' \
+  && ! grep -q 'metrics-data-source' "$LLM_TMP/router-ollama/router/config.yaml" \
+  && echo "$OUTPUT2" | grep -q 'host and the port only' && [ ! -e "$LLM_TMP/router-bad" ]; then
+  test_passed "llm router - other engines and wrong servers"
+else
+  test_failed "llm router - other engines and wrong servers" "Output: $OUTPUT $OUTPUT2"
+fi
+
 # The ISO has the key of the server
 OUTPUT=$(LLM_API_KEY=k1 "$KDEPS_BIN" model-server export iso --engine ollama --model llama3.2 --require-auth --show-config 2>&1 || true)
 if echo "$OUTPUT" | grep -q 'LLM_API_KEY=k1'; then
