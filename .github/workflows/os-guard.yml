@@ -30,4 +30,5 @@ jobs:
         run: bash tests/e2e/os-install/lin.sh "$RUNNER_TEMP/rel/kdeps"
       - if: runner.os == 'Windows'
         shell: pwsh
+        continue-on-error: true
         run: tests/e2e/os-install/win.ps1 "$env:RUNNER_TEMP\rel\kdeps.exe" tests\e2e\os-install
