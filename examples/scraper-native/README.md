@@ -9,6 +9,8 @@ Give a web address in your browser and get back a summary of three to five sente
 - [Python 3](https://kdeps.com/workflow/programs#python), to read the page.
 - 1.1 GB of disk space for the model, and a computer with 4 GB of memory. The model downloads at the first start.
 
+Without a graphics card, a summary takes a few seconds, and up to a minute for a long page.
+
 ## Run
 
 ```bash
@@ -18,7 +20,7 @@ kdeps run scraper-native --dev
 
 When kdeps prints `Server ready!`, open http://localhost:16402.
 
-The model reads the first 1500 words of a page. Without a graphics card, a long page takes about half a minute. A page that needs a login does not work.
+The model reads the first 1500 words of a page. A page that needs a login does not work.
 
 ## Change it
 

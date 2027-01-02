@@ -10,6 +10,8 @@ Ask a question in your browser. The agent searches DuckDuckGo and answers from t
 - [Python 3](https://kdeps.com/workflow/programs#python), for the search.
 - 1.1 GB of disk space for the model, and a computer with 4 GB of memory. The model downloads at the first start.
 
+Without a graphics card, an answer takes 3 to 5 seconds.
+
 ## Run
 
 ```bash
