@@ -1,5 +1,5 @@
 ---
-searchWords: no space left on device disk full permission denied address already in use not enough memory out of memory unexpected EOF error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned Windows PowerShell not recognized as the name of a cmdlet not recognized as a name of a cmdlet Cannot bind parameter Headers Access is denied Access to the path is denied instances of kdeps are still running Close them and try again Remove-Item could not read .env irm is not recognized as an internal or external command cmd.exe Command Prompt something is wrong nothing happens it is not working it does not work any more blank page white page it asks for a token
+searchWords: no space left on device disk full permission denied address already in use not enough memory out of memory unexpected EOF error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned Windows PowerShell not recognized as the name of a cmdlet not recognized as a name of a cmdlet Cannot bind parameter Headers Access is denied Access to the path is denied instances of kdeps are still running Close them and try again Remove-Item could not read .env irm is not recognized as an internal or external command export is not recognized sudo lsof source The token && is not a valid statement separator parameter name rf The process cannot access the file because it is being used by another process connectex No connection could be made because the target machine actively refused it There is not enough space on the disk read-only file system cmd.exe Command Prompt something is wrong nothing happens it is not working it does not work any more blank page white page it asks for a token
 ---
 
 # Troubleshooting
@@ -19,17 +19,18 @@ kdeps run --dev --debug   # runs with the full log
 | You see | Go to |
 | :--- | :--- |
 | `command not found: kdeps`, or `The term 'kdeps' is not recognized` | [kdeps: command not found](#kdeps-command-not-found) |
-| On Windows: `Access is denied`, `still running`, `Cannot bind parameter 'Headers'` | [Errors in PowerShell on Windows](#errors-in-powershell-on-windows) |
+| On Windows: `Access is denied`, `being used by another process`, `Cannot bind parameter 'Headers'`, `The term 'export' is not recognized` | [Errors in PowerShell on Windows](#errors-in-powershell-on-windows) |
 | `401` with `authentication required` | [API answers 401](#api-answers-401-authentication-required) |
 | `workflow.yaml not found`, or a YAML error | [Project errors](#project-errors) |
 | `"ask" is not a kdeps command or a file`, or `unknown flag` | [Your kdeps does not have the command](#not-a-kdeps-command) |
+| `does not use "checks"`, or `# does not exist` | [A comment came with the command](#a-comment-came-with-the-command) |
 | `the agent did not start in the background`, `no agent NAME runs` | [Background agents](#background-agent-errors) |
 | `There is no earlier version` | [kdeps undo](#kdeps-undo-errors) |
 | `license key`, `not signed in as a seller` | [Buying and selling errors](#buying-and-selling-errors) |
 | `400`, `404` or `405` from your API | [Validation errors](#validation-errors) and [API answers 404 or 405](#api-answers-404-not-found-or-405-method-not-allowed) |
 | `Step NAME failed` | The part after it names the cause: [HTTP client](#http-client-errors), [Python](#python-errors), [Exec](#exec-errors) or [Expression](#expression-errors) errors |
 | `no space left on device` | [The disk is full](#the-disk-is-full) |
-| `permission denied` | [Your account may not use a folder](#your-account-may-not-use-a-folder) |
+| `permission denied`, `Access is denied`, `read-only file system` | [Your account may not use a folder](#your-account-may-not-use-a-folder) |
 | `NAME does not exist` after `kdeps run` | [kdeps run: the name does not exist](#kdeps-run-the-name-does-not-exist) |
 | `the download stopped`, or a download line that stands still | [A model download stops halfway](#a-model-download-stops-halfway) |
 | A model that does not start or is not found | [LLM / chat errors](#llm-chat-errors) |
@@ -60,15 +61,20 @@ The shell does not find the `kdeps` program.
 
 Fix: open a new terminal. If that does not help, add the install folder to `PATH`: see [Command not found](/reference/start/installation#command-not-found). It has the command for PowerShell too.
 
+When the message names another word, such as `export` or `sudo`, the command is not for PowerShell: see the next section.
+
 ### Errors in PowerShell on Windows
 
 | You see | Cause | Fix |
 | :--- | :--- | :--- |
 | `'irm' is not recognized as an internal or external command` | This is the Command Prompt (`cmd.exe`), and the command is for PowerShell. | Open PowerShell and run the command there. |
 | `Cannot bind parameter 'Headers'` after a `curl` command | In Windows PowerShell 5.1, `curl` is another command, `Invoke-WebRequest`. | Write `curl.exe`, and use the command that kdeps prints when the agent starts. See [PowerShell on Windows](/workflow/call-your-agent#powershell). |
+| `The term 'export' is not recognized`, or the same for `NAME=value`, `source` or `sudo` | The command is for macOS or Linux. | To set a variable, write `$env:NAME = "value"` on a line of its own. For `sudo`, open PowerShell with **Run as administrator**. |
+| `The token '&&' is not a valid statement separator in this version` | Windows PowerShell 5.1 does not know `&&`. | Run the commands one after the other. PowerShell 7 knows `&&`. |
+| `A parameter cannot be found that matches parameter name 'rf'` | `rm` is another command in PowerShell. | Write `rm -r -Force FOLDER`. |
 | `rename ...kdeps.exe ....kdeps.exe.old: Access is denied` from `kdeps upgrade --self` | An agent, or the model program that it left, still runs the version before the last update. kdeps kept the version that you had: nothing is broken. | Stop your agents, wait 10 seconds, then run the command again. kdeps 3.49.0 and newer do not have this error. See [Update kdeps](/reference/start/installation#update-kdeps). |
-| `The following instances of "kdeps" are still running` from `scoop uninstall kdeps` | After `Ctrl+C`, the program that holds the local model of an agent, or PyBot, stays for 10 more seconds. | Wait 10 seconds and run the command again. `kdeps model --stop` stops that program at once. See [Uninstall kdeps](/reference/start/installation#remove-kdeps). |
-| `Access to the path ... is denied` from `Remove-Item` or `rm -r ~/.kdeps` | The same program has a file in `.kdeps` open. | The same fix. If you removed `kdeps.exe` already, wait 10 seconds, or run `Stop-Process -Name kdeps`. |
+| `The following instances of "kdeps" are still running` from `scoop uninstall kdeps` or `scoop update kdeps` | An agent runs, maybe in the background. After it stops, the program that holds its local model, or PyBot, stays for 10 more seconds. | Run `kdeps stop --all`, then `kdeps model --stop`. Then run the command again. See [Uninstall kdeps](/reference/start/installation#remove-kdeps). |
+| `The process cannot access the file ... because it is being used by another process`, or `Access to the path ... is denied`, from `rm -r ~/.kdeps` or `Remove-Item` | The same programs have a file in `.kdeps` open. | The same fix. If these commands say that nothing runs, or you removed `kdeps.exe` already, run `Stop-Process -Name kdeps`: it stops every kdeps program. |
 | `could not read .env`, or the first variable of `.env` is missing | Windows PowerShell 5.1 writes `echo "KEY=value" > .env` as UTF-16 text, and `-Encoding UTF8` puts a mark before the first name. kdeps 3.48.0 and older do not read them. PowerShell 7 writes a file that every kdeps reads. | kdeps 3.49.0 and newer read this file. On an older kdeps, make the file with an editor, such as Notepad, or with `Set-Content .env 'KEY=value' -Encoding ascii`. |
 
 ### workflow.yaml not found
@@ -95,6 +101,18 @@ The command has a typing error, or your kdeps is older than the command. These d
 
 Fix: run `kdeps --version`. `kdeps undo`, `--share`, `--background`, `kdeps running`, `kdeps stop` and `kdeps logs` need kdeps 3.50.0. To get the newest release, run `kdeps upgrade --self`. `kdeps commands` lists the commands that you have.
 
+### kdeps does not use "checks": a comment came with the command {#a-comment-came-with-the-command}
+
+```
+Error: kdeps doctor does not use "checks"
+Error: 12 problems:
+  #: # does not exist: give a workflow.yaml or its folder
+```
+
+You copied a line such as `kdeps doctor   # checks the setup` with the mouse. In the Terminal of a Mac and in the Command Prompt of Windows, `#` does not start a comment, so kdeps 3.50.0 and older get its words too.
+
+Fix: run only the part before the `#`. The copy button of a code block on this site leaves the comment out.
+
 ### kdeps new: directory already exists
 
 ```
@@ -104,7 +122,7 @@ Error: directory already exists: my-agent (use --force to overwrite)
 Fix: to work on that project, go to its folder: `cd my-agent`. For a new project, use another name.
 
 ::: warning
-`--force` deletes the folder with all your files in it, and `kdeps undo` cannot bring them back. Use it only for a folder that you do not need.
+`--force` deletes the folder with all your files in it, and `kdeps undo` cannot bring them back. Use it only for a folder that you do not need. On Windows, while an agent of that folder runs, it deletes the files too, and then stops with `The process cannot access the file`.
 :::
 
 ### kdeps run: the name does not exist
@@ -156,21 +174,26 @@ Error: server cannot start: port 16395 is in use: another program, or another kd
 Error: server error: port 16395 is in use: your agent my-agent has it. Stop that agent (kdeps stop my-agent), or set another port in KDEPS_BIND_PORT
 ```
 
-`KDEPS_BIND_PORT` is set, in the shell or in `.env`. Then kdeps takes no other port. Stop the program that has the port, or set another port. To find the program, run `lsof -i :16395` on macOS or Linux, or `Get-NetTCPConnection -LocalPort 16395` in PowerShell. Releases up to 3.48.0 print `bind: address already in use`, or `Only one usage of each socket address` on Windows.
+`KDEPS_BIND_PORT` is set, in the shell or in `.env`. Then kdeps takes no other port. On Windows, kdeps 3.50.0 and older also stop with this error when `KDEPS_BIND_PORT` is not set and another agent runs: start the second agent with a port of its own, such as `kdeps run --port 16400`.
+
+Stop the program that has the port, or set another port. To find the program, run `lsof -i :16395` on macOS or Linux, or `Get-NetTCPConnection -LocalPort 16395` in PowerShell. Releases up to 3.48.0 print `bind: address already in use`, or `Only one usage of each socket address` on Windows.
+
+On a Mac and on Windows, kdeps can also start with no error on a port that another program has. The two then share it: `http://localhost:16395` goes to one, and `http://127.0.0.1:16395` to the other. If a strange page or a `404` answers in place of your agent, find the other program with the command above, and give your agent another port.
 
 ```
 Error: port 80 is below 1024, and this system keeps those ports for the administrator.
 ```
 
-On Linux, only an administrator may open a port below 1024. Set a higher `portNum` in `workflow.yaml`, or run `kdeps run --port 16395`. For a service on port 443, see [Keep an agent running](/deploy/keep-running#linux-systemd). Releases up to 3.48.0 print `no available port found in range 80-179` or `bind: permission denied`.
+On Linux, only an administrator may open a port below 1024. On a Mac, this is so when `hostIp` is `127.0.0.1`. Set a higher `portNum` in `workflow.yaml`, or run `kdeps run --port 16395`. For a service on port 443, see [Keep an agent running](/deploy/keep-running#linux-systemd). Releases up to 3.48.0 print `no available port found in range 80-179` or `bind: permission denied`.
 
 ### The disk is full
 
 ```
 Error: ... no space left on device
+Error: ... There is not enough space on the disk.
 ```
 
-kdeps could not write a file. The cause is not your project or your network.
+The second message is from Windows. kdeps could not write a file. The cause is not your project or your network.
 
 Fix: free some space, then run the command again. `kdeps clean` shows what kdeps keeps and how large it is, and removes nothing until you name it: `kdeps clean models --dry-run` lists each model. To keep the models on another disk, run `kdeps config --set llm.models_dir=FOLDER`.
 
@@ -183,16 +206,20 @@ kdeps needs its parts, such as the schemas, and cannot download them.
 - **On your computer:** connect to the network and run the command again, or run the `kdeps install ...` command of the message.
 - **In a binary of `kdeps build --to binary`, on a machine with no network:** the binary was built from a folder (kdeps 3.50.0 and older). Package the project first and build from the `.kdeps` file: see [`kdeps build --to binary`](/reference/deploy/cli#kdeps-bundle-prepackage).
 
-### Your account may not use a folder
+### Permission denied: your account may not use a folder {#your-account-may-not-use-a-folder}
 
 ```
 Error: failed to generate project: failed to create directory: mkdir my-agent: permission denied
 Your account may not use /opt. Work in a folder of your own, such as one in your home folder.
+Error: failed to generate project: failed to create directory: mkdir my-agent: read-only file system
+Error: failed to generate project: ... open my-agent\README.md: Access is denied.
 ```
+
+The last message is from Windows. The one before it is from a Mac, in a folder of the system such as `/` or `/usr`.
 
 Releases up to 3.48.0 print only the first line.
 
-Fix: go to a folder of your own (`cd ~`) and run the command again. Do not run kdeps with `sudo`: the files that it makes then belong to the administrator, and the next run without `sudo` fails. If that happened, make them yours again: `sudo chown -R "$(id -un)" ~/.kdeps`.
+Fix: go to a folder of your own (`cd ~`) and run the command again. On macOS and Linux, do not run kdeps with `sudo`: the files that it makes then belong to the administrator, and the next run without `sudo` fails. If that happened, make them yours again: `sudo chown -R "$(id -un)" ~/.kdeps`.
 
 ### kdeps test: eval(s) failed
 
@@ -243,7 +270,7 @@ Error: apiServer requires KDEPS_API_AUTH_TOKEN or api_auth_token in ~/.kdeps/con
 
 `kdeps run` without `--dev` does not make an API token, and this computer has none.
 
-Fix on your own computer: start the agent one time with `kdeps run --dev`, or with `kdeps run --background --dev`. kdeps makes a token and keeps it. On a server or in a container, set `KDEPS_API_AUTH_TOKEN` to a long random text. `openssl rand -hex 32` makes one.
+Fix on your own computer: start the agent one time with `kdeps run --dev`, or with `kdeps run --background --dev`. kdeps makes a token and keeps it. On a server or in a container, set `KDEPS_API_AUTH_TOKEN` to a long random text. `openssl rand -hex 32` makes one. In PowerShell: `[guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")`.
 
 ### The agent runs in the background already
 
@@ -276,13 +303,16 @@ Error: There is no earlier version. kdeps keeps one each time kdeps run --dev lo
 Error: No other version answered a request of kdeps run --dev or passed its tests. To see the versions: kdeps history
 Error: no version "9" is kept. To see them: kdeps history
 Error: No version is kept: KDEPS_KEEP_VERSIONS is false. Unset it to keep the versions from now on.
+Nothing is different from version 5 (11:05:44).
 ```
 
 - **There is no earlier version**: kdeps did not see your changes. It keeps none for `kdeps run` without `--dev`, and the history starts again when you move or rename the folder.
 - **No other version answered**: `kdeps undo --working` needs a version that answered a request or passed `kdeps test`. Run `kdeps history`, and go to a version by its number: `kdeps undo 3`.
 - **KDEPS_KEEP_VERSIONS is false**: take that variable out of your shell.
+- **Nothing is different from version 5**, each time that you run `kdeps undo`: a fault of kdeps 3.50.0, in a project where a step read a file such as `notes.txt` and does not read it now. Run `kdeps history`, and go to the version by its number, such as `kdeps undo 3`.
+- **Access is denied**, on Windows: another program has one of the files open. Close it, then run `kdeps undo` again.
 
-`Nothing is different from version 5` in kdeps 3.50.0, when a file did change: name the version, such as `kdeps undo 3`. See [Go back after a change](/workflow/undo).
+See [Go back after a change](/workflow/undo).
 
 ## Dependency errors
 
@@ -880,7 +910,7 @@ component:
 {"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step fetch could not reach a service it calls: http_request component: HTTP request failed: Get \"http://127.0.0.1:9000/x\": dial tcp 127.0.0.1:9000: connect: connection refused"}}
 ```
 
-The target URL is not accepting connections.
+The target URL is not accepting connections. On Windows, the message ends with `No connection could be made because the target machine actively refused it`. When it ends with `no such host`, the name in the URL is wrong, or the computer has no network.
 
 Fix:
 - Verify the URL is correct and the service is running
@@ -899,7 +929,7 @@ Fix:
 The Python script returned a non-zero exit code. The message holds what the script wrote to stderr.
 
 Fix: read the last line of the traceback. Common causes:
-- Missing Python package (install with `pip`)
+- Missing Python package: add it to `packages:` under `with:` of the step, such as `packages: [pandas]`. The step runs in an environment of its own, so a package that you installed with `pip` is not in it
 - Syntax error in inline script
 - Python version incompatibility
 
@@ -909,9 +939,9 @@ Fix: read the last line of the traceback. Common causes:
 failed to ensure venv: failed to create venv: uv is not installed, and kdeps builds the Python environment of this step with it. ...
 ```
 
-Releases up to 3.47.0 print `exec: "uv": executable file not found in $PATH` for the same cause.
+The end of the message is `exec: "uv": executable file not found in $PATH`, or `in %PATH%` on Windows. Releases up to 3.47.0 print only that part.
 
-A step that needs Python packages uses [uv](https://docs.astral.sh/uv/) to install them: a `python` step with `packages`, and components such as `browser` and `ocr_pdf`. kdeps does not install uv. PyBot and the local language models do not need it.
+kdeps makes the Python environment of a step with [uv](https://docs.astral.sh/uv/). Each `python` step needs it, also one without `packages`, and also when the computer has Python. So do components such as `browser` and `ocr_pdf`. kdeps does not install uv. PyBot and the local language models do not need it.
 
 Fix: install uv, open a new terminal and start kdeps again.
 
@@ -935,9 +965,11 @@ irm https://astral.sh/uv/install.ps1 | iex
 {"success":false,"error":{"code":"INTERNAL_ERROR","message":"Step systemInfo failed: exec component: command failed: exit status 127: sh: 1: mycommand: not found"}}
 ```
 
+On a Mac, the message ends with `sh: mycommand: command not found`. On Windows it is `exit status 1: 'mycommand' is not recognized as an internal or external command`.
+
 The shell command is not available on the system. If the shell does not find `kdeps`, see [Command not found](/reference/start/installation#command-not-found).
 
-Fix: install the command or use the full path. Verify the command works in a regular shell first.
+Fix: install the command or use the full path. Verify the command works in a regular shell first. On Windows, an `exec` step runs in the Command Prompt (`cmd.exe`), not in PowerShell, so try it there.
 
 ## Loop errors
 

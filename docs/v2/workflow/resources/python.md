@@ -2,6 +2,8 @@
 
 The `python` component runs a Python script in a managed virtualenv and returns its stdout, parsed as JSON when possible and as raw text otherwise.
 
+kdeps makes that virtualenv with uv, which does not come with kdeps: [install uv](/reference/troubleshooting#uv-is-not-installed) one time.
+
 <div v-pre>
 
 ```yaml
