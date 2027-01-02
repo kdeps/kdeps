@@ -48,6 +48,9 @@ registries: in ~/.kdeps/config.yaml. TEXT matches a name, description or tag
 without case; /REGEX/ is a regular expression. Without either, it lists the
 agents, agencies and components that people published. A registry kdeps has no copy
 of yet is downloaded first; kdeps upgrade --check downloads every registry again.`,
+		Example: `  kdeps search                     # the agents and components that people published
+  kdeps search invoice             # a word in the name, the description or a tag
+  kdeps search --type component`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: registrySearchCmd.RunE")
@@ -60,7 +63,7 @@ of yet is downloaded first; kdeps upgrade --check downloads every registry again
 			return doRegistrySearch(cmd, query, pkgType, limit)
 		},
 	}
-	cmd.Flags().String("type", "", "Only this formula type: component, workflow, agency, tool, ...")
+	cmd.Flags().String("type", "", "Only this formula type: component, workflow, agency, tool and others")
 	cmd.Flags().Int("limit", registrySearchDefaultLimit, "Maximum number of results")
 	return cmd
 }

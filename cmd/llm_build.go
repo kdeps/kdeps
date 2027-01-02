@@ -49,9 +49,8 @@ func newLLMBuildCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "build",
 		Short: "Make a Docker image of a model server",
-		Long: `Build a standalone LLM inference Docker image from a recipe.
-
-No workflow path is required: pass --engine and --model only.
+		Long: `Make a Docker image that answers model calls, with the engine --engine and the
+model --model. It needs no project.
 
 The llama-server, gguf, llamacpp and llamafile engines serve one model file.
 --model is then a name from kdeps model --list, a URL or a file, and the file is

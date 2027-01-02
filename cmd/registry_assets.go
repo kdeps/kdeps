@@ -73,11 +73,14 @@ func newRegistryProfileCmd() *cobra.Command {
 		Short: "Choose the asset profile: what kdeps installs and keeps current",
 		Long: `Install an asset profile and record it as what kdeps upgrade keeps current.
 
-  kdeps profile                    the first-run picker (needs a terminal)
-  kdeps profile agent              minimum, workflows, agent, deploy or full
-  kdeps profile custom             tick sets, or single items, in a checklist;
-                                   it lists the paid asset packs too
-  kdeps profile docker,tools/bash_exec   the base sets plus these sets and items`,
+An asset is a part of kdeps that it downloads when it needs it, such as a tool,
+a prompt or a template. A profile is a choice of them: minimum, workflows,
+agent, deploy or full. With custom, you tick sets or single items in a
+checklist, which lists the paid asset packs too.`,
+		Example: `  kdeps profile                          # choose from a list (needs a terminal)
+  kdeps profile agent
+  kdeps profile custom
+  kdeps profile docker,tools/bash_exec   # the base sets plus these sets and items`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var in io.Reader

@@ -42,34 +42,30 @@ import (
 func newKnowledgeCmd() *cobra.Command {
 	c := &cobra.Command{
 		Use:   "knowledge",
-		Short: "Knowledge vault: project cards, notes and graph recall for workflow chats",
-		Long: `The knowledge vault is a folder of markdown notes a workflow chat knows
-without reading: on each call, kdeps walks the vault's link graph from the
-words of the prompt and names the few notes worth reading. It is on by
-default, in ~/.kdeps/notes, as soon as init or add makes that folder; turn
-it off with knowledge.enabled: false in config.yaml. A chat sees the memory
-notes and run logs of its own project only; the commands here see them all.
+		Short: "Keep notes that a chat of a workflow finds by itself",
+		Long: `Notes that a chat of a workflow uses without reading them all. Write a note
+once: on each model call, kdeps finds the few notes that fit the prompt and gives
+them to the chat.
 
-A chat call refreshes the structural graph before recall. kdeps knowledge
-build runs that build by hand. knowledge.build is manual (the default: the
-model pass runs only with build --extract) or off.
+The notes are markdown files in a folder, the knowledge vault: ~/.kdeps/notes,
+made by init or add. To turn it off, set knowledge.enabled: false in
+config.yaml. A chat sees the memory notes and run logs of its own project only.
+The commands here see them all.
 
-  kdeps knowledge init [folder]     scaffold projects/, shared/, inbox/, archive/, KDEPS.md (default ~/.kdeps/notes)
-  kdeps knowledge add "T" "text"    write a note into shared/ (or --project NAME)
-  kdeps knowledge move NAME [dir]   give a project its new folder after you moved or renamed it
-  kdeps knowledge build             (re)build the link graph, changed notes only
-  kdeps knowledge check             structural one-home violations: duplicate summaries, canonical ids, dangling links
-  kdeps knowledge recall "query"    show what recall would give a chat
-  kdeps knowledge explain "query"   show matching edges with the file and line each one came from
-  kdeps knowledge report            print GRAPH_REPORT.md: god nodes, communities, surprising connections
+kdeps also keeps a graph of the links between the notes, in
+~/.kdeps/knowledge/<vault-id>, and brings it up to date before each call. So you
+need kdeps knowledge build only for --extract, where a model reads the notes too,
+and for --export.
 
-A project is one folder of the vault: projects/<name>/<name>.md (the card:
-status, next step), sessions/ (workflow run logs), memory/, decisions/ and
-notes/. One home per fact: status lives in the card, the story in notes,
-the connections in the graph (~/.kdeps/knowledge/<vault-id>). kdeps
-knowledge check reports structural duplicates. It does not decide that two
-different wordings are the same fact. An optional canonical or fact_id in
-frontmatter gives a fact a stable id.`,
+Each project has a folder in the vault: projects/<name>/<name>.md (the card:
+status, next step), sessions/ (logs of its runs), memory/, decisions/ and notes/.
+Notes for every project are in shared/. Write each fact in one note only: kdeps
+knowledge check finds the ones that are there two times.
+
+https://kdeps.com/workflow/agent-loop/knowledge`,
+		Example: `  kdeps knowledge add "Refunds" "The refund window is 45 days."
+  kdeps knowledge recall "refund window"   # the notes that a chat gets for this prompt
+  kdeps knowledge check                    # facts in two places, and links to no note`,
 	}
 	c.PersistentFlags().
 		String("vault", "", "vault folder (default: knowledge.vault in ~/.kdeps/config.yaml, else ~/.kdeps/notes)")
@@ -105,13 +101,15 @@ func knowledgeTarget(cmd *cobra.Command) (knowledge.Vault, *config.KnowledgeConf
 func newKnowledgeInitCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "init [folder]",
-		Short: "Scaffold a knowledge vault (default ~/.kdeps/notes)",
+		Short: "Make the folder for the notes (default ~/.kdeps/notes)",
 		Long: `Creates what the folder lacks - projects/, shared/, inbox/, archive/,
 KDEPS.md and schema.md - and sets knowledge.vault in ~/.kdeps/config.yaml
 when a folder other than the default is given and none is set. When another
 one is set, chats keep using that one and init says so. Existing
 files are never changed. Project folders are created by kdeps the first
 time it runs in a place; nothing needs to be added by hand.`,
+		Example: `  kdeps knowledge init             # ~/.kdeps/notes
+  kdeps knowledge init ~/my-notes  # a folder of your own`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			root := knowledge.DefaultVault()
@@ -167,11 +165,11 @@ func newKnowledgeBuildCmd() *cobra.Command {
 	c := &cobra.Command{
 		Use:   "build",
 		Args:  cobra.NoArgs,
-		Short: "Build the vault's link graph (only changed notes and code files are re-read)",
-		Long: `Builds the vault's graph from what the notes and code write down (links,
-tags, imports), groups it into communities (deterministic; the knowledge
-policy's community_method, louvain or leiden) and writes the report
-next to the graph, under ~/.kdeps/knowledge/<vault-id>.
+		Short: "Bring the graph of the links up to date, or let a model read the notes",
+		Long: `Read the links, tags and imports that the notes and the code write down, and make
+a graph of them with its groups and a report, in ~/.kdeps/knowledge/<vault-id>.
+It reads only the files that changed. kdeps does this before each model call too.
+community_method in the knowledge policy names how it groups: louvain or leiden.
 
 With --extract, a model first reads every note that changed since its
 last extraction and lists what it is about; its findings join the graph as
@@ -185,6 +183,8 @@ that fails is named with the reason, and tried again at the next --extract.
 A project whose card has status: archived moves from projects/ to archive/.
 --export also copies GRAPH_REPORT.md and graph.html into the vault. A file
 of yours there is never replaced.`,
+		Example: `  kdeps knowledge build --extract   # a model reads the changed notes too
+  kdeps knowledge build --export    # also put the report and graph.html in the vault`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			v, kc, err := knowledgeTarget(cmd)
 			if err != nil {
@@ -334,7 +334,7 @@ func newKnowledgeCheckCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Args:  cobra.NoArgs,
-		Short: "Report structural one-home violations, dangling links and notes recall cannot use",
+		Short: "Find facts in two places, links to no note, and notes that no chat gets",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			v, _, err := knowledgeTarget(cmd)
 			if err != nil {
@@ -371,7 +371,7 @@ func newKnowledgeRecallCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:     "recall <query>",
 		Example: `  kdeps knowledge recall "refund window"`,
-		Short:   "Show the notes recall would give a chat for a prompt",
+		Short:   "Show the notes that a chat gets for a prompt",
 		Args:    cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			v, kc, err := knowledgeTarget(cmd)
@@ -416,7 +416,7 @@ func newKnowledgeReportCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "report",
 		Args:  cobra.NoArgs,
-		Short: "Print the graph report: god nodes, communities, surprising connections, dangling links",
+		Short: "Print a report: the most connected notes, the groups, links to no note",
 		Long: `Prints GRAPH_REPORT.md from the last build: the most connected notes (god
 nodes), the communities the build found, single links between
 communities that otherwise never touch (surprising connections) and links to
@@ -455,7 +455,7 @@ func newKnowledgeExplainCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:     "explain <query>",
 		Example: `  kdeps knowledge explain "refund window"`,
-		Short:   "Show matching edges with the file and line each one came from",
+		Short:   "Show the links that fit a prompt, each with its file and line",
 		Args:    cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			v, _, err := knowledgeTarget(cmd)

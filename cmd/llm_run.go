@@ -51,11 +51,9 @@ func newLLMRunCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newLLMRunCmd")
 	f := &llmRunFlags{}
 	cmd := &cobra.Command{
-		Use:   "run",
+		Use:   runName,
 		Short: "Run a model server on this computer, in Docker",
-		Long: `Run a standalone LLM appliance on the local Docker daemon.
-
-No workflow path is required.
+		Long: `Run a model server on this computer, in Docker. It needs no project.
 
 With LLM_API_KEY set, the server asks for that key. With HF_TOKEN set, engines
 that download from Hugging Face can use gated models. Downloaded models are kept

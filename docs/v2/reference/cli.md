@@ -45,7 +45,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps stop` | [Dev commands](/reference/cli-dev#kdeps-stop) | Stop an agent that runs on this computer (in a release after 3.49.0) |
 | `kdeps restart` | [Dev commands](/reference/cli-dev#kdeps-restart) | Start an agent in the background again, after a change or a stop (in a release after 3.49.0) |
 | `kdeps logs` | [Dev commands](/reference/cli-dev#kdeps-logs) | Show the output of an agent that runs in the background (in a release after 3.49.0) |
-| `kdeps env` | [Dev commands](/reference/cli-dev#kdeps-validate) | Print the variables that the project needs, as shell exports or as a `.env.example` |
+| `kdeps env` | [Dev commands](/reference/cli-dev#kdeps-validate) | Print the variables that the project needs and that are not set, as shell exports, or all of them as a `.env.example` |
 | `kdeps eval` | [Dev commands](/reference/cli-dev#kdeps-eval) | Try an expression and print its result, without a project |
 | `kdeps functions` | [Dev commands](/reference/cli-dev#kdeps-functions) | List the functions of expressions, find one by a word, and show its example |
 | `kdeps explain` | [Dev commands](/reference/cli-dev#kdeps-explain) | Show what a key of a workflow or a step does and the keys below it, find a key by a word, and show the inputs of a component |

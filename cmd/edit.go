@@ -33,7 +33,7 @@ func newEditCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newEditCmd")
 	return &cobra.Command{
 		Use: "edit NAME...",
-		Example: `  kdeps edit invoice-extractor
+		Example: `  kdeps edit chatgpt-clone
   kdeps edit acme/tools/scraper`,
 		Short: "Open a formula in your editor",
 		Long: `Open each formula NAME (name or owner/repo/name) in your editor, in the

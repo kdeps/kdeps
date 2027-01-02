@@ -57,16 +57,15 @@ func newLLMExportISOCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "iso",
 		Short: "Make an ISO or a qcow2 disk that starts a model server",
-		Long: `Build an LLM Docker image (optional) and assemble a bootable appliance with LinuxKit.
-
-No workflow path is required: engine and model only. The model is in the image.
+		Long: `Make an ISO or a qcow2 disk that starts a model server, for a computer or a
+virtual machine with no other system. The model is in the image.
 
 Examples:
   kdeps model-server export iso --engine ollama --model llama3.2 --show-config
   kdeps model-server export iso --engine ollama --model llama3.2 -o llm.iso
   kdeps model-server export iso --engine ollama --model llama3.2 --format qcow2 --skip-build --tag myorg/llm:1
 
-Requires Docker and the linuxkit binary (auto-downloaded like agent export iso).`,
+It needs Docker. kdeps downloads LinuxKit, the program that makes the image.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runLLMExportISO(cmd, f)

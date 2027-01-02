@@ -30,20 +30,16 @@ import (
 )
 
 // instrumentLong is the long help of the command made by newInstrumentCmd.
-const instrumentLong = `An instrumented session records a run for a model to debug: start one
-with kdeps --instrument=<name> (any command; bare --instrument names it by
-time). It is kept in ~/.kdeps/instrument/<name>/:
+const instrumentLong = `List, show and remove the recordings of kdeps runs.
+
+A recording has everything that a run did, so that you or a model can find a
+mistake in it. Add --instrument=<name> to any command to make one. With no name,
+it gets the time as its name. It is kept in ~/.kdeps/instrument/<name>/:
 
   session.md     what ran, when, and how to read the other two files
   events.ndjson  one JSON object per prompt, model request and response,
                  tool call and workflow event, with durations and errors
-  trace.log      every log line and call-chain trace, at debug level
-
-  kdeps instrument list           saved sessions, newest first
-  kdeps instrument show <name>    session.md and events.ndjson (--trace adds trace.log)
-  kdeps instrument show <name> --steps   what each step received and returned, in short
-  kdeps instrument path <name>    the session's folder
-  kdeps instrument rm <name>      delete it`
+  trace.log      every log line and call-chain trace, at debug level`
 
 // newInstrumentCmd is "kdeps instrument": the sessions recorded with
 // kdeps --instrument=<name>.
@@ -52,6 +48,9 @@ func newInstrumentCmd() *cobra.Command {
 		Use:   "instrument",
 		Short: "List, show and remove instrumented sessions (kdeps --instrument=<name>)",
 		Long:  instrumentLong,
+		Example: `  kdeps run --dev --instrument=slow-start    # record a run
+  kdeps instrument show slow-start --steps   # what each step received and returned
+  kdeps instrument show slow-start           # the whole recording, for a model to read`,
 	}
 	c.AddCommand(&cobra.Command{
 		Use:   "list",
