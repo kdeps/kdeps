@@ -26,12 +26,18 @@ kdeps test                     # no mailbox, no model; nothing is sent
 
 Write in `facts.md` what the agent may say: opening hours, prices, how to send something back. The model uses only these facts. For a question that they do not answer, it says that a colleague will look at it.
 
-Give kdeps the mailbox. Gmail, iCloud, Yahoo and Fastmail need an app password, not the password of the account: [The account](/reference/resources/email#the-account) says where to get one. For Outlook and Microsoft 365, [sign in with your browser](/workflow/outlook-mail) instead.
+Give kdeps the mailbox:
 
 ```bash
-kdeps secret set email_address
-kdeps secret set email_password
+kdeps env
 ```
+
+kdeps asks for the address and the password, and saves them in the file `.env` of the project. Do not give this file to other people.
+
+- **Gmail, iCloud, Yahoo and Fastmail** need an app password, not the password of the account. kdeps says where to get it.
+- **Outlook and Microsoft 365** take no password. [Sign in with your browser](/workflow/outlook-mail) instead.
+- **Another provider:** `kdeps env --all` also asks for its servers, `IMAP_HOST` and `SMTP_HOST`.
+- **To keep the password encrypted,** use [the vault](/workflow/secrets): `kdeps secret set email_address` and `kdeps secret set email_password`. kdeps then asks for the password of the vault at each start. To start the agent with no terminal, set `KDEPS_VAULT_PASSWORD`.
 
 Try the agent on the newest email of the mailbox. It writes one draft and stops:
 

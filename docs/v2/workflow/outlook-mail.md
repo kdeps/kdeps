@@ -44,6 +44,8 @@ Checked: kdeps can read the mailbox.
 Checked: kdeps can send from it.
 ```
 
+Before the browser opens, kdeps asks for the password of the vault. The first time, think of a new one and type it two times. `kdeps run` asks for it at each start. To start an agent with no terminal, set it in `KDEPS_VAULT_PASSWORD`.
+
 Now use the mailbox, for example with [an agent that answers emails](/workflow/answer-emails):
 
 ```bash

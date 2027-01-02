@@ -6,7 +6,7 @@ searchWords: load test benchmark performance speed slow concurrent users how man
 
 # Find out how many people your agent can serve
 
-`kdeps measure` asks your agent as 1 person, then as 2 people at the same time, then 4, 8 and so on. It shows how long they wait, and stops when the wait is too long or a request fails. This needs a kdeps release after 3.50.0.
+`kdeps measure` is a load test. It asks your agent as 1 person, then as 2 people at the same time, then 4, 8 and so on. It shows how long they wait, and stops when the wait is too long or a request fails. This needs a kdeps release after 3.50.0.
 
 ```bash
 kdeps run --background
