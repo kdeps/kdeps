@@ -34,6 +34,14 @@
 // How it works: `go test -p 1 -exec "testlanes enqueue DIR"` builds a binary
 // and starts this program in place of it. That moves the binary to DIR and
 // ends, so go builds the next package while the lanes run the first one.
+//
+// Where go test can build and run packages side by side, only the parts are of
+// use: the longest package then does not run alone at the end. For that, the
+// program takes the place of a test binary, and ends when its parts end:
+//
+//	go test -exec "testlanes parts -split DIR=REGEX --" ARGS OF GO TEST
+//
+// A coverage profile of go test then has the lines of all parts.
 package main
 
 import (
@@ -94,6 +102,16 @@ func main() {
 	if len(os.Args) > enqueueArgs && os.Args[1] == "enqueue" {
 		if err := enqueue(os.Args[2], os.Args[3], os.Args[4:]); err != nil {
 			fmt.Fprintln(os.Stderr, "testlanes:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "parts" {
+		ok, err := runParts(os.Stdout, os.Args[2:])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "testlanes:", err)
+		}
+		if err != nil || !ok {
 			os.Exit(1)
 		}
 		return

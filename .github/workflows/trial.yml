@@ -1,0 +1,52 @@
+name: trial
+on:
+  push:
+    branches: [claude/project-thread-6aq4tp]
+permissions:
+  contents: read
+jobs:
+  t:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, warm, parts]
+        copy: [1, 2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {fetch-depth: 60}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version-file: go.mod}
+      - name: Tools, side by side
+        run: |
+          t() { s=$(date +%s); "$@" >/tmp/$1.log 2>&1; echo "$* rc=$? $(( $(date +%s)-s ))s"; }
+          uvx() { curl -LsSf https://astral.sh/uv/0.11.20/install.sh | sh; }
+          pw() { python3 -m pip install --quiet pyyaml requests beautifulsoup4 icalendar pdfkit playwright && ~/.local/bin/playwright install chromium || playwright install chromium; }
+          osp() { scripts/ci-e2e-os-packages.sh; }
+          nci() { npm ci; }
+          t uvx & t pw & t osp & t nci & wait
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - name: Cache of an older main
+        if: matrix.variant != 'base'
+        run: |
+          old=$(git rev-list HEAD --before="24 hours ago" -n1); [ -n "$old" ] || old=$(git rev-list HEAD | tail -1)
+          git log -1 --format='%h %cd' $old
+          git checkout -q $old
+          time go test -short -covermode=atomic -run '^$' ./cmd/... ./pkg/... ./ > /dev/null
+          du -sh ~/.cache/go-build ~/go/pkg/mod
+          git checkout -q -
+          go build -o /tmp/testlanes ./tools/testlanes
+      - name: Unit
+        env: {V: "${{ matrix.variant }}"}
+        run: |
+          lscpu | grep 'Model name'
+          vmstat -t 5 > /tmp/vm &
+          export KDEPS_MEMORY_DB_PATH=:memory:
+          ex=()
+          [ $V = parts ] && ex=(-exec "/tmp/testlanes parts -split cmd=^TestCommands_InADamagedPlace\$ -split cmd=^TestCommands_WithSettings\$ -split cmd=^Test[A-E] --")
+          if [ $V = base ]; then time go test -short -covermode=atomic -run '^$' ./cmd/... ./pkg/... ./ >/dev/null; fi
+          time go test "${ex[@]}" -short -parallel 1 -count=1 -timeout=30m -covermode=atomic -coverprofile=coverage.out -json ./cmd/... ./pkg/... ./ > /tmp/out.json || { jq -r 'select(.Action=="fail")|.Package+" "+(.Test//"")' /tmp/out.json; grep FAIL /tmp/out.json | head; }
+          go tool cover -func=coverage.out | tail -1
+          jq -r 'select(.Test==null and (.Action=="pass" or .Action=="fail"))|[.Time[11:19],.Elapsed,.Package]|@tsv' /tmp/out.json | sort | tail -25
+          cat /tmp/vm
