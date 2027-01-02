@@ -257,6 +257,7 @@ guess.uninstall: "To remove a step of a project: kdeps remove STEP. To remove an
 guess.ask: "To ask an agent that runs: kdeps ask \"Hello!\""
 guess.measure: "To find out how many people your agent can serve at once: kdeps measure \"Hello!\""
 guess.copy: "To make a new agent from one that you have: kdeps copy FOLDER NEW. To copy a step: kdeps copy STEP NEW"
+guess.rename: "To give an agent another name, with its data: kdeps rename FOLDER NEW. To rename a step: kdeps rename STEP NEW"
 guess.list: "To see what is installed: kdeps list"
 guess.version: "To see the version: kdeps --version"
 guess.running: "To see the agents that run on this computer: kdeps running. To see what a project would do: kdeps run --plan"
@@ -1023,7 +1024,7 @@ copy.agent: "Created {dest}/, an agent of its own with the name {name}"
 copy.port: "Its port is {port}, because {old} is the port of the first one"
 copy.env: "Its .env has the same keys and tokens as the first one"
 copy.data_left: "Not copied, because it is the data of the first one: {files}. To copy it too: --data"
-copy.agency_names: "Its agents keep their names ({names}). What an agent saves belongs to its name, so give them other names if both agencies run on this computer"
+copy.agency_names: "Its agents keep their names ({names}). What an agent saves belongs to its name, so give them other names if both agencies run on this computer: cd {dest} && kdeps rename {first} NEW"
 copy.listed: "Added {entry} to the agents: of agency.yaml"
 copy.next_in_agency: |2-
 
@@ -1049,7 +1050,35 @@ copy.taken: "this project has a step named {id}. Give the copy another name: {co
 copy.add_step: "{src} is a step of another project. To copy it: kdeps copy {step} --from {project}"
 copy.add_project: "{src} is a project. To copy one of its steps: kdeps copy STEP --from {src} (its steps: {steps})"
 # kdeps run: two agents of this computer have one name.
-run.same_name: "  Warning: {other} has the name {name} too, so the two share what they keep: conversations, saved values, usage. Give this one a name of its own: metadata.name in workflow.yaml"
+run.same_name: "  Warning: {other} has the name {name} too, so the two share what they keep: conversations, saved values, usage. Give this one a name of its own: {command} . NEW"
+
+# kdeps rename AGENT NEW: an agent gets another name.
+rename.agent: "The agent {old} is now {name}"
+rename.folder: "Its folder {old} is now {new}"
+rename.stays: "The folder keeps its name, because you are in it. To change that too: {command}"
+rename.brought: "Came along: {what}"
+rename.aside: "What was there by the new name is in {folder}"
+rename.look: "Not changed, because kdeps cannot tell if {old} is the {what} there. Look at each:"
+rename.shared: "{other} has an agent named {old} too, so what kdeps keeps by that name stays there. If it belongs to this one: {command}"
+rename.name_used: "kdeps keeps data of another agent named {name} ({what}), and this one would get it. Choose another name, or delete that data first: kdeps clean {items}"
+rename.bad_name: "{name} cannot be the name of an agent, because it is the name of its folder too: use letters, digits, - and _"
+rename.by_hand: "kdeps cannot change name: {old} in {file}, because it is not a plain text. Change it there, and then get the data: kdeps rename --from {old}"
+rename.inside: "you are in the folder of this agent, so kdeps cannot rename it. From the folder above: {command}"
+rename.other_agency: "kdeps rename does not take an agent in or out of an agency. To make a copy there: kdeps copy AGENT FOLDER"
+rename.runs: "{name} runs. Stop it first: {command}"
+rename.data_failed: "the agent has its new name, and some of its data did not come along. Try it again: {command}"
+rename.args: "name the agent or the step, and its new name: kdeps rename OLD NEW"
+rename.nothing: "{what} is no folder with an agent, and this folder has no project with a step or an agent of that name. Run this in the project folder, or name it: kdeps rename FOLDER NEW"
+rename.no_agent: "the agency has no agent named {what}. Its agents: {names}. To rename a step of one of them: add --dir and its folder"
+rename.no_step: "{error}\nTo rename this agent, which is {name}: kdeps rename . NEW"
+# kdeps rename --from OLD.
+rename.from_args: "--from gets the data of an agent that has its new name already, so it takes no other name: kdeps rename --from {from}. To change the name: kdeps rename . {name}"
+rename.still_there: "the agent {name} is still in {folder}, and keeps its data. To take it: add --data"
+rename.nothing_kept: "kdeps keeps nothing for an agent with the name or the folder {from}"
+# kdeps run: the agent got another name, or another folder, by hand.
+rename.was: "  Warning: this agent was {was} before, and what it kept by that name is not here: {what}. Get it: {command}. Or delete it: kdeps clean {items}"
+rename.folder_moved: "  This agent was in {old} before. Came along: {what}"
+rename.folder_failed: "  Warning: this agent was in {old} before, and its data did not come along: {error}"
 
 # Below a change of kdeps add, copy, rename, remove, model or validate --fix.
 undo.hint: "Take it back: {command}"

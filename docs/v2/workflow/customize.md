@@ -223,6 +223,7 @@ Run `kdeps validate` first. It names the file, the line and the correction. To t
 - [Tutorials](/tutorials/) - sort messages, get the news by email, make a chat bot
 - [A chat page that remembers the conversation](/examples/chat-web-app) - the starter answers each question by itself
 - [Test a workflow](/workflow/testing) - keep the answers correct after a change
+- [Give it another name](/workflow/rename-agent) - and keep its data
 - [Make a second agent from this one](/workflow/copy-agent) - with its own name, port and data
 - [Put your agent online](/deploy/online) - on a Linux server that you rent, with HTTPS
 - [Publish your agent](https://kdeps.io/publish) - put it on kdeps.io

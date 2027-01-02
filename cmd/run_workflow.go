@@ -557,6 +557,9 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 // what --dev found in the project.
 func introduceRun(workflow *domain.Workflow, workflowPath string, flags *RunFlags) {
 	describeRun(workflow, workflowPath, flags)
+	if !isScaleWorker() && !flags.stdio() {
+		knowAgents(progressOut(), filepath.Dir(startedFrom(workflowPath)))
+	}
 	warnSameName(progressOut(), filepath.Dir(workflowPath), workflow.Metadata.Name, flags.DevMode)
 	if flags.DevMode {
 		printDevWarnings(progressOut(), workflow, workflowPath)

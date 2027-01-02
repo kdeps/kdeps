@@ -35,6 +35,7 @@ import (
 	executorLLM "github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	yamlparser "github.com/kdeps/kdeps/v3/pkg/parser/yaml"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
@@ -52,7 +53,7 @@ func argumentNames() map[string]names {
 	return map[string]names{
 		"add":             stepNames,
 		"copy":            copyNames,
-		"rename":          projectStepNames,
+		"rename":          renameNames,
 		"remove":          projectStepNames,
 		"approve":         approvalNames,
 		"reject":          approvalNames,
@@ -417,8 +418,23 @@ func editNames(cmd *cobra.Command, typed string) []string {
 	return projectStepNames(cmd, typed)
 }
 
-// projectStepNames are the steps of the project, for kdeps rename and
-// kdeps remove.
+// renameNames are what kdeps rename can rename: the steps of the project, the
+// agents of the agency, and the agents in this folder.
+func renameNames(cmd *cobra.Command, typed string) []string {
+	out := projectStepNames(cmd, typed)
+	dir, _ := cmd.Flags().GetString("dir")
+	for _, member := range manifest.AgencyAgents(dir) {
+		if name := nameOfProject(member); name != "" {
+			out = append(out, described(name, "an agent of this agency"))
+		}
+	}
+	for _, project := range projectsIn(".") {
+		out = append(out, described(project, "an agent in this folder"))
+	}
+	return out
+}
+
+// projectStepNames are the steps of the project, for kdeps remove.
 func projectStepNames(cmd *cobra.Command, _ string) []string {
 	dir, _ := cmd.Flags().GetString("dir")
 	p, err := loadStepProject(dir)
