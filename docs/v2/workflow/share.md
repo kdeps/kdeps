@@ -1,12 +1,12 @@
 ---
 title: Show your agent to other people
 description: Open your agent on a phone, or let a colleague try it, with a link and a QR code from your own computer.
-searchWords: phone mobile iphone android tablet share link qr code colleague friend demo show try test another computer device same network wifi wi-fi lan local network ip address hostIp tunnel cloudflare ngrok guest token invite preview
+searchWords: phone mobile iphone android tablet share link qr code colleague friend demo show try test another computer device same network wifi wi-fi lan local network ip address hostIp tunnel cloudflare ngrok guest token invite preview stop sharing end the access family mother father friends give someone access
 ---
 
 # Show your agent to other people
 
-`kdeps run --share` prints a link and a QR code. With them, you open your agent on a phone, or a colleague tries it. The agent stays on your computer.
+`kdeps run --share` prints a link and a QR code. With them, you open your agent on a phone, or a colleague tries it. They need no kdeps. The agent stays on your computer. To give away the agent itself, see [Share your own agent](/registry/#share-your-own-agent).
 
 ```bash
 kdeps run --share

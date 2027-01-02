@@ -1,6 +1,6 @@
 ---
 description: A change broke your agent, and you want the version that worked. kdeps keeps a version of the files at each change, and kdeps undo goes back to one. You do not need git.
-searchWords: undo redo go back revert restore rollback previous version earlier version history of a project versions checkpoint snapshot save a version agent stopped working after a change it worked before broke my workflow deleted a step by mistake get a file back no git diff what changed
+searchWords: undo redo go back revert restore rollback previous version earlier version history of a project versions checkpoint snapshot save a version agent stopped working after a change it worked before broke my workflow deleted a step by mistake get a file back no git diff what changed I made a mistake start over start again reset my project recover restore a deleted file it worked yesterday broke broken
 ---
 
 # Go back after a change

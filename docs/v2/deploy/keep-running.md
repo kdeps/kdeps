@@ -1,5 +1,5 @@
 ---
-searchWords: restart reboot crash boot always running service systemd daemon background macos mac launchd launchctl plist windows task scheduler scheduled task autostart startup always on server
+searchWords: restart reboot crash boot always running service systemd daemon background macos mac launchd launchctl plist windows task scheduler scheduled task autostart startup always on server start when the computer starts start automatically turn on
 ---
 
 # Keep an agent running (always on)

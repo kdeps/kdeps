@@ -1,6 +1,6 @@
 ---
 description: Start an agent and get your terminal back. See which agents run on your computer and on which port, read the output of one, and stop or restart it by its name.
-searchWords: background daemon detach nohup screen tmux close the terminal keep running ps status list running agents which agents run which port kill stop restart logs output tail follow port in use address already in use two agents at the same time
+searchWords: background daemon detach nohup screen tmux close the terminal keep running ps status list running agents which agents run which port kill stop restart logs output tail follow port in use address already in use two agents at the same time turn off close kdeps
 ---
 
 # Run agents in the background

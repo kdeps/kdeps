@@ -1,5 +1,5 @@
 ---
-searchWords: no space left on device disk full permission denied address already in use not enough memory out of memory unexpected EOF error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned Windows PowerShell not recognized as the name of a cmdlet not recognized as a name of a cmdlet Cannot bind parameter Headers Access is denied Access to the path is denied instances of kdeps are still running Close them and try again Remove-Item could not read .env irm is not recognized as an internal or external command cmd.exe Command Prompt
+searchWords: no space left on device disk full permission denied address already in use not enough memory out of memory unexpected EOF error errors message meaning problem fix not working fails failed debug help rerun replay step input output received returned Windows PowerShell not recognized as the name of a cmdlet not recognized as a name of a cmdlet Cannot bind parameter Headers Access is denied Access to the path is denied instances of kdeps are still running Close them and try again Remove-Item could not read .env irm is not recognized as an internal or external command cmd.exe Command Prompt something is wrong nothing happens it is not working it does not work any more blank page white page it asks for a token
 ---
 
 # Troubleshooting
@@ -912,14 +912,6 @@ Select-String -Path ~/.kdeps/instrument/billing-bug/events.ndjson -Pattern '"kin
 :::
 
 kdeps 3.48.0 and older have no `kdeps replay`. There, a recording is the way to see the data of a step.
-
-### Validate workflow without executing
-
-```bash
-kdeps validate workflow.yaml
-```
-
-Checks the workflow schema, dependency graph, and expression syntax. It does not run actions.
 
 ## See also
 

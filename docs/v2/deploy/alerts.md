@@ -1,7 +1,7 @@
 ---
 title: Get a message when an agent fails
 description: Hear in Slack, Teams, Telegram, Discord or by email that an agent that runs by itself fails, and when it works again.
-searchWords: alert alerts alerting notify notification message monitor monitoring failure fails failed down outage error slack teams telegram discord google chat ntfy webhook email healthchecks uptime heartbeat dead man switch cron silent night
+searchWords: alert alerts alerting notify notification message monitor monitoring failure fails failed down outage error slack teams telegram discord google chat ntfy webhook email healthchecks uptime heartbeat dead man switch cron silent night email me when it breaks tell me when it fails agent stopped
 ---
 
 # Get a message when an agent fails

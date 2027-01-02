@@ -1,7 +1,7 @@
 ---
 title: Hear when an answer is wrong
 description: Let the people who use your agent say if an answer was good, read what they say, and turn a wrong answer into a test.
-searchWords: feedback rating rate answer thumbs up down yes no good bad wrong answer review comment users complain satisfaction improve quality collect report meta.feedback
+searchWords: feedback rating rate answer thumbs up down yes no good bad wrong answer review comment users complain satisfaction improve quality collect report meta.feedback what do my users ask the answers are wrong
 ---
 
 # Hear when an answer is wrong
