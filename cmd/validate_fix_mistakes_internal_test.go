@@ -131,6 +131,7 @@ func TestCanFix(t *testing.T) {
 		func(p *validator.Problem) { p.NeedsValue = true },
 		func(p *validator.Problem) { p.File = "" },
 		func(p *validator.Problem) { p.File = "none.yaml" },
+		func(p *validator.Problem) { p.File = "resources/../resources/answer.yaml" },
 		func(p *validator.Problem) { p.File = "resources/a.yaml.j2" },
 		func(p *validator.Problem) { p.Line = 1 },
 	} {
