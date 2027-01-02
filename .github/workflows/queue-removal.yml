@@ -6,10 +6,10 @@ name: Queue Removal
 # requests failed in the queue three to four times each in this way, and each
 # failure also restarts the runs of the entries behind it.
 #
-# This workflow adds the label full-ci and runs Build and Test again on the
-# pull request. That run has every suite, and the required checks stay pending
-# until it ends. So the pull request can go back into the queue only after a
-# full green run of its own.
+# This workflow adds the label full-ci and starts Build and Test again on the
+# pull request. That attempt fails at once, so the required checks are red. The
+# next push, or a run that a person starts again, has every suite. So the pull
+# request can go back into the queue only after a full green run of its own.
 
 on:
   pull_request:

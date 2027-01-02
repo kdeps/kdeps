@@ -4,7 +4,7 @@ const API_URL = '/api/v1/chat';
 
 // State
 let messages = [];
-let selectedModel = 'llama3.2:1b';
+let selectedModel;
 let chatId = newChatId();
 let isLoading = false;
 let waitTimer;
@@ -16,6 +16,7 @@ const welcomeMessage = document.getElementById('welcome-message');
 const messageInput = document.getElementById('message-input');
 const sendBtn = document.getElementById('send-btn');
 const modelSelect = document.getElementById('model-select');
+selectedModel = modelSelect.value;  // the option with "selected" in index.html
 const currentModelName = document.getElementById('current-model-name');
 const messageCount = document.getElementById('message-count');
 

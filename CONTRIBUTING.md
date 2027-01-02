@@ -192,14 +192,16 @@ each of them, and `make lint` and `make test` find all but the last one.
 benchmarks, the Go tests and the race tests on Linux. When they pass, the pull
 request goes into the queue, and the queue runs every suite (with E2E and the
 Windows suites) on the change merged with `main`. A failure there takes the
-pull request out of the queue. The Queue Removal workflow then adds the label
-`full-ci` and runs the checks of the pull request again with every suite, and
-a comment on the pull request says so. Read the failed job of the queue run,
-merge `main` into your branch, correct the cause and push. Turn auto-merge on
-again only when the full run on the pull request is green: each failure in
-the queue also starts the runs of the pull requests behind yours again. To
-run every suite on a pull request at any time, add the label `full-ci`, then
-push or run the workflow again. Run `make test` before you push: it runs E2E too.
+pull request out of the queue. The Queue Removal workflow then makes the checks
+of that commit red and adds the label `full-ci`, and a comment on the pull
+request says so. Read the failed job of the queue run, merge `main` into your
+branch, correct the cause and push: that run has every suite. If the failure is
+not from your change, run Build and Test again on the same commit. Turn
+auto-merge on again only when the full run on the pull request is green: each
+failure in the queue also starts the runs of the pull requests behind yours
+again. To run every suite on a pull request at any time, add the label
+`full-ci`, then push or run the workflow again. The label goes away after one
+green full run. Run `make test` before you push: it runs E2E too.
 
 A pull request that changes only files under `docs/` or `*.md` files runs the
 docs build and the docs checks, not the Go suites. A README under `examples/`

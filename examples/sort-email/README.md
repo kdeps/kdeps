@@ -40,7 +40,9 @@ Each step is explained on https://kdeps.com/workflow/sort-email.
 
 ## Your own folders
 
-The folders and what belongs in them are in `resources/sort.yaml`. The agent makes a folder that is not there. Keep `Inbox`: these emails stay where they are.
+The folders and what belongs in them are in `resources/sort.yaml`. The agent makes a folder that is not there. Keep `Inbox`: these emails stay where they are. After a change, stop the agent and start it again.
+
+The agent looks at each email one time. To sort the inbox again with new folders, or to go back after a change, see https://kdeps.com/workflow/sort-email#folders.
 
 ## Test
 
