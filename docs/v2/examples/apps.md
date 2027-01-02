@@ -116,3 +116,4 @@ A model plans the meals of a week or of four weeks for the diets, the allergies 
 - [Property maintenance on kdeps.io](https://kdeps.io/packages/property-maintenance)
 - [Netherlands house finder on kdeps.io](https://kdeps.io/packages/house-finder)
 - [Food and body tracker on kdeps.io](https://kdeps.io/packages/food-body-tracker)
+- [Family meal planner on kdeps.io](https://kdeps.io/packages/meal-planner)
