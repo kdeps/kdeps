@@ -92,7 +92,8 @@ Examples:
 
 	newCmd.Flags().StringVarP(&flags.Template, "template", "t", "", "Project template: "+newTemplateNames+
 		", or the name of an agent of kdeps search")
-	newCmd.Flags().BoolVar(&flags.Force, "force", false, "Make the project also when the folder exists: the old folder stays as NAME.bak")
+	newCmd.Flags().BoolVar(&flags.Force, "force", false,
+		"Make the project also when the folder exists: the old folder stays as NAME.bak")
 
 	return newCmd
 }
