@@ -196,6 +196,14 @@ func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	}
 	defer os.RemoveAll(memoryDir)
 	agent.UseTemporaryMemory(memoryDir)
+	// Nor do they add to the conversations of real people, or go on with one.
+	chatsDir, err := os.MkdirTemp("", "kdeps-test-chats-")
+	if err != nil {
+		return fmt.Errorf("conversations folder of the evals: %w", err)
+	}
+	defer os.RemoveAll(chatsDir)
+	agent.UseTemporaryChats(chatsDir)
+	defer agent.UseTemporaryChats("")
 	// The databases of the project (databases:) are new and empty too.
 	databaseDir, err := os.MkdirTemp("", "kdeps-test-databases-")
 	if err != nil {

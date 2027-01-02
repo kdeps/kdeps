@@ -193,13 +193,16 @@ func siteOrigins(sites []string) ([]string, error) {
 	return out, nil
 }
 
-// widgetForm is the route that the chat calls, and the field for the question.
-func widgetForm(workflow *domain.Workflow, route string) (formpage.Form, formpage.Field, error) {
-	type choice struct {
-		form  formpage.Form
-		field formpage.Field
-	}
-	var fits []choice
+// textRoute is a route that takes one text, and the field for it.
+type textRoute struct {
+	form  formpage.Form
+	field formpage.Field
+}
+
+// textRoutes are the routes that take one text and no other required field:
+// all of them, or route. asks says what the first route takes.
+func textRoutes(workflow *domain.Workflow, route string) ([]textRoute, string) {
+	var fits []textRoute
 	asks := ""
 	for _, form := range validator.Forms(workflow) {
 		if route != "" && strings.Trim(form.Path, "/") != strings.Trim(route, "/") {
@@ -213,8 +216,14 @@ func widgetForm(workflow *domain.Workflow, route string) (formpage.Form, formpag
 		}) {
 			continue
 		}
-		fits = append(fits, choice{form, *field})
+		fits = append(fits, textRoute{form, *field})
 	}
+	return fits, asks
+}
+
+// widgetForm is the route that the chat calls, and the field for the question.
+func widgetForm(workflow *domain.Workflow, route string) (formpage.Form, formpage.Field, error) {
+	fits, asks := textRoutes(workflow, route)
 	switch {
 	case len(fits) == 1:
 		return fits[0].form, fits[0].field, nil
@@ -526,7 +535,9 @@ func printWidgetNext(w io.Writer, workflow *domain.Workflow, address string, rem
 	if workflow.Settings.HasDistinctWebPort() {
 		fmt.Fprintln(w, notices.Text("add.page.other_port"))
 	}
-	if !remembers {
+	if remembers {
+		fmt.Fprintln(w, notices.Text("add.widget.read"))
+	} else {
 		fmt.Fprintln(w, notices.Text("add.widget.no_memory"))
 	}
 	fmt.Fprintln(w, notices.Text("add.widget.online"))

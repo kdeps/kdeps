@@ -81,7 +81,7 @@ component:
 
 </div>
 
-- **Memory.** Without `loop:`, the model sees only the last message. `loop.session` keeps one conversation for each value.
+- **Memory.** Without `loop:`, the model sees only the last message. `loop.session` keeps one conversation for each value. In a release after 3.50.0, [`kdeps chats`](/workflow/conversations) shows them.
 - **Messages with no text.** Use `?.` and `??` to read a field that a message can leave out. A run that skips the target step is complete, and sends nothing.
 - **Long answers.** The connector sends a long text as more than one message.
 - **Errors.** With `flow.onError` on the `llm` step, the bot can answer when the model fails. See [Error handling](/workflow/error-handling).

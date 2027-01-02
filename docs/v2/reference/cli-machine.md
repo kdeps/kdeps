@@ -196,6 +196,7 @@ Tab completes the names that a command takes:
 | `kdeps compare` | Model names, as `kdeps model`. `--step` takes a chat step |
 | `kdeps replay` | The kept requests of the project. `--from` and `--only` take a step |
 | `kdeps feedback` | The rated answers of the project |
+| `kdeps chats` | The conversations of the project (in a release after 3.50.0) |
 | `kdeps later cancel`, `kdeps later run` | The jobs that wait for their time |
 | `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
 | `kdeps instrument show`, `kdeps instrument rm` | Recorded sessions |

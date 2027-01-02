@@ -513,6 +513,7 @@ scenario test_undo.sh
 scenario test_background.sh
 scenario test_ask.sh
 scenario test_add_widget.sh
+scenario test_chats.sh
 
 [ -z "${E2E_LANE:-}" ] || _e2e_run_lane
 

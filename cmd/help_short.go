@@ -69,7 +69,7 @@ func commandSections() []commandSection {
 		{
 			"Look after a running agent",
 			[]string{"ask", "running", "stop", "restart", "logs", "alerts", "approve", "reject", "later", "feedback",
-				"usage", "instrument", "worker"},
+				"chats", "usage", "instrument", "worker"},
 		},
 		{"Use packages of other people", []string{
 			"search", "info", "install", "list", "upgrade", "uninstall", "store", "trust",

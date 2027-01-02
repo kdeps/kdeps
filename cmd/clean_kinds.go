@@ -95,7 +95,7 @@ func keptKinds() []keptKind {
 		}},
 		{"indexes", "search indexes of your folders", true, partsOfProjects("index.db", "graph.db")},
 		{"temp", "temporary files that an ended run left, older than a day", true, strayItems},
-		{"chats", "conversations of chats with loop.session", false, chatItems},
+		{"chats", "conversations of chats with loop.session (kdeps chats)", false, chatItems},
 		{"sessions", "values that workflows keep for a visitor (session:)", false, func(before time.Time) []keptItem {
 			return itemsIn(kdepsHome("http-sessions"), databaseFile, before)
 		}},

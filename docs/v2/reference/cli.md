@@ -71,6 +71,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps compare` | [Dev commands](/reference/cli-dev#kdeps-compare) | Compare models, or your changes with the last commit, on the tests of a project |
 | `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |
 | `kdeps feedback` | [Dev commands](/reference/cli-dev#kdeps-feedback) | Show what people said about the answers of your agent |
+| `kdeps chats` | [Dev commands](/reference/cli-dev#kdeps-chats) | Read the conversations that people have with your agent (in a release after 3.50.0) |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
 | `kdeps alerts` | [Dev commands](/reference/cli-dev#kdeps-alerts) | Show what fails in your running agents, and try the messages about it. |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |

@@ -68,7 +68,7 @@ kdeps keeps the text of a person only where you ask for it. All of it is on your
 
 | What | When | Where | How long |
 |---|---|---|---|
-| Conversations | a chat with `loop.session` | `~/.kdeps/sessions` | until you delete it, or `loop.keep` |
+| Conversations | a chat with `loop.session` ([read them](/workflow/conversations)) | `~/.kdeps/sessions` | until you delete it, or `loop.keep` |
 | Values of a visitor | a step that uses `'session'` | `~/.kdeps/http-sessions` | [`session.ttl`](/workflow/sessions), 30 minutes by default |
 | Saved values | a step that uses `'saved'` | `~/.kdeps/saved` | until the workflow removes them |
 | Details that a person gave | a chat with [`harness.output.collect`](/workflow/collect-details) | the session of the visitor, or `~/.kdeps/saved` with `collect.session` | until all is complete, `session.ttl`, or 7 days |

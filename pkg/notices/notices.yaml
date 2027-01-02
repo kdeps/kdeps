@@ -1027,6 +1027,33 @@ feedback.hint: |-
   One in full:            kdeps feedback {id}
   Make it a test:         kdeps feedback {id} --save "a name" --expect "a text of the right answer"
 
+# kdeps chats: nobody asked yet, the agent keeps no conversation, or there is no project here.
+chats.none: |-
+  Nobody had a conversation with this agent on this computer yet. A conversation starts at the first question.
+chats.none_here: |-
+  No agent on this computer kept a conversation yet. An agent keeps them when its chat step has loop.session:
+  https://kdeps.com/workflow/conversations
+chats.off: |-
+  This agent keeps no conversations: each question is on its own. To keep them, add these lines to the chat step:
+    loop:
+      tools: none                          # talk only: the model gets no tools
+      session: "{{ info('sessionId') }}"   # one conversation for each person
+      keep: 30d                            # then kdeps deletes the conversation
+  More: https://kdeps.com/workflow/conversations
+chats.hidden: "Not shown: {count} older. Show all: kdeps chats --all"
+chats.hidden_questions: "Not shown: {count} other questions. Show all: kdeps chats --questions --all"
+chats.hint: |-
+  One in full:            kdeps chats {id}
+  What people ask most:   kdeps chats --questions
+chats.hint_question: |-
+  The last conversation with a question:  kdeps chats {id}
+chats.follow: "Each new question comes here with its answer. Press Ctrl+C to stop."
+chats.no_route: |-
+  kdeps does not know which request made these questions, so it cannot write the test. It can when a route takes
+  one text, and that text is the only value in the prompt of the chat step: prompt: "{{ get('q') }}"
+# kdeps add widget: the chat remembers, so kdeps keeps what visitors ask.
+add.widget.read: "  read what visitors ask: kdeps chats"
+
 # kdeps compare: the project has no evals.
 compare.no_evals: |-
   the project has no tests to compare with. Write some under evals: (https://kdeps.com/workflow/testing),
