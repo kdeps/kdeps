@@ -118,7 +118,7 @@ RESP=$(curl -s --max-time 60 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
-if [ -n "$SECOND" ] && echo "$RESP" | grep -qF "ANSWERED BY ${SECOND}"; then
+if [ -n "$SECOND" ] && <<<"$RESP" grep -qF "ANSWERED BY ${SECOND}"; then
     test_passed "Workflow chat free-model hop - a provider 429 moves to the next free id"
 else
     test_failed "Workflow chat free-model hop - a provider 429 moves to the next free id" "resp=$RESP $(grep -iE 'error' "$LOG_FILE" | head -3)"

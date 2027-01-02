@@ -200,7 +200,7 @@ out="$(curl -sS -m 900 http://localhost:16398/search -H "Content-Type: applicati
 echo "$out"
 if [ -n "$(echo "$out" | answer_of)" ]; then
     pass "the model answers from the search results"
-elif echo "$out" | grep -q 'DuckDuckGo blocked this search'; then
+elif <<<"$out" grep -q 'DuckDuckGo blocked this search'; then
     # DuckDuckGo often takes a runner for a bot. The README names this reply.
     echo "NOTE: DuckDuckGo blocked the runner; the reply is the one that the README names"
 else

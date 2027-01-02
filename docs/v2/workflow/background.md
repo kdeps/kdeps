@@ -26,6 +26,8 @@ my-agent runs in the background, until you stop it or the computer stops.
   Stop it:      kdeps stop my-agent
 ```
 
+If this is the first agent on the computer, start it with `kdeps run --background --dev`, which makes the API token. Without one, the command ends with `apiServer requires KDEPS_API_AUTH_TOKEN`.
+
 The agent goes on when you close the terminal. It does not start again with the computer: for that, [give it to the service manager](/deploy/keep-running).
 
 This needs a kdeps release after 3.49.0.
@@ -71,6 +73,8 @@ kdeps logs my-agent --follow     # and each new line, until Ctrl+C
 kdeps logs my-agent --lines 500
 ```
 
+With `--follow`, you can keep the output open in a second terminal: after a `kdeps restart` it goes on with the output of the new start.
+
 You can read it after the agent ended too. The output of an agent that you started in a terminal is in that terminal.
 
 The file is `~/.kdeps/projects/NAME-.../background/run.log`. Only your account can read it. At 10 MB it starts again, and the part before it is next to it as `run.log.1`. The output of the run before this one is there too. `kdeps clean background` deletes these files.
@@ -99,7 +103,7 @@ The agent takes no new requests, and finishes those in progress: at most the tim
 `kdeps stop` also works for an agent in another terminal. When two agents have the same name, kdeps asks for the port.
 
 ::: warning Agents of a service manager
-A service manager can start the agent again after `kdeps stop`: launchd on macOS does, and systemd does not when you use the file of [Keep an agent running](/deploy/keep-running). Stop such an agent with its service manager.
+A service manager can start the agent again after `kdeps stop`: launchd on macOS does, and so does the Task Scheduler on Windows, in about a minute. systemd does not when you use the file of [Keep an agent running](/deploy/keep-running), which has the commands to stop an agent of each of them.
 :::
 
 ## Two agents at the same time
@@ -110,7 +114,9 @@ Each agent needs a port. A new project has port 16395, so the second agent takes
 Warning: port 16395 in use by your agent my-agent (kdeps stop my-agent), using port 16396 instead
 ```
 
-The second agent can thus have another port after the next start. Give it a port of its own in `workflow.yaml`, with `deploy.apiServer.portNum`, or start it with `--port`:
+On Windows, kdeps 3.50.0 and older can stop with `port 16395 is in use` in place of this warning.
+
+The second agent can have another port after the next start. Give it a port of its own in `workflow.yaml`, with `deploy.apiServer.portNum`, or start it with `--port`:
 
 ```bash
 kdeps run --background --port 16400

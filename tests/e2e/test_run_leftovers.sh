@@ -59,7 +59,7 @@ left_saved() { # TEXT: whether a saved conversation holds TEXT
 
 left_workflow "maxRounds: 2"
 OUT=$("$KDEPS_BIN" run "$LEFT_DIR/app" 2>&1)
-if ! echo "$OUT" | grep -q "MOCK"; then
+if ! <<<"$OUT" grep -q "MOCK"; then
     test_failed "Leftovers - a chat with loop: runs" "$OUT"
 elif left_saved "a private question"; then
     test_failed "Leftovers - a chat that names no session is not saved" "$(ls -R "$HOME/.kdeps/sessions")"
@@ -82,7 +82,7 @@ else
 fi
 
 OUT=$("$KDEPS_BIN" clean 2>&1)
-if echo "$OUT" | grep -qE "chats +.*1 item"; then
+if <<<"$OUT" grep -qE "chats +.*1 item"; then
     test_passed "Leftovers - kdeps clean shows the conversation"
 else
     test_failed "Leftovers - kdeps clean shows the conversation" "$OUT"

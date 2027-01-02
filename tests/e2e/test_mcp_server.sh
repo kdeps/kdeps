@@ -242,7 +242,7 @@ run = subprocess.run([entry["command"], *entry["args"]], input=json.dumps(call) 
 print(run.stdout)
 PY
 )
-if echo "$OUT" | grep -q '"ticket":"T-9"' && grep -q 'triage (ticket): Give a support ticket a priority' "$MS_DIR/app.err"; then
+if <<<"$OUT" grep -q '"ticket":"T-9"' && grep -q 'triage (ticket): Give a support ticket a priority' "$MS_DIR/app.err"; then
     test_passed "mcp server - kdeps export mcp prints settings that start the agent"
 else
     test_failed "mcp server - export mcp" "$OUT $(cat "$MS_DIR/app.json" "$MS_DIR/app.err")"

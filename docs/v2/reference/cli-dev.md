@@ -29,6 +29,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Take back a change that broke the project | [`kdeps undo`](#kdeps-undo) |
 | Find out which model or which prompt is better | [`kdeps compare`](#kdeps-compare) |
 | See or cancel the reminders that wait | [`kdeps later`](#kdeps-later) |
+| See what fails in an agent that runs by itself | [`kdeps alerts`](#kdeps-alerts) |
 | Change a setting, store a key, free disk space, upgrade | [Machine commands](/reference/cli-machine) |
 
 ## `kdeps run`
@@ -295,7 +296,7 @@ Error: resources/llm.yaml:20:5: chat.model.timeout: "60 seconds" is not a durati
 
 Each mistake has its place: file, line and column. Several mistakes are listed together. The exit code is 1 when there is an error, and 0 when there are only warnings.
 
-`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix`: the text `old` of that line becomes `new`. An editor offers it as a [quick fix](/reference/editors#quick-fix):
+`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix`: the text `old` of that line becomes `new`. After 3.49.0, a problem about a line that is missing has a `fix` too: the text `add` goes into the file at the `line` and `column` of the `fix`, and `title` says what it adds. An editor offers both as a [quick fix](/reference/editors#quick-fix):
 
 ```json
 {
@@ -317,6 +318,15 @@ Each mistake has its place: file, line and column. Several mistakes are listed t
       "step": "response",
       "message": "get('llm').modl: the output of the chat step llm has no field modl; did you mean get('llm').model?",
       "fix": {"old": "get('llm').modl", "new": "get('llm').model"}
+    },
+    {
+      "file": "resources/fetch.yaml",
+      "line": 3,
+      "column": 9,
+      "severity": "error",
+      "step": "fetch",
+      "message": "component \"http_request\" requires input \"url\" but it is not provided in 'with'",
+      "fix": {"title": "Add url: \"\" to with", "add": "\n  with:\n    url: \"\"", "line": 3, "column": 21}
     }
   ]
 }
@@ -354,7 +364,7 @@ kdeps lsp --vscode            # one time: VS Code marks the mistakes from now on
 kdeps lsp                     # what an editor runs
 ```
 
-Each time a file changes, kdeps checks the project of the file with the text that is in the editor, saved or not. A mistake that says "did you mean" has a [quick fix](/reference/editors#quick-fix) in the editor. A value that this computer does not have is a warning, as with `kdeps validate --skip-env`.
+Each time a file changes, kdeps checks the project of the file with the text that is in the editor, saved or not. A mistake that says "did you mean", and a line that is missing, have a [quick fix](/reference/editors#quick-fix) in the editor. A value that this computer does not have is a warning, as with `kdeps validate --skip-env`.
 
 ## `kdeps eval`
 
@@ -820,7 +830,7 @@ Next:
 
 ## `kdeps ask`
 
-Ask an agent that runs, and show its answer: [Ask your agent in the terminal](/workflow/ask-your-agent). kdeps knows the address, the token and the fields. This command needs a kdeps release after 3.49.0.
+Ask an agent that runs, and show its answer: [Ask your agent in the terminal](/workflow/ask-your-agent). kdeps knows the address, the token and the fields. This command needs a kdeps release after 3.50.0.
 
 ```bash
 kdeps ask "What can you do?"        # the agent of this folder
@@ -902,7 +912,7 @@ kdeps logs my-agent --follow
 | Flag | Description | Default |
 |---|---|---|
 | `--lines`, `-n` | How many of the last lines to show | `50` |
-| `--follow`, `-f` | Show each new line, until Ctrl+C or the end of the agent | `false` |
+| `--follow`, `-f` | Show each new line, until Ctrl+C or the end of the agent. It goes on after `kdeps restart` | `false` |
 
 ---
 
@@ -1090,6 +1100,22 @@ kdeps later --all              # those of every workflow, also in a project fold
 kdeps later cancel order-12    # it does not run
 kdeps later run order-12       # it runs now, when kdeps run is on; also a job that failed
 ```
+
+## `kdeps alerts`
+
+Show what fails now in the agents of this computer, and what failed in the last 7 days: [Get a message when an agent fails](/deploy/alerts). In a project folder you see that project, elsewhere every agent. It needs a kdeps release after 3.49.0.
+
+```bash
+kdeps alerts           # what fails now, since when, and the whole error
+kdeps alerts --test    # send a test message to each address, and say if it arrived
+```
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--test` | Send a test message to each address of `KDEPS_ALERT_TO`, and call `KDEPS_ALERT_PING` one time | |
+| `--clear` | Remove what is shown, for example after you removed a listener | |
+| `--all` | Every agent, also in a project folder | |
+| `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 ## `kdeps approve`
 

@@ -470,6 +470,7 @@ var assetFreeCommands = []string{
 	"eval",
 	"functions",
 	"later",
+	"alerts",
 	"rename",
 	"remove",
 	"undo",
@@ -719,6 +720,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newFeedbackCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newApproveCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newLaterCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newAlertsCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRejectCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEnvCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newDoctorCmd())

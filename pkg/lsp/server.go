@@ -55,10 +55,15 @@ type Problem struct {
 	Fix *Fix `json:"fix,omitempty"`
 }
 
-// Fix is a change of a line: the text Old becomes New.
+// Fix is a change of a file: the text Old of the line of the problem becomes
+// New, or the text Add goes into the file at Line and Column.
 type Fix struct {
-	Old string `json:"old"`
-	New string `json:"new"`
+	Old    string `json:"old,omitempty"`
+	New    string `json:"new,omitempty"`
+	Title  string `json:"title,omitempty"` // what Add adds, for a person
+	Add    string `json:"add,omitempty"`
+	Line   int    `json:"line,omitempty"`   // from 1
+	Column int    `json:"column,omitempty"` // from 1, in characters
 }
 
 // Server is one session with an editor.
@@ -139,8 +144,9 @@ type diagnostic struct {
 	Source   string `json:"source"`
 	Message  string `json:"message"`
 
-	fix    *Fix // the quick fix of the mark, with the text of the line
-	column int  // where the problem starts in the line, in characters from 0
+	fix    *Fix   // the quick fix of the mark, with the text of the line
+	column int    // where the problem starts in the line, in characters from 0
+	text   string // the file that was checked, for a fix that adds a text
 }
 
 type codeActionParams struct {
@@ -192,7 +198,7 @@ func (s *Server) handle(ctx context.Context, msg *message) {
 		capabilities := map[string]any{
 			// 1 is the whole text with each change.
 			"textDocumentSync": map[string]any{"openClose": true, "change": 1, "save": true},
-			// A quick fix for a mark that says "did you mean".
+			// A quick fix for a mark that says "did you mean", or that a line is missing.
 			"codeActionProvider": map[string]any{"codeActionKinds": []string{quickFix}},
 		}
 		s.stepCapabilities(capabilities)
@@ -328,18 +334,25 @@ func (s *Server) marks(manifest, dir string, problems []Problem) map[string][]di
 	root := filepath.Dir(manifest)
 	marks := map[string][]diagnostic{}
 	for _, p := range problems {
-		file := manifest
+		file, checked := manifest, ""
 		if p.File != "" {
 			file = p.File
 			if !filepath.IsAbs(file) {
 				file = filepath.Join(dir, file)
 			}
+			checked = file
 			if rel, relErr := filepath.Rel(dir, file); relErr == nil && filepath.IsLocal(rel) {
 				file = filepath.Join(root, rel)
 			}
 		}
 		p.Message = strings.ReplaceAll(p.Message, dir, root)
-		marks[file] = append(marks[file], s.mark(file, p))
+		d := s.mark(file, p)
+		if p.Fix != nil && p.Fix.Add != "" && checked != "" {
+			if data, err := os.ReadFile(checked); err == nil {
+				d.fix, d.text = p.Fix, string(data)
+			}
+		}
+		marks[file] = append(marks[file], d)
 	}
 	return marks
 }
@@ -449,23 +462,49 @@ func (s *Server) quickFixes(params *codeActionParams) []map[string]any {
 		if line < params.Range.Start.Line || line > params.Range.End.Line || line >= len(lines) {
 			continue
 		}
-		row := []rune(strings.TrimRight(lines[line], "\r"))
-		_, from, to := fixIn(row, d.column, d.fix)
-		if d.column > len(row) || to == 0 || len(utf16.Encode(row[:from])) != d.Range.Start.Character ||
-			len(utf16.Encode(row[:to])) != d.Range.End.Character {
+		title, where, newText := "Change to "+d.fix.New, d.Range, d.fix.New
+		if d.fix.Add != "" {
+			at, ok := addAt(lines, d.fix)
+			if !ok || text != d.text {
+				continue // the place is that of the text that was checked
+			}
+			title, where, newText = d.fix.Title, span{Start: at, End: at}, d.fix.Add
+		} else if !d.inPlace(lines[line]) {
 			continue
 		}
 		actions = append(actions, map[string]any{
-			"title":       "Change to " + d.fix.New,
+			"title":       title,
 			"kind":        quickFix,
 			"isPreferred": true,
 			"diagnostics": []diagnostic{d},
 			"edit": map[string]any{"changes": map[string]any{
-				params.TextDocument.URI: []map[string]any{{"range": d.Range, "newText": d.fix.New}},
+				params.TextDocument.URI: []map[string]any{{"range": where, "newText": newText}},
 			}},
 		})
 	}
 	return actions
+}
+
+// inPlace reports whether line still has the text that the quick fix of d
+// changes, at the place of the mark.
+func (d *diagnostic) inPlace(line string) bool {
+	row := []rune(strings.TrimRight(line, "\r"))
+	_, from, to := fixIn(row, d.column, d.fix)
+	return to > 0 && len(utf16.Encode(row[:from])) == d.Range.Start.Character &&
+		len(utf16.Encode(row[:to])) == d.Range.End.Character
+}
+
+// addAt is the place of the text that fix adds. It is false for a place that
+// is not in lines.
+func addAt(lines []string, fix *Fix) (position, bool) {
+	if fix.Line < 1 || fix.Line > len(lines) {
+		return position{}, false
+	}
+	row := []rune(lines[fix.Line-1])
+	if fix.Column < 1 || fix.Column > len(row)+1 {
+		return position{}, false
+	}
+	return position{Line: fix.Line - 1, Character: len(utf16.Encode(row[:fix.Column-1]))}, true
 }
 
 // fixIn finds the text that fix changes in row, at or after start, and

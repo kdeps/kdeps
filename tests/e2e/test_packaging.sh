@@ -74,7 +74,7 @@ cp -R "$PROJECT_ROOT/examples/chatbot/." "$DOT_DIR/"
 if (cd "$DOT_DIR" && "$KDEPS_BIN" build --to package . > /dev/null 2>&1); then
     DOT_PKG=$(ls "$DOT_DIR"/*.kdeps 2>/dev/null | head -1)
     DOT_LIST=$(tar -tzf "$DOT_PKG" 2>/dev/null)
-    if printf '%s\n' "$DOT_LIST" | grep -qx 'workflow.yaml' && ! printf '%s\n' "$DOT_LIST" | grep -q '\.kdeps$'; then
+    if <<<"$DOT_LIST" grep -qx 'workflow.yaml' && ! <<<"$DOT_LIST" grep -q '\.kdeps$'; then
         test_passed "Package from inside the project (bundle package .)"
     else
         test_failed "Package from inside the project (bundle package .)" "archive: $DOT_LIST"
@@ -89,8 +89,8 @@ printf 'bin' > "$DOT_DIR/chatbot-1.0.0-linux-amd64"
 cp "$DOT_DIR"/*.kdeps "$DOT_DIR/chatbot-0.9.0.kdeps" 2>/dev/null
 if (cd "$DOT_DIR" && "$KDEPS_BIN" build --to package . > /dev/null 2>&1); then
     DOT_LIST=$(tar -tzf "$DOT_DIR/chatbot-1.0.0.kdeps" 2>/dev/null)
-    if printf '%s\n' "$DOT_LIST" | grep -qx 'workflow.yaml' \
-        && ! printf '%s\n' "$DOT_LIST" | grep -q 'linux-amd64\|\.kdeps$'; then
+    if <<<"$DOT_LIST" grep -qx 'workflow.yaml' \
+        && ! <<<"$DOT_LIST" grep -q 'linux-amd64\|\.kdeps$'; then
         test_passed "Package leaves out older packages and prepackaged binaries"
     else
         test_failed "Package leaves out older packages and prepackaged binaries" "archive: $DOT_LIST"
@@ -113,7 +113,7 @@ fi
 # An edited docker-compose.yml is kept on the next package, and kdeps says so.
 sed -i.bak 's/restart: unless-stopped/restart: always/' "$COMPOSE" && rm -f "$COMPOSE.bak"
 KEEP_OUT=$(cd "$DOT_DIR" && "$KDEPS_BIN" build --to package 2>&1)  # no path: the current folder
-if grep -q 'restart: always' "$COMPOSE" && printf '%s' "$KEEP_OUT" | grep -q 'docker-compose.yml: kept'; then
+if grep -q 'restart: always' "$COMPOSE" && <<<"$KEEP_OUT" grep -q 'docker-compose.yml: kept'; then
     test_passed "bundle package keeps an edited docker-compose.yml"
 else
     test_failed "bundle package keeps an edited docker-compose.yml" "$KEEP_OUT $(cat "$COMPOSE" 2>/dev/null)"

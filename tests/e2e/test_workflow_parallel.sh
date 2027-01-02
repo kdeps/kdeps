@@ -99,7 +99,7 @@ START=$(python3 -c 'import time; print(time.time())')
 RESP=$(curl -sf --max-time 15 "http://127.0.0.1:${API_PORT}/par" 2>&1)
 ELAPSED=$(python3 -c "import time; print(round(time.time() - $START, 2))")
 
-if echo "$RESP" | grep -q 'SLOW-DONE a' && echo "$RESP" | grep -q 'SLOW-DONE b' && echo "$RESP" | grep -q 'SLOW-DONE c'; then
+if <<<"$RESP" grep -q 'SLOW-DONE a' && <<<"$RESP" grep -q 'SLOW-DONE b' && <<<"$RESP" grep -q 'SLOW-DONE c'; then
     test_passed "Parallel resources - response sees every output"
 else
     test_failed "Parallel resources - response sees every output" "resp=$RESP"
@@ -185,7 +185,7 @@ START=$(python3 -c 'import time; print(time.time())')
 RESP=$(curl -sf --max-time 15 "http://127.0.0.1:${COMP_PORT}/comp" 2>&1)
 ELAPSED=$(python3 -c "import time; print(round(time.time() - $START, 2))")
 
-if echo "$RESP" | grep -q 'SLOW-DONE x' && echo "$RESP" | grep -q 'SLOW-DONE y' && echo "$RESP" | grep -q 'SLOW-DONE z'; then
+if <<<"$RESP" grep -q 'SLOW-DONE x' && <<<"$RESP" grep -q 'SLOW-DONE y' && <<<"$RESP" grep -q 'SLOW-DONE z'; then
     test_passed "Parallel components - each call gets its own input"
 else
     test_failed "Parallel components - each call gets its own input" "resp=$RESP log=$(tail -5 "$LOG_FILE")"
@@ -277,17 +277,17 @@ START=$(python3 -c 'import time; print(time.time())')
 RESP=$("$KDEPS_BIN" run "$ITEMS_DIR/workflow.yaml" 2> "$LOG_FILE" | tr -d ' \n')
 ELAPSED=$(python3 -c "import time; print(round(time.time() - $START, 2))")
 
-if echo "$RESP" | grep -qF '"list":["SLOW-DONEa","SLOW-DONEb","SLOW-DONEc"]'; then
+if <<<"$RESP" grep -qF '"list":["SLOW-DONEa","SLOW-DONEb","SLOW-DONEc"]'; then
     test_passed "Parallel items - the answers keep the order, without the skipped item"
 else
     test_failed "Parallel items - the answers keep the order, without the skipped item" "resp=$RESP log=$(tail -5 "$LOG_FILE")"
 fi
-if echo "$RESP" | grep -qF '"chain":["SLOW-DONEfirst","SLOW-DONEafter_x"]'; then
+if <<<"$RESP" grep -qF '"chain":["SLOW-DONEfirst","SLOW-DONEafter_x"]'; then
     test_passed "Items - an item reads what the item before saved"
 else
     test_failed "Items - an item reads what the item before saved" "resp=$RESP"
 fi
-if echo "$RESP" | grep -q 'p1.*p2.*q1.*q2'; then
+if <<<"$RESP" grep -q 'p1.*p2.*q1.*q2'; then
     test_passed "Items - a component that an item calls runs its own list"
 else
     test_failed "Items - a component that an item calls runs its own list" "resp=$RESP log=$(tail -5 "$LOG_FILE")"
@@ -377,7 +377,7 @@ STEPS_PORT="$KDEPS_BOUND_PORT"
 START=$(python3 -c 'import time; print(time.time())')
 RESP=$(curl -s --max-time 30 "http://127.0.0.1:${STEPS_PORT}/steps" 2>&1)
 ELAPSED=$(python3 -c "import time; print(round(time.time() - $START, 2))")
-if echo "$RESP" | grep -qF '/x/y' && echo "$RESP" | grep -q 'script-x.*script-y'; then
+if <<<"$RESP" grep -qF '/x/y' && <<<"$RESP" grep -q 'script-x.*script-y'; then
     test_passed "Parallel steps - the response has the output of each step"
 else
     test_failed "Parallel steps - the response has the output of each step" "resp=$RESP log=$(tail -5 "$LOG_FILE")"

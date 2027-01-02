@@ -289,7 +289,7 @@ if command -v node &> /dev/null && command -v npm &> /dev/null; then
             BROWSER_EXIT=$?
 
             # Check for common environment issues
-            if echo "$BROWSER_OUTPUT" | grep -q -E "ENOENT|uv_cwd|Cannot find module"; then
+            if <<<"$BROWSER_OUTPUT" grep -q -E "ENOENT|uv_cwd|Cannot find module"; then
                 echo "  Browser test environment issue detected"
                 test_skipped "ChatGPT Clone - Browser tests (environment issue - node/puppeteer setup)"
             elif [ $BROWSER_EXIT -eq 0 ]; then

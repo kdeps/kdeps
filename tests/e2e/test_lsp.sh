@@ -75,6 +75,30 @@ if command -v python3 >/dev/null 2>&1; then
     else
         test_failed "the file is not written, and the copy of the check is not shown" "Output: $output"
     fi
+
+    # A step that is not in flow.requires: the quick fix writes the lines.
+    requires=$'flow:\n  requires:\n    - llm\n'
+    output=$(cd "$LSP_DIR/shop" && python3 "$SCRIPT_DIR/helpers/lsp_session.py" "$KDEPS_BIN" \
+        "$STEP" "$requires" "" 2>&1 </dev/null)
+    if output_grep_fixed "fix: Add llm to flow.requires" "$output" &&
+        output_grep_fixed "fixed is the saved text: True" "$output" && output_grep_fixed "fixed: 0" "$output"; then
+        test_passed "the quick fix adds a step to flow.requires"
+    else
+        test_failed "the quick fix adds a step to flow.requires" "Output: $output"
+    fi
+
+    # An input that a component needs: the quick fix writes it with an empty value.
+    (cd "$LSP_DIR/shop" && "$KDEPS_BIN" add http_request fetch --with url=https://example.com >/dev/null 2>&1 </dev/null)
+    FETCH="$LSP_DIR/shop/resources/fetch.yaml"
+    url=$(grep '^    url:' "$FETCH")
+    output=$(cd "$LSP_DIR/shop" && python3 "$SCRIPT_DIR/helpers/lsp_session.py" "$KDEPS_BIN" \
+        "$FETCH" "$url" "" 2>&1 </dev/null)
+    if output_grep_fixed 'fix: Add url: "" to with' "$output" &&
+        output_grep_fixed 'requires input "url" but it is empty: set it under with' "$output"; then
+        test_passed "the quick fix adds an input that a component needs"
+    else
+        test_failed "the quick fix adds an input that a component needs" "Output: $output"
+    fi
 else
     test_skipped "a wrong field is marked before the file is saved (no python3)"
 fi

@@ -12,7 +12,7 @@ install kdeps -> kdeps new -> kdeps run --dev -> ask a question
 
 ## Before you start
 
-- A terminal on macOS, Linux or Windows. On Windows, that is PowerShell, not the Command Prompt (`cmd.exe`); Git Bash and WSL work with the macOS or Linux commands.
+- A terminal: the window where you type commands. On a Mac, press `Cmd+Space` and type `Terminal`. On Windows, open the Start menu and type `PowerShell`. Use PowerShell, not the Command Prompt (`cmd.exe`); Git Bash and WSL work with the macOS or Linux commands.
 - Nothing else. The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no Python 3, kdeps downloads one for PyBot (about 25 MB).
 
 ## 1. Install kdeps
@@ -41,7 +41,7 @@ Check the install:
 kdeps --version
 ```
 
-If the shell does not find `kdeps`, open a new terminal.
+If the terminal does not find `kdeps`, open a new one.
 
 You see some questions, one time each. Press Enter to answer no to the two questions of kdeps:
 
@@ -55,12 +55,14 @@ You see some questions, one time each. Press Enter to answer no to the two quest
 
 ## 2. Make a project
 
+If you did this from the README, go to [step 5](#_5-see-how-it-works).
+
 ```bash
 kdeps new my-agent
 cd my-agent
 ```
 
-A project is a folder. This one has a workflow with two steps:
+A project is a folder. `cd` goes into it: the commands of kdeps work on the project in the folder where you are. This one has a workflow with two steps:
 
 ```text
 my-agent/
@@ -81,7 +83,7 @@ my-agent/
 kdeps run --dev
 ```
 
-The first run downloads PyBot and makes an API token. When the server is ready, kdeps prints a `curl` command and the address of the web page of your project:
+The first run downloads PyBot and makes an API token, which is the password for your agent. When the server is ready, kdeps prints a `curl` command and the address of the web page of your project:
 
 ```text
 Server ready!
@@ -98,13 +100,13 @@ Open it signed in (the link works once, on this computer, for 10 minutes):
   http://localhost:16395/#code=5f1c...
 ```
 
-With `--dev`, kdeps loads the project again each time you save a file. Stop the server with `Ctrl+C`.
+The terminal now stays busy, because the agent runs in it. Keep it open, and type other commands in a second terminal. `Ctrl+C` stops the agent. With `--dev`, kdeps loads the project again each time you save a file.
 
 <TermCast name="quickstart" title="kdeps new my-agent, kdeps run --dev, curl" label="Terminal recording of steps 2 to 4: kdeps new my-agent makes the project, kdeps run --dev starts the server and prints the curl command and the browser link, and the curl command gets a JSON answer from PyBot." :width="1082" :height="830" lazy>Steps 2 to 4, recorded with kdeps 3.48.0. The answer is from PyBot, a rule-based chatbot, not a language model.</TermCast>
 
 ## 4. Ask a question
 
-Open the last link that kdeps printed. The page opens signed in, and your browser keeps the API token. Type a question and select **Ask**.
+Copy the last link that kdeps printed into your browser. The page opens signed in, and your browser keeps the API token. Type a question and select **Ask**.
 
 <figure class="doc-shot">
   <img src="/demo/quickstart-page.webp" alt="The web page of the project. It has the title my-agent, a field with the question Hello! and an Ask button. Below is the answer: Hi there, what do you need? A note says that the answer is from PyBot, a rule-based chatbot, not an AI model." width="820" height="470" loading="lazy">
@@ -117,7 +119,7 @@ If there is no such link, or if it is too old, open `http://localhost:16395`. Th
 kdeps config --token
 ```
 
-A program calls the same agent with HTTP. Paste the command that kdeps printed in the second terminal. It works as printed: `kdeps config --token` reads the token that the first run saved.
+A program calls the same agent with HTTP, as a browser does. To try that, paste the `curl` command that kdeps printed into the second terminal. It works as printed: `kdeps config --token` reads the token that the first run saved.
 
 ::: code-group
 
@@ -135,7 +137,7 @@ curl -X POST http://localhost:16395/api/v1/chat \
 
 :::
 
-In a release after 3.49.0, [`kdeps ask "Hello!"`](/workflow/ask-your-agent) does the same with no token and no JSON.
+In a release after 3.50.0, [`kdeps ask "Hello!"`](/workflow/ask-your-agent) does the same with no token and no JSON.
 
 The agent answers with JSON. `data` has the answer and the name of the model. The `meta` part has the id and the time of the request, and the model that ran:
 
@@ -219,13 +221,36 @@ In `workflow.yaml`, `targetActionId: response` names the step that makes the res
 
 ## 6. Change it
 
-Keep `kdeps run --dev` open. In `resources/response.yaml`, add one line below `answer:`:
+Keep `kdeps run --dev` open. In the second terminal, go to the project, if you are not in it yet, and open a file of it in a text editor:
+
+::: code-group
+
+```bash [macOS]
+cd my-agent
+open -e resources/response.yaml
+```
+
+```bash [Linux]
+cd my-agent
+nano resources/response.yaml
+```
+
+```powershell [Windows (PowerShell)]
+cd my-agent
+notepad resources\response.yaml
+```
+
+:::
+
+Any other text editor is good too. In `nano`, `Ctrl+O` and Enter save the file, and `Ctrl+X` closes it. Below the line `answer:`, paste this line:
 
 ```yaml
     question: get('q')
 ```
 
-Save the file and ask again with `curl`. The page shows only `answer`:
+Start it with four spaces, so that it is exactly below `answer:`. In YAML, the spaces at the start of a line say what belongs together, and a tab does not work. If you type the line, TextEdit on a Mac can make `Question` of `question`.
+
+Save the file. If you made a mistake, the terminal of `kdeps run --dev` shows `Reload failed` with the number of the line, and the agent continues with the old file. Ask again with `curl`. The page shows only `answer`:
 
 ::: code-group
 
@@ -260,7 +285,7 @@ The reply has the new field. You did not start the server again:
 
 ## 7. Test it
 
-The project has three tests in `workflow.yaml`. kdeps calls a test an eval. They need no model and no API token, and the server can stay open. The third eval gives the chat step a fixed reply with `mock:`.
+The project has three tests in `workflow.yaml`. kdeps calls a test an eval. They need no model and no API token. Run them in the second terminal, and keep the server open. The third eval gives the chat step a fixed reply with `mock:`.
 
 ```bash
 kdeps test
@@ -327,10 +352,12 @@ Your agent works. [Make your first agent your own](/workflow/customize) comes ne
 
 | You see | Do this |
 | :--- | :--- |
-| `command not found: kdeps` | Open a new terminal. If that does not help, see [Command not found](/reference/start/installation#command-not-found). |
+| `command not found: kdeps`, or `'kdeps' is not recognized` | Open a new terminal. If that does not help, see [Command not found](/reference/start/installation#command-not-found). |
 | The page says that the server did not accept the token | Run `kdeps config --token` on the computer that runs the server, and paste the full line. |
 | `401` with `authentication required` | Send the `Authorization` header of the printed command. `kdeps config --token` prints the token. |
 | `400` with `'q' is required` | Send a JSON body with a `q` field that is not empty. |
+| `workflow.yaml not found in directory` | The terminal is in a different folder. Go to the project first: `cd my-agent`. |
+| Nothing changed after you saved a file | Look in the terminal of `kdeps run --dev`. `Reload failed` names the file and the line. |
 | An error about a file, a key or a step | Run `kdeps validate`. It names the file, the line and the correction. |
 | A different problem | Run `kdeps doctor`. It checks the setup: the config, Python, the disk, the port and the network. Then see [Troubleshooting](/reference/troubleshooting). |
 

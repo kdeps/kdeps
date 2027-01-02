@@ -16,6 +16,7 @@
 # E2E: what a newcomer is told when a run fails: a mistyped name, an agent that
 # is not installed, broken YAML, and a model download that stops halfway.
 
+# Starts servers on port 16395, the default of kdeps (e2e.sh reads this line).
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -19,6 +19,7 @@
 
 # E2E test for file upload handling feature (uses examples/file-upload)
 
+# Starts a server on port 16395, the default of kdeps (e2e.sh reads this line).
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -180,7 +181,7 @@ evals:
     request: {path: /f, query: {name: nothing.csv}}
     assert: {status: 404}
 YAML
-if OUT=$("$KDEPS_BIN" test "$FILES_DIR" 2>&1) && echo "$OUT" | grep -q "4 passed, 0 failed"; then
+if OUT=$("$KDEPS_BIN" test "$FILES_DIR" 2>&1) && <<<"$OUT" grep -q "4 passed, 0 failed"; then
     test_passed "File Upload - evals upload a file and get a file back"
 else
     test_failed "File Upload - evals upload a file and get a file back" "$OUT"

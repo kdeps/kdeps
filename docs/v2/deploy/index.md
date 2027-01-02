@@ -46,6 +46,7 @@ You write no Dockerfile. kdeps makes the image from `workflow.yaml`.
 
 - [Put your agent online](/deploy/online) - a server, a domain name, HTTPS, and a token for each person
 - [Keep an agent running](/deploy/keep-running) - Linux, macOS, Windows, restarts, stops and health checks
+- [Get a message when an agent fails](/deploy/alerts) - Slack, Teams, Telegram, email, and a monitor for the computer itself
 - [Look after a running agent](/deploy/operate) - the health check, the log of a failed request, the limits
 - [Web server mode](/deploy/webserver) - serve a web page with the agent
 - [A CI pipeline](/reference/deploy/) - validate, package, build and deploy for each tag, with GitHub Actions or GitLab CI

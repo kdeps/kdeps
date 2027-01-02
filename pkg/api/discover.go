@@ -31,9 +31,11 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 // Running kdeps processes advertise their kdeps API in one file each, so
@@ -119,16 +121,28 @@ func Advertise(ctx context.Context, s *Server, dir string) (func(), error) {
 		return nil, fmt.Errorf("api: advertise: %w", err)
 	}
 	go Endpoints(ctx) // removes the files of processes that are gone
-	return func() { _ = os.Remove(file) }, nil
+	return func() {
+		describing.Lock() // a change in progress would put the file back
+		defer describing.Unlock()
+		_ = filelock.Remove(file)
+	}, nil
 }
 
 func advertisedFile(pid int) string {
 	return filepath.Join(AdvertiseDir(), advertisePrefix+strconv.Itoa(pid)+advertiseSuffix)
 }
 
+// describing keeps two parts of this process, such as its server and its
+// listeners, from writing over the change of each other.
+//
+//nolint:gochecknoglobals // one file for each process
+var describing sync.Mutex
+
 // Describe changes what this process advertises, such as its name when the
 // workflow is read. It does nothing in a process that does not advertise.
 func Describe(change func(ep *Endpoint)) error {
+	describing.Lock()
+	defer describing.Unlock()
 	file := advertisedFile(os.Getpid())
 	data, err := os.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -150,7 +164,7 @@ func Describe(change func(ep *Endpoint)) error {
 	if err = os.WriteFile(next, data, advertisePerm); err != nil {
 		return fmt.Errorf("api: advertise: %w", err)
 	}
-	if err = os.Rename(next, file); err != nil {
+	if err = filelock.Rename(next, file); err != nil {
 		_ = os.Remove(next)
 		return fmt.Errorf("api: advertise: %w", err)
 	}

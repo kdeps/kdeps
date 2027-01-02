@@ -73,6 +73,7 @@ kdeps keeps the text of a person only where you ask for it. All of it is on your
 | Saved values | a step that uses `'saved'` | `~/.kdeps/saved` | until the workflow removes them |
 | Details that a person gave | a chat with [`harness.output.collect`](/workflow/collect-details) | the session of the visitor, or `~/.kdeps/saved` with `collect.session` | until all is complete, `session.ttl`, or 7 days |
 | Reminders and jobs for later | a step or a chat that uses [`later_add`](/workflow/later) | `~/.kdeps/later` | until the job ran. A failed one: 30 days |
+| What failed: the text of each error | `kdeps run` without `--dev` ([`kdeps alerts`](/deploy/alerts)) | `~/.kdeps/alerts` | 7 days after it works again, or `kdeps alerts --clear` (in a release after 3.49.0) |
 | Results of a list | a step with [`flow.resume`](/workflow/items#long-lists-that-stop) | `~/.kdeps/items` | until a run completes with no failed item, or the time that `resume` gives |
 | Failed lines and webhook runs | [listeners](/workflow/input-sources) | `~/.kdeps/projects` | webhook runs: a day by default. Failed lines: until you delete them |
 | Answers of background runs | a route with [`background: true`](/workflow/long-requests) | `~/.kdeps/projects` | a day by default |

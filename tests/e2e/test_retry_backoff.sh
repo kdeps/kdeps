@@ -68,7 +68,7 @@ fi
 
 sed -i.bak 's/backoff: 2/backoff: 0.5/' "$RB_DIR/proj/resources/flaky.yaml"
 OUT=$(cd "$RB_DIR/proj" && HOME="$RB_DIR/home" "$KDEPS_BIN" validate workflow.yaml 2>&1)
-if [ $? -ne 0 ] && echo "$OUT" | grep -q "onError.backoff"; then
+if [ $? -ne 0 ] && <<<"$OUT" grep -q "onError.backoff"; then
     test_passed "retry backoff - validate rejects a backoff below 1"
 else
     test_failed "retry backoff - validate" "$OUT"

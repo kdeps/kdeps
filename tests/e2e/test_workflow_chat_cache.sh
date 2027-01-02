@@ -93,8 +93,8 @@ asked() { grep -c -- "$1" "$E2E_MOCK_LLM_LOG"; }
 
 FIRST=$(ask long red)
 SECOND=$(ask long red)
-if [ "$(asked "CACHE-long red")" = 1 ] && ! echo "$FIRST" | grep -q '"cached"' &&
-    echo "$SECOND" | grep -Eq '"cached": *true' && echo "$SECOND" | grep -Eq '"totalTokens": *0'; then
+if [ "$(asked "CACHE-long red")" = 1 ] && ! <<<"$FIRST" grep -q '"cached"' &&
+    <<<"$SECOND" grep -Eq '"cached": *true' && <<<"$SECOND" grep -Eq '"totalTokens": *0'; then
     test_passed "Model cache - the same question calls the model once"
 else
     test_failed "Model cache - the same question calls the model once" "first=$FIRST second=$SECOND"
@@ -110,7 +110,7 @@ fi
 ask short red > /dev/null
 sleep 1.2
 LATER=$(ask short red)
-if [ "$(asked "CACHE-short red")" = 2 ] && ! echo "$LATER" | grep -q '"cached"'; then
+if [ "$(asked "CACHE-short red")" = 2 ] && ! <<<"$LATER" grep -q '"cached"'; then
     test_passed "Model cache - the model answers again when the time is over"
 else
     test_failed "Model cache - the model answers again when the time is over" "later=$LATER"

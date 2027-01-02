@@ -89,7 +89,7 @@ RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
-if echo "$RESP" | grep -qF 'requires permission' && [ ! -e "$TARGET" ]; then
+if <<<"$RESP" grep -qF 'requires permission' && [ ! -e "$TARGET" ]; then
     test_passed "Workflow chat tool permission - a read-only run refuses write_file"
 else
     test_failed "Workflow chat tool permission - a read-only run refuses write_file" "resp=$RESP exists=$([ -e "$TARGET" ] && echo yes || echo no)"
@@ -105,7 +105,7 @@ fi
 # give full access without a word.
 TYPO_OUT=$(KDEPS_PERMISSION_MODE=readonly "$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
 TYPO_RC=$?
-if [ "$TYPO_RC" -ne 0 ] && echo "$TYPO_OUT" | grep -qF 'did you mean "read-only"?'; then
+if [ "$TYPO_RC" -ne 0 ] && <<<"$TYPO_OUT" grep -qF 'did you mean "read-only"?'; then
     test_passed "Workflow chat tool permission - an unknown mode stops validate"
 else
     test_failed "Workflow chat tool permission - an unknown mode stops validate" "rc=$TYPO_RC out=$TYPO_OUT"
@@ -122,7 +122,7 @@ fi
 # The mode can also come from defaults.permission_mode in config.yaml.
 printf 'defaults:\n  permission_mode: read-only\n' > "$TEST_DIR/config.yaml"
 CFG_OUT=$(env -u KDEPS_PERMISSION_MODE KDEPS_CONFIG_PATH="$TEST_DIR/config.yaml" "$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
-if echo "$CFG_OUT" | grep -qF 'Tool permissions: read-only'; then
+if <<<"$CFG_OUT" grep -qF 'Tool permissions: read-only'; then
     test_passed "Workflow chat tool permission - config.yaml defaults.permission_mode sets the mode"
 else
     test_failed "Workflow chat tool permission - config.yaml defaults.permission_mode sets the mode" "$CFG_OUT"
@@ -153,8 +153,8 @@ RESP=$(cat "$ASK_OUT")
 rm -f "$ASK_OUT"
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
-if [ -n "$REJECTED" ] && echo "$RESP" | grep -qF 'A person refused this call' \
-    && ! echo "$RESP" | grep -qF 'call again now' && [ ! -e "$TARGET" ]; then
+if [ -n "$REJECTED" ] && <<<"$RESP" grep -qF 'A person refused this call' \
+    && ! <<<"$RESP" grep -qF 'call again now' && [ ! -e "$TARGET" ]; then
     test_passed "Workflow chat tool permission - a rejected call tells the model not to retry it"
 else
     test_failed "Workflow chat tool permission - a rejected call tells the model not to retry it" "rejected=$REJECTED resp=$RESP"
@@ -185,7 +185,7 @@ fi
 RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
-if echo "$RESP" | grep -qF 'is for the components of kdeps' && [ ! -e "$TARGET" ]; then
+if <<<"$RESP" grep -qF 'is for the components of kdeps' && [ ! -e "$TARGET" ]; then
     test_passed "Workflow chat tool permission - http_request cannot run another tool"
 else
     test_failed "Workflow chat tool permission - http_request cannot run another tool" "resp=$RESP exists=$([ -e "$TARGET" ] && echo yes || echo no)"
@@ -210,7 +210,7 @@ fi
 RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
-if echo "$RESP" | grep -qF 'chat-permission-e2e'; then
+if <<<"$RESP" grep -qF 'chat-permission-e2e'; then
     test_passed "Workflow chat tool permission - read-only runs a step that only reads"
 else
     test_failed "Workflow chat tool permission - read-only runs a step that only reads" "resp=$RESP"
@@ -225,7 +225,7 @@ component:
     command: echo hi
 YAML
 STEP_OUT=$(KDEPS_PERMISSION_MODE=read-only "$KDEPS_BIN" validate "$TEST_DIR/workflow.yaml" 2>&1)
-if echo "$STEP_OUT" | grep -qF 'the step ask cannot run: stage "exec" requires permission "workspace-write"'; then
+if <<<"$STEP_OUT" grep -qF 'the step ask cannot run: stage "exec" requires permission "workspace-write"'; then
     test_passed "Workflow chat tool permission - validate names the step that the mode refuses"
 else
     test_failed "Workflow chat tool permission - validate names the step that the mode refuses" "$STEP_OUT"

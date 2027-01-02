@@ -41,7 +41,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps run` | [Dev commands](/reference/cli-dev#kdeps-run) | Run a workflow locally |
 | `kdeps [path]` | [Dev commands](/reference/cli-dev#kdeps-path-run-a-workflow) | Run `path` or `./workflow.yaml`, as `kdeps run` |
 | `kdeps validate` | [Dev commands](/reference/cli-dev#kdeps-validate) | Validate workflow config |
-| `kdeps ask` | [Dev commands](/reference/cli-dev#kdeps-ask) | Ask an agent that runs, and show its answer (in a release after 3.49.0) |
+| `kdeps ask` | [Dev commands](/reference/cli-dev#kdeps-ask) | Ask an agent that runs, and show its answer (in a release after 3.50.0) |
 | `kdeps running` | [Dev commands](/reference/cli-dev#kdeps-running) | Show the agents that run on this computer, with their addresses (in a release after 3.49.0) |
 | `kdeps stop` | [Dev commands](/reference/cli-dev#kdeps-stop) | Stop an agent that runs on this computer (in a release after 3.49.0) |
 | `kdeps restart` | [Dev commands](/reference/cli-dev#kdeps-restart) | Start an agent in the background again, after a change or a stop (in a release after 3.49.0) |
@@ -72,6 +72,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |
 | `kdeps feedback` | [Dev commands](/reference/cli-dev#kdeps-feedback) | Show what people said about the answers of your agent (in a release after 3.49.0) |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
+| `kdeps alerts` | [Dev commands](/reference/cli-dev#kdeps-alerts) | Show what fails in your running agents, and try the messages about it. It needs a kdeps release after 3.49.0. |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
 | `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List the names of the commands by task; `kdeps commands WORD` finds one by a word |
 | `kdeps completion` | [Machine commands](/reference/cli-machine#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
@@ -87,8 +88,8 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps store activate` / `kdeps store deactivate` | [Registry commands](/reference/registry/cli#paid-packages) | Save or remove the license key of your paid packages |
 | `kdeps store license` | [Registry commands](/reference/registry/cli#paid-packages) | Show what your license key covers |
 | `kdeps trust` | [Registry commands](/reference/registry/cli#what-a-paid-package-can-do) | Let a package that you bought run without asking before each step that can change something |
-| `kdeps publish` | [Registry commands](/reference/registry/cli#selling-a-package) | Share a package: free from a GitHub release, or paid with a price |
-| `kdeps store seller` | [Registry commands](/reference/registry/cli#selling-a-package) | Sign in as a seller, and show your sales, balance and payouts |
+| `kdeps publish` | [Share](/registry/#share-your-own-agent), [sell](/registry/sell) | Share a package: free from a GitHub release, or paid with a price |
+| `kdeps store seller` | [Sell your agent](/registry/sell) | Sign in as a seller, and show your sales, balance and payouts |
 | `kdeps run NAME` | [Registry commands](/reference/registry/cli#what-kdeps-installs) | Run an installed agent by name |
 | `kdeps build --to package` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-package) | Make one file of a project |
 | `kdeps build` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-build) | Build Docker image |
@@ -215,6 +216,8 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_YES` | Set `1` to answer yes to a question of kdeps, such as a model download or `kdeps upgrade --self`, when there is no terminal |
 | `KDEPS_DEBUG` | Set `true` to enable debug logging (equivalent to `--debug`). Only the value `true` works |
 | `KDEPS_LLM_PRICES` | Prices of the models as JSON, as `llm.prices` in config.yaml. See [Usage and cost](/workflow/usage#prices) |
+| `KDEPS_ALERT_TO` | Who [hears that an agent fails](/deploy/alerts): email addresses and webhook URLs, with a comma between them. Also `alerts.to` in `config.yaml` |
+| `KDEPS_ALERT_PING` | A URL that `kdeps run` calls each 5 minutes, [for a monitor](/deploy/alerts#when-the-whole-computer-is-off). Also `alerts.ping` in `config.yaml` |
 | `KDEPS_USAGE_DIR` | Folder of the history of `kdeps usage`. Default: `~/.kdeps/usage`; `off` keeps none |
 | `KDEPS_TELEMETRY` | `off` sends no [usage report](/privacy#usage-reports) from this process, also when you turned the reports on. `on` sends them, also from a CI server |
 | `KDEPS_TELEMETRY_URL` | Another address for the usage reports than `https://kdeps.io/api/v1/telemetry` |

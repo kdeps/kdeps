@@ -124,3 +124,17 @@ func TestValidateUnknownKeys_ApprovalEmail(t *testing.T) {
 	require.Len(t, w, 1)
 	assert.Contains(t, w[0], `"smtp_hots"`)
 }
+
+func TestAlertsSettings(t *testing.T) {
+	t.Setenv("KDEPS_ALERT_TO", "")
+	t.Setenv("KDEPS_ALERT_PING", "")
+	os.Unsetenv("KDEPS_ALERT_TO")
+	os.Unsetenv("KDEPS_ALERT_PING")
+	applyEnv(Config{Alerts: AlertsConfig{To: "a@example.com", Ping: "https://example.com/x"}})
+	assert.Equal(t, "a@example.com", os.Getenv("KDEPS_ALERT_TO"))
+	assert.Equal(t, "https://example.com/x", os.Getenv("KDEPS_ALERT_PING"))
+	assert.Len(t, validateUnknownKeys([]byte("alerts:\n  to: a@b.c\n  pong: x\n")), 1)
+	dst := Config{}
+	mergeConfig(&dst, &Config{Alerts: AlertsConfig{To: "b@example.com"}})
+	assert.Equal(t, "b@example.com", dst.Alerts.To)
+}

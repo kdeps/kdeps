@@ -38,13 +38,13 @@ cat > "$STORE/lock.json" << 'EOF'
 EOF
 
 OUT="$(KDEPS_ASSETS_DIR="$STORE" "$KDEPS_BIN" profile 2>&1 || true)"
-if echo "$OUT" | grep -q "Current profile: agent"; then
+if <<<"$OUT" grep -q "Current profile: agent"; then
     test_passed "profile status prints current profile"
 else
     test_failed "profile status prints current profile" "$OUT"
 fi
 
-if echo "$OUT" | grep -q "kdeps profile <name>"; then
+if <<<"$OUT" grep -q "kdeps profile <name>"; then
     test_passed "profile status names how to change it"
 else
     test_failed "profile status names how to change it" "$OUT"

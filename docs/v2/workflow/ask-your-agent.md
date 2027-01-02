@@ -18,7 +18,7 @@ model: pybot
 
 kdeps knows the address, the token and the fields of your agent. You write no `curl` command and no JSON.
 
-This needs a kdeps release after 3.49.0.
+This needs a kdeps release after 3.50.0.
 
 | You want to | Do this |
 | :--- | :--- |

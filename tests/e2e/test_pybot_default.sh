@@ -65,7 +65,7 @@ chat:
     prompt: "{{ input('message') }}"
 REOF
 OUT=$(run_pybot)
-if echo "$OUT" | grep -q "PYBOT hello"; then
+if <<<"$OUT" grep -q "PYBOT hello"; then
     test_passed "pybot default - a chat with no model answers from pybot"
 else
     test_failed "pybot default - a chat with no model answers from pybot" "$(echo "$OUT" | tail -15)"
@@ -77,7 +77,7 @@ cat >> "$PB_DIR/proj/resources/llm.yaml" <<'REOF'
     maxRounds: 2
 REOF
 OUT=$(run_pybot)
-if echo "$OUT" | grep -q "PYBOT hello" && echo "$OUT" | grep -q "does not call tools"; then
+if <<<"$OUT" grep -q "PYBOT hello" && <<<"$OUT" grep -q "does not call tools"; then
     test_passed "pybot default - a chat with loop: answers and warns that pybot does not call tools"
 else
     test_failed "pybot default - a chat with loop: answers and warns that pybot does not call tools" "$(echo "$OUT" | tail -15)"

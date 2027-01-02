@@ -2,7 +2,7 @@
 
 Call the API of a workflow from curl, Python, JavaScript, or a web page.
 
-To ask the agent something yourself, use [`kdeps ask`](/workflow/ask-your-agent). `kdeps ask "Hello!" --curl` prints the `curl` command for your own fields. `kdeps ask` needs a kdeps release after 3.49.0.
+To ask the agent something yourself, use [`kdeps ask`](/workflow/ask-your-agent). `kdeps ask "Hello!" --curl` prints the `curl` command for your own fields. `kdeps ask` needs a kdeps release after 3.50.0.
 
 ## Before you start
 
@@ -51,6 +51,7 @@ In PowerShell, use this form. kdeps prints it when an agent starts on Windows:
 
 - **`curl.exe`, not `curl`.** In Windows PowerShell 5.1, `curl` is a different command, `Invoke-WebRequest`.
 - **The body goes in on stdin.** Windows PowerShell 5.1 changes the quotes of a JSON text that is an argument, so `-d '{"q":"Hello!"}'` sends text that is not JSON.
+- **A letter with an accent** becomes `?` in Windows PowerShell 5.1. Save the JSON in a file with Notepad, and send it with `--data-binary '@question.json'` and no text before `curl.exe`.
 - **A line ends with a backtick**, where the other shells have `\`.
 - **A variable of the environment** is `$env:NAME`, and you set it with `$env:NAME = "value"`. The other shells have `$NAME` and `export NAME=value`. For `NAME=value kdeps run`, set the variable on a line of its own first.
 - **A file upload** (`-F file=@invoice.pdf`) and a call with no body need only `curl.exe`.

@@ -106,20 +106,20 @@ YAML
 # model error: the served status, error.code, a message that names the
 # provider status and a next step, and no answer text.
 check() {
-    if [ "$STATUS" = "$2" ] && echo "$BODY" | grep -q '"success":false'; then
+    if [ "$STATUS" = "$2" ] && <<<"$BODY" grep -q '"success":false'; then
         test_passed "Provider stream error - $1: HTTP $2, success:false"
     else
         test_failed "Provider stream error - $1: HTTP $2, success:false" "status=$STATUS body=$BODY"
     fi
-    if echo "$BODY" | grep -q "\"code\":\"$3\"" &&
-        echo "$BODY" | grep -q "provider status $4" &&
-        echo "$BODY" | grep -q '"nextStep":"[^"]*kdeps ' &&
-        ! echo "$BODY" | grep -q "Internal server error"; then
+    if <<<"$BODY" grep -q "\"code\":\"$3\"" &&
+        <<<"$BODY" grep -q "provider status $4" &&
+        <<<"$BODY" grep -q '"nextStep":"[^"]*kdeps ' &&
+        ! <<<"$BODY" grep -q "Internal server error"; then
         test_passed "Provider stream error - $1: error.code $3 names provider status $4 and a next step"
     else
         test_failed "Provider stream error - $1: error.code $3 names provider status $4 and a next step" "body=$BODY"
     fi
-    if echo "$BODY" | grep -q "MOCK REPLY" || echo "$BODY" | grep -qi "reasoning only"; then
+    if <<<"$BODY" grep -q "MOCK REPLY" || <<<"$BODY" grep -qi "reasoning only"; then
         test_failed "Provider stream error - $1: no invented answer" "body=$BODY"
     else
         test_passed "Provider stream error - $1: no invented answer"

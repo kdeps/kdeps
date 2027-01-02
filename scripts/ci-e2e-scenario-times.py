@@ -25,8 +25,8 @@ drifted apart (new scenarios count as 10 s until they are in the file):
     scripts/ci-e2e-scenario-times.py RUN_ID [RUN_ID ...]
 
 Give a few green runs that ran every suite (merge queue runs). It reads the
-"=== scenario NAME" lines that e2e.sh prints and takes the median per runner
-OS. A scenario that is in the file and in none of the logs keeps its times.
+"=== output of NAME, N s" lines that e2e.sh prints with E2E_LANES and takes the
+median per runner OS. A scenario that is in the file and in none of the logs keeps its times.
 Needs the gh CLI, signed in.
 """
 
@@ -37,22 +37,16 @@ import re
 import statistics
 import subprocess
 import sys
-from datetime import datetime
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "kdeps/kdeps")
 OUT = os.path.join(os.path.dirname(__file__), "..", "tests", "e2e", "scenario-times.tsv")
-LINE = re.compile(r"\ufeff?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\S*Z (.*)")
-START = re.compile(r"^=== scenario (\S+) \(")
+TOOK = re.compile(r"^\S*Z === output of (\S+), (\d+) s ")
 
 
 def gh(path):
     return subprocess.run(
         ["gh", "api", path], check=True, capture_output=True, text=True, errors="replace"
     ).stdout
-
-
-def stamp(text):
-    return datetime.fromisoformat(text[:19])
 
 
 def main(run_ids):
@@ -64,20 +58,10 @@ def main(run_ids):
         for job in jobs:
             if "e2e" not in job["name"] or job["conclusion"] != "success":
                 continue
-            step = next((s for s in job["steps"] if s["name"] == "Test E2E"), None)
-            if step is None:
-                continue
             runner = "windows" if "windows" in job["name"] else "linux"
-            starts = []
             for line in gh(f"repos/{REPO}/actions/jobs/{job['id']}/logs").splitlines():
-                m = LINE.match(line)
-                found = m and START.match(m.group(2))
-                if found:
-                    starts.append((stamp(m.group(1)), found.group(1)))
-            end = stamp(step["completed_at"])
-            for i, (at, name) in enumerate(starts):
-                until = starts[i + 1][0] if i + 1 < len(starts) else end
-                times[runner][name].append((until - at).total_seconds())
+                if found := TOOK.match(line):
+                    times[runner][found.group(1)].append(int(found.group(2)))
 
     rows = {}
     if os.path.exists(OUT):

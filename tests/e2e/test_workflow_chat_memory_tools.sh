@@ -108,12 +108,12 @@ RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
-if echo "$RESP" | grep -q 'TOOL RESULT Saved' || echo "$RESP" | grep -q 'TOOL RESULT .*e2e-color'; then
+if <<<"$RESP" grep -q 'TOOL RESULT Saved' || <<<"$RESP" grep -q 'TOOL RESULT .*e2e-color'; then
     test_passed "Workflow chat memory tools - memory_save writes the project's memory with no flag"
 else
     test_failed "Workflow chat memory tools - memory_save writes the run's memory store" "resp=$RESP"
 fi
-if echo "$RESP" | grep -q 'TOOL RESULT No notes in the knowledge vault'; then
+if <<<"$RESP" grep -q 'TOOL RESULT No notes in the knowledge vault'; then
     test_passed "Workflow chat memory tools - knowledge_recall answers from the vault"
 else
     test_failed "Workflow chat memory tools - knowledge_recall answers from the vault" "resp=$RESP"

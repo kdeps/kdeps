@@ -122,7 +122,7 @@ if ! start_kdeps round_robin; then
 fi
 
 RESP=$(curl -s --max-time 60 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
-if echo "$RESP" | grep -q "TOOL RESULT"; then
+if <<<"$RESP" grep -q "TOOL RESULT"; then
     test_passed "Subagent routes - the chat gets the report of its subagent"
 else
     test_failed "Subagent routes - the chat gets the report of its subagent" "resp=$RESP log=$(tail -5 "$LOG_FILE")"

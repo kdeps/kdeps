@@ -65,8 +65,8 @@ check_model_available() {
     fi
     
     # Check if model exists (exact match or prefix match like "tinydolphin:latest")
-    if echo "$response" | grep -q "\"name\":\"${model_name}\"" || \
-       echo "$response" | grep -q "\"name\":\"${model_name}:"; then
+    if <<<"$response" grep -q "\"name\":\"${model_name}\"" || \
+       <<<"$response" grep -q "\"name\":\"${model_name}:"; then
         return 0
     fi
     return 1
@@ -149,7 +149,7 @@ for _attempt in 1 2 3; do
 done
 
 OLLAMA_DEGRADED=0
-if [ -n "$DIRECT_RESPONSE" ] && echo "$DIRECT_RESPONSE" | grep -q '"content"'; then
+if [ -n "$DIRECT_RESPONSE" ] && <<<"$DIRECT_RESPONSE" grep -q '"content"'; then
     CONTENT=$(echo "$DIRECT_RESPONSE" | grep -o '"content":"[^"]*"' | head -1 | sed 's/"content":"//;s/"$//')
     test_passed "Direct Ollama API - Response received: $CONTENT"
 else
@@ -246,7 +246,7 @@ else
                 fi
             else
                 # No jq, check for success in response
-                if echo "$BODY" | grep -q '"success":true'; then
+                if <<<"$BODY" grep -q '"success":true'; then
                     test_passed "Chatbot LLM - Response indicates success"
                 else
                     test_failed "Chatbot LLM - Response indicates failure" "$BODY"
@@ -308,9 +308,9 @@ if [ $? -eq 0 ] && [ -n "$JSON_RESPONSE" ]; then
     CONTENT=$(echo "$JSON_RESPONSE" | grep -o '"content":"[^"]*"' | head -1 | sed 's/"content":"//;s/"$//' | sed 's/\\n/ /g')
     
     # Try to parse the content as JSON
-    if echo "$CONTENT" | grep -q '{'; then
+    if <<<"$CONTENT" grep -q '{'; then
         test_passed "JSON response format - LLM returned JSON structure"
-        if echo "$CONTENT" | grep -qi 'paris\|capital'; then
+        if <<<"$CONTENT" grep -qi 'paris\|capital'; then
             test_passed "JSON response format - Content contains expected answer"
         fi
     else

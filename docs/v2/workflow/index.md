@@ -79,6 +79,7 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 | Ask it something from the terminal | [Ask your agent in the terminal](/workflow/ask-your-agent) |
 | Keep it running with the terminal closed | [Run agents in the background](/workflow/background) |
 | Let other people use it | [Make a web page](/workflow/web-page), [Show it with a link](/workflow/share), [Put it online](/deploy/online) |
+| Give it away, or sell it | [Share your own agent](/registry/#share-your-own-agent), [Sell your agent](/registry/sell) |
 | See what it uses and keeps | [Usage and cost](/workflow/usage), [Your data on disk](/workflow/data-on-disk) |
 
 ## Read next

@@ -30,6 +30,7 @@ import (
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -39,7 +40,7 @@ const (
 	// logPoll is how often --follow looks for new lines, and logAlive how
 	// often it looks if the agent still runs.
 	logPoll  = 200 * time.Millisecond
-	logAlive = 2 * time.Second
+	logAlive = time.Second
 )
 
 func newLogsCmd() *cobra.Command {
@@ -70,16 +71,16 @@ of the time before it.`,
 			if err != nil {
 				return err
 			}
-			log, err := os.Open(run.log())
+			log, err := filelock.Open(run.log())
 			if err != nil {
 				return err
+			}
+			if follow {
+				return followLog(ctx, out, log, run, lines)
 			}
 			defer log.Close()
 			if err = printTail(out, log, lines); err != nil {
 				return err
-			}
-			if follow {
-				return followLog(ctx, out, log, run)
 			}
 			if info, statErr := log.Stat(); statErr == nil && info.Size() == 0 {
 				fmt.Fprintln(cmd.ErrOrStderr(), notices.Text("logs.empty", "name", run.Name))
@@ -88,7 +89,8 @@ of the time before it.`,
 		},
 	}
 	cmd.Flags().IntVarP(&lines, "lines", "n", logLines, "How many of the last lines to show")
-	cmd.Flags().BoolVarP(&follow, "follow", "f", false, "Show each new line, until Ctrl+C or the end of the agent")
+	cmd.Flags().
+		BoolVarP(&follow, "follow", "f", false, "Show each new line, until Ctrl+C or the end of the agent. It goes on after kdeps restart.")
 	return cmd
 }
 
@@ -131,18 +133,36 @@ func printTail(out io.Writer, log io.ReadSeeker, n int) error {
 	return err
 }
 
-// followLog prints what comes into log, until ctx ends or the agent does.
-func followLog(ctx context.Context, out io.Writer, log *os.File, run *backgroundRun) error {
-	checked := time.Time{}
+// followLog prints the last lines of log and what comes into it, until ctx ends
+// or the agent does. After a kdeps restart it goes on with the log of the new
+// run. It closes log.
+func followLog(ctx context.Context, out io.Writer, log *os.File, run *backgroundRun, lines int) error {
+	defer func() { _ = log.Close() }()
+	if err := printTail(out, log, lines); err != nil {
+		return err
+	}
+	checked, missing := time.Time{}, 0
 	for {
-		ended := false
 		if time.Since(checked) > logAlive {
-			checked, ended = time.Now(), runningFrom(ctx, run.log()) == nil
+			checked = time.Now()
+			if missing++; runningFrom(ctx, run.log()) != nil {
+				missing = 0
+			}
 		}
+		next := newerLog(log, run.log()) // before the rest of the old one: nobody writes there now
 		if err := printNew(out, log); err != nil {
+			if next != nil {
+				_ = next.Close()
+			}
 			return err
 		}
-		if ended {
+		if next != nil {
+			_ = log.Close()
+			log, missing = next, 0
+			fmt.Fprintln(out, "\n"+notices.Text("logs.restarted", "name", run.Name))
+			continue
+		}
+		if missing > 1 { // one time is the moment between the stop and the start of a restart
 			fmt.Fprintln(out, notices.Text("logs.ended", "name", run.Name))
 			return nil
 		}
@@ -152,6 +172,23 @@ func followLog(ctx context.Context, out io.Writer, log *os.File, run *background
 		case <-time.After(logPoll):
 		}
 	}
+}
+
+// newerLog opens the log at path when it is not the file of log any more: a new
+// run started. Otherwise it is nil.
+func newerLog(log *os.File, path string) *os.File {
+	now, err := os.Stat(path)
+	if err != nil {
+		return nil
+	}
+	if old, statErr := log.Stat(); statErr != nil || os.SameFile(old, now) {
+		return nil
+	}
+	next, err := filelock.Open(path)
+	if err != nil {
+		return nil
+	}
+	return next
 }
 
 // printNew prints what was written after the position of log. A log that is

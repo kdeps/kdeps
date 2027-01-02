@@ -132,12 +132,12 @@ else
 fi
 
 OUTPUT=$(ISO_E2E_TOKEN="e2e-secret" "$KDEPS_BIN" build --to iso "$ISO_API_DIR" --api-token-env ISO_E2E_TOKEN --show-config 2>&1 || true)
-if echo "$OUTPUT" | grep -q "KDEPS_API_AUTH_TOKEN=<value of ISO_E2E_TOKEN>" && ! echo "$OUTPUT" | grep -q "e2e-secret"; then
+if <<<"$OUTPUT" grep -q "KDEPS_API_AUTH_TOKEN=<value of ISO_E2E_TOKEN>" && ! <<<"$OUTPUT" grep -q "e2e-secret"; then
     test_passed "export iso --show-config - masks the token"
 else
     test_failed "export iso --show-config - masks the token" "Output: $OUTPUT"
 fi
-if ! echo "$OUTPUT" | grep -q "getty" && ! echo "$OUTPUT" | grep -q "apk add"; then
+if ! <<<"$OUTPUT" grep -q "getty" && ! <<<"$OUTPUT" grep -q "apk add"; then
     test_passed "export iso --show-config - no login console, no boot-time package install"
 else
     test_failed "export iso --show-config - no login console, no boot-time package install" "Output: $OUTPUT"
