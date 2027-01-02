@@ -64,7 +64,7 @@ The other changes need the next release.
 **Good to know:**
 
 - `kdeps add page` makes a web page with a form for each route of your agent. See [Make a web page for your agent](/workflow/web-page).
-- With `feedback: true`, people can say that an answer is wrong, and `kdeps feedback` shows it. Without it, nothing changes in an answer. See [Hear when an answer is wrong](/workflow/feedback).
+- With `feedback: true`, people can say that an answer is wrong, and `kdeps feedback` shows it (after 3.49.0). Without it, nothing changes in an answer. See [Hear when an answer is wrong](/workflow/feedback).
 - `kdeps --version` and `kdeps --help` no longer ask about usage reports. `kdeps new` and `kdeps run` ask it, one time.
 
 ## 3.49.0
