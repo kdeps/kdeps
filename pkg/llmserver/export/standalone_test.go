@@ -79,6 +79,24 @@ func TestStandaloneRouterListsTheServers(t *testing.T) {
 	}
 }
 
+// --watch writes the list again with the servers that answer.
+func TestStandaloneEndpointsOfSomeServers(t *testing.T) {
+	r := k8sRecipe()
+	router := standaloneOf(t, recipe.EngineVLLM, "10.0.0.10", "10.0.0.11")
+	all, err := StandaloneEndpoints(router.Servers, r)
+	if err != nil || all != router.Files[StandaloneEndpointsFile] {
+		t.Errorf("the list of all servers must be the first list: %v\n%s", err, all)
+	}
+	one, err := StandaloneEndpoints(router.Servers[1:], r)
+	if err != nil || strings.Contains(one, "10.0.0.10") || !strings.Contains(one, "10.0.0.11") {
+		t.Errorf("the list of the second server: %v\n%s", err, one)
+	}
+	none, err := StandaloneEndpoints(nil, r)
+	if err != nil || !strings.Contains(none, "endpoints: []") {
+		t.Errorf("the list of no server: %v\n%s", err, none)
+	}
+}
+
 // A server keeps its name when the list changes: the router then keeps
 // what it knows of that server.
 func TestStandaloneRouterServerNamesDoNotDependOnTheOrder(t *testing.T) {

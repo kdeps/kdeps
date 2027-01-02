@@ -226,6 +226,13 @@ func ipv4Of(host string, lookup func(string) ([]net.IP, error)) (string, error) 
 	return "", fmt.Errorf("the name %s has no IPv4 address, and the llm-d router calls IPv4 addresses only", host)
 }
 
+// StandaloneEndpoints is the content of StandaloneEndpointsFile for servers:
+// all the servers of GenerateStandaloneRouter, or those of them that answer
+// now. An empty list is correct: the router then has no server.
+func StandaloneEndpoints(servers []StandaloneServer, r *recipe.Recipe) (string, error) {
+	return standaloneEndpoints(servers, r, RouterReadsMetrics(r))
+}
+
 // standaloneEndpoints is the file that the router reads the servers from. The
 // router reads it again when it changes.
 func standaloneEndpoints(servers []StandaloneServer, r *recipe.Recipe, metrics bool) (string, error) {
