@@ -42,7 +42,7 @@ case $w in
     post $U/competitors '{"name":"Zulip"}' 900
     post $U/competitors '{"name":"Bigtalk","notes":"Chat for enterprise only. Price on request."}' 900
     get $U/map 3000
-    post $U/ask '{"question":"Which segment has the most competitors?"}'; post $U/ask '{"question":"Which competitors have no free plan, and what do they charge?"}'; post $U/ask '{"question":"Who sells to small business?"}' ;;
+    post $U/ask '{"question":"Which segment has the most competitors?"}'; post $U/ask '{"question":"Which competitors have no free plan, and what do they charge?"}'; post $U/ask '{"question":"Who sells to small business?"}'; post $U/ask '{"question":"How many competitors do we have, and what are their weaknesses?"}' ;;
   books)
     for a in bookkeeping-agency docchase-agent; do kdeps install $a | tail -1; done
     up docchase-agent DOCCHASE_BOOKS_URL=http://127.0.0.1:17300
@@ -55,8 +55,8 @@ case $w in
     post $U/api/v1/orders '{}'; post $U/api/v1/decisions '{"order": 2, "decision": "approve"}'; post $U/api/v1/decisions '{"order": 2, "decision": "approve", "approver": "Maria"}'
     for q in "Which supplier is cheapest for parmesan?" "What waits for my approval?" "What did the policy refuse?"; do post $U/api/v1/ask "{\"question\": \"$q\"}"; done; get $U/api/v1/audit ;;
   leads)
-    for a in leadscore-agency frontdesk-agency; do kdeps install $a | tail -1; done
-    up leadscore-agency; up frontdesk-agency FRONTDESK_LEADSCORE_URL=http://127.0.0.1:17220/api/v1/leads FRONTDESK_LEADSCORE_TOKEN=dev-token
+    for a in frontdesk-agency; do kdeps install $a | tail -1; done
+    up "$here/pk/agencies/leadscore-agency"; up frontdesk-agency FRONTDESK_LEADSCORE_URL=http://127.0.0.1:17220/api/v1/leads FRONTDESK_LEADSCORE_TOKEN=dev-token
     post http://127.0.0.1:17200/api/v1/inquiry '{"message": "Hello, we would like a quote for a new boiler for our office. We want it installed within two weeks. You can reach me at tom@example.com.", "name": "Tom Baker", "channel": "email"}'
     get http://127.0.0.1:17220/api/v1/leads ;;
 esac

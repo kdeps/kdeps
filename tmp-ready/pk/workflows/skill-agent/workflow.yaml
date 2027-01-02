@@ -47,6 +47,8 @@ resources:
         name: "{{ env.SKILL_MODEL | default('ministral3') }}"
         timeout: 30m
       context:
+        # A skill, a diff and the tool results: the default (8192) was too small for a review.
+        contextLength: 16384
         role: user
         prompt: |
           Task: {{ get('task') }}

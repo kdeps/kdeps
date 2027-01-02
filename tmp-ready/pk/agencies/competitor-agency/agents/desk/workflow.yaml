@@ -278,8 +278,28 @@ resources:
   # --- POST /api/v1/ask ------------------------------------------------------
   # An agent loop: the model writes its own SELECT statements with sql_read,
   # reads the rows and answers. sql_read cannot change the data.
+  # The counts for the model: a small model counts rows badly, and did not call
+  # a statement for it.
+  - actionId: counts
+    name: Count the competitors for the model
+    validations:
+      methods: [POST]
+      routes: [/api/v1/ask]
+    component:
+      name: sql
+      with:
+        connectionName: competitors
+        query: |
+          SELECT (SELECT COUNT(*) FROM competitors) AS total,
+                 coalesce((SELECT group_concat(segment || ' ' || competitors || ' (' || names || ')', '; ') FROM segment_counts), 'none') AS segments,
+                 coalesce((SELECT group_concat(name, ', ') FROM plans WHERE free_plan = 'yes'), 'none') AS free_plan,
+                 coalesce((SELECT group_concat(name, ', ') FROM plans WHERE free_plan = 'no'), 'none') AS no_free_plan
+        format: row
+
   - actionId: ask
     name: Answer a question about the map
+    flow:
+      requires: [counts]
     validations:
       methods: [POST]
       routes: [/api/v1/ask]
@@ -314,12 +334,15 @@ resources:
               - strengths and weaknesses are short sentences with "; " between them
               - evidence says what the profile comes from: 'page', 'search', 'notes' or 'none'
 
-              segment_counts(segment, competitors, names) has one row for each segment: how many competitors sell to it, and their names
+              Counted from the table now. Use these counts as they are, do not count again:
+              - Competitors in the map: {{ output('counts').total }}
+              - Competitors for each segment, the most first: {{ output('counts').segments }}
+              - With a free plan: {{ output('counts').free_plan }}
+              - With no free plan: {{ output('counts').no_free_plan }}
 
               Statements that work. Change only the words in the WHERE part:
               - All competitors: SELECT name, pricing_model, price, segments FROM competitors ORDER BY name
               - Who sells to one segment: SELECT name, price FROM competitors WHERE segments LIKE '%enterprise%'
-              - Competitors for each segment, the most first: SELECT segment, competitors, names FROM segment_counts
               - Who has one pricing model: SELECT name, price FROM competitors WHERE pricing_model = 'freemium'
               - Strengths and weaknesses: SELECT name, strengths, weaknesses FROM competitors
               - About a subject (one short word): SELECT name, summary FROM competitors WHERE lower(strengths || weaknesses || summary || price) LIKE '%offline%'
@@ -336,7 +359,7 @@ resources:
   - actionId: answer
     name: Answer
     flow:
-      requires: [known, saveCompetitor, rows, coverage, pricing, callStrategist, ask]
+      requires: [known, saveCompetitor, rows, coverage, pricing, callStrategist, counts, ask]
     apiResponse:
       success: true
       response: "{{ output('ask') != nil ? {answer: trim(output('ask').message.content)} : output('saveCompetitor') != nil ? {id: output('saveCompetitor').id, name: output('saveCompetitor').name, pricing_model: get('pricingModel', 'memory'), price: get('profile', 'memory').price, replaced: output('known').n > 0, segments: default(get('segments', 'memory'), []), strengths: get('profile', 'memory').strengths, weaknesses: get('profile', 'memory').weaknesses, summary: get('profile', 'memory').summary, evidence: default(get('evidence', 'memory'), []), sources: default(get('sources', 'memory'), []), warning: len(default(get('evidence', 'memory'), [])) == 0 ? 'Nothing was found about this competitor: give a url or notes' : ''} : info('method') == 'GET' ? {competitors: output('rows').data, count: len(output('rows').data), segments: output('coverage').data, open_segments: default(get('open', 'memory'), []), pricing: output('pricing').data, markdown: get('markdown', 'memory')} : {product: trim(get('product')), position: default(output('callStrategist')?.position, ''), watch: default(output('callStrategist')?.watch, ''), opportunities: default(get('opportunities', 'memory'), []), threats: default(get('threats', 'memory'), []), unused_pricing: default(get('unused', 'memory'), []), open_segments: default(get('open', 'memory'), []), crowded_segments: default(get('served', 'memory'), []), pricing: output('pricing').data, count: len(output('rows').data)} }}"

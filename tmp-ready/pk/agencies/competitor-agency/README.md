@@ -55,6 +55,12 @@ export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps run .
 ```
 
+Leave it running. For the commands on this page, open a second terminal and set the same token there:
+
+```bash
+export KDEPS_API_AUTH_TOKEN=dev-token
+```
+
 ## Use it in the browser
 
 The package has its own web interface. Start it, and open <http://127.0.0.1:17230/> (kdeps prints
