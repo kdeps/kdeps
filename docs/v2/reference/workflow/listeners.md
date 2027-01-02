@@ -104,16 +104,16 @@ deploy:
 | `id` | Listener name. Default `listen-<index>`. Letters, digits, `_`, `.` and `-`. |
 | `key` | A template over `.event`. Events with the same key run in order; different keys run in parallel. Empty: every event of the listener runs in order. |
 | `idempotency.key`, `idempotency.ttl` | A template over `.event`. An event whose key ran before gets that run's result and does not run again. A failed run frees its key. The key survives a restart. Default `ttl`: 24h. |
-| `with` | Goes with `listener:`: changes arguments of the tool that it calls, such as `folder: Support` for `email_inbox`. After 3.50.0. |
-| `when` | A template over `.event`. An event starts a run only when it gives text other than `false`. It replaces the `when` of a ready-made listener. Not for `webhook` (it has its own) and `later`. After 3.50.0. |
+| `with` | Goes with `listener:`: changes arguments of the tool that it calls, such as `folder: Support` for `email_inbox`. |
+| `when` | A template over `.event`. An event starts a run only when it gives text other than `false`. It replaces the `when` of a ready-made listener. Not for `webhook` (it has its own) and `later`. |
 | `file.path`, `fifo.path` | The file to follow, or the named pipe to read. |
 | `framing` | `line` (default): the event is `{"line": "..."}`. `json`: each line is a JSON object, and its fields are the event. |
 | `folder.path` | The folder to look in. `~/` is your home folder. Each new or changed file is an event: [Folder](#folder). |
 | `poll.tool` | A kdeps API tool, such as `http_request` or a [connector](/reference/resources/connectors). kdeps installs it on first use. It can also be a tool in `~/.kdeps/tools`, but not a connector in `components/` of the project. A reply that is text and not JSON is the event `{"text": "..."}`. |
 | `poll.with` | The tool arguments. Each string is a template over `.cursor`. |
 | `poll.items` | A dotted path to the event list in the reply (`result`, `data.items`). A single object is one event. A path that leads nowhere is a warning in the log. |
-| `poll.cursor`, `poll.start` | The next cursor, a template over `.item` and `.cursor`, and the first cursor. In a release after 3.50.0, `start` is a template over `.now`: with <span v-pre>`{{.now}}`</span>, the listener takes what comes after its first start. |
-| `poll.tries` | How often an item runs that fails, 1 by default. The next look tries it again, before the items after it. It counts only without `key`, `delay` and `debounce`, and does not go with `watch`, which tries 3 times. After 3.50.0. |
+| `poll.cursor`, `poll.start` | The next cursor, a template over `.item` and `.cursor`, and the first cursor. `start` is a template over `.now`: with <span v-pre>`{{.now}}`</span>, the listener takes what comes after its first start. |
+| `poll.tries` | How often an item runs that fails, 1 by default. The next look tries it again, before the items after it. It counts only without `key`, `delay` and `debounce`, and does not go with `watch`, which tries 3 times. |
 | `poll.watch` | Start a run only for what is new or changed: [Watch](#watch). |
 | `schedule.at` | A time of the day (`"9:00"`, `5pm`), or one date with its time (`"2027-01-05 09:00"`), or a list of them. A date comes one time. |
 | `schedule.days` | The days for a time in `at`: `monday`, `mon-fri`, `weekdays`, `weekend`, a day of the month (`1`, `15`), `last` (the last day of the month), or a list. Default: each day. |
@@ -163,8 +163,8 @@ component:
 | Listener | Transport | Token | The event | Reply with |
 |---|---|---|---|---|
 | `telegram_updates` | poll `getUpdates` every 2s | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN`, vault `telegram_bot_token` | the update: `input('message').text`, `input('message').chat.id` | `telegram_post` (`sendMessage`) |
-| `email_inbox` (after 3.50.0) | poll `email_read` every 60s | `EMAIL_ADDRESS`, `EMAIL_PASSWORD`, vault `email_address`, `email_password` | the email: `input('from')`, `input('subject')`, `input('text')` | `email_send` with `answer` ([Answer emails](/workflow/answer-emails)) |
-| `google_sheet_rows` (after 3.50.0) | poll `google_sheet_read` every 60s | `GOOGLE_SERVICE_ACCOUNT`, vault `google_service_account`; none for a public sheet | the row: `input('Email')` is the column Email, `input('rowNumber')` its number | `google_sheet_write` with `key: rowNumber` ([Google Sheets](/workflow/google-sheets#answer-a-google-form)) |
+| `email_inbox` | poll `email_read` every 60s | `EMAIL_ADDRESS`, `EMAIL_PASSWORD`, vault `email_address`, `email_password` | the email: `input('from')`, `input('subject')`, `input('text')` | `email_send` with `answer` ([Answer emails](/workflow/answer-emails)) |
+| `google_sheet_rows` | poll `google_sheet_read` every 60s | `GOOGLE_SERVICE_ACCOUNT`, vault `google_service_account`; none for a public sheet | the row: `input('Email')` is the column Email, `input('rowNumber')` its number | `google_sheet_write` with `key: rowNumber` ([Google Sheets](/workflow/google-sheets#answer-a-google-form)) |
 | `slack_events` | Socket Mode websocket, no public URL | `SLACK_APP_TOKEN` (`xapp-`), vault `slack_app_token` | the message or mention: `input('text')`, `input('channel')`, `input('user')` | `slack_post` (`chat.postMessage`) |
 | `discord_gateway` | Gateway websocket, heartbeat and identify | `DISCORD_BOT_TOKEN`, vault `discord_bot_token` | the message: `input('content')`, `input('channel_id')`, `input('author').username` | `discord_post` (`channels/ID/messages`) |
 | `whatsapp_webhook` | webhook `POST /whatsapp` on `:16396`, Meta handshake and signature | `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, vault `whatsapp_verify_token`, `whatsapp_app_secret` | the notification: `input('entry')[0].changes[0].value.messages[0]` | `whatsapp_post` (`v23.0/PHONE_NUMBER_ID/messages`) |

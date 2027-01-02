@@ -4,7 +4,7 @@ searchWords: send email mail smtp imap gmail outlook inbox
 
 # Email components
 
-Three kdeps components work with a mailbox. `email_send` sends an email, or saves it as a draft. `email_read` reads emails as a list. `email_update` moves an email to a folder, or marks it as read (after 3.50.0). They sign in with one address and its password.
+Three kdeps components work with a mailbox. `email_send` sends an email, or saves it as a draft. `email_read` reads emails as a list. `email_update` moves an email to a folder, or marks it as read. They sign in with one address and its password.
 
 **Needs:** [Python 3](/workflow/programs#python) on the computer that runs kdeps.
 
@@ -31,7 +31,7 @@ SMTP_HOST=mail.example.com:465      # the server that sends
 IMAP_HOST=mail.example.com          # the server that has the mailbox
 ```
 
-Outlook, Hotmail and Microsoft 365 take no password. Sign in one time with your browser (after 3.50.0): [Use an Outlook or Microsoft 365 mailbox](/workflow/outlook-mail).
+Outlook, Hotmail and Microsoft 365 take no password. Sign in one time with your browser: [Use an Outlook or Microsoft 365 mailbox](/workflow/outlook-mail).
 
 ## Send an email
 
@@ -116,7 +116,7 @@ component:
 
 </div>
 
-[Answer emails](/workflow/answer-emails) makes this agent step by step, and also sorts a mailbox into folders with `email_update`. All this needs a kdeps release after 3.50.0. That page also says what to do in 3.50.0.
+[Answer emails](/workflow/answer-emails) makes this agent step by step, and also sorts a mailbox into folders with `email_update`. That page also says what to do in 3.50.0.
 
 ## Read next
 

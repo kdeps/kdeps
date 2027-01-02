@@ -94,7 +94,7 @@ before:
 - `set('price', nil, 'saved')` removes it.
 - All callers share the values. For a value of one visitor, use `'session'`.
 - `'session'` does not work for this in a schedule, a poll or a file listener, because each of their runs is a new visitor. `kdeps validate` tells you.
-- The values are in one JSON file, `~/.kdeps/saved/NAME.json`, where NAME is `metadata.name`. Two projects with the same `metadata.name` on one computer share this file and replace the values of each other, so give each project its own name. [`kdeps copy`](/workflow/copy-agent) does this, in a release after 3.50.0. You can read and change the file. In a container, keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data).
+- The values are in one JSON file, `~/.kdeps/saved/NAME.json`, where NAME is `metadata.name`. Two projects with the same `metadata.name` on one computer share this file and replace the values of each other, so give each project its own name. [`kdeps copy`](/workflow/copy-agent) does this. You can read and change the file. In a container, keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data).
 - Each value is saved in one step. When two runs do "read, add 1, save" at the same moment, one of them can be lost: use a [database](/workflow/databases) for that, and for many records.
 
 ## Uploaded files

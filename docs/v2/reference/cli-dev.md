@@ -206,10 +206,10 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 | Flag | Description |
 |---|---|
 | `--format text` | For a person (default) |
-| `--json`, `--format json` | For an editor, a coding agent or a script. The short form needs a release after 3.50.0 |
+| `--json`, `--format json` | For an editor, a coding agent or a script. In 3.50.0 and older: `--format json` |
 | `--format github` | For GitHub Actions: the mistakes show on the lines of a pull request |
 | `--skip-env` | Check only the files: a variable, key or secret that is not set here, or a model name that this computer does not know, is a warning, not a mistake |
-| `--fix` | First correct what kdeps can: a near name, a step that is missing in `requires:` (after 3.50.0), and the format of an older kdeps. See [Let kdeps correct a mistake](#let-kdeps-correct-a-mistake) |
+| `--fix` | First correct what kdeps can: a near name, a step that is missing in `requires:`, and the format of an older kdeps. See [Let kdeps correct a mistake](#let-kdeps-correct-a-mistake) |
 | `--dry-run` | With `--fix`: show the changes and write nothing |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project |
 
@@ -335,7 +335,7 @@ Each mistake has its place: file, line and column. Several mistakes are listed t
 
 ### Let kdeps correct a mistake
 
-`kdeps validate --fix` makes the changes that an [editor](/reference/editors) offers as a quick fix, and then validates the project (after 3.50.0):
+`kdeps validate --fix` makes the changes that an [editor](/reference/editors) offers as a quick fix, and then validates the project:
 
 ```text
 $ kdeps validate --fix
@@ -354,7 +354,7 @@ When kdeps can correct a mistake, the line `To let kdeps correct what it can: kd
 
 ## `kdeps env`
 
-Fill in the API keys and other variables that a project needs. In a terminal, `kdeps env` asks for each variable that is not set. It says what the value is, where to get it, which step uses it and which values it takes. It saves each answer in `.env` next to `workflow.yaml`. The questions need a release after 3.50.0: older releases only print the lines for the shell.
+Fill in the API keys and other variables that a project needs. In a terminal, `kdeps env` asks for each variable that is not set. It says what the value is, where to get it, which step uses it and which values it takes. It saves each answer in `.env` next to `workflow.yaml`. kdeps 3.50.0 and older only print the lines for the shell.
 
 ```bash
 kdeps env                            # asks for what this project still needs
@@ -486,7 +486,7 @@ true
 17.5
 ```
 
-[`kdeps explain functions`](#kdeps-explain-functions) finds the function for a task. There is no request and no earlier step, so `input()` and `output()` give nothing: give such a value a name with `--set`. `env()` reads the variables of the shell, not the `.env` file of a project. (`explain functions` is new after 3.50.0. In 3.50.0 and older, the command is `functions`.)
+[`kdeps explain functions`](#kdeps-explain-functions) finds the function for a task. There is no request and no earlier step, so `input()` and `output()` give nothing: give such a value a name with `--set`. `env()` reads the variables of the shell, not the `.env` file of a project. (In 3.50.0 and older, the command is `functions`.)
 
 ## `kdeps explain functions`
 
@@ -539,8 +539,8 @@ kdeps explain [KEY | WORD...] [flags]
 | `kdeps explain chat`, `kdeps explain chat.loop.maxRounds` | What one key does, the values that it knows, its default, where it goes in the file, and the keys below it |
 | `kdeps explain deploy.apiServer.routes` | A key of `workflow.yaml`. A key of `component.yaml` or `agency.yaml` is found the same way |
 | `kdeps explain component.metadata.name` | The key of one file, when more than one file has it: `workflow`, `component`, `agency` or `step` goes in front |
-| `kdeps explain http_request`, `kdeps explain http_request.retry` | The inputs of a component: one that comes with kdeps, or one in `components/` of the project. For a component of kdeps, also what it gives to a later step. Of more than 7 inputs, it shows the ones that most steps use, and the names of the others (after 3.50.0): add `--verbose` to see each of them |
-| `kdeps explain fetch`, where `fetch` is a step of the project | What the step does, how a later step reads it, which steps read it, each line that names it, and the key or the component that it uses. `--verbose` also shows the keys and the components with that word (after 3.50.0) |
+| `kdeps explain http_request`, `kdeps explain http_request.retry` | The inputs of a component: one that comes with kdeps, or one in `components/` of the project. For a component of kdeps, also what it gives to a later step. Of more than 7 inputs, it shows the ones that most steps use, and the names of the others: add `--verbose` to see each of them |
+| `kdeps explain fetch`, where `fetch` is a step of the project | What the step does, how a later step reads it, which steps read it, each line that names it, and the key or the component that it uses. `--verbose` also shows the keys and the components with that word |
 | `kdeps explain timeout`, `kdeps explain retry attempts` | The keys that have every word in their name or description, and the components that have them. When a function of an expression fits the words too, the last line names the functions and the command that shows them: for `upload`, that is `get`, `file` and `info` with `kdeps explain functions upload` |
 
 ```text
@@ -709,17 +709,17 @@ kdeps new [name] [flags]
 
 | Flag | Description | Default |
 |---|---|---|
-| `--template, -t` | Template to use, or the name of an agent of `kdeps search` (after 3.50.0) | `api-service` |
+| `--template, -t` | Template to use, or the name of an agent of `kdeps search` | `api-service` |
 | `--force` | Make the project also when the folder exists. The old folder stays, with the name `NAME.bak`. kdeps 3.50.0 and older delete it, with each file in it | `false` |
 
-**Available templates:** `api-service`, `sql-agent` (an API that stores users in its own [database](/workflow/databases), with evals), `agency`, `email-bot` (the `email_inbox` listener: a draft for each new email, after 3.50.0), `telegram-bot` (the `telegram_updates` listener: messages answered by an LLM that remembers each chat, sent back with the `telegram_post` connector, and evals that need no token), `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat` on PyBot; inside a workflow directory it goes under `components/<name>/`)
+**Available templates:** `api-service`, `sql-agent` (an API that stores users in its own [database](/workflow/databases), with evals), `agency`, `email-bot` (the `email_inbox` listener: a draft for each new email), `telegram-bot` (the `telegram_updates` listener: messages answered by an LLM that remembers each chat, sent back with the `telegram_post` connector, and evals that need no token), `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat` on PyBot; inside a workflow directory it goes under `components/<name>/`)
 
 **Examples:**
 
 ```bash
 kdeps new my-agent                           # Uses api-service template
 kdeps new my-agent --template sql-agent      # SQL agent template
-kdeps new my-mail --template email-bot       # Email agent (email_inbox listener + a draft with email_send; after 3.50.0)
+kdeps new my-mail --template email-bot       # Email agent (email_inbox listener + a draft with email_send)
 kdeps new my-bot --template telegram-bot     # Telegram bot (telegram_updates listener + telegram_post)
 kdeps new my-bot --template whatsapp-bot     # WhatsApp bot (whatsapp_webhook listener + whatsapp_post)
 kdeps new my-helper --template assistant     # coding assistant; then cd my-helper && kdeps
@@ -784,7 +784,7 @@ kdeps add http_request fetch --before llm   # the step llm reads it, not the las
 kdeps add ../mycomp ask          # a component you wrote, from its folder
 kdeps add connector crm          # a new connector to a web service of your own
 kdeps add page                   # a web page with a form for each route
-kdeps add widget                 # a chat button for a website (after 3.50.0)
+kdeps add widget                 # a chat button for a website
 kdeps add curl https://api.example.com/items -H 'Authorization: Bearer KEY'   # a step from a curl command
 kdeps add openapi openapi.json   # the calls of an API from its OpenAPI file
 ```
@@ -800,7 +800,7 @@ Next:
   kdeps validate
 ```
 
-The line `read its output` has an expression that works as it is. For a component that names the fields of its result, it reads the field that a step needs most: `get('fetch').body` for `http_request`, `get('sheet').rows` for `sheet_read`. For a component whose result is text, such as `read_file`, the line is `read its output, a text, in response: get('doc')`. For another component it is `get('ID')`. When a chat step reads the new step (`--before llm`), the line says `read its output in the prompt of llm: {{ get('fetch').body }}`, because an expression in a prompt needs `{{ }}`. The line `or give it to the model` comes when one chat step runs before the last step (after 3.50.0). If you use it, [`kdeps validate --fix`](#let-kdeps-correct-a-mistake) makes the new step run before the model.
+The line `read its output` has an expression that works as it is. For a component that names the fields of its result, it reads the field that a step needs most: `get('fetch').body` for `http_request`, `get('sheet').rows` for `sheet_read`. For a component whose result is text, such as `read_file`, the line is `read its output, a text, in response: get('doc')`. For another component it is `get('ID')`. When a chat step reads the new step (`--before llm`), the line says `read its output in the prompt of llm: {{ get('fetch').body }}`, because an expression in a prompt needs `{{ }}`. The line `or give it to the model` comes when one chat step runs before the last step. If you use it, [`kdeps validate --fix`](#let-kdeps-correct-a-mistake) makes the new step run before the model.
 
 **Flags:**
 
@@ -814,18 +814,18 @@ The line `read its output` has an expression that works as it is. For a componen
 - kdeps 3.47.0 and older have no `--with`: run the command without it and set the value in the new file.
 - `--with` writes the value into the new file, so the step is ready with no edit: `kdeps add http_request fetch --with url=https://example.com` gives a project that `kdeps validate` accepts, and an open `kdeps run --dev` loads it at once. The next steps then have no "fill in" line. A text input gets the value as text. An input of a different type gets the value as YAML: `--with failOnError=true`, `--with 'query={q: kdeps}'`. A name that is not an input of the component is an error that names the closest input and lists them all, and kdeps writes no file. A `chat` step has no inputs: edit its file.
 - An input that the component gives a value for a new step is written with that value, not as a comment: `kdeps add http_request` writes `failOnError: true`, so an answer such as 404 stops the run at the new step. `--with failOnError=false` writes your value. See [A response that is an error](/reference/resources/http-client#a-response-that-is-an-error).
-- The new step has a comment line for each optional input. A component with more than 7 inputs, such as `http_request`, has lines for the ones that most steps use, and one line `# more inputs:` with the names of the others. `kdeps add --verbose` writes a line for each (after 3.50.0).
+- The new step has a comment line for each optional input. A component with more than 7 inputs, such as `http_request`, has lines for the ones that most steps use, and one line `# more inputs:` with the names of the others. `kdeps add --verbose` writes a line for each.
 - In a terminal, `kdeps add` asks for each required input that no `--with` sets: `url (The web address to call, such as https://api.example.com/items; Enter to set it later):`. Type the value, or press Enter to fill it in later. A script, a pipe or a coding agent gets no question.
 - The Tab key completes the name of a step after `--before`, as it does for `kdeps rename` and `kdeps remove`, and the name of a component for `kdeps add`, `kdeps explain` and `kdeps info`, also one that kdeps has not downloaded yet.
 - For `chat`, the next steps say `get('NAME').message.content`: the text of the answer is in `message.content`.
-- The first argument is a component (one in `components/`, or a kdeps component) or `chat`. `kdeps info components` lists the names of the kdeps components, one line for each family of names (`kdeps info components --verbose` has each with its purpose, and with `not installed` for one that kdeps downloads on its first use), and `kdeps info NAME` shows how a step calls one, with the inputs that most steps use. `--verbose` shows all of them, and where kdeps runs the component (after 3.50.0).
-- A name that no component has gives an error with the closest name, also for a component that is not on this computer yet: `no component named "htp_request" (did you mean "http_request"?)`. An everyday word gives the steps for that task, each with what it does: `kdeps add weather` shows `http_request` and `web_search`, and `kdeps add database` shows `sql` (after 3.50.0). `kdeps validate` gives the same help for a `component:` name in a resource file. A correct name needs no install: kdeps downloads the component the first time a project uses it.
+- The first argument is a component (one in `components/`, or a kdeps component) or `chat`. `kdeps info components` lists the names of the kdeps components, one line for each family of names (`kdeps info components --verbose` has each with its purpose, and with `not installed` for one that kdeps downloads on its first use), and `kdeps info NAME` shows how a step calls one, with the inputs that most steps use. `--verbose` shows all of them, and where kdeps runs the component.
+- A name that no component has gives an error with the closest name, also for a component that is not on this computer yet: `no component named "htp_request" (did you mean "http_request"?)`. An everyday word gives the steps for that task, each with what it does: `kdeps add weather` shows `http_request` and `web_search`, and `kdeps add database` shows `sql`. `kdeps validate` gives the same help for a `component:` name in a resource file. A correct name needs no install: kdeps downloads the component the first time a project uses it.
 - The first argument can also be the folder of a component you wrote (`kdeps new NAME --template component`): a path with a `/`, or starting with `.` or `~`. kdeps copies it into `components/NAME/` (leaving out `.git`) and adds a step that calls it. When `components/NAME/` is already there, kdeps uses it as it is: delete it to copy the folder again.
 - `kdeps add connector NAME` writes `components/NAME/tool.yaml`, a call of a web service with a token, and a step that calls it. Edit the address, the token and the inputs in that file. See [Your own connector](/reference/resources/connectors#your-own-connector).
 - `kdeps add curl` and a curl command write an `http_request` step with the same request, and put the keys in `.env`. Its own options are `--try` (send the request now and show the fields of the answer), `--id NAME`, `--before STEP` and `--dir`; all others are those of curl. With no command, it reads one from the terminal or from stdin. An option of curl that it does not know is an error, and kdeps writes no file. See [Use an API from its documentation](/workflow/use-an-api).
 - `kdeps add openapi FILE|URL` lists the calls of an OpenAPI 3 or Swagger 2 file. With names of calls, it writes `components/NAME/tool.yaml` and a step for each. `--chat STEP` makes them tools of a chat step in place of steps, `--name` sets the first word of the names, and `--server` the address of the service.
 - `kdeps add page [ROUTE...]` writes `public/index.html`, a web page with a form for each route, and adds `deploy.webServer` to `workflow.yaml` when it does not serve that folder. Run it again after a change of the fields: it writes only the forms. `--output public/form.html` names another file, `--replace` writes over a page that it did not make, `--feedback` lets people [rate an answer](/workflow/feedback), and `--dir` is the project folder. See [Make a web page for your agent](/workflow/web-page).
-- `kdeps add widget [ROUTE]` writes `public/chat.js`, a chat button for a website that you have, and `public/chat.html`, a page to try it. It sets `public: true` for the route, and `cors.allowOrigins` to the websites of `--site`. A simple chat step gets `loop.session` and `streaming`. `--title`, `--greeting`, `--question` and `--color` set how it looks, `--output` names another file, `--replace` writes the code of the script again, and `--dir` is the project folder. New in the releases after 3.50.0: see [Put a chat button on your website](/workflow/chat-button).
+- `kdeps add widget [ROUTE]` writes `public/chat.js`, a chat button for a website that you have, and `public/chat.html`, a page to try it. It sets `public: true` for the route, and `cors.allowOrigins` to the websites of `--site`. A simple chat step gets `loop.session` and `streaming`. `--title`, `--greeting`, `--question` and `--color` set how it looks, `--output` names another file, `--replace` writes the code of the script again, and `--dir` is the project folder. See [Put a chat button on your website](/workflow/chat-button).
 - A required input that has no value is written with an empty value to fill in. `kdeps validate` fails until each one is set, and an open `kdeps run --dev` serves the last version that loaded until then. Each optional input is a comment with its description. When no input is required, the first one is written.
 - The second argument is the step's `actionId` and file name. It defaults to the component name (`chat`, `chat2`, ... for chat steps).
 - kdeps adds the step to the `requires:` of the workflow's `targetActionId` step, in that list's own style, and keeps the other lines of that file.
@@ -853,7 +853,7 @@ The argument is a folder, a `workflow.yaml`, an `agency.yaml`, a `.kdeps` or `.k
 |---|---|---|
 | `--output`, `-o` | Write this file. `.md` gets a diagram between two comment lines, and the rest of the file stays. `.svg` is a picture, `.mmd` is Mermaid text, `.json` has everything | stdout |
 | `--format` | `text`, `mermaid`, `svg` or `json` | `text`, or from the name of `--output` |
-| `--json` | The same as `--format json` (after 3.50.0) | `false` |
+| `--json` | The same as `--format json` | `false` |
 | `--check` | With `--output`: write nothing, and fail when the file is not as kdeps would write it now | `false` |
 
 A project with a mistake shows the steps that kdeps can read, and the error below them.
@@ -862,7 +862,7 @@ A project with a mistake shows the steps that kdeps can read, and the error belo
 
 ## `kdeps copy`
 
-Make a new agent, or a new step, from one that you have: [Make a second agent from one that you have](/workflow/copy-agent). It needs a kdeps release after 3.50.0.
+Make a new agent, or a new step, from one that you have: [Make a second agent from one that you have](/workflow/copy-agent).
 
 ```bash
 kdeps copy shop shop-nl             # a second agent, with its own name and port
@@ -887,7 +887,7 @@ A name that is a step of this project and also a folder is the step. Write the f
 
 Rename a step of a project in every file that names it. Run it in the project folder.
 
-In a release after 3.50.0, it also gives an agent or an agency another name, with everything that kdeps keeps for it: [Give an agent another name](/workflow/rename-agent).
+It also gives an agent or an agency another name, with everything that kdeps keeps for it: [Give an agent another name](/workflow/rename-agent).
 
 ```bash
 kdeps rename shop store          # the agent in shop/, with its folder and its data
@@ -957,7 +957,7 @@ Next:
 
 ## `kdeps ask`
 
-Ask an agent that runs, and show its answer: [Ask your agent in the terminal](/workflow/ask-your-agent). kdeps knows the address, the token and the fields. This command needs a kdeps release after 3.50.0.
+Ask an agent that runs, and show its answer: [Ask your agent in the terminal](/workflow/ask-your-agent). kdeps knows the address, the token and the fields.
 
 ```bash
 kdeps ask "What can you do?"        # the agent of this folder
@@ -993,7 +993,7 @@ kdeps running --json
 
 | Flag | Description | Default |
 |---|---|---|
-| `--json` | Print the list as JSON, in which `status` is `running`, `starting` or `ended`. After 3.50.0; before, it was `--format` with the value `json` | `false` |
+| `--json` | Print the list as JSON, in which `status` is `running`, `starting` or `ended`. In 3.50.0 and older, it was `--format` with the value `json` | `false` |
 
 ---
 
@@ -1018,7 +1018,7 @@ The command ends with code `1` when there is no such agent.
 
 ## `kdeps restart`
 
-Start an agent in the background again with the same flags, after a change or when it ended: [Load a change](/workflow/background#load-a-change). With a mistake in the project, the agent that runs goes on as it was. This check and `--all` need a kdeps release after 3.50.0.
+Start an agent in the background again with the same flags, after a change or when it ended: [Load a change](/workflow/background#load-a-change). With a mistake in the project, the agent that runs goes on as it was.
 
 ```bash
 kdeps restart                       # the agent of this folder
@@ -1080,7 +1080,7 @@ kdeps history --save "good answers" # name the project as it is now
 | Flag | Description | Default |
 |---|---|---|
 | `--save NAME` | Give the project as it is now this name. A version with a name stays | |
-| `--json` | Print the list as JSON. After 3.50.0; before, it was `--format` with the value `json` | `false` |
+| `--json` | Print the list as JSON. In 3.50.0 and older, it was `--format` with the value `json` | `false` |
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 
 ---
@@ -1092,7 +1092,7 @@ Show or switch the model of each chat step in a project. Run it in the project f
 ```bash
 kdeps model                          # show the model of each chat step in resources/
 kdeps model --list                   # the local models that kdeps knows; needs no project
-kdeps model mistral                  # a part of a name: shows the models that have it (after 3.50.0)
+kdeps model mistral                  # a part of a name: shows the models that have it
 kdeps model --list qwen              # those with qwen in the name, each with its other sizes
 kdeps model llama3.2                 # local llamafile: 1B, 1.1 GB, offline
 kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
@@ -1127,7 +1127,7 @@ Next: kdeps validate, then kdeps run --dev
 |---|---|---|
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 | `--backend` | Backend for a model that is not in the catalog | |
-| `--dry-run` | Show the change and the disk and RAM check, and write nothing. After 3.50.0; before, it was `--plan` | `false` |
+| `--dry-run` | Show the change and the disk and RAM check, and write nothing. In 3.50.0 and older, it was `--plan` | `false` |
 | `--list` | List the local models that kdeps knows by name; with a name, those that contain it | `false` |
 | `--type` | With `--list`: only `llamafile` or `gguf` models | |
 | `--stop` | Stop the local model servers that no running agent uses | `false` |
@@ -1180,14 +1180,14 @@ kdeps feedback 3f2a9c --save "return time" --expect "30 days"
 | `--expect TEXT` | With `--save`: a text that the answer must have | |
 | `--remove` | Delete ID from the list | `false` |
 | `--format` | `text`, `json` or `csv` | `text` |
-| `--json` | The same as `--format json` (after 3.50.0) | `false` |
+| `--json` | The same as `--format json` | `false` |
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`), or a `.kdeps` file | `.` |
 
 ---
 
 ## `kdeps chats`
 
-Read the conversations that people have with your agent, when the chat step has `loop.session`: [Read what people ask your agent](/workflow/conversations). It needs a kdeps release after 3.50.0.
+Read the conversations that people have with your agent, when the chat step has `loop.session`: [Read what people ask your agent](/workflow/conversations).
 
 ```bash
 kdeps chats                     # the last conversations
@@ -1207,14 +1207,14 @@ kdeps chats --questions         # what people ask, the most frequent first
 | `--remove` | Delete the conversation ID | `false` |
 | `--agent NAME` | Only this agent (`metadata.name`), also outside its project | |
 | `--format` | `text`, `json` or `csv` | `text` |
-| `--json` | The same as `--format json` (after 3.50.0) | `false` |
+| `--json` | The same as `--format json` | `false` |
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 
 ---
 
 ## `kdeps measure`
 
-Ask an agent that runs as more and more people at the same time, and show how long they wait: [Find out how many people your agent can serve](/workflow/how-many-people). It needs a kdeps release after 3.50.0.
+Ask an agent that runs as more and more people at the same time, and show how long they wait: [Find out how many people your agent can serve](/workflow/how-many-people).
 
 ```bash
 kdeps measure "When are you open?"
@@ -1313,7 +1313,7 @@ When a step starts to wait, `kdeps run` prints a `Waiting for approval` line wit
 
 ## `kdeps edit`
 
-Open the project or one of its steps in your editor. Run it in the project folder. This needs a kdeps release after 3.50.0: in 3.50.0, `kdeps edit NAME` opens a formula.
+Open the project or one of its steps in your editor. Run it in the project folder. In kdeps 3.50.0 and older, `kdeps edit NAME` opens a formula.
 
 ```bash
 kdeps edit                                   # workflow.yaml

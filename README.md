@@ -123,7 +123,11 @@ kdeps install chatgpt-clone
 kdeps run chatgpt-clone --dev
 ```
 
-To change one, see [Ready-made agents](https://kdeps.com/registry/ready-made).
+To change one, make a project of it. kdeps copies its files into `my-chat/`:
+
+```bash
+kdeps new my-chat --template chatgpt-clone
+```
 
 ## What you can build
 
@@ -133,7 +137,7 @@ To change one, see [Ready-made agents](https://kdeps.com/registry/ready-made).
 | Agents that watch and report | [Watch a price, a page, a feed or a folder](https://kdeps.com/workflow/watch), [reports as a table or an email](https://kdeps.com/workflow/reports) |
 | Answers from your own data | [Documents, with the source](https://kdeps.com/workflow/answer-from-documents), [Excel files and databases](https://kdeps.com/workflow/ask-tables), [a whole website](https://kdeps.com/workflow/websites) |
 | Office work | [Data out of invoices](https://kdeps.com/workflow/extract-data), [sort your email](https://kdeps.com/workflow/sort-email), [sort tickets](https://kdeps.com/workflow/categories), [match payments with customers](https://kdeps.com/workflow/match-lists), [tasks from a meeting](https://kdeps.com/workflow/meeting-tasks) |
-| Texts and files | [Summaries](https://kdeps.com/workflow/summaries), [translations](https://kdeps.com/workflow/translations), [recordings and subtitles](https://kdeps.com/workflow/recordings), [PDF](https://kdeps.com/workflow/pdf), [Excel, Word and PowerPoint](https://kdeps.com/workflow/office-files) |
+| Texts and files | [Summaries](https://kdeps.com/workflow/summaries), [translations](https://kdeps.com/workflow/translations), [recordings and subtitles](https://kdeps.com/workflow/recordings), [PDF](https://kdeps.com/workflow/pdf), [Excel, Word and PowerPoint](https://kdeps.com/workflow/office-files), [Google Sheets](https://kdeps.com/workflow/google-sheets) |
 | APIs and tools | [An API with its own database](https://kdeps.com/workflow/databases), [tools for Claude, Cursor or any MCP client](examples/mcp-tools), [a team of agents](examples/agency) |
 | An AI appliance | [A USB stick that starts your agent](https://kdeps.com/reference/deploy/cli#kdeps-export-iso) |
 
@@ -151,9 +155,10 @@ To change one, see [Ready-made agents](https://kdeps.com/registry/ready-made).
 | Choose a model | [Local models](https://kdeps.com/start/local-models) |
 | Look something up | [The parts of a project](https://kdeps.com/start/concepts), [Commands](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [functions](https://kdeps.com/reference/expression-functions), [ready-made steps](https://kdeps.com/workflow/components) |
 | Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting), [debug an agent](https://kdeps.com/workflow/debug), [go back after a change](https://kdeps.com/workflow/undo), [FAQ](https://kdeps.com/reference/faq) |
+| Ask your agent a question in the terminal | [Ask your agent](https://kdeps.com/workflow/ask-your-agent) |
 | See mistakes while you type | [Set up your editor](https://kdeps.com/reference/editors) |
 | See which agents run on your computer, or stop one | [Run agents in the background](https://kdeps.com/workflow/background) |
-| Let other people use your agent | [Show it with a link](https://kdeps.com/workflow/share), [put it online](https://kdeps.com/deploy/online), [publish it](https://kdeps.com/registry/#share-your-own-agent), [sell it](https://kdeps.com/registry/sell) |
+| Let other people use your agent | [Put a chat button on your website](https://kdeps.com/workflow/chat-button), [show it with a link](https://kdeps.com/workflow/share), [put it online](https://kdeps.com/deploy/online), [publish it](https://kdeps.com/registry/#share-your-own-agent), [sell it](https://kdeps.com/registry/sell) |
 | Install in another way, or update | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
 
 ## Applications made with kdeps

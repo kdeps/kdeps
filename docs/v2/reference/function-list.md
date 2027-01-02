@@ -2,7 +2,7 @@
 
 Every function that an expression can call: 292 functions, group by group. An argument with `?` can be left out. The [expression functions reference](/reference/expression-functions) says more about most of them.
 
-In a terminal, `kdeps explain functions` prints this list, `kdeps explain functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one. (`explain functions` is new after 3.50.0. In 3.50.0 and older, the command is `functions`.)
+In a terminal, `kdeps explain functions` prints this list, `kdeps explain functions WORD` finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one. (In 3.50.0 and older, the command is `functions`.)
 
 <!-- This page is made by: kdeps explain functions --markdown. Change pkg/parser/expression/functions.catalog, not this page. -->
 

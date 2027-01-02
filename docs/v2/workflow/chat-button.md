@@ -6,7 +6,7 @@ searchWords: chat widget chatbot website button bubble embed script tag wordpres
 
 # Put a chat button on your website
 
-`kdeps add widget` makes a chat button for a website that you already have. A visitor clicks it, asks a question, and your agent answers. You add one line to the website. This needs a kdeps release after 3.50.0.
+`kdeps add widget` makes a chat button for a website that you already have. A visitor clicks it, asks a question, and your agent answers. You add one line to the website.
 
 ```bash
 kdeps add widget --site https://www.example.com

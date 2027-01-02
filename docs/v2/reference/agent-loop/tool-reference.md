@@ -318,7 +318,7 @@ A configured [identity](/reference/advanced-config#agent-identity) takes priorit
 | `discord_get`, `discord_post`, `discord_send_file` | `DISCORD_BOT_TOKEN` or vault `discord_bot_token` | Read Discord channels and messages, send messages, send a picture or a file |
 | `whatsapp_post` | `WHATSAPP_ACCESS_TOKEN` or vault `whatsapp_access_token` | Send WhatsApp messages (Cloud API) |
 | `jira_get`, `jira_post`, `jira_put` | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` or their vault secrets | Read, create and edit Jira issues |
-| `email_read`, `email_send`, `email_update` | `EMAIL_ADDRESS`, `EMAIL_PASSWORD` or vault `email_address`, `email_password`. Outlook: [sign in](/workflow/outlook-mail) | Read emails, send them, and move them to a folder (`email_update`, after 3.50.0); a person approves each `email_send` (T2) |
+| `email_read`, `email_send`, `email_update` | `EMAIL_ADDRESS`, `EMAIL_PASSWORD` or vault `email_address`, `email_password`. Outlook: [sign in](/workflow/outlook-mail) | Read emails, send them, and move them to a folder (`email_update`); a person approves each `email_send` (T2) |
 | `google_cache_create` | `GOOGLE_API_KEY` | Create a Google AI cached content object |
 | `google_cache_list` | `GOOGLE_API_KEY` | List Google AI cached content objects |
 | `google_cache_delete` | `GOOGLE_API_KEY` | Delete a Google AI cached content object |

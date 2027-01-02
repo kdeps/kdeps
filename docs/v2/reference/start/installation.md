@@ -52,7 +52,7 @@ The script installs the newest stable release into `~/.local/bin`. It checks the
 To install one version, or to use another folder, put the options after `sh -s --`:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.50.0
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.51.0
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sudo sh -s -- -b /usr/local/bin   # all users
 ```
 
@@ -67,7 +67,7 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 Installs `kdeps.exe` into `%USERPROFILE%\.local\bin` and adds it to your user `PATH`. To pin a version or choose a different directory:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.50.0 -BinDir C:\tools\bin
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1))) -Tag v3.51.0 -BinDir C:\tools\bin
 ```
 
 ## Nightly builds {#nightly-builds}
@@ -91,7 +91,7 @@ kdeps upgrade --self --nightly
 :::
 
 - `kdeps --version` shows a name such as `3.48.0-nightly202701010948`: the code after 3.48.0. Before 3.49.0, the install script gave a nightly build on most days. If you have one, the next stable release replaces it: `kdeps upgrade --self`.
-- To go back to the stable release before that, run `kdeps upgrade --self --target-version 3.50.0`.
+- To go back to the stable release before that, run `kdeps upgrade --self --target-version 3.51.0`.
 - Homebrew and Scoop have stable releases only. For them, `kdeps upgrade --self --nightly` prints the commands to run.
 
 ## Windows (wget in WSL or Git Bash)
@@ -148,7 +148,7 @@ kdeps --version
 
 The output is similar to this:
 ```
-kdeps version 3.50.0 (commit: ...)
+kdeps version 3.51.0 (commit: ...)
 ```
 
 ## Tab completion
@@ -265,7 +265,7 @@ The binary ships no prompts, schemas, templates or tool definitions. The first c
 Downloading the parts of kdeps that this command needs (first time only)...
 ```
 
-To install more at once, run `kdeps install --profile list` (a picker in the terminal) or `kdeps install --profile NAME`. The profiles are `minimum`, `workflows`, `agent`, `deploy` and `full`. `KDEPS_PROFILE=<name>` installs one on the first run. (`install --profile` is new after 3.50.0. In 3.50.0 and older, the command is `profile`.)
+To install more at once, run `kdeps install --profile list` (a picker in the terminal) or `kdeps install --profile NAME`. The profiles are `minimum`, `workflows`, `agent`, `deploy` and `full`. `KDEPS_PROFILE=<name>` installs one on the first run. (In 3.50.0 and older, the command is `profile`.)
 
 `kdeps run` installs the harness, the events, and the actions only when the workflow has a chat resource. A chat with `loop:` also installs the tools, presets, memory, and policy sets. A workflow with no chat loads the schemas, the defaults, and the model lists.
 

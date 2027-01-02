@@ -28,7 +28,7 @@ kdeps run my-agent-1.0.0.kdeps
 
 The file leaves out hidden files such as `.env`. The other person sets `KDEPS_API_AUTH_TOKEN` and the keys of the models on their computer. To try it on their own computer, they add `--dev`: kdeps then makes the token.
 
-To see what a file is before it runs, and which values it needs, use `kdeps info my-agent-1.0.0.kdeps` (after 3.50.0).
+To see what a file is before it runs, and which values it needs, use `kdeps info my-agent-1.0.0.kdeps`.
 
 ## A program for another kind of computer {#one-binary-for-each-target}
 
@@ -36,7 +36,7 @@ With no `--arch`, the program is for the kind of computer that you build on. It 
 
 ```bash
 kdeps build --to binary --arch windows-amd64   # or linux-amd64, linux-arm64, darwin-amd64, darwin-arm64
-kdeps build --to binary --arch all             # one of each (after 3.50.0)
+kdeps build --to binary --arch all             # one of each
 ```
 
 kdeps 3.50.0 and older makes all five when you give no `--arch`.
@@ -51,7 +51,7 @@ echo $KDEPS_API_AUTH_TOKEN      # the token that callers send
 ./my-agent-1.0.0-linux-amd64
 ```
 
-On your own computer, add `--dev` in place of the token: the program makes one. In programs of a kdeps after 3.50.0, `--token` prints it:
+On your own computer, add `--dev` in place of the token: the program makes one. In programs of kdeps 3.51.0 and newer, `--token` prints it:
 
 ```bash
 ./my-agent-1.0.0-linux-amd64 --dev

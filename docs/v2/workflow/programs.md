@@ -80,7 +80,7 @@ winget install Git.Git
 
 ## bash on Windows {#bash}
 
-macOS and Linux have bash. On Windows, install [git](#git): it brings bash, but does not put it where kdeps looks. A kdeps release after 3.50.0 finds it there. For 3.50.0 and older, run this line in the PowerShell window in which you start kdeps:
+macOS and Linux have bash. On Windows, install [git](#git): it brings bash, but does not put it where kdeps looks. kdeps 3.51.0 and newer find it there. For 3.50.0 and older, run this line in the PowerShell window in which you start kdeps:
 
 ```powershell
 $env:PATH = "C:\Program Files\Git\bin;$env:PATH"

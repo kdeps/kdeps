@@ -12,7 +12,7 @@ This ready-made agent looks in your inbox each minute. A model on your computer 
 
 - [kdeps](/start/installation), [Python 3](/workflow/programs#python), and 3.2 GB of free disk for the model.
 - A mailbox at Gmail, iCloud, Yahoo or Fastmail, or at a provider that gives you an IMAP server and a password.
-- **Outlook, Hotmail and Microsoft 365** take no password. A kdeps release after 3.50.0 [signs in with your browser](/workflow/outlook-mail).
+- **Outlook, Hotmail and Microsoft 365** take no password. kdeps [signs in with your browser](/workflow/outlook-mail).
 
 ## 1. Get the agent
 
@@ -125,7 +125,7 @@ For a second mailbox, make a second copy of the agent, with its own `.env`. To g
 | :--- | :--- |
 | `refused the sign-in` | Use an app password, not the password of your account |
 | `set IMAP_HOST` | Write the server of your provider in `.env`, as in [step 2](#connect) |
-| `Microsoft takes no password`, `Microsoft accepts no password` | [Sign in to Outlook or Microsoft 365](/workflow/outlook-mail). This needs a kdeps release after 3.50.0 |
+| `Microsoft takes no password`, `Microsoft accepts no password` | [Sign in to Outlook or Microsoft 365](/workflow/outlook-mail). |
 | An email in the wrong folder | Move it back. Then make the [meaning](#folders) of the two folders clearer |
 
 ## Read next

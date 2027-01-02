@@ -81,7 +81,7 @@ kdeps remove fetch              # delete the step, and list the lines that still
 
 `kdeps rename` changes each place that names the step, and gives `resources/llm.yaml` the new name. `kdeps remove` deletes the file and takes the step out of each `requires:`. It does not change a line that reads the step, such as `get('fetch')` in a prompt: it lists each one for you. Run `kdeps validate` after both. See [`kdeps rename`](/reference/cli-dev#kdeps-rename) and [`kdeps remove`](/reference/cli-dev#kdeps-remove).
 
-`kdeps copy` also takes a step from another project, with what it needs: `kdeps copy invoice --from ../shop`. See [Copy a step](/workflow/copy-agent#copy-a-step). It needs a kdeps release after 3.50.0.
+`kdeps copy` also takes a step from another project, with what it needs: `kdeps copy invoice --from ../shop`. See [Copy a step](/workflow/copy-agent#copy-a-step).
 
 ## Read next
 

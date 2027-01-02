@@ -98,9 +98,9 @@ Error: "ask" is not a kdeps command or a file. Did you mean kdeps add?
 Error: unknown flag: --background
 ```
 
-The command has a typing error, or your kdeps is older than the command. These docs also have commands of the next release, with the note "after 3.50.0" next to them.
+The command has a typing error, or your kdeps is older than the command. These docs also have commands of the next release, with the note "after 3.51.0" next to them.
 
-Fix: run `kdeps --version`. `kdeps undo`, `--share`, `--background`, `kdeps running`, `kdeps stop` and `kdeps logs` need kdeps 3.50.0. To get the newest release, run `kdeps upgrade --self`. `kdeps commands` lists the commands that you have.
+Fix: run `kdeps --version`. `kdeps undo`, `--share`, `--background`, `kdeps running`, `kdeps stop` and `kdeps logs` need kdeps 3.50.0, and `kdeps ask` needs 3.51.0. To get the newest release, run `kdeps upgrade --self`. `kdeps commands` lists the commands that you have.
 
 ### kdeps does not use "checks": a comment came with the command {#a-comment-came-with-the-command}
 
@@ -136,7 +136,7 @@ Error: "chatgpt-clone" does not exist: give a workflow.yaml, its folder, or an i
 If it is an agent on kdeps.io, install it first: kdeps install chatgpt-clone
 ```
 
-When kdeps.io has no agent of that name either, the last line is `No agent of kdeps.io has this name. Find one: kdeps search NAME` (after 3.50.0).
+When kdeps.io has no agent of that name either, the last line is `No agent of kdeps.io has this name. Find one: kdeps search NAME`.
 
 `kdeps run` starts a project folder, a `workflow.yaml` or an agent that is installed on this computer. It does not install an agent.
 
@@ -247,7 +247,7 @@ The cause is the error above this line. Correct that one and run the command aga
 
 In kdeps 3.50.0, the error above can be `apiServer requires KDEPS_API_AUTH_TOKEN`: see [the next section](#apiserver-requires-kdeps-api-auth-token). `kdeps restart` of 3.50.0 stops the agent before it reads your files. Thus, after this error, the agent does not run. Correct the file, then run `kdeps restart` again.
 
-After 3.50.0, `kdeps restart` checks the project first, and says `my-agent was not restarted`. The agent goes on as it was.
+kdeps 3.51.0 and newer: `kdeps restart` checks the project first, and says `my-agent was not restarted`. The agent goes on as it was.
 
 ```
 Error: the agent ended before it was ready for a request. An agent in the background needs an API, a web page or a listener. Its output is above
@@ -293,7 +293,7 @@ Without a name, `kdeps stop`, `kdeps logs` and `kdeps restart` take the agent of
 
 Fix: run `kdeps running`, and give the name or the port from its list. `kdeps logs` and `kdeps restart` know only agents that you started with `--background`. The output of another agent is in its own terminal.
 
-`kdeps ask` (after 3.50.0) says `the agent of this folder does not run` for the same cause. Start the agent with `kdeps run --background`.
+`kdeps ask` says `the agent of this folder does not run` for the same cause. Start the agent with `kdeps run --background`.
 
 ## kdeps undo errors
 
@@ -364,7 +364,7 @@ A warning is a probable mistake that does not stop the project. `kdeps validate`
     resources/response.yaml:18:12: get('lm') names no step; did you mean get('llm')?
 ```
 
-When kdeps knows the correction, as here, the last line is `To let kdeps correct what it can: kdeps validate --fix`. That command makes the change and shows it (after 3.50.0). `kdeps undo` takes it back.
+When kdeps knows the correction, as here, the last line is `To let kdeps correct what it can: kdeps validate --fix`. That command makes the change and shows it. `kdeps undo` takes it back.
 
 Mistakes in the YAML of a file come first. kdeps checks the rules between steps, such as `flow.requires`, only when it can read every file, so a second run can show more.
 
@@ -824,7 +824,7 @@ the step x (exec) of the bought package invoice-agency can change something, so 
 
 A bought agent asks before each step that can change something. In the background, in a container or on a schedule, nobody can answer, so kdeps refuses the step.
 
-Fix: run `kdeps store trust NAME`. It shows what the agent can do and asks you one time. See [What a paid package can do](/reference/registry/cli#what-a-paid-package-can-do). (`store trust` is new after 3.50.0. In 3.50.0 and older, the command is `trust`.)
+Fix: run `kdeps store trust NAME`. It shows what the agent can do and asks you one time. See [What a paid package can do](/reference/registry/cli#what-a-paid-package-can-do). (In 3.50.0 and older, the command is `trust`.)
 
 ### kdeps publish does not put the package on sale
 
@@ -883,7 +883,7 @@ Error: step s failed: ocr_image component: tesseract not found in PATH (install 
 Error: step s failed: load_document component: loader pandoc: pandoc not found in PATH (install pandoc)
 ```
 
-Some steps run another program. `kdeps validate` does not tell you that it is missing, and `kdeps doctor` looks only for Python. A `git` step on Windows says `FileNotFoundError: [WinError 2] The system cannot find the file specified`. `bash_exec` says only `exit status 1` there, in 3.50.0 and older. In a release after 3.50.0, the message ends with the address of the page with the install commands.
+Some steps run another program. `kdeps validate` does not tell you that it is missing, and `kdeps doctor` looks only for Python. A `git` step on Windows says `FileNotFoundError: [WinError 2] The system cannot find the file specified`. `bash_exec` says only `exit status 1` there, in 3.50.0 and older. The message ends with the address of the page with the install commands.
 
 Fix: [Programs that some steps need](/workflow/programs) has the command for each program. Open a new terminal and start kdeps again.
 

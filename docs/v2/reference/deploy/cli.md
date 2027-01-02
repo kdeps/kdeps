@@ -175,7 +175,7 @@ The image starts with no network. It has no login console and installs no packag
 - **It keeps no data.** The image is read-only, so a database, a conversation and a saved file are gone after each restart. For an agent that stores data, use [Docker with a volume](/deploy/docker), or a [database server](/workflow/databases).
 - **Choose the format for the place where it runs.** See the table. With kdeps 3.50.0 and older, only the ISO starts.
 - **Build it on the same kind of processor.** An image for an ARM computer needs an ARM computer, or a GitHub runner such as `ubuntu-24.04-arm`.
-- **An agency** works too, after 3.50.0. With older versions the build stops with `failed to add workflow.yaml`.
+- **An agency** works too. With kdeps 3.50.0 and older, the build stops with `failed to add workflow.yaml`.
 
 | `--format` | Use it for |
 | :--- | :--- |
@@ -226,7 +226,7 @@ Then, when it has started: curl http://localhost:16395/health
 - With `-accel kvm` (Linux) or `-accel hvf` (macOS) the image starts in some seconds. On a computer with neither, or with another processor than the image, the command has `-cpu max`: QEMU then emulates the processor, and the first answer of the agent can take more than a minute.
 - `kdeps build --to iso --verbose` also prints the steps below.
 
-**A USB drive, or the disk of a computer** (`--format raw`, after 3.50.0)
+**A USB drive, or the disk of a computer** (`--format raw`)
 
 1. Write the file to it: `sudo dd if=my-agent-1.0.0.raw of=/dev/sdX bs=4M status=progress`. `/dev/sdX` is the drive: `dd` deletes what is on it.
 2. Start the computer from it, in UEFI mode with Secure Boot off, or in BIOS (Legacy) mode. The agent starts by itself.
@@ -235,7 +235,7 @@ The image has drivers for common Intel network cards, and none for Wi-Fi. For ot
 
 **VMware, VirtualBox, Proxmox and Hyper-V**
 
-| Program | `--format iso` | `--format raw` or `qcow2` (after 3.50.0) |
+| Program | `--format iso` | `--format raw` or `qcow2` |
 | :--- | :--- | :--- |
 | VMware | New VM: guest OS Other Linux (64-bit), firmware EFI. Attach the ISO as CD/DVD. For ESXi, upload the ISO to a datastore first. | `qemu-img convert -f raw -O vmdk FILE FILE.vmdk` (`-f qcow2` for qcow2), then attach the `.vmdk` as the disk. |
 | VirtualBox | New VM: type Linux, version Other Linux (64-bit). Settings > System > Enable EFI. Settings > Storage > add the ISO as optical drive. | `VBoxManage convertfromraw FILE FILE.vdi --format VDI` (for qcow2: `qemu-img convert -f qcow2 -O vdi FILE FILE.vdi`), then attach the `.vdi` as the disk. |

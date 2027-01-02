@@ -130,7 +130,7 @@ A model can answer the same question differently the next time. A difference of 
 
 - Each run does the real work of each step, as `kdeps test` does. A hosted model costs money, and a step that sends an email sends one. Give such a step a `mock:`.
 - A hosted model needs its key in `.env`. See [Secrets](/workflow/secrets).
-- kdeps downloads a local model that is not on your computer. `kdeps model NAME --dry-run` shows the size first (`--plan` before the release after 3.50.0).
+- kdeps downloads a local model that is not on your computer. `kdeps model NAME --dry-run` shows the size first (`--plan` in 3.50.0 and older).
 - A test stops after 30 seconds. For a slow model, add `--timeout 2m`. The chat step has a limit of its own, `model.timeout`.
 
 To use the better model, run `kdeps model NAME`. To make the change safe for later, keep the tests: [`kdeps test --model NAME`](/reference/cli-dev#kdeps-test) runs them with one model and fails when a test fails.

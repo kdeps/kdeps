@@ -233,7 +233,7 @@ The database is not in a package or an image, because it has the data of your co
 - **A `.kdeps` package or a binary.** The data is in `data/` of the folder where you start it.
 - **Kubernetes.** The file goes away when the pod stops, and an agent with an API stops when it is idle. Use a database server there (see above). `kdeps build --to k8s` prints the command for the secret.
 - **An installed agent.** `kdeps upgrade` keeps the database. `kdeps uninstall` stops when the agent has data. Add `--delete-data` to delete the data too.
-- **Git.** The `.gitignore` of `kdeps new` has `data/*.db`. `kdeps publish --check` warns when a release would publish a SQLite file. (`publish --check` is new after 3.50.0. In 3.50.0 and older, the command is `verify`.)
+- **Git.** The `.gitignore` of `kdeps new` has `data/*.db`. `kdeps publish --check` warns when a release would publish a SQLite file. (In 3.50.0 and older, the command is `verify`.)
 
 To give the package data to start with, such as a list of products, put it in a setup file as `INSERT` statements.
 

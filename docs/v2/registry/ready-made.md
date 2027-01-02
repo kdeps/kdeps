@@ -31,7 +31,7 @@ kdeps search chat
 
 With no word, `kdeps search` lists all that is published. Some agents have a price.
 
-In a release after 3.50.0, the list has two groups: the agents to run, and the steps that [`kdeps add`](/workflow/components) puts in a project of yours. You can also give more than one word, such as `kdeps search web page`.
+The list has two groups: the agents to run, and the steps that [`kdeps add`](/workflow/components) puts in a project of yours. You can also give more than one word, such as `kdeps search web page`.
 
 ## Run one {#install-an-example}
 
@@ -88,7 +88,7 @@ Keep `kdeps run --dev` open. It loads each file that you save. Use a second term
 
 To see which file does what, run [`kdeps map`](/workflow/see-the-steps). The README of most agents has a part **Change it** too.
 
-In a release after 3.50.0, one command makes the copy, with a name of its own: `kdeps new my-chat --template chatgpt-clone`. It works for each free agent and agency of `kdeps search`. If you installed the agent before, it copies that one, with the changes that you made to its files. Databases and `.env` stay where they are.
+With kdeps 3.51.0 or newer, one command makes the copy, with a name of its own: `kdeps new my-chat --template chatgpt-clone`. It works for each free agent and agency of `kdeps search`. If you installed the agent before, it copies that one, with the changes that you made to its files. Databases and `.env` stay where they are.
 
 ### Another model {#another-model}
 

@@ -14,14 +14,14 @@ kdeps build --to binary myagent-1.0.0.kdeps
 # For another kind
 kdeps build --to binary myagent-1.0.0.kdeps --arch linux-amd64
 
-# One of each (after 3.50.0; in 3.50.0, leave --arch out)
+# One of each (in kdeps 3.50.0 and older, leave --arch out)
 kdeps build --to binary myagent-1.0.0.kdeps --arch all
 
 # Write to a custom directory
 kdeps build --to binary myagent-1.0.0.kdeps --output dist/
 
 # Pin a specific kdeps runtime version
-kdeps build --to binary myagent-1.0.0.kdeps --kdeps-version 3.50.0
+kdeps build --to binary myagent-1.0.0.kdeps --kdeps-version 3.51.0
 ```
 
 ## How it works

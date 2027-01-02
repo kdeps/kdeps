@@ -56,7 +56,7 @@ explorer my-documents\docs
 Ask again. You need no restart: kdeps reads the folder for each question.
 
 - **Files:** PDF, Word, Excel, PowerPoint, OpenDocument, Markdown and text files, also in subfolders. The page names each file that kdeps cannot read, such as a scan or an old `.doc`, and says why.
-- **Size:** at most about 1 MB of text for all files together. That is about 300 full pages. For more, make one copy of the agent for each subject.
+- **Size:** at most about 32 MB of text for all files together. With kdeps 3.50.0 and older, it is about 1 MB, which is about 300 full pages. For more, make one copy of the agent for each subject.
 - **Time:** a few seconds for short files. With long files and no graphics card, an answer can take 1 to 2 minutes. To halve that, set `chunkSize: 800` in `resources/load.yaml` and `limit: 4` in `resources/find.yaml`: the model then reads less, and can miss the best sentence more often.
 - **Another subject:** you can run [more than one copy](/registry/ready-made#port-and-name).
 - **Who can open it:** only this computer. To show it to other people, see [Show your agent](/workflow/share).

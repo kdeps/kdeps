@@ -44,7 +44,7 @@ The agent goes on when you close the terminal. It does not start again with the 
 
 In the folder of the project, you can leave out the name. In place of the name you can give the port, or the folder, such as `kdeps stop ./my-agent`.
 
-To ask the agent something, in a release after 3.50.0: [`kdeps ask "Hello!"`](/workflow/ask-your-agent).
+To ask the agent something: [`kdeps ask "Hello!"`](/workflow/ask-your-agent).
 
 ## See what runs
 
@@ -65,7 +65,7 @@ The list has each `kdeps run` of your account on this computer: in a terminal, i
 
 The list also names an agent in the background that ended by itself, for example after a restart of the computer. `kdeps logs` shows why, `kdeps restart` starts it again, and `kdeps stop` takes it off the list.
 
-For a script, `kdeps running --json` has the same as JSON, with the process number and the log file. This flag needs a kdeps release after 3.50.0: in 3.50.0 it is `--format` with the value `json`.
+For a script, `kdeps running --json` has the same as JSON, with the process number and the log file. In 3.50.0 it is `--format` with the value `json`.
 
 ## Read the output
 
@@ -94,7 +94,7 @@ kdeps checks the project first. With a mistake in it, or a value that is not set
 
 `kdeps restart` also starts an agent that you stopped. `--all` starts each agent in the background again, for example after an upgrade of kdeps, but not one that you stopped. For other flags, stop the agent and use `kdeps run --background` with the new ones.
 
-The check before the stop, `--all`, and a folder in place of a name need a kdeps release after 3.50.0. kdeps 3.50.0 stops the agent first, so run `kdeps validate` before `kdeps restart`.
+kdeps 3.50.0 stops the agent first, so run `kdeps validate` before `kdeps restart`.
 
 To load each change when you save it, start the agent with `kdeps run --background --dev`. Mistakes in a file are then in `kdeps logs`.
 

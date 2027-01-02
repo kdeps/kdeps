@@ -35,7 +35,7 @@ Each is a top-level `kdeps` command.
 | Command | Description |
 |---|---|
 | `kdeps search` | Find an agent to run, or a step for a project, in every registry. A result has each word in its name, description or tags; `/REGEX/` is a regular expression; with no word, it lists the published agents and components. `--verbose` and `--type` print a table with the type and the version, `--verbose` also with the parts of kdeps itself, and `--limit` sets the number of results |
-| `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`), the names of a set of assets (`kdeps info events`, and `--verbose` for a line for each), a formula and where it comes from, an installed agent or component (its version, source and inputs), a package file that somebody sent you (`kdeps info my-agent-1.0.0.kdeps`, after 3.50.0), or a GitHub repo's README |
+| `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`), the names of a set of assets (`kdeps info events`, and `--verbose` for a line for each), a formula and where it comes from, an installed agent or component (its version, source and inputs), a package file that somebody sent you (`kdeps info my-agent-1.0.0.kdeps`), or a GitHub repo's README |
 | `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`); `--group` installs one group of an asset pack. See [What kdeps installs](#what-kdeps-installs) |
 | `kdeps uninstall` | Remove assets, or an installed agent or component. The databases of an agent stay, unless you add `--delete-data` |
 | `kdeps run NAME` | Run an installed agent from any folder. `--dev` is as in `kdeps run --dev` |
@@ -44,7 +44,7 @@ Each is a top-level `kdeps` command.
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens that its tool definition adds in an agent loop to the LLM context; `--assets` counts the assets of kdeps on each shelf, with their context tokens; `kdeps list <shelf>` shows the assets of one shelf with version and state, and `--assets --verbose` shows them all |
 | `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `--check`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands. |
 | `kdeps publish OWNER/REPO@TAG` | The same for a release, from any folder: print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
-| `kdeps edit --formula NAME...` | (After 3.50.0. In 3.50.0: `kdeps edit NAME...`) Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps upgrade --check` replaces the copy, and your change with it |
+| `kdeps edit --formula NAME...` | (In 3.50.0: `kdeps edit NAME...`) Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps upgrade --check` replaces the copy, and your change with it |
 | `kdeps publish --check [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version, and the mistakes that `kdeps validate` finds |
 | `kdeps mirror DIR` | Copy every registry index, every package archive, every asset version and PyBot into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
 | `kdeps store buy NAME` | Print the price of a paid package and the address of its page on kdeps.io, where you pay. See [Paid packages](#paid-packages) |
@@ -158,7 +158,7 @@ $ kdeps install invoice-agency
 - `kdeps store license` lists each package that the key covers, its state, and the date when a subscription renews or ended.
 - When a subscription ends, the packages that you installed continue to run. `kdeps install` and `kdeps upgrade` stop for that package until you buy it again.
 - An [asset pack](/reference/registry/formula-spec#asset-pack) can have groups: parts that you can buy one at a time. `kdeps info` lists each group with its price and its items. `kdeps install finance-pack --group ledger` installs one group. With no `--group`, kdeps installs the whole pack, or the groups that your key covers.
-- `kdeps install --profile custom` lists the paid asset packs below the asset sets, with their prices. The ones that your key covers are ticked. Type `p1` to tick or untick the first one. (`install --profile` is new after 3.50.0. In 3.50.0 and older, the command is `profile`.)
+- `kdeps install --profile custom` lists the paid asset packs below the asset sets, with their prices. The ones that your key covers are ticked. Type `p1` to tick or untick the first one. (In 3.50.0 and older, the command is `profile`.)
 - If you lose the key, get a new one at `https://kdeps.io/license/lost`. The old key continues to work.
 - A package that you buy is for you or your own organization. You may not share or resell it: see [Your copy is marked](#your-copy-is-marked).
 
@@ -205,7 +205,7 @@ The list names the kinds of step and tool in the files, the internet addresses i
 - With no one to answer, as on a server, in a container or in a scheduled run, kdeps refuses the step, and the error names the command below. A model gets only the read-only tools.
 - A component that you bought asks in the same way when a project of your own calls it. The rest of your project runs as before.
 
-`kdeps store trust NAME` shows the list and asks you one time. After a yes, the package runs as your own projects do. Use `--yes` in a script. The yes is for the installed version: after `kdeps upgrade` the package asks again. `kdeps store trust --remove NAME` makes it ask again, and `kdeps store trust` lists the trusted packages. kdeps keeps the list in `~/.kdeps/trusted-packages.yaml`. (`store trust` is new after 3.50.0. In 3.50.0 and older, the command is `trust`.)
+`kdeps store trust NAME` shows the list and asks you one time. After a yes, the package runs as your own projects do. Use `--yes` in a script. The yes is for the installed version: after `kdeps upgrade` the package asks again. `kdeps store trust --remove NAME` makes it ask again, and `kdeps store trust` lists the trusted packages. kdeps keeps the list in `~/.kdeps/trusted-packages.yaml`. (In 3.50.0 and older, the command is `trust`.)
 
 - A mode that you set counts in place of the questions, for a trusted package too: `KDEPS_PERMISSION_MODE=danger-full-access` runs everything, and `read-only` refuses each step that can change something. See [Safety](/reference/safety).
 - A free package, a package from GitHub or a file, and your own projects do not ask: they run in the mode that you set, and with full access when you set none.
@@ -283,8 +283,8 @@ $ kdeps install invoice-bot
 
 ```bash
 kdeps search invoice
-kdeps search web page                # both words (after 3.50.0)
-kdeps search weather                 # an everyday word finds the steps for the task (after 3.50.0)
+kdeps search web page                # both words
+kdeps search weather                 # an everyday word finds the steps for the task
 kdeps search '/^invoice-/'
 kdeps install invoice-bot
 kdeps install acme/tools/invoice-bot
@@ -343,7 +343,7 @@ With kdeps 3.48.0 or older, name the release: `kdeps publish <owner>/<repo>@v1.2
 | `my-agent 1.1.0 is in the list of kdeps.io` | This is an update. The link opens the formula to replace |
 | `the project is the folder bots/my-agent of its repository` | A package from GitHub is a whole repository. Use a repository for each package, or publish the address of an archive |
 
-`kdeps publish --check` stops on the mistakes below. `publish --check` is new after 3.50.0. In 3.50.0 and older, the command is `verify`.
+`kdeps publish --check` stops on the mistakes below. In 3.50.0 and older, the command is `verify`.
 
 | Finding | What to do |
 |---|---|

@@ -229,4 +229,4 @@ addBusinessDays() is not a function of kdeps: write addWorkingDays(date, 3), or 
 - [Money, units and durations](/workflow/amounts): `dateDiff`, `timeAgo`, `formatDuration`
 - [Calendars and appointments](/workflow/calendar): free times and invitations
 - [Expression functions reference](/reference/expression-functions#date-time)
-- `kdeps explain functions deadlines` lists these functions in a terminal (`explain functions` is new after 3.50.0. In 3.50.0 and older, the command is `functions`.)
+- `kdeps explain functions deadlines` lists these functions in a terminal (In 3.50.0 and older, the command is `functions`.)

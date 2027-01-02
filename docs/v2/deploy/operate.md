@@ -63,7 +63,7 @@ kdeps instrument show night --steps            # after Ctrl+C
 
 `events.ndjson` in `~/.kdeps/instrument/night/` has one line for each event: `step_input` (what a component step received), `step_output` (what a step returned), `model_request` and `model_response` (what the model got and answered), and the error of a step that failed.
 
-- A recorded session holds request data. Remove it when you are done: `kdeps instrument remove night`. (`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
+- A recorded session holds request data. Remove it when you are done: `kdeps instrument remove night`. (In 3.50.0 and older, it is `rm`.)
 - kdeps does not record a run that you did not start with `--instrument`. For a failure of last night, you have the log only. Send the same request again with the recording on.
 - On your own computer, `kdeps run --dev --debug` also prints the full log.
 - [Debug an agent on your computer](/workflow/debug) shows the steps with an example.
