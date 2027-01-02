@@ -29,6 +29,8 @@ my-agent runs in the background, until you stop it or the computer stops.
 
 If the computer has no API token yet, kdeps makes one. kdeps 3.50.0 does not: there, start the first agent with `kdeps run --background --dev`.
 
+If the project keeps its keys in the [vault](/workflow/secrets), set `KDEPS_VAULT_PASSWORD` in the shell before this command. An agent in the background cannot ask you for the password.
+
 The agent goes on when you close the terminal. It does not start again with the computer: for that, [give it to the service manager](/deploy/keep-running).
 
 | You want to | Do this |
