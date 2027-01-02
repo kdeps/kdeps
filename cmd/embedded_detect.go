@@ -22,8 +22,8 @@ import (
 	"encoding/binary"
 	"os"
 
-	"github.com/kdeps/kdeps/v3/pkg/notices"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // detectPayloadRange returns the file offset and byte-size of the embedded
