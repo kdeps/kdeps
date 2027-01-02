@@ -22,6 +22,8 @@ def user_env():
     env["TERM"] = "xterm-256color"
     if sys.platform == "darwin": env["SHELL"] = "/bin/zsh"  # the shell of a Mac user; the runner sets bash
     if WIN:
+        # The step runs in Git Bash. kdeps reads these to know the shell, and a PowerShell window has none.
+        for k in ("MSYSTEM", "SHELL"): env.pop(k, None)
         parts = []
         for root, key in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"), (winreg.HKEY_CURRENT_USER, "Environment")):
             with winreg.OpenKey(root, key) as k:
