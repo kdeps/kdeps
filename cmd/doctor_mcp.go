@@ -186,6 +186,9 @@ func doctorWorkflowChecks(ctx context.Context, inputPath string) ([]config.Healt
 	for _, u := range uses {
 		checks = append(checks, checkMCPServer(ctx, u))
 	}
+	if c, ok := uvCheck(workflows); ok {
+		checks = append(checks, c)
+	}
 	return append(checks, projectVariables(workflows)), nil
 }
 
