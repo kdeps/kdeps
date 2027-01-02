@@ -28,13 +28,23 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// setUV makes a PATH with uv or without it.
+func setUV(t *testing.T, hasUV bool) {
+	t.Helper()
+	bin := t.TempDir()
+	if hasUV {
+		for _, name := range []string{"uv", "uv.exe"} {
+			require.NoError(t, os.WriteFile(filepath.Join(bin, name), nil, 0o755))
+		}
+	}
+	t.Setenv("PATH", bin)
+}
+
 // uvProject is a project whose response reads a step that calls component. It
 // is in a git repository, and the computer has uv or not.
 func uvProject(t *testing.T, component string, hasUV bool) string {
 	t.Helper()
-	saved := uvOnPath
-	t.Cleanup(func() { uvOnPath = saved })
-	uvOnPath = func() bool { return hasUV }
+	setUV(t, hasUV)
 	dir := planProject(t, mustFreePort(t), pybotModel)
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")
 	require.NoError(t, os.Mkdir(filepath.Join(dir, ".git"), 0o755))
@@ -63,7 +73,9 @@ func TestUV_MissingForAPythonStep(t *testing.T) {
 	assert.True(t, found, "kdeps doctor . has a line about uv")
 
 	for service, line := range map[string]string{
-		"github": "      - name: Install uv, which runs the Python steps\n        run: curl -LsSf https://astral.sh/uv/install.sh | sh\n      - name: Check the files\n",
+		"github": "      - name: Install uv, which runs the Python steps\n" +
+			"        run: curl -LsSf https://astral.sh/uv/install.sh | sh\n" +
+			"      - name: Check the files\n",
 		"gitlab": "PATH\"\n    - curl -LsSf https://astral.sh/uv/install.sh | sh\n    - kdeps validate",
 	} {
 		ci, ciErr := exportCIText(t, filepath.Dir(file), "--for", service, "--output", "-")
@@ -77,7 +89,7 @@ func TestUV_InstalledOrNotNeeded(t *testing.T) {
 		"installed":  uvProject(t, "python\n  with:\n    script: print(1)", true),
 		"not needed": uvProject(t, "exec\n  with:\n    command: ls", false),
 	} {
-		uvOnPath = func() bool { return name == "installed" }
+		setUV(t, name == "installed")
 		var plan bytes.Buffer
 		require.NoError(t, planWorkflow(&plan, file, &RunFlags{}), name)
 		assert.NotContains(t, plan.String(), "uv is not installed", name)

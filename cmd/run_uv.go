@@ -32,10 +32,8 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
-// uvOnPath reports whether this computer has uv (overridable in tests).
-//
-//nolint:gochecknoglobals // test-replaceable hook
-var uvOnPath = func() bool {
+// uvOnPath reports whether this computer has uv.
+func uvOnPath() bool {
 	_, err := exec.LookPath("uv")
 	return err == nil
 }
