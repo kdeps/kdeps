@@ -95,7 +95,7 @@ func TestDownloadWithResume_CtxCanceled(t *testing.T) {
 	}
 	dir := t.TempDir()
 	fake := filepath.Join(dir, "aria2c")
-	require.NoError(t, os.WriteFile(fake, []byte("#!/bin/sh\nsleep 30\n"), 0o755))
+	require.NoError(t, os.WriteFile(fake, []byte("#!/bin/sh\nexec sleep 30\n"), 0o755))
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)

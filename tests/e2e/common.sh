@@ -259,6 +259,7 @@ if [ -z "${KDEPS_E2E_REAL_LLM:-}" ] && [ -z "${KDEPS_LLM_OVERRIDE_URL:-}" ] && c
     # On Windows the mock cannot watch its parent ($$ is not a Windows pid), so
     # the run's EXIT trap below stops it.
     _MOCK_LLM_PID=$!
+    _MOCK_LLM_PORT=$_mock_port
     for _ in $(seq 1 50); do
         python3 -c "import socket;socket.create_connection(('127.0.0.1',$_mock_port),1)" 2>/dev/null && break
         sleep 0.1
@@ -397,12 +398,15 @@ PYEOF
     _MOCK_PID=$!
     sleep 0.2
     # On Windows the job pid of a python3 started here does not always reach the
-    # real python3.exe, so the mocks are also stopped by their command line.
+    # real python3.exe, so the mocks are also stopped by their command line:
+    # the one with the port or the file of this shell, since each lane of
+    # e2e.sh has its own.
+    _mocks_match="mock_llm\.py ${_MOCK_LLM_PORT:-none} |$(basename "$_MOCK_SCRIPT")"
     _stop_mocks() {
         kill "$_MOCK_PID" ${_MOCK_LLM_PID:+"$_MOCK_LLM_PID"} 2>/dev/null
         case "$(uname -s)" in
             MINGW* | MSYS* | CYGWIN*)
-                powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -match 'mock_llm\.py|mock_registry_' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }" >/dev/null 2>&1 || true
+                powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -match '$_mocks_match' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }" >/dev/null 2>&1 || true
                 ;;
         esac
     }
@@ -668,6 +672,8 @@ export -f test_skipped
 # ends, so nothing names the scenario. _win_procs counts the kdeps and python
 # processes; source_isolated reports a script after which the count went up.
 _win_procs() {
+    # With lanes, the processes of the other lanes are in the count.
+    [ -z "${E2E_LANE:-}" ] || { echo 0; return; }
     case "$(uname -s)" in
         MINGW* | MSYS* | CYGWIN*)
             tasklist //FO CSV //NH 2>/dev/null | grep -ciE '^"(kdeps|python)[0-9.]*\.exe"' || true ;;

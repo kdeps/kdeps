@@ -90,7 +90,7 @@ fi
 # The output goes to a variable first: with pipefail, grep -q ends at the first
 # match and kdeps then fails on a closed pipe (seen on Windows).
 TM_STATE=$(kd "$KDEPS_BIN" telemetry 2>&1 || true)
-if printf '%s\n' "$TM_STATE" | grep -q "Usage reports: off (nobody turned it on)"; then
+if <<<"$TM_STATE" grep -q "Usage reports: off (nobody turned it on)"; then
     test_passed "usage reports - kdeps telemetry shows that they are off"
 else
     test_failed "usage reports - state" "$(printf '%s\n' "$TM_STATE" | head -3)"

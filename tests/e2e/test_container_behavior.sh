@@ -618,7 +618,7 @@ run_container_behavior_tests() {
 
     if [ $build_exit -ne 0 ]; then
         # Check if it's an environment issue (missing GOMODCACHE, cross-compile failure, etc.)
-        if echo "$build_output" | grep -q -E "GOMODCACHE|GOPATH|cross-compile|module cache"; then
+        if <<<"$build_output" grep -q -E "GOMODCACHE|GOPATH|cross-compile|module cache"; then
             test_skipped "$test_name (build environment not configured - GOMODCACHE/GOPATH not set)"
             rm -rf "$tmp_dir"
             return 0

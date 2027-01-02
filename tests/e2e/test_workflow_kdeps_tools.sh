@@ -93,7 +93,7 @@ fi
 API_PORT="$KDEPS_BOUND_PORT"
 
 RESP=$(curl -s --max-time 20 "http://127.0.0.1:${API_PORT}/calc" 2>&1)
-if echo "$RESP" | grep -q "TOOL RESULT 42"; then
+if <<<"$RESP" grep -q "TOOL RESULT 42"; then
     test_passed "Workflow kdeps tools - the model calls calculator and answers with its result"
 else
     test_failed "Workflow kdeps tools - the model calls calculator and answers with its result" "resp=$RESP"

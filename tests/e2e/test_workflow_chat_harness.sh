@@ -113,7 +113,7 @@ RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
-if echo "$RESP" | grep -q "HARNESS accuracy,honesty" && echo "$RESP" | grep -q "HARNESS none"; then
+if <<<"$RESP" grep -q "HARNESS accuracy,honesty" && <<<"$RESP" grep -q "HARNESS none"; then
     test_passed "Workflow chat harness - chat.harness adds the named sections, and only to that chat"
 else
     test_failed "Workflow chat harness - chat.harness adds the named sections, and only to that chat" "resp=$RESP"

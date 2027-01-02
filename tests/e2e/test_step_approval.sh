@@ -233,12 +233,12 @@ kapprove() { (cd "$SA_DIR" && HOME="$SA_DIR/home" USERPROFILE="$(to_native_path 
 LIST=""
 for _ in $(seq 1 25); do
     LIST=$(kapprove approve)
-    echo "$LIST" | grep -q "deploy-prod: Deploy v8?" && break
+    <<<"$LIST" grep -q "deploy-prod: Deploy v8?" && break
     sleep 0.2
 done
 KID=$(echo "$LIST" | awk '$2 == "deploy-prod:" {print $1; exit}')
 if [ -n "$KID" ] && kapprove approve "$KID" | grep -q "Approved $KID" && wait_state "$K" "done" \
-    && echo "$(kapprove approve)" | grep -q "Nothing waits"; then
+    && <<<"$(kapprove approve)" grep -q "Nothing waits"; then
     test_passed "step approval - kdeps approve lists the waiting step and approves it"
 else
     test_failed "step approval - kdeps approve" "list=$LIST id=$KID $(command curl -s "$B/_kdeps/runs/$K")"

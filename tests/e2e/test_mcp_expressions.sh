@@ -116,13 +116,13 @@ me_main() {
     local out
     # kdeps doctor sends the evaluated values, as kdeps run does.
     out=$(ME_SOURCE=from-expression ME_TOKEN=e2e-token "$KDEPS_BIN" doctor "$ME_DIR" </dev/null 2>&1)
-    if printf '%s\n' "$out" | grep -qF "[PASS] MCP server http://127.0.0.1:$HTTP_PORT/mcp: connected, has echo"; then
+    if <<<"$out" grep -qF "[PASS] MCP server http://127.0.0.1:$HTTP_PORT/mcp: connected, has echo"; then
         test_passed "mcp expressions - kdeps doctor sends the header from env()"
     else
         test_failed "mcp expressions - kdeps doctor sends the header from env()" "$(printf '%s\n' "$out" | grep MCP)"
     fi
     out=$(ME_TOKEN=wrong "$KDEPS_BIN" doctor "$ME_DIR" </dev/null 2>&1)
-    if printf '%s\n' "$out" | grep -qF "answered 401" && ! printf '%s\n' "$out" | grep -q "Bearer wrong"; then
+    if <<<"$out" grep -qF "answered 401" && ! <<<"$out" grep -q "Bearer wrong"; then
         test_passed "mcp expressions - kdeps doctor fails a wrong token and does not show it"
     else
         test_failed "mcp expressions - kdeps doctor fails a wrong token and does not show it" "$(printf '%s\n' "$out" | grep MCP)"
@@ -136,13 +136,13 @@ me_main() {
         return
     fi
     out=$(curl -s --max-time 120 "http://127.0.0.1:${KDEPS_BOUND_PORT}/stdio")
-    if printf '%s' "$out" | grep -q "TOOL RESULT from-expression"; then
+    if <<<"$out" grep -q "TOOL RESULT from-expression"; then
         test_passed "mcp expressions - a local server gets the env value from env()"
     else
         test_failed "mcp expressions - a local server gets the env value from env()" "$out"
     fi
     out=$(curl -s --max-time 120 "http://127.0.0.1:${KDEPS_BOUND_PORT}/http")
-    if printf '%s' "$out" | grep -q "TOOL RESULT authorized"; then
+    if <<<"$out" grep -q "TOOL RESULT authorized"; then
         test_passed "mcp expressions - a remote server gets the header from env()"
     else
         test_failed "mcp expressions - a remote server gets the header from env()" "$out"

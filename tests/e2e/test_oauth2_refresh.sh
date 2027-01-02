@@ -87,7 +87,7 @@ OUT=$(cd "$OA_DIR/proj" && HOME="$OA_DIR/home" USERPROFILE="$(to_native_path "$O
     KDEPS_HTTP_CONNECTIONS_API_AUTH_CLIENT_SECRET=e2e-secret \
     "$KDEPS_BIN" run workflow.yaml 2>&1)
 if grep -q "token client_credentials Basic" "$OA_DIR/log" && grep -q "api Bearer e2e-token" "$OA_DIR/log" \
-    && ! grep -q "api Bearer e2e-token" <(grep -v e2e-token "$OA_DIR/log") && echo "$OUT" | grep -q "orders"; then
+    && ! grep -q "api Bearer e2e-token" <(grep -v e2e-token "$OA_DIR/log") && <<<"$OUT" grep -q "orders"; then
     test_passed "oauth2 - the connection gets the token from tokenUrl and calls the API with it"
 else
     test_failed "oauth2 - token" "log=$(tr '\n' '|' < "$OA_DIR/log" 2>/dev/null) $(echo "$OUT" | tail -8)"

@@ -323,13 +323,13 @@ else
     test_failed "Chat bots - Discord: discord_send_file sends a chart with its text in one call" "$(echo "$OUT" | tail -8; grep 'discord/' "$CALLS" | tail -3)"
 fi
 OUT=$(send_file_bot '{"channel":"general","ts":"4.6","text":"chart"}')
-if echo "$OUT" | grep -qF "Slack refused the call: channel_not_found (channel is the ID of the channel"; then
+if <<<"$OUT" grep -qF "Slack refused the call: channel_not_found (channel is the ID of the channel"; then
     test_passed "Chat bots - Slack: a channel name in slack_send_file is an error that asks for the ID"
 else
     test_failed "Chat bots - Slack: a channel name in slack_send_file is an error that asks for the ID" "$(echo "$OUT" | tail -8)"
 fi
 OUT=$(photo_bot '{"message":{"chat":{"id":47},"photo":[{"file_id":"gone"}]}}')
-if echo "$OUT" | grep -qF "wrong file_id or the file is temporarily unavailable" && ! grep -qF '"chat_id":47' "$CALLS"; then
+if <<<"$OUT" grep -qF "wrong file_id or the file is temporarily unavailable" && ! grep -qF '"chat_id":47' "$CALLS"; then
     test_passed "Chat bots - Telegram: a file that Telegram no longer has is an error with its reason"
 else
     test_failed "Chat bots - Telegram: a file that Telegram no longer has is an error with its reason" "$(echo "$OUT" | tail -8)"
@@ -369,7 +369,7 @@ YAML
 OUT=$(cd "$BOT_DIR/slackfile" && env HOME="$BOT_DIR/home" USERPROFILE="$(to_native_path "$BOT_DIR/home")" \
     KDEPS_SECRET_SLACK_TOKEN=xoxb-good "$KDEPS_BIN" run workflow.yaml \
     --event "{\"channel\":\"C1\",\"files\":[{\"id\":\"F7\",\"url_private\":\"$SVC/slack/files-pri/F7\"}]}" 2>&1 </dev/null)
-if echo "$OUT" | grep -q '"saved": ".*F7.jpg"' && grep -q '"ok": true' "$BOT_DIR/slackfile/photos/F7.jpg"; then
+if <<<"$OUT" grep -q '"saved": ".*F7.jpg"' && grep -q '"ok": true' "$BOT_DIR/slackfile/photos/F7.jpg"; then
     test_passed "Chat bots - Slack: an http_request step with the token saves a file of a message"
 else
     test_failed "Chat bots - Slack: an http_request step with the token saves a file of a message" "$(echo "$OUT" | tail -8)"
@@ -385,7 +385,7 @@ evals:
         reply: {with: {body: {chat_id: 45, text: "you said hi"}}}
 YAML
 OUT=$(bot test workflow.yaml)
-if echo "$OUT" | grep -qF "1 passed, 0 failed" && ! grep -qF '"chat_id":45' "$CALLS"; then
+if <<<"$OUT" grep -qF "1 passed, 0 failed" && ! grep -qF '"chat_id":45' "$CALLS"; then
     test_passed "Chat bots - kdeps test runs an event with no token and sends nothing"
 else
     test_failed "Chat bots - kdeps test runs an event with no token and sends nothing" "$(echo "$OUT" | tail -8)"

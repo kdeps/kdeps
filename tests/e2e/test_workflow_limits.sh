@@ -149,7 +149,7 @@ apiResponse:
 EOF
 if OUT=$("$KDEPS_BIN" validate "$V_DIR/workflow.yaml" 2>&1); then
     test_failed "Run limits - validate rejects a bad timeout" "validate passed: $OUT"
-elif echo "$OUT" | grep -q 'deploy.limits.timeout'; then
+elif <<<"$OUT" grep -q 'deploy.limits.timeout'; then
     test_passed "Run limits - validate rejects a bad timeout"
 else
     test_failed "Run limits - validate rejects a bad timeout" "out=$OUT"

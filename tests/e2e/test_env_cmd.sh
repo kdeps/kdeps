@@ -56,14 +56,14 @@ apiResponse:
 YAML
 
 OUTPUT=$("$KDEPS_BIN" env --help 2>&1 || true)
-if echo "$OUTPUT" | grep -qiE 'export|environment|connection'; then
+if <<<"$OUTPUT" grep -qiE 'export|environment|connection'; then
   test_passed "env - help"
 else
   test_failed "env - help" "Output: $OUTPUT"
 fi
 
 OUTPUT=$("$KDEPS_BIN" env "$TMP/workflow.yaml" 2>&1 || true)
-if echo "$OUTPUT" | grep -qiE 'kdeps env|export|end kdeps'; then
+if <<<"$OUTPUT" grep -qiE 'kdeps env|export|end kdeps'; then
   test_passed "env - runs on minimal workflow"
 else
   test_failed "env - runs on minimal workflow" "Output: $OUTPUT"

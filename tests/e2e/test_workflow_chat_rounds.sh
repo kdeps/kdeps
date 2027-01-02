@@ -157,35 +157,35 @@ YAML
 }
 
 RESP=$(run_rounds "default")
-if echo "$RESP" | grep -q "LOOP DONE 25"; then
+if <<<"$RESP" grep -q "LOOP DONE 25"; then
     test_passed "Workflow chat rounds - the chat-max-rounds event caps a chat at 25 tool rounds"
 else
     test_failed "Workflow chat rounds - the chat-max-rounds event caps a chat at 25 tool rounds" "resp=$RESP"
 fi
 
 RESP=$(run_rounds "override" "$TEST_DIR/home")
-if echo "$RESP" | grep -q "LOOP DONE 2"; then
+if <<<"$RESP" grep -q "LOOP DONE 2"; then
     test_passed "Workflow chat rounds - a ~/.kdeps/events override changes the cap"
 else
     test_failed "Workflow chat rounds - a ~/.kdeps/events override changes the cap" "resp=$RESP"
 fi
 
 RESP=$(run_rounds "budget" "$TEST_DIR/budget")
-if echo "$RESP" | grep -q "LOOP DONE 25 BLOCKED 23"; then
+if <<<"$RESP" grep -q "LOOP DONE 25 BLOCKED 23"; then
     test_passed "Workflow chat rounds - a budget event blocks calls past its distinctCalls"
 else
     test_failed "Workflow chat rounds - a budget event blocks calls past its distinctCalls" "resp=$RESP"
 fi
 
 RESP=$(run_rounds "repeat" "" "/repeat")
-if echo "$RESP" | grep -q "REPEAT DONE 3"; then
+if <<<"$RESP" grep -q "REPEAT DONE 3"; then
     test_passed "Workflow chat rounds - a repeated call stops at identical-tool-calls"
 else
     test_failed "Workflow chat rounds - a repeated call stops at identical-tool-calls" "resp=$RESP"
 fi
 
 RESP=$(run_rounds "truncate" "$TEST_DIR/trunc" "/big")
-if echo "$RESP" | grep -q "tool result truncated: 41 bytes total"; then
+if <<<"$RESP" grep -q "tool result truncated: 41 bytes total"; then
     test_passed "Workflow chat rounds - a tool-result-truncate override cuts a tool result"
 else
     test_failed "Workflow chat rounds - a tool-result-truncate override cuts a tool result" "resp=$RESP"

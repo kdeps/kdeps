@@ -64,22 +64,22 @@ review() {
 }
 
 RESP=$(review '{"doc": "Add a read-through cache in front of the API."}')
-if echo "$RESP" | grep -q '"passed":true' && echo "$RESP" | grep -q '"question":""'; then
+if <<<"$RESP" grep -q '"passed":true' && <<<"$RESP" grep -q '"question":""'; then
     test_passed "Design review - a clean doc passes with no question"
 else
     test_failed "Design review - a clean doc passes with no question" "resp=$RESP"
 fi
 
 RESP=$(review '{"doc": "Retries: TBD"}')
-if echo "$RESP" | grep -q '"passed":false' && echo "$RESP" | grep -q 'Revise the design or ship it as is?' \
-    && echo "$RESP" | grep -q '2. Ship as is' && echo "$RESP" | grep -q 'TBD left in the doc'; then
+if <<<"$RESP" grep -q '"passed":false' && <<<"$RESP" grep -q 'Revise the design or ship it as is?' \
+    && <<<"$RESP" grep -q '2. Ship as is' && <<<"$RESP" grep -q 'TBD left in the doc'; then
     test_passed "Design review - a rejected doc ends with a question and options"
 else
     test_failed "Design review - a rejected doc ends with a question and options" "resp=$RESP"
 fi
 
 RESP=$(review '{"answer": "2"}')
-if echo "$RESP" | grep -q 'Shipping with the open findings above.' && echo "$RESP" | grep -q 'TBD left in the doc'; then
+if <<<"$RESP" grep -q 'Shipping with the open findings above.' && <<<"$RESP" grep -q 'TBD left in the doc'; then
     test_passed "Design review - the answer reads the findings from the session"
 else
     test_failed "Design review - the answer reads the findings from the session" "resp=$RESP"

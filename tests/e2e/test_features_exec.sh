@@ -230,7 +230,7 @@ ECHO_RESP=$(curl -sf --max-time 5 \
     -H "Content-Type: application/json" \
     -d '{}' 2>&1)
 
-if echo "$ECHO_RESP" | grep -q '"success"'; then
+if <<<"$ECHO_RESP" grep -q '"success"'; then
     test_passed "Exec - basic echo command"
 else
     test_failed "Exec - basic echo command" "Response: $ECHO_RESP"
@@ -267,7 +267,7 @@ ARGS_RESP=$(curl -sf --max-time 5 \
     -H "Content-Type: application/json" \
     -d '{}' 2>&1)
 
-if echo "$ARGS_RESP" | grep -q '"success"'; then
+if <<<"$ARGS_RESP" grep -q '"success"'; then
     test_passed "Exec - command with arguments"
 else
     test_failed "Exec - command with arguments" "Response: $ARGS_RESP"
