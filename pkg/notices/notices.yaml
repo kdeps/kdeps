@@ -564,8 +564,13 @@ llm.router.started: |-
 # kdeps model-server router: {server} is the address of a model server, {status} is an HTTP status.
 llm.router.no_answer: "Warning: the model server {server} does not answer now. The router must reach it from this computer."
 llm.router.not_ready: "Warning: the model server {server} is not ready now (HTTP {status})."
+# kdeps model-server router --watch: {every} is a duration, {server} the address of a
+# model server, {time} the time of day, {left} the number of servers in the list.
+llm.router.watch: "Watching the model servers every {every}. Press Ctrl+C to stop: the router then keeps its last list."
+llm.router.watch.out: "{time} {server} does not answer: out of the list of the router ({left} left)"
+llm.router.watch.back: "{time} {server} answers again: back in the list of the router ({left} now)"
 # kdeps model-server router with an engine that is not vllm or sglang.
-llm.router.no_metrics: "The router cannot read the load of {engine} servers: it counts its own requests, and it does not see a server that stopped. When a server stops, run this command again without it."
+llm.router.no_metrics: "The router cannot read the load of {engine} servers: it counts its own requests, and it does not see a server that stopped. Add --watch, and kdeps takes a stopped server out of the list."
 # kdeps model-server client-config --save: {url} is the address of the server.
 llm.client.key: "{url} asks for an API key: add --api-key KEY. Nothing was saved."
 llm.client.no_answer: "Warning: {url} does not answer now ({error}). The settings are saved without a check."

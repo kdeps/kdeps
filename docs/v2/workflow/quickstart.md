@@ -366,5 +366,5 @@ Your agent works. [Make your first agent your own](/workflow/customize) comes ne
 - [Make your first agent your own](/workflow/customize) - the next step
 - [Build an agent with an AI assistant](/workflow/ai-assistant) - say what you want, and let Claude Code, Cursor or Codex write the files
 - [Tutorials](/tutorials/) - build a useful agent from an empty folder, one file at a time
-- [Put your agent online](/deploy/online) - a web address that other people can open
+- [Show your agent to other people](/workflow/share) - a phone or a colleague opens it, on your computer
 - [Find a guide](/workflow/#find-a-guide) - chat bots, schedules, documents and more, by task

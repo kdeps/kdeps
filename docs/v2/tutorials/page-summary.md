@@ -15,7 +15,7 @@ POST /summary {"url": "..."} -> fetch -> summary -> answer -> JSON reply
 
 ## 1. Make the project
 
-A project is a folder with a `workflow.yaml` file and a `resources/` folder. If the agent of the Quickstart still runs, stop it with `Ctrl+C`, and leave its folder with `cd ..`.
+A project is a folder with a `workflow.yaml` file and a `resources/` folder. If an agent still runs, stop it with `Ctrl+C`, and leave its folder with `cd ..`.
 
 ```bash
 mkdir page-summary
@@ -23,7 +23,7 @@ cd page-summary
 mkdir resources
 ```
 
-Make each file of this tutorial in a text editor. Its first line is the name to save it with, in the folder `page-summary`. On Windows, `notepad workflow.yaml` makes the file with the correct name. On a Mac, use `touch workflow.yaml`, then `open -e workflow.yaml`.
+Make each file of this tutorial in a text editor. Its first line is the name to save it with, in the folder `page-summary`. On Windows, `notepad workflow.yaml` makes the file with the correct name. On a Mac, use `touch workflow.yaml`, then `open -e workflow.yaml`. [How to do the steps](/tutorials/#how-to) has more help.
 
 Write the workflow file. It names the project, the route of the API, and the step that makes the reply:
 
@@ -147,7 +147,7 @@ chat:
 
 </div>
 
-Change the last step. It now requires `summary` and returns the text of the model:
+Replace the text of the last step. It now requires `summary` and returns the text of the model:
 
 ```yaml
 # resources/answer.yaml
@@ -276,6 +276,8 @@ evals:
           - path: $.data.summary
             equals: The page is about tea.
 ```
+
+Run them in the project folder:
 
 ```bash
 kdeps test
