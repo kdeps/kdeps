@@ -141,6 +141,10 @@ func TestValidateWorkflow_InlineResourceKeys(t *testing.T) {
 	require.ErrorContains(t, err,
 		`chat.tools.list.0.parameters.q: Additional property require is not allowed; did you mean "required"?`)
 	require.ErrorContains(t, err, `chat.tools.list.0.parameters.q.type must be one of the following: "string"`)
+	require.ErrorContains(t, err, `did you mean "string"?`)
+	param["type"] = "hologram" // a value of a newer kdeps
+	require.ErrorContains(t, sv.ValidateWorkflow(workflow([]interface{}{tool})), newerKeyHint)
+	param["type"] = "strng"
 	assert.NotContains(t, err.Error(), "one and only one")
 
 	err = sv.ValidateWorkflow(workflow(7))

@@ -72,7 +72,7 @@ func (sv *SchemaValidator) enhanceErrorMessage(
 			optionsList = append(optionsList, fmt.Sprintf("%v", v))
 		}
 		options := strings.Join(optionsList, ", ")
-		if desc.Type() == "enum" {
+		if desc.Type() == enumType {
 			value := fmt.Sprintf("%v", desc.Value())
 			return fmt.Sprintf("%s: %q is not allowed. Available options: [%s]%s",
 				desc.Field(), value, options, suggest.Hint(value, optionsList))
@@ -98,7 +98,7 @@ func (sv *SchemaValidator) enhanceErrorMessage(
 		return fmt.Sprintf("%s. %s", desc, suggestion)
 	}
 
-	return desc.String()
+	return desc.String() + unknownValueHint(desc)
 }
 
 // getFieldSuggestion provides helpful suggestions for validation errors.

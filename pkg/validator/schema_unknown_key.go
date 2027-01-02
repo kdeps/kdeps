@@ -36,7 +36,11 @@ const additionalPropertyType = "additional_property_not_allowed"
 // requiredKeyType is gojsonschema's error type for a missing required key.
 const requiredKeyType = "required"
 
-// newerKeyHint follows an unknown key that is close to no known key: after an
+// enumType is gojsonschema's error type for a value that is not in the list of
+// the schema.
+const enumType = "enum"
+
+// newerKeyHint follows an unknown key or value that is close to no known one: after an
 // update of kdeps, the schemas on the computer can still be the older ones.
 // kdeps upgrade gets them, and names a newer kdeps when there is one.
 const newerKeyHint = "; if it is in the documentation of kdeps, run: kdeps upgrade"
@@ -55,6 +59,21 @@ func unknownKeyHint(doc map[string]interface{}, desc gojsonschema.ResultError) s
 		return "; the instructions for the model go in chat.context as " + scenarioExample
 	}
 	if hint := suggest.Hint(key, allowedKeys(doc, desc.Field())); hint != "" {
+		return hint
+	}
+	return newerKeyHint
+}
+
+// unknownValueHint returns "; did you mean "string"?" for a value that is close
+// to one of the values that the schema lists, else newerKeyHint: a new value,
+// such as type: file, is not in the schemas of an older kdeps.
+func unknownValueHint(desc gojsonschema.ResultError) string {
+	value, isText := desc.Value().(string)
+	allowed, _ := desc.Details()["allowed"].(string)
+	if desc.Type() != enumType || !isText || allowed == "" {
+		return ""
+	}
+	if hint := suggest.Hint(value, strings.Split(strings.ReplaceAll(allowed, `"`, ""), ", ")); hint != "" {
 		return hint
 	}
 	return newerKeyHint
