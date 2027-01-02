@@ -28,7 +28,6 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -44,7 +43,7 @@ func printAgentNextSteps(w io.Writer, name, dir string) {
 	fmt.Fprintln(w, "Next steps:")
 	vars, needsToken := agentNeeds(dir)
 	if len(vars) > 0 {
-		fmt.Fprintln(w, notices.Text("install.set_vars",
+		fmt.Fprintln(w, notices.Text("install.set_vars", "name", name,
 			"vars", strings.Join(vars, ", "), "file", filepath.Join(dir, ".env")))
 	}
 	if needsToken {
@@ -70,33 +69,13 @@ func agentNeeds(dir string) ([]string, bool) {
 	if err != nil {
 		return nil, declaresAPIServer(dir) && !hasAPIToken()
 	}
-	refs, backends, isAPI := scanWorkflows(workflows)
-	cfg, _ := config.LoadStruct()
-	if cfg == nil {
-		cfg = &config.Config{}
-	}
-	needsToken := isAPI && config.APITokenSource(cfg) == config.SourceMissing
 	var names []string
-	seen := map[string]bool{}
-	add := func(name string) {
-		if name != "" && !seen[name] && os.Getenv(name) == "" {
-			seen[name] = true
-			names = append(names, name)
-		}
-	}
-	for _, n := range unsetConnectionVars(cfg, refs) {
-		add(n)
-	}
-	for _, b := range backends {
-		if source, envVar := config.LLMKeySource(cfg, b); source == config.SourceMissing {
-			add(envVar)
-		}
-	}
-	for _, wf := range workflows {
-		for _, tool := range collectRuntimeRefs(wf).tools {
-			for _, n := range agent.DeclaredToolUnsetEnv(tool) {
-				add(n)
-			}
+	needsToken := false
+	for _, q := range missingEnvQuestions(configFor(workflows), newEnvHelps(workflows), workflows) {
+		if q.name == apiAuthTokenEnv {
+			needsToken = true
+		} else {
+			names = append(names, q.name)
 		}
 	}
 	return names, needsToken
@@ -130,24 +109,6 @@ func declaresAPIServer(dir string) bool {
 		}
 	}
 	return false
-}
-
-// unsetConnectionVars lists the variables of the connections that have no
-// value yet.
-func unsetConnectionVars(cfg *config.Config, refs []connRef) []string {
-	var names []string
-	for _, r := range refs {
-		// Which variables an http connection needs depends on its auth type.
-		if r.kind == config.ConnKindHTTP || config.ConnectionInEnv(r.kind, r.name) {
-			continue
-		}
-		for _, f := range config.ConnectionEnvFields(cfg, r.kind, r.name) {
-			if f.Value == "" && f.Default == "" {
-				names = append(names, f.Name)
-			}
-		}
-	}
-	return names
 }
 
 // installedWorkflows reads the workflows of the agent or agency in dir.

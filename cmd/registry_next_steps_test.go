@@ -58,7 +58,7 @@ resources:
 	require.NoError(t, err)
 	var out bytes.Buffer
 	printAgentNextSteps(&out, "bot", dir)
-	assert.Contains(t, out.String(), "Set OPENAI_API_KEY in "+filepath.Join(dir, ".env"))
+	assert.Contains(t, out.String(), "# asks for OPENAI_API_KEY, and saves it in "+filepath.Join(dir, ".env"))
 	assert.Contains(t, out.String(), "kdeps run bot --dev")
 
 	t.Setenv("OPENAI_API_KEY", "x")

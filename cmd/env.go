@@ -19,13 +19,17 @@
 package cmd
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
+	"io"
 	"os"
+	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 
-	"github.com/kdeps/kdeps/v3/pkg/agent"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
@@ -37,38 +41,62 @@ import (
 
 func newEnvCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newEnvCmd")
-	flags := &RunFlags{}
-	example := false
+	example, all := false, false
 
 	envCmd := &cobra.Command{
 		Use:   "env [PROJECT]",
-		Short: "Print the variables that a project reads, as lines for the shell or .env",
-		Long: `Print the variables that a project needs and that are not set here, as export
-lines for the shell: the API token, the keys of its models and services, and its
-connections. Write them to a file, fill in the values, and read the file with
-source. Nothing runs.
+		Short: "Fill in the API keys and other variables that a project needs",
+		Long: `Ask for each variable that a project needs and that is not set: the keys of its
+models and services, its connections, and what its steps read. For each one,
+kdeps says what it is, where to get it and which values it takes, and saves your
+answer in .env next to workflow.yaml. Nothing runs.
 
-A connection of ~/.kdeps/config.yaml has its values in the output, and they can
-hold a password.
+With no terminal, as in kdeps env > env.sh, it prints the same variables as
+export lines for the shell, with what each one is as a comment. A connection of
+~/.kdeps/config.yaml then has its values in the output, and they can hold a
+password.
 
 PROJECT is a folder (default: the current one), its workflow.yaml or
 agency.yaml, a package, or an installed agent by its name. An agency has the
 variables of each of its agents.
 
 --example lists every variable that the project reads, set or not, with no
-values: commit it, so that others who run the project know what to set.`,
-		Example: `  kdeps env                            # what this project still needs
-  kdeps env > env.sh                   # fill in the values, then: source env.sh
+values: commit it, so that others who run the project know what to set. To
+explain a variable of your own, write a comment above it in .env.example: kdeps
+env shows it. A line "# One of: a, b" there gives the values to pick from.`,
+		Example: `  kdeps env                            # asks for what this project still needs
+  kdeps env --all                      # also what is set or may stay empty, to change it
   kdeps env --example > .env.example   # the names only, for the other people of a team
-  kdeps env my-agency.kagency`,
+  kdeps env > env.sh                   # fill in the values, then: source env.sh`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			return runEnv(projectArgs(args)[0], example)
+			path := projectArgs(args)[0]
+			if !example && envCanAsk() && !isPackageFile(path) {
+				return askEnv(os.Stdout, path, all)
+			}
+			if all {
+				return errors.New(notices.Text("env.all_terminal"))
+			}
+			return runEnv(path, example)
 		},
 	}
 
+	envCmd.Flags().BoolVar(&example, "example", false,
+		"Print a .env.example: the name of every variable that the project reads, with no values")
+	envCmd.Flags().BoolVar(&all, "all", false,
+		"Ask also for the variables that are set in .env or that have a default, to change them")
+	envCmd.MarkFlagsMutuallyExclusive("all", "example")
+	addIgnoredRunFlags(envCmd)
+	return envCmd
+}
+
+// addIgnoredRunFlags gives envCmd the flags of kdeps run that change nothing
+// here. They are hidden, and still work, so that a script that gives them does
+// not fail.
+func addIgnoredRunFlags(envCmd *cobra.Command) {
+	flags := &RunFlags{}
 	envCmd.Flags().
-		IntVar(&flags.Port, "port", 16395, "Port to listen on") //nolint:mnd // default kdeps port
+		IntVar(&flags.Port, "port", defaultPort, "Port to listen on")
 	envCmd.Flags().BoolVar(&flags.DevMode, "dev", false, "Show the variables as kdeps run --dev reads them")
 	envCmd.Flags().StringVar(
 		&flags.FileArg, "file", "",
@@ -86,15 +114,9 @@ values: commit it, so that others who run the project know what to set.`,
 		&flags.Memory, "memory", false,
 		"Turn the long-term memory on for each chat with loop: that does not set loop.memory itself.",
 	)
-	envCmd.Flags().BoolVar(&example, "example", false,
-		"Print a .env.example: the name of every variable that the project reads, with no values")
-	// Flags of kdeps run that change nothing here. They still work, so that a
-	// script that gives them does not fail.
 	for _, name := range []string{"dev", "events", "file", "interactive", "memory", "port"} {
 		_ = envCmd.Flags().MarkHidden(name)
 	}
-
-	return envCmd
 }
 
 // RunEnvWithFlags executes the env command with injected flags.
@@ -113,60 +135,90 @@ func runEnv(inputPath string, example bool) error {
 	progressToStderr = true
 	defer func() { progressToStderr = false }()
 
-	// Resolve workflow path
-	workflowPath, cleanup, err := resolveWorkflowPath(inputPath)
+	workflows, _, cleanup, err := envWorkflows(inputPath)
 	if err != nil {
 		return err
 	}
-	if cleanup != nil {
-		defer cleanup()
-	}
-
-	if isAgencyFile(workflowPath) {
-		_, run, agencyErr := readAgency(workflowPath)
-		if agencyErr != nil {
-			return agencyErr
-		}
-		defer run.parser.Cleanup()
-		workflows := make([]*domain.Workflow, 0, len(run.agents))
-		for _, m := range run.agents {
-			workflows = append(workflows, m.workflow)
-		}
-		show(workflows...)
-		return nil
-	}
-
-	// Parse the workflow to scan for connections
-	workflow, parseErr := ParseWorkflowFile(workflowPath)
-	if parseErr != nil {
-		return parseErr
-	}
-
-	// Print env exports for all referenced connections to stdout so the
-	// output is a valid shell script suitable for eval.
-	show(workflow)
+	defer cleanup()
+	show(workflows...)
 	return nil
 }
 
-// printEnvExports prints a shell script fragment that exports environment
-// variables for every connection referenced by the workflow or agency.
-// Export lines go to stdout so the output is a valid shell script suitable
-// for eval; header comments go to stderr so they do not interfere.
+// envWorkflows reads the workflow at inputPath, or each one of an agency, and
+// the name of the project. The caller runs cleanup when it is done.
+func envWorkflows(inputPath string) ([]*domain.Workflow, string, func(), error) {
+	workflowPath, cleanup, err := resolveWorkflowPath(inputPath)
+	if err != nil {
+		return nil, "", nil, err
+	}
+	if cleanup == nil {
+		cleanup = func() {}
+	}
+	if !isAgencyFile(workflowPath) {
+		workflow, parseErr := ParseWorkflowFile(workflowPath)
+		if parseErr != nil {
+			cleanup()
+			return nil, "", nil, parseErr
+		}
+		return []*domain.Workflow{workflow}, workflow.Metadata.Name, cleanup, nil
+	}
+	agency, run, err := readAgency(workflowPath)
+	if err != nil {
+		cleanup()
+		return nil, "", nil, err
+	}
+	workflows := make([]*domain.Workflow, 0, len(run.agents))
+	for _, m := range run.agents {
+		workflows = append(workflows, m.workflow)
+	}
+	return workflows, agency.Metadata.Name, func() { run.parser.Cleanup(); cleanup() }, nil
+}
+
+// printEnvExports prints a shell script fragment that exports each variable
+// that the workflows need and that is not set here, with what it is as a
+// comment. It goes to stdout, so that the output is a shell script; the lines
+// about the command itself go to stderr.
 func printEnvExports(workflows ...*domain.Workflow) {
-	refs, modelBackends, needsToken := scanWorkflows(workflows)
+	refs, _, _ := scanWorkflows(workflows)
 	cfg := configFor(workflows)
+	helps := newEnvHelps(workflows)
 
 	fmt.Fprint(os.Stderr, "\n# --- kdeps env exports ---\n")
 	fmt.Fprint(os.Stderr, "# The variables that are not set here. To set them: kdeps env > env.sh,\n"+
 		"# fill in the values, then: source env.sh\n#\n")
 
 	printConnectionEnvExports(cfg, refs)
-	printLLMKeyEnvExports(cfg, modelBackends)
-	printAuthTokenEnvExport(needsToken)
-	printToolEnvExports(workflows)
-	printReadEnvExports(workflows)
+	for _, q := range missingEnvQuestions(cfg, helps, workflows) {
+		if !q.connection {
+			fmt.Fprintln(os.Stdout)
+			printEnvComment(os.Stdout, q)
+			fmt.Fprintf(os.Stdout, "export %s=%s\n", q.name, shellWord(q.help.Default))
+		}
+	}
 
 	fmt.Fprint(os.Stderr, "\n# --- end kdeps env exports ---\n\n")
+}
+
+// printEnvComment prints what the variable of q is as comment lines.
+func printEnvComment(w io.Writer, q envQuestion) {
+	for _, line := range q.help.Comment() {
+		fmt.Fprintln(w, "# "+line)
+	}
+	if len(q.instead) > 0 {
+		instead := notices.Text("env.ask.instead", "names", strings.Join(q.instead, " or "))
+		fmt.Fprintln(w, "# "+strings.TrimSpace(instead))
+	}
+}
+
+var plainShellWord = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]*$`)
+
+// shellWord is value as one word of a shell line: in quotes when it has a
+// character that the shell reads, such as the & of a database address.
+func shellWord(value string) string {
+	if plainShellWord.MatchString(value) {
+		return value
+	}
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }
 
 func printConnectionEnvExports(cfg *config.Config, refs []connRef) {
@@ -182,77 +234,10 @@ func printConnectionEnvExports(cfg *config.Config, refs []connRef) {
 		if len(fields) == 0 {
 			continue
 		}
-		fmt.Fprintf(os.Stderr, "\n# %s connection %q\n", r.kind, r.name)
+		fmt.Fprintf(os.Stdout, "\n# %s connection %q\n", r.kind, r.name)
 		for _, f := range fields {
-			val := f.Value
-			if val == "" {
-				val = f.Default
-			}
-			if f.Secret && val == "" {
-				fmt.Fprintf(os.Stdout, "export %s=\n", f.Name)
-			} else {
-				fmt.Fprintf(os.Stdout, "export %s=%s\n", f.Name, val)
-			}
+			fmt.Fprintf(os.Stdout, "export %s=%s\n", f.Name, shellWord(cmp.Or(f.Value, f.Default)))
 		}
-	}
-}
-
-func printLLMKeyEnvExports(cfg *config.Config, modelBackends []string) {
-	for _, b := range modelBackends {
-		_, envVar := config.LLMKeySource(cfg, b)
-		if envVar == "" || os.Getenv(envVar) != "" {
-			continue
-		}
-		fmt.Fprintf(os.Stderr, "\n# %s API key\n", b)
-		fmt.Fprintf(os.Stdout, "export %s=\n", envVar)
-	}
-}
-
-func printAuthTokenEnvExport(needsToken bool) {
-	if !needsToken || os.Getenv("KDEPS_API_AUTH_TOKEN") != "" {
-		return
-	}
-	fmt.Fprint(os.Stderr, "\n# api server auth token\n")
-	fmt.Fprint(os.Stdout, "export KDEPS_API_AUTH_TOKEN=\n")
-}
-
-// printToolEnvExports exports each unset variable that a tool the workflow
-// calls (a component such as jev_decide) needs.
-func printToolEnvExports(workflows []*domain.Workflow) {
-	seen := map[string]bool{}
-	var tools []string
-	for _, wf := range workflows {
-		tools = append(tools, collectRuntimeRefs(wf).tools...)
-	}
-	for _, t := range tools {
-		names := agent.DeclaredToolUnsetEnv(t)
-		if len(names) == 0 {
-			continue
-		}
-		if err := agent.DeclaredToolMissingEnv(t); err != nil {
-			fmt.Fprintf(os.Stderr, "\n# %s\n", err)
-		}
-		for _, n := range names {
-			if !seen[n] {
-				seen[n] = true
-				fmt.Fprintf(os.Stdout, "export %s=\n", n)
-			}
-		}
-	}
-}
-
-// printReadEnvExports exports each unset variable that a step reads with
-// env('NAME') and no fallback.
-func printReadEnvExports(workflows []*domain.Workflow) {
-	var names []string
-	for _, wf := range workflows {
-		if wf != nil {
-			names = appendUnsetEnv(names, wf)
-		}
-	}
-	for _, name := range names {
-		fmt.Fprintf(os.Stderr, "\n# read with env('%s')\n", name)
-		fmt.Fprintf(os.Stdout, "export %s=\n", name)
 	}
 }
 
@@ -265,6 +250,7 @@ func printEnvExample(workflows ...*domain.Workflow) {
 		required = append(required, deployEnvNames(wf)...)
 		optional = append(optional, envNamesIn(wf, defaultedEnvPattern)...)
 		optional = append(optional, optionalEnvNames(wf)...)
+		optional = append(optional, optionalToolEnvNames(wf)...)
 		if wf.Dir != "" {
 			secretNames = append(secretNames, workflowSecretNames(manifest.Workflow(wf.Dir))...)
 		}
@@ -274,22 +260,26 @@ func printEnvExample(workflows ...*domain.Workflow) {
 	slices.Sort(optional)
 	optional = slices.DeleteFunc(slices.Compact(optional), func(n string) bool { return slices.Contains(required, n) })
 	slices.Sort(secretNames)
-
+	helps := newEnvHelps(workflows)
 	out := os.Stdout
+	// Each variable is a block of its own, so that its comment is right above it.
+	block := func(name, line string) {
+		fmt.Fprintln(out)
+		printEnvComment(out, envQuestion{help: helps.of(name)})
+		fmt.Fprintf(out, line, name)
+	}
+
 	fmt.Fprintln(out, notices.Text("env.example.head"))
 	if needsToken {
 		fmt.Fprintf(out, "\n%s\n# %s=\n", notices.Text("env.example.token"), apiAuthTokenEnv)
 	}
-	if len(required) > 0 {
-		fmt.Fprintln(out)
-	}
 	for _, name := range required {
-		fmt.Fprintf(out, "%s=\n", name)
+		block(name, "%s=\n")
 	}
 	if len(optional) > 0 {
 		fmt.Fprintf(out, "\n%s\n", notices.Text("env.example.optional"))
 		for _, name := range optional {
-			fmt.Fprintf(out, "# %s=\n", name)
+			block(name, "# %s=\n")
 		}
 	}
 	if len(secretNames) > 0 {

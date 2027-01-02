@@ -142,15 +142,15 @@ func TestUnsetEnv_OfAComponentThatIsNotThere(t *testing.T) {
 	assert.Equal(t, []string{"ZZ_NOT_SET"}, appendUnsetEnv(nil, workflow))
 }
 
-func TestUnsetConnectionVars(t *testing.T) {
-	refs := []connRef{{kind: config.ConnKindHTTP, name: "crm"}, {kind: "sql", name: "zzshop"}}
-	names := unsetConnectionVars(&config.Config{}, refs)
-	require.NotEmpty(t, names)
-	for _, name := range names {
-		assert.Contains(t, name, "ZZSHOP")
+func TestConnectionQuestions_OfADatabase(t *testing.T) {
+	ref := connRef{kind: config.ConnKindSQL, name: "zzshop"}
+	questions := connectionQuestions(&config.Config{}, newEnvHelps(nil), ref)
+	require.Len(t, questions, 1)
+	assert.Equal(t, "KDEPS_SQL_CONNECTIONS_ZZSHOP_CONNECTION", questions[0].name)
+	cfg := &config.Config{
+		SQLConnections: map[string]config.SQLConnectionConfig{"zzshop": {Connection: "sqlite://x.db"}},
 	}
-	t.Setenv("KDEPS_SQL_CONNECTIONS_ZZSHOP_CONNECTION", "sqlite://x.db")
-	assert.Empty(t, unsetConnectionVars(&config.Config{}, refs))
+	assert.Empty(t, connectionQuestions(cfg, newEnvHelps(nil), ref))
 }
 
 func TestInstalledWorkflows_OfAnAgency(t *testing.T) {

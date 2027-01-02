@@ -18,7 +18,7 @@ kdeps run scraper-native --dev
 
 When kdeps prints `Server ready!`, open http://localhost:16402.
 
-The model reads the first 2000 words of a page. Without a graphics card, a long page takes about half a minute. A page that needs a login does not work.
+The model reads the first 1500 words of a page. Without a graphics card, a long page takes about half a minute. A page that needs a login does not work.
 
 ## Change it
 
@@ -30,7 +30,7 @@ cd my-summary
 kdeps run --dev
 ```
 
-- **The length, the tone or the language:** change the line `Summarize the following web page content in 3-5 sentences.` in `resources/summarize.yaml`, for example to `Summarize the following web page content in Dutch, in one sentence.`
+- **The length, the tone or the language:** change the line `Summarize this web page in 3-5 sentences: ...` in `resources/summarize.yaml`, for example to `Summarize this web page in Dutch, in one sentence.`
 - **Another model:** run `kdeps model ministral3` in the folder. It is better in other languages than English. Without a graphics card, a long page takes 1 to 5 minutes.
 
 To go back after a change, or for another port, see https://kdeps.com/registry/ready-made#change-an-example.

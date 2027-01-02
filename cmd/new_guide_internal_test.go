@@ -178,15 +178,13 @@ func TestPrintCreated_TemplateSetup(t *testing.T) {
 	t.Setenv("SHELL", "/bin/bash")
 	var buf bytes.Buffer
 	printCreated(&buf, "d", kindWorkflow, "", []templateSetup{
-		{Env: "KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", Value: "postgres://x", Note: "the database"},
+		{Env: "KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION"},
 	}, false)
 	out := buf.String()
 	cd := strings.Index(out, "  cd d\n")
-	set := strings.Index(out, "  export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=\"postgres://x\"\n")
+	set := strings.Index(out, "  kdeps env         # asks for KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION\n")
 	run := strings.Index(out, "  kdeps run --dev\n")
 	require.True(t, cd >= 0 && set > cd && run > set, out)
-	assert.Contains(t, out, "  # the database\n")
-	assert.Contains(t, out, "# Set these first")
 }
 
 // Every project template that needs setup lists it, and the list parses.

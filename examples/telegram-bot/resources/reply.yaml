@@ -8,6 +8,12 @@ validations:
   skip:
     - "(input('message')?.text ?? '') == ''"
 
+before:
+  # A small model can put its whole answer in quotation marks: take them off.
+  - set('answer', trim(get('llm').message.content))
+  - >-
+    set('text', len(get('answer')) > 2 && hasPrefix(get('answer'), '"') && hasSuffix(get('answer'), '"') ? get('answer')[1:-1] : get('answer'))
+
 # Send the answer to the chat the message came from (Bot API sendMessage).
 component:
   name: telegram_post
@@ -15,4 +21,4 @@ component:
     path: sendMessage
     body:
       chat_id: "{{ input('message').chat.id }}"
-      text: "{{ get('llm').message.content }}"
+      text: "{{ get('text') }}"

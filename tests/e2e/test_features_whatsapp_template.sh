@@ -42,7 +42,7 @@ cd "$WA_DIR" || exit 1
 
 if "$KDEPS_BIN" new bot --template whatsapp-bot >/dev/null 2>&1 && grep -q "listener: whatsapp_webhook" bot/workflow.yaml \
     && grep -q "name: whatsapp_post" bot/resources/reply.yaml \
-    && WHATSAPP_ACCESS_TOKEN=t WHATSAPP_PHONE_NUMBER_ID=123 "$KDEPS_BIN" validate bot/workflow.yaml >/dev/null 2>&1; then
+    && WHATSAPP_ACCESS_TOKEN=t WHATSAPP_PHONE_NUMBER_ID=123 WHATSAPP_VERIFY_TOKEN=v WHATSAPP_APP_SECRET=s "$KDEPS_BIN" validate bot/workflow.yaml >/dev/null 2>&1; then
     test_passed "whatsapp-bot template - kdeps new generates a valid listener workflow"
 else
     test_failed "whatsapp-bot template - generate" "$(ls -R bot 2>&1)"

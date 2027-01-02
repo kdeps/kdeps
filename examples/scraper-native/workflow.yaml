@@ -3,7 +3,7 @@ kind: Workflow
 metadata:
   name: scraper-native
   description: "Summarizes a web page: send its address, get back three to five sentences"
-  version: "1.1.4"
+  version: "1.1.5"
   targetActionId: response
 deploy:
   apiServer:

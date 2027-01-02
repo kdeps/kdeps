@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: telegram-bot
   description: Telegram bot that answers messages with a local LLM
-  version: "2.0.8"
+  version: "2.0.9"
   targetActionId: reply
 
 deploy:
@@ -30,6 +30,18 @@ evals:
         reply:
           with:
             body: {chat_id: 42, text: "Hi there!"}
+
+  - name: takes off the quotation marks around an answer
+    event:
+      message: {chat: {id: 42}, text: "Hello!"}
+    mock:
+      llm: '"Hi! Say "bike" to start."'
+      reply: {ok: true}
+    assert:
+      steps:
+        reply:
+          with:
+            body: {chat_id: 42, text: 'Hi! Say "bike" to start.'}
 
   - name: skips a message with no text
     event:

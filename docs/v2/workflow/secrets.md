@@ -75,7 +75,7 @@ A server has no terminal for the password. Give it one of these:
 
 ## Environment variables
 
-A value that is not a secret, such as an address, can be an environment variable. Put it in the file `.env` of the project, or set it in the shell. A variable in the shell wins over `.env`.
+A value that is not a secret, such as an address, can be an environment variable. Put it in the file `.env` of the project, or set it in the shell. [`kdeps env`](/reference/cli-dev#kdeps-env) asks for each variable that the project needs and writes `.env` for you (in a release after 3.50.0). A variable in the shell wins over `.env`.
 
 ```bash
 # .env
