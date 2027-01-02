@@ -160,6 +160,7 @@ wait "$slow"
 bg_check "kdeps stop waits for a request" "version 2" "$(cat "$BG_DIR/slow.json")"
 bg_check "kdeps stop says so" "Stopped shop" "$output"
 bg_check "the log stays after the stop" "Server stopped" "$("$KDEPS_BIN" logs shop 2>&1)"
+bg_check "the log says why it stopped" "Stopping, because of kdeps stop" "$("$KDEPS_BIN" logs shop 2>&1)"
 
 # An agent that ends by itself.
 cd "$BG_DIR/clock" || exit 1

@@ -21,6 +21,7 @@
 package sharedfiles_test
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -97,15 +98,13 @@ func TestChangesWhileOthersRead(t *testing.T) {
 			kept := 0
 			return func(i int) error {
 					kept++
-					if err := s.Add(itemlog.Result{Item: "gone", Step: "step"}); err != nil {
-						return err
-					}
-					if err := s.Add(itemlog.Result{Item: strconv.Itoa(i), Step: "step"}); err != nil {
-						return err
-					}
-					return s.Remove([]string{"gone"}, "step") // writes the file again
+					return errors.Join(
+						s.Add(itemlog.Result{Item: "gone", Step: "step"}),
+						s.Add(itemlog.Result{Item: strconv.Itoa(i), Step: "step"}),
+						s.Remove([]string{"gone"}, "step"), // writes the file again
+					)
 				},
-				func() (int, error) { _, err := s.Load(time.Hour); return kept, err }
+				func() (int, error) { _, loadErr := s.Load(time.Hour); return kept, loadErr }
 		},
 		"versions of the project": func(_ *testing.T, project string) (func(int) error, func() (int, error)) {
 			s := history.Open(project)
