@@ -34,7 +34,7 @@ export KDEPS_ASSETS_SRC="${KDEPS_ASSETS_SRC:-$(cd "$SCRIPT_DIR/../.." && pwd)/as
 # names_run ARGS runs kdeps in the project, with a home of its own.
 names_run() {
     (cd "$NAMES_DIR/shop" && HOME="$NAMES_DIR/home" USERPROFILE="$NAMES_DIR/home" \
-        KDEPS_MARKET_URL="http://127.0.0.1:9" "$KDEPS_BIN" "$@" 2>&1 </dev/null)
+        KDEPS_MARKET_URL="http://127.0.0.1:9" KDEPS_EDITOR=echo "$KDEPS_BIN" "$@" 2>&1 </dev/null)
 }
 
 # names_expect TITLE EXIT TEXT ARGS checks the exit code and the text.
@@ -54,6 +54,13 @@ mkdir -p "$NAMES_DIR/home"
 (cd "$NAMES_DIR" && HOME="$NAMES_DIR/home" USERPROFILE="$NAMES_DIR/home" "$KDEPS_BIN" new shop >/dev/null 2>&1 </dev/null)
 
 names_expect "build --to package writes the package" 0 "shop-1.0.0.kdeps" build --to package -o dist
+# An everyday word that is no name leads to the command that helps.
+names_expect "an everyday word is no command, and names the steps" 1 "Steps for email: email_send, email_read" email
+names_expect "kdeps model with a family names its models" 1 "Local models: llama3" model llama
+names_expect "kdeps edit opens the workflow" 0 "workflow.yaml" edit
+names_expect "kdeps edit STEP opens the file of the step" 0 "resources/llm.yaml" edit llm
+names_expect "kdeps edit with a wrong step names the nearest" 1 "did you mean llm?" edit lmm
+
 names_expect "bundle package fails with build --to package" 1 "kdeps bundle package is now kdeps build --to package" bundle package --output dist2
 if [ ! -e "$NAMES_DIR/shop/dist2" ]; then
     test_passed "an old name does nothing"

@@ -33,7 +33,6 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/license"
-	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -61,8 +60,7 @@ func resolvePackageInfo(ctx context.Context, ref string) (*packageInfo, error) {
 	kdeps_debug.Log("enter: resolvePackageInfo")
 	f, err := findFormula(ctx, ref)
 	if err != nil {
-		name := ref[strings.LastIndex(ref, "/")+1:]
-		return nil, fmt.Errorf("%w\n%s", err, notices.Text("info.find", "name", name))
+		return nil, withIdeas(ctx, err, ref, ideaAll)
 	}
 	if f.Version == "" || f.Tarball == "" {
 		return nil, fmt.Errorf("formula %s has no version or tarball", f.Name)

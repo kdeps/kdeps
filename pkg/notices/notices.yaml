@@ -447,6 +447,23 @@ search.packs: "Packs of tools for a model (kdeps install NAME):"
 search.more: "{count} more: kdeps search {query}"
 search.parts: "{count} more are parts of kdeps itself: kdeps search {query} --verbose"
 search.parts_only: "No agent and no step for {query}. {count} parts of kdeps itself have it: kdeps search {query} --verbose"
+# kdeps model WORD: the models with the word in their name.
+model.fit_local: "Local models: {names}"
+model.fit_cloud: "Cloud models: {names}"
+# kdeps edit NAME, where NAME is an agent of kdeps.io and no step.
+edit.agent: |-
+  {name} is a ready-made agent, and kdeps upgrade replaces its files. To change it, make a project of it:
+    kdeps new my-{name} --template {name}
+  To change its entry in the registry: kdeps edit --formula {name}
+edit.no_project: "no workflow.yaml in {dir}: go to the folder of a project first, or make one with: kdeps new my-agent"
+edit.no_formula: "name the package: kdeps edit --formula NAME"
+search.explain: "A key of the project does it too: kdeps explain {key}"
+search.all: "More: kdeps search {query}"
+search.chat: "Ask a model: an answer, a summary, a translation"
+search.templates: "Agents that fit (kdeps new NAME --template AGENT):"
+search.typo: "Nothing found for {query}. This is what fits {word}:"
+# A word that is no command and no key, but that kdeps has steps for.
+guess.everyday: "Steps for {word}: {steps}. Add one to a project: kdeps add NAME. Agents for it: kdeps search {word}"
 search.none: |-
   Nothing found for {query}. kdeps search lists every agent, kdeps info components every step.
   A step can call any API on the web: kdeps add http_request NAME
@@ -544,7 +561,9 @@ llm.k8s.secret: "Make the secret first: kubectl create secret generic {secret} -
 file.disk_full: "The disk is full. Free some space (kdeps clean shows what kdeps keeps), then run the command again"
 file.denied: "Your account may not use {path}. Work in a folder of your own, such as one in your home folder. If a command with sudo made {path}, make it yours again with chown"
 # kdeps run NAME: the name is no file, no folder and no installed agent.
-run.install_first: "\nIf it is an agent on kdeps.io, install it first: kdeps install {name}"
+run.install_first: "If it is an agent on kdeps.io, install it first: kdeps install {name}"
+# The same, when the copy of the registry on this computer does not have it.
+run.no_agent: "No agent of kdeps.io has this name. Find one: kdeps search {name}"
 # kdeps run: a port that only an administrator may open.
 run.low_port: "port {port} is below {first}, and this system keeps those ports for the administrator. Set deploy.apiServer.portNum (or webServer.portNum) in workflow.yaml to a higher port, such as 16395, or run: kdeps run --port 16395"
 # kdeps run with a fixed port (KDEPS_BIND_PORT) that another agent or program has.

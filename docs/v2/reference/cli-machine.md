@@ -188,7 +188,7 @@ Tab completes the names that a command takes:
 | `kdeps functions` | The functions of expressions, each with what it gives |
 | `kdeps eval` | A function for a name that you started: `upp` gives `upper(`, and `'1 + upp` gives `'1 + upper(` |
 | `kdeps info`, `kdeps uninstall`, `kdeps upgrade` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
-| `kdeps install`, `kdeps store buy`, `kdeps edit` | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
+| `kdeps install`, `kdeps store buy`, `kdeps edit --formula` (after 3.50.0) | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
 | `kdeps trust` | The installed packages that you bought |
 | `kdeps run` | The installed agents (`kdeps run shop`), with the folders and the project files of this folder. After `./` or another path, files only |
 | `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |

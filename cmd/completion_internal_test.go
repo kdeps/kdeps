@@ -233,7 +233,7 @@ func TestCompletion_NamesOfPackagesAndComponents(t *testing.T) {
 	// A folder that is not a registry is passed over.
 	require.NoError(t, os.MkdirAll(filepath.Join(home, ".kdeps", "registries", "acme", "empty"), 0o750))
 
-	for _, line := range []string{"edit shop", "store buy shop", "install shop", "info shop", "edit other shop"} {
+	for _, line := range []string{"edit --formula shop", "store buy shop", "install shop", "info shop", "edit --formula other shop"} {
 		values, files := offered(t, strings.Split(line, " ")...)
 		assert.False(t, files, line)
 		assert.Equal(t, "Answers questions about orders", values["shop-agent"], line)

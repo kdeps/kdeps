@@ -82,6 +82,9 @@ func stageAgent(cmd *cobra.Command, stage, agentName string) error {
 		text := notices.Text("new.template_unknown", "name", agentName,
 			"hint", suggest.Hint(agentName, choices), "templates", strings.Join(choices, ", "))
 		if errors.Is(err, formulas.ErrNotFound) {
+			if more := nameIdeas(processParent(cmd.Context()), agentName, ideaTemplates); more != "" {
+				text += "\n" + more
+			}
 			return errors.New(text)
 		}
 		return fmt.Errorf("%s\n%w", text, err) // such as no network

@@ -1,0 +1,103 @@
+# The words that people use for a task, and the steps of kdeps that do it.
+# kdeps search, kdeps add and the "no such name" errors read it.
+#
+# words:   what a person types, in the singular. A plural and a typing error
+#          find the word too.
+# steps:   the components that fit, the best one first. "chat" is the chat
+#          step. A test fails when a component is not there.
+# also:    other words to search the agents with.
+# explain: the key of a step or of workflow.yaml that does it without a
+#          component: kdeps explain KEY shows it.
+# note:    a sentence below the steps, when their names do not say why they fit.
+
+- words: [weather, forecast, temperature, stock, currency, exchange, news api, shipping]
+  steps: [http_request, web_search]
+  note: http_request calls any service on the web that has an API, such as a free weather service.
+- words: [rest, api, endpoint, fetch, http, https, url, graphql, request]
+  steps: [http_request]
+- words: [webhook]
+  steps: [http_request]
+  explain: deploy.apiServer.routes
+- words: [email, mail, gmail, outlook, inbox, smtp, imap, newsletter, mailbox]
+  steps: [email_send, email_read]
+- words: [notify, notification, alert, message, messaging, messenger]
+  steps: [slack_post, telegram_post, email_send, discord_post, whatsapp_post]
+- words: [sms, twilio, text message]
+  steps: [http_request, whatsapp_post, telegram_post]
+  note: http_request calls any service on the web that has an API, such as an SMS provider.
+- words: [database, postgres, postgresql, mysql, mariadb, sqlite, oracle, mssql, db]
+  steps: [sql, table_query]
+- words: [spreadsheet, excel, xlsx, csv, sheet, table]
+  steps: [sheet_read, sheet_write, table_query]
+- words: [word, docx, powerpoint, pptx, office]
+  steps: [word_write, office_texts, load_document]
+- words: [pdf]
+  steps: [load_document, pdf_write, ocr_pdf, pdf_pages, pdf_form_fill]
+- words: [document]
+  steps: [load_document, word_write, pdf_write]
+- words: [ocr, scan, scanner, receipt]
+  steps: [ocr_image, ocr_pdf]
+- words: [invoice, bookkeeping, accounting]
+  steps: [load_document, ocr_pdf, pdf_write]
+  also: [bookkeeping]
+- words: [calendar, appointment, meeting, event, ics, booking]
+  steps: [calendar_read, calendar_write, calendar_free]
+- words: [schedule, scheduler, cron, timer, daily, hourly]
+  steps: [later_add]
+  explain: deploy.input.listen.schedule
+- words: [reminder, delay, wait]
+  steps: [later_add, later_list, later_cancel]
+- words: [image, picture, photo, drawing, dalle]
+  steps: [generate_image, image_write, image_read, ocr_image]
+- words: [chart, graph, plot, diagram]
+  steps: [chart_write]
+- words: [voice, speech, tts, speak, narration]
+  steps: [speak_text, speak_text_offline, transcribe_audio]
+- words: [audio, transcribe, transcript, transcription, whisper, subtitle, podcast, stt]
+  steps: [transcribe_audio, transcribe_audio_offline]
+- words: [scrape, scraper, scraping, crawl, crawler, website, webpage, web]
+  steps: [web_scraper, site_read, browser]
+- words: [browser, chrome, playwright, puppeteer, selenium, screenshot, click]
+  steps: [browser, browser_session]
+- words: [google, bing, duckduckgo, internet]
+  steps: [web_search, exa_search]
+- words: [rss, news, feed, blog]
+  steps: [feed_read, web_search]
+- words: [ai, llm, gpt, chatgpt, openai, claude, gemini, llama, model, prompt, chat, chatbot, ask, translate, translation, translator, summarize, summary, classify, rewrite]
+  steps: [chat]
+  also: [chat]
+- words: [agent, loop]
+  steps: [chat]
+  explain: chat.loop
+- words: [rag, vector, embedding, embed, semantic, qdrant, pinecone, chroma]
+  steps: [embedding, embedding_search, vector_store, retrieve_context]
+- words: [payment, pay, checkout, subscription]
+  steps: [stripe_get, stripe_post]
+- words: [issue, ticket, pull request, repository, repo]
+  steps: [github_get, github_post, jira_get, jira_post]
+- words: [crm, contact, lead, hubspot, salesforce]
+  steps: [airtable_get, airtable_post, http_request]
+  note: http_request calls any service on the web that has an API, such as your CRM.
+- words: [shell, bash, terminal, script, command, cli]
+  steps: [exec, python]
+- words: [javascript, node, code]
+  steps: [python, exec]
+- words: [math, calculate, calculation, sum]
+  steps: [calculator, wolfram_alpha]
+- words: [barcode, qrcode, qr]
+  steps: [qr_read, qr_write]
+- words: [zip, unzip, tar, compress, attachment]
+  steps: [archive_read, archive_write]
+- words: [upload, download, ftp, sftp, s3, bucket, webdav, nextcloud, storage]
+  steps: [file_server_put, file_server_get, file_server_list]
+- words: [save, write, disk, folder, directory]
+  steps: [file, write_file, list_files]
+- words: [json, xml, yaml, toml]
+  steps: [data_read, data_write]
+- words: [approve, approval, confirm]
+  steps: [approval_request, approval_list]
+  explain: approval
+- words: [remember, memory, history]
+  steps: [memory_save, memory_search]
+- words: [loop over, each, repeat, batch]
+  explain: flow.items

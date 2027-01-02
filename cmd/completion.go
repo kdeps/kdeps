@@ -57,7 +57,7 @@ func argumentNames() map[string]names {
 		"reject":          approvalNames,
 		"clean":           cleanNames,
 		"store buy":       formulaNames,
-		"edit":            formulaNames,
+		"edit":            editNames,
 		"trust":           boughtNames,
 		"functions":       functionNames,
 		"info":            infoNames,
@@ -400,6 +400,15 @@ func stepNames(cmd *cobra.Command, _ string) []string {
 		return append(out, described(agentKind, "One more agent of this agency"))
 	}
 	return append(out, componentNames(dir)...)
+}
+
+// editNames are the steps of the project, or with --formula the packages of
+// the registries.
+func editNames(cmd *cobra.Command, typed string) []string {
+	if formula, _ := cmd.Flags().GetBool("formula"); formula {
+		return formulaNames(cmd, typed)
+	}
+	return projectStepNames(cmd, typed)
 }
 
 // projectStepNames are the steps of the project, for kdeps rename and

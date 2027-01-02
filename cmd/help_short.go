@@ -16,6 +16,7 @@ package cmd
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -306,7 +307,11 @@ func findCommands(w io.Writer, root *cobra.Command, word string) error {
 	})
 	flags := findFlags(root, word, found == 0)
 	if found == 0 && len(flags) == 0 {
-		return fmt.Errorf("no kdeps command has %q in its name or summary\nSee all of them: kdeps commands", word)
+		text := fmt.Sprintf("no kdeps command has %q in its name or summary", word)
+		if hint := everydayHint(word); hint != "" {
+			text += "\n" + hint
+		}
+		return errors.New(text + "\nSee all of them: kdeps commands")
 	}
 	if len(flags) > 0 {
 		if found > 0 {

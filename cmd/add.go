@@ -420,6 +420,8 @@ func findComponent(dir, name string) (*domain.Component, error) {
 	hint := ""
 	if c := suggest.Closest(name, candidates); c != "" {
 		hint = fmt.Sprintf(" (did you mean %q?)", c)
+	} else if more := nameIdeas(processRoot(), name, ideaSteps); more != "" {
+		return nil, fmt.Errorf("no component named %q\n%s", name, more)
 	} else if with := suggest.Containing(name, candidates); len(with) > 0 {
 		hint = fmt.Sprintf(" (with %q in the name: %s)", name, strings.Join(with, ", "))
 	}

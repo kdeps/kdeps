@@ -15,10 +15,13 @@
 package cmd
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -27,33 +30,103 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 func newEditCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newEditCmd")
-	return &cobra.Command{
-		Use: "edit NAME...",
-		Example: `  kdeps edit chatgpt-clone
-  kdeps edit acme/tools/scraper`,
-		Short: "Open a formula in your editor",
-		Long: `Open each formula NAME (name or owner/repo/name) in your editor, in the
-local copy of its registry under ~/.kdeps/registries. kdeps install reads the
-changed formula at once, so you can test it. kdeps upgrade --check replaces the copy;
-publish the change on GitHub (kdeps prints the link).
+	var dir string
+	var formula bool
+	cmd := &cobra.Command{
+		Use: "edit [STEP...]",
+		Example: `  kdeps edit                     # workflow.yaml of this project
+  kdeps edit fetch               # the step fetch
+  kdeps edit --formula my-agent  # the entry of a registry`,
+		Short: "Open the project or a step in your editor",
+		Long: `Open workflow.yaml of the project in your editor, or the file of each STEP.
+
+A ready-made agent of kdeps.io is not a project of yours: kdeps upgrade replaces
+its files. Make a project of it first: kdeps new my-NAME --template NAME.
+
+With --formula, or for owner/repo/NAME, kdeps edit opens the entry of a package
+in the local copy of its registry under ~/.kdeps/registries. kdeps install reads
+the changed formula at once, so you can test it. kdeps upgrade --check replaces
+the copy; publish the change on GitHub (kdeps prints the link).
 
 The editor is $KDEPS_EDITOR, $VISUAL, $EDITOR, then vi. kdeps config --edit
 opens ~/.kdeps/config.yaml.`,
-		Args: cobra.MinimumNArgs(1),
-		RunE: runEdit,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if formula && len(args) == 0 {
+				return errors.New(notices.Text("edit.no_formula"))
+			}
+			if formula || slices.ContainsFunc(args, isFormulaRef) {
+				return editFormulas(cmd, args)
+			}
+			return editProject(cmd, dir, args)
+		},
 	}
+	cmd.Flags().StringVar(&dir, "dir", ".", "Project folder")
+	cmd.Flags().BoolVar(&formula, "formula", false, "Open the registry entry of each package NAME")
+	return cmd
 }
 
-func runEdit(cmd *cobra.Command, args []string) error {
-	kdeps_debug.Log("enter: runEdit")
-	for _, ref := range args {
+// editProject opens the manifest of the project in dir, or the files of its
+// steps.
+func editProject(cmd *cobra.Command, dir string, steps []string) error {
+	if len(steps) == 0 {
+		path, _ := manifest.ResolveDirectoryWorkflowFirst(dir)
+		if path == "" {
+			return errors.New(notices.Text("edit.no_project", "dir", dir))
+		}
+		return launchEditorFunc(path)
+	}
+	project, err := loadStepProject(dir)
+	var files []string
+	for _, step := range steps {
+		switch {
+		case err == nil && project.has(step):
+			files = append(files, cmp.Or(project.steps[step], project.wfPath))
+		case isReadyMadeAgent(cmd, step):
+			return errors.New(notices.Text("edit.agent", "name", step))
+		case err != nil:
+			return errors.New(notices.Text("edit.no_project", "dir", dir))
+		default:
+			return project.noStep(step)
+		}
+	}
+	for _, file := range slices.Compact(files) {
+		if err = launchEditorFunc(file); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// isReadyMadeAgent reports whether name is an installed agent, or a package of
+// a registry.
+func isReadyMadeAgent(cmd *cobra.Command, name string) bool {
+	if installedAgentFolder(name) != name {
+		return true
+	}
+	src, err := formulaSource()
+	if err != nil {
+		return false
+	}
+	// Search reads the copy on this computer. Find downloads the registries
+	// again for a name that they do not have, such as a mistyped step.
+	all, err := src.Search(processParent(cmd.Context()), "")
+	return err == nil && slices.ContainsFunc(all, func(f formulas.Formula) bool {
+		return f.Name == name && isPublishedPackage(f) && f.Type != pkgTypeComponent && !isAssetPack(f.Type)
+	})
+}
+
+// editFormulas opens the formula of each ref in the local copy of its registry.
+func editFormulas(cmd *cobra.Command, refs []string) error {
+	for _, ref := range refs {
 		f, err := findFormula(processParent(cmd.Context()), ref)
 		if err != nil {
-			return err
+			return withIdeas(processParent(cmd.Context()), err, ref, ideaAgents)
 		}
 		root, err := formulas.Root()
 		if err != nil {

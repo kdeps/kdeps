@@ -51,7 +51,8 @@ func newRegistrySearchCmd() *cobra.Command {
 registry listed under registries: in ~/.kdeps/config.yaml.
 
 A result has every WORD in its name, its description or its tags; /REGEX/ is a
-regular expression. With no word, kdeps search lists the agents and components
+regular expression. An everyday word, such as weather or invoice, also finds the
+steps that do the task, and a typing error finds the nearest word. With no word, kdeps search lists the agents and components
 that people published.
 
 The parts of kdeps itself, such as the tools of the agent loop, are only
@@ -81,26 +82,37 @@ func doRegistrySearch(cmd *cobra.Command, query, pkgType string, limit int, verb
 	if err != nil {
 		return err
 	}
-	found, err := src.Search(processParent(cmd.Context()), query)
+	w := cmd.OutOrStdout()
+	if verbose || pkgType != "" {
+		found, searchErr := src.Search(processParent(cmd.Context()), query)
+		if searchErr != nil {
+			return searchErr
+		}
+		found = slices.DeleteFunc(found, func(f formulas.Formula) bool {
+			if pkgType != "" {
+				return f.Type != pkgType
+			}
+			return query == "" && !isPublishedPackage(f)
+		})
+		if len(found) > 0 {
+			printRegistrySearchResults(w, firstOf(found, limit))
+			return nil
+		}
+	}
+	fit, err := findIdeas(processParent(cmd.Context()), src, query)
 	if err != nil {
 		return err
 	}
-	found = slices.DeleteFunc(found, func(f formulas.Formula) bool {
-		if pkgType != "" {
-			return f.Type != pkgType
-		}
-		return query == "" && !isPublishedPackage(f)
-	})
-	w := cmd.OutOrStdout()
 	switch {
-	case len(found) == 0 && query == "":
+	case query == "" && len(fit.found) == 0:
 		fmt.Fprintln(w, "The registries have no such packages yet")
-	case len(found) == 0:
+	case len(fit.found) == 0 && fit.task.Explain == "", pkgType != "":
 		fmt.Fprintln(w, notices.Text("search.none", "query", query))
-	case verbose || pkgType != "":
-		printRegistrySearchResults(w, firstOf(found, limit))
 	default:
-		printSearchGroups(w, found, query, limit)
+		if fit.word != "" {
+			fmt.Fprintln(w, notices.Text("search.typo", "query", query, "word", fit.word))
+		}
+		printSearchGroups(w, fit, cmp.Or(fit.word, query), limit)
 	}
 	return nil
 }
@@ -118,33 +130,15 @@ const componentSet = "components/"
 
 // printSearchGroups prints what a person can use: the agents, then the steps
 // for a project. It counts the parts of kdeps.
-func printSearchGroups(w io.Writer, fs []formulas.Formula, query string, limit int) {
-	var agents, steps, published, packs []formulas.Formula
-	for _, f := range fs {
-		switch {
-		case isPublishedPackage(f) && f.Type == pkgTypeComponent:
-			published = append(published, f)
-		case isPublishedPackage(f) && isAssetPack(f.Type):
-			packs = append(packs, f)
-		case isPublishedPackage(f):
-			agents = append(agents, f)
-		case strings.HasPrefix(searchResultName(f), componentSet):
-			steps = append(steps, f)
-		}
-	}
-	parts := len(fs) - len(agents) - len(steps) - len(published) - len(packs)
+func printSearchGroups(w io.Writer, fit ideas, query string, limit int) {
 	shown := 0
 	for _, group := range []struct {
 		title string
 		found []formulas.Formula
 	}{
-		{"search.agents", agents}, {"search.steps", steps}, {"search.components", published},
-		{"search.packs", packs},
+		{"search.agents", fit.agents}, {"search.steps", fit.steps}, {"search.components", fit.published},
+		{"search.packs", fit.packs},
 	} {
-		// A name with the word in it comes before a description that has it.
-		slices.SortStableFunc(group.found, func(a, b formulas.Formula) int {
-			return cmp.Compare(nameRank(a, query), nameRank(b, query))
-		})
 		rows := group.found
 		if limit > 0 {
 			rows = rows[:min(len(rows), limit-shown)]
@@ -159,16 +153,19 @@ func printSearchGroups(w io.Writer, fs []formulas.Formula, query string, limit i
 		fmt.Fprintln(w, notices.Text(group.title))
 		printSearchRows(w, rows)
 	}
+	printTaskHints(w, fit.task)
 	if shown == 0 {
-		fmt.Fprintln(w, notices.Text("search.parts_only", "query", query, "count", strconv.Itoa(parts)))
+		if fit.parts > 0 {
+			fmt.Fprintln(w, notices.Text("search.parts_only", "query", query, "count", strconv.Itoa(fit.parts)))
+		}
 		return
 	}
-	if more := len(fs) - parts - shown; more > 0 {
+	if more := len(fit.found) - fit.parts - shown; more > 0 {
 		all := strings.TrimSpace(query + " --limit 0")
 		fmt.Fprintln(w, "\n"+notices.Text("search.more", "query", all, "count", strconv.Itoa(more)))
 	}
-	if parts > 0 {
-		fmt.Fprintln(w, "\n"+notices.Text("search.parts", "query", query, "count", strconv.Itoa(parts)))
+	if fit.parts > 0 {
+		fmt.Fprintln(w, "\n"+notices.Text("search.parts", "query", query, "count", strconv.Itoa(fit.parts)))
 	}
 }
 
@@ -188,11 +185,17 @@ func printSearchRows(w io.Writer, fs []formulas.Formula) {
 	width := 0
 	for i, f := range fs {
 		names[i] = strings.TrimPrefix(registryResultName(f), componentSet)
+		if names[i] == chatStepFormula {
+			names[i] = chatKind // kdeps add chat
+		}
 		width = max(width, len(names[i]))
 	}
 	room := max(terminalMarkdownWidth()-width-len("    ...")-1, registrySearchDescMaxLen)
 	for i, f := range fs {
 		about := f.Description
+		if names[i] == chatKind {
+			about = notices.Text("search.chat")
+		}
 		if f.Paid() {
 			about = f.Price() + ". " + about
 		}

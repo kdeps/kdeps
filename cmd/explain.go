@@ -510,6 +510,8 @@ func (x *explainIndex) noMatch(query string) error {
 	hint := "kdeps explain lists the first keys"
 	if near := suggest.Closest(want, names); near != "" {
 		hint = "did you mean " + near + "?"
+	} else if everyday := everydayHint(query); everyday != "" {
+		return fmt.Errorf("no key matches %q\n%s", query, everyday)
 	}
 	return fmt.Errorf("no key matches %q; %s", query, hint)
 }
