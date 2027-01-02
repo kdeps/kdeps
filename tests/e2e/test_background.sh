@@ -188,6 +188,14 @@ bg_check "kdeps restart --all starts it" "clock runs in the background" "$(timeo
 "$KDEPS_BIN" stop clock > /dev/null 2>&1
 bg_check "kdeps stop takes it off the list" "No agent runs on this computer" "$("$KDEPS_BIN" running 2>&1)"
 
+# The first agent on a computer has no API token yet: kdeps makes one.
+cd "$BG_DIR/shop" || exit 1
+output=$(env -u KDEPS_API_AUTH_TOKEN HOME="$BG_DIR/new" USERPROFILE="$BG_DIR/new" "$KDEPS_BIN" run --background 2>&1 </dev/null)
+bg_check "the first use makes a token" "Made an API auth token" "$output"
+bg_check "the first use starts the agent" "shop runs in the background" "$output"
+HOME="$BG_DIR/new" USERPROFILE="$BG_DIR/new" "$KDEPS_BIN" stop --all --now > /dev/null 2>&1
+cd "$BG_DIR/clock" || exit 1
+
 # An agent that cannot start.
 echo "kind: [" > workflow.yaml
 if output=$(timeout 120 "$KDEPS_BIN" run --background 2>&1 </dev/null); then

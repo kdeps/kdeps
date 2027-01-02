@@ -62,6 +62,9 @@ func CheckPortAvailable(host string, port int) error {
 	}{
 		{"tcp4", fmt.Sprintf("%s:%d", host, port)},
 		{"tcp6", fmt.Sprintf("[::]:%d", port)},
+		// The socket of the server itself. Windows lets the two above share a
+		// port with a dual-stack socket of another program, and not this one.
+		{"tcp", fmt.Sprintf("%s:%d", host, port)},
 	}
 	for _, a := range addrs {
 		ln, err := checkPortListenFunc(processRoot(), a.network, a.addr)

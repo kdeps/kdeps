@@ -23,7 +23,7 @@ Start with the page summarizer: it is the shortest. Then do the one that you nee
 ## Before you start
 
 - Do the [Quickstart](/workflow/quickstart). It installs kdeps and shows the commands that these tutorials use.
-- Have free disk for the model of the tutorial. kdeps downloads it one time, and then it runs with no network.
+- Have free disk for the model of the tutorial, which kdeps downloads one time.
 
 On a computer with 4 processor cores and no graphics card, `llama3.2` and `ministral3` answer in 1 to 30 seconds. To use a different model, run `kdeps model NAME` in the project folder. See [Local models](/start/local-models).
 
@@ -49,15 +49,13 @@ On a computer with 4 processor cores and no graphics card, `llama3.2` and `minis
 
   :::
 
-  Notepad asks if it must make a new file: select **Yes**.
-
-- **Make the file `.env`** in the same way. A name that starts with a dot is hidden: Finder does not show it, but `ls -a` does.
+  Notepad asks if it must make a new file: select **Yes**. Make the file `.env` in the same way. A name that starts with a dot is hidden: Finder does not show it, but `ls -a` does.
 - **Change a file.** When a block has the name of a file that you have, replace all the text of the file. Only a block with `(add to the end)` or `(change this line)` keeps the rest.
 - **Run a command.** `kdeps` commands work in the project folder. A `curl` command works in each folder.
 - **Send your own text.** Use no `'` in it, as in `can't`: it ends the text of the command. If the terminal then shows only `>` or `quote>`, press `Ctrl+C`.
 - **You see a different result?** Run `kdeps validate`. It names the file, the line and the correction. Then see [Troubleshooting](/reference/troubleshooting).
 
-On Windows, use PowerShell, not the Command Prompt (`cmd.exe`), and select the tab **Windows (PowerShell)** of a `curl` command. Git Bash and WSL use the tab **macOS or Linux**. See also [Errors in PowerShell on Windows](/reference/troubleshooting#errors-in-powershell-on-windows).
+On Windows, select the tab **Windows (PowerShell)** of a `curl` command. Git Bash and WSL use the tab **macOS or Linux**. See also [Errors in PowerShell on Windows](/reference/troubleshooting#errors-in-powershell-on-windows).
 
 ## What each tutorial shows
 
