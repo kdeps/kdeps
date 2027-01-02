@@ -69,16 +69,16 @@ set('last', nil, 'saved')    # Remove it
 Another storage name stops the run, and so does a value that kdeps cannot store, such as the result of a division by zero: test the divisor first, as in `total > 0 ? part / total : 0`. See [Keep a value for the next run](/reference/workflow/data-access#keep-a-value-for-the-next-run).
 
 ### File(pattern, selector?)
-Gives the text of an uploaded file, or of a file of the project by its path: `file('templates/letter.md')`.
+Gives the text of a file of the project by its path: `file('templates/letter.md')`. It does not read uploaded files: use `get('file')` with the name of the form field.
 
 - **pattern**: Glob pattern or file name.
 - **selector** (optional): `first`, `last`, `count`, `all`, `mime:<type>`.
 
 **Examples:**
 ```yaml
-file('*.jpg')                # Get all JPG files content
-file('*.pdf', 'first')       # Get content of first PDF
-file('*', 'count')           # Get total file count
+file('notes/*.md')           # Get the content of all Markdown files, as a list
+file('notes/*.md', 'first')  # Get the content of the first one
+file('notes/*', 'count')     # Get the number of files
 ```
 
 ### FilePaths(pattern)

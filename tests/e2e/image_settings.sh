@@ -256,7 +256,7 @@ actionId: store
 validations: {routes: [/api/v1/upload]}
 component:
   name: file
-  with: {operation: write, path: data/upload.txt, content: "{{ file('notes.txt') }}"}
+  with: {operation: write, path: data/upload.txt, content: "{{ get('file') }}"}
 YAML
     cat >data/resources/out.yaml <<'YAML'
 actionId: out
@@ -303,7 +303,7 @@ YAML
         out="$(call "$c" /api/v1/run -b /data/jar)"; echo "$out"
         has "$out" '"id":2' "the database stays"
         has "$out" '"session":2' "the session of Compose stays"
-        has "$out" '"saved":2' "the saved value of Compose stays"
+        has "$out" '"saved":3' "the saved value of Compose stays" # the upload counted too
         has "$(docker exec "$c" cat /app/data/upload.txt 2>&1)" "the upload" "a file in data/ stays"
         sleep 35
         has "$(docker inspect -f '{{.State.Health.Status}}' "$c")" healthy "the health check of Compose"
