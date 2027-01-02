@@ -498,6 +498,7 @@ export default defineConfig({
             { text: 'CLI reference', link: '/reference/cli' },
             { text: 'Dev commands', link: '/reference/cli-dev' },
             { text: 'Machine commands', link: '/reference/cli-machine' },
+            { text: 'Recording of a run', link: '/reference/recording' },
             { text: 'Expression functions', link: '/reference/expression-functions' },
             { text: 'Function list', link: '/reference/function-list' },
             { text: 'Key list', link: '/reference/key-list' },

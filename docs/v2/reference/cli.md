@@ -10,7 +10,7 @@ All commands support these global flags:
 |---|---|
 | `--verbose` | Show the INFO lines of kdeps itself (default: WARN), each step of the start of `kdeps run`, and the log lines of each step of a request. Without this flag, the run log of `kdeps run` has one entry for each request, and the warnings and errors |
 | `--debug` | Enable DEBUG-level log output with source locations |
-| `--instrument[=<name>]` | Record the run as a named session in `~/.kdeps/instrument/<name>/` (prompts, model and tool calls, workflow events, every log line) for a model to debug; bare `--instrument` (or `--instrument=auto`) names it by time. See [Record a session](/reference/troubleshooting#record-a-session-for-a-model-to-debug) and `kdeps instrument` |
+| `--instrument[=<name>]` | Record the run as a named session in `~/.kdeps/instrument/<name>/` (prompts, model and tool calls, workflow events, every log line) for a model to debug; bare `--instrument` (or `--instrument=auto`) names it by time. See [Recording of a run](/reference/recording) and `kdeps instrument` |
 
 ### Structured logging
 

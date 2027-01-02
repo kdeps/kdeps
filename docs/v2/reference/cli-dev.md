@@ -1261,7 +1261,7 @@ kdeps edit acme/tools/scraper                # a formula of another registry
 
 ## `kdeps instrument`
 
-List, show and remove sessions recorded with [`--instrument`](/reference/troubleshooting#record-a-session-for-a-model-to-debug).
+List, show and remove sessions recorded with [`--instrument`](/reference/recording).
 
 ```bash
 kdeps run workflow.yaml --instrument=billing-bug
@@ -1273,15 +1273,7 @@ kdeps instrument path billing-bug       # the folder
 kdeps instrument rm billing-bug
 ```
 
-The session folder is `~/.kdeps/instrument/<name>/`:
-
-```text
-session.md      # command, folder, start and end, event counts, how to read the rest
-events.ndjson   # one JSON object per prompt, model call, tool call, workflow event, and step input and output
-trace.log       # every log line at debug level, and the call-chain trace
-```
-
-Bare `--instrument` names the session by its start time. Put the name after `=`. With a space, kdeps uses the next word as the name, also when that word is the workflow path.
+The folder is `~/.kdeps/instrument/<name>/`. [Recording of a run](/reference/recording) has its files and events.
 
 ---
 

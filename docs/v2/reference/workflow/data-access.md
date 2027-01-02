@@ -47,6 +47,25 @@ apiResponse:
     text: get('llm').answer     # field access when LLM returns JSON
 ```
 
+### When kdeps validate warns about get() {#when-kdeps-validate-warns-about-get}
+
+`get('code')` reads a value that `set()` stored. When each step that stores it can be skipped, or runs only for some routes or methods, `get('code')` can read a request field of that name instead. [`kdeps validate` warns about it](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores), also for `get('code', 200)`, because `get()` gives a default only after it looked in the request. Write `get('code', 'memory')`.
+
+The warning does not come when:
+
+- The name is a request field in `validations` (`required`, `rules`, `params`, `headers`). `get()` is then the correct way to read it.
+- A step that runs on every request for the reading step stores the value with `set()`, or the reading step stores it itself.
+- The read names its source: `get('code', 'memory')`, `get('q', 'body')`.
+- The step that reads has `validations.params`. `get()` then refuses a name that is not in the list.
+- The step that reads runs only when the storing step runs: it has the same `skip:` lines, and the same or fewer routes and methods.
+- The `skip:` line reads `item` in a step with `items:`. It leaves out one item, and the step still runs.
+- The name is the name of a step. In kdeps 3.47.0 and older, `get('order')` read the request when the step `order` had no output, and only `output('order')` was safe.
+
+`kdeps validate` cannot see these reads. Examine them yourself:
+
+- **A name that an expression makes**, such as `get('code' + string(n))`. Give the source: `get('code' + string(n), 'memory')`.
+- **A value that `set()` keeps for a later request**: `set('user', id, 'session')` or `set('last', n, 'saved')`. When nothing is kept, `get('user')` reads the request. Write `get('user', 'session')` or `get('last', 'saved')`.
+
 ## set() - store a value
 
 `set()` writes into memory by default. Memory lasts for the current request only: the next request, from the same caller or another one, starts empty. Pass `'session'` to keep a value for the same caller's next requests.
