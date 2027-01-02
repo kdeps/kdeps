@@ -4,6 +4,10 @@ Four reviewers (scope, clarity, failure modes, readiness) check a design documen
 
 ![The page: a design document, and the findings of the four reviewers](./screenshot.png)
 
+## You need
+
+2.3 GB of disk space for the model, and a computer with 8 GB of memory. The model downloads at the first start.
+
 ## Run
 
 ```bash
@@ -11,7 +15,9 @@ kdeps install design-review
 kdeps run design-review --dev
 ```
 
-Then open http://localhost:16400. The model (about 2.3 GB) downloads on the first review.
+When kdeps prints `Server ready!`, open http://localhost:16400. Without a graphics card, a review takes about half a minute, and a page of text one minute.
+
+A small model can miss a problem, or report one that is not there. Check each finding.
 
 ## Use it from a program
 

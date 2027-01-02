@@ -1,5 +1,5 @@
 name: codeguard-agency
-version: "1.1.0"
+version: "1.1.1"
 type: agency
 description: "Paste code and get a review: one agent looks for security problems, one for quality, and a third sums up what to fix"
 tags:

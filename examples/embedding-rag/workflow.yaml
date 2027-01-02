@@ -3,7 +3,7 @@ kind: Workflow
 metadata:
   name: embedding-rag
   description: "Document search: add your texts to a small database, then search them by keyword"
-  version: "1.1.0"
+  version: "1.1.1"
   targetActionId: response
 deploy:
   apiServer:

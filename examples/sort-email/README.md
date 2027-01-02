@@ -6,7 +6,8 @@ Looks in your inbox each minute, and moves each new email to a folder: Bills, Ne
 
 ## You need
 
-- Python 3, and 3.2 GB of disk space for the model, which downloads on the first run.
+- [Python 3](https://kdeps.com/workflow/programs#python).
+- 3.2 GB of disk space for the model, and a computer with 8 GB of memory. The model downloads at the first start.
 - A mailbox at Gmail, iCloud, Yahoo or Fastmail, or one with an IMAP server and a password. Outlook, Hotmail and Microsoft 365 do not work: Microsoft accepts no password for them.
 
 ## Run
