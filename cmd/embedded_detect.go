@@ -22,6 +22,7 @@ import (
 	"encoding/binary"
 	"os"
 
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
@@ -112,6 +113,15 @@ func tokenCommand() string {
 		return program + " " + embeddedTokenFlag
 	}
 	return "kdeps config --token"
+}
+
+// missingConfigHead is the first line of the block that names what is not set.
+// Who runs a packed program has no kdeps env and no project folder for a .env.
+func missingConfigHead() string {
+	if packedProgram() != "" {
+		return notices.Text("program.missing_config")
+	}
+	return notices.Text("run.missing_config")
 }
 
 // DetectEmbeddedPackage inspects the binary at execPath for an appended .kdeps package.

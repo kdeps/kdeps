@@ -281,6 +281,7 @@ run.example_token: "  Warning: KDEPS_API_AUTH_TOKEN is an example from the kdeps
 run.no_token: "\nOn your own computer: add --dev to the command, and kdeps makes a token for you. On a server: set KDEPS_API_AUTH_TOKEN"
 run.component: "{name} is a step for a project, not an agent that runs by itself. In a project folder:\n  kdeps add {name}"
 # A program of kdeps build --to binary: who runs it has no kdeps.
+program.missing_config: "Missing runtime configuration. Set each of these in the shell, then start the program again:"
 program.no_token: "no API token yet: start the program with --dev, and it makes one"
 # kdeps env --example.
 env.example.head: |-

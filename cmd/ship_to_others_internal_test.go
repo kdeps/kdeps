@@ -51,7 +51,10 @@ func TestPackedProgram_NamesItselfNotKdeps(t *testing.T) {
 	assert.Contains(t, tryAsk(wf, "127.0.0.1:1"), "kdeps ask")
 	assert.Equal(t, progressOut(), packageOut())
 
+	assert.Contains(t, missingConfigHead(), "kdeps env")
+
 	program := asPackedProgram(t)
+	assert.NotContains(t, missingConfigHead(), "kdeps")
 	assert.Equal(t, "./shop --token", tokenCommand())
 	assert.Empty(t, tryAsk(wf, "127.0.0.1:1"))
 	assert.NotEqual(t, progressOut(), packageOut())

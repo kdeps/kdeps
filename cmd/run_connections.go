@@ -80,7 +80,7 @@ func checkToolEnv(workflows []*domain.Workflow) error {
 		// A worker prints no block, so the error says all of it.
 		return fmt.Errorf("missing runtime configuration: %s", strings.Join(gapTexts(gaps), "; "))
 	}
-	fmt.Fprintln(os.Stderr, "\n"+notices.Text("run.missing_config"))
+	fmt.Fprintln(os.Stderr, "\n"+missingConfigHead())
 	for _, g := range gaps {
 		g.print()
 	}
@@ -247,7 +247,7 @@ func runtimeConfigError(quiet, listens bool, workflows []*domain.Workflow) error
 	}
 	printMissingConnectionEnvVars(missingConns, missingKeys, false, false, modelBackends)
 	if len(missingConns) == 0 && len(missingKeys) == 0 {
-		fmt.Fprintln(os.Stderr, "\n"+notices.Text("run.missing_config"))
+		fmt.Fprintln(os.Stderr, "\n"+missingConfigHead())
 	}
 	for _, e := range missingEnvs {
 		printMissingLine(shellSet(e, ""), fmt.Sprintf("read with env('%s')", e))
@@ -677,7 +677,7 @@ func printMissingConnectionEnvVars(
 		return
 	}
 
-	fmt.Fprintln(os.Stderr, "\n"+notices.Text("run.missing_config"))
+	fmt.Fprintln(os.Stderr, "\n"+missingConfigHead())
 
 	for _, r := range missingConns {
 		what := fmt.Sprintf("%s connection %q", r.kind, r.name)
