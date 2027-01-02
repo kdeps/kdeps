@@ -12,7 +12,7 @@ jobs:
         shell: pwsh
         run: |
           irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
-          [Environment]::GetEnvironmentVariable('Path','User') -split ';' | Where-Object { $_ } | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          [Environment]::GetEnvironmentVariable('Path','User') -split ';' | Where-Object { $_ -like '*kdeps*' -or $_ -like '*.local*' } | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
           exit 0
       - if: runner.os == 'macOS'
         run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh; echo "$HOME/.local/bin" >> $GITHUB_PATH

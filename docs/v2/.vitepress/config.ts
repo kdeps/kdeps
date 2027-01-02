@@ -131,6 +131,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'Lists of records', '/workflow/lists'],
   ['Workflow basics', 'Combine and clean tables', '/workflow/tables'],
   ['Workflow basics', 'Sort messages into categories', '/workflow/categories'],
+  ['Workflow basics', 'Sort your email', '/workflow/sort-email'],
   ['Workflow basics', 'Find the themes in feedback', '/workflow/themes'],
   ['Workflow basics', 'Score and rank a list', '/workflow/score'],
   ['Workflow basics', 'Match two lists', '/workflow/match-lists'],
@@ -726,7 +727,8 @@ export default defineConfig({
               text: 'Sorts, scores and matches',
               collapsed: true,
               items: [
-                { text: 'Sorts tickets, emails and reviews into categories', link: '/workflow/categories' },
+                { text: 'Sorts your email into folders', link: '/workflow/sort-email' },
+                { text: 'Sorts tickets and reviews into categories', link: '/workflow/categories' },
                 { text: 'Finds what reviews and survey answers are about', link: '/workflow/themes' },
                 { text: 'Scores leads, offers and answers, the best first', link: '/workflow/score' },
                 { text: 'Finds the customer of a payment, or your product for an order line', link: '/workflow/match-lists' },

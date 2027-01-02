@@ -193,6 +193,13 @@ html.kd-motion .VPHero .tagline {
   font-weight: 400;
 }
 
+.VPHero .tagline a {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
 .VPHero .container {
   display: flex;
   flex-direction: column;
