@@ -5,8 +5,8 @@
 <template>
   <section class="events">
     <div class="container">
-      <h2 class="section-title">A function per event</h2>
-      <p class="section-sub">Each event starts one bounded run, as with a serverless function. A listener receives the event, and a connector sends the answer. Keys stay in an encrypted vault.</p>
+      <h2 class="section-title">Start it from a chat, a file or a schedule</h2>
+      <p class="section-sub">Each event starts one run. A listener receives the event, and a connector sends the answer. Keys stay in an encrypted vault.</p>
 
       <div class="kd-play flow">
         <a href="/workflow/input-sources" class="kd-stagger col" style="--i: 0">

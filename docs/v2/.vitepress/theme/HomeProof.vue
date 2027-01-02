@@ -6,7 +6,7 @@
 // Facts under the hero. Each one is checkable: no counts, logos or quotes.
 const facts = [
   { value: 'Apache 2.0', label: 'open source', href: 'https://github.com/kdeps/kdeps/blob/main/LICENSE' },
-  { value: 'Offline', label: 'runs with no network', href: '/start/local-models' },
+  { value: 'Offline', label: 'with a local model', href: '/start/local-models' },
   { value: 'HTTP · MCP · A2A', label: 'serve it as', href: '/workflow/input-sources' },
   { value: 'Binary · ISO · Docker · K8s', label: 'ship it as', href: '/deploy/' },
   { value: 'NVIDIA Inception', label: 'program member', href: '' },
