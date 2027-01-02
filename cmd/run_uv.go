@@ -40,7 +40,7 @@ func uvOnPath() bool {
 
 // uvInstall is the command that installs uv on goos.
 func uvInstall(goos string) string {
-	if goos == "windows" {
+	if goos == goosWindows {
 		return notices.Text("python.uv_install_windows")
 	}
 	return notices.Text("python.uv_install")
