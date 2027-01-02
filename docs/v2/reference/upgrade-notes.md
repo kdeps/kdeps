@@ -28,6 +28,7 @@ We ran 143 projects with 3.50.0 and with the code after it: a new project of eac
 | Your project | What to do |
 |---|---|
 | Has a value in `response:` that is a broken call, such as `get('q)` | Correct the value: the new version does not start the agent. `kdeps validate` shows the line. |
+| Has an expression with `let` and the name of a function, such as `let first = rows[0]` | Give the value another name: the new version does not start the agent. `kdeps validate` shows the step. |
 | Has a script that reads the table of `kdeps search` | Add `--verbose` to the command. |
 | Has a script with `verify`, `functions`, `profile`, `trust`, `token`, `secret rm` or `instrument rm` | Write the new name: see [Names that changed](/reference/cli#names-that-changed). An old name fails and prints the new one. |
 | Has a script with the flag `--plan` of `kdeps model` | Write `--dry-run`. |
@@ -41,6 +42,10 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 
 - New: [an agent that answers emails](/workflow/answer-emails). `kdeps new my-mail --template email-bot` writes a draft for each new email. Its parts are for every project: the listener `email_inbox`, the inputs `answer`, `draft`, `reply_all` and `keep_copy` of `email_send`, and `email_update`, which moves an email to a folder or marks it.
 - New: [Outlook and Microsoft 365 mailboxes](/workflow/outlook-mail). `kdeps secret sign-in me@outlook.com` signs in with your browser, and the email tools and `email_inbox` use that in place of a password.
+- `kdeps validate` gives an error for a `let` whose name is the name of a function, such as `let first = rows[0]; ...`. Before, it said that the project was good, and each request that came to this expression failed. `kdeps run` stops at this error too.
+- `kdeps new NAME --force` no longer deletes the old folder. It gives it the name `NAME.bak`, then `NAME.bak2`. Delete the copies that you do not need.
+- `kdeps doctor .`, `kdeps add` and the start of `kdeps run` say that [uv](/workflow/resources/python#install-uv) is missing when a step needs it. `kdeps doctor .` then ends with code `1`.
+- The health check of a Docker image asks the port in `KDEPS_BIND_PORT`. Before, it asked the port of `workflow.yaml`, so a container with another port was never `healthy`. Build the image again.
 - A component takes up to 32 MB of text in one call. Before, `embedding` stopped with `body too large` when a folder of documents had more than 1 MB of text.
 - An email that `email_send` sends with `in_reply_to` now has the header `Auto-Submitted: auto-replied`, so that no vacation message and no other agent answers it.
 - `kdeps run --tick` of a poll with `email_read` and `mark_read: true` reads one email. Before, it marked all unread emails that it found as read, and ran one of them.
