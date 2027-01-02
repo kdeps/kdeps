@@ -32,7 +32,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/signin"
-	"github.com/kdeps/kdeps/v3/pkg/signin/signintest"
+	"github.com/kdeps/kdeps/v3/tests/signintest"
 )
 
 func microsoft(t *testing.T) (context.Context, *signintest.Microsoft, signin.SignIn) {

@@ -32,7 +32,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/signin"
-	"github.com/kdeps/kdeps/v3/pkg/signin/signintest"
+	"github.com/kdeps/kdeps/v3/tests/signintest"
 )
 
 type signInTest struct {

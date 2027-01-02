@@ -28,7 +28,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/secrets"
 	"github.com/kdeps/kdeps/v3/pkg/signin"
-	"github.com/kdeps/kdeps/v3/pkg/signin/signintest"
+	"github.com/kdeps/kdeps/v3/tests/signintest"
 )
 
 // outlookMailbox starts a mail server that takes a token only, and the server
