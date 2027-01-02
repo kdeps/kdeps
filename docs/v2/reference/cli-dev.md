@@ -26,6 +26,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Answer a step that waits for a person | [`kdeps approve`](#kdeps-approve) |
 | See what people said about answers | [`kdeps feedback`](#kdeps-feedback) |
 | Read what people asked, and the answers | [`kdeps chats`](#kdeps-chats) |
+| Find out how many people it can serve | [`kdeps measure "Hello!"`](#kdeps-measure) |
 | Run a failed request again after a change | [`kdeps replay`](#kdeps-replay) |
 | Take back a change that broke the project | [`kdeps undo`](#kdeps-undo) |
 | Find out which model or which prompt is better | [`kdeps compare`](#kdeps-compare) |
@@ -1086,6 +1087,31 @@ kdeps chats --questions         # what people ask, the most frequent first
 | `--agent NAME` | Only this agent (`metadata.name`), also outside its project | |
 | `--format` | `text`, `json` or `csv` | `text` |
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+
+---
+
+## `kdeps measure`
+
+Ask an agent that runs as more and more people at the same time, and show how long they wait: [Find out how many people your agent can serve](/workflow/how-many-people). It needs a kdeps release after 3.50.0.
+
+```bash
+kdeps measure "When are you open?"
+kdeps measure --questions questions.txt --people 100
+kdeps measure /quote city=Paris days=3 --within 5s
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--people`, `-p` | The most people at once to try, up to 1000 | `32` |
+| `--within` | The longest wait for an answer that is good enough | `10s` |
+| `--questions FILE` | A file with one question on each line | |
+| `--yes` | Do not ask before the start: for a script | `false` |
+| `--agent`, `-a` | The agent to measure: a name, a port or a folder of `kdeps running` | the one of this folder |
+| `--time` | How long to send requests for each number of people | `30s` |
+| `--json` | Print the results as JSON | `false` |
+| `--method`, `--data`, `--url` | As for [`kdeps ask`](#kdeps-ask) | |
+
+For each number of people it sends at most 3 requests for each person, and at least 10 in total if the time is enough. With `--url`, the [rate limit](/reference/security#rate-limiting) of the agent counts.
 
 ---
 

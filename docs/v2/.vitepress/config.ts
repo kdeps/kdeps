@@ -188,6 +188,7 @@ const readingPath: [string, string, string][] = [
   ['Control flow', 'Ask your agent in the terminal', '/workflow/ask-your-agent'],
   ['Control flow', 'Hear when an answer is wrong', '/workflow/feedback'],
   ['Control flow', 'Read what people ask your agent', '/workflow/conversations'],
+  ['Control flow', 'Find out how many people your agent can serve', '/workflow/how-many-people'],
   ['Control flow', 'Call your agent from a program', '/workflow/call-your-agent'],
   ['Control flow', 'Use your agent in Claude and Cursor', '/workflow/use-in-apps'],
   ['Resources', 'API response', '/workflow/resources/api-response'],
@@ -803,6 +804,7 @@ export default defineConfig({
           text: 'Run it for real',
           collapsed: true,
           items: [
+            { text: 'How many people it can serve', link: '/workflow/how-many-people' },
             { text: 'Your data on disk', link: '/workflow/data-on-disk' },
             { text: 'Personal data', link: '/workflow/personal-data' },
             { text: 'Company network', link: '/workflow/company-network' },

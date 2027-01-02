@@ -502,6 +502,12 @@ func (s *SessionStore) DropTalk(agent, session string) (bool, error) {
 	return n > 0, err
 }
 
+// DropMeasured removes the conversations of kdeps measure.
+func (s *SessionStore) DropMeasured() error {
+	_, err := s.dropWhere(func(t Talk) bool { return strings.HasPrefix(t.Session, MeasureSession) })
+	return err
+}
+
 // ForgetChat deletes the conversation of a workflow with the loop.session id.
 func (s *SessionStore) ForgetChat(workflow *domain.Workflow, session string) (bool, error) {
 	return s.DropTalk(loopAgentName(workflow), session)

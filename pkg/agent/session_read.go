@@ -34,6 +34,10 @@ import (
 // messages of a long conversation.
 const RoleSummary = "summary"
 
+// MeasureSession starts the loop.session of the conversations of kdeps measure.
+// They are not of people, so Conversations leaves them out.
+const MeasureSession = "kdeps-measure-"
+
 // Said is one message of a saved conversation.
 type Said struct {
 	Role string    `json:"role"`
@@ -126,7 +130,11 @@ func (s *SessionStore) Conversations(agents ...string) ([]*Conversation, error) 
 			return nil
 		}
 		return bucket.ForEach(func(k, v []byte) error {
-			if c := conversationOf(k, v); c != nil && (len(agents) == 0 || slices.Contains(agents, c.Agent)) {
+			c := conversationOf(k, v)
+			if c == nil || strings.HasPrefix(c.Session, MeasureSession) {
+				return nil
+			}
+			if len(agents) == 0 || slices.Contains(agents, c.Agent) {
 				out = append(out, c)
 			}
 			return nil

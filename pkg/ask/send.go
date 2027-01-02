@@ -51,7 +51,9 @@ type Server struct {
 	URL     string
 	Token   string
 	Session string
-	Client  *http.Client
+	// Header are more headers for each request.
+	Header http.Header
+	Client *http.Client
 }
 
 // Watch is told what happens before the answer is there. Each of them can be nil.
@@ -251,6 +253,9 @@ func Send(ctx context.Context, server Server, d *Draft, watch Watch) (*Answer, e
 }
 
 func (s Server) sign(req *http.Request) {
+	for name, values := range s.Header {
+		req.Header[name] = values
+	}
 	if s.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
 	}
