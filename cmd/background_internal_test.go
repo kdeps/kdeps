@@ -252,6 +252,66 @@ func TestChooseAgents_TwoWithOneName(t *testing.T) {
 	assert.Len(t, chosen, 2)
 }
 
+// A path, as Tab writes it, names the agent as its name does.
+func TestStop_ByFolderAndAfterAStop(t *testing.T) {
+	shop := backgroundHome(t)
+	run := ranBefore(t, shop, "")
+	stopped := runHere(t, func(ep *api.Endpoint) {
+		ep.Name, ep.Project, ep.Log = "shop", filepath.Join(shop, "workflow.yaml"), run.log()
+	})
+	t.Chdir(filepath.Dir(shop))
+	out, err := runCmd(t, "stop", "shop/", "--now")
+	require.NoError(t, err)
+	<-stopped
+	assert.Contains(t, out, "Start it again: kdeps restart shop")
+
+	for _, name := range []string{"shop", "./shop", shop} {
+		out, err = runCmd(t, "stop", name)
+		require.NoError(t, err, name)
+		assert.Contains(t, out, "shop does not run. Start it again: kdeps restart shop")
+	}
+	out, err = runCmd(t, "restart", "--all")
+	require.NoError(t, err)
+	assert.Contains(t, out, "No agent runs in the background", "a person stopped it")
+	_, err = runCmd(t, "restart", "--all", "shop")
+	require.ErrorContains(t, err, "leave out the names")
+
+	// Another project with that name: its folder says which one.
+	other := filepath.Join(t.TempDir(), "shop")
+	require.NoError(t, os.Mkdir(other, 0o755))
+	second := ranBefore(t, projectAt(other), "")
+	assert.Equal(t, shellPath(second.Project), second.ref(nil))
+	require.NoError(t, os.Remove(other))
+	assert.Empty(t, endedRuns(nil), "its project is gone")
+}
+
+func TestChooseBackground_TwoWithOneName(t *testing.T) {
+	shop := backgroundHome(t)
+	run := ranBefore(t, shop, "")
+	runHere(t, func(ep *api.Endpoint) { ep.Name, ep.Project, ep.Log = "shop", shop+"/workflow.yaml", run.log() })
+	ep := runningAgents(t.Context())[0]
+	assert.ErrorContains(t, severalError("restart", []api.Endpoint{ep, ep}), fmt.Sprintf("kdeps restart %d (", ep.PID))
+	found, err := chooseBackground(t.Context(), "restart", "shop")
+	require.NoError(t, err)
+	assert.Equal(t, run.log(), found.log())
+}
+
+func TestFlagsOfOtherTools(t *testing.T) {
+	backgroundHome(t)
+	for want, args := range map[string][]string{
+		"Did you mean --background?":          {"run", "--detach"},
+		"in -d. Did you mean --background?":   {"run", "-d"},
+		"Did you mean --lines?":               {"logs", "--tail", "5"},
+		"Did you mean --now?":                 {"stop", "--force"},
+		"kdeps run --background --dev":        {"restart", "--dev"},
+		"unknown shorthand flag: 'z' in -z":   {"run", "-z"},
+		"To start an agent that you stopped:": {"start"},
+	} {
+		_, err := runCmd(t, args...)
+		require.ErrorContains(t, err, want)
+	}
+}
+
 func TestLogs_Mistakes(t *testing.T) {
 	shop := backgroundHome(t)
 	_, err := runCmd(t, "logs")
@@ -266,7 +326,7 @@ func TestLogs_Mistakes(t *testing.T) {
 	require.ErrorContains(t, err, `did you mean "shop"?`)
 	t.Chdir(t.TempDir())
 	_, err = runCmd(t, "logs")
-	require.ErrorContains(t, err, "Say which one: shop")
+	require.ErrorContains(t, err, "Say which one: kdeps logs shop")
 	assert.Equal(t, []string{"shop\t" + shop}, backgroundNames(nil, ""))
 }
 

@@ -69,6 +69,14 @@ background.started: |-
   {name} runs in the background, until you stop it or the computer stops.
     See it:       kdeps running
     Its output:   {logs}
+    Load changes: {restart}
+    Stop it:      {stop}
+# The same with --dev, which loads each change by itself.
+background.started_dev: |-
+
+  {name} runs in the background, until you stop it or the computer stops.
+    See it:       kdeps running
+    Its output:   {logs}
     Stop it:      {stop}
 background.already: "{name} runs in the background already{where}. To start it again after a change: {restart}. To stop it: {stop}"
 background.not_with: "--background does not work with --{flag}: start kdeps run in a terminal for that"
@@ -88,15 +96,20 @@ stop.waiting: "{name} finishes its requests in progress. To end them now: {comma
 stop.done: "Stopped {name}{where}"
 stop.killed: "Stopped {name}{where}: it did not answer, so kdeps ended the process"
 stop.not_running: "{name} did not run any more"
+stop.stopped: "{name} does not run. Start it again: {restart}"
+stop.restart: "Start it again: {restart}"
 stop.older: "{name} runs with an older kdeps: stop it with Ctrl+C in its terminal"
 # What an agent says, in its terminal or its log, when it is asked to stop.
 stopping.asked: "Stopping, because of kdeps stop or kdeps restart. The requests in progress get up to {drain} to finish"
 stopping.asked_now: "Stopping now, because of kdeps stop --now"
 stopping.ctrl_c: "Stopping. The requests in progress get up to {drain} to finish. To stop now, press Ctrl+C again"
 stopping.signal: "Stopping, because of the signal {signal}. The requests in progress get up to {drain} to finish; a second signal stops now"
+restart.kept: "{name} was not restarted: the output above says why. It still runs as before{where}. Correct that, then: {restart}"
+restart.none: "No agent runs in the background. To start one that you stopped: kdeps restart NAME. To start another one: kdeps run --background"
+restart.flags: "kdeps restart uses the flags that the agent started with. For other flags: kdeps stop, then kdeps run --background --{flag}"
 restart.terminal: "{name} does not run in the background: stop it with Ctrl+C and start it again in its terminal. To put it in the background: {stop}, then kdeps run --background"
 logs.none: "no agent ran in the background yet. Start one: kdeps run --background"
-logs.unknown: "no agent {name} ran in the background{hint}\nThose that did: {names}"
+logs.unknown: "no agent {name} ran in the background{hint}\nThe last ones that did: {names}"
 logs.choose: "no agent ran in the background from this folder. Say which one: {names}"
 logs.terminal: "{name} does not run in the background: its output is in the terminal where you started it"
 logs.empty: "{name} printed nothing"
@@ -185,6 +198,7 @@ old.group: "kdeps {old} is a group of an older kdeps. Its commands now:"
 # A command that other tools have and kdeps names differently.
 guess.new: "To make a project: kdeps new my-agent"
 guess.dev: "To run a project while you build it: kdeps run --dev"
+guess.start: "To run a project while you build it: kdeps run --dev. To start it and get the terminal back: kdeps run --background. To start an agent that you stopped: kdeps restart"
 guess.ship: "To ship a project: kdeps build (a Docker image), or kdeps build --to with package, binary, iso or k8s"
 guess.validate: "To check a project: kdeps validate"
 guess.uninstall: "To remove a step of a project: kdeps remove STEP. To remove an installed package: kdeps uninstall NAME"
