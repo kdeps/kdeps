@@ -80,6 +80,11 @@ func TestStore_Rate(t *testing.T) {
 	require.NoError(t, s.Remove(list[0]))
 	require.NoError(t, s.Remove(list[0]))
 	assert.NoFileExists(t, s.file(id))
+
+	require.NoError(t, os.RemoveAll(s.dir))
+	require.NoError(t, os.WriteFile(s.dir, nil, filePerm))
+	_, err = s.List()
+	require.Error(t, err, "a folder that cannot be read is not the same as no ratings")
 }
 
 func TestStore_KeepsTheLast(t *testing.T) {

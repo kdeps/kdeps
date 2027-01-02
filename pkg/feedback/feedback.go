@@ -273,10 +273,12 @@ func (s *Store) Remove(e *Entry) error { return s.remove(e.ID + fileExt) }
 // List are the rated answers, the last one first. One that cannot be read is
 // left out.
 func (s *Store) List() ([]*Entry, error) {
-	entries, err := os.ReadDir(s.dir)
-	if errors.Is(err, fs.ErrNotExist) {
+	// Not the error of ReadDir: on Windows, a file in the place of the folder
+	// gives ErrNotExist there too, and would look like "nobody rated".
+	if _, err := os.Stat(s.dir); errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
+	entries, err := os.ReadDir(s.dir)
 	if err != nil {
 		return nil, err
 	}
