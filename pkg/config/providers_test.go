@@ -58,6 +58,7 @@ func TestLookupProvider_AIAPINetwork(t *testing.T) {
 	require.True(t, ok)
 	assert.True(t, p.OpenAICompatible())
 	assert.Equal(t, "https://api.aiapi.network/v1", p.BaseURL())
+	assert.Equal(t, "https://api.aiapi.network/v1", EmbeddingBaseURL("aiapi-network"))
 	assert.Equal(t, "aiapi_network_api_key", p.YAMLKey)
 	assert.Equal(t, "AIAPI_NETWORK_API_KEY", p.EnvVar)
 

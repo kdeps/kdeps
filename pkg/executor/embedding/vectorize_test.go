@@ -468,6 +468,11 @@ func TestOpenAICompatBaseURL_OpenRouter(t *testing.T) {
 	assert.Equal(t, "https://openrouter.ai/api/v1", openAICompatBaseURL("openrouter"))
 }
 
+func TestOpenAICompatBaseURL_AIAPINetwork(t *testing.T) {
+	t.Parallel()
+	assert.Equal(t, "https://api.aiapi.network/v1", openAICompatBaseURL("aiapi-network"))
+}
+
 func TestOpenAICompatBaseURL_Together(t *testing.T) {
 	t.Parallel()
 	assert.Equal(t, "https://api.together.xyz/v1", openAICompatBaseURL("together"))

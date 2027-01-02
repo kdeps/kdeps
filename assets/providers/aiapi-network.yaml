@@ -8,4 +8,5 @@ configKey: aiapi_network_api_key
 envVar: AIAPI_NETWORK_API_KEY
 url: https://api.aiapi.network
 chatPath: /v1/chat/completions
+embeddings: true          # also serves OpenAI-compatible /embeddings
 hosts: [aiapi.network]
