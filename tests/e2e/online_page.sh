@@ -24,7 +24,7 @@
 # (local_certs), because Let's Encrypt needs a public name.
 #
 # It installs Caddy, a user and a service: run it only on a machine that you
-# throw away. The workflow deploy-pages.yml does.
+# throw away. The workflow online-page.yml does.
 #
 #   sudo KDEPS_BIN=./kdeps bash tests/e2e/online_page.sh
 
