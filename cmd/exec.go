@@ -50,6 +50,16 @@ func installedAgentArg(args []string) []string {
 	return []string{path}
 }
 
+// installedAgentName is the name that kdeps run takes for the workflow file
+// path of an installed agent. Any other path comes back as it is.
+func installedAgentName(path string) string {
+	name := filepath.Base(filepath.Dir(path))
+	if installedAgentArg([]string{name})[0] == path {
+		return name
+	}
+	return path
+}
+
 // checkRunName fails for a word that is no file, no folder and no installed
 // agent, and says what is near.
 func checkRunName(args []string) error {

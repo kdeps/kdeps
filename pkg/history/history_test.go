@@ -90,6 +90,26 @@ func goTo(t *testing.T, s *Store, to *Version, only string) *Going {
 	return g
 }
 
+// before is the version that kdeps undo goes to, or nil.
+func before(t *testing.T, s *Store, file string) *Version {
+	t.Helper()
+	v, err := s.Before(list(t, s), s.Current(), file)
+	if !errors.Is(err, ErrNone) {
+		require.NoError(t, err)
+	}
+	return v
+}
+
+// after is the version that kdeps undo --redo goes to, or nil.
+func after(t *testing.T, s *Store) *Version {
+	t.Helper()
+	v, err := s.After(list(t, s), s.Current())
+	if !errors.Is(err, ErrNone) {
+		require.NoError(t, err)
+	}
+	return v
+}
+
 func TestSave_OnlyAChangeIsANewVersion(t *testing.T) {
 	s := project(t, map[string]string{"resources/a.yaml": "1"})
 	assert.Nil(t, s.Current())
@@ -114,21 +134,22 @@ func TestUndoAndRedo(t *testing.T) {
 
 	g, err := s.Plan(s.read(2), "")
 	require.NoError(t, err)
-	assert.Equal(t, 3, g.From.Number, "the project as it is now is kept first")
+	assert.Len(t, list(t, s), 2, "a plan keeps nothing")
 	require.NoError(t, s.Restore(g, true, ""))
+	assert.Equal(t, 3, g.From.Number, "the project as it is now is kept first")
 	assert.Equal(t, "2", read(t, s, "resources/a.yaml"))
 
-	goTo(t, s, Before(list(t, s), s.Current(), ""), "")
+	goTo(t, s, before(t, s, ""), "")
 	assert.Equal(t, "1", read(t, s, "resources/a.yaml"))
 	assert.Equal(t, "(gone)", read(t, s, "resources/b/c.yaml"))
 	assert.NoDirExists(t, filepath.Join(s.root, "resources", "b"), "an empty folder goes too")
-	assert.Nil(t, Before(list(t, s), s.Current(), ""))
+	assert.Nil(t, before(t, s, ""))
 
-	goTo(t, s, After(list(t, s), s.Current()), "")
-	goTo(t, s, After(list(t, s), s.Current()), "")
+	goTo(t, s, after(t, s), "")
+	goTo(t, s, after(t, s), "")
 	assert.Equal(t, "3", read(t, s, "resources/a.yaml"))
 	assert.Equal(t, "new", read(t, s, "resources/b/c.yaml"))
-	assert.Nil(t, After(list(t, s), s.Current()))
+	assert.Nil(t, after(t, s))
 	assert.Len(t, list(t, s), 3, "going back and forward makes no version")
 }
 
@@ -138,8 +159,8 @@ func TestUndo_OneFile(t *testing.T) {
 	write(t, s, "a.yaml", "2")
 	save(t, s, "")
 	write(t, s, "b.yaml", "2")
-	now := save(t, s, "")
-	to := Before(list(t, s), now, "a.yaml")
+	save(t, s, "")
+	to := before(t, s, "a.yaml")
 	assert.Equal(t, 1, to.Number, "the newest version with another a.yaml")
 	goTo(t, s, to, "a.yaml")
 	assert.Equal(t, "1", read(t, s, "a.yaml"))
@@ -180,6 +201,41 @@ func TestUndo_TextThatOnlyOneVersionReads(t *testing.T) {
 	mine, err := s.Text(g.From, "system.md")
 	require.NoError(t, err)
 	assert.Equal(t, "mine", mine)
+}
+
+// The steps read a text, and then do not. kdeps undo --dry-run, kdeps undo and
+// kdeps undo --redo go through all versions, and none of them stays at a version
+// that is different only in the text.
+func TestUndo_TextThatTheStepsReadNoMore(t *testing.T) {
+	s := project(t, map[string]string{"resources/a.yaml": "1", "notes.txt": "old"})
+	save(t, s, "")
+	write(t, s, "resources/a.yaml", "{{ file('notes.txt') }}")
+	save(t, s, "")
+	write(t, s, "resources/a.yaml", "3")
+	save(t, s, "")
+	write(t, s, "notes.txt", "mine")
+
+	for range 2 { // a plan changes nothing, so the second one is equal
+		g, err := s.Plan(before(t, s, ""), "")
+		require.NoError(t, err)
+		assert.Equal(t, 2, g.To.Number)
+		assert.Equal(t, 3, save(t, s, "").Number)
+	}
+	g := goTo(t, s, before(t, s, ""), "")
+	assert.Equal(t, 4, g.From.Number, "the text of now is kept")
+	assert.Equal(t, "old", read(t, s, "notes.txt"))
+	save(t, s, "")
+	goTo(t, s, before(t, s, ""), "")
+	assert.Equal(t, "1", read(t, s, "resources/a.yaml"))
+
+	for after(t, s) != nil {
+		goTo(t, s, after(t, s), "")
+		save(t, s, "")
+	}
+	assert.Equal(t, "3", read(t, s, "resources/a.yaml"))
+	assert.Equal(t, "mine", read(t, s, "notes.txt"))
+	goTo(t, s, before(t, s, ""), "")
+	assert.Equal(t, "{{ file('notes.txt') }}", read(t, s, "resources/a.yaml"))
 }
 
 func TestUndo_LargeFileStays(t *testing.T) {
@@ -240,7 +296,9 @@ func TestPrune(t *testing.T) {
 	contents, err := os.ReadDir(filepath.Join(s.dir, filesDir))
 	require.NoError(t, err)
 	assert.Len(t, contents, Keep+3, "one for each a.yaml, and workflow.yaml")
-	assert.Equal(t, 4, LastWorked(all, s.Current()).Number)
+	worked, err := s.LastWorked(all)
+	require.NoError(t, err)
+	assert.Equal(t, 4, worked.Number)
 }
 
 func TestWithAndRemove(t *testing.T) {

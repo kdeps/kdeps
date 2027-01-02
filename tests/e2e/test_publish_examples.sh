@@ -47,10 +47,21 @@ else
 fi
 
 OUT=$(pe search chat)
-if output_grep "chatgpt-clone +workflow" "$OUT"; then
+if output_grep "chatgpt-clone +A private chat page" "$OUT"; then
     test_passed "publish examples - kdeps search chat finds the chat page"
 else
     test_failed "publish examples - kdeps search chat" "$OUT"
+fi
+
+# kdeps new --template takes the name of an agent: with no install, and in
+# place of a folder only when the download works.
+OUT=$(pe new my-chat --template chatgpt-clone; pe validate my-chat --skip-env)
+if output_grep_fixed "Created my-chat/" "$OUT" && output_grep_fixed "Validation successful" "$OUT" &&
+    grep -q 'name: "my-chat"' "$PE_DIR/cwd/my-chat/workflow.yaml" &&
+    [ ! -e "$PE_DIR/cwd/my-chat/kdeps.pkg.yaml" ]; then
+    test_passed "publish examples - kdeps new makes a project of an agent"
+else
+    test_failed "publish examples - kdeps new --template chatgpt-clone" "$OUT"
 fi
 
 kill "$PE_PID" 2>/dev/null

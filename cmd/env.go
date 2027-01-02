@@ -62,7 +62,7 @@ values: commit it, so that others who run the project know what to set.`,
   kdeps env my-agency.kagency`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			return runEnv(pathArg(args)[0], example)
+			return runEnv(projectArgs(args)[0], example)
 		},
 	}
 
