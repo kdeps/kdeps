@@ -10,7 +10,8 @@ tool runs a tool exposed by an MCP server. `mcp:` and `script:` are mutually
 exclusive. kdeps starts a new subprocess for each tool call. A remote server
 takes `url:` (and `headers:`) in place of `server:`.
 
-**Needs:** Node.js with `npx` on `PATH` (for the filesystem MCP server).
+**Needs:** Node.js with `npx` on `PATH` (for the filesystem MCP server), and [Python 3](/workflow/programs#python).
+The model takes 3.2 GB of disk space, and needs a computer with 8 GB of memory.
 
 ## Step 1: create the project
 
@@ -57,7 +58,7 @@ validations:
   routes: [/chat]
 chat:
   model:
-    name: llama3.2:1b
+    name: ministral3
   context:
     scenario:
       - role: system
@@ -120,18 +121,19 @@ curl -X POST http://localhost:16395/chat \
 
 The model calls `read_file` with `path: "/tmp/note.txt"`, kdeps runs the MCP
 server, returns the contents (`hello from mcp`), and the model answers in
-text. With `llama3.2:1b` the reply was:
+text. With `ministral3` the reply looks like this:
 
 ```json
-{"success": true, "data": {"reply": {"message": {"role": "assistant", "content": "The contents of /tmp/note.txt are:"}}}}
+{"success": true, "data": {"reply": {"message": {"role": "assistant", "content": "The file `/tmp/note.txt` contains the following:\n\nhello from mcp"}}}}
 ```
 
-The wording comes from the model and varies. Small local models such as
-`llama3.2:1b` often write the tool call as text (JSON or tags), not as a
-structured call. kdeps recovers the call and runs the tool. If a model sends
-the same call again and again, kdeps stops it. It asks the model one more
-time, without tools, for a plain answer. The answer of a 1B model can be
-short, as above. For reliable tool use, use a larger model.
+The wording comes from the model and varies. Without a graphics card, the first
+answer takes about half a minute, and the next ones about 10 seconds.
+
+Choose a model that calls tools well. In a test with the questions of this page,
+`llama3.2:3b` ran the tool, but often answered with an empty list or with the
+text of the call. `ministral3` and `qwen3.5:4b` gave the contents of the file
+each time.
 
 ## Next steps
 

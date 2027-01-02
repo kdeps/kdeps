@@ -17,7 +17,6 @@ chat:
           You are a helpful assistant with access to filesystem tools via MCP.
           Use the read_file tool to read files and list_directory to explore directories.
           Only access paths the user explicitly requests.
-          When the message names no file or folder, answer without a tool.
     role: user
     prompt: "{{ input('message') }}"
   tools:

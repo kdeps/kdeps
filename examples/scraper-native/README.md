@@ -31,7 +31,7 @@ kdeps run --dev
 ```
 
 - **The length, the tone or the language:** change the line `Summarize the following web page content in 3-5 sentences.` in `resources/summarize.yaml`, for example to `Summarize the following web page content in Dutch, in one sentence.`
-- **Another model:** run `kdeps model ministral3` in the folder. It is slower, and better in other languages than English.
+- **Another model:** run `kdeps model ministral3` in the folder. It is better in other languages than English. Without a graphics card, a long page takes 1 to 5 minutes.
 
 To go back after a change, or for another port, see https://kdeps.com/registry/ready-made#change-an-example.
 

@@ -29,7 +29,7 @@ cd my-search
 kdeps run --dev
 ```
 
-- **The length, the tone or the language:** add a line above `Search results:` in `resources/answer.yaml`, such as `Answer in Dutch, in two sentences.`
+- **The length, the tone or the language:** add a line above `Search results:` in `resources/answer.yaml`, such as `Answer in two sentences.` For an answer in another language than English, also change the model:
 - **Another model:** run `kdeps model ministral3` in the folder. It is better in other languages than English. Without a graphics card, an answer takes 15 to 60 seconds.
 
 To go back after a change, or for another port, see https://kdeps.com/registry/ready-made#change-an-example.

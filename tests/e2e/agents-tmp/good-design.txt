@@ -1,5 +1,0 @@
-Title: cache for GET /products.
-Problem: GET /products (file api/products.go) reads the same 2,000 rows from Postgres for each request; p95 is 900 ms. Goal: p95 below 200 ms. Not in scope: the other routes.
-Design: an in-process LRU cache (package cache, file cache/lru.go) with 500 entries, key = the query string after sorting its parameters, value = the JSON body. An entry lives 60 seconds.
-Bad input: a query string over 2 KB is not cached and goes to the database. Concurrent use: one lock for each key, so that only one request fills an entry (singleflight). Database slow or down: the request waits at most 2 s, then returns the old entry if there is one (up to 10 minutes old), else 503. Retries: none; the client retries. Duplicate requests: reading twice changes nothing.
-Rollout: flag PRODUCTS_CACHE=on, first on one server for a day. Undo: set the flag to off. Test: unit tests for expiry and singleflight, a load test with 200 requests a second. Owner: Mara. Done when p95 is below 200 ms for a week.
