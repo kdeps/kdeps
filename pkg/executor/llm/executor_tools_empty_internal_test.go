@@ -39,10 +39,10 @@ func TestExecute_EmptyCallListIsNoAnswer(t *testing.T) {
 		answer   string
 		requests int
 	}{
-		"[]":              {answer: "You asked about tea.", requests: 2},
+		"[]":                {answer: "You asked about tea.", requests: 2},
 		"```json\n[ ]\n```": {answer: "You asked about tea.", requests: 2},
-		"The list is [].": {answer: "The list is [].", requests: 1},
-		"[] ":             {json: true, requests: 1},
+		"The list is [].":   {answer: "The list is [].", requests: 1},
+		"[] ":               {json: true, requests: 1},
 	} {
 		var requests []map[string]any
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
