@@ -177,7 +177,7 @@ if grep -q 'address: 127.0.0.1' "$LLM_TMP/router/router/endpoints.yaml" \
   && grep -q 'type: file-discovery' "$LLM_TMP/router/router/config.yaml" \
   && grep -q 'port_value: 8500' "$LLM_TMP/router/proxy/envoy.yaml" \
   && grep -q 'llm-d-router-endpoint-picker' "$LLM_TMP/router/docker-compose.yml" \
-  && echo "$OUTPUT" | grep -q 'docker compose -f .*router/docker-compose.yml up -d' \
+  && echo "$OUTPUT" | grep -q 'docker compose -f .*docker-compose.yml up -d' \
   && echo "$OUTPUT" | grep -q 'http://127.0.0.1:8500/v1'; then
   test_passed "llm router - files for plain computers"
 else

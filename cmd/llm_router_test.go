@@ -183,6 +183,18 @@ func TestLLMRouterStartFails(t *testing.T) {
 	}
 }
 
+// A folder that cannot be made is an error, whatever the system calls it.
+func TestLLMRouterFolderBelowAFile(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err := runLLM(t, "router", "--engine", "vllm", "--server", closedPort(t), "-o", filepath.Join(file, "router"))
+	if err == nil {
+		t.Fatalf("want an error, got:\n%s", out)
+	}
+}
+
 func TestLLMRouterWrongInput(t *testing.T) {
 	for name, tc := range map[string]struct {
 		args []string
@@ -192,9 +204,6 @@ func TestLLMRouterWrongInput(t *testing.T) {
 		"no engine": {[]string{"router", "--server", "10.0.0.1"}, `"engine" not set`},
 		"engine":    {[]string{"router", "--engine", "nope", "--server", "10.0.0.1"}, "nope"},
 		"url":       {[]string{"router", "--engine", "vllm", "--server", "http://10.0.0.1:8000"}, "host and the port only"},
-		"file": {
-			[]string{"router", "--engine", "vllm", "--server", "127.0.0.1", "-o", "/dev/null/router"}, "not a directory",
-		},
 	} {
 		if out, err := runLLM(t, tc.args...); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: want %q, got %v\n%s", name, tc.want, err, out)
