@@ -32,7 +32,7 @@ The tool moves the real mouse and types on the real keyboard of the machine that
 | Linux | A display. On a server, run kdeps under Xvfb: `xvfb-run -a kdeps run workflow.yaml` |
 | Windows | A signed-in desktop session |
 
-The first call installs `gui-agents` (about 1 GB) into the kdeps Python environment. `gui-agents` needs Python 3.12 or older; 3.12 is the kdeps default. In a chat loop, the tool is `computer_use`, with the aliases `agent_s`, `computer`, `desktop_agent` and `gui_agent`. Its permission tier is T2: a person approves each call.
+On each platform, the component also needs [uv](/workflow/resources/python#install-uv). The first call installs `gui-agents` (about 1 GB) into the kdeps Python environment. `gui-agents` needs Python 3.12 or older; 3.12 is the kdeps default. In a chat loop, the tool is `computer_use`, with the aliases `agent_s`, `computer`, `desktop_agent` and `gui_agent`. Its permission tier is T2: a person approves each call.
 
 ## Models
 

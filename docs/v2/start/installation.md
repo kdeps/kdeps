@@ -48,9 +48,10 @@ Then do the [Quickstart](/workflow/quickstart). The rest of this page is for lat
 
 ## What kdeps needs
 
-- **`python3`** for PyBot, the rule-based chatbot of a new project, and for some ready-made steps, such as `feed_read` and `write_file`. A step that runs a Python script of yours needs [uv](/reference/troubleshooting#uv-is-not-installed) too. On Windows: `winget install Python.Python.3.12`. On a Mac: `xcode-select --install`. With that command, [local models on a Mac with an Apple chip](/reference/start/installation#local-llms-no-install-needed) also use the graphics chip; if you have Homebrew, you have it already. For PyBot, kdeps downloads a Python (about 25 MB) if there is none.
-- **Disk space for a model**, if you use a local language model. The smallest one is 1.1 GB. `kdeps model NAME` tells you if the disk and the memory are sufficient.
+- **Nothing else for your first agent.** PyBot, the rule-based chatbot of a new project, runs on Python. If the computer has no Python 3, kdeps downloads one for it (about 25 MB).
 - **No account and no API key.** A cloud model needs the key of its provider.
+- **Disk space for a model**, if you use a local language model. The smallest one is 1.1 GB. `kdeps model NAME` tells you if the disk and the memory are sufficient.
+- **`python3`**, only for some ready-made steps, such as `feed_read` and `write_file`. On Windows: `winget install Python.Python.3.12`. On a Mac: `xcode-select --install`. With that command, [local models on a Mac with an Apple chip](/reference/start/installation#local-llms-no-install-needed) also use the graphics chip; if you have Homebrew, you have it already. A step that runs a Python script of yours needs [uv](/workflow/resources/python#install-uv), not `python3`: uv brings its own Python.
 
 ## Update or uninstall kdeps {#update-or-remove}
 

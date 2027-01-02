@@ -66,7 +66,7 @@ An inline action can be a `component`, a `chat`, an `agent` or an `apiResponse`.
 |---|---|
 | HTTP request | `http_request` |
 | shell command | `exec` |
-| Python script | `python` |
+| Python script (needs [uv](/workflow/resources/python#install-uv)) | `python` |
 | SQL query | `sql` |
 | embedding | `embedding` |
 | document loading | `load_document` |

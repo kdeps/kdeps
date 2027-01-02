@@ -22,7 +22,7 @@ read the error -> read what each step returned -> correct -> kdeps replay -> kee
 | Take back the change that caused it | [`kdeps undo`](/workflow/undo) |
 | Know why a field of the answer is `null` | [A field of the answer is null](/reference/troubleshooting#a-field-of-the-answer-is-null) |
 
-The example on this page is an agent with three steps. `fetch` gets a price list from an API, `total` adds the prices in a Python script, and `response` answers.
+The example on this page is an agent with three steps. `fetch` gets a price list from an API, `total` adds the prices in a Python script, and `response` answers. To run it yourself, [install uv](/workflow/resources/python#install-uv) first: a Python step needs it.
 
 <div v-pre>
 
