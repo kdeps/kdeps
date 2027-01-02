@@ -190,6 +190,9 @@ func TestAssetInfoWithNoCatalog(t *testing.T) {
 }
 
 func TestAddSuggestsAComponentThatIsNotOnThisComputer(t *testing.T) {
+	// Its own assets folder: kdeps add reads the list that kdeps saved there, and
+	// another test can have saved one in the shared folder.
+	t.Setenv("KDEPS_ASSETS_DIR", t.TempDir())
 	serveCatalog(t, map[string]assets.IndexItem{
 		"components/zz_send_parcel": {Latest: "1.0.0", Description: "Send a parcel"},
 		"tools/zz_send_parcels":     {Latest: "1.0.0", Description: "A tool, not a component"},
