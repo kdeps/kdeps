@@ -36,3 +36,4 @@ jobs:
         with:
           name: shots-${{ matrix.name }}
           path: ${{ runner.temp }}/shots
+# mcp: no wait

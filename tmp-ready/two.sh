@@ -19,7 +19,7 @@ case $w in
     v=${1#mcp}; for v in $v; do
       echo "######## $v"; K=kdeps; [ $v = c ] && K=/tmp/kdeps-new; rm -f jar; up "$here/mcp-$v"
       for q in "What does the file /tmp/note.txt say?" "Which files are in /tmp?" "What did I ask you before?" "What is in /tmp/recipes/pancakes.txt?" "How many eggs do I need for that?" "Hello!" "What does /tmp/missing.txt say?"; do post http://127.0.0.1:16407/chat "{\"message\": \"$q\"}" 900; done
-      kill -INT $P; wait $P; grep -i "warn\|Tool call" "s-mcp-$v.log" -A1 | tail -30
+      kill -INT $P; sleep 8; grep -i "warn\|Tool call" "s-mcp-$v.log" -A1 | tail -30
     done ;;
   scraper)
     up "$repo/examples/scraper-native"
