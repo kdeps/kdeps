@@ -1,7 +1,7 @@
 ---
 title: Ready-made agents
 description: Find a ready-made agent, run it with two commands, and make a project of it to change it.
-searchWords: start from a ready-made agent change a ready-made agent copy an example customize chatgpt-clone template starter clone fork project from an example kdeps search kdeps install kdeps new --template browse catalog gallery store find an agent
+searchWords: start from a ready-made agent change a ready-made agent copy an example customize chatgpt-clone template starter clone fork project from an example kdeps search kdeps install kdeps new --template browse catalog gallery store find an agent use somebody else's agent agents I can download ideas what can I build
 ---
 
 # Ready-made agents: find, run and change one
@@ -55,7 +55,16 @@ cd my-chat
 kdeps run --dev
 ```
 
-This needs a kdeps release after 3.50.0. With 3.50.0 or older, install the agent, then copy its folder `~/.kdeps/agents/chatgpt-clone` to a folder `my-chat`.
+This needs a kdeps release after 3.50.0. With 3.50.0 or older, install the agent and copy its folder:
+
+```bash
+kdeps install chatgpt-clone
+cp -r ~/.kdeps/agents/chatgpt-clone my-chat
+cd my-chat
+kdeps run --dev
+```
+
+With `--template`:
 
 - **What you get:** all the files of the agent, as version 1.0.0 of your project.
 - **If you installed the agent before,** kdeps copies that one, with the changes that you made to its files. Its databases and its `.env` stay where they are.

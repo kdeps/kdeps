@@ -255,6 +255,7 @@ const helpMenu: MenuItem = {
   items: [
     { text: 'Troubleshooting: errors and fixes', link: '/reference/troubleshooting' },
     { text: 'Frequently asked questions', link: '/reference/faq' },
+    { text: 'Go back after a change', link: '/workflow/undo' },
     { text: 'Debug on your computer', link: '/workflow/debug' },
     { text: 'Update kdeps', link: '/start/installation#update-or-remove' },
     { text: 'Glossary', link: '/reference/glossary' },
@@ -293,9 +294,11 @@ const startMenu: MenuItem[] = [
     items: [
       { text: 'Guides for each task', link: '/workflow/#find-a-guide' },
       { text: 'Find a component', link: '/workflow/components' },
+      { text: 'Ready-made agents', link: '/registry/ready-made' },
       { text: 'Examples', link: '/examples/' },
+      { text: 'Show your agent to other people', link: '/workflow/share' },
       { text: 'Put your agent online', link: '/deploy/online' },
-      { text: 'Share your agent', link: '/registry/#share-your-own-agent' },
+      { text: 'Send or publish your agent', link: '/registry/#share-your-own-agent' },
       { text: 'Data sovereignty', link: '/start/data-sovereignty' },
     ]
   },
@@ -426,6 +429,7 @@ export default defineConfig({
           { text: 'Choose a model', link: '/start/local-models' },
           { text: 'Tutorials', link: '/tutorials/' },
           { text: 'Examples', link: '/examples/' },
+          { text: 'Ready-made agents', link: '/registry/ready-made' },
         ]
       },
       { text: 'Workflows', link: '/workflow/' },
@@ -435,6 +439,7 @@ export default defineConfig({
         text: 'Deploy',
         items: [
           { text: 'Overview', link: '/deploy/' },
+          { text: 'Show your agent to other people', link: '/workflow/share' },
           { text: 'Put your agent online', link: '/deploy/online' },
           { text: 'Keep an agent running', link: '/deploy/keep-running' },
           { text: 'LLM server', link: '/llm-server/' },
@@ -456,6 +461,7 @@ export default defineConfig({
         items: [
           { text: 'Troubleshooting', link: '/reference/troubleshooting' },
           { text: 'FAQ', link: '/reference/faq' },
+          { text: 'Go back after a change', link: '/workflow/undo' },
           { text: 'Update kdeps', link: '/start/installation#update-or-remove' },
           { text: 'Glossary', link: '/reference/glossary' },
           { text: `Changelog (v${navVersion})`, link: 'https://github.com/kdeps/kdeps/releases' },
@@ -1024,7 +1030,7 @@ export default defineConfig({
             // other words ("agent", "then"), on each page. The other words of
             // the query must decide.
             boostTerm(term: string, _i: number, terms: string[]) {
-              const common = /^(a|an|and|are|as|at|be|by|can|do|does|each|for|from|how|i|in|is|it|its|me|my|of|on|or|our|own|that|the|this|to|what|when|where|which|who|why|will|with|you|your)$/
+              const common = /^(a|an|and|are|as|at|be|by|can|did|do|does|each|for|from|how|i|in|is|it|its|me|my|not|of|on|or|our|own|that|the|this|to|what|when|where|which|who|why|will|with|you|your)$/
               return terms.length > 1 && common.test(term) ? 0.05 : 1
             },
             // The short guide page comes before its "full text" twin in

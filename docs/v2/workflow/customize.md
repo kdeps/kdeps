@@ -1,7 +1,7 @@
 ---
 title: Make your first agent your own
 description: Change the project that kdeps new made. Give the agent a language model, a role, your own facts, your own page, and a step that looks something up.
-searchWords: change the prompt change the answer style change the web page html design look customize customise change personalize role persona personality instructions system prompt character tone rename title color page first agent next after quickstart
+searchWords: change the prompt change the answer style change the web page html design look customize customise change personalize role persona personality instructions system prompt character tone rename title color page first agent next after quickstart change the colors colour logo picture answers about my shop company business teach it about my company my own information facts same answer every time pybot smarter better answers
 ---
 
 # Make your first agent your own

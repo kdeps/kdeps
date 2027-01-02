@@ -1,16 +1,14 @@
 ---
 title: kdeps registry
 description: Find, install, and publish shared kdeps agents and components.
-searchWords: remove an agent delete an agent uninstall an agent ready-made share publish release update my own agent package colleague install by name
+searchWords: remove an agent delete an agent uninstall an agent ready-made share publish release update my own agent package colleague install by name send the project folder to somebody give away my agent friend
 ---
 
 # kdeps registry
 
-A registry is a GitHub repository of formula files that shares agents and
-components by name. A formula is a small YAML file that tells kdeps where to
-download one package and how to verify it. kdeps reads `kdeps/registry` and any registry you list
-under `registries:` in `~/.kdeps/config.yaml`, from a local copy, with no
-server. It is optional: you can build, run and deploy an agent without it.
+The registry is a public list of agents and components that you install by
+name. It is optional: you can build, run and deploy an agent without it. You can
+also [add a registry of your own](/reference/registry/cli#registries).
 
 ```bash
 kdeps search invoice                  # find an agent, or a step for a project
@@ -67,8 +65,6 @@ Error: my-agent 1.0.0 is not on GitHub yet. Do these steps:
 1. Run the commands of the list. After the push, everybody can install the agent with `kdeps install <owner>/<repo>`.
 2. Run `kdeps publish` again. It prints the formula, a small file with the address and the checksum of the release, and a link to GitHub with the formula filled in.
 3. Open the link, sign in, and propose the file as a pull request.
-
-With kdeps 3.48.0 or older, run the commands of the list yourself, then `kdeps publish <owner>/<repo>@v1.0.0`.
 
 The formula can go into one of two registries, as `formulas/<name>.yaml`:
 

@@ -1,3 +1,7 @@
+---
+searchWords: example examples sample ideas inspiration what can I build use cases
+---
+
 # Examples
 
 Each example is a complete project. Copy its files and run the command on its page. A local model needs no API key.

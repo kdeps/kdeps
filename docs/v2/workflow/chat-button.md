@@ -1,7 +1,7 @@
 ---
 title: Put a chat button on your website
 description: Add your agent to a website that you already have, as a chat button in the corner, with one line of HTML.
-searchWords: chat widget chatbot website button bubble embed script tag wordpress shopify wix squarespace webflow customer support live chat help desk intercom visitors add widget
+searchWords: chat widget chatbot website button bubble embed script tag wordpress shopify wix squarespace webflow customer support live chat help desk intercom visitors add widget customers clients visitors of my website let customers use it
 ---
 
 # Put a chat button on your website

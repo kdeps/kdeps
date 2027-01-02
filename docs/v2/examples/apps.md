@@ -1,3 +1,7 @@
+---
+searchWords: ideas what can I build
+---
+
 # Applications made with kdeps
 
 Each application on this page is one kdeps project: YAML resources, a web page, and scripts where they are necessary.
