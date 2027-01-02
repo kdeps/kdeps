@@ -1440,6 +1440,7 @@ async function writeLlmsTxt(srcDir: string, outDir: string) {
     `1. If you can install a skill, use the kdeps skill: \`npx skills add https://github.com/kdeps/skill --skill kdeps\`. It has the rules of the files and tested examples: ${site}/reference/ai-assisted-authoring`,
     '2. Make the project with `kdeps new NAME`. Do not write `workflow.yaml` from memory. Read the `AGENTS.md` that the command writes into the project: it has the rules for that project.',
     '3. Add each step with `kdeps add COMPONENT ID`. `kdeps info components` lists the components, `kdeps info components/NAME` shows the inputs of one, and `kdeps explain WORD` says what a key does.',
+    '   People expect a chat to remember. When `resources/llm.yaml` has no `loop:`, add `loop: {tools: none, session: "{{ info(\'sessionId\') }}", keep: 30d}` below `chat:`. Give a local model at most 3000 characters of a page or a document: more takes minutes on a computer with no graphics card.',
     '4. After each change, run `kdeps validate --format json`. It names the file, the line and the correction.',
     '5. Write a case under `evals:` for each behavior, with `mock:` for the model steps, and run `kdeps test`. It needs no model and no port.',
     '6. When a request to `kdeps run --dev` fails, `kdeps replay --show` has what each step returned, and `kdeps replay` tries it again from that step after your change: ' + `${site}/workflow/debug`,

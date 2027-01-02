@@ -22,6 +22,7 @@ chat:
     # To use ollama instead: set KDEPS_DEFAULT_BACKEND=ollama and installOllama: true in workflow.yaml
     name: pybot
     timeout: 60s
+    streaming: true      # for a page that shows the words while the model writes them
   context:
     scenario:
       # Who the agent is and how it answers. Write your own text here.
@@ -32,3 +33,9 @@ chat:
           Answer in a few short sentences.
     # What the model gets for each request: q is the question of the user.
     prompt: "{% raw %}{{ get('q') }}{% endraw %}"
+  # The agent remembers the conversation of each browser, so "How do I cook the second one?" works.
+  # The conversations are on this computer. To answer each question by itself, delete these lines.
+  loop:
+    tools: none                          # talk only: the model gets no tools
+    session: "{% raw %}{{ info('sessionId') }}{% endraw %}"   # one conversation for each browser
+    keep: 30d                            # kdeps deletes it 30 days after the last message

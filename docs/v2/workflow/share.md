@@ -91,6 +91,8 @@ A tunnel gives your computer an address on the internet, with HTTPS. For example
    kdeps run --share=https://your-words.trycloudflare.com
    ```
 
+4. Wait one minute after the start of the tunnel before you open or send the link. The address is new, and a network that looks for it too early remembers for some minutes that it does not exist.
+
 The company of the tunnel can see what people send. Everybody on the internet who knows the address can open the page, and the parts that need no token. The address is different each time that you start the tunnel. For one that stays, see [Put your agent online from your own computer](/deploy/own-computer).
 
 A browser gives the microphone and the camera only to a page with HTTPS. For such a page, use a tunnel.
@@ -102,6 +104,7 @@ A browser gives the microphone and the camera only to a page with HTTPS. For suc
 | The browser on the phone waits, then gives an error | Connect the phone to the same Wi-Fi, not to a guest network, and not to mobile data. |
 | The same, in the same Wi-Fi | Let kdeps through the firewall of your computer. |
 | The same, in a company or hotel network | Such a network can keep devices apart. Use a tunnel, or the hotspot of the phone. |
+| The browser does not find the address of a tunnel | It was opened too early. Wait some minutes, or open it on a phone with the Wi-Fi off. Or start the tunnel again, and wait one minute before you open the new address. |
 | `this computer is not in a network` | Connect the computer to Wi-Fi, and start kdeps again. |
 | The link has the wrong address | Give the right one: `kdeps run --share=192.168.1.20`. kdeps lists the other addresses of the computer. |
 | A note about WSL or a container, below the link | Open the port to the computer first, for example with `docker run -p 16395:16395`. Then give the address of the computer: `--share=192.168.1.20`. |
