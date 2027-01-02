@@ -21,7 +21,6 @@ M=[
 ("Inbox","Primary school De Linde <office@delinde.example>","Parent evening on 21 January","Dear parents, the parent evening of group 5 is on 21 January at 19:30. Please tell us if you come."),
 ("Inbox","GitHub <noreply@github.example>","Your login code","Your code is 493 221. It works for 10 minutes."),
 ("Inbox","Dr. Smit <praktijk@smit.example>","Your appointment","Your appointment is on 9 January at 10:15. Please call us if you cannot come."),
-,
 ("Bills","T-Mobile <rekening@tmobile.example>","Uw factuur van januari","Beste klant, uw factuur van 32,50 euro staat klaar. We schrijven het bedrag op 28 januari af."),
 ("Bills","PayPal <service@paypal.example>","You sent a payment of 45.00 EUR","You paid 45.00 EUR to Bike Shop Utrecht. Transaction ID 8XJ2."),
 ("Bills","City of Utrecht <tax@utrecht.example>","Property tax 2027","Your assessment for the property tax is 412 euros. Pay before 31 March, or in ten parts."),
