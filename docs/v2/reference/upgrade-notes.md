@@ -34,6 +34,7 @@ We ran 143 projects with 3.50.0 and with the code after it: a new project of eac
 | Has a script with the flag `--plan` of `kdeps model` | Write `--dry-run`. |
 | Has a script with `--format json` of `kdeps running` or `kdeps history` | Write `--json`. |
 | Has a script with `kdeps edit NAME` for a formula | Write `kdeps edit --formula NAME`. |
+| Has a listener of Slack, Discord, WhatsApp or email, and a script that runs `kdeps validate` with no tokens | Add `--skip-env`: `kdeps validate` now also names the tokens of a listener. |
 | Has an image from `kdeps build --to iso` with `--format raw` or `qcow2` | Build it again: the older images do not start. |
 
 The new commands and flags of this part need a kdeps release after 3.50.0.
@@ -65,6 +66,9 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 - `kdeps restart` checks the project first. With a mistake in it, the agent that runs goes on as it was. `--all` starts each agent in the background again.
 - `kdeps run --background` makes the API token on a computer that has none.
 - [`kdeps model-server router --watch`](/reference/llm-server/#router-without-kubernetes) takes a stopped model server out of the list of the router. The router also reads the load of llama.cpp servers.
+- [`kdeps env`](/reference/cli-dev#kdeps-env) in a terminal asks for each variable that a project needs, says what it is and where to get it, gives the values to pick from, and saves the answers in `.env`. `kdeps run` asks the same when a component or a listener lacks its token. In a script, `kdeps env` prints the `export` lines as before, now with what each one is as a comment.
+- `kdeps env --example` writes what each variable is above its name, and `kdeps env` shows the comments of your `.env.example`.
+- `kdeps validate`, `kdeps doctor`, `kdeps env` and the files of `kdeps export` know the tokens that a listener needs. Before, they named only those of the steps.
 - `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
 - `kdeps edit` opens `workflow.yaml`, and `kdeps edit STEP` opens a step. It no longer opens a formula by its name alone: use `kdeps edit --formula NAME` (after 3.50.0).
 - Six commands that did the work of another one, or had an unclear name, are now a part of it or have a new name: `kdeps publish --check`, `kdeps explain functions`, `kdeps install --profile`, `kdeps store trust`, `kdeps allow` and `remove` in place of `rm`. `kdeps explain formatMoney` shows a function too. See [Names that changed](/reference/cli#names-that-changed).

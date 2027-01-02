@@ -235,17 +235,25 @@ The bot is complete. It did not connect to Telegram yet.
 
 ## 4. Connect the bot to Telegram
 
-On Telegram, send `/newbot` to [@BotFather](https://t.me/botfather) and follow its questions. It gives you a token. Put the token in the file `.env` in the project folder. Do not give this file to other people, and keep it out of git:
+On Telegram, send `/newbot` to [@BotFather](https://t.me/botfather) and follow its questions. It gives you a token. Run `kdeps env` in the project folder and paste the token. kdeps saves it in the file `.env`:
+
+```bash
+kdeps env
+```
+
+In 3.50.0 and older, `kdeps env` does not ask. Write the line in `.env` yourself:
 
 ```bash
 # .env
 TELEGRAM_BOT_TOKEN=1234567890:AAH...
 ```
 
-Without the token, `kdeps validate` and `kdeps run` stop and name it:
+Do not give this file to other people, and keep it out of git.
+
+Without the token, `kdeps validate` stops and names it. `kdeps run` asks for it in a terminal, and also stops when there is none:
 
 ```text
-Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:
+Missing runtime configuration. kdeps env asks for each value and saves it in .env. To set one yourself, in the shell or as NAME=VALUE in .env next to workflow.yaml:
   export TELEGRAM_BOT_TOKEN="<value>"   # telegram_post, or set TELEGRAM_TOKEN or the vault secret telegram_bot_token
 ```
 

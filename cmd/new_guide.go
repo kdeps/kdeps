@@ -268,9 +268,7 @@ func printCreatedFiles(w io.Writer, dir, kind string) {
 // templateSetup is one variable a project template needs before its first
 // run, from the setup: list of its template.yaml.
 type templateSetup struct {
-	Env   string `yaml:"env"`
-	Value string `yaml:"value"`
-	Note  string `yaml:"note"`
+	Env string `yaml:"env"`
 }
 
 // readTemplateManifest is the template.yaml of a project template.
@@ -293,14 +291,11 @@ func templateSetupFor(name string) []templateSetup {
 	return m.Setup
 }
 
-// printTemplateSetup prints each variable as a comment and a line that sets
-// it in the user's shell.
+// printTemplateSetup prints the command that asks for the variables of setup.
 func printTemplateSetup(w io.Writer, setup []templateSetup) {
-	fmt.Fprintln(w, "  "+notices.Text("new.next.setup"))
+	names := make([]string, 0, len(setup))
 	for _, s := range setup {
-		if s.Note != "" {
-			fmt.Fprintln(w, "  # "+s.Note)
-		}
-		fmt.Fprintln(w, "  "+shellSet(s.Env, s.Value))
+		names = append(names, s.Env)
 	}
+	fmt.Fprintln(w, "  "+notices.Text("new.next.setup", "vars", strings.Join(names, ", ")))
 }

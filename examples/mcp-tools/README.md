@@ -15,7 +15,7 @@ kdeps install mcp-tools
 kdeps run mcp-tools --dev
 ```
 
-Then open http://localhost:16407. The model (about 2.3 GB) downloads on the first question.
+Then open http://localhost:16407. The model (about 3.2 GB) downloads on the first question.
 
 ## Try it
 

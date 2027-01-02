@@ -97,7 +97,7 @@ func AddAPIClient(name string) (string, error) {
 		return "", fmt.Errorf(
 			"%s has a token already; to replace it, remove its line under api_clients in %s first", name, path)
 	}
-	token, err := randomToken()
+	token, err := RandomToken()
 	if err != nil {
 		return "", err
 	}

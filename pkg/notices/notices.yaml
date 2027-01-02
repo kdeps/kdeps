@@ -42,8 +42,8 @@ new.build: |-
   Or by hand: {guide} has the rules.
 # After the coding-agent lines of a new workflow.
 new.next.add: "Add a step: kdeps add http_request fetch --with url=https://example.com (list the components: kdeps info components)"
-# Before the variables a template needs (its template.yaml setup: list).
-new.next.setup: "# Set these first (kdeps validate names any that are missing):"
+# The variables a template needs (its template.yaml setup: list).
+new.next.setup: "kdeps env         # asks for {vars}"
 
 # kdeps run --dev in a terminal: the link that signs the project's page in.
 run.signin: |-
@@ -282,11 +282,39 @@ env.example.head: |-
 env.example.token: "# The token that callers send. kdeps run --dev makes one."
 env.example.optional: "# These have a default: set one to replace it."
 env.example.secrets: "# Secrets. Keep them in a vault (kdeps secret set NAME), or set them here."
+# kdeps env in a terminal: it asks for each value that is not set.
+env.ask.head: |-
+  {name} needs {count}. Each answer goes into {file} at once.
+  Enter with no answer skips a value. Ctrl-C stops.
+env.ask.head_all: |-
+  {name} reads {count}. Each answer goes into {file} at once.
+  Enter with no answer leaves a value as it is. Ctrl-C stops.
+env.ask.used: "  Used by: {steps}"
+env.ask.instead: "  Or use: {names}"
+env.ask.optional: "  The agent also works without it."
+env.ask.number: "  A number, or another value"
+env.ask.number_only: "  A number"
+env.ask.hidden: "  Value (it does not show while you type)"
+env.ask.value: "  Value"
+env.ask.keep: " [Enter keeps it]"
+env.ask.keep_shown: " [Enter keeps {value}]"
+env.ask.default: " [Enter: {value}]"
+env.ask.random: " [Enter makes one]"
+env.ask.made: "  Made one: {value}"
+env.ask.pick: "  Type a number from 1 to {count}."
+env.ask.starts: "  Such a value starts with {starts}, and this one does not. Type it again, or Enter to keep it."
+env.ask.saved: "  Saved ({length} characters)."
+env.ask.one_line: "  A value in .env has one line. For one with more lines: kdeps secret set"
+env.ask.outside: "Set in the shell or in ~/.kdeps/config.yaml, so not asked: {names}"
+env.all_terminal: "kdeps env --all asks questions, so it needs a terminal. With none, edit .env, or list the names: kdeps env --example"
+env.ask.complete: "{name} has each value that it needs. To change one: kdeps env --all"
+env.ask.left: "Not set yet: {names}. To be asked again: kdeps env"
+env.ask.done: "Each value is set. Next: {command}"
 test.unset_env: "Not set here: {names}. Set each in .env, or for one case under env: (kdeps env lists them)."
 
 # The first line of the block that kdeps run and kdeps validate print when a
 # connection, an API key or a variable is not set. One line for each follows.
-run.missing_config: "Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:"
+run.missing_config: "Missing runtime configuration. kdeps env asks for each value and saves it in .env. To set one yourself, in the shell or as NAME=VALUE in .env next to workflow.yaml:"
 # Under a cloud API key of that block, when config.yaml has its field ({key})
 # at the top level, where kdeps does not read it.
 run.missing_sql.project: "  or, for a SQLite file that kdeps makes in the project, add to workflow.yaml:   databases: {{name}: {}}"
@@ -507,7 +535,7 @@ upgrade.newest: "{name} {version} is the newest version in {registry}"
 upgrade.available: "{name} {old} -> {new}: kdeps upgrade {name}"
 upgrade.from_tag: "{name} was installed from {tag}. For another version: kdeps upgrade {repo}@TAG. For the newest code: kdeps upgrade {repo}"
 upgrade.unchanged: "{name} {version}: nothing new in {source}"
-install.set_vars: "  Set {vars} in {file}"
+install.set_vars: "  kdeps env {name}   # asks for {vars}, and saves it in {file}"
 install.exec_api: "  kdeps run {name} --dev   # starts its API and makes an API token (print it: kdeps config --token)"
 # kdeps search: the groups of results, and what it leaves out.
 search.agents: "Agents (kdeps install NAME, then kdeps run NAME):"

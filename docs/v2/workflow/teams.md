@@ -17,16 +17,18 @@ kdeps env --example > .env.example
 # The token that callers send. kdeps run --dev makes one.
 # KDEPS_API_AUTH_TOKEN=
 
+# The stock server of the shop.
 STOCK_URL=
 ```
+
+The comment above `STOCK_URL` is yours. Write one for each variable of your own: [`kdeps env` shows it](/reference/cli-dev#explain-a-variable-of-your-own) to the next person.
 
 A colleague then does:
 
 ```bash
 git clone https://github.com/acme/shop
 cd shop
-cp .env.example .env      # and set the values
-kdeps doctor .            # names what is still missing
+kdeps env                 # asks for each value and saves it in .env (after 3.50.0)
 kdeps run --dev
 ```
 

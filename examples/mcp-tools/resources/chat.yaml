@@ -8,7 +8,8 @@ validations:
 
 chat:
   model:
-    name: llama3.2:3b
+    name: ministral3  # calls tools reliably; llama3.2:3b often answered [] or sent a wrong argument
+    timeout: 5m  # a long list of files takes a while without a graphics card
     temperature: 0  # the same call of the tool each time
   context:
     scenario:
@@ -17,6 +18,7 @@ chat:
           You are a helpful assistant with access to filesystem tools via MCP.
           Use the read_file tool to read files and list_directory to explore directories.
           Only access paths the user explicitly requests.
+          When you have the result of a tool, or need no tool, answer in plain sentences.
     role: user
     prompt: "{{ input('message') }}"
   tools:

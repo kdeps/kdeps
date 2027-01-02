@@ -197,6 +197,7 @@ func doctorWorkflowChecks(ctx context.Context, inputPath string) ([]config.Healt
 func projectVariables(workflows []*domain.Workflow) config.HealthCheck {
 	const name = "Variables"
 	envs, gaps := missingToolsAndEnv(workflows)
+	gaps = withListenerGaps(gaps, workflows)
 	if len(envs)+len(gaps) == 0 {
 		return config.HealthCheck{
 			Name: name, Status: config.HealthPass, Message: "each variable that the steps read is set",
@@ -208,7 +209,7 @@ func projectVariables(workflows []*domain.Workflow) config.HealthCheck {
 	}
 	return config.HealthCheck{
 		Name: name, Status: config.HealthWarn, Message: strings.Join(append(missing, gapTexts(gaps)...), "; "),
-		Fix: "set each in the .env of the project (kdeps env lists them)",
+		Fix: "kdeps env asks for each and saves it in the .env of the project",
 	}
 }
 
