@@ -85,8 +85,8 @@ func typedInGitBash(arg string) string {
 	}
 	for folder := range strings.SplitSeq(os.Getenv("PATH"), ";") {
 		root, ok := strings.CutSuffix(strings.TrimRight(strings.ReplaceAll(folder, `\`, "/"), "/"), "/usr/bin")
-		if ok && root != "" && len(arg) > len(root) && strings.EqualFold(arg[:len(root)], root) && arg[len(root)] == '/' {
-			return arg[len(root):]
+		if n := len(root); ok && n > 0 && len(arg) > n && arg[n] == '/' && strings.EqualFold(arg[:n], root) {
+			return arg[n:]
 		}
 	}
 	return arg
