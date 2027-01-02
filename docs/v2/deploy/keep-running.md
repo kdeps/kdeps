@@ -4,7 +4,12 @@ searchWords: restart reboot crash boot always running service systemd daemon bac
 
 # Keep an agent running (always on)
 
-`kdeps run` stops when you close the terminal. To only get your terminal back, use [`kdeps run --background`](/workflow/background): that agent ends with the computer. For an agent that is always on, give the agent to the service manager of your system: the manager starts the agent with the computer, starts it again after a failure, and keeps its log.
+`kdeps run` stops when you close the terminal. Choose how long your agent must run:
+
+| The agent must run | Do this |
+| :--- | :--- |
+| With the terminal closed, until the computer stops | [`kdeps run --background`](/workflow/background): one command, and nothing to set up (after 3.49.0) |
+| Always: also after a restart or a failure | This page: the service manager of your system starts it |
 
 To put an agent on a new server for other people, with HTTPS, follow [Put your agent online](/deploy/online). Its [first step](/deploy/online#_1-check-who-can-use-it) is a list of what to check when other people can reach the agent.
 
@@ -139,12 +144,12 @@ curl.exe http://localhost:16395/health
 
 | To | Command |
 |---|---|
-| Restart, after a change of the project | `Stop-Process -Name kdeps -Force`. The task starts the agent again in about a minute. |
-| Stop | `Disable-ScheduledTask -TaskName my-agent; Stop-Process -Name kdeps -Force` |
+| Restart, after a change of the project | `kdeps stop my-agent`. The task starts the agent again in about a minute. |
+| Stop | `Disable-ScheduledTask -TaskName my-agent; kdeps stop my-agent` |
 | Start again | `Enable-ScheduledTask -TaskName my-agent` |
 | Remove | Stop it, then `Unregister-ScheduledTask -TaskName my-agent` |
 
-- **`Stop-Process`** stops every kdeps agent on the computer, at once: a request in progress is lost. `Stop-ScheduledTask` leaves the agent running. In a release after 3.49.0, [`kdeps stop my-agent`](/workflow/background#stop-an-agent) stops one agent, which finishes its requests first.
+- **[`kdeps stop my-agent`](/workflow/background#stop-an-agent)** lets the agent finish its requests (after 3.49.0). With 3.49.0 or older, run `Stop-Process -Name kdeps -Force` in its place: it stops every kdeps agent on the computer, and a request in progress is lost. `Stop-ScheduledTask` leaves the agent running.
 - **`$boot`** starts the agent with the computer, before anyone signs in. These commands were run on Windows Server 2025, but without a restart of the computer. Restart yours once and check `/health`.
 - **`$minute`** starts the agent again in about a minute if it stopped. It does nothing while the agent runs.
 - **`S4U`** runs the agent as you, with your `~/.kdeps`, and with no window and no saved password.
@@ -171,7 +176,7 @@ See [Docker](/deploy/docker).
 
 | Event | What kdeps does |
 |---|---|
-| A stop (`systemctl stop`, `launchctl bootout`, `docker compose stop`, Ctrl+C; not `Stop-Process` on Windows) | Takes no new requests. The requests in progress get 60 seconds to finish. Change it with `deploy.limits.drain`. |
+| A stop (`kdeps stop`, `systemctl stop`, `launchctl bootout`, `docker compose stop`, Ctrl+C; not `Stop-Process` on Windows) | Takes no new requests. The requests in progress get 60 seconds to finish. Change it with `deploy.limits.drain`. |
 | No request for 5 minutes | Stops the workflow. The next request starts it again in less than a second. Set `deploy.scale.min: 1` to keep it up. |
 | A health check | Answers, also when the agent is busy. It does not start a stopped workflow. |
 | The workflow process crashes | Answers the open requests with a `502`. The next request starts the workflow again. |
