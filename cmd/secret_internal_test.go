@@ -87,10 +87,10 @@ func TestSecretCmd_GlobalSetListRm(t *testing.T) {
 	assert.Contains(t, out, "  db.pass\n  github_token\n")
 	assert.NotContains(t, out, "ghp_x")
 
-	out, err = runSecret(t, "", "rm", "db.pass")
+	out, err = runSecret(t, "", "remove", "db.pass")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Removed db.pass")
-	_, err = runSecret(t, "", "rm", "db.pass")
+	_, err = runSecret(t, "", "remove", "db.pass")
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 
 	out, err = runSecret(t, "")
@@ -148,13 +148,13 @@ func TestSecretCmd_SetErrors(t *testing.T) {
 	require.ErrorContains(t, err, "wrong password")
 	_, err = runSecret(t, "", "list")
 	require.ErrorContains(t, err, "wrong password")
-	_, err = runSecret(t, "", "rm", "ok")
+	_, err = runSecret(t, "", "remove", "ok")
 	require.ErrorContains(t, err, "wrong password")
 }
 
 func TestSecretCmd_RmWithoutVault(t *testing.T) {
 	secretEnv(t)
-	_, err := runSecret(t, "", "rm", "x")
+	_, err := runSecret(t, "", "remove", "x")
 	require.ErrorContains(t, err, "no vault at")
 }
 
@@ -247,7 +247,7 @@ func TestSecretCmd_NoHome(t *testing.T) {
 	if _, err := os.UserHomeDir(); err == nil {
 		t.Skip("this platform finds a home folder without HOME")
 	}
-	for _, args := range [][]string{{"set", "x"}, {"list"}, {"rm", "x"}, {"edit"}} {
+	for _, args := range [][]string{{"set", "x"}, {"list"}, {"remove", "x"}, {"edit"}} {
 		_, err := runSecret(t, "v", args...)
 		require.Error(t, err, args)
 	}
@@ -264,7 +264,7 @@ func TestSecretCmd_ReadOnlyVaultFolder(t *testing.T) {
 	require.NoError(t, os.Chmod(dir, 0o500))
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
 
-	_, err = runSecret(t, "", "rm", "x")
+	_, err = runSecret(t, "", "remove", "x")
 	require.Error(t, err)
 	_, err = runSecret(t, "v2", "set", "y")
 	require.Error(t, err)

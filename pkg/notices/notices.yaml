@@ -183,11 +183,11 @@ new.gitignore: |
   *.qcow2
   dist/
 
-# kdeps verify: how to publish what was checked ({steps} are the release.*
+# kdeps publish --check: how to publish what was checked ({steps} are the release.*
 # lines that the project still needs).
 verify.next: "Next:\n{steps}"
 verify.sell: "To sell it, do none of these git steps, which make the project public: https://kdeps.com/registry/sell"
-# The steps from a project folder to its formula (kdeps verify, kdeps publish).
+# The steps from a project folder to its formula (kdeps publish --check, kdeps publish).
 release.cd: "  cd {dir}"
 release.validate: "  kdeps validate"
 release.init: "  git init -b main"
@@ -444,7 +444,7 @@ add.swapped: "the component comes first, then the name of the step: kdeps add {k
 add.name_flag: "The name of the step is the second word: kdeps add http_request fetch"
 # kdeps explain STEP: the word is in keys and components too. kdeps info STEP.
 explain.also: "Keys and components with the word {word}: kdeps explain {word} --verbose"
-info.function: "{name} is a function of an expression: kdeps functions {name}"
+info.function: "{name} is a function of an expression: kdeps explain functions {name}"
 info.step: "{id} is a step of this project: kdeps explain {id}"
 add.next_title: "Next:"
 # kdeps add FOLDER: the component folder was copied into the project, or a
@@ -887,29 +887,29 @@ license.after_buy_key: "The purchase joins your license key. After you pay, inst
 # state, until the person trusts it. {name} is the package, {subject} the step
 # or tool, such as: the step fetch (exec).
 bought.ask: "The bought package {name} wants to run {subject}:"
-bought.ask.keys: "  [y] run it  [a] always: stop asking about {name} (kdeps trust {name})  [N] refuse:"
-bought.ask.trust: "To stop the questions about this package: kdeps trust {name}"
-bought.no_one: "{subject} of the bought package {name} can change something, so it needs your yes, and no one is here to answer. To let {name} run without questions, look at what it can do and trust it: kdeps trust {name}. Or choose a mode with KDEPS_PERMISSION_MODE (https://kdeps.com/reference/safety#bought-packages)"
-bought.mode.agents: "Tool permissions: the bought agents of this agency ask ({names}): when another agent calls one, kdeps asks you before each of its steps and tool calls that can change something. kdeps trust NAME stops the questions about a bought package"
-bought.mode: "Tool permissions: ask, because {name} is a bought package (kdeps asks you before each step and tool call that can change something; kdeps trust {name} stops the questions)"
+bought.ask.keys: "  [y] run it  [a] always: stop asking about {name} (kdeps store trust {name})  [N] refuse:"
+bought.ask.trust: "To stop the questions about this package: kdeps store trust {name}"
+bought.no_one: "{subject} of the bought package {name} can change something, so it needs your yes, and no one is here to answer. To let {name} run without questions, look at what it can do and trust it: kdeps store trust {name}. Or choose a mode with KDEPS_PERMISSION_MODE (https://kdeps.com/reference/safety#bought-packages)"
+bought.mode.agents: "Tool permissions: the bought agents of this agency ask ({names}): when another agent calls one, kdeps asks you before each of its steps and tool calls that can change something. kdeps store trust NAME stops the questions about a bought package"
+bought.mode: "Tool permissions: ask, because {name} is a bought package (kdeps asks you before each step and tool call that can change something; kdeps store trust {name} stops the questions)"
 # What a package can do, before a list. {source} says who read it.
 bought.can_do: "What it can do ({source}; the seller did not write it):"
 bought.can_do.limits: "This is a reading of the files, not a safety check: a package can do things that the list does not show, and kdeps does not isolate the commands that a package runs."
 bought.seller_verified: "Verified seller: Stripe checked the identity of {seller}. It says who sells, not that the package is safe."
 bought.can_do.unknown: "kdeps.io did not say what this package can do. Its page has the list:\n  {address}"
-bought.installed: "kdeps asks you before each step of {name} that can change something. With no one to answer, such a step is refused.\nTo stop the questions when you trust the seller:\n  kdeps trust {name}"
-# kdeps trust
-trust.need_name: "name the package: kdeps trust NAME"
-trust.none: "No bought package is trusted: each one asks before a step that can change something. Trust one with:\n  kdeps trust NAME"
+bought.installed: "kdeps asks you before each step of {name} that can change something. With no one to answer, such a step is refused.\nTo stop the questions when you trust the seller:\n  kdeps store trust {name}"
+# kdeps store trust
+trust.need_name: "name the package: kdeps store trust NAME"
+trust.none: "No bought package is trusted: each one asks before a step that can change something. Trust one with:\n  kdeps store trust NAME"
 trust.not_installed: "{name} is not installed. kdeps list shows what is"
 trust.not_bought: "{name} was not bought on kdeps.io, so it does not ask: it runs as your own projects do. KDEPS_PERMISSION_MODE limits any run (https://kdeps.com/reference/safety)"
 trust.not_trusted: "{name} is not trusted: it asks already"
 trust.removed: "{name} asks again before each step that can change something"
-trust.already: "{name} {version} is trusted already. To make it ask again:\n  kdeps trust --remove {name}"
-trust.no_terminal: "no one is here to answer. After you read the list, trust the package with:\n  kdeps trust {name} --yes"
+trust.already: "{name} {version} is trusted already. To make it ask again:\n  kdeps store trust --remove {name}"
+trust.no_terminal: "no one is here to answer. After you read the list, trust the package with:\n  kdeps store trust {name} --yes"
 trust.ask: "Let {name} run without questions? [y/N]"
 trust.refused: "{name} is not trusted: it asks as before"
-trust.done: "{name} {version} runs without questions now. After an upgrade it asks again. To make it ask again now:\n  kdeps trust --remove {name}"
+trust.done: "{name} {version} runs without questions now. After an upgrade it asks again. To make it ask again now:\n  kdeps store trust --remove {name}"
 
 # Asset packs: kdeps install of a formula of type asset-group or profile
 # ({name} is the pack, {group} a group of it, {id} an item as set/name).

@@ -4,8 +4,8 @@
 # Against a local server publishing the repo's assets:
 #   - minimum installs the base sets and the chat sets (harness, events,
 #     actions) that a workflow chat reads
-#   - kdeps profile agent installs the agent tools and presets
-#   - kdeps profile minimum prunes back what agent added
+#   - kdeps install --profile agent installs the agent tools and presets
+#   - kdeps install --profile minimum prunes back what agent added
 #   - an item installed by name stays on a bare update; uninstall removes it
 #   - workflows installs templates, components and the chat sets
 #   - full installs every set; minimum after full prunes to the base
@@ -95,19 +95,19 @@ else
 fi
 
 # --- agent: the agent tools and presets --------------------------------------
-OUT=$(ap "$MN" "$KDEPS_BIN" profile agent)
+OUT=$(ap "$MN" "$KDEPS_BIN" install --profile agent)
 if [ "$(lock_field "$MN" profile)" = "agent" ] && [ -f "$MN/store/tools/web_search.yaml" ] &&
     [ "$(set_count "$MN" presets)" -gt 0 ] && [ ! -d "$MN/store/commands" ]; then
-    test_passed "asset profiles - kdeps profile agent installs the agent tools and presets"
+    test_passed "asset profiles - kdeps install --profile agent installs the agent tools and presets"
 else
     test_failed "asset profiles - switch to agent" "profile=$(lock_field "$MN" profile) $OUT $(ls "$MN/store" 2>&1)"
 fi
 
 # --- back to minimum: pruned -------------------------------------------------
-OUT=$(ap "$MN" "$KDEPS_BIN" profile minimum)
+OUT=$(ap "$MN" "$KDEPS_BIN" install --profile minimum)
 if output_grep "tools/web_search" "$OUT" && output_grep "not in the profile" "$OUT" &&
     [ ! -f "$MN/store/tools/web_search.yaml" ] && [ "$(set_count "$MN" events)" -gt 0 ]; then
-    test_passed "asset profiles - kdeps profile minimum prunes what agent added"
+    test_passed "asset profiles - kdeps install --profile minimum prunes what agent added"
 else
     test_failed "asset profiles - prune to minimum" "$OUT"
 fi
@@ -160,7 +160,7 @@ if [ -z "$fu_missing" ]; then
 else
     test_failed "asset profiles - full install" "missing:$fu_missing"
 fi
-OUT=$(ap "$FU" "$KDEPS_BIN" profile minimum)
+OUT=$(ap "$FU" "$KDEPS_BIN" install --profile minimum)
 fu_left=""
 for set in templates components docker k8s recipes presets; do
     [ "$(set_count "$FU" "$set")" = "0" ] || fu_left="$fu_left $set=$(set_count "$FU" "$set")"

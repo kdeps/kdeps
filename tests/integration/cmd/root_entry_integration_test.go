@@ -85,8 +85,8 @@ func TestRootEntry_UnknownCommandIsNamed(t *testing.T) {
 		{[]string{"doctor", "a", "b"}, "kdeps doctor does not use \"b\"" +
 			"\nUsage: kdeps doctor [PROJECT] [flags]" +
 			"\nRun kdeps doctor --help for more"},
-		{[]string{"verify", "a", "b"}, "kdeps verify does not use \"b\"" +
-			"\nUsage: kdeps verify [PROJECT] [flags]\nRun kdeps verify --help for more"},
+		{[]string{"publish", "a", "b"}, "kdeps publish does not use \"b\"" +
+			"\nUsage: kdeps publish [FOLDER | OWNER/REPO@TAG | URL | FILE] [flags]\nRun kdeps publish --help for more"},
 		{[]string{"run", "--port", "abc", "workflow.yaml"}, `--port needs a whole number, not "abc"` +
 			"\nRun kdeps run --help to see the flags"},
 	} {

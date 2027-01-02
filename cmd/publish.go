@@ -51,15 +51,15 @@ const (
 type publishOptions struct {
 	monthly, oneTime          float64
 	name, version, typ, group string
-	noFetch                   bool
+	noFetch, check            bool
 }
 
 // publishLong is the help of kdeps publish.
-const publishLong = `Share a package with other people, free or with a price. Run kdeps verify
-first.
+const publishLong = `Share a package with other people, free or with a price.
+--check only looks if a project is safe to publish, and publishes nothing.
 
-Free: run kdeps publish in the project folder. kdeps checks the project as
-kdeps verify does, and finds its GitHub repository and the tag of its version.
+Free: run kdeps publish in the project folder. kdeps checks the project
+(see below), and finds its GitHub repository and the tag of its version.
 When a step is missing, such as the tag, kdeps prints the commands for it. You
 can also name the release on GitHub, or the address of the archive.
 
@@ -93,7 +93,16 @@ sell a part of a pack on its own, publish the pack first, then upload the
 archive of that part with --group.
 
 A version does not change after you publish it: a new archive needs a new
-version.`
+version.
+
+The check stops with an error when:
+  - a file holds a key, or a credential field does not use env()
+  - git would publish a .env file
+  - the project file has no name or no version, or kdeps.pkg.yaml has others
+
+It warns when the package has no description or needs a certain model, or when
+git would publish a SQLite database. kdeps validate finds the mistakes in the
+project itself.`
 
 func newPublishCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newPublishCmd")
@@ -102,7 +111,8 @@ func newPublishCmd() *cobra.Command {
 		Use:   "publish [FOLDER | OWNER/REPO@TAG | URL | FILE]",
 		Short: "Share a package: free from a GitHub release, or paid with a price",
 		Long:  publishLong,
-		Example: `  kdeps publish
+		Example: `  kdeps publish --check                     # is this project safe to publish?
+  kdeps publish
   kdeps publish acme/invoice-bot@v1.2.0
   kdeps publish invoice-agency-1.2.0.kagency --monthly 15
   kdeps publish research-kit-2.0.0.kdeps --one-time 49
@@ -111,6 +121,9 @@ func newPublishCmd() *cobra.Command {
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: publishCmd.RunE")
+			if o.check {
+				return doRegistryVerify(cmd, pathArg(args)[0])
+			}
 			return publishRef(cmd, pathArg(args)[0], o)
 		},
 	}
@@ -122,7 +135,13 @@ func newPublishCmd() *cobra.Command {
 	c.Flags().StringVar(&o.group, "group", "", "Upload FILE as the group `GROUP` of an asset pack")
 	c.Flags().BoolVar(&o.noFetch, "no-fetch", false,
 		"For a free package: do not download the archive; leave sha256 and type empty")
+	c.Flags().BoolVar(&o.check, "check", false,
+		"Only check that the project is safe to publish: no keys in its files, a name, a version")
+	for _, name := range []string{"monthly", "one-time", "name", "version", "type", "group", "no-fetch"} {
+		c.MarkFlagsMutuallyExclusive("check", name)
+	}
 	groupFlags(c, "Asset pack", "group", "type")
+	groupFlags(c, "In place of what the archive says", "name", "version")
 	return c
 }
 

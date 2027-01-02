@@ -381,7 +381,7 @@ func (e *PermissionEnforcer) Allow(toolName string) (bool, string) {
 		if _, ok := capabilityTokenFor(toolName, time.Now()); ok {
 			return true, ""
 		}
-		return false, fmt.Sprintf("tool %q requires a capability token: kdeps token grant %s%s",
+		return false, fmt.Sprintf("tool %q requires a capability token: kdeps allow %s%s",
 			toolName, toolName, ownPolicyNote())
 	}
 	if e.mode == PermissionDangerFullAccess {

@@ -192,7 +192,7 @@ func TestCommandsAndShortHelp(t *testing.T) {
 	root.SetOut(&out)
 	root.SetArgs([]string{"commands"})
 	require.NoError(t, root.Execute())
-	assert.Contains(t, out.String(), "Publish a package:\n  verify, publish\n")
+	assert.Contains(t, out.String(), "Publish a package:\n  publish\n")
 	assert.Contains(t, out.String(), "Each with its summary: kdeps commands --verbose\n")
 	assert.NotContains(t, out.String(), "completion")
 	assert.Less(t, bytes.Count(out.Bytes(), []byte("\n")), 25, "the list of the commands fits a screen")
@@ -214,7 +214,7 @@ func TestCommandsAndShortHelp(t *testing.T) {
 	out.Reset()
 	root.SetArgs([]string{"commands", "package"})
 	require.NoError(t, root.Execute())
-	assert.Regexp(t, `(?m)^verify +Check that a project`, out.String(),
+	assert.Regexp(t, `(?m)^list +List the agents`, out.String(),
 		"every command of a task with the word in its title")
 	assert.Contains(t, out.String(), "\n\nPublish a package:\n")
 	root.SetArgs([]string{"commands", "zzz"})

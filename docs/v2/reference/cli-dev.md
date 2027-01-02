@@ -15,7 +15,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
 | Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
-| Find the function for a task | [`kdeps functions distinct`](#kdeps-functions) |
+| Find the function for a task | [`kdeps explain functions distinct`](#kdeps-explain-functions) |
 | See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
 | Start an agent and get the terminal back | [`kdeps run --background`](#kdeps-run) |
@@ -425,25 +425,25 @@ true
 17.5
 ```
 
-[`kdeps functions`](#kdeps-functions) finds the function for a task. There is no request and no earlier step, so `input()` and `output()` give nothing: give such a value a name with `--set`. `env()` reads the variables of the shell, not the `.env` file of a project.
+[`kdeps explain functions`](#kdeps-explain-functions) finds the function for a task. There is no request and no earlier step, so `input()` and `output()` give nothing: give such a value a name with `--set`. `env()` reads the variables of the shell, not the `.env` file of a project. (`explain functions` is new after 3.50.0. In 3.50.0 and older, the command is `functions`.)
 
-## `kdeps functions`
+## `kdeps explain functions`
 
 List the functions that an expression can call, find the one for a task, and show what a function takes and gives.
 
 ```bash
-kdeps functions [NAME | WORD...] [flags]
+kdeps explain functions [NAME | WORD...] [flags]
 ```
 
 | You write | You get |
 |---|---|
-| `kdeps functions` | The name of every function, group by group |
-| `kdeps functions formatMoney` | The arguments of one function, what it gives, and an example with its result. An argument with `?` can be left out |
-| `kdeps functions distinct`, `kdeps functions list sort` | The functions that have every word in their name or description |
-| `kdeps functions "web addresses"` | The functions of one group |
+| `kdeps explain functions` | The name of every function, group by group |
+| `kdeps explain functions formatMoney` | The arguments of one function, what it gives, and an example with its result. An argument with `?` can be left out |
+| `kdeps explain functions distinct`, `kdeps explain functions list sort` | The functions that have every word in their name or description |
+| `kdeps explain functions "web addresses"` | The functions of one group |
 
 ```text
-$ kdeps functions slug
+$ kdeps explain functions slug
 slug(text, separator?)
   A text for a web address: small letters and digits with - between the words.
 
@@ -455,7 +455,7 @@ slug(text, separator?)
   Docs:     https://kdeps.com/reference/function-list#text-forms
 ```
 
-A name from another language gets the function of kdeps: `kdeps functions toFixed` says `write formatNumber(number, digits)`. The exit code is 1 when nothing matches.
+A name from another language gets the function of kdeps: `kdeps explain functions toFixed` says `write formatNumber(number, digits)`. The exit code is 1 when nothing matches.
 
 | Flag | Description |
 |------|-------------|
@@ -480,7 +480,7 @@ kdeps explain [KEY | WORD...] [flags]
 | `kdeps explain component.metadata.name` | The key of one file, when more than one file has it: `workflow`, `component`, `agency` or `step` goes in front |
 | `kdeps explain http_request`, `kdeps explain http_request.retry` | The inputs of a component: one that comes with kdeps, or one in `components/` of the project. For a component of kdeps, also what it gives to a later step. Of more than 7 inputs, it shows the ones that most steps use, and the names of the others (after 3.50.0): add `--verbose` to see each of them |
 | `kdeps explain fetch`, where `fetch` is a step of the project | What the step does, how a later step reads it, which steps read it, each line that names it, and the key or the component that it uses. `--verbose` also shows the keys and the components with that word (after 3.50.0) |
-| `kdeps explain timeout`, `kdeps explain retry attempts` | The keys that have every word in their name or description, and the components that have them. When a function of an expression fits the words too, the last line names the functions and the command that shows them: for `upload`, that is `get`, `file` and `info` with `kdeps functions upload` |
+| `kdeps explain timeout`, `kdeps explain retry attempts` | The keys that have every word in their name or description, and the components that have them. When a function of an expression fits the words too, the last line names the functions and the command that shows them: for `upload`, that is `get`, `file` and `info` with `kdeps explain functions upload` |
 
 ```text
 $ kdeps explain flow.onError
@@ -1273,7 +1273,7 @@ kdeps instrument show billing-bug       # session.md and events.ndjson
 kdeps instrument show billing-bug --trace   # also trace.log
 kdeps instrument show billing-bug --steps   # each step, what it received and returned
 kdeps instrument path billing-bug       # the folder
-kdeps instrument rm billing-bug
+kdeps instrument remove billing-bug
 ```
 
 The session folder is `~/.kdeps/instrument/<name>/`:

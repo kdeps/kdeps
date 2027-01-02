@@ -272,7 +272,7 @@ func ownParts() []ownPart {
 		{name: "components", what: "installed components (kdeps uninstall NAME)"},
 		{name: "notes", what: "notes and memory of your agents (Markdown files)"},
 		{name: "knowledge", what: "the link graph of the notes"},
-		{name: "assets", what: "parts of kdeps itself (kdeps profile)"},
+		{name: "assets", what: "parts of kdeps itself (kdeps install --profile NAME)"},
 	}
 	for i, p := range parts {
 		parts[i].size, _ = measure(kdepsHome(p.name))

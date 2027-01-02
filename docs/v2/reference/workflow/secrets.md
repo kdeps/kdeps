@@ -60,10 +60,12 @@ Use it on a machine of your own where a password prompt is in the way. `config.y
 kdeps secret set github_token          # asks for the value (hidden) and the password
 printf '%s' "$TOKEN" | kdeps secret set github_token   # value from stdin, for scripts
 kdeps secret list                      # names only, never values
-kdeps secret rm github_token
+kdeps secret remove github_token
 kdeps secret edit                      # decrypt into $EDITOR, encrypt again on exit
 kdeps secret set --global db.pass      # always ~/.kdeps/secrets.age
 ```
+
+(`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
 
 A command works on `./secrets.age` when the current folder holds `workflow.yaml` or `agency.yaml`, and on `~/.kdeps/secrets.age` otherwise. A name uses letters, digits, `_`, `.` and `-`. The first `set` or `edit` on a new vault asks for the password two times.
 

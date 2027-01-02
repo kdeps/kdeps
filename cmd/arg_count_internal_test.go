@@ -78,9 +78,9 @@ func TestMissingArgument_EachCommandShowsAnExample(t *testing.T) {
 func TestMissingArgument_NamesWhatIsOnThisComputer(t *testing.T) {
 	home := shipProject(t)
 	require.NoError(t, os.MkdirAll(filepath.Join(home, ".kdeps", "agents", "helper"), 0o755))
-	_, _, err := runNames(t, "secret", "rm")
-	require.EqualError(t, err, "kdeps secret rm needs NAME\nFor example:\n"+
-		"  kdeps secret rm OPENAI_API_KEY\nRun kdeps secret rm --help for more")
+	_, _, err := runNames(t, "secret", "remove")
+	require.EqualError(t, err, "kdeps secret remove needs NAME\nFor example:\n"+
+		"  kdeps secret remove OPENAI_API_KEY\nRun kdeps secret remove --help for more")
 	_, _, err = runNames(t, "add")
 	require.ErrorContains(t, err, "  kdeps add http_request fetch ")
 	assert.NotContains(t, err.Error(), "On this computer", "a long list hides the examples")

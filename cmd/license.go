@@ -41,7 +41,7 @@ const licenseListPad = 2
 // and buy. A paid package is a formula with a price; kdeps.io serves its
 // archive only to a license key that paid for it.
 func licenseCommands() []*cobra.Command {
-	return []*cobra.Command{newLoginCmd(), newLogoutCmd(), newLicenseCmd(), newBuyCmd(), newTrustCmd()}
+	return []*cobra.Command{newLoginCmd(), newLogoutCmd(), newLicenseCmd(), newBuyCmd()}
 }
 
 func newLoginCmd() *cobra.Command {

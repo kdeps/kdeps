@@ -226,7 +226,7 @@ Request 1, 18:34:16
 
 The list cuts a value that is longer than 300 characters. [The files of a recording](/reference/troubleshooting#record-a-session-for-a-model-to-debug) have each value in full.
 
-A recording holds the data of the requests, without values such as `Authorization` or `token`. Remove it when you are done: `kdeps instrument rm prices`.
+A recording holds the data of the requests, without values such as `Authorization` or `token`. Remove it when you are done: `kdeps instrument remove prices`. (`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
 
 ## Give the run to a model
 

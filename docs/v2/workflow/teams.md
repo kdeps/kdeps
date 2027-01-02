@@ -70,7 +70,7 @@ Put the values of staging in `.env.staging`, and name the file:
 kdeps run --env-file .env.staging
 ```
 
-kdeps reads it in place of `.env`. Git ignores `.env.staging` in a project that `kdeps new` made. `kdeps verify` finds such a file when git would publish it.
+kdeps reads it in place of `.env`. Git ignores `.env.staging` in a project that `kdeps new` made. `kdeps publish --check` finds such a file when git would publish it. (`publish --check` is new after 3.50.0. In 3.50.0 and older, the command is `verify`.)
 
 ## Keep several agents in one repository
 

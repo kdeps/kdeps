@@ -48,7 +48,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps logs` | [Dev commands](/reference/cli-dev#kdeps-logs) | Show the output of an agent that runs in the background |
 | `kdeps env` | [Dev commands](/reference/cli-dev#kdeps-validate) | Print the variables that the project needs and that are not set, as shell exports, or all of them as a `.env.example` |
 | `kdeps eval` | [Dev commands](/reference/cli-dev#kdeps-eval) | Try an expression and print its result, without a project |
-| `kdeps functions` | [Dev commands](/reference/cli-dev#kdeps-functions) | List the functions of expressions, find one by a word, and show its example |
+| `kdeps explain functions` | [Dev commands](/reference/cli-dev#kdeps-explain-functions) | List the functions of expressions, find one by a word, and show its example |
 | `kdeps explain` | [Dev commands](/reference/cli-dev#kdeps-explain) | Show what a key of a workflow or a step does and the keys below it, find a key by a word, and show the inputs of a component |
 | `kdeps schema` | [Dev commands](/reference/cli-dev#kdeps-schema) | Print the JSON Schema of a kdeps file, for an [editor](/reference/editors) |
 | `kdeps lsp` | [Dev commands](/reference/cli-dev#kdeps-lsp) | Show the mistakes of `kdeps validate` in an [editor](/reference/editors#every-mistake-while-you-type), while you type |
@@ -83,14 +83,14 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps telemetry [on\|off]` | [Machine commands](/reference/cli-machine#kdeps-telemetry) | Show or change whether kdeps sends anonymous usage reports to kdeps.io |
 | `kdeps instrument` | [Dev commands](/reference/cli-dev#kdeps-instrument) | List, show and remove sessions recorded with `--instrument` |
 | `kdeps upgrade --self` | [Machine commands](/reference/cli-machine#kdeps-upgrade) | Check for and install a newer kdeps release |
-| `kdeps install/upgrade/uninstall/list/profile` | [Machine commands](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps profile` picks what is installed |
+| `kdeps install/upgrade/uninstall/list` | [Machine commands](/reference/cli-machine#assets-kdeps-install-update-upgrade-uninstall-list-profile) | Install, update or remove harness, tool definitions, recipes, model registries and templates; `kdeps list <shelf>` filters by shelf; `kdeps install --profile list` picks what is installed |
 | `kdeps model --list` | [Machine commands](/reference/cli-machine#kdeps-llamafile) | List the local models that kdeps knows by name |
 | `kdeps knowledge` | [Machine commands](/reference/cli-machine#kdeps-knowledge) | Knowledge vault: `init`, `add`, `move`, `build`, `check`, `recall`, `report` |
 | `kdeps install/search/info/verify/mirror` | [Registry commands](/reference/registry/cli) | Search, install, publish packages (and the assets above) |
 | `kdeps store buy` | [Registry commands](/reference/registry/cli#paid-packages) | Show the price of a paid package and the page on kdeps.io to buy it |
 | `kdeps store activate` / `kdeps store deactivate` | [Registry commands](/reference/registry/cli#paid-packages) | Save or remove the license key of your paid packages |
 | `kdeps store license` | [Registry commands](/reference/registry/cli#paid-packages) | Show what your license key covers |
-| `kdeps trust` | [Registry commands](/reference/registry/cli#what-a-paid-package-can-do) | Let a package that you bought run without asking before each step that can change something |
+| `kdeps store trust` | [Registry commands](/reference/registry/cli#what-a-paid-package-can-do) | Let a package that you bought run without asking before each step that can change something |
 | `kdeps publish` | [Share](/registry/#share-your-own-agent), [sell](/registry/sell) | Share a package: free from a GitHub release, or paid with a price |
 | `kdeps store seller` | [Sell your agent](/registry/sell) | Sign in as a seller, and show your sales, balance and payouts |
 | `kdeps run NAME` | [Registry commands](/reference/registry/cli#what-kdeps-installs) | Run an installed agent by name |
@@ -122,6 +122,17 @@ kdeps 3.47 gave these commands a new name, and does not have the old ones. An ol
 | `llamafile list`, `llm models` | `kdeps model --list` |
 | `login`, `logout` | `kdeps store activate`, `kdeps store deactivate` |
 | `buy`, `license`, `seller` | `kdeps store buy`, `kdeps store license`, `kdeps store seller` |
+
+The release after 3.50.0 gives six more a new name. kdeps 3.50.0 and older have only the old ones.
+
+| Old | New |
+|---|---|
+| `verify` | `kdeps publish --check` |
+| `functions`, `functions WORD` | `kdeps explain functions`, `kdeps explain functions WORD` |
+| `profile NAME`, `profile` | `kdeps install --profile NAME`, `kdeps install --profile list` |
+| `trust NAME` | `kdeps store trust NAME` |
+| `token grant SCOPE`, `token list`, `token revoke ID` | `kdeps allow SCOPE`, `kdeps allow`, `kdeps allow --remove ID` |
+| `secret rm`, `instrument rm` | `kdeps secret remove`, `kdeps instrument remove` |
 
 ## Command workflow
 

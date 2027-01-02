@@ -79,15 +79,30 @@ Behavior depends on package type:
     otherwise installs globally to ~/.kdeps/components/.
     Run "kdeps info <name>" to see its inputs.
 
+--profile installs a choice of the parts of kdeps (tools, prompts, templates),
+removes the others, and is what kdeps upgrade keeps current. NAME is minimum,
+workflows, agent, deploy, full, or sets and items with a comma between them.
+With custom, you tick them in a checklist, which has the paid asset packs too.
+
 Examples:
   kdeps install chatgpt-clone
   kdeps install acme/invoice-bot@v1.2.0
   kdeps install https://github.com/acme/invoice-bot
   kdeps install ./invoice-bot-1.2.0.kdeps
-  kdeps install finance-pack --group ledger`,
-		Args: cobra.MinimumNArgs(1),
+  kdeps install finance-pack --group ledger
+  kdeps install --profile agent
+  kdeps install --profile list                      # choose from a list (needs a terminal)
+  kdeps install --profile docker,tools/bash_exec    # the base sets plus these`,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if cmd.Flags().Changed(profileFlag) {
+				return cobra.NoArgs(cmd, args)
+			}
+			return cobra.MinimumNArgs(1)(cmd, args)
+		},
 		RunE: runRegistryInstall,
 	}
+	c.Flags().String(profileFlag, "",
+		"Choose which parts of kdeps are on this computer: the profile `NAME`, or list to choose from a list")
 	c.Flags().String(groupFlag, "", "Install one `GROUP` of an asset pack, not all of it")
 	return c
 }
@@ -95,6 +110,10 @@ Examples:
 // runRegistryInstall installs the assets, then the packages that args name.
 func runRegistryInstall(cmd *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: registryInstallCmd.RunE")
+	if cmd.Flags().Changed(profileFlag) {
+		name, _ := cmd.Flags().GetString(profileFlag)
+		return installProfile(cmd, name)
+	}
 	assetRefs, pkgRefs := splitRefs(args)
 	if len(assetRefs) > 0 {
 		if err := runAssets(cmd, assetsetup.UpdateOptions{Items: assetRefs}); err != nil {

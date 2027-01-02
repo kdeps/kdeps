@@ -470,13 +470,11 @@ var assetFreeCommands = []string{
 	"config",
 	"uninstall",
 	"list",
-	"profile",
 	"search",
 	"info",
-	"verify",
 	"secret",
 	"instrument",
-	"token",
+	"allow",
 	"commands",
 	"help",
 	"completion",
@@ -492,11 +490,9 @@ var assetFreeCommands = []string{
 	"forget",
 	"backup",
 	"restore",
-	"trust",
 	"publish",
 	"store",
 	"eval",
-	"functions",
 	"later",
 	"alerts",
 	"copy",
@@ -554,7 +550,7 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 		}
 		return runAssetSets(path), true
 	}
-	if slices.Contains(assetFreeCommands, top.Name()) {
+	if slices.Contains(assetFreeCommands, top.Name()) || cmd.Name() == "functions" {
 		return nil, false
 	}
 	switch top.Name() {
@@ -598,7 +594,7 @@ func ensureAssets(cmd *cobra.Command) error {
 		return nil
 	}
 	// No profile question on first run: it installs what the command needs,
-	// and the rest the first time it is used. kdeps profile picks a profile.
+	// and the rest the first time it is used. kdeps install --profile NAME picks a profile.
 	if err := assetsetup.EnsureSets(cmd.Context(), cmd.ErrOrStderr(), nil, sets); err != nil {
 		return err
 	}
@@ -757,7 +753,6 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newValidateCmd(), fixChanges))
 	addCommandToGroup(rootCmd, groupDevelop, newSchemaCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEvalCmd())
-	addCommandToGroup(rootCmd, groupDevelop, newFunctionsCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newExplainCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newMapCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newTestCmd())
@@ -780,7 +775,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 
 func addPackageCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupPackage, newShipCmd())
-	addCommandToGroup(rootCmd, groupPackage, newTokenCmd())
+	addCommandToGroup(rootCmd, groupPackage, newAllowCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newUsageCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newCleanCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newForgetCmd())

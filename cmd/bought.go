@@ -44,7 +44,7 @@ import (
 // A package bought on the marketplace is code of a seller that nobody
 // reviewed. kdeps shows what its files say it can do, and its steps ask a
 // person before they change something until the person trusts it with
-// kdeps trust (pkg/agent/permission_bought.go has the rules of a run).
+// kdeps store trust (pkg/agent/permission_bought.go has the rules of a run).
 
 // boughtIn is the bought package installed in dir, by its receipt. A folder
 // with no receipt that holds the license file of a buyer's copy is one too:
@@ -303,7 +303,7 @@ that can change something: a command, a script, a request, a file write.
 With no one to answer, as on a server or in a scheduled run, such a step is
 refused.
 
-kdeps trust NAME shows what the files of the package say it can do, and asks
+kdeps store trust NAME shows what the files of the package say it can do, and asks
 you one time. After a yes, the package runs as your own projects do. The yes
 is for the installed version: after an upgrade the package asks again.
 
@@ -313,11 +313,11 @@ package only when you trust its seller.
 
 A permission mode that you set (KDEPS_PERMISSION_MODE) counts in place of
 these questions, for a trusted package too.`,
-		Example: `  kdeps trust                       # list the trusted packages
-  kdeps trust invoice-agency        # show what it can do, and ask
-  kdeps trust invoice-agency --yes  # do not ask: for a script
-  kdeps trust agents/reader.kdeps   # a bought package in a packed file
-  kdeps trust --remove invoice-agency`,
+		Example: `  kdeps store trust                       # list the trusted packages
+  kdeps store trust invoice-agency        # show what it can do, and ask
+  kdeps store trust invoice-agency --yes  # do not ask: for a script
+  kdeps store trust agents/reader.kdeps   # a bought package in a packed file
+  kdeps store trust --remove invoice-agency`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: trustCmd.RunE")
@@ -409,7 +409,7 @@ func runTrust(cmd *cobra.Command, name string, yes bool) error {
 	return nil
 }
 
-// boughtNames are the installed bought packages, for Tab after kdeps trust.
+// boughtNames are the installed bought packages, for Tab after kdeps store trust.
 func boughtNames(cmd *cobra.Command, _ string) []string {
 	var out []string
 	for _, name := range packageNames(cmd, "") {

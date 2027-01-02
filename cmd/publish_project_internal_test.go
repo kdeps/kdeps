@@ -187,7 +187,7 @@ func TestPublish_ProjectFolderErrors(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join("sub", "workflow.yaml"), []byte(botProject), 0o600))
 	_, _, err = runNames(t, "publish", "sub")
 	require.ErrorContains(t, err, "the project is the folder sub of its repository")
-	out, _, err := runNames(t, "verify", "sub")
+	out, _, err := runNames(t, "publish", "--check", "sub")
 	require.NoError(t, err)
 	assert.Contains(t, out, "cd sub\n  kdeps validate\n  # this project is the folder sub")
 

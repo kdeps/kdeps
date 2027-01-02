@@ -20,12 +20,14 @@ You need a GitHub account, which gives you your seller name, and a bank account.
 Then look for keys in the files, and for mistakes:
 
 ```bash
-kdeps verify
+kdeps publish --check
 kdeps validate
 ```
 
+(`publish --check` is new after 3.50.0. In 3.50.0 and older, the command is `verify`.)
+
 ::: warning
-For a paid agent, do not follow the `git` steps that `kdeps verify` prints. They are for a free agent, and make the project public.
+For a paid agent, do not follow the `git` steps that `kdeps publish --check` prints. They are for a free agent, and make the project public.
 :::
 
 ## 2. Sign in and set up payouts

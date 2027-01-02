@@ -84,8 +84,8 @@ func newInstrumentCmd() *cobra.Command {
 			return nil
 		},
 	}, &cobra.Command{
-		Use:     "rm NAME",
-		Example: `  kdeps instrument rm slow-start`,
+		Use:     "remove NAME",
+		Example: `  kdeps instrument remove slow-start`,
 		Short:   "Delete a saved session",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

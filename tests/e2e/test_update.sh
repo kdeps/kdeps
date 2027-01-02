@@ -182,7 +182,7 @@ h.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), functools.partial(h.Simpl
         test_failed "first run download" "$OUT"
     fi
 
-    OUT=$(fr env KDEPS_ASSETS_URL="http://127.0.0.1:$FR_PORT" "$KDEPS_BIN" profile agent)
+    OUT=$(fr env KDEPS_ASSETS_URL="http://127.0.0.1:$FR_PORT" "$KDEPS_BIN" install --profile agent)
     if [ -f "$FR_DIR/store/presets/balanced.yaml" ] && [ -f "$FR_DIR/store/tools/bash_exec.yaml" ] &&
         [ ! -e "$FR_DIR/store/tools/stripe_post.yaml" ] && [ ! -e "$FR_DIR/store/docker" ] &&
         grep -q '"profile": "agent"' "$FR_DIR/store/lock.json"; then
@@ -191,7 +191,7 @@ h.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), functools.partial(h.Simpl
         test_failed "registry profile agent" "$OUT"
     fi
 
-    if OUT=$(fr env KDEPS_ASSETS_URL="http://127.0.0.1:$FR_PORT" "$KDEPS_BIN" profile); then
+    if OUT=$(fr env KDEPS_ASSETS_URL="http://127.0.0.1:$FR_PORT" "$KDEPS_BIN" install --profile list); then
         test_failed "registry profile without a terminal fails" "$OUT"
     elif output_grep "needs a terminal" "$OUT"; then
         test_passed "registry profile without a terminal asks for a profile name"

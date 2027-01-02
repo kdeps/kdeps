@@ -54,6 +54,9 @@ name of a component shows its inputs: http_request, http_request.retry.
 The name of a step of the project (--dir) shows what that step does, how a
 later step reads it, and the component or the key that it uses.
 
+The name of a function of an expression shows what it takes and gives:
+formatMoney. kdeps explain functions lists all of them.
+
 With other words, kdeps explain prints the keys that have every word in
 their name or description, and the components that have them.
 
@@ -78,6 +81,10 @@ Examples:
   # A step of this project, by its actionId
   kdeps explain fetch
 
+  # A function inside {{ }}, and the function for a task
+  kdeps explain formatMoney
+  kdeps explain functions sort
+
   # Find a key by its name or by what it does
   kdeps explain timeout
   kdeps explain retry attempts
@@ -90,9 +97,10 @@ func newExplainCmd() *cobra.Command {
 	var asJSON, asMarkdown bool
 	var dir string
 	cmd := &cobra.Command{
-		Use:   "explain [KEY | WORD...]",
-		Short: "Show what a key of a YAML file does, and find the key for a task",
+		Use:   "explain [KEY | STEP | FUNCTION | WORD...]",
+		Short: "Show what a key, a step or a function does, and find the one for a task",
 		Long:  explainLong,
+		Args:  cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
 			index, err := explainIndexFor(dir, asMarkdown)
@@ -116,6 +124,7 @@ func newExplainCmd() *cobra.Command {
 	cmd.Flags().StringVar(&dir, "dir", ".", "Project folder whose components/ and steps kdeps explain knows too")
 	cmd.Flags().BoolVar(&asMarkdown, "markdown", false, "Print the key list page of the docs")
 	_ = cmd.Flags().MarkHidden("markdown")
+	cmd.AddCommand(newFunctionsCmd())
 	return cmd
 }
 
@@ -280,6 +289,10 @@ func runExplain(out io.Writer, index *explainIndex, args []string, asJSON bool) 
 		printExplainKey(out, index, found[0], found[1:])
 		return nil
 	}
+	if doc, ok := namedFunction(args); ok && !asJSON && !index.hasKeyNamed(doc.Name) {
+		printFunction(out, doc)
+		return nil
+	}
 	found = index.search(query)
 	if len(found) == 0 {
 		return index.noMatch(query)
@@ -317,7 +330,7 @@ func explainFunctionsLine(query string) string {
 	if more := len(found) - len(names); more > 0 {
 		list += fmt.Sprintf(" and %d more", more)
 	}
-	return fmt.Sprintf("Functions of an expression for %q: %s. Show them:  kdeps functions %s", query, list, query)
+	return fmt.Sprintf("Functions of an expression for %q: %s. Show them:  kdeps explain functions %s", query, list, query)
 }
 
 // explainJSONKey is a key in the JSON of kdeps explain. The key of a component
@@ -495,6 +508,11 @@ func explainName(path string) string {
 	return path[strings.LastIndex(path, ".")+1:]
 }
 
+// hasKeyNamed reports whether a key has name as its last part.
+func (x *explainIndex) hasKeyNamed(name string) bool {
+	return slices.ContainsFunc(x.keys, func(key editorschema.Key) bool { return explainName(key.Path) == name })
+}
+
 // noMatch is the error for a query that finds nothing. When the first part of
 // the query is a key, it names the keys below that key.
 func (x *explainIndex) noMatch(query string) error {
@@ -510,7 +528,8 @@ func (x *explainIndex) noMatch(query string) error {
 		}
 	}
 	if explainFunctionsLine(query) != "" {
-		return fmt.Errorf("no key matches %q, but a function of an expression does: kdeps functions %s", query, query)
+		return fmt.Errorf("no key matches %q, but a function of an expression does: kdeps explain functions %s",
+			query, query)
 	}
 	var names []string
 	for _, key := range x.keys {

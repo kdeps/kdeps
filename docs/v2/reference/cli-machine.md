@@ -142,9 +142,11 @@ Keep API keys and passwords in an encrypted vault (age, scrypt password). Detail
 ```bash
 kdeps secret set NAME        # value from a hidden prompt, or from stdin
 kdeps secret list            # names only: the vault, secrets: in config.yaml, and the lookup order
-kdeps secret rm NAME
+kdeps secret remove NAME
 kdeps secret edit            # decrypt into your editor, encrypt again on exit
 ```
+
+(`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
 
 `kdeps secret set NAME VALUE` fails: a value on the command line stays in the shell history. The error shows the two forms to use: the prompt, or `printf %s "$VALUE" | kdeps secret set NAME`.
 
@@ -186,11 +188,11 @@ Tab completes the names that a command takes:
 | `kdeps add` | `chat`, `connector`, the components of the project, the installed ones, and the ones that kdeps downloads on their first use (from the list that kdeps last downloaded) |
 | `kdeps model` | Model names; the sizes of a local model (`qwen3:4b`) after you type its name |
 | `kdeps explain` | The keys of a workflow file, one part of the path at a time: `ch` gives `chat`, and `chat.` gives `chat.loop`, `chat.model` and the other keys below it. Also the components and their inputs |
-| `kdeps functions` | The functions of expressions, each with what it gives |
+| `kdeps explain functions` | The functions of expressions, each with what it gives |
 | `kdeps eval` | A function for a name that you started: `upp` gives `upper(`, and `'1 + upp` gives `'1 + upper(` |
 | `kdeps info`, `kdeps uninstall`, `kdeps upgrade` | Installed components, agents and assets. `kdeps info` also takes a component of kdeps by its name alone, such as `http_request` |
 | `kdeps install`, `kdeps store buy`, `kdeps edit --formula` (after 3.50.0) | The packages of the registries that are on this computer (`kdeps upgrade --check` downloads the lists), and for `kdeps install` the assets, such as `tools/calculator`. Tab does not ask the registry: use `kdeps search` |
-| `kdeps trust` | The installed packages that you bought |
+| `kdeps store trust` | The installed packages that you bought |
 | `kdeps run` | The installed agents (`kdeps run shop`), with the folders and the project files of this folder. After `./` or another path, files only |
 | `kdeps test`, `kdeps validate`, `kdeps export ...` | Folders and the files of a project: `.yaml`, `.kdeps`, `.kagency` |
 | `kdeps approve`, `kdeps reject` | The runs that wait for a person |
@@ -199,8 +201,8 @@ Tab completes the names that a command takes:
 | `kdeps feedback` | The rated answers of the project |
 | `kdeps chats` | The conversations of the project (in a release after 3.50.0) |
 | `kdeps later cancel`, `kdeps later run` | The jobs that wait for their time |
-| `kdeps secret rm` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
-| `kdeps instrument show`, `kdeps instrument rm` | Recorded sessions |
+| `kdeps secret remove` | Secrets in the vault, when `KDEPS_VAULT_PASSWORD` or `KDEPS_VAULT_PASSWORD_FILE` is set |
+| `kdeps instrument show`, `kdeps instrument remove` | Recorded sessions |
 | `--template`, `--format`, `--gpu`, `--engine`, `--backend`, `--for`, `--type` | The values of the flag |
 | `kdeps run --listener`, `kdeps run --tick` | The listeners of the project in the folder, or of the project that the line names |
 | `kdeps run --skill`, `kdeps run --prompt` | The skills and the prompt templates on this computer and in the folder |
@@ -397,8 +399,8 @@ kdeps uninstall presets/frugal            # remove one item (restore with: kdeps
 kdeps list --assets                   # one line for each shelf: how many assets, their ~context tokens, how many are pinned or removed
 kdeps list --assets --verbose         # every item, its version, state, shelf and ~context tokens
 kdeps list rag                        # one shelf (model, context, harness, tools, memory, rag, agent, guardrails, evals, components, templates, schemas, defaults, listeners, deploy)
-kdeps profile agent                   # install a profile: minimum, workflows, agent, deploy, full (or sets and items: docker,tools/bash_exec)
-kdeps profile                         # choose the profile again, or tick sets and single items yourself (custom); needs a terminal
+kdeps install --profile agent         # install a profile: minimum, workflows, agent, deploy, full (or sets and items: docker,tools/bash_exec)
+kdeps install --profile list          # choose the profile again, or tick sets and single items yourself (custom); needs a terminal
 ```
 
 | Command | Assets |
@@ -410,7 +412,7 @@ kdeps profile                         # choose the profile again, or tick sets a
 | `kdeps list --assets` | One line for each shelf: how many assets it holds, their estimated LLM context tokens, and how many are pinned or removed. The installed total is the last number |
 | `kdeps list <shelf>` | The assets on one shelf, each with its version, state (`source`, `downloaded`, `pinned`, `removed`) and estimated LLM context tokens. Item ids stay `set/name` |
 | `kdeps list --assets --verbose` | Every asset of every shelf, in the same form |
-| `kdeps profile [name]` | Install a profile (`minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or a comma-separated list of sets and `set/name` items) and record it as what `upgrade` keeps current; no name opens the picker. The `custom` checklist lists the [paid asset packs](/reference/registry/cli#paid-packages) too |
+| `kdeps install --profile NAME` | Install a profile (`minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or a comma-separated list of sets and `set/name` items) and record it as what `upgrade` keeps current; `list` opens the picker. The `custom` checklist lists the [paid asset packs](/reference/registry/cli#paid-packages) too |
 
 [Installation](/start/installation) lists the profiles and what each profile installs.
 

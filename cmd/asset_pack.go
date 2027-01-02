@@ -199,7 +199,7 @@ func packItems(dir string) ([]packItem, error) {
 	return out, err
 }
 
-// paidProfileOptions gives kdeps profile the paid asset packs of the
+// paidProfileOptions gives kdeps install --profile NAME the paid asset packs of the
 // registries: each pack, and each group of it, with its price. The ones
 // that the license key covers are marked as bought. With no registry or no
 // answer from the marketplace, the checklist shows what kdeps knows.
@@ -234,7 +234,7 @@ func paidProfileOptions(cmd *cobra.Command) assetsetup.ProfileOptions {
 	}}
 }
 
-// installPaidPicks installs the packs and groups ticked in kdeps profile. A
+// installPaidPicks installs the packs and groups ticked in kdeps install --profile NAME. A
 // group of a pack that is ticked as a whole comes with the pack. One that
 // fails does not stop the others.
 func installPaidPicks(cmd *cobra.Command, ids []string) error {

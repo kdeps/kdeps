@@ -396,7 +396,7 @@ kdeps test --env-file .env.staging
 
 kdeps reads this file in place of `.env`, so no value of your own computer gets into staging. A variable set in the shell still wins. If the file does not exist, the command stops. `KDEPS_ENV_FILE` does the same as the flag. For an agency, the one file gives every agent its values.
 
-The `.gitignore` of `kdeps new` leaves out `.env` and each `.env.*`, except `.env.example`. A project made by an earlier version ignores only `.env`: add the line `.env.*`, and below it `!.env.example`. `kdeps verify` names each such file that git would publish.
+The `.gitignore` of `kdeps new` leaves out `.env` and each `.env.*`, except `.env.example`. A project made by an earlier version ignores only `.env`: add the line `.env.*`, and below it `!.env.example`. `kdeps publish --check` names each such file that git would publish. (`publish --check` is new after 3.50.0. In 3.50.0 and older, the command is `verify`.)
 
 ## Databases
 

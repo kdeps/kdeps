@@ -148,8 +148,8 @@ func newSecretListCmd() *cobra.Command {
 
 func newSecretRmCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:     "rm NAME",
-		Example: `  kdeps secret rm OPENAI_API_KEY`,
+		Use:     "remove NAME",
+		Example: `  kdeps secret remove OPENAI_API_KEY`,
 		Short:   "Remove a secret",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

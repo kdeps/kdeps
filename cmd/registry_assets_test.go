@@ -112,10 +112,10 @@ func TestRegistryAssetCommands(t *testing.T) {
 	_, err = run("uninstall", "harness/compaction-system")
 	require.ErrorContains(t, err, "required")
 
-	_, err = run("profile", "nope")
+	_, err = run("install", "--profile", "nope")
 	require.ErrorContains(t, err, "unknown profile")
-	_, err = run("profile")
+	_, err = run("install", "--profile", "list")
 	require.ErrorContains(t, err, "needs a terminal")
-	_, err = run("profile", "policy")
+	_, err = run("install", "--profile", "policy")
 	require.NoError(t, err)
 }

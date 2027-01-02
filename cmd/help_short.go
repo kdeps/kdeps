@@ -64,7 +64,7 @@ func commandSections() []commandSection {
 			[]string{"new", runName, "add", "edit", "copy", "rename", "remove", "model", "undo", "history"},
 		},
 		{"Check a project", []string{"test", "validate", "replay", "compare", "env", "instrument"}},
-		{"Look something up", []string{"commands", "map", "explain", "functions", "eval", "schema"}},
+		{"Look something up", []string{"commands", "map", "explain", "eval", "schema"}},
 		{"Ship it", []string{"build", "export"}},
 		{
 			"Look after a running agent",
@@ -72,11 +72,11 @@ func commandSections() []commandSection {
 		},
 		{"See how an agent answers", []string{"ask", "chats", "feedback", "measure", "usage"}},
 		{"Use packages of other people", []string{
-			"search", "info", "install", "list", "upgrade", "uninstall", "store", "trust",
+			"search", "info", "install", "list", "upgrade", "uninstall", "store",
 		}},
-		{"Publish a package", []string{"verify", "publish"}},
+		{"Publish a package", []string{"publish"}},
 		{"Look after this computer", []string{
-			"doctor", "config", "secret", "token", "profile", "mirror", "clean", "forget", "backup", "restore",
+			"doctor", "config", "secret", "allow", "mirror", "clean", "forget", "backup", "restore",
 			"telemetry",
 		}},
 		{"Model servers and notes", []string{serverGroup, "worker", "knowledge"}},
@@ -147,6 +147,9 @@ const (
 func commandHelp(c *cobra.Command) string {
 	parts := []string{helpSummary(c)}
 	if list := helpSubcommands(c); list != "" {
+		if strings.Contains(c.Use, " ") { // kdeps explain takes words of its own too
+			parts = append(parts, "Usage:\n  "+c.UseLine())
+		}
 		parts = append(parts, "Commands:\n"+list)
 	} else {
 		parts = append(parts, "Usage:\n  "+c.UseLine())

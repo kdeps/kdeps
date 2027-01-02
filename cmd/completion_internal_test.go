@@ -73,7 +73,7 @@ func TestCompletion_Arguments(t *testing.T) {
 		"install tools/calc":         {"tools/calculator"},
 		"uninstall ":                 {"greeter"},
 		"list ":                      {"model", "tools"},
-		"profile ":                   {"minimum", "full", "custom"},
+		"install --profile ":                   {"minimum", "full", "custom"},
 		"model-server show ":         {"llama-server"},
 		"new x --template ":          {"api-service", "component"},
 		"validate --format ":         {"text", "json", "github"},
@@ -102,7 +102,7 @@ func TestCompletion_NothingOrFiles(t *testing.T) {
 	t.Setenv(secrets.EnvPassword, "")
 	t.Setenv(secrets.EnvPasswordFile, "")
 	for _, line := range []string{
-		"add http_request ", "new ", "token grant ", "token revoke ", "secret rm ", "instrument show ",
+		"add http_request ", "new ", "allow ", "allow --remove ", "secret remove ", "instrument show ",
 	} {
 		values, files := offered(t, strings.Split(line, " ")...)
 		assert.Empty(t, values, line)
@@ -137,7 +137,7 @@ func TestCompletion_WaitingApprovalsAndSecrets(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
 	require.NoError(t, secrets.Write(path, "pass", map[string]string{"shop_key": "hidden"}))
 	root := createRootCommand()
-	rm, _, err := root.Find([]string{"secret", "rm"})
+	rm, _, err := root.Find([]string{"secret", "remove"})
 	require.NoError(t, err)
 	got := secretNames(rm, "")
 	assert.Equal(t, []string{"shop_key"}, got)
@@ -197,7 +197,7 @@ func TestCompletion_KeysOfExplain(t *testing.T) {
 
 func TestCompletion_FunctionsAndExpressions(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	values, files := offered(t, "functions", "upp")
+	values, files := offered(t, "explain", "functions", "upp")
 	assert.False(t, files)
 	assert.Equal(t, map[string]string{"upper": "The text in capital letters"}, values)
 
@@ -250,7 +250,7 @@ func TestCompletion_NamesOfPackagesAndComponents(t *testing.T) {
 
 func TestCompletion_FilesByTheirKind(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	for _, line := range []string{"run ", "test ", "validate ", "verify ", "doctor ", "env ", "build ", "export ci "} {
+	for _, line := range []string{"run ", "test ", "validate ", "doctor ", "env ", "build ", "export ci "} {
 		words := strings.Split(line, " ")
 		values, _ := offered(t, words...)
 		assert.Contains(t, values, "yaml", line)
@@ -273,10 +273,10 @@ func TestCompletion_NoFilesForAValueOfYourOwn(t *testing.T) {
 	t.Chdir(t.TempDir())
 	for _, line := range []string{
 		"commands ", "config ", "usage ", "store license ", "store activate ", "store deactivate ", "worker ",
-		"model-server engines ", "secret list ", "token list ", "knowledge build ", "store seller login ",
+		"model-server engines ", "secret list ", "knowledge build ", "store seller login ",
 		"forget ", "knowledge add ", "knowledge recall ", "exec ", "update ",
 		"run --port ", "run --prompt ", "run --skill ", "run --listener ", "run --tick ", "test --run ",
-		"build --hostname ", "token grant --ttl ", "search --limit ", "clean --older-than ",
+		"build --hostname ", "allow --ttl ", "search --limit ", "clean --older-than ",
 		"config --add-client ", "publish --monthly ",
 	} {
 		words := strings.Split(line, " ")

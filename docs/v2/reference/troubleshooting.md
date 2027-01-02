@@ -869,7 +869,7 @@ the step x (exec) of the bought package invoice-agency can change something, so 
 
 A bought agent asks before each step that can change something. In the background, in a container or on a schedule, nobody can answer, so kdeps refuses the step.
 
-Fix: run `kdeps trust NAME`. It shows what the agent can do and asks you one time. See [What a paid package can do](/reference/registry/cli#what-a-paid-package-can-do).
+Fix: run `kdeps store trust NAME`. It shows what the agent can do and asks you one time. See [What a paid package can do](/reference/registry/cli#what-a-paid-package-can-do). (`store trust` is new after 3.50.0. In 3.50.0 and older, the command is `trust`.)
 
 ### kdeps publish does not put the package on sale
 
@@ -1083,8 +1083,10 @@ kdeps instrument list                 # saved sessions, newest first
 kdeps instrument show billing-bug     # session.md + events.ndjson, ready to paste or pipe to a model (--trace adds trace.log)
 kdeps instrument show billing-bug --steps   # for a person: each step, what it received and what it returned
 kdeps instrument path billing-bug     # the folder, to point a model's read_file at
-kdeps instrument rm billing-bug
+kdeps instrument remove billing-bug
 ```
+
+(`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
 
 `--steps` prints a short list in place of the files. Each request has a block, and each step has its name and its data:
 
