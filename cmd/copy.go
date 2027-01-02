@@ -151,7 +151,8 @@ func (a *copyAsk) copyAgent(w io.Writer, src, dest string) error {
 		fmt.Fprintln(w, notices.Text("copy.data_left", "files", strings.Join(left, ", ")))
 	}
 	if names := agencyNames(dest); len(names) > 0 {
-		fmt.Fprintln(w, notices.Text("copy.agency_names", "names", strings.Join(names, ", ")))
+		fmt.Fprintln(w, notices.Text("copy.agency_names", "names", strings.Join(names, ", "),
+			"dest", shellPath(filepath.ToSlash(dest)), "first", shellPath(names[0])))
 	}
 	return nextOfCopy(w, dest)
 }

@@ -85,6 +85,8 @@ func guessedCommand(word string) string {
 		return notices.Text("guess.measure")
 	case "cp", "clone", "duplicate", "dup", "fork":
 		return notices.Text("guess.copy")
+	case "mv", "move", "ren":
+		return notices.Text("guess.rename")
 	case "ls":
 		return notices.Text("guess.list")
 	case "version":

@@ -52,6 +52,8 @@ Louvain first, Leiden later.
 
 ### Move or rename the project folder
 
+In a release after 3.50.0, [`kdeps rename shop store`](/workflow/rename-agent) moves the folder with its memory.
+
 The memory belongs to the folder. After you move or rename it, the chat starts with an empty memory, and kdeps logs a warning with the name of the project that was there before. Tell kdeps that it is the same project:
 
 ```bash

@@ -36,6 +36,7 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 
 **Changed:**
 
+- New: [`kdeps rename shop store`](/workflow/rename-agent) gives an agent another name, and takes its conversations, saved values and usage along. `kdeps rename --from shop` gets them back after you changed the name by hand, and `kdeps run` says when that is so. After you moved the folder of an agent, `kdeps run` brings its feedback, versions and listener positions by itself.
 - New: [`kdeps copy shop shop-nl`](/workflow/copy-agent) makes a second agent from one that you have, with its own name, port and data. `kdeps copy STEP NEW` copies a step, and `--from ../shop` takes one from another project with what it needs.
 - `kdeps run` warns when another agent with the same `metadata.name` runs from a different folder, because the two share conversations, saved values and usage. `kdeps run --dev` also looks in the folders next to the project.
 - New: [`kdeps measure "Hello!"`](/workflow/how-many-people) finds out how many people can ask your agent at the same time, and how long they wait.
