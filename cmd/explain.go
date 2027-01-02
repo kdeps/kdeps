@@ -330,7 +330,8 @@ func explainFunctionsLine(query string) string {
 	if more := len(found) - len(names); more > 0 {
 		list += fmt.Sprintf(" and %d more", more)
 	}
-	return fmt.Sprintf("Functions of an expression for %q: %s. Show them:  kdeps explain functions %s", query, list, query)
+	return fmt.Sprintf("Functions of an expression for %q: %s. Show them:  kdeps explain functions %s",
+		query, list, query)
 }
 
 // explainJSONKey is a key in the JSON of kdeps explain. The key of a component

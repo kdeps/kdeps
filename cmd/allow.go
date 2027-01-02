@@ -85,7 +85,7 @@ func newAllowCmd() *cobra.Command {
 	}
 	c.Flags().StringVar(&ttl, "ttl", "1h", "How long it is allowed, such as 30m, 1h or 7d")
 	c.Flags().StringVar(&actor, "actor", "", "Who allows it (default $USER)")
-	c.Flags().StringVar(&remove, "remove", "", "Stop to allow what the `ID` of the list is for")
+	c.Flags().StringVar(&remove, "remove", "", "Remove the entry with this `ID`")
 	c.MarkFlagsMutuallyExclusive("remove", "ttl")
 	c.MarkFlagsMutuallyExclusive("remove", "actor")
 	return c

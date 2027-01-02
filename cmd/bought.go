@@ -317,7 +317,7 @@ these questions, for a trusted package too.`,
   kdeps store trust invoice-agency        # show what it can do, and ask
   kdeps store trust invoice-agency --yes  # do not ask: for a script
   kdeps store trust agents/reader.kdeps   # a bought package in a packed file
-  kdeps store trust --remove invoice-agency`,
+  kdeps store trust invoice-agency --remove`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kdeps_debug.Log("enter: trustCmd.RunE")

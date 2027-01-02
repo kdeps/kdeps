@@ -254,8 +254,9 @@ func functionsMarkdown(docs []expression.FunctionDoc) string {
 	fmt.Fprintf(&page, "Every function that an expression can call: %d functions, group by group. ", len(docs))
 	page.WriteString("An argument with `?` can be left out. " +
 		"The [expression functions reference](/reference/expression-functions) says more about most of them.\n\n")
-	page.WriteString("In a terminal, `kdeps explain functions` prints this list, `kdeps explain functions WORD` finds a function " +
-		"by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one. (`explain functions` is new after 3.50.0. In 3.50.0 and older, the command is `functions`.)\n\n")
+	page.WriteString("In a terminal, `kdeps explain functions` prints this list, `kdeps explain functions WORD` finds " +
+		"a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one. " +
+		"(`explain functions` is new after 3.50.0. In 3.50.0 and older, the command is `functions`.)\n\n")
 	page.WriteString("<!-- This page is made by: kdeps explain functions --markdown. " +
 		"Change pkg/parser/expression/functions.catalog, not this page. -->\n")
 	for i, doc := range docs {

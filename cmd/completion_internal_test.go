@@ -73,7 +73,7 @@ func TestCompletion_Arguments(t *testing.T) {
 		"install tools/calc":         {"tools/calculator"},
 		"uninstall ":                 {"greeter"},
 		"list ":                      {"model", "tools"},
-		"install --profile ":                   {"minimum", "full", "custom"},
+		"install --profile ":         {"minimum", "full", "custom"},
 		"model-server show ":         {"llama-server"},
 		"new x --template ":          {"api-service", "component"},
 		"validate --format ":         {"text", "json", "github"},
