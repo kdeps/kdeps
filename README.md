@@ -271,7 +271,7 @@ kdeps build --to binary . --include-models
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
 
-For more than one machine, `kdeps model-server router` puts the [llm-d](https://github.com/llm-d/llm-d) router in front of your model servers with no Kubernetes, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
+For more than one machine, `kdeps model-server router` puts the [llm-d](https://github.com/llm-d/llm-d) router in front of your model servers with no Kubernetes (also with separate servers that read the prompts), `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 

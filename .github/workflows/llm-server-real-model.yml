@@ -18,7 +18,7 @@ on:
       part:
         description: One part, or all of them
         type: choice
-        options: [all, ollama, llamacpp, coordinator, recipe, router, kubernetes]
+        options: [all, ollama, llamacpp, coordinator, recipe, router, prefill, kubernetes]
         default: all
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.part == 'all' && '["ollama","llamacpp","coordinator","recipe","router","kubernetes"]' || format('["{0}"]', inputs.part)) }}
+        part: ${{ fromJSON(inputs.part == 'all' && '["ollama","llamacpp","coordinator","recipe","router","prefill","kubernetes"]' || format('["{0}"]', inputs.part)) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released kdeps, as the Quickstart says

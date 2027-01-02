@@ -29,6 +29,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
+	llmexport "github.com/kdeps/kdeps/v3/pkg/llmserver/export"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/recipe"
 )
 
@@ -241,5 +242,160 @@ func TestLLMExportISOKey(t *testing.T) {
 		filepath.Join(file, "x.yml"),
 	); err == nil {
 		t.Error("--config-only that cannot write must fail")
+	}
+}
+
+func TestLLMRunADecodeServer(t *testing.T) {
+	log := fakeDocker(t, `case "$1" in run) echo 0123456789abcdef ;; esac`)
+	t.Setenv("LLM_API_KEY", "")
+	out, err := runLLM(t, "run", "--engine", "vllm", "--model", "org/m", "--gpu", "cuda", "--build=false",
+		"--role", "decode", "--address", "10.0.0.11", "-d")
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	for _, want := range []string{
+		"This is a decode server", "kdeps model-server router --prefill-server",
+		"docker stop kdeps-llm-sidecar-8000",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "base_url") {
+		t.Errorf("clients call the router, not a decode server:\n%s", out)
+	}
+	data, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := string(data)
+	sidecar := "run -d --rm --network host --name kdeps-llm-sidecar-8000 " +
+		"ghcr.io/llm-d/llm-d-router-disagg-sidecar:" + llmexport.RouterChartVersion +
+		" --port=8000 --model-server-port=8200 --kv-connector=nixlv2 --secure-serving=false"
+	engine := "run --rm --network host --no-healthcheck -d --gpus all -e LLM_MODEL=org/m"
+	for _, want := range []string{
+		"rm -f kdeps-llm-sidecar-8000", sidecar, engine, "-e LLM_API_PORT=8200",
+		`"kv_role":"kv_consumer"`, "-e VLLM_NIXL_SIDE_CHANNEL_HOST=10.0.0.11",
+	} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("missing %q in the docker calls:\n%s", want, calls)
+		}
+	}
+	if strings.Contains(calls, " -p ") {
+		t.Errorf("a server with a role uses the network of the computer, not a published port:\n%s", calls)
+	}
+	// The sidecar starts before the engine, so the port answers first.
+	if strings.Index(calls, sidecar) > strings.Index(calls, engine) {
+		t.Errorf("the sidecar must start first:\n%s", calls)
+	}
+}
+
+func TestLLMRunAPrefillServer(t *testing.T) {
+	log := fakeDocker(t, "")
+	t.Setenv("LLM_API_KEY", "")
+	out, err := runLLM(t, "run", "--engine", "vllm", "--model", "org/m", "--gpu", "cuda", "--build=false",
+		"--role", "prefill", "--address", "10.0.0.10", "-p", "9000")
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	data, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := string(data)
+	for _, want := range []string{
+		"run --rm --network host --no-healthcheck --gpus all", "-e LLM_API_PORT=9000", `"kv_role":"kv_producer"`,
+	} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("missing %q in the docker calls:\n%s", want, calls)
+		}
+	}
+	if strings.Contains(calls, "sidecar") {
+		t.Errorf("a prefill server has no sidecar:\n%s", calls)
+	}
+}
+
+func TestLLMRunADecodeServerInTheForegroundStopsItsSidecar(t *testing.T) {
+	log := fakeDocker(t, "")
+	if _, err := runLLM(t, "run", "--engine", "vllm", "--model", "org/m", "--gpu", "cuda", "--build=false",
+		"--role", "decode", "--address", "10.0.0.11"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	if last := lines[len(lines)-1]; last != "rm -f kdeps-llm-sidecar-8000" {
+		t.Errorf("after the server ends, its sidecar must go: the last docker call was %q", last)
+	}
+}
+
+func TestLLMRunASidecarThatDoesNotStart(t *testing.T) {
+	log := fakeDocker(t, `case "$*" in *sidecar-8000\ ghcr*) echo "no such image" >&2; exit 1 ;; esac`)
+	_, err := runLLM(t, "run", "--engine", "vllm", "--model", "org/m", "--gpu", "cuda", "--build=false",
+		"--role", "decode", "--address", "10.0.0.11")
+	if err == nil || !strings.Contains(err.Error(), "llm-d sidecar") ||
+		!strings.Contains(err.Error(), "no such image") {
+		t.Errorf("want the error of docker, got %v", err)
+	}
+	data, _ := os.ReadFile(log)
+	if strings.Contains(string(data), "--gpus") {
+		t.Errorf("the engine must not start without its sidecar:\n%s", data)
+	}
+}
+
+func TestLLMRunRoleErrorsBeforeDocker(t *testing.T) {
+	log := fakeDocker(t, "")
+	t.Setenv("LLM_API_KEY", "")
+	base := []string{"run", "--engine", "vllm", "--model", "org/m"}
+	for want, args := range map[string][]string{
+		"--address needs --role":                {"--gpu", "cuda", "--address", "10.0.0.10"},
+		"--role needs --address":                {"--gpu", "cuda", "--role", "prefill"},
+		"--role needs --gpu cuda":               {"--gpu", "rocm", "--role", "prefill", "--address", "10.0.0.10"},
+		"--role both: use prefill or decode":    {"--gpu", "cuda", "--role", "both", "--address", "10.0.0.10"},
+		"--host does not work with --role":      {"--gpu", "cuda", "--role", "decode", "--address", "10.0.0.10", "--host", "127.0.0.1"},
+		"--port 8200 is the port of the engine": {"--gpu", "cuda", "--role", "decode", "--address", "10.0.0.10", "-p", "8200"},
+	} {
+		if out, err := runLLM(t, append(base, args...)...); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("want an error with %q, got %v: %s", want, err, out)
+		}
+	}
+	if out, err := runLLM(
+		t,
+		"run",
+		"--engine",
+		"ollama",
+		"--model",
+		"m",
+		"--role",
+		"prefill",
+		"--address",
+		"10.0.0.10",
+		"--gpu",
+		"cuda",
+	); err == nil || !strings.Contains(err.Error(), "--role works with the engine vllm") {
+		t.Errorf("an engine with no roles: %v: %s", err, out)
+	}
+	// A wrong role must not cost the build of an image.
+	if _, err := os.Stat(log); err == nil {
+		t.Error("docker was called for a wrong command")
+	}
+}
+
+func TestLLMRunADecodeServerThatDoesNotStartLeavesNoSidecar(t *testing.T) {
+	log := fakeDocker(t, `case "$*" in *--gpus*) echo "no GPU" >&2; exit 1 ;; esac`)
+	_, err := runLLM(t, "run", "--engine", "vllm", "--model", "org/m", "--gpu", "cuda", "--build=false",
+		"--role", "decode", "--address", "10.0.0.11", "-d")
+	if err == nil {
+		t.Fatal("want the error of docker run")
+	}
+	data, readErr := os.ReadFile(log)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	if last := lines[len(lines)-1]; last != "rm -f kdeps-llm-sidecar-8000" {
+		t.Errorf("a sidecar with no server must go: the last docker call was %q", last)
 	}
 }

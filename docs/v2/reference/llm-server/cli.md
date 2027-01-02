@@ -127,6 +127,8 @@ Build (optional) and run the appliance with Docker on the local daemon.
 | `-d` / `--detach` | Background container |
 | `--build` | Build before run (default true) |
 | `--gpu` | GPU for the image and for the container |
+| `--role` | `prefill` or `decode`: the part of the work that this `vllm` server does behind the llm-d router. Needs `--gpu cuda` and `--address`. See [Prefill servers without Kubernetes](/reference/llm-server/#prefill-without-kubernetes) |
+| `--address` | With `--role`: the IPv4 address of this computer that the other servers can reach |
 
 ```bash
 kdeps model-server run --engine ollama --model llama3.2 -p 8000
@@ -206,6 +208,7 @@ Put the [llm-d](https://github.com/llm-d/llm-d) router in front of model servers
 |------|---------|
 | `--engine` | The engine of the model servers (required) |
 | `--server` | A model server, as `HOST` or `HOST:PORT`. Give it for each server (required). The default port is the port of the engine, `8000` |
+| `--prefill-server` | A `vllm` server that only reads prompts (`kdeps model-server run --role prefill`), as `HOST` or `HOST:PORT`. Each `--server` is then a server with `--role decode` |
 | `--model` | The model that the servers serve. kdeps puts it in the client settings that it shows |
 | `-p` / `--port` | The port where clients call the router (default `8081`) |
 | `-o` / `--output` | The folder for the files of the router (default `llm-router`) |
@@ -219,7 +222,7 @@ kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
 kdeps model-server client-config --save --url http://127.0.0.1:8081/v1 --model Qwen/Qwen3-32B
 ```
 
-`--watch` and `--watch-every` need a kdeps release after 3.50.0. The command writes `docker-compose.yml` and the configuration of the router and of its proxy into the folder. Without `--start` it shows the command that starts them. How it works, and its limits: [The router without Kubernetes](/reference/llm-server/#router-without-kubernetes).
+`--watch` and `--watch-every` need a kdeps release after 3.50.0, and so do `--prefill-server` and the flags `--role` and `--address` of `kdeps model-server run`. The command writes `docker-compose.yml` and the configuration of the router and of its proxy into the folder. Without `--start` it shows the command that starts them. How it works, and its limits: [The router without Kubernetes](/reference/llm-server/#router-without-kubernetes).
 
 ## kdeps model-server export k8s {#kdeps-llm-export-k8s}
 

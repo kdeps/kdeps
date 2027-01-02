@@ -187,3 +187,40 @@ func TestStockLlamaCppRecipesHaveMetrics(t *testing.T) {
 		}
 	}
 }
+
+// Prefill and decode servers on plain computers: only the stock vllm recipe
+// reads its port and its side of the KV cache transfer, and the router gets
+// the role of each server.
+func TestStockRecipesAsPrefillAndDecodeServersWithoutKubernetes(t *testing.T) {
+	entries, err := catalog.LoadDefault()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		r := e.Recipe
+		run, roleErr := export.StandaloneRole(&r, export.RoleDecode, "10.0.0.11", r.API.Port, "cuda")
+		router, genErr := export.GenerateStandaloneRouter(export.StandaloneRouterOptions{
+			Recipe: &r, Servers: []string{"10.0.0.11"}, PrefillServers: []string{"10.0.0.10"},
+		})
+		if r.ID != "vllm" {
+			if roleErr == nil || genErr == nil {
+				t.Errorf("%s cannot split the work on a request: %v, %v", r.ID, roleErr, genErr)
+			}
+			continue
+		}
+		if roleErr != nil || genErr != nil {
+			t.Fatalf("vllm: %v, %v", roleErr, genErr)
+		}
+		// The engine of the image listens where the sidecar calls it.
+		script := runEntrypoint(t, &r, append(run.Env, "LLM_MODEL=org/m")...)
+		for _, want := range []string{"--port 8200", "--kv-transfer-config", "kv_consumer"} {
+			if !strings.Contains(script, want) {
+				t.Errorf("the decode server starts without %q: %s", want, script)
+			}
+		}
+		list := router.Files[export.StandaloneEndpointsFile]
+		if !strings.Contains(list, "llm-d.ai/role: decode") || !strings.Contains(list, "llm-d.ai/role: prefill") {
+			t.Errorf("the server list has no roles:\n%s", list)
+		}
+	}
+}

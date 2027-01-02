@@ -6,14 +6,14 @@
 # Each check prints "CHECK ok" or "CHECK FAIL". It checks what the server and
 # kdeps did, not how good an answer is.
 #
-# Usage: llm_server.sh REPO_ROOT [ollama|llamacpp|coordinator|recipe|router|kubernetes ...]
+# Usage: llm_server.sh REPO_ROOT [ollama|llamacpp|coordinator|recipe|router|prefill|kubernetes ...]
 # The part kubernetes needs kind and kubectl too. It is not in the default list.
-# The part router needs Docker Compose and the images of the llm-d router.
+# The parts router and prefill need Docker Compose and the images of the llm-d router.
 # It needs Docker, curl, python3, 15 GB of free disk and the network.
 
 ROOT=$(cd "$1" && pwd)
 shift
-PARTS=${*:-ollama llamacpp coordinator recipe router}
+PARTS=${*:-ollama llamacpp coordinator recipe router prefill}
 WORK=$(mktemp -d "$HOME/llm-server-XXXXXX")
 FAILS=0
 APP_PID=""
@@ -391,6 +391,73 @@ part_router() {
     stop_servers
 }
 
+# The section "Prefill servers without Kubernetes": the llm-d router and the
+# llm-d sidecar in their own images. vLLM with NIXL needs GPUs, so stand-ins
+# (vllm_standin.py) take the place of the engines, and the sidecar starts with
+# the arguments that kdeps model-server run --role decode gives it.
+standin_log() { curl -s -m 10 "http://127.0.0.1:$1/log"; }
+part_prefill() {
+    title "Prefill and decode servers behind the llm-d router, with Docker and no Kubernetes"
+    new_home
+    cd "$WORK" || exit 1
+    local pids="" name port
+    for name in prefill-a:9101 prefill-b:9102 decode:8200; do
+        port=${name#*:}
+        python3 "$ROOT/tests/e2e/realmodel/vllm_standin.py" "${name%:*}" "$port" &
+        pids="$pids $!"
+    done
+    kdeps model-server run --engine vllm --model org/m --gpu cuda --build=false \
+        --role decode --address 10.0.0.11 -p 9201 -d > "$WORK/run.log" 2>&1
+    grep -n 'sidecar' "$WORK/run.log" | cut -c1-300
+    local sidecar
+    sidecar=$(grep -o 'ghcr.io/llm-d/llm-d-router-disagg-sidecar:.*' "$WORK/run.log" | head -1)
+    check "kdeps names the image and the arguments of the sidecar" test -n "$sidecar"
+    # The runner has no GPU, so the server of kdeps did not start and kdeps
+    # removed its sidecar. The same sidecar, in front of the stand-in.
+    check "kdeps leaves no sidecar when the server does not start" test -z "$(docker ps -q --filter name=kdeps-llm-sidecar-9201)"
+    # shellcheck disable=SC2086
+    show docker run -d --rm --network host --name kdeps-llm-sidecar-9201 $sidecar
+    show kdeps model-server router --engine vllm --server 127.0.0.1:9201 \
+        --prefill-server 127.0.0.1:9101 --prefill-server 127.0.0.1:9102 --start
+    local started=$?
+    check "router --start ends with no error" test "$started" = 0
+    local compose="docker compose -f $WORK/llm-router/docker-compose.yml"
+    local t0=$SECONDS
+    until [ "$(router_asks 1)" = 1 ] || [ $((SECONDS - t0)) -gt 180 ]; do sleep 3; done
+    note "the router answers after $((SECONDS - t0)) s"
+    local ok
+    ok=$(router_asks 8)
+    check "8 of 8 questions get an answer through the router and the sidecar" test "$ok" = 8
+    cut -c1-300 "$WORK/body"; echo
+    check "the answer is from the decode server" grep -q 'from decode' "$WORK/body"
+    standin_log 9101 > "$WORK/prefill-a.json"
+    standin_log 9102 > "$WORK/prefill-b.json"
+    standin_log 8200 > "$WORK/decode.json"
+    python3 - "$WORK" << 'PY' | tee "$WORK/split"
+import json, sys
+work = sys.argv[1]
+a, b, d = (json.load(open(f"{work}/{n}.json")) for n in ("prefill-a", "prefill-b", "decode"))
+print("requests: prefill-a", len(a), "prefill-b", len(b), "decode", len(d))
+prefill = a + b
+print("prefill ok:", bool(prefill) and all(r["kv"].get("do_remote_decode") and r["max_tokens"] == 1 for r in prefill))
+print("decode ok:", len(d) == len(prefill) and all(str(r["kv"].get("remote_engine_id", "")).startswith("engine-prefill-") for r in d))
+print("both prefill servers worked:", bool(a) and bool(b))
+PY
+    check "each prefill request only reads the prompt (one token, for a remote decode)" grep -q 'prefill ok: True' "$WORK/split"
+    check "each decode request names the prefill server that read its prompt" grep -q 'decode ok: True' "$WORK/split"
+    check "the router used the two prefill servers" grep -q 'both prefill servers worked: True' "$WORK/split"
+    note "a client cannot choose the prefill server: the router sets the header"
+    code -m 60 http://127.0.0.1:8081/v1/chat/completions -H 'Content-Type: application/json' \
+        -H 'x-prefiller-host-port: 192.0.2.1:1' -d "$(chat_body m)" > /dev/null
+    check "a request with a prefill header of its own still gets an answer" grep -q 'from decode' "$WORK/body"
+    note "the log of the sidecar:"
+    docker logs --tail 5 kdeps-llm-sidecar-9201 2>&1 | cut -c1-400
+    $compose down 2>&1 | tail -3
+    docker rm -f kdeps-llm-sidecar-9201 > /dev/null 2>&1
+    # shellcheck disable=SC2086
+    kill $pids 2> /dev/null
+}
+
 # The section Kubernetes of the page, in a throwaway kind cluster: kind load
 # stands for docker push.
 exec 3>&1 # check hides what its command prints: this goes past it
@@ -494,7 +561,7 @@ trap 'kind delete cluster --name llm > /dev/null 2>&1; stop_servers; rm -rf "$WO
 
 for part in $PARTS; do
     case $part in
-        ollama | llamacpp | coordinator | recipe | router | kubernetes) "part_$part" ;;
+        ollama | llamacpp | coordinator | recipe | router | prefill | kubernetes) "part_$part" ;;
         *) echo "unknown part: $part" ;;
     esac
 done
