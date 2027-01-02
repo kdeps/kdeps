@@ -223,6 +223,13 @@ def reply_for(msgs, model=""):
                     % (name, params))
         params = "".join('<parameter name="%s">%s</parameter>\n' % (k, v) for k, v in args.items())
         return '<invoke name="%s">\n%s</invoke>' % (name, params)
+    if "Each sentence has a number" in everything:
+        # harness.output.cite: the first sentence of the texts.
+        return json.dumps({"number": 1, "answer": "MOCK REPLY"})
+    label = re.search(r"Choose the one label.*?\n- ([^:\n]+)", everything, re.S)
+    if label:
+        # harness.output.choices: the first label.
+        return json.dumps({"choice": label.group(1)})
     if "Respond in JSON format" in everything:
         # harness.output.json: an object with the keys the workflow asks for.
         keys = re.search(r"include (`[^`]+`(?:, `[^`]+`)*) in response keys", everything)

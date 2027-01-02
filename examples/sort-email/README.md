@@ -2,6 +2,8 @@
 
 Looks in your inbox each minute, and moves each new email to a folder: Bills, Newsletters or Travel. Each other email stays in the inbox. A model on your computer reads the emails. The agent deletes and sends nothing.
 
+![The two tests of the agent pass: it moves a bill to its folder, and leaves a personal email in the inbox](./screenshot.png)
+
 ## You need
 
 - Python 3, and 3.2 GB of disk space for the model, which downloads on the first run.
@@ -42,10 +44,10 @@ The folders and what belongs in them are in `resources/sort.yaml`. The agent mak
 
 ## Test
 
-This needs no mailbox and no model, and moves nothing:
+This needs no mailbox and no model, and moves nothing. In a clone of this repository:
 
 ```bash
-kdeps test
+kdeps test examples/sort-email
 ```
 
 ## How it works

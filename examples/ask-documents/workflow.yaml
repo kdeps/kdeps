@@ -10,14 +10,14 @@ metadata:
 deploy:
   apiServer:
     hostIp: "127.0.0.1"   # this computer only: the page needs no token
-    portNum: 16408
+    portNum: 16409
     routes:
       - path: /ask
         methods: [POST]
         public: true      # the page in public/ cannot hold a token
     cors:
       allowOrigins:
-        - http://localhost:16408   # only this page: other websites cannot read the answers
+        - http://localhost:16409   # only this page: other websites cannot read the answers
 
   webServer:
     routes:

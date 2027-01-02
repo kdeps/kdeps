@@ -2,13 +2,16 @@ name: Promises (temporary)
 on: {push: {branches: [claude/project-thread-6qdtvj]}}
 permissions: {contents: read}
 jobs:
-  run:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy: {fail-fast: false, matrix: {part: ["mail ministral3", "mail ministral3 2", "mail llama3.2 4"]}}
+  os:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy: {fail-fast: false, matrix: {os: [windows-latest, macos-latest]}}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - run: |
-          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
-          export PATH=$HOME/.local/bin:$PATH; kdeps --version
-          set -- ${{ matrix.part }}; bash tests/e2e/promises-tmp/$1.sh $2 $3
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex; (Get-Command kdeps -ErrorAction SilentlyContinue).Source; [Environment]::GetEnvironmentVariable('Path','User') -split ';' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - if: runner.os == 'macOS'
+        run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh; echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - shell: bash
+        run: kdeps --version; bash tests/e2e/promises-tmp/os.sh

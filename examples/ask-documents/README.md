@@ -17,7 +17,7 @@ cd my-documents
 kdeps run --dev
 ```
 
-Then open http://localhost:16408 and select **Ask**.
+Then open http://localhost:16409 and select **Ask**.
 
 ## Your own files
 
@@ -30,7 +30,7 @@ More on https://kdeps.com/workflow/answer-from-documents.
 ## Use it from a program
 
 ```bash
-curl -s http://localhost:16408/ask \
+curl -s http://localhost:16409/ask \
   -H "Content-Type: application/json" \
   -d '{"q": "What may a hotel cost in Paris?"}'
 ```
@@ -39,10 +39,10 @@ The page cannot hold a token, so `/ask` has `public: true` in `workflow.yaml`. `
 
 ## Test
 
-This needs no model and uses the sample files:
+This needs no model and uses the sample files. In a clone of this repository:
 
 ```bash
-kdeps test
+kdeps test examples/ask-documents
 ```
 
 ## How it works
