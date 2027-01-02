@@ -18,6 +18,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
 | Start an agent and get the terminal back | [`kdeps run --background`](#kdeps-run) |
+| Ask an agent that runs | [`kdeps ask "Hello!"`](#kdeps-ask) |
 | See which agents run, and stop one | [`kdeps running`](#kdeps-running), [`kdeps stop`](#kdeps-stop) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
@@ -819,6 +820,33 @@ Next:
 | Flag | Description | Default |
 |---|---|---|
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+
+---
+
+## `kdeps ask`
+
+Ask an agent that runs, and show its answer: [Ask your agent in the terminal](/workflow/ask-your-agent). kdeps knows the address, the token and the fields. This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps ask "What can you do?"        # the agent of this folder
+kdeps ask                           # a chat, or a question for each field
+kdeps ask city=Paris days=3         # FIELD=VALUE
+kdeps ask invoice.pdf               # a file
+kdeps ask /orders/42 --json         # another route, the full answer
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--agent`, `-a` | The agent to ask: a name, a port or a folder of `kdeps running` | The one of this folder, or the only one |
+| `--session`, `-s` | Go on with the conversation of this name | A new one |
+| `--output`, `-o` | Write the answer to this file | stdout |
+| `--json` | Print the full answer of the API | `false` |
+| `--curl` | Print the `curl` command of the request, and send nothing | `false` |
+| `--method` | The method, for a route with more than one | The first one that fits |
+| `--data` | Send this JSON as the body, or `@FILE`, in place of fields | |
+| `--url` | The address of an agent on another computer. Its token is in `AGENT_TOKEN` | |
+
+The command ends with code `1` when the agent answers with an error.
 
 ---
 

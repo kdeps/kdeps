@@ -365,6 +365,7 @@ func describeRun(workflow *domain.Workflow, workflowPath string, flags *RunFlags
 	describe(func(ep *api.Endpoint) {
 		ep.Name, ep.Project, ep.Mode, ep.Worker = name, file, runMode(workflow, flags), isScaleWorker()
 	})
+	api.SetAgent(func() api.Agent { return askedAgent(name, workflow, workflowPath, flags.DevMode) })
 }
 
 func runMode(workflow *domain.Workflow, flags *RunFlags) string {

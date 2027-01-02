@@ -135,6 +135,8 @@ curl -X POST http://localhost:16395/api/v1/chat \
 
 :::
 
+In a release after 3.49.0, [`kdeps ask "Hello!"`](/workflow/ask-your-agent) does the same with no token and no JSON.
+
 The agent answers with JSON. `data` has the answer and the name of the model. The `meta` part has the id and the time of the request, and the model that ran:
 
 ```json

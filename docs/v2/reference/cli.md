@@ -41,6 +41,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps run` | [Dev commands](/reference/cli-dev#kdeps-run) | Run a workflow locally |
 | `kdeps [path]` | [Dev commands](/reference/cli-dev#kdeps-path-run-a-workflow) | Run `path` or `./workflow.yaml`, as `kdeps run` |
 | `kdeps validate` | [Dev commands](/reference/cli-dev#kdeps-validate) | Validate workflow config |
+| `kdeps ask` | [Dev commands](/reference/cli-dev#kdeps-ask) | Ask an agent that runs, and show its answer (in a release after 3.49.0) |
 | `kdeps running` | [Dev commands](/reference/cli-dev#kdeps-running) | Show the agents that run on this computer, with their addresses (in a release after 3.49.0) |
 | `kdeps stop` | [Dev commands](/reference/cli-dev#kdeps-stop) | Stop an agent that runs on this computer (in a release after 3.49.0) |
 | `kdeps restart` | [Dev commands](/reference/cli-dev#kdeps-restart) | Start an agent in the background again, after a change or a stop (in a release after 3.49.0) |

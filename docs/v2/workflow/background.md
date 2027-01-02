@@ -40,6 +40,8 @@ This needs a kdeps release after 3.49.0.
 
 In the folder of the project, you can leave out the name.
 
+To ask the agent something: [`kdeps ask "Hello!"`](/workflow/ask-your-agent).
+
 ## See what runs
 
 ```bash

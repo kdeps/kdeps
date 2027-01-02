@@ -67,7 +67,7 @@ func commandSections() []commandSection {
 		{"Ship it", []string{"build", "export"}},
 		{
 			"Look after a running agent",
-			[]string{"running", "stop", "restart", "logs", "approve", "reject", "later", "feedback", "usage",
+			[]string{"ask", "running", "stop", "restart", "logs", "approve", "reject", "later", "feedback", "usage",
 				"instrument", "worker"},
 		},
 		{"Use packages of other people", []string{

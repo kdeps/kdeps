@@ -2,6 +2,8 @@
 
 Call the API of a workflow from curl, Python, JavaScript, or a web page.
 
+To ask the agent something yourself, use [`kdeps ask`](/workflow/ask-your-agent). `kdeps ask "Hello!" --curl` prints the `curl` command for your own fields.
+
 ## Before you start
 
 You need a workflow with an `apiServer`, for example the one from `kdeps new my-agent`. Start it with `kdeps run`. On a computer where the agent never ran, start it one time with `kdeps run --dev`, which makes the token of the server. The examples use its route, `POST /api/v1/chat` with the field `q`.

@@ -134,6 +134,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | Choose a model | [Local models](https://kdeps.com/start/local-models) |
 | Look something up | [The parts of a project](https://kdeps.com/start/concepts), [Commands](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [functions](https://kdeps.com/reference/expression-functions), [ready-made steps](https://kdeps.com/workflow/components) |
 | Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting), [debug an agent](https://kdeps.com/workflow/debug), [go back after a change](https://kdeps.com/workflow/undo), [FAQ](https://kdeps.com/reference/faq) |
+| Ask your agent a question in the terminal | [Ask your agent](https://kdeps.com/workflow/ask-your-agent) |
 | See which agents run on your computer, or stop one | [Run agents in the background](https://kdeps.com/workflow/background) |
 | Let other people use your agent | [Put your agent online](https://kdeps.com/deploy/online) |
 | Install in another way, or update | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
