@@ -349,7 +349,8 @@ func openToVisitors(
 	var said []string
 	at := slices.IndexFunc(api.Routes, func(r domain.Route) bool { return r.Path == route })
 	if at >= 0 && !api.Routes[at].Public {
-		said = append(said, notices.Text(doneOr(e.makePublic(route), "add.widget.public"), "file", shown, "route", route))
+		ok := e.makePublic(route)
+		said = append(said, notices.Text(doneOr(ok, "add.widget.public"), "file", shown, "route", route))
 		api.Routes[at].Public = true
 	}
 	var add []string
