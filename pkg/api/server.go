@@ -30,6 +30,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"sync/atomic"
 	"time"
 )
 
@@ -60,7 +61,12 @@ type Server struct {
 	handler   http.Handler
 	transport http.RoundTripper
 	httpSrv   *http.Server
+	onStop    atomic.Pointer[func(now bool)]
 }
+
+// OnStop sets what POST /api/stop does: stop ends the process, and with now it
+// does not wait for the requests in progress.
+func (s *Server) OnStop(stop func(now bool)) { s.onStop.Store(&stop) }
 
 // Start listens on addr and shuts the listener down when ctx is cancelled.
 // An empty token is generated and kept on Server. An empty addr listens on
@@ -98,6 +104,8 @@ func Start(ctx context.Context, token, addr string) (*Server, error) {
 		transport: &handlerTransport{handler: handler, token: token},
 		httpSrv:   httpSrv,
 	}
+	handler.HandleFunc("POST "+stopPath, authed(token, s.handleStop))
+	handler.HandleFunc(stopPath, authed(token, methodNotAllowed(http.MethodPost)))
 	s.serve(ctx, ln)
 	publishServer(s)
 	return s, nil

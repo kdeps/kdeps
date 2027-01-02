@@ -474,6 +474,10 @@ var assetFreeCommands = []string{
 	"remove",
 	"undo",
 	"history",
+	"running",
+	"stop",
+	"restart",
+	"logs",
 }
 
 // commandSets are the asset sets each top-level command loads; a command
@@ -689,6 +693,10 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newAddCmd(), nil))
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRenameCmd(), nil))
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRemoveCmd(), nil))
+	addCommandToGroup(rootCmd, groupDevelop, newRunningCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newStopCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newRestartCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newLogsCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newUndoCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newHistoryCmd())
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newModelCmd(), modelChanges))

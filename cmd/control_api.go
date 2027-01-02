@@ -36,10 +36,11 @@ func startControlAPI(ctx context.Context) (func(), error) {
 	if err != nil {
 		return nil, fmt.Errorf("start kdeps api: %w", err)
 	}
+	s.OnStop(stopThisRun)
 	dir, _ := os.Getwd()
 	withdraw, aErr := api.Advertise(ctx, s, dir)
 	if aErr != nil {
-		kdepslog.Warn("kdeps approve cannot reach this run", "error", aErr)
+		kdepslog.Warn("kdeps approve and kdeps stop cannot reach this run", "error", aErr)
 		return func() {}, nil
 	}
 	return withdraw, nil

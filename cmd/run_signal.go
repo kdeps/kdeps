@@ -150,8 +150,8 @@ func (cfg *signalServeConfig) stopAfterSignal(sigChan <-chan os.Signal) {
 }
 
 // secondSignal returns a channel that closes when sigs gets a signal that
-// asks for a stop at once: any signal other than frontStop, which the front
-// sends to a worker that can have a signal of its own already. It stops
+// asks for a stop at once: any signal other than frontStop and personStop,
+// which can come after a signal of the process itself. It stops
 // reading sigs when until closes.
 func secondSignal(sigs <-chan os.Signal, until <-chan struct{}) <-chan struct{} {
 	second := make(chan struct{})
@@ -159,7 +159,7 @@ func secondSignal(sigs <-chan os.Signal, until <-chan struct{}) <-chan struct{} 
 		for {
 			select {
 			case sig := <-sigs:
-				if sig != frontStop {
+				if sig != frontStop && sig != personStop {
 					close(second)
 					return
 				}
