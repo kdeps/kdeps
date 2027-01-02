@@ -39,7 +39,7 @@ import (
 //nolint:gochecknoglobals // fixed list
 var dotEnvCommands = map[string]bool{
 	"run": true, "validate": true, "test": true, "env": true, "model": true, "doctor": true, "replay": true,
-	"add": true, "compare": true,
+	"add": true, "compare": true, "alerts": true,
 }
 
 // loadProjectDotEnv sets the variables of the project's .env that the shell

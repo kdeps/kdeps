@@ -175,6 +175,18 @@ deploy:
 
 DNS must point at this host. Open ports 80 and 443. Full guide: [TLS and HTTPS](/deploy/tls-https). If you set both, static `certFile`/`keyFile` have priority.
 
+## Alerts
+
+When a failure of a workflow that runs by itself is worth a message. Where the message goes is a setting of the computer, `KDEPS_ALERT_TO`: see [Get a message when an agent fails](/deploy/alerts). These keys need a kdeps release after 3.49.0.
+
+```yaml
+# workflow.yaml (part)
+deploy:
+  alerts:
+    after: 3       # three failed runs in a row (default: 1)
+    remind: 2d     # while it still fails, one more message after two days (default: 24h)
+```
+
 ## Run limits
 
 `limits` bounds each workflow run, for every input: an API request, a listener event, a file or a prompt line.

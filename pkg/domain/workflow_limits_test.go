@@ -81,3 +81,18 @@ func TestLimitsConfig_Usage(t *testing.T) {
 	l.Cost.Month = -1
 	require.ErrorContains(t, l.Check(), "deploy.limits.cost: a limit is below 0")
 }
+
+func TestAlertsConfig(t *testing.T) {
+	var wf domain.Workflow
+	require.NoError(t, yaml.Unmarshal([]byte("deploy: {alerts: {after: 3, remind: 2d}}"), &wf))
+	require.NoError(t, wf.Settings.Alerts.Check())
+	assert.Equal(t, 3, wf.Settings.Alerts.After)
+	d, err := wf.Settings.Alerts.RemindDuration()
+	require.NoError(t, err)
+	assert.Equal(t, 48*time.Hour, d)
+	require.NoError(t, (*domain.AlertsConfig)(nil).Check())
+	require.ErrorContains(t, (&domain.AlertsConfig{After: -1}).Check(), "deploy.alerts.after")
+	for _, bad := range []string{"soon", "-1h", "0s"} {
+		require.ErrorContains(t, (&domain.AlertsConfig{Remind: bad}).Check(), "deploy.alerts.remind")
+	}
+}

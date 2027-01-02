@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/alerts"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/feedback"
@@ -98,12 +99,9 @@ func keptKinds() []keptKind {
 		{"sessions", "values that workflows keep for a visitor (session:)", false, func(before time.Time) []keptItem {
 			return itemsIn(kdepsHome("http-sessions"), databaseFile, before)
 		}},
-		{"values", "values that workflows keep for every next run ('saved')", false, func(before time.Time) []keptItem {
-			return itemsIn(storage.SavedDir(), savedFile, before)
-		}},
-		{"later", "reminders and other jobs for later (kdeps later)", false, func(before time.Time) []keptItem {
-			return itemsIn(later.Dir(), savedFile, before)
-		}},
+		{"values", "values that workflows keep for every next run ('saved')", false, filesIn(storage.SavedDir)},
+		{"later", "reminders and other jobs for later (kdeps later)", false, filesIn(later.Dir)},
+		{"alerts", "what failed in your agents (kdeps alerts)", false, filesIn(alerts.Dir)},
 		{"items", "results of lists that go on after a stop (flow.resume)", false, func(before time.Time) []keptItem {
 			return slices.DeleteFunc(itemsIn(itemlog.Dir(), venvFolder, before), func(i keptItem) bool {
 				return i.size == 0 // each list completed: only the locks are left
@@ -329,4 +327,9 @@ func removeAll(paths []string) error {
 		errs = append(errs, os.RemoveAll(p))
 	}
 	return errors.Join(errs...)
+}
+
+// filesIn lists the files with one JSON value for each workflow in dir.
+func filesIn(dir func() string) func(before time.Time) []keptItem {
+	return func(before time.Time) []keptItem { return itemsIn(dir(), savedFile, before) }
 }

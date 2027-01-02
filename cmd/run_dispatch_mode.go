@@ -72,6 +72,7 @@ func dispatchExecution(
 
 	mode := executionModeForFunc(workflow)
 	noteFileNotUsed(mode, fileArg)
+	defer followRuns(eng, workflow, devMode, debugMode, mode)() // after the listeners and the server stop
 	if isServerMode(mode) {
 		stopListeners := startServerListeners(eng, workflow, workflowPath, debugMode)
 		defer stopListeners() // after the server stops: finish the listener events

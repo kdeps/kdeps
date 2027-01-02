@@ -122,7 +122,7 @@ func TestMail_ServerRefuses(t *testing.T) {
 			replies := map[string]string{command: "550 no"}
 			settings, _ := mailServer(t, replies, nil)
 			err := sendSMTP(t.Context(), settings, []byte("hi"))
-			require.ErrorContains(t, err, "approval email")
+			require.ErrorContains(t, err, "email: ")
 			require.ErrorContains(t, err, `550 "no"`)
 			if command == "RCPT" {
 				require.ErrorContains(t, err, want)

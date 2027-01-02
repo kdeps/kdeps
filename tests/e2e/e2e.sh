@@ -503,6 +503,7 @@ scenario test_later.sh
 scenario test_long_requests.sh
 scenario test_long_lists.sh
 scenario test_replay.sh
+scenario test_alerts.sh
 scenario test_compare_models.sh
 scenario test_map.sh
 scenario test_add_page.sh

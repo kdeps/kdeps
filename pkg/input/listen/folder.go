@@ -50,6 +50,7 @@ type folderSource struct {
 	every  time.Duration
 	logger *slog.Logger
 	watch  *watch
+	heard  heardFunc
 	// last are the files of the look before this one. A file with another size
 	// or time is still written.
 	last map[string]any
@@ -94,6 +95,7 @@ func (s *folderSource) run(ctx context.Context, emit emitFunc) error {
 	trouble := ""
 	for {
 		err := s.look(ctx, emit)
+		s.heard.tell(ctx, err)
 		switch {
 		case ctx.Err() != nil:
 			return nil

@@ -41,6 +41,7 @@ The other changes need the next release.
 
 **Changed:**
 
+- New: kdeps can [send you a message when an agent fails](/deploy/alerts), in Slack, Teams, Telegram, Discord or by email. Set `KDEPS_ALERT_TO` in `.env`. This needs a kdeps release after 3.49.0.
 - In a release after 3.49.0, kdeps keeps the last 100 versions of the files of a project in `~/.kdeps/projects`, so that [`kdeps undo`](/workflow/undo) can take a change back. It makes one when `kdeps run --dev` loads a change, and when `kdeps new`, `add`, `rename`, `remove`, `model`, `validate --fix` or `test` runs. The versions have no `.env` and no data files. Set `KDEPS_KEEP_VERSIONS=false` to keep none.
 - In a release after 3.49.0, `kdeps doctor` no longer warns when one of your own agents has port 16395: it names the agent. Another program on that port still gives the warning.
 - `kdeps build` can put Ollama in a CPU image again, and the image starts Ollama and downloads the models of its chat steps before it takes requests. Before, the build stopped with `mv: can't rename`, an image that did build gave `MODEL_NOT_FOUND` for the first question, and with `backend: ollama` only in `~/.kdeps/config.yaml` the container used a llamafile. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).

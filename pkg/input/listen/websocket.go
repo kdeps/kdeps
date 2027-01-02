@@ -76,6 +76,7 @@ type websocketSource struct {
 	rules     []wsRule
 	closeHelp map[int]string
 	logger    *slog.Logger
+	heard     heardFunc
 
 	mu    sync.Mutex // guards state and the session data
 	state map[string]any
@@ -185,6 +186,7 @@ func (s *websocketSource) run(ctx context.Context, emit emitFunc) error {
 func (s *websocketSource) closed(ctx context.Context, err error, wait time.Duration) {
 	if ctx.Err() == nil {
 		s.logger.WarnContext(ctx, "listen: websocket closed, reconnecting", "listener", s.id, "err", err, "in", wait)
+		s.heard.tell(ctx, err)
 	}
 }
 
@@ -201,6 +203,9 @@ func (s *websocketSource) session(ctx context.Context, emit emitFunc) error {
 	}
 	c := &wsConn{conn: conn}
 	defer c.close()
+	// A server that refuses a token can first connect, and then close.
+	healthy := time.AfterFunc(reconnectLongestWait, func() { s.heard.tell(ctx, nil) })
+	defer healthy.Stop()
 	stop := context.AfterFunc(ctx, c.close)
 	defer stop()
 

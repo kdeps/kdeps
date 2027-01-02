@@ -108,6 +108,8 @@ func validateUnknownKeys(data []byte) []string {
 	warnings = append(warnings, subKeyWarnings(root, "approval_email", knownApprovalEmailKeys,
 		"unknown approval_email key %q — valid keys: to, from, link_url, "+
 			"smtp_host, smtp_port, smtp_username, smtp_password")...)
+	warnings = append(warnings, subKeyWarnings(root, "alerts", map[string]bool{"to": true, "ping": true},
+		"unknown alerts key %q — valid keys: to, ping")...)
 
 	warnings = append(warnings, nestedKeyWarnings(root)...)
 
