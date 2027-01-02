@@ -26,6 +26,8 @@ import (
 	"strings"
 )
 
+const goosWindows = "windows"
+
 // bashFinder is what bashProgram asks the computer.
 type bashFinder struct {
 	goos     string
@@ -47,7 +49,7 @@ func bashProgram() string {
 // Git is taken when PATH has none, or only the one of Windows.
 func (f bashFinder) find() string {
 	const bash = "bash"
-	if f.goos != "windows" {
+	if f.goos != goosWindows {
 		return bash
 	}
 	if path, err := f.lookPath(bash); err == nil && !f.ofWindows(path) {

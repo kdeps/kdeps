@@ -588,11 +588,17 @@ func runCLIToFile(ctx context.Context, label, bin string, args []string, source 
 	}, nil
 }
 
+// missingProgram is the error of a program that is not on PATH, with the page
+// that has the install commands.
+func missingProgram(msg string) error {
+	return fmt.Errorf("%s; %s", msg, notices.Text("programs.help"))
+}
+
 // loadPandoc converts any pandoc-supported format to plain text.
 // Supports: docx, epub, rtf, odt, latex, markdown, rst, org, and more.
 func loadPandoc(ctx context.Context, source string) ([]Document, error) {
 	if _, lookErr := exec.LookPath("pandoc"); lookErr != nil {
-		return nil, errors.New("loader pandoc: pandoc not found in PATH (install pandoc); " + notices.Text("programs.help"))
+		return nil, missingProgram("loader pandoc: pandoc not found in PATH (install pandoc)")
 	}
 	if err := checkFileSizeLimit(source); err != nil {
 		return nil, fmt.Errorf("loader pandoc: %w", err)
@@ -630,7 +636,7 @@ func loadRTF(ctx context.Context, source string) ([]Document, error) {
 	if _, lookErr := exec.LookPath("textutil"); lookErr == nil {
 		return loadTextutil(ctx, source)
 	}
-	return nil, errors.New("loader rtf: neither pandoc nor textutil found in PATH; " + notices.Text("programs.help"))
+	return nil, missingProgram("loader rtf: neither pandoc nor textutil found in PATH")
 }
 
 // loadTextutil extracts text using macOS textutil (supports .rtf, .doc, .webarchive).
@@ -642,7 +648,7 @@ func loadTextutil(ctx context.Context, source string) ([]Document, error) {
 // link references better than goquery).
 func loadHTMLLynx(ctx context.Context, source string) ([]Document, error) {
 	if _, lookErr := exec.LookPath("lynx"); lookErr != nil {
-		return nil, errors.New("loader html_lynx: lynx not found in PATH (install lynx); " + notices.Text("programs.help"))
+		return nil, missingProgram("loader html_lynx: lynx not found in PATH (install lynx)")
 	}
 	if err := checkFileSizeLimit(source); err != nil {
 		return nil, fmt.Errorf("loader html_lynx: %w", err)

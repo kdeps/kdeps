@@ -243,7 +243,8 @@ func runSystemPython(
 		// Python on Windows writes \r\n for every \n a script prints.
 		return strings.TrimSpace(strings.ReplaceAll(stdout.String(), "\r\n", "\n")), nil
 	}
-	return "", fmt.Errorf("%s: no python interpreter found in PATH: %w; %s", name, lastErr, notices.Text("programs.help"))
+	return "", fmt.Errorf("%s: no python interpreter found in PATH: %w; %s",
+		name, lastErr, notices.Text("programs.help"))
 }
 
 // scriptError is what a script said when it stopped. The exit status and the

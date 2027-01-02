@@ -124,7 +124,8 @@ type bashRun struct {
 // as long as a process holds them, so a server that the command leaves behind
 // goes on after the shell ends.
 func startBash(command, dir string, live io.Writer) (*bashRun, error) {
-	cmd := exec.Command(bashProgram(), "-c", command) //nolint:noctx // cancel and background are handled by the caller
+	//nolint:noctx,gosec // the caller handles cancel and background; the command is the input of bash_exec
+	cmd := exec.Command(bashProgram(), "-c", command)
 	cmd.Dir = dir
 	setProcessGroup(cmd)
 	run := &bashRun{
