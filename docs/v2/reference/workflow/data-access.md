@@ -75,15 +75,25 @@ before:
 - `set('price', nil, 'saved')` removes it.
 - All callers share the values. For a value of one visitor, use `'session'`.
 - `'session'` does not work for this in a schedule, a poll or a file listener, because each of their runs is a new visitor. `kdeps validate` tells you.
-- The values are in one JSON file, `~/.kdeps/saved/NAME.json`, where NAME is `metadata.name`. Two projects with the same `metadata.name` on one computer share this file and replace the values of each other, so give each project its own name. You can read and change the file. In a container, keep that folder on a volume.
+- The values are in one JSON file, `~/.kdeps/saved/NAME.json`, where NAME is `metadata.name`. Two projects with the same `metadata.name` on one computer share this file and replace the values of each other, so give each project its own name. You can read and change the file. In a container, keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data).
 - Each value is saved in one step. When two runs do "read, add 1, save" at the same moment, one of them can be lost: use a [database](/workflow/databases) for that, and for many records.
 
-## file() - read uploaded files
+## Uploaded files
 
 ```yaml
 # resources/example.yaml
-content: file('doc.pdf')    # file uploaded with the request
-image: file('*.jpg')        # glob pattern -- returns first match
+content: get('file')             # content of the upload; 'file' is the name of the form field
+path: get('file', 'filepath')    # where kdeps saved it
+type: get('file', 'filetype')    # its MIME type
+```
+
+## file() - read files of the project
+
+```yaml
+# resources/example.yaml
+letter: file('templates/letter.md')
+notes: file('notes/*.md')             # the contents of all files that match, as a list
+first: file('notes/*.md', 'first')    # the content of the first one
 ```
 
 ## info() - request metadata

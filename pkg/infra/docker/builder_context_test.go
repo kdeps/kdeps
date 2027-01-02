@@ -222,7 +222,7 @@ func TestBuildContext_Databases(t *testing.T) {
 	dockerfile, err := builder.GenerateDockerfile(t.Context(), workflow)
 	require.NoError(t, err)
 	assert.Contains(t, dockerfile, `COPY ["db", "/app/db"]`)
-	assert.Contains(t, dockerfile, `mkdir -p "/app/data" && chown -R kdeps:kdeps "/app/data"`)
+	assert.Contains(t, dockerfile, `chown -R kdeps:kdeps "/app/data"`)
 	assert.NotContains(t, dockerfile, "COPY data/", "the folder has only the database")
 
 	require.NoError(t, os.WriteFile("data/products.csv", []byte("a"), 0644))

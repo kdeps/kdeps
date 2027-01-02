@@ -32,13 +32,17 @@ import (
 // AppDir is the folder of the project in the image, where kdeps runs.
 const AppDir = "/app"
 
+// StateDir is ~/.kdeps of the user that runs kdeps in the image: sessions,
+// conversations, memory, notes, saved values and planned jobs.
+const StateDir = "/home/kdeps/.kdeps"
+
 // UsageDir keeps the usage history of a workflow with limits for a day or a
 // month, on a volume.
 const UsageDir = AppDir + "/usage"
 
 // dataDirs are the folders in the image that a volume can keep.
 func dataDirs(workflow *domain.Workflow) []string {
-	dirs := workflow.DatabaseFolders(AppDir)
+	dirs := workflow.DataFolders(AppDir)
 	if workflow.Settings.Limits.NeedsHistory() {
 		dirs = append(dirs, UsageDir)
 	}

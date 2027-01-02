@@ -78,7 +78,7 @@ func performDockerBuild(
 
 // dockerRunFlags are the flags of docker run that the image of workflow needs.
 func dockerRunFlags(workflow *domain.Workflow) []string {
-	ports := getWorkflowPorts(workflow)
+	ports := append(getWorkflowPorts(workflow), morePorts(workflow)...)
 	var flags []string
 	for _, p := range ports {
 		flags = append(flags, "-p "+publishedPort(workflow, p))

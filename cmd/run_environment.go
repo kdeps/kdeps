@@ -59,7 +59,7 @@ func SetupEnvironment(ctx context.Context, workflow *domain.Workflow) error {
 	}
 
 	packages := workflow.Settings.AgentSettings.PythonPackages
-	requirementsFile := workflow.Settings.AgentSettings.RequirementsFile
+	requirementsFile := workflow.FindFile(workflow.Settings.AgentSettings.RequirementsFile)
 
 	// If no packages and no requirements file, skip setup (Python version may be used for validation only)
 	if len(packages) == 0 && requirementsFile == "" {
