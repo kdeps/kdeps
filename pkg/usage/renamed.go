@@ -42,8 +42,8 @@ type Renamed struct {
 // Rename makes the calls in dir that the agent from made until now count for
 // the agent to.
 func Rename(dir, from, to string, now time.Time) error {
-	if info, err := os.Stat(dir); dir == "" || err != nil || !info.IsDir() {
-		return nil //nolint:nilerr // no history
+	if !HasAgent(dir, from) {
+		return nil
 	}
 	line, err := json.Marshal(Renamed{From: from, To: to, At: now})
 	if err != nil {

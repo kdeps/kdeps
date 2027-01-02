@@ -221,12 +221,9 @@ func (m *dataMove) names(from, to string) error {
 func renameProfile(from, to string) (bool, error) {
 	file, err := config.Path()
 	if err != nil {
-		return false, nil //nolint:nilerr // no home folder, so no config.yaml
+		return false, err
 	}
-	if _, err = os.Stat(file); err != nil {
-		return false, nil //nolint:nilerr // no config.yaml
-	}
-	return editScalars(file, func(doc *yaml.Node, set func(node *yaml.Node, value string)) {
+	changed, err := editScalars(file, func(doc *yaml.Node, set func(node *yaml.Node, value string)) {
 		agents := yamlutil.MappingChild(doc, "agents")
 		if agents == nil || yamlutil.ChildValue(agents, to) != nil {
 			return
@@ -237,6 +234,10 @@ func renameProfile(from, to string) (bool, error) {
 			}
 		}
 	})
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, errNotYAML) { // an empty file is no YAML either
+		return false, nil
+	}
+	return changed, err
 }
 
 // partOfFolder names, for a person, what kdeps keeps by the folder of a project.
@@ -295,8 +296,11 @@ func (m *dataMove) folder(from, to string) error {
 func (m *dataMove) project(from, to, old, now string) error {
 	src, dest := datadir.Project(from), datadir.Project(to)
 	entries, err := os.ReadDir(src)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
 	if err != nil {
-		return nil //nolint:nilerr // kdeps keeps nothing for it
+		return err
 	}
 	var errs []error
 	for _, e := range entries {
@@ -323,12 +327,15 @@ func (m *dataMove) project(from, to, old, now string) error {
 func moveBackgroundRun(data, old, now string) error {
 	folder := filepath.Join(data, backgroundFolder)
 	raw, err := filelock.ReadFile(filepath.Join(folder, backgroundRecord))
+	if errors.Is(err, fs.ErrNotExist) { // it did not run in the background
+		return nil
+	}
 	if err != nil {
-		return nil //nolint:nilerr // it did not run in the background
+		return err
 	}
 	run := backgroundRun{folder: folder}
-	if json.Unmarshal(raw, &run) != nil {
-		return nil //nolint:nilerr // no kdeps reads such a record
+	if err = json.Unmarshal(raw, &run); err != nil {
+		return err
 	}
 	dir := pathAfterMove(run.Dir, old, now)
 	for i, arg := range run.Args {
@@ -362,8 +369,8 @@ func (m *dataMove) memory(olds [2]string, to string) error {
 		return err
 	}
 	root, _ := knowledge.ConfiguredFor(ctx)
-	if info, statErr := os.Stat(root); statErr != nil || !info.IsDir() {
-		return nil //nolint:nilerr // no notes folder
+	if !isFolder(root) { // no notes
+		return nil
 	}
 	// kdeps rename loads no sets at its start: most agents have no memory.
 	if err = assetsetup.EnsureSets(ctx, io.Discard, nil, commandSets["knowledge"]); err != nil {
