@@ -99,7 +99,7 @@ RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
-if echo "$RESP" | grep -q "NUDGED BACK"; then
+if <<<"$RESP" grep -q "NUDGED BACK"; then
     test_passed "Workflow chat nudges - an unbacked claim draws the nudge and a new answer"
 else
     test_failed "Workflow chat nudges - an unbacked claim draws the nudge and a new answer" "resp=$RESP"

@@ -451,7 +451,9 @@ func sweepOne(t *testing.T, line string, damage func(t *testing.T, home, project
 	root.SetOut(&out)
 	root.SetErr(&out)
 	root.SetIn(strings.NewReader(""))
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	// Only a command that hangs takes this long. A slow one does not fail: on
+	// a busy Windows runner `kdeps doctor .` took more than 10 seconds.
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	// A command that serves until somebody stops it gets that stop here.
 	signals := stopSignals

@@ -798,7 +798,7 @@ resources:
         text: "{{ land }} is {{ land == 'DE' ? 'home' : 'abroad' }}, {{ n + 1 }}, {{ nothere == 'x' }}"
 EOF
 stored_out=$("$KDEPS_BIN" validate "$stored_dir/workflow.yaml" 2>&1 && "$KDEPS_BIN" run "$stored_dir/workflow.yaml" 2>&1 || true)
-if echo "$stored_out" | grep -q '"same": true' && echo "$stored_out" | grep -q '"text": "DE is home, 4, false"'; then
+if <<<"$stored_out" grep -q '"same": true' && <<<"$stored_out" grep -q '"text": "DE is home, 4, false"'; then
     test_passed "Validation - a stored value is read by its name in a longer expression"
 else
     test_failed "Validation - a stored value is read by its name in a longer expression" "$(echo "$stored_out" | tail -5)"

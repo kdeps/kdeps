@@ -136,21 +136,21 @@ fi
 ask() { curl -s --max-time 120 "http://127.0.0.1:${PORT}$1"; }
 
 OUT=$(ask /stdio)
-if echo "$OUT" | grep -q '"text":"from-env"'; then
+if <<<"$OUT" grep -q '"text":"from-env"'; then
     test_passed "mcp connector - a step calls a local MCP server, with env"
 else
     test_failed "mcp connector - stdio" "$OUT $(tail -10 "$MC_DIR/run.log")"
 fi
 
 OUT=$(ask "/http?t=hello")
-if echo "$OUT" | grep -q '"text":"hello"'; then
+if <<<"$OUT" grep -q '"text":"hello"'; then
     test_passed "mcp connector - a step calls a remote MCP server over HTTP"
 else
     test_failed "mcp connector - http" "$OUT"
 fi
 
 OUT=$(ask /list)
-if echo "$OUT" | grep -q '"name":"echo"' && echo "$OUT" | grep -q '"name":"getenv"'; then
+if <<<"$OUT" grep -q '"name":"echo"' && <<<"$OUT" grep -q '"name":"getenv"'; then
     test_passed "mcp connector - operation list returns the server's tools"
 else
     test_failed "mcp connector - list" "$OUT"
@@ -158,7 +158,7 @@ fi
 
 Q=$(python3 -c 'import urllib.parse;print(urllib.parse.quote("CALLJSON echo {\"text\":\"via-chat\"}"))')
 OUT=$(ask "/chat?q=${Q}")
-if echo "$OUT" | grep -q 'TOOL RESULT via-chat'; then
+if <<<"$OUT" grep -q 'TOOL RESULT via-chat'; then
     test_passed "mcp connector - a chat tool with mcp: calls the server through mcp_call"
 else
     test_failed "mcp connector - chat tool" "$OUT $(tail -10 "$MC_DIR/run.log")"

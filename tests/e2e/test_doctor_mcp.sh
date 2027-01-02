@@ -69,7 +69,7 @@ dm_check() {
     local label="$1" path="$2" want="$3" code="$4" out rc
     out=$("$KDEPS_BIN" doctor "$path" </dev/null 2>&1)
     rc=$?
-    if ! printf '%s\n' "$out" | grep -qF -- "$want"; then
+    if ! <<<"$out" grep -qF -- "$want"; then
         test_failed "doctor mcp - $label" "no line: $want; got: $(printf '%s\n' "$out" | grep -i mcp | head -5)"
         return
     fi

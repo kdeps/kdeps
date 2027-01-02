@@ -86,8 +86,8 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps store activate` / `kdeps store deactivate` | [Registry commands](/reference/registry/cli#paid-packages) | Save or remove the license key of your paid packages |
 | `kdeps store license` | [Registry commands](/reference/registry/cli#paid-packages) | Show what your license key covers |
 | `kdeps trust` | [Registry commands](/reference/registry/cli#what-a-paid-package-can-do) | Let a package that you bought run without asking before each step that can change something |
-| `kdeps publish` | [Registry commands](/reference/registry/cli#selling-a-package) | Share a package: free from a GitHub release, or paid with a price |
-| `kdeps store seller` | [Registry commands](/reference/registry/cli#selling-a-package) | Sign in as a seller, and show your sales, balance and payouts |
+| `kdeps publish` | [Share](/registry/#share-your-own-agent), [sell](/registry/sell) | Share a package: free from a GitHub release, or paid with a price |
+| `kdeps store seller` | [Sell your agent](/registry/sell) | Sign in as a seller, and show your sales, balance and payouts |
 | `kdeps run NAME` | [Registry commands](/reference/registry/cli#what-kdeps-installs) | Run an installed agent by name |
 | `kdeps build --to package` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-package) | Make one file of a project |
 | `kdeps build` | [Packaging commands](/reference/deploy/cli#kdeps-bundle-build) | Build Docker image |

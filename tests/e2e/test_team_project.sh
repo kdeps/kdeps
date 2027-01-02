@@ -72,7 +72,7 @@ check() {
     shift 3
     out=$(cd "$TMP" && "$KDEPS_BIN" "$@" 2>&1)
     rc=$?
-    if [ "$rc" -eq "$want_rc" ] && printf '%s' "$out" | grep -qF -- "$want"; then
+    if [ "$rc" -eq "$want_rc" ] && <<<"$out" grep -qF -- "$want"; then
         test_passed "team - $name"
     else
         test_failed "team - $name" "rc=$rc, wanted $want_rc and: $want. Output: $out"

@@ -101,7 +101,7 @@ Z_PID=$!
 if wait_for_kdeps_port "$SC_PORT" 30 "$Z_PID" "$Z_DIR/log"; then
     PORT="$KDEPS_BOUND_PORT"
     RESP=$(curl -s --max-time 30 "http://127.0.0.1:${PORT}/hi" 2>&1)
-    if echo "$RESP" | grep -q 'scale-ok' && grep -q 'Scale to zero on' "$Z_DIR/log"; then
+    if <<<"$RESP" grep -q 'scale-ok' && grep -q 'Scale to zero on' "$Z_DIR/log"; then
         test_passed "Run scale - the front serves the workflow"
     else
         test_failed "Run scale - the front serves the workflow" "resp=$RESP log=$(tail -20 "$Z_DIR/log")"
@@ -113,7 +113,7 @@ if wait_for_kdeps_port "$SC_PORT" 30 "$Z_PID" "$Z_DIR/log"; then
     fi
     HEALTH=$(curl -s --max-time 10 "http://127.0.0.1:${PORT}/health" 2>&1)
     sleep 1
-    if echo "$HEALTH" | grep -q '"status":"ok"' && [ "$(grep -c 'Starting the workflow' "$Z_DIR/log")" = "1" ]; then
+    if <<<"$HEALTH" grep -q '"status":"ok"' && [ "$(grep -c 'Starting the workflow' "$Z_DIR/log")" = "1" ]; then
         test_passed "Run scale - a health check gets an answer and does not wake the workflow"
     else
         test_failed "Run scale - a health check does not wake the workflow" "resp=$HEALTH log=$(tail -20 "$Z_DIR/log")"
@@ -121,7 +121,7 @@ if wait_for_kdeps_port "$SC_PORT" 30 "$Z_PID" "$Z_DIR/log"; then
     OUT=$(curl -s --max-time 60 -w '\n%{time_total}' "http://127.0.0.1:${PORT}/hi" 2>&1)
     RESP=$(echo "$OUT" | head -n 1)
     WAKE_SECS=$(echo "$OUT" | tail -n 1)
-    if echo "$RESP" | grep -q 'scale-ok' && wait_log "$Z_DIR/log" 'Starting the workflow' 2 5; then
+    if <<<"$RESP" grep -q 'scale-ok' && wait_log "$Z_DIR/log" 'Starting the workflow' 2 5; then
         test_passed "Run scale - the next request starts the workflow again"
     else
         test_failed "Run scale - the next request starts the workflow again" "resp=$RESP log=$(tail -20 "$Z_DIR/log")"
@@ -179,7 +179,7 @@ write_scale_wf "$F_DIR" "  scale:
 F_PID=$!
 if wait_for_kdeps_port "$SC_PORT" 30 "$F_PID" "$F_DIR/log"; then
     RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/hi" 2>&1)
-    if echo "$RESP" | grep -q 'scale-ok' && ! grep -q 'Scale to zero on' "$F_DIR/log"; then
+    if <<<"$RESP" grep -q 'scale-ok' && ! grep -q 'Scale to zero on' "$F_DIR/log"; then
         test_passed "Run scale - min equal to max serves with no front"
     else
         test_failed "Run scale - min equal to max serves with no front" "resp=$RESP log=$(tail -20 "$F_DIR/log")"
@@ -409,11 +409,11 @@ M_PID=$!
 if wait_for_kdeps_port "$SC_PORT" 60 "$M_PID" "$M_DIR/log"; then
     RESP=$(ask_model hello)
     MP1=$(cat "$PB_PORTFILE" 2>/dev/null)
-    if echo "$RESP" | grep -q 'PYBOT hello' && wait_log "$M_DIR/log" 'the model server stays up' 1 20 \
+    if <<<"$RESP" grep -q 'PYBOT hello' && wait_log "$M_DIR/log" 'the model server stays up' 1 20 \
         && sleep 1 && [ -n "$MP1" ] && model_up "$MP1"; then
         RESP=$(ask_model again)
         MP2=$(cat "$PB_PORTFILE" 2>/dev/null)
-        if echo "$RESP" | grep -q 'PYBOT again' && [ "$MP1" = "$MP2" ] \
+        if <<<"$RESP" grep -q 'PYBOT again' && [ "$MP1" = "$MP2" ] \
             && wait_log "$M_DIR/log" 'Starting the workflow' 2 5; then
             test_passed "Run scale - the next worker reuses the model server"
         else
@@ -515,7 +515,7 @@ apiResponse:
 EOF
 if OUT=$("$KDEPS_BIN" validate "$V_DIR/workflow.yaml" 2>&1); then
     test_failed "Run scale - validate rejects scale.min 0 with no server" "validate passed: $OUT"
-elif echo "$OUT" | grep -q 'scale to zero needs apiServer or webServer'; then
+elif <<<"$OUT" grep -q 'scale to zero needs apiServer or webServer'; then
     test_passed "Run scale - validate rejects scale.min 0 with no server"
 else
     test_failed "Run scale - validate rejects scale.min 0 with no server" "$OUT"

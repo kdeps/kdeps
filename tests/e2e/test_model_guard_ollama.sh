@@ -92,7 +92,7 @@ OUT=$(cd "$OG_DIR/wf" && printf 'hello\n/quit\n' | PATH="$OG_DIR/bin:$PATH" \
     KDEPS_ASSETS_DIR="$OG_DIR/store" KDEPS_ASSETS_SRC="$OG_ASSETS" \
     OLLAMA_HOST="127.0.0.1:${OG_PORT}" KDEPS_LLM_BASE_URL="http://127.0.0.1:${OG_PORT}/v1" \
     timeout 120 "$KDEPS_BIN" run workflow.yaml 2>&1 || true)
-if echo "$OUT" | grep -q 'MOCK REPLY'; then
+if <<<"$OUT" grep -q 'MOCK REPLY'; then
     test_passed "model guard ollama - a chat answers from the Ollama kdeps started"
 else
     test_failed "model guard ollama - a chat answers from the Ollama kdeps started" "$(echo "$OUT" | tail -15)"

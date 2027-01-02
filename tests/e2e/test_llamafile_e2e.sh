@@ -135,8 +135,8 @@ RESPONSE=$(curl -s --max-time 300 -X POST "$API_URL" \
     -H "Content-Type: application/json" \
     -d '{"q": "Reply with the single word: hello"}')
 
-if echo "$RESPONSE" | grep -q '"success":true' && \
-   echo "$RESPONSE" | grep -qiE '"answer"|"content":"[^"]'; then
+if <<<"$RESPONSE" grep -q '"success":true' && \
+   <<<"$RESPONSE" grep -qiE '"answer"|"content":"[^"]'; then
     test_passed "llamafile-e2e - chat completion returns an answer"
 else
     test_failed "llamafile-e2e - chat completion returns an answer" "response: $RESPONSE"

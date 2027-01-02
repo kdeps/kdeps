@@ -142,28 +142,28 @@ RF_START=$(rf_now)
 RF_TOOK=$(rf_since "$RF_START")
 RF_LOG=$(tr -d '\r' < "$RF_DIR/http.log")
 
-if echo "$RF_LOG" | grep -q "GET=200" && [ "$(rf_count get)" = "3" ]; then
+if <<<"$RF_LOG" grep -q "GET=200" && [ "$(rf_count get)" = "3" ]; then
     test_passed "reliability faults - http_request retries two 503s and gets the 200"
 else
     test_failed "reliability faults - http_request 503 retry" "count=$(rf_count get) $(echo "$RF_LOG" | tail -8)"
 fi
-if echo "$RF_LOG" | grep -q "POST=200" && [ "$(rf_count post)" = "2" ]; then
+if <<<"$RF_LOG" grep -q "POST=200" && [ "$(rf_count post)" = "2" ]; then
     test_passed "reliability faults - a retried POST sends its body again"
 else
     test_failed "reliability faults - POST retry" "count=$(rf_count post) $(echo "$RF_LOG" | tail -8)"
 fi
-if echo "$RF_LOG" | grep -q "REFUSED=degraded"; then
+if <<<"$RF_LOG" grep -q "REFUSED=degraded"; then
     test_passed "reliability faults - a refused connection reaches onError and falls back"
 else
     test_failed "reliability faults - refused connection" "$(echo "$RF_LOG" | tail -8)"
 fi
 # No response is a failure even without failOnError (that flag is for 4xx/5xx).
-if echo "$RF_LOG" | grep -q "REFUSED_PLAIN=degraded"; then
+if <<<"$RF_LOG" grep -q "REFUSED_PLAIN=degraded"; then
     test_passed "reliability faults - a refused connection fails the step without failOnError"
 else
     test_failed "reliability faults - refused connection without failOnError" "$(echo "$RF_LOG" | tail -8)"
 fi
-if echo "$RF_LOG" | grep -q "STALLED=timeout" && python3 -c "import sys;sys.exit(0 if $RF_TOOK < 30 else 1)"; then
+if <<<"$RF_LOG" grep -q "STALLED=timeout" && python3 -c "import sys;sys.exit(0 if $RF_TOOK < 30 else 1)"; then
     test_passed "reliability faults - a stalled upstream stops at its timeout and falls back (${RF_TOOK}s)"
 else
     test_failed "reliability faults - stalled upstream" "took=${RF_TOOK}s $(echo "$RF_LOG" | tail -8)"
@@ -370,7 +370,7 @@ rf_chat_workflow 10s 3
 for RF_MODE in flaky drop garbage; do
     RF_LOG=$(cd "$RF_DIR/chat" && HOME="$RF_DIR/home" USERPROFILE="$(to_native_path "$RF_DIR/home")" \
         KDEPS_LLM_OVERRIDE_URL="$RF_FAULT/$RF_MODE/1/chat-$RF_MODE" timeout 120 "$KDEPS_BIN" run workflow.yaml 2>&1 | tr -d '\r')
-    if echo "$RF_LOG" | grep -q "FAULT OK 2"; then
+    if <<<"$RF_LOG" grep -q "FAULT OK 2"; then
         test_passed "reliability faults - a chat retries after a $RF_MODE reply and gets the answer"
     else
         test_failed "reliability faults - chat $RF_MODE" "count=$(rf_count "chat-$RF_MODE") $(echo "$RF_LOG" | tail -6)"
@@ -382,7 +382,7 @@ RF_START=$(rf_now)
 RF_LOG=$(cd "$RF_DIR/chat" && HOME="$RF_DIR/home" USERPROFILE="$(to_native_path "$RF_DIR/home")" \
     KDEPS_LLM_OVERRIDE_URL="$RF_FAULT/hang/30/chat-hang" timeout 120 "$KDEPS_BIN" run workflow.yaml 2>&1 | tr -d '\r')
 RF_TOOK=$(rf_since "$RF_START")
-if echo "$RF_LOG" | grep -q "ANSWER=FELL BACK" && python3 -c "import sys;sys.exit(0 if $RF_TOOK < 30 else 1)"; then
+if <<<"$RF_LOG" grep -q "ANSWER=FELL BACK" && python3 -c "import sys;sys.exit(0 if $RF_TOOK < 30 else 1)"; then
     test_passed "reliability faults - a chat with no answer stops at its timeout and falls back (${RF_TOOK}s)"
 else
     test_failed "reliability faults - chat timeout" "took=${RF_TOOK}s $(echo "$RF_LOG" | tail -6)"

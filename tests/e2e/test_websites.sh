@@ -89,7 +89,7 @@ apiResponse:
 EOF
 
 has() { # NAME TEXT OUTPUT
-    if echo "$3" | grep -qF -- "$2"; then
+    if <<<"$3" grep -qF -- "$2"; then
         test_passed "$1"
     else
         test_failed "$1" "$(echo "$3" | tail -12)"

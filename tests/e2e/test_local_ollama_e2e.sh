@@ -64,7 +64,7 @@ test_direct_api() {
         -H "Content-Type: application/json" \
         -d "{\"model\": \"$model\", \"messages\": [{\"role\": \"user\", \"content\": \"Say 'Hello from local E2E test' and nothing else.\"}], \"stream\": false}")
 
-    if [ $? -eq 0 ] && echo "$response" | grep -q "message"; then
+    if [ $? -eq 0 ] && <<<"$response" grep -q "message"; then
         local content
         content=$(echo "$response" | grep -o '"content":"[^"]*"' | head -1 | sed 's/"content":"//' | sed 's/"$//')
         if output_grep_fixed_i "hello from local e2e test" "$content"; then
@@ -208,7 +208,7 @@ EOF
         end_time=$(date +%s)
         local duration=$((end_time - start_time))
 
-        if [ -n "$api_response" ] && echo "$api_response" | grep -q "data"; then
+        if [ -n "$api_response" ] && <<<"$api_response" grep -q "data"; then
             # Check if response contains Paris
             if output_grep_i "paris|Paris" "$api_response"; then
                 test_passed "Complete workflow test passed (${duration}s) - LLM responded with Paris"
