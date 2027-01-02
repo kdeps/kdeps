@@ -76,22 +76,6 @@ func appendJSONResponseInstructions(sb *strings.Builder, config *domain.ChatConf
 	}
 }
 
-// exampleToolCall is a call of the chat's own tool: a small model copies the
-// names of the example, so a made-up "param1" came back in its calls.
-func exampleToolCall(tool domain.Tool) string {
-	args := map[string]string{}
-	for name, param := range tool.Parameters {
-		if param.Required {
-			args[name] = "<" + name + ">"
-		}
-	}
-	call, err := json.MarshalIndent([]map[string]any{{"name": tool.Name, "arguments": args}}, "", "  ")
-	if err != nil {
-		return ""
-	}
-	return strings.NewReplacer(`\u003c`, "<", `\u003e`, ">").Replace(string(call)) + "\n\n"
-}
-
 func appendToolInstructions(sb *strings.Builder, config *domain.ChatConfig) {
 	if len(config.Tools) > 0 {
 		sb.WriteString(
@@ -100,7 +84,9 @@ func appendToolInstructions(sb *strings.Builder, config *domain.ChatConfig) {
 		sb.WriteString(
 			"When using tools, respond with a JSON array of tool call objects, each containing 'name' and 'arguments' fields, even for a single tool:\n",
 		)
-		sb.WriteString(exampleToolCall(config.Tools[0]))
+		sb.WriteString(
+			"[\n  {\n    \"name\": \"tool1\",\n    \"arguments\": {\n      \"param1\": \"value1\"\n    }\n  }\n]\n\n",
+		)
 		sb.WriteString("Rules:\n")
 		sb.WriteString("- Return a JSON array for tool calls, even for one tool.\n")
 		sb.WriteString("- Include all required parameters.\n")

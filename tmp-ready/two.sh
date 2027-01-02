@@ -10,7 +10,7 @@ up() { # DIR [VAR=VALUE...] : start, wait
   for _ in $(seq 900); do grep -q 'eady!' "s-$(basename "$d").log" && break; kill -0 $P 2>/dev/null || break; sleep 1; done
   tail -5 "s-$(basename "$d").log"
 }
-post() { echo "\$ $1 $2"; local t=$SECONDS; curl -s -m 1500 -X POST "$1" -H "Authorization: Bearer dev-token" -H 'Content-Type: application/json' -d "$2" -c jar -b jar | head -c "${3:-2500}"; echo; echo "--- $((SECONDS-t)) s"; }
+post() { echo "\$ $1 $2"; local t=$SECONDS; curl -s -m 2400 -X POST "$1" -H "Authorization: Bearer dev-token" -H 'Content-Type: application/json' -d "$2" -c jar -b jar | head -c "${3:-2500}"; echo; echo "--- $((SECONDS-t)) s"; }
 get() { echo "\$ GET $1"; curl -s "$1" -H "Authorization: Bearer dev-token" | head -c "${2:-2500}"; echo; }
 case $w in
   mcp[a-f])
@@ -28,13 +28,13 @@ case $w in
     cp -r "$repo/assets" "$HOME/assets"; grep -rl https://api.telegram.org "$HOME/assets" | xargs sed -i 's#https://api.telegram.org#http://127.0.0.1:18084#g'
     python3 "$here/telegram.py" > tg.log 2>&1 &
     export KDEPS_ASSETS_SRC=$HOME/assets TELEGRAM_BOT_TOKEN=1:test; up "$repo/examples/telegram-bot"; sleep 75; cat s-telegram-bot.log tg.log ;;
-  skill)
+  skill*)
     git clone -q https://github.com/kdeps/packages p; cd p || exit 1; git config user.email a@b.c; git config user.name a; git checkout -q -b change
     printf 'def average(numbers):\n    total = 0\n    for n in numbers:\n        total += n\n    return total / len(numbers)\n\ndef load(path):\n    return eval(open(path).read())\n' > stats.py; git add stats.py; git commit -qm "add average and load"
     up "$here/pk/workflows/skill-agent"
-    post http://127.0.0.1:17310/api/v1/run '{"task": "Review the changes since main"}' 6000
+    [ "$w" = skill ] && post http://127.0.0.1:17310/api/v1/run '{"task": "Review the changes since main"}' 6000
     kdeps replay --dir "$here/pk/workflows/skill-agent" --show 2>&1 | head -c 5000
-    post http://127.0.0.1:17310/api/v1/run '{"task": "Review the changes of the last commit (HEAD~1..HEAD)"}' 6000
+    [ "$w" = skill2 ] && post http://127.0.0.1:17310/api/v1/run '{"task": "Review the changes of the last commit (HEAD~1..HEAD)"}' 6000
     grep -A1 "Tool call\|WARN" s-skill-agent.log ;;
   competitor*)
     up "$here/pk/agencies/competitor-agency"; U=http://127.0.0.1:17230/api/v1

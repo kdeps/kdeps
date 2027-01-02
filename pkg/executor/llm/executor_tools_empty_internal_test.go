@@ -84,13 +84,3 @@ func TestExecute_EmptyCallListIsNoAnswer(t *testing.T) {
 		}
 	}
 }
-
-func TestExampleToolCall_UsesTheToolOfTheChat(t *testing.T) {
-	call := exampleToolCall(domain.Tool{Name: "read_file", Parameters: map[string]domain.ToolParam{
-		"path":  {Type: "string", Required: true},
-		"lines": {Type: "integer"},
-	}})
-	assert.Contains(t, call, `"name": "read_file"`)
-	assert.Contains(t, call, `"path": "<path>"`)
-	assert.NotContains(t, call, "lines")
-}
