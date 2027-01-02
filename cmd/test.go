@@ -140,7 +140,7 @@ func newTestCmd() *cobra.Command {
 		Short: "Run the tests of a project: the cases under evals: in workflow.yaml",
 		Long:  testLong,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if paths, found := projectsOf(pathArg(args)); found || len(paths) > 1 {
+			if paths, found := projectsOf(projectArgs(args)); found || len(paths) > 1 {
 				return testProjects(cmd, paths, found, flags)
 			}
 			tested := keepTested(args, flags)
@@ -166,7 +166,7 @@ func newTestCmd() *cobra.Command {
 // RunTestCmd is the exported entry point for the test command (used for testing).
 func RunTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {
 	kdeps_debug.Log("enter: RunTestCmd")
-	return flags.finish(runTestCmd(cmd, pathArg(args), flags))
+	return flags.finish(runTestCmd(cmd, projectArgs(args), flags))
 }
 
 func runTestCmd(cmd *cobra.Command, args []string, flags *TestFlags) error {

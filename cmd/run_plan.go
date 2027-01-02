@@ -330,6 +330,10 @@ func planModel(w io.Writer, actionID, name, backend, defaultBackend string) {
 		fmt.Fprintf(w, "    %s: %s, from the machine config (kdeps config)\n", actionID, planOr(name, "system"))
 		return
 	}
+	if strings.Contains(name, "{{") {
+		fmt.Fprintf(w, "    %s: %s, known only when the step runs\n", actionID, name)
+		return
+	}
 	// The catalog describes a model better than its backend name does,
 	// when the step's backend is the catalog's one.
 	choice, err := describeModel(name, "")

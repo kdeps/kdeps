@@ -238,3 +238,22 @@ func TestCheckFieldRule_Accept(t *testing.T) {
 	checkFieldRule(domain.FieldRule{Field: "f", Type: "string", Accept: []string{".pdf"}}, add)
 	assert.Len(t, got, 1)
 }
+
+// kdeps ask has one form for each method, and the routes with *.
+func TestMethodForms(t *testing.T) {
+	forms := MethodForms(formWorkflow(t, `
+- {path: /claim, methods: [GET, post, POST]}
+- {path: /files/*}
+`, `
+actionId: one
+validations: {methods: [POST], required: [name]}
+apiResponse: {response: ok}
+`))
+	routes := make([]string, len(forms))
+	for i, form := range forms {
+		routes[i] = form.Route()
+	}
+	assert.Equal(t, []string{"POST /claim", "GET /claim", "POST /files/*"}, routes)
+	assert.Len(t, forms[0].Fields, 1)
+	assert.Empty(t, forms[1].Fields, "the step runs for POST only")
+}

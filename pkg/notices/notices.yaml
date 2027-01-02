@@ -22,6 +22,10 @@ new.next.component: |-
     kdeps add {path}
 # After the next steps: where to read more ({readme} the README of the
 # project, {guide} its AGENTS.md). A component has no README.
+# kdeps new --template NAME, where NAME is no template of kdeps.
+new.template_unknown: "unknown template \"{name}\": use one of {templates}, or an agent that kdeps search lists{hint}"
+new.template_component: "{name} is a component, a step for a project. In a project folder: kdeps install {name}, then kdeps add {name}"
+new.template_paid: "{name} is a paid package, so kdeps makes no project of it. Run it: kdeps run {name}"
 new.more: "More: {readme} (for a coding agent: {guide})"
 new.more.component: "For a coding agent: {guide}"
 # kdeps new --verbose: how to build on the project ({skill} the command that
@@ -99,6 +103,29 @@ stop.not_running: "{name} did not run any more"
 stop.stopped: "{name} does not run. Start it again: {restart}"
 stop.restart: "Start it again: {restart}"
 stop.older: "{name} runs with an older kdeps: stop it with Ctrl+C in its terminal"
+# kdeps ask.
+ask.none: "no agent runs on this computer. Go to the folder of yours and start it: kdeps run --background"
+ask.not_here: "the agent of this folder does not run. Start it: kdeps run --background{others}"
+ask.others: ". To ask another one: {names}"
+ask.unknown: "no agent {name} runs{hint}\nThe agents that run: kdeps running"
+ask.several: "more than one agent runs. Name the one that you mean: {names}"
+ask.no_server: "{name} has no API to ask: it waits for events. To try it with one event: kdeps run --event @event.json"
+ask.starts: "{name} still starts. Try again when it is ready: kdeps running"
+ask.older: "{name} runs with an older kdeps. Start it again with this one, then ask it"
+ask.which: "Asking {name} at {url}"
+ask.chat: "Asking {name} at {url}. Write a question. An empty line or Ctrl+D ends."
+ask.routes: "{problem}. Its routes:"
+ask.missing: "{route} needs {names}. For example: {command}"
+ask.saved: "Saved {file} ({size})"
+ask.empty: "Done. The agent sent no text."
+ask.stopped: "stopped"
+ask.cause_dev: "What each step returned: {command}"
+ask.cause_log: "The log of the agent has the cause: {command}"
+ask.cause: "The cause is in the output of the agent, at request_id {id}"
+ask.url_project: "--url needs the project of that agent in this folder: it names the routes and their fields"
+ask.url_token: "the agent at {url} did not take the token of AGENT_TOKEN. Set the one that you got for it: {set}"
+ask.session_token: "--session needs the token of the agent in AGENT_TOKEN"
+ask.try: "The same, from another terminal:"
 # What an agent says, in its terminal or its log, when it is asked to stop.
 stopping.asked: "Stopping, because of kdeps stop or kdeps restart. The requests in progress get up to {drain} to finish"
 stopping.asked_now: "Stopping now, because of kdeps stop --now"
@@ -203,6 +230,7 @@ guess.start: "To run a project while you build it: kdeps run --dev. To start it 
 guess.ship: "To ship a project: kdeps build (a Docker image), or kdeps build --to with package, binary, iso or k8s"
 guess.validate: "To check a project: kdeps validate"
 guess.uninstall: "To remove a step of a project: kdeps remove STEP. To remove an installed package: kdeps uninstall NAME"
+guess.ask: "To ask an agent that runs: kdeps ask \"Hello!\""
 guess.list: "To see what is installed: kdeps list"
 guess.version: "To see the version: kdeps --version"
 guess.running: "To see the agents that run on this computer: kdeps running. To see what a project would do: kdeps run --plan"
@@ -411,6 +439,18 @@ upgrade.from_tag: "{name} was installed from {tag}. For another version: kdeps u
 upgrade.unchanged: "{name} {version}: nothing new in {source}"
 install.set_vars: "  Set {vars} in {file}"
 install.exec_api: "  kdeps run {name} --dev   # starts its API and makes an API token (print it: kdeps config --token)"
+# kdeps search: the groups of results, and what it leaves out.
+search.agents: "Agents (kdeps install NAME, then kdeps run NAME):"
+search.steps: "Steps for a project (kdeps add NAME):"
+search.components: "Steps that people published (kdeps install NAME, then kdeps add NAME):"
+search.packs: "Packs of tools for a model (kdeps install NAME):"
+search.more: "{count} more: kdeps search {query}"
+search.parts: "{count} more are parts of kdeps itself: kdeps search {query} --verbose"
+search.parts_only: "No agent and no step for {query}. {count} parts of kdeps itself have it: kdeps search {query} --verbose"
+search.none: |-
+  Nothing found for {query}. kdeps search lists every agent, kdeps info components every step.
+  A step can call any API on the web: kdeps add http_request NAME
+install.copy: "  kdeps new my-{name} --template {name}   # make a project of it that you can change"
 install.not_archive: "the file is not a package: kdeps build --to package makes one, and so does a GitHub release (.tar.gz)"
 install.several: "{repo} has several packages: {folders}. Name one: kdeps install {example}"
 install.hidden: "Kdeps hid {name} on kdeps.io while it looks at a problem that was reported with it, so kdeps did not install it.\nIf you installed it before, do not run that copy until the notice on {url}/packages/{name} is gone"

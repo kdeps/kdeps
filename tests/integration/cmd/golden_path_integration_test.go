@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/cmd"
+	"github.com/kdeps/kdeps/v3/pkg/formulas"
 )
 
 func runRoot(t *testing.T, args ...string) error {
@@ -69,6 +70,10 @@ func TestGoldenPath_NewValidateRunWithoutToken(t *testing.T) {
 // A template that is not a project scaffold (a report page, resource
 // snippets) is an error that lists the scaffolds, and nothing is written.
 func TestGoldenPath_NewUnknownTemplate(t *testing.T) {
+	// The name can be an agent too: no test asks the real registry.
+	orig := formulas.ArchiveURL
+	formulas.ArchiveURL = func(string) string { return "http://127.0.0.1:1/x" }
+	t.Cleanup(func() { formulas.ArchiveURL = orig })
 	rootEntryEnv(t)
 	t.Setenv("KDEPS_SKIP_BOOTSTRAP", "1")
 	t.Setenv("KDEPS_ASSETS_URL", "off")

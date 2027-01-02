@@ -18,6 +18,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
 | Start an agent and get the terminal back | [`kdeps run --background`](#kdeps-run) |
+| Ask an agent that runs | [`kdeps ask "Hello!"`](#kdeps-ask) |
 | See which agents run, and stop one | [`kdeps running`](#kdeps-running), [`kdeps stop`](#kdeps-stop) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
@@ -53,8 +54,8 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 |---|---|---|
 | `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: kdeps run prints `Reload failed:` with the file and the error (a mistyped key gets a did-you-mean), the last good workflow keeps answering, and each answer carries the error in a `Kdeps-Reload-Error` header until a save loads again. A save that loads can have warnings, such as `get('lm')` where the step is `llm`: kdeps run prints `Reloaded, with warnings:` and the warnings of `kdeps validate`, each with its file and line. It prints the same list when it starts. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
 | `--port, -p` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. | The port in `workflow.yaml` |
-| `--share`, `--share=ADDRESS` | Print a link and a QR code that open the agent on a phone or another computer. Each person gets a token of their own. Link and tokens end when kdeps stops. The server then listens for other computers, also when `hostIp` or `KDEPS_BIND_HOST` is `127.0.0.1`. `ADDRESS` is another address of this computer (`192.168.1.20`), or the one of a tunnel (`https://my.example.com`). With a tunnel, `hostIp` stays as it is. See [Show your agent to other people](/workflow/share). In a release after 3.49.0. | |
-| `--background` | Start the agent, and give the terminal back when it is ready. It runs until `kdeps stop`, also after you close the terminal. It does not work with a flag that needs the terminal or ends by itself, such as `--interactive`, `--share` or `--tick`. See [Run agents in the background](/workflow/background). In a release after 3.49.0. | `false` |
+| `--share`, `--share=ADDRESS` | Print a link and a QR code that open the agent on a phone or another computer. Each person gets a token of their own. Link and tokens end when kdeps stops. The server then listens for other computers, also when `hostIp` or `KDEPS_BIND_HOST` is `127.0.0.1`. `ADDRESS` is another address of this computer (`192.168.1.20`), or the one of a tunnel (`https://my.example.com`). With a tunnel, `hostIp` stays as it is. See [Show your agent to other people](/workflow/share). | |
+| `--background` | Start the agent, and give the terminal back when it is ready. It runs until `kdeps stop`, also after you close the terminal. It does not work with a flag that needs the terminal or ends by itself, such as `--interactive`, `--share` or `--tick`. See [Run agents in the background](/workflow/background). | `false` |
 | `--verbose` | Show each step of the start (load, validation, environment, models) and the log lines of each step of a request. Without it, `kdeps run` prints the workflow, warnings, the models that it starts and the address, and then one log entry for each request | `false` |
 | `--debug` | Enable debug logging | `false` |
 | `--interactive` | Open an [interactive prompt](/reference/workflow/input-sources#interactive-source) alongside the running workflow | `false` |
@@ -295,7 +296,7 @@ Error: resources/llm.yaml:20:5: chat.model.timeout: "60 seconds" is not a durati
 
 Each mistake has its place: file, line and column. Several mistakes are listed together. The exit code is 1 when there is an error, and 0 when there are only warnings.
 
-`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix`: the text `old` of that line becomes `new`. After 3.49.0, a problem about a line that is missing has a `fix` too: the text `add` goes into the file at the `line` and `column` of the `fix`, and `title` says what it adds. An editor offers both as a [quick fix](/reference/editors#quick-fix):
+`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix`: the text `old` of that line becomes `new`. A problem about a line that is missing has a `fix` too: the text `add` goes into the file at the `line` and `column` of the `fix`, and `title` says what it adds. An editor offers both as a [quick fix](/reference/editors#quick-fix):
 
 ```json
 {
@@ -626,7 +627,7 @@ kdeps new [name] [flags]
 
 | Flag | Description | Default |
 |---|---|---|
-| `--template, -t` | Template to use | `api-service` |
+| `--template, -t` | Template to use, or the name of an agent of `kdeps search` (after 3.50.0) | `api-service` |
 | `--force` | Overwrite existing directory | `false` |
 
 **Available templates:** `api-service`, `sql-agent` (an API that stores users in its own [database](/workflow/databases), with evals), `agency`, `telegram-bot` (the `telegram_updates` listener: messages answered by an LLM that remembers each chat, sent back with the `telegram_post` connector, and evals that need no token), `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat` on PyBot; inside a workflow directory it goes under `components/<name>/`)
@@ -641,8 +642,11 @@ kdeps new my-bot --template whatsapp-bot     # WhatsApp bot (whatsapp_webhook li
 kdeps new my-helper --template assistant     # coding assistant; then cd my-helper && kdeps
 kdeps new my-agency --template agency        # agency: an entry agent (POST /api/v1/chat) that asks a helper agent
 kdeps new my-tool --template component       # component; in a workflow: components/my-tool/
+kdeps new my-chat --template chatgpt-clone   # a project with the files of a ready-made agent
 kdeps new my-agent --force                   # Overwrite existing
 ```
+
+With the name of an agent that is no template, such as `chatgpt-clone`, `kdeps new` makes a project of that agent, so that you can change it. It takes the installed agent, or downloads it. The name is the one that you give, the version is 1.0.0, and the commands in the README are for a project folder. An agent of another registry is `OWNER/REPO/NAME`. It does not copy a paid package. See [Change an example](/registry/#change-an-example).
 
 `kdeps new` prints the folder, the commands to run next and the files to read:
 
@@ -734,7 +738,7 @@ The line `read its output` has an expression that works as it is. For a componen
 - `kdeps add connector NAME` writes `components/NAME/tool.yaml`, a call of a web service with a token, and a step that calls it. Edit the address, the token and the inputs in that file. See [Your own connector](/reference/resources/connectors#your-own-connector).
 - `kdeps add curl` and a curl command write an `http_request` step with the same request, and put the keys in `.env`. Its own options are `--try` (send the request now and show the fields of the answer), `--id NAME`, `--before STEP` and `--dir`; all others are those of curl. With no command, it reads one from the terminal or from stdin. An option of curl that it does not know is an error, and kdeps writes no file. See [Use an API from its documentation](/workflow/use-an-api).
 - `kdeps add openapi FILE|URL` lists the calls of an OpenAPI 3 or Swagger 2 file. With names of calls, it writes `components/NAME/tool.yaml` and a step for each. `--chat STEP` makes them tools of a chat step in place of steps, `--name` sets the first word of the names, and `--server` the address of the service.
-- `kdeps add page [ROUTE...]` writes `public/index.html`, a web page with a form for each route, and adds `deploy.webServer` to `workflow.yaml` when it does not serve that folder. Run it again after a change of the fields: it writes only the forms. `--output public/form.html` names another file, `--replace` writes over a page that it did not make, `--feedback` lets people [rate an answer](/workflow/feedback), and `--dir` is the project folder. New in the releases after 3.49.0: see [Make a web page for your agent](/workflow/web-page).
+- `kdeps add page [ROUTE...]` writes `public/index.html`, a web page with a form for each route, and adds `deploy.webServer` to `workflow.yaml` when it does not serve that folder. Run it again after a change of the fields: it writes only the forms. `--output public/form.html` names another file, `--replace` writes over a page that it did not make, `--feedback` lets people [rate an answer](/workflow/feedback), and `--dir` is the project folder. See [Make a web page for your agent](/workflow/web-page).
 - A required input that has no value is written with an empty value to fill in. `kdeps validate` fails until each one is set, and an open `kdeps run --dev` serves the last version that loaded until then. Each optional input is a comment with its description. When no input is required, the first one is written.
 - The second argument is the step's `actionId` and file name. It defaults to the component name (`chat`, `chat2`, ... for chat steps).
 - kdeps adds the step to the `requires:` of the workflow's `targetActionId` step, in that list's own style, and keeps the other lines of that file.
@@ -818,7 +822,7 @@ Next:
 
 - kdeps deletes the file of the step and takes the step out of every `requires:` list. A `requires:` or a `flow:` that is then empty goes too.
 - kdeps does not change a line that reads the step, such as `get('fetch')` in a prompt, or a `mock:` of a test. Only you know what the line must read now, so kdeps lists each one as `FILE:LINE`.
-- A file that is not committed to git keeps a copy, `resources/fetch.yaml.bak`. kdeps does not load it. To take back the whole change, run [`kdeps undo`](#kdeps-undo) (in a release after 3.49.0).
+- A file that is not committed to git keeps a copy, `resources/fetch.yaml.bak`. kdeps does not load it. To take back the whole change, run [`kdeps undo`](#kdeps-undo).
 - The step that gives the answer (`metadata.targetActionId`) cannot go: set a different step there first. A step that is inline in `workflow.yaml` is yours to delete there.
 
 | Flag | Description | Default |
@@ -827,9 +831,36 @@ Next:
 
 ---
 
+## `kdeps ask`
+
+Ask an agent that runs, and show its answer: [Ask your agent in the terminal](/workflow/ask-your-agent). kdeps knows the address, the token and the fields. This command needs a kdeps release after 3.50.0.
+
+```bash
+kdeps ask "What can you do?"        # the agent of this folder
+kdeps ask                           # a chat, or a question for each field
+kdeps ask city=Paris days=3         # FIELD=VALUE
+kdeps ask invoice.pdf               # a file
+kdeps ask /orders/42 --json         # another route, the full answer
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--agent`, `-a` | The agent to ask: a name, a port or a folder of `kdeps running` | The one of this folder, or the only one |
+| `--session`, `-s` | Go on with the conversation of this name | A new one |
+| `--output`, `-o` | Write the answer to this file | stdout |
+| `--json` | Print the full answer of the API | `false` |
+| `--curl` | Print the `curl` command of the request, and send nothing | `false` |
+| `--method` | The method, for a route with more than one | The first one that fits |
+| `--data` | Send this JSON as the body, or `@FILE`, in place of fields | |
+| `--url` | The address of an agent on another computer. Its token is in `AGENT_TOKEN` | |
+
+The command ends with code `1` when the agent answers with an error.
+
+---
+
 ## `kdeps running`
 
-Show the agents that run on this computer: [See what runs](/workflow/background#see-what-runs). It lists each `kdeps run` of your account, in a terminal or in the background. This command needs a kdeps release after 3.49.0.
+Show the agents that run on this computer: [See what runs](/workflow/background#see-what-runs). It lists each `kdeps run` of your account, in a terminal or in the background.
 
 ```bash
 kdeps running
@@ -844,7 +875,7 @@ kdeps running --format json
 
 ## `kdeps stop`
 
-Stop an agent, and wait until its requests in progress are done: [Stop an agent](/workflow/background#stop-an-agent). This command needs a kdeps release after 3.49.0.
+Stop an agent, and wait until its requests in progress are done: [Stop an agent](/workflow/background#stop-an-agent).
 
 ```bash
 kdeps stop                          # the agent of this folder
@@ -863,7 +894,7 @@ The command ends with code `1` when there is no such agent.
 
 ## `kdeps restart`
 
-Start an agent in the background again with the same flags, after a change or when it ended: [Load a change](/workflow/background#load-a-change). With a mistake in the project, the agent that runs goes on as it was. This check and `--all` need a kdeps release after 3.50.0. This command needs a kdeps release after 3.49.0.
+Start an agent in the background again with the same flags, after a change or when it ended: [Load a change](/workflow/background#load-a-change). With a mistake in the project, the agent that runs goes on as it was. This check and `--all` need a kdeps release after 3.50.0.
 
 ```bash
 kdeps restart                       # the agent of this folder
@@ -875,7 +906,7 @@ kdeps restart --all                 # each agent in the background, but not one 
 
 ## `kdeps logs`
 
-Show the output of an agent that `kdeps run --background` started: [Read the output](/workflow/background#read-the-output). This command needs a kdeps release after 3.49.0.
+Show the output of an agent that `kdeps run --background` started: [Read the output](/workflow/background#read-the-output).
 
 ```bash
 kdeps logs                          # the agent of this folder
@@ -891,7 +922,7 @@ kdeps logs my-agent --follow
 
 ## `kdeps undo`
 
-Go back to an earlier version of a project, after a change that broke it: [Go back after a change](/workflow/undo). kdeps keeps a version when `kdeps run --dev` loads a change, and before and after each command that changes the project. This command needs a kdeps release after 3.49.0.
+Go back to an earlier version of a project, after a change that broke it: [Go back after a change](/workflow/undo). kdeps keeps a version when `kdeps run --dev` loads a change, and before and after each command that changes the project.
 
 ```bash
 kdeps undo                          # take back the last change
@@ -914,7 +945,7 @@ The command ends with code `1` when there is no version to go to.
 
 ## `kdeps history`
 
-Show the earlier versions of a project, and what changed since one: [See the versions](/workflow/undo#see-the-versions). This command needs a kdeps release after 3.49.0.
+Show the earlier versions of a project, and what changed since one: [See the versions](/workflow/undo#see-the-versions).
 
 ```bash
 kdeps history                       # the versions, the newest first
@@ -1008,7 +1039,7 @@ The command ends with code `1` when a step fails, or when there is nothing to ru
 
 ## `kdeps feedback`
 
-Show what people said about the answers of your agent, when `deploy.apiServer.feedback` is `true`: [Hear when an answer is wrong](/workflow/feedback). This command needs a kdeps release after 3.49.0.
+Show what people said about the answers of your agent, when `deploy.apiServer.feedback` is `true`: [Hear when an answer is wrong](/workflow/feedback).
 
 ```bash
 kdeps feedback                  # the numbers, and what people said
@@ -1076,7 +1107,7 @@ kdeps later run order-12       # it runs now, when kdeps run is on; also a job t
 
 ## `kdeps alerts`
 
-Show what fails now in the agents of this computer, and what failed in the last 7 days: [Get a message when an agent fails](/deploy/alerts). In a project folder you see that project, elsewhere every agent. It needs a kdeps release after 3.49.0.
+Show what fails now in the agents of this computer, and what failed in the last 7 days: [Get a message when an agent fails](/deploy/alerts). In a project folder you see that project, elsewhere every agent.
 
 ```bash
 kdeps alerts           # what fails now, since when, and the whole error

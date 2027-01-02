@@ -10,7 +10,7 @@ These routes belong to a running workflow server.
 |--------|------|------|-------------|
 | `GET` | `/_kdeps/status` | ✓ | Workflow name, version, description, resource count |
 | `GET` | `/_kdeps/usage` | ✓ | [Tokens and cost](#usage) of the model calls |
-| `GET` | `/_kdeps/feedback` | ✓ | What people said about the answers, as `kdeps feedback --format json`. Needs a kdeps release after 3.49.0. See [Hear when an answer is wrong](/workflow/feedback) |
+| `GET` | `/_kdeps/feedback` | ✓ | What people said about the answers, as `kdeps feedback --format json`. See [Hear when an answer is wrong](/workflow/feedback) |
 | `GET` | `/_kdeps/openapi` | ✓ | OpenAPI spec generated from the loaded workflow's routes. [`kdeps export openapi`](/reference/deploy/cli#kdeps-export-openapi) writes the same file with no server |
 | `GET` | `/_kdeps/schema` | ✓ | JSON Schema generated from the loaded workflow |
 | `PUT` | `/_kdeps/workflow` | ✓ | Replace the workflow with one YAML file that holds every resource inline, hot-reload |

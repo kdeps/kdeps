@@ -79,6 +79,8 @@ func guessedCommand(word string) string {
 		return notices.Text("guess.validate")
 	case "rm", "delete":
 		return notices.Text("guess.uninstall")
+	case "call", "send", "request", "curl", "question", "query", "post", "talk":
+		return notices.Text("guess.ask")
 	case "ls":
 		return notices.Text("guess.list")
 	case "version":
@@ -252,6 +254,10 @@ func guessedFlag(c *cobra.Command, name string) string {
 	case "logs":
 		if name == "tail" || name == "last" {
 			return "lines"
+		}
+	case "new":
+		if slices.Contains([]string{"from", "example", "starter", "like", "type"}, name) {
+			return "template"
 		}
 	case "stop":
 		if slices.Contains([]string{"f", "force", "kill"}, name) {

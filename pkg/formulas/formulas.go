@@ -35,6 +35,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -438,8 +439,18 @@ func (s Source) Find(ctx context.Context, ref string) (Formula, error) {
 		// Not found may only mean a registry is missing: say why.
 		return Formula{}, fmt.Errorf("no formula named %q in %s: %w", name, where, fetchErr)
 	}
-	return Formula{}, fmt.Errorf("no formula named %q in %s", name, where)
+	return Formula{}, notFoundError(fmt.Sprintf("no formula named %q in %s", name, where))
 }
+
+// ErrNotFound matches (errors.Is) the error of Find for a name that no
+// registry has.
+var ErrNotFound = errors.New("no such formula")
+
+type notFoundError string
+
+func (e notFoundError) Error() string { return string(e) }
+
+func (notFoundError) Is(target error) bool { return target == ErrNotFound }
 
 // lookup reads regs in order for the formula name. It also returns the names
 // it saw and why a registry could not be fetched; with strict, that failure
@@ -486,9 +497,17 @@ func (s Source) refresh(ctx context.Context, regs []string) bool {
 // Search returns the formulas whose name, description or tags match query.
 // "/re/" is a regular expression; other text matches without case.
 func (s Source) Search(ctx context.Context, query string) ([]Formula, error) {
-	match, err := Matcher(query)
-	if err != nil {
-		return nil, err
+	words := strings.Fields(query)
+	if strings.HasPrefix(query, "/") {
+		words = []string{query}
+	}
+	var matchers []func(string) bool
+	for _, word := range words {
+		match, err := Matcher(word)
+		if err != nil {
+			return nil, err
+		}
+		matchers = append(matchers, match)
 	}
 	all, err := s.All(ctx)
 	if err != nil {
@@ -496,7 +515,10 @@ func (s Source) Search(ctx context.Context, query string) ([]Formula, error) {
 	}
 	var out []Formula
 	for _, f := range all {
-		if match(f.Name) || match(f.Description) || match(strings.Join(f.Tags, " ")) {
+		other := slices.ContainsFunc(matchers, func(match func(string) bool) bool {
+			return !match(f.Name) && !match(f.Description) && !match(strings.Join(f.Tags, " "))
+		})
+		if !other {
 			out = append(out, f)
 		}
 	}

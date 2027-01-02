@@ -19,7 +19,7 @@ Changed your mind: kdeps undo --redo
 
 Run it again to take back the change before that one. You do not need git, and you do not save anything yourself. While `kdeps run --dev` runs, it loads the version that came back.
 
-This needs a kdeps release after 3.49.0. To go back to an older version of kdeps itself, see [Installation](/start/installation).
+To go back to an older version of kdeps itself, see [Installation](/start/installation).
 
 | You want to | Do this |
 | :--- | :--- |
@@ -83,6 +83,8 @@ With a number, kdeps shows each line that is different now. `-` is a line of tha
 kdeps history 4
 kdeps undo 4       # go to it
 ```
+
+If `kdeps undo` says `Nothing is different from version 5` and does not go back, name the version: `kdeps undo 3`. In kdeps 3.50.0, this can occur when a step read a text such as `notes.txt` before the change and does not read it now. It is corrected after 3.50.0.
 
 A number stays with its version, and kdeps does not use it again. `kdeps history --format json` is for a script.
 

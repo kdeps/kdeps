@@ -94,7 +94,7 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		report.HidePassed() // not the checks of a workflow below: the person asked for those
 	}
 	if len(args) == 1 {
-		checks, err := doctorWorkflowChecks(ctx, args[0])
+		checks, err := doctorWorkflowChecks(ctx, projectArgs(args)[0])
 		if err != nil {
 			return err
 		}

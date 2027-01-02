@@ -37,7 +37,7 @@ func (f fakeFormulas) Find(_ context.Context, ref string) (formulas.Formula, err
 			return x, nil
 		}
 	}
-	return formulas.Formula{}, fmt.Errorf("no formula named %q", name)
+	return formulas.Formula{}, fmt.Errorf("no formula named %q (%w)", name, formulas.ErrNotFound)
 }
 
 func (f fakeFormulas) Search(_ context.Context, query string) ([]formulas.Formula, error) {

@@ -13,7 +13,7 @@ under `registries:` in `~/.kdeps/config.yaml`, from a local copy, with no
 server. It is optional: you can build, run and deploy an agent without it.
 
 ```bash
-kdeps search invoice                  # find packages
+kdeps search invoice                  # find an agent, or a step for a project
 kdeps install <name>                  # install one of them
 kdeps install <owner>/<repo>          # or one from any public GitHub repository
 kdeps run <name> --dev               # run an installed agent; --dev makes an API token on the first run
@@ -31,6 +31,20 @@ kdeps install chatgpt-clone
 kdeps run chatgpt-clone --dev        # then open http://localhost:16395
 ```
 
+### Change an example {#change-an-example}
+
+An installed agent is for use, not for changes: `kdeps upgrade` replaces its files. To change one, make a project of it, with a name of your own (in a release after 3.50.0):
+
+```bash
+kdeps new my-chat --template chatgpt-clone
+cd my-chat
+kdeps run --dev
+```
+
+The project has all the files of the agent, and its version starts at 1.0.0. If you installed the agent before, kdeps copies that one, with the changes that you made to its files. Its databases and its `.env` stay where they are. It works for each free agent and agency of `kdeps search`.
+
+### If kdeps does not find it {#not-found}
+
 If your copy of the registry is older than the formula, kdeps downloads the registry again and then installs. Offline it cannot, so run `kdeps upgrade --check` once you are online, then install again.
 
 Each other folder of [`examples/`](https://github.com/kdeps/kdeps/tree/main/examples) installs by its path:
@@ -45,7 +59,7 @@ A finished project is a folder with `workflow.yaml`. Choose how other people get
 
 | You want | Do this |
 | :--- | :--- |
-| Let a person try it now, on your computer | [`kdeps run --share`](/workflow/share): a link and a QR code (after 3.49.0) |
+| Let a person try it now, on your computer | [`kdeps run --share`](/workflow/share): a link and a QR code |
 | Give it to a colleague who has kdeps | [One file](#one-file-for-a-colleague) |
 | Let everybody install it, for free | [By name](#by-name-for-everybody) |
 | Ask a price for it | [Sell your agent](/registry/sell) |

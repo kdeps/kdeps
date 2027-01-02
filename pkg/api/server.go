@@ -62,11 +62,15 @@ type Server struct {
 	transport http.RoundTripper
 	httpSrv   *http.Server
 	onStop    atomic.Pointer[func(now bool)]
+	onAgent   atomic.Pointer[func() Agent]
 }
 
 // OnStop sets what POST /api/stop does: stop ends the process, and with now it
 // does not wait for the requests in progress.
 func (s *Server) OnStop(stop func(now bool)) { s.onStop.Store(&stop) }
+
+// OnAgent sets what GET /api/agent answers.
+func (s *Server) OnAgent(agent func() Agent) { s.onAgent.Store(&agent) }
 
 // Start listens on addr and shuts the listener down when ctx is cancelled.
 // An empty token is generated and kept on Server. An empty addr listens on
@@ -106,6 +110,8 @@ func Start(ctx context.Context, token, addr string) (*Server, error) {
 	}
 	handler.HandleFunc("POST "+stopPath, authed(token, s.handleStop))
 	handler.HandleFunc(stopPath, authed(token, methodNotAllowed(http.MethodPost)))
+	handler.HandleFunc("GET "+agentPath, authed(token, s.handleAgent))
+	handler.HandleFunc(agentPath, authed(token, methodNotAllowed(http.MethodGet)))
 	s.serve(ctx, ln)
 	publishServer(s)
 	return s, nil
