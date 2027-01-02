@@ -103,6 +103,7 @@ Tell people on your page who can read it. The page of `kdeps add page` does so. 
 
 ## Read next
 
+- [Read what people ask your agent](/workflow/conversations) - also the answers that nobody rated
 - [Test a workflow](/workflow/testing) - checks for an answer, with and without a model
 - [Find the better model or prompt](/workflow/compare-models) - your change and the last commit, on the same tests
 - [Answer quality](/workflow/quality) - what to change when answers are wrong

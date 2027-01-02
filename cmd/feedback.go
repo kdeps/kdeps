@@ -365,9 +365,7 @@ func (a *feedbackAsk) saveTest(w io.Writer, e *feedback.Entry, workflowPath stri
 	notes = append(notes, "The answer was: "+shorten(printable(answerOnly(rawText(e.Answer))), feedbackWidth))
 	expect := a.expect
 	if _, isObject := jsonValue(e.Answer).(map[string]any); isObject {
-		// The check reads the body as it is sent: a quote is \" in JSON.
-		quoted, _ := jsonutil.Marshal(expect)
-		expect = strings.TrimSuffix(strings.TrimPrefix(string(quoted), `"`), `"`)
+		expect = inJSON(expect)
 	}
 	test := newTest{name: a.save, notes: notes, expect: expect}
 	if err = test.write(workflow, &replay.Record{Request: request}, func(string) bool { return false }); err != nil {
@@ -377,6 +375,13 @@ func (a *feedbackAsk) saveTest(w io.Writer, e *feedback.Entry, workflowPath stri
 		fmt.Fprintln(w, notices.Text("feedback.saved_files", "files", strings.Join(files, ", ")))
 	}
 	return nil
+}
+
+// inJSON is text as the body of a JSON answer has it: a quote is \" there, and
+// a check of the body reads it as it is sent.
+func inJSON(text string) string {
+	quoted, _ := jsonutil.Marshal(text)
+	return strings.TrimSuffix(strings.TrimPrefix(string(quoted), `"`), `"`)
 }
 
 func writeFeedbackCSV(out io.Writer, list []*feedback.Entry) error {

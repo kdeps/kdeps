@@ -38,10 +38,11 @@ import (
 	"github.com/spf13/afero"
 )
 
-//nolint:gochecknoglobals // afero + bbolt bucket names
+//nolint:gochecknoglobals // afero, bbolt bucket names, and one place for the conversations of the process
 var (
-	AppFS              afero.Fs = afero.NewOsFs()
-	agentSessionBucket          = []byte("agent_sessions")
+	AppFS              afero.Fs               = afero.NewOsFs()
+	agentSessionBucket                        = []byte("agent_sessions")
+	temporaryChats     atomic.Pointer[string] // the folder of UseTemporaryChats, or nil
 )
 
 const (
@@ -142,6 +143,9 @@ func truncateOneLine(s string, n int) string {
 // NewSessionStore creates a session store rooted at basePath.
 // If basePath is empty, uses ~/.kdeps/sessions/.
 func NewSessionStore(basePath string) *SessionStore {
+	if dir := temporaryChats.Load(); basePath == "" && dir != nil {
+		basePath = *dir
+	}
 	if basePath == "" {
 		home, _ := os.UserHomeDir()
 		if home != "" {
@@ -160,7 +164,7 @@ func (s *SessionStore) openDB() (*bolt.DB, error) {
 	if err := AppFS.MkdirAll(dir, 0750); err != nil {
 		return nil, fmt.Errorf("session store: mkdir: %w", err)
 	}
-	db, err := openCurrent(dbPath)
+	db, err := openCurrent(dbPath, &bolt.Options{Timeout: dbOpenTimeout})
 	if err != nil {
 		return nil, fmt.Errorf("session store: open db: %w", err)
 	}
@@ -177,10 +181,10 @@ func (s *SessionStore) openDB() (*bolt.DB, error) {
 // openCurrent opens the database file at path. While it waits for the lock,
 // another kdeps can put a new file there (dropWhere): then the open one is no
 // longer the database, and what is written to it is lost, so it opens again.
-func openCurrent(path string) (*bolt.DB, error) {
+func openCurrent(path string, options *bolt.Options) (*bolt.DB, error) {
 	for {
 		before, _ := os.Stat(path)
-		db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: dbOpenTimeout}) //nolint:mnd // DB file permissions
+		db, err := bolt.Open(path, 0o600, options) //nolint:mnd // DB file permissions
 		if err != nil {
 			return nil, err
 		}
@@ -254,13 +258,18 @@ func (s *SessionStore) Upsert(id string, session SessionReader, name, model stri
 		})
 	}
 
-	data, jsonErr := json.Marshal(entries)
-	if jsonErr != nil {
-		return "", fmt.Errorf("session store: marshal: %w", jsonErr)
-	}
 	err := s.withDB(func(db *bolt.DB) error {
 		return db.Update(func(tx *bolt.Tx) error {
-			return tx.Bucket(agentSessionBucket).Put([]byte(id), data)
+			bucket := tx.Bucket(agentSessionBucket)
+			var before []sessionEntry
+			if json.Unmarshal(bucket.Get([]byte(id)), &before) == nil {
+				sameTimes(before, entries)
+			}
+			data, jsonErr := json.Marshal(entries)
+			if jsonErr != nil {
+				return fmt.Errorf("session store: marshal: %w", jsonErr)
+			}
+			return bucket.Put([]byte(id), data)
 		})
 	})
 	return id, err

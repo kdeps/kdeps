@@ -75,7 +75,7 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 | Find a fault | [Debug on your computer](/workflow/debug), [See how the steps fit together](/workflow/see-the-steps) |
 | Take back a change | [Go back after a change](/workflow/undo) |
 | Check it with no model | [Test a workflow](/workflow/testing) |
-| Get better answers | [Find the better model or prompt](/workflow/compare-models), [Hear when an answer is wrong](/workflow/feedback) |
+| Get better answers | [Find the better model or prompt](/workflow/compare-models), [Hear when an answer is wrong](/workflow/feedback), [Read what people ask your agent](/workflow/conversations) |
 | Ask a person before a step | [Approvals](/workflow/approvals) |
 | Ask it something from the terminal | [Ask your agent in the terminal](/workflow/ask-your-agent) |
 | Keep it running with the terminal closed | [Run agents in the background](/workflow/background) |

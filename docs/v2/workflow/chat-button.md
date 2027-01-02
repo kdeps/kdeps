@@ -97,7 +97,7 @@ chat:
 
 Keep `tools: none`. With tools, a stranger can ask your model to use them. kdeps refuses to make a button for a chat that has all tools.
 
-kdeps keeps the conversations on the computer of the agent. Say so in the privacy text of your website. See [Personal data](/workflow/personal-data).
+[`kdeps chats`](/workflow/conversations) shows you what visitors ask, and what your agent answers. kdeps keeps the conversations on the computer of the agent. Say so in the privacy text of your website. See [Personal data](/workflow/personal-data).
 
 ## Limits
 
@@ -146,5 +146,6 @@ The route must take one text, and no other required field. For more fields, [mak
 
 - [Put your agent online](/deploy/online) - a server, a name and HTTPS
 - [Answers from your own documents](/workflow/answer-from-documents) - let it answer from your texts only
+- [Read what people ask your agent](/workflow/conversations) - the questions of your visitors, and the answers
 - [Hear when an answer is wrong](/workflow/feedback) - what visitors think of the answers
 - [CORS](/workflow/cors) - which websites can call your agent

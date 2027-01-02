@@ -25,6 +25,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Record a run for a model to debug | [`kdeps run --instrument=NAME`](#kdeps-instrument) |
 | Answer a step that waits for a person | [`kdeps approve`](#kdeps-approve) |
 | See what people said about answers | [`kdeps feedback`](#kdeps-feedback) |
+| Read what people asked, and the answers | [`kdeps chats`](#kdeps-chats) |
 | Run a failed request again after a change | [`kdeps replay`](#kdeps-replay) |
 | Take back a change that broke the project | [`kdeps undo`](#kdeps-undo) |
 | Find out which model or which prompt is better | [`kdeps compare`](#kdeps-compare) |
@@ -1058,6 +1059,32 @@ kdeps feedback 3f2a9c --save "return time" --expect "30 days"
 | `--remove` | Delete ID from the list | `false` |
 | `--format` | `text`, `json` or `csv` | `text` |
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`), or a `.kdeps` file | `.` |
+
+---
+
+## `kdeps chats`
+
+Read the conversations that people have with your agent, when the chat step has `loop.session`: [Read what people ask your agent](/workflow/conversations). It needs a kdeps release after 3.50.0.
+
+```bash
+kdeps chats                     # the last conversations
+kdeps chats 3f2a9c              # one of them in full
+kdeps chats --questions         # what people ask, the most frequent first
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--questions` | Only what people asked, the most frequent question first | `false` |
+| `--search TEXT` | Only the conversations with this text | |
+| `--follow`, `-f` | Show each new question and answer until Ctrl+C. With an ID: of that conversation | `false` |
+| `--save NAME` | Write the questions of ID as a test with this name in `evals/` | |
+| `--expect TEXT` | With `--save`: a text that the last answer must have | |
+| `--since` | `today`, `month`, a number of days (`7d`) or a date (`2026-12-01`) | all |
+| `--all` | The whole list, not only the first 20 | `false` |
+| `--remove` | Delete the conversation ID | `false` |
+| `--agent NAME` | Only this agent (`metadata.name`), also outside its project | |
+| `--format` | `text`, `json` or `csv` | `text` |
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 
 ---
 

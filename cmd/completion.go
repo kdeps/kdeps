@@ -73,6 +73,7 @@ func argumentNames() map[string]names {
 		"logs":            backgroundNames,
 		"history":         versionNames,
 		"feedback":        ratedNames,
+		"chats":           talkNames,
 		"compare":         modelNames,
 		// A text of your own: the files of the folder are not it.
 		"commands":          noNames,

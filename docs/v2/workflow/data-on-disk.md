@@ -52,7 +52,7 @@ These kinds do not come back, so `kdeps clean` lists them and asks. `kdeps clean
 
 | Name | What it is |
 |---|---|
-| `chats` | The conversations of chats with [`loop.session`](/reference/resources/llm). One item for each agent |
+| `chats` | The conversations of chats with [`loop.session`](/reference/resources/llm), for [`kdeps chats`](/workflow/conversations) (after 3.50.0). One item for each agent |
 | `sessions` | The values that workflows keep for a visitor ([`session:`](/workflow/sessions)) |
 | `values` | The values that workflows keep for [every next run](/reference/workflow/data-access#keep-a-value-for-the-next-run) (`'saved'`) |
 | `alerts` | What failed in your agents in the last 7 days ([`kdeps alerts`](/deploy/alerts)) |
