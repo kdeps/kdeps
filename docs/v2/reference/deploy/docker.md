@@ -173,12 +173,12 @@ no chat resources          -> FROM alpine:latest or ubuntu:latest (vanilla)
 
 kdeps puts Ollama in the image when one of these is true:
 
-- A chat step has `backend: ollama` and no `baseURL` (after 3.49.0).
+- A chat step has `backend: ollama` (after 3.49.0).
 - A chat step names no backend, and the default is Ollama: `llm.backend: ollama` in `~/.kdeps/config.yaml`, or `KDEPS_DEFAULT_BACKEND: ollama` in `deploy.runtime.env` (after 3.49.0).
 - `KDEPS_LLM_ROUTER` routes to Ollama.
 - `deploy.runtime.installOllama` is `true`. This adds the server only: your chat steps must still name `backend: ollama`.
 
-`installOllama: false` keeps Ollama out.
+`installOllama: false` keeps Ollama out. Use it when your Ollama runs outside the image, and give the container its address: `-e OLLAMA_HOST=http://host.docker.internal:11434`.
 
 The container downloads the models of these chat steps when it starts (after 3.49.0), and answers after that. The first start takes longer: `llama3.2:1b` is 1.3 GB. To keep the models for the next container, give them a volume:
 
