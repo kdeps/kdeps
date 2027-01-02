@@ -327,7 +327,7 @@ Good to know:
 - A value that an item saves with `set()` comes back with its result.
 - An item that was in progress runs again. Its work can be done two times, for example an email that it sent just before the stop.
 - kdeps does not see a change in what the step reads in another way: a web page, a database, a file that a script opens, or a model that you set in `config.yaml`. To start the list again, run `kdeps clean items`.
-- The results are in `~/.kdeps/items`. In a container, keep that folder in a volume. In `kdeps test`, `resume` does nothing.
+- The results are in `~/.kdeps/items`. In a container, keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data). In `kdeps test`, `resume` does nothing.
 
 ### See how far a list is
 

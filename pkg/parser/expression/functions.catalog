@@ -13,7 +13,7 @@ default(value, fallback) :: The value, or the fallback when the value is not the
 safe(record, path) :: A field deep in a record by its path, or nothing when a part of the path is not there :: safe({user: {city: 'Oslo'}}, 'user.city') => Oslo
 env(name, default?) :: An environment variable, or the default when it is not set :: env('APP_ENV', 'development') :: environment variable
 secret(name) :: A secret from the vault of kdeps secret :: secret('API_KEY') => ! :: api key password
-file(pattern, selector?) :: The text of a file of the project by its path, or of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' :: file('*.pdf', 'count') :: read text template load open
+file(pattern, selector?) :: The text of a file of the project by its path, or of the files that match a pattern. For an uploaded file, use get('file'). The selector is 'first', 'last', 'count' or 'all' :: file('*.pdf', 'count') :: read text template load open
 filePaths(pattern) :: The paths of the files in a folder of the project, or of the files that match a pattern, sorted by name :: filePaths('invoices/*.pdf') => ! :: list folder directory glob each every
 fileExists(path) :: True when there is a file at the path :: fileExists('/no/such/file') => false
 componentDir() :: The folder of the component that the step is in :: componentDir() => !

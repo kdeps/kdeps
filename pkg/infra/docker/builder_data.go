@@ -114,8 +114,8 @@ func (b *Builder) workflowTemplateData(workflow *domain.Workflow) *DockerfileDat
 		BackendPort:      b.GetBackendPort(""),
 		GPUType:          b.GPUType,
 		PythonVersion:    resolvePythonVersion(workflow),
-		PythonPackages:   workflow.Settings.AgentSettings.PythonPackages,
-		OSPackages:       b.osPackages(workflow),
+		PythonPackages:   shellWords(workflow.Settings.AgentSettings.PythonPackages),
+		OSPackages:       shellWords(b.osPackages(workflow)),
 		RequirementsFile: workflow.Settings.AgentSettings.RequirementsFile,
 		APIPort:          b.getAPIPort(workflow),
 		WebServerPort:    b.getWebServerPort(workflow),
@@ -131,6 +131,21 @@ func (b *Builder) workflowTemplateData(workflow *domain.Workflow) *DockerfileDat
 
 // checkBuildEnv refuses env entries that a Dockerfile cannot hold, and
 // secrets that would be baked into the image.
+var plainWord = regexp.MustCompile(`^[A-Za-z0-9@%+=:,./_-]+$`)
+
+// shellWords quotes each word that a shell would read in another way: in
+// "pandas>=2.0", the > is a redirect to a file.
+func shellWords(words []string) []string {
+	quoted := make([]string, 0, len(words))
+	for _, word := range words {
+		if !plainWord.MatchString(word) {
+			word = "'" + strings.ReplaceAll(word, "'", `'\''`) + "'"
+		}
+		quoted = append(quoted, word)
+	}
+	return quoted
+}
+
 func checkBuildEnv(env map[string]string) error {
 	if err := validateDockerEnv(env); err != nil {
 		return err

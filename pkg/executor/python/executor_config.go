@@ -130,7 +130,7 @@ func (e *Executor) getPythonDependencies(ctx *executor.ExecutionContext) ([]stri
 		packages = ctx.Workflow.Settings.AgentSettings.PythonPackages
 	}
 	if ctx.Workflow.Settings.AgentSettings.RequirementsFile != "" {
-		requirementsFile = ctx.Workflow.Settings.AgentSettings.RequirementsFile
+		requirementsFile = ctx.Workflow.FindFile(ctx.Workflow.Settings.AgentSettings.RequirementsFile)
 	}
 
 	return packages, requirementsFile

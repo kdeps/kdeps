@@ -36,7 +36,7 @@ func TestUsageLimits_InContainersAndChecks(t *testing.T) {
 	}
 	assert.Empty(t, usageLimitEnv(wf))
 	assert.Empty(t, usageLimitWarnings(wf))
-	assert.NotContains(t, dockerComposeBody(t.TempDir(), wf), "volumes:")
+	assert.NotContains(t, dockerComposeBody(t.TempDir(), wf), "shop-usage")
 	require.NoError(t, checkUsageLimits(wf))
 
 	wf.Settings.Limits = &domain.LimitsConfig{Cost: &domain.UsageLimit[float64]{Month: 5}}
