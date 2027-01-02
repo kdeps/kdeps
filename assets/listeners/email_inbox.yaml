@@ -1,0 +1,19 @@
+version: 1.0.0
+kdeps: ">=3.50.1"
+description: 'New emails of the mailbox in EMAIL_ADDRESS: looks every minute and runs the workflow once for each email that comes after the first start. The event is the email: input(''from''), input(''subject''), input(''text''). Newsletters, bounces and automatic answers are left out. The emails stay unread. Answer with the email_send component and answer: "{{ input() }}".'
+requires:
+  tools/email_read: ">=1.1.0"
+# Each email runs once, also when kdeps stopped before it saved the cursor.
+idempotency:
+  key: '{{.event.message_id}}'
+# An answer to a newsletter, or to another program that answers, can go on for ever.
+when: '{{not .event.automatic}}'
+poll:
+  tool: email_read
+  with:
+    after: '{{.cursor}}'
+    limit: 20
+  every: 60s
+  cursor: '{{.item.cursor}}'
+  start: '{{.now}}'
+  tries: 3

@@ -52,6 +52,9 @@ const (
 
 	// routerEngineLabel tells the router which metric names a server has.
 	routerEngineLabel = "llm-d.ai/engine-type"
+	// routerRoleLabel tells the router what a server does when the work on a
+	// request is split: rolePrefill or roleDecode.
+	routerRoleLabel = "llm-d.ai/role"
 	// routerEngineLlamaCpp is the name that kdeps gives the metrics of llama.cpp.
 	routerEngineLlamaCpp = "llamacpp"
 
@@ -72,6 +75,10 @@ type StandaloneServer struct {
 	// Address is an IPv4 address: the router resolves no names.
 	Address string
 	Port    int
+	// Role is rolePrefill for a server that only reads prompts, roleDecode for
+	// a server that writes the answers of such servers, and "" for a server
+	// that does all the work.
+	Role string
 }
 
 // HostPort is the address that the router calls.
@@ -85,6 +92,10 @@ type StandaloneRouterOptions struct {
 	// Servers are the model servers, as host or host:port. A host name is
 	// resolved when the files are written.
 	Servers []string
+	// PrefillServers are vLLM servers that only read prompts, as host or
+	// host:port. With them, Servers are the servers that write the answers:
+	// each of them has the llm-d sidecar in front.
+	PrefillServers []string
 	// Port is where clients call the router (default DefaultStandaloneRouterPort).
 	Port int
 	// Lookup resolves a host name to its addresses. Nil uses the system resolver.
@@ -142,6 +153,10 @@ func GenerateStandaloneRouter(opts StandaloneRouterOptions) (*StandaloneRouter, 
 			return nil, fmt.Errorf("--port %d is the port of %s: use another one", port, name)
 		}
 	}
+	if len(opts.PrefillServers) > 0 && opts.Recipe.Engine.Kind != recipe.EngineVLLM {
+		return nil, fmt.Errorf("--prefill-server works with the engine vllm: recipe %q is kind %s",
+			opts.Recipe.ID, opts.Recipe.Engine.Kind)
+	}
 	servers, err := standaloneServers(opts)
 	if err != nil {
 		return nil, err
@@ -152,6 +167,9 @@ func GenerateStandaloneRouter(opts StandaloneRouterOptions) (*StandaloneRouter, 
 		return nil, err
 	}
 	config := standaloneRouterConfig(engine)
+	if len(opts.PrefillServers) > 0 {
+		config = standalonePrefillConfig
+	}
 	proxy := strings.ReplaceAll(standaloneProxyConfig, "{{port}}", strconv.Itoa(port))
 	compose, err := standaloneCompose(config, proxy)
 	if err != nil {
@@ -169,7 +187,8 @@ func GenerateStandaloneRouter(opts StandaloneRouterOptions) (*StandaloneRouter, 
 	}, nil
 }
 
-// standaloneServers reads --server values and resolves their names.
+// standaloneServers reads the --server and --prefill-server values and
+// resolves their names.
 func standaloneServers(opts StandaloneRouterOptions) ([]StandaloneServer, error) {
 	if len(opts.Servers) == 0 {
 		return nil, errors.New("no model server: add --server HOST:PORT for each one")
@@ -178,43 +197,62 @@ func standaloneServers(opts StandaloneRouterOptions) ([]StandaloneServer, error)
 	if lookup == nil {
 		lookup = net.LookupIP
 	}
+	role := ""
+	if len(opts.PrefillServers) > 0 {
+		role = roleDecode
+	}
 	seen := map[string]string{}
-	servers := make([]StandaloneServer, 0, len(opts.Servers))
-	for _, raw := range opts.Servers {
-		s, err := standaloneServer(raw, opts.Recipe.API.Port, lookup)
+	servers := make([]StandaloneServer, 0, len(opts.Servers)+len(opts.PrefillServers))
+	add := func(flag, raw, role string) error {
+		s, err := standaloneServer(flag, raw, opts.Recipe.API.Port, lookup)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if first, ok := seen[s.HostPort()]; ok {
-			return nil, fmt.Errorf("--server %s and --server %s are the same server (%s)", first, raw, s.HostPort())
+			return fmt.Errorf("%s and %s %s are the same server (%s)", first, flag, raw, s.HostPort())
 		}
-		seen[s.HostPort()] = raw
+		seen[s.HostPort()] = flag + " " + raw
+		s.Role = role
 		servers = append(servers, s)
+		return nil
+	}
+	for _, raw := range opts.Servers {
+		if err := add("--server", raw, role); err != nil {
+			return nil, err
+		}
+	}
+	for _, raw := range opts.PrefillServers {
+		if err := add("--prefill-server", raw, rolePrefill); err != nil {
+			return nil, err
+		}
 	}
 	return servers, nil
 }
 
-// standaloneServer reads one --server value: host or host:port.
-func standaloneServer(raw string, defaultPort int, lookup func(string) ([]net.IP, error)) (StandaloneServer, error) {
+// standaloneServer reads one value of flag (--server or --prefill-server):
+// host or host:port.
+func standaloneServer(
+	flag, raw string, defaultPort int, lookup func(string) ([]net.IP, error),
+) (StandaloneServer, error) {
 	var none StandaloneServer
 	value := strings.TrimSpace(raw)
 	if strings.Contains(value, "://") || strings.Contains(value, "/") {
-		return none, fmt.Errorf("--server %s: give the host and the port only, for example 10.0.0.10:8000", raw)
+		return none, fmt.Errorf("%s %s: give the host and the port only, for example 10.0.0.10:8000", flag, raw)
 	}
 	host, port := value, defaultPort
 	if h, p, err := net.SplitHostPort(value); err == nil {
 		n, convErr := strconv.Atoi(p)
 		if convErr != nil || n < 1 || n > maxPort {
-			return none, fmt.Errorf("--server %s: %q is not a port", raw, p)
+			return none, fmt.Errorf("%s %s: %q is not a port", flag, raw, p)
 		}
 		host, port = h, n
 	}
 	if host == "" {
-		return none, fmt.Errorf("--server %s: the host is missing, for example 10.0.0.10:8000", raw)
+		return none, fmt.Errorf("%s %s: the host is missing, for example 10.0.0.10:8000", flag, raw)
 	}
 	address, err := ipv4Of(host, lookup)
 	if err != nil {
-		return none, fmt.Errorf("--server %s: %w", raw, err)
+		return none, fmt.Errorf("%s %s: %w", flag, raw, err)
 	}
 	return StandaloneServer{
 		Name:    "server-" + strings.ReplaceAll(address, ".", "-") + "-" + strconv.Itoa(port),
@@ -264,6 +302,12 @@ func standaloneEndpoints(servers []StandaloneServer, engine string) (string, err
 		e := endpoint{Name: s.Name, Address: s.Address, Port: strconv.Itoa(s.Port)}
 		if engine != "" {
 			e.Labels = map[string]string{routerEngineLabel: engine}
+		}
+		if s.Role != "" {
+			if e.Labels == nil {
+				e.Labels = map[string]string{}
+			}
+			e.Labels[routerRoleLabel] = s.Role
 		}
 		list = append(list, e)
 	}
@@ -333,6 +377,64 @@ dataLayer:
 	}
 	return b.String()
 }
+
+// standalonePrefillConfig is the configuration of the router when the work on
+// a request is split over two vLLM servers: the plugins of the guide
+// pd-disaggregation of llm-d, with the servers from the file. The router picks
+// a prefill server (the start of the same prompt in its cache, then the
+// fewest tokens that wait) and a decode server (the fewest requests that run
+// now), and sends the request to the decode server with the address of the
+// prefill server in a header.
+const standalonePrefillConfig = `# Configuration of the llm-d router ` + RouterChartVersion + ` for separate prefill and
+# decode servers, from its guides no-kubernetes-deployment and pd-disaggregation.
+# kdeps model-server router writes it.
+apiVersion: llm-d.ai/v1
+kind: EndpointPickerConfig
+plugins:
+  - name: file-discovery
+    type: file-discovery
+    parameters:
+      path: /etc/router/endpoints.yaml
+      watchFile: true
+  - type: always-disagg-pd-decider
+  - type: disagg-profile-handler
+    parameters:
+      deciders:
+        prefill: always-disagg-pd-decider
+  - type: prefill-filter
+  - type: decode-filter
+  - type: approx-prefix-cache-producer
+  - type: inflight-load-producer
+  - type: prefix-cache-affinity-filter
+  - type: token-load-scorer
+  - type: active-request-scorer
+  - type: max-score-picker
+  - name: metrics-source
+    type: metrics-data-source
+  - name: metrics-extractor
+    type: core-metrics-extractor
+schedulingProfiles:
+  - name: prefill
+    plugins:
+      - pluginRef: prefill-filter
+      - pluginRef: prefix-cache-affinity-filter
+      - pluginRef: token-load-scorer
+      - pluginRef: max-score-picker
+  - name: decode
+    plugins:
+      - pluginRef: decode-filter
+      - pluginRef: active-request-scorer
+      - pluginRef: max-score-picker
+dataLayer:
+  injectDefaults: false
+  discovery:
+    endpoints:
+      pluginRef: file-discovery
+  sources:
+    - pluginRef: metrics-source
+      extractors:
+        - pluginRef: metrics-extractor
+`
 
 // configMark changes when a configuration file changes. As a label of a
 // service it makes docker compose up start that service again.

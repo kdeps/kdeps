@@ -1,0 +1,33 @@
+name: Merge Conflicts
+
+# A merge to main can give an open pull request a conflict. GitHub then starts
+# no checks on it and says nothing, so a pull request with auto-merge on waits
+# with no failure to see. This workflow writes a comment on it.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# Only the newest main counts. A stopped run loses nothing: the next one looks
+# at every open pull request again.
+concurrency:
+  group: merge-conflicts
+  cancel-in-progress: true
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+      - name: Comment on pull requests with a conflict
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-merge-conflicts.sh

@@ -1476,7 +1476,9 @@ func TestGenerator_WalkTemplate_ReadDirFailure(_ *testing.T) {
 
 func TestProjectScaffolds(t *testing.T) {
 	got := templates.ProjectScaffolds()
-	assert.Equal(t, []string{"agency", "api-service", "assistant", "sql-agent", "telegram-bot", "whatsapp-bot"}, got)
+	assert.Equal(t, []string{
+		"agency", "api-service", "assistant", "email-bot", "sql-agent", "telegram-bot", "whatsapp-bot",
+	}, got)
 	for _, name := range got {
 		assert.True(t, templates.IsProjectScaffold(name), name)
 	}

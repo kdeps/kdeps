@@ -42,7 +42,8 @@ const templatesSet = "templates"
 //
 //nolint:gochecknoglobals // fixed list
 var projectTemplates = []string{
-	"agency", "api-service", "assistant", "component", "resources", "sql-agent", "telegram-bot", "whatsapp-bot",
+	"agency", "api-service", "assistant", "component", "email-bot", "resources", "sql-agent", "telegram-bot",
+	"whatsapp-bot",
 }
 
 //nolint:gochecknoinits // registers the project templates as a versioned asset set

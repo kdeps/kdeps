@@ -1,0 +1,49 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: email_update
+  description: "Move emails to a folder, or mark them as read, unread or flagged. Needs a mailbox: EMAIL_ADDRESS and EMAIL_PASSWORD"
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: id
+      type: string
+      required: true
+      description: 'The id of an email of email_read; more than one with commas between them'
+    - name: move_to
+      type: string
+      required: false
+      description: 'The folder to move the emails to. kdeps makes it when it is not there. Archive, Trash and Junk find the folder that the mailbox has for it'
+    - name: read
+      type: boolean
+      required: false
+      description: 'true marks the emails as read, false as unread'
+    - name: flagged
+      type: boolean
+      required: false
+      description: 'true gives the emails a flag (a star in Gmail), false takes it away'
+    - name: folder
+      type: string
+      required: false
+      default: INBOX
+      description: 'The folder that the emails are in now'
+  # The answer, parsed from JSON. No EMAIL_ADDRESS or EMAIL_PASSWORD (or vault secret) is an error.
+  output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [folder, ids, changed]
+resources:
+  - actionId: call
+    name: Change emails
+    httpClient:
+      method: POST
+      # In-process host. The HTTP executor calls the handler without dialing.
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/email_update/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 150s
+      data:
+        id: "{{ get('email_update.id') }}"
+        move_to: "{{ get('email_update.move_to') }}"
+        read: "{{ get('email_update.read') }}"
+        flagged: "{{ get('email_update.flagged') }}"
+        folder: "{{ get('email_update.folder') }}"

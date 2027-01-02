@@ -610,6 +610,12 @@ llm.run.detached: |-
   Started container {id}.
     docker logs -f {id}   # follow the start
     docker stop {id}      # stop the server
+# kdeps model-server run --role: {role} is prefill or decode, {port} is the port.
+llm.run.role: |-
+  This is a {role} server: it works only behind the llm-d router (kdeps model-server router --prefill-server).
+  It uses the network of this computer. Let only the router and the other model servers reach this computer: a client that calls port {port} directly can make the servers call an address of its choice. With LLM_API_KEY, give all the servers the same key.
+# kdeps model-server run --role decode -d: {name} is the container of the llm-d sidecar.
+llm.run.sidecar: "Started the llm-d sidecar in the container {name}. It does not stop with the server: docker stop {name}"
 # kdeps model-server export k8s --api-key-secret and --hf-token-secret.
 llm.k8s.secret: "Make the secret first: kubectl create secret generic {secret} --from-literal={key}=VALUE"
 # A command got a full disk, or a file or folder ({path}) that the account may

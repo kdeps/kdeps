@@ -290,6 +290,10 @@
                       "start": {
                         "type": "string"
                       },
+                      "tries": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
                       "watch": {
                         "type": "object",
                         "additionalProperties": false,
@@ -572,6 +576,12 @@
                         }
                       }
                     }
+                  },
+                  "with": {
+                    "type": "object"
+                  },
+                  "when": {
+                    "type": "string"
                   },
                   "listener": {
                     "type": "string",

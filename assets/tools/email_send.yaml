@@ -1,18 +1,31 @@
-version: 1.2.0
+version: 1.3.0
 kdeps: ">=3.39.1"
 category: messaging
 description: Send an email from the address in EMAIL_ADDRESS, with text or HTML and attachments. Returns JSON with message_id and the addresses it went to. Requires EMAIL_ADDRESS and EMAIL_PASSWORD, or the vault secrets email_address and email_password.
-constraints: 'It cannot be taken back. To answer an email of email_read, set to, subject (Re: and the old one) and in_reply_to (its message_id).'
-outputFormat: 'JSON object: {"message_id": "...", "to": ["..."], "refused": {}}. With EMAIL_SAVE_TO set, nothing is sent and "saved" has the path of the .eml file'
+constraints: 'It cannot be taken back, unless draft is true. To answer an email of email_read, give the whole email in answer: to, subject and in_reply_to come from it.'
+outputFormat: 'JSON object: {"message_id": "...", "to": ["..."], "refused": {}}. With EMAIL_SAVE_TO set, nothing is sent and "saved" has the path of the .eml file. With draft, nothing is sent and "draft" has the folder of the mailbox'
 parameters:
   to:
     type: string
-    required: true
-    description: The address to send to; more than one with commas between them
+    description: The address to send to; more than one with commas between them. Required without answer
   subject:
     type: string
-    required: true
-    description: The subject line
+    description: The subject line. Required without answer
+  answer:
+    type: object
+    description: An email of email_read that this one answers. It gives to, subject (with Re:) and in_reply_to, and mail programs show the two together
+  reply_all:
+    type: boolean
+    default: false
+    description: With answer, a copy goes to the other people of that email too
+  draft:
+    type: boolean
+    default: false
+    description: Save the email in the Drafts folder of the mailbox and send nothing. A person reads it there and sends it
+  keep_copy:
+    type: boolean
+    default: false
+    description: Put a copy in the Sent folder. Gmail does that by itself
   text:
     type: string
     description: The message as plain text. Give text, html or both
@@ -46,13 +59,16 @@ python:
     EMAIL_USERNAME: [EMAIL_USERNAME, ""]   # only when it is not the address
     SMTP_HOST: [SMTP_HOST, ""]             # known for Gmail, iCloud, Yahoo and Fastmail
     SMTP_PORT: [SMTP_PORT, ""]             # 465 (TLS) or 587 (STARTTLS)
+    IMAP_HOST: [IMAP_HOST, ""]             # for draft and keep_copy
+    IMAP_PORT: [IMAP_PORT, ""]             # 993 (TLS)
     EMAIL_SAVE_TO: [EMAIL_SAVE_TO, ""]     # a folder: write each email there and send nothing
   script: |
-    import json, mimetypes, os, re, smtplib, socket, ssl, sys
+    import base64, imaplib, json, mimetypes, os, re, smtplib, socket, ssl, sys, time
     from email.message import EmailMessage
     from email.utils import formataddr, formatdate, getaddresses, make_msgid
 
     TOOL = "email_send"
+    # --- the same in each email tool: the account and the mailbox
     HOSTS = {  # domain: (smtp, imap)
         "gmail.com": ("smtp.gmail.com:465", "imap.gmail.com"),
         "googlemail.com": ("smtp.gmail.com:465", "imap.gmail.com"),
@@ -107,6 +123,76 @@ python:
     if "gmail" in address.rpartition("@")[2].lower() or "googlemail" in address.lower():
         password = password.replace(" ", "")  # Google shows an app password in groups of four
 
+    def words(answer):
+        """The text of an answer of the IMAP server."""
+        text = answer[1][0] if answer[1] else ""
+        return text.decode("utf-8", "replace") if isinstance(text, bytes) else str(text)
+
+    def ok(answer, what):
+        if answer[0] != "OK":
+            sys.exit(TOOL + ": " + what + ": " + words(answer))
+        return answer[1]
+
+    def quoted(v):
+        v = " ".join(str(v).split())  # no line break: it would start a new command
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+    def box(name):
+        """The name of a folder in a command. IMAP has its own way to write letters such as ü."""
+        return quoted(re.sub(r"[^\x20-\x7e]+", lambda m: "&" + base64.b64encode(
+            m[0].encode("utf-16-be")).decode().rstrip("=").replace("/", ",") + "-", name.replace("&", "&-")))
+
+    def mailbox():
+        """The IMAP server, signed in."""
+        host, port = server("IMAP", 993)
+        ctx = ssl.create_default_context()
+        try:
+            if port == 993:
+                c = imaplib.IMAP4_SSL(host, port, ssl_context=ctx, timeout=30)
+            else:
+                c = imaplib.IMAP4(host, port, timeout=30)
+                if "STARTTLS" in c.capabilities:
+                    c.starttls(ctx)
+                elif host not in LOCAL:
+                    sys.exit(TOOL + ": %s:%d offers no encryption, so kdeps does not send the password to it: "
+                             "use port 993" % (host, port))
+            try:
+                c.login(quoted(user) if " " in user else user, password)
+            except imaplib.IMAP4.error as e:
+                refused(host, e.args[0] if e.args else e)
+        except (OSError, imaplib.IMAP4.error) as e:
+            sys.exit(TOOL + ": %s:%d: %s" % (host, port, e))
+        return c
+
+    def folders(c):
+        """Each folder of the mailbox: its name, and its use, such as \\Drafts."""
+        found = []
+        for x in c.list()[1] or []:
+            m = re.match(rb'\((.*?)\) (?:"[^"]*"|NIL) (.*)$', x) if isinstance(x, bytes) else None
+            if m:
+                name = m[2].decode("ascii", "replace")
+                if name.startswith('"'):
+                    name = re.sub(r"\\(.)", r"\1", name[1:-1])
+                try:
+                    name = re.sub(r"&([^-]*)-", lambda m: base64.b64decode(
+                        m[1].replace(",", "/") + "=" * (-len(m[1]) % 4)).decode("utf-16-be") if m[1] else "&", name)
+                except ValueError:
+                    pass
+                found.append((name, m[1].decode("ascii", "replace").lower().split()))
+        return found
+
+    def special(c, use):
+        """The folder that the mailbox keeps for use (Drafts, Sent, Archive, Trash, Junk), or None."""
+        all_folders = folders(c)
+        for name, flags in all_folders:
+            if "\\" + use.lower() in flags:
+                return name
+        for name, _ in all_folders:  # a server that does not say what its folders are for
+            if re.split(r"[./]", name)[-1].lower() in (use.lower(), use.lower() + " items", use.lower() + " messages"):
+                return name
+        return None
+    # --- end of the part that is the same
+
     def addresses(key):
         v = a.get(key) or []
         items = v if isinstance(v, list) else [v]
@@ -118,15 +204,34 @@ python:
             found.append((name, addr))
         return found
 
-    to, cc, bcc, reply = (addresses(k) for k in ("to", "cc", "bcc", "reply_to"))
-    if not to:
-        sys.exit("email_send: to has no address")
-    if not a.get("text") and not a.get("html"):
-        sys.exit("email_send: the message is empty: give text, html or both")
-
     def line(v):
         """v on one line: a header has no line breaks."""
         return " ".join(str(v).split())
+
+    def flag(key):
+        return str(a.get(key, "")).lower() in ("true", "1", "yes")
+
+    old = a.get("answer") or {}
+    if not isinstance(old, dict) or old and not old.get("from"):
+        sys.exit("email_send: answer is not an email of email_read: give the whole email, such as input() in a run "
+                 "of the listener email_inbox, or get('mail')[0]")
+    if old:
+        if not a.get("to"):
+            a["to"] = old.get("reply_to") or old["from"]
+        if not a.get("subject"):
+            subject = line(old.get("subject") or "")
+            a["subject"] = subject if re.match(r"(re|aw|antw|sv|vs|ref|rif|odp)\s*(\[\d+\])?:", subject, re.I) else "Re: " + subject
+        a.setdefault("in_reply_to", old.get("message_id") or "")
+        if flag("reply_all") and not a.get("cc"):
+            sent = [x[1].lower() for x in addresses("to")] + [address.lower()]
+            a["cc"] = [x for x in dict.fromkeys((old.get("to") or []) + (old.get("cc") or [])) if x.lower() not in sent]
+    to, cc, bcc, reply = (addresses(k) for k in ("to", "cc", "bcc", "reply_to"))
+    if not to:
+        sys.exit("email_send: to has no address")
+    if not a.get("subject"):
+        sys.exit("email_send: subject is empty")
+    if not a.get("text") and not a.get("html"):
+        sys.exit("email_send: the message is empty: give text, html or both")
 
     m = EmailMessage()
     m["From"] = formataddr((line(a.get("from_name", "")), address))
@@ -140,7 +245,13 @@ python:
     m["Message-ID"] = make_msgid(domain=address.rpartition("@")[2])
     if a.get("in_reply_to"):
         ref = line(a["in_reply_to"])
-        m["In-Reply-To"] = m["References"] = ref if ref.startswith("<") else "<" + ref + ">"
+        ref = ref if ref.startswith("<") else "<" + ref + ">"
+        before = [line(x) for x in old.get("references") or [] if str(x).startswith("<") and x != ref]
+        m["In-Reply-To"] = ref
+        m["References"] = " ".join(before[:1] + before[1:][-20:] + [ref])
+        if not flag("draft"):
+            # So that no vacation message and no other agent answers this answer.
+            m["Auto-Submitted"] = "auto-replied"
     if a.get("text"):
         m.set_content(str(a["text"]))
         if a.get("html"):
@@ -190,6 +301,28 @@ python:
                           "refused": {}, "saved": path}, ensure_ascii=False))
         sys.exit(0)
 
+    def keep(use, flags):
+        """Put the email in the folder of the mailbox for use, and return the name of the folder."""
+        c = mailbox()
+        try:
+            name = special(c, use)
+            if not name:
+                name = use
+                ok(c.create(box(name)), "make the folder " + name)
+            ok(c.append(box(name), flags, imaplib.Time2Internaldate(time.time()),
+                        m.as_bytes(policy=m.policy.clone(linesep="\r\n"))), "save in " + name)
+            c.logout()
+        except (OSError, imaplib.IMAP4.error) as e:
+            sys.exit("email_send: save in the mailbox: %s" % e)
+        return name
+
+    if flag("draft"):
+        if bcc:
+            m["Bcc"] = ", ".join(formataddr(x) for x in bcc)
+        print(json.dumps({"message_id": m["Message-ID"], "to": [x[1] for x in to + cc + bcc], "refused": {},
+                          "draft": keep("Drafts", "(\\Draft)")}, ensure_ascii=False))
+        sys.exit(0)
+
     host, port = server("SMTP", 587)
     ctx = ssl.create_default_context()
     try:
@@ -218,8 +351,15 @@ python:
         sys.exit("email_send: %s did not take the message: %s %s" % (host, e.smtp_code, text))
     except (OSError, smtplib.SMTPException) as e:
         sys.exit("email_send: %s:%d: %s" % (host, port, e))
+    copy = ""
+    if flag("keep_copy"):
+        try:
+            copy = keep("Sent", "(\\Seen)")
+        except SystemExit as e:  # the email is out: a run that fails here would send it again
+            copy = str(e)
     print(json.dumps({
         "message_id": m["Message-ID"],
         "to": [x[1] for x in to + cc + bcc if x[1] not in lost],
         "refused": {k: v[1].decode("utf-8", "replace") for k, v in lost.items()},
+        **({"copy": copy} if copy else {}),
     }, ensure_ascii=False))

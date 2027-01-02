@@ -20,13 +20,17 @@ package agent
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -43,12 +47,26 @@ type mailServer struct {
 	mu   sync.Mutex
 	sent []string // the messages that came in over SMTP
 	cmds []string // the IMAP commands
+	// box is the mailbox when a test does not want the two emails of mailWithFile and mailHTML.
+	box map[string]string
+	// saved are the messages that came in with APPEND.
+	saved []string
+	// folders is the answer to LIST.
+	folders string
+	noMove  bool
 }
 
 func (m *mailServer) log(to *[]string, line string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	*to = append(*to, line)
+}
+
+// set changes what the server answers from its next connection on.
+func (m *mailServer) set(change func()) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	change()
 }
 
 func (m *mailServer) all(of *[]string) string {
@@ -138,7 +156,12 @@ const (
 
 func (m *mailServer) imap(r *bufio.Reader, say func(string)) {
 	say("* OK ready")
-	box := map[string]string{"1": mailWithFile, "2": mailHTML}
+	m.mu.Lock()
+	box, folders, noMove := m.box, m.folders, m.noMove
+	m.mu.Unlock()
+	if box == nil {
+		box = map[string]string{"1": mailWithFile, "2": mailHTML}
+	}
 	for {
 		line, err := r.ReadString('\n')
 		if err != nil {
@@ -149,17 +172,27 @@ func (m *mailServer) imap(r *bufio.Reader, say func(string)) {
 		status := "OK done"
 		switch f := strings.Fields(cmd); {
 		case strings.HasPrefix(cmd, "CAPABILITY"):
-			say("* CAPABILITY IMAP4rev1")
+			if noMove {
+				say("* CAPABILITY IMAP4rev1 UIDPLUS")
+			} else {
+				say("* CAPABILITY IMAP4rev1 MOVE")
+			}
+		case strings.HasPrefix(cmd, "APPEND"):
+			m.append(r, say, cmd)
 		case strings.HasPrefix(cmd, "LOGIN") && !strings.Contains(cmd, "good"):
 			status = "NO invalid credentials"
 		case strings.HasPrefix(cmd, "LIST"):
-			say(`* LIST (\HasNoChildren) "/" "INBOX"` + "\r\n" + `* LIST () "/" "Old Mail"`)
+			say(cmp.Or(folders, `* LIST (\HasNoChildren) "/" "INBOX"`+"\r\n"+`* LIST () "/" "Old Mail"`))
 		case strings.Contains(cmd, `"Nope"`):
 			status = "NO no such mailbox"
 		case strings.HasPrefix(cmd, "SELECT"), strings.HasPrefix(cmd, "EXAMINE"):
-			say("* 2 EXISTS")
+			say("* 2 EXISTS\r\n* OK [UIDVALIDITY 77] ok")
 		case strings.HasPrefix(cmd, "UID SEARCH"):
-			say("* SEARCH 1 2")
+			say("* SEARCH " + strings.Join(slices.Sorted(maps.Keys(box)), " "))
+		case strings.Contains(cmd, "(UID INTERNALDATE)"):
+			for _, id := range slices.Sorted(maps.Keys(box)) {
+				say(fmt.Sprintf(`* %s FETCH (UID %s INTERNALDATE "0%s-Dec-2026 10:00:00 +0000")`, id, id, id))
+			}
 		case strings.HasPrefix(cmd, "UID FETCH"):
 			say(fmt.Sprintf("* %s FETCH (UID %s FLAGS () BODY[] {%d}\r\n%s)", f[2], f[2], len(box[f[2]]), box[f[2]]))
 		case strings.HasPrefix(cmd, "LOGOUT"):
@@ -167,6 +200,16 @@ func (m *mailServer) imap(r *bufio.Reader, say func(string)) {
 		}
 		say(tag + " " + status)
 	}
+}
+
+// append takes the message of an APPEND command, whose size is at its end.
+func (m *mailServer) append(r *bufio.Reader, say func(string), cmd string) {
+	size, _ := strconv.Atoi(strings.Trim(cmd[strings.LastIndex(cmd, "{"):], "{}"))
+	say("+ go")
+	data := make([]byte, size)
+	_, _ = io.ReadFull(r, data)
+	_, _ = r.ReadString('\n')
+	m.log(&m.saved, string(data))
 }
 
 // mailbox starts the servers and sets the account that the tools use.
@@ -309,7 +352,7 @@ func TestEmailRead(t *testing.T) {
 	assert.Contains(t, cmds, `UID SEARCH UNSEEN FROM "a\" OR x LOGOUT" SINCE 01-Dec-2026`)
 	assert.Contains(t, cmds, `UID STORE 2,1 +FLAGS (\Seen)`)
 
-	m.cmds = nil
+	m.set(func() { m.cmds = nil })
 	assert.Len(t, read(map[string]any{"subject": "größe", "max_chars": 5}), 1)
 	assert.Contains(t, m.all(&m.cmds), "EXAMINE", "without mark_read the mailbox does not change")
 	assert.Len(t, read(map[string]any{"limit": 1}), 1)
@@ -328,4 +371,204 @@ func TestEmailRead(t *testing.T) {
 	t.Setenv("EMAIL_PASSWORD", "")
 	_, err = api.CallTool(t.Context(), "email_read", nil)
 	require.ErrorContains(t, err, "set EMAIL_PASSWORD or the vault secret email_password")
+}
+
+// mail is an email with headers h and a text.
+func mail(h, text string) string {
+	return h + "To: me@test.example\r\nMIME-Version: 1.0\r\n\r\n" + strings.ReplaceAll(text, "\n", "\r\n") + "\r\n"
+}
+
+func TestEmailRead_After(t *testing.T) {
+	m := mailbox(t)
+	m.set(func() {
+		m.box = map[string]string{
+			"1": mail("From: a@x.example\r\nMessage-ID: <1@x>\r\n", "one"),
+			"2": mail("From: a@x.example\r\nMessage-ID: <2@x>\r\nIn-Reply-To: <1@x>\r\n", "two"),
+			"3": mail("From: a@x.example\r\nMessage-ID: <3@x>\r\nReferences: <1@x> <2@x>\r\n", "three"),
+		}
+	})
+	for after, want := range map[string][]string{
+		"77.1.5":               {"2", "3"}, // a cursor of this folder: the ids after it
+		"77.3.5":               {},         // n:* gives the last email too, which is not new
+		"5.3.1796205600":       {"3"},      // the server made the folder anew: the time of the cursor counts
+		"2026-12-02T10:00:00Z": {"2", "3"},
+		"2026-12-02T10:00:01Z": {"3"},
+	} {
+		t.Run(after, func(t *testing.T) {
+			ids := []string{}
+			for _, mail := range readMail(t, map[string]any{"after": after}) {
+				ids = append(ids, mail["id"].(string))
+				assert.Equal(t, "<1@x>", mail["conversation"])
+			}
+			assert.Equal(t, want, ids, "the oldest first")
+		})
+	}
+	assert.Regexp(t, `^77\.3\.\d+$`, readMail(t, map[string]any{"limit": 1})[0]["cursor"])
+	_, err := api.CallTool(t.Context(), "email_read", map[string]any{"after": "yesterday"})
+	require.ErrorContains(t, err, "is not the cursor of an email, or a time")
+}
+
+func readMail(t *testing.T, args map[string]any) []map[string]any {
+	t.Helper()
+	out, err := api.CallTool(t.Context(), "email_read", args)
+	require.NoError(t, err)
+	var list []map[string]any
+	require.NoError(t, json.Unmarshal([]byte(out), &list))
+	return list
+}
+
+func TestEmailRead_Automatic(t *testing.T) {
+	m := mailbox(t)
+	m.set(func() { m.box = map[string]string{} })
+	heads := []struct {
+		head string
+		auto bool
+	}{
+		{"From: ann@x.example\r\n", false},
+		{"From: ann@x.example\r\nAuto-Submitted: no\r\n", false},
+		{"From: no-reply@shop.example\r\nReply-To: ann@x.example\r\n", false}, // the form of a website
+		{"From: ann@x.example\r\nAuto-Submitted: auto-replied\r\n", true},
+		{"From: news@x.example\r\nList-Unsubscribe: <http://x>\r\n", true},
+		{"From: news@x.example\r\nPrecedence: bulk\r\n", true},
+		{"From: x@x.example\r\nReturn-Path: <>\r\n", true},
+		{"From: MAILER-DAEMON@x.example\r\n", true},
+		{"From: no-reply@x.example\r\n", true},
+	}
+	for i, h := range heads {
+		m.set(func() { m.box[strconv.Itoa(i+1)] = mail(h.head, "x") })
+	}
+	list := readMail(t, map[string]any{"after": "77.0.0"})
+	require.Len(t, list, len(heads))
+	for i, h := range heads {
+		assert.Equal(t, h.auto, list[i]["automatic"], h.head)
+	}
+}
+
+func TestEmailRead_NewText(t *testing.T) {
+	m := mailbox(t)
+	m.set(func() { m.box = map[string]string{} })
+	texts := [][2]string{
+		{"Yes.\n\nOn Sat, 2 Jan 2027 at 10:00, Me <me@test.example> wrote:\n> Hello\n>\n> Bye", "Yes."},
+		{"Yes.\n\nOn Sat, 2 Jan 2027 at 10:00, A long name\n<me@test.example> wrote:\n> Hello", "Yes."},
+		{"Ja.\n\nAm 02.01.27 um 10:00 schrieb Shop:\n> Hallo", "Ja."},
+		{"Fine.\n\nFrom: Me <me@test.example>\nSent: Saturday\nTo: Ann\nSubject: Re: x\n\nHello", "Fine."},
+		{"Fine.\n-----Original Message-----\nFrom: x\nhello", "Fine."},
+		{"> open?\nYes\n> on Sunday?\nNo", "> open?\nYes\n> on Sunday?\nNo"},
+		{"Order 12:\n- tea\n\nFrom: here\nBye", "Order 12:\n- tea\n\nFrom: here\nBye"},
+	}
+	for i, x := range texts {
+		m.set(func() { m.box[strconv.Itoa(i+1)] = mail("From: a@x.example\r\n", x[0]) })
+	}
+	list := readMail(t, map[string]any{"after": "77.0.0"})
+	require.Len(t, list, len(texts))
+	for i, x := range texts {
+		assert.Equal(t, x[1], list[i]["new_text"])
+		assert.Equal(t, x[0], list[i]["text"])
+	}
+}
+
+func TestEmailSend_Answer(t *testing.T) {
+	m := mailbox(t)
+	m.set(func() {
+		m.folders = `* LIST (\HasNoChildren \Drafts) "/" "[Gmail]/Entw&APw-rfe"` + "\r\n" + `* LIST () "/" "Sent Items"`
+	})
+	old := map[string]any{
+		"from": "ann@x.example", "reply_to": []any{"help@x.example"}, "subject": "Hours", "message_id": "<2@x>",
+		"references": []any{"<1@x>"}, "to": []any{"me@test.example", "bob@x.example"}, "cc": []any{"help@x.example"},
+	}
+	send := func(more map[string]any) string {
+		t.Helper()
+		args := map[string]any{"answer": old, "text": "Yes"}
+		maps.Copy(args, more)
+		out, err := api.CallTool(t.Context(), "email_send", args)
+		require.NoError(t, err)
+		return out
+	}
+	out := send(map[string]any{"draft": true})
+	assert.Contains(t, out, `"draft": "[Gmail]/Entwürfe"`)
+	assert.Empty(t, m.all(&m.sent), "a draft is not sent")
+	assert.Contains(t, m.all(&m.cmds), `APPEND "[Gmail]/Entw&APw-rfe" (\Draft)`)
+	draft := m.all(&m.saved)
+	for _, part := range []string{
+		"To: help@x.example\r\n", "Subject: Re: Hours\r\n", "In-Reply-To: <2@x>\r\n", "References: <1@x> <2@x>\r\n",
+	} {
+		assert.Contains(t, draft, part)
+	}
+	assert.NotContains(t, draft, "Auto-Submitted", "a person sends the draft")
+
+	old["subject"] = "RE: Hours"
+	m.set(func() { m.saved = nil })
+	out = send(map[string]any{"reply_all": true, "keep_copy": true})
+	assert.Contains(t, out, `"copy": "Sent Items"`)
+	sent := m.all(&m.sent)
+	assert.Contains(t, sent, "Cc: bob@x.example\r\n", "not the own address, and not the one in To again")
+	assert.Contains(t, sent, "Subject: RE: Hours\r\n")
+	assert.Contains(t, sent, "Auto-Submitted: auto-replied\r\n")
+	assert.Contains(t, m.all(&m.saved), "Subject: RE: Hours")
+
+	// The email is out: a copy that fails does not fail the step.
+	t.Setenv("IMAP_HOST", "")
+	assert.Contains(t, send(map[string]any{"keep_copy": true}), "set IMAP_HOST to the IMAP server")
+
+	for want, args := range map[string]map[string]any{
+		"answer is not an email of email_read": {"answer": map[string]any{"x": 1}, "text": "t"},
+		"to has no address":                    {"subject": "s", "text": "t"},
+		"subject is empty":                     {"to": "a@x.example", "text": "t"},
+	} {
+		_, err := api.CallTool(t.Context(), "email_send", args)
+		require.ErrorContains(t, err, want)
+	}
+}
+
+func TestEmailUpdate(t *testing.T) {
+	m := mailbox(t)
+	m.set(func() { m.folders = `* LIST () "/" "INBOX"` + "\r\n" + `* LIST (\Trash) "/" "Bin"` })
+	update := func(args map[string]any) string {
+		t.Helper()
+		out, err := api.CallTool(t.Context(), "email_update", args)
+		require.NoError(t, err)
+		return out
+	}
+	out := update(map[string]any{"id": "1, 2", "move_to": "Büro", "read": true, "flagged": false})
+	assert.JSONEq(t, `{"ids": ["1", "2"], "folder": "Büro", "changed": 2}`, out)
+	cmds := m.all(&m.cmds)
+	for _, want := range []string{
+		`UID STORE 1,2 +FLAGS (\Seen)`, `UID STORE 1,2 -FLAGS (\Flagged)`, `CREATE "B&APw-ro"`, `UID MOVE 1,2 "B&APw-ro"`,
+	} {
+		assert.Contains(t, cmds, want)
+	}
+	m.set(func() { m.cmds, m.noMove = nil, true })
+	assert.Contains(t, update(map[string]any{"id": "1", "move_to": "trash"}), `"folder": "Bin"`)
+	cmds = m.all(&m.cmds)
+	assert.NotContains(t, cmds, "CREATE")
+	assert.Contains(t, cmds, `UID COPY 1 "Bin"`)
+	assert.Contains(t, cmds, "UID EXPUNGE 1")
+	assert.Contains(t, update(map[string]any{"id": "1", "move_to": "archive"}), `"folder": "Archive"`)
+
+	for want, args := range map[string]map[string]any{
+		"no email with the id 7 in INBOX": {"id": "1,7", "read": true},
+		"is not the id of an email":       {"id": "<1@x>", "read": true},
+		"nothing to do":                   {"id": "1"},
+		"id is empty":                     {"id": ",", "read": true},
+		"there is no folder Nope":         {"id": "1", "read": true, "folder": "Nope"},
+	} {
+		_, err := api.CallTool(t.Context(), "email_update", args)
+		require.ErrorContains(t, err, want)
+	}
+}
+
+// Each tool is one file, so the part that signs in is in all three. A change
+// must go in each.
+func TestEmailTools_SamePart(t *testing.T) {
+	part := func(name string) string {
+		data, err := os.ReadFile(filepath.Join("..", "..", "assets", "tools", name+".yaml"))
+		require.NoError(t, err)
+		_, rest, ok := strings.Cut(string(data), "# --- the same in each email tool")
+		require.True(t, ok)
+		same, _, ok := strings.Cut(rest, "# --- end of the part that is the same")
+		require.True(t, ok)
+		return same
+	}
+	assert.Equal(t, part("email_read"), part("email_send"))
+	assert.Equal(t, part("email_read"), part("email_update"))
 }
