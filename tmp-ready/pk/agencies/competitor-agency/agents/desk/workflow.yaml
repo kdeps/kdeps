@@ -324,8 +324,8 @@ resources:
           Counted from the map now. These counts are correct and complete:
           - Competitors in the map: {{ output('counts').total }}
           - Competitors for each segment, the most first: {{ output('counts').segments }}
-          - Who has a free plan: {{ output('counts').free_plan }}
-          - Who has no free plan, and the price: {{ output('counts').no_free_plan }}
+          - These have a free plan: {{ output('counts').free_plan }}
+          - Only these have no free plan, with the price: {{ output('counts').no_free_plan }}
 
           Question: {{ get('question') }}
         scenario:
@@ -345,6 +345,8 @@ resources:
               Statements that work. Change only the words in the WHERE part:
               - All competitors: SELECT name, pricing_model, price, segments FROM competitors ORDER BY name
               - Who sells to one segment: SELECT name, price FROM competitors WHERE segments LIKE '%enterprise%'
+              - Who has no free plan, and the price: SELECT name, price FROM plans WHERE free_plan = 'no'
+              - Who has a free plan: SELECT name, price FROM plans WHERE free_plan = 'yes'
               - Who has one pricing model: SELECT name, price FROM competitors WHERE pricing_model = 'freemium'
               - Strengths and weaknesses: SELECT name, strengths, weaknesses FROM competitors
               - About a subject (one short word): SELECT name, summary FROM competitors WHERE lower(strengths || weaknesses || summary || price) LIKE '%offline%'

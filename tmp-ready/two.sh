@@ -36,13 +36,13 @@ case $w in
     kdeps replay --dir "$here/pk/workflows/skill-agent" --show 2>&1 | head -c 5000
     post http://127.0.0.1:17310/api/v1/run '{"task": "Review the changes of the last commit (HEAD~1..HEAD)"}' 6000
     grep -A1 "Tool call\|WARN" s-skill-agent.log ;;
-  competitor)
+  competitor*)
     up "$here/pk/agencies/competitor-agency"; U=http://127.0.0.1:17230/api/v1
     post $U/competitors '{"name":"Tidechat","notes":"Free plan for up to 10 people. Pro costs $7 a user a month. Made for small business and enterprise teams. No on-premise version."}' 900
     post $U/competitors '{"name":"Zulip"}' 900
     post $U/competitors '{"name":"Bigtalk","notes":"Chat for enterprise only. Price on request."}' 900
     get $U/map 3000
-    post $U/ask '{"question":"Which segment has the most competitors?"}'; post $U/ask '{"question":"Which competitors have no free plan, and what do they charge?"}'; post $U/ask '{"question":"Who sells to small business?"}'; post $U/ask '{"question":"How many competitors do we have, and what are their weaknesses?"}' ;;
+    post $U/ask '{"question":"Which segment has the most competitors?"}'; post $U/ask '{"question":"Which competitors have no free plan, and what do they charge?"}'; post $U/ask '{"question":"Who sells to small business?"}'; post $U/ask '{"question":"How many competitors do we have, and what are their weaknesses?"}'; grep -A1 'Tool call' s-competitor-agency.log ;;
   books)
     for a in bookkeeping-agency docchase-agent; do kdeps install $a | tail -1; done
     up docchase-agent DOCCHASE_BOOKS_URL=http://127.0.0.1:17300
