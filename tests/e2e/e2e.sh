@@ -468,6 +468,7 @@ scenario test_agency.sh
 scenario test_workflow_chat_messages.sh
 scenario test_chat_bots.sh
 scenario test_config_profiles.sh
+scenario test_email_agent.sh
 scenario test_workflow_templates.sh
 scenario test_workflow_context_size.sh
 scenario test_languages.sh

@@ -4,7 +4,7 @@ searchWords: send email mail smtp imap gmail outlook inbox
 
 # Email components
 
-Two kdeps components work with a mailbox. `email_send` sends an email. `email_read` reads emails as a list. Both sign in with one address and its password.
+Three kdeps components work with a mailbox. `email_send` sends an email, or saves it as a draft. `email_read` reads emails as a list. `email_update` moves an email to a folder, or marks it as read (after 3.50.0). They sign in with one address and its password.
 
 **Needs:** [Python 3](/workflow/programs#python) on the computer that runs kdeps.
 
@@ -95,60 +95,30 @@ If the account is not set, the sign-in fails or the server refuses each address,
 
 ## Answer each new email
 
-A [listener](/workflow/input-sources) that calls `email_read` runs the workflow for each new email:
+`kdeps new my-mail --template email-bot` makes an agent that writes a draft for each new email. Its listener is `email_inbox`, and the answer step needs two inputs:
 
 <div v-pre>
 
 ```yaml
-# workflow.yaml
-apiVersion: kdeps.io/v1
-kind: Workflow
-metadata:
-  name: inbox
-  version: 1.0.0
-  targetActionId: reply
-deploy:
-  input:
-    listen:
-      - id: inbox
-        poll:
-          tool: email_read
-          with: { unread: true, mark_read: true }   # each email one time
-          every: 60s
-```
-
-::: warning A failed run does not get the email again
-kdeps marks an email as read when the listener reads it, before the run starts. If the run then fails, for example because the mail server refuses the answer, the email stays read and no later run gets it. The terminal shows the failed run: answer that email by hand, or mark it as unread in the mailbox.
-:::
-
-```yaml
-# resources/answer.yaml
-actionId: answer
-name: Write the answer
-chat:
-  context:
-    prompt: "Answer this email. Subject: {{ input('subject') }}. Text: {{ input('text') }}"
-```
-
-```yaml
 # resources/reply.yaml
 actionId: reply
-name: Send the answer
 flow:
   requires: [answer]
 component:
   name: email_send
   with:
-    to: "{{ input('from') }}"
-    subject: "Re: {{ input('subject') }}"
+    answer: "{{ input() }}"                         # to, subject and the conversation come from this email
     text: "{{ get('answer').message.content }}"
-    in_reply_to: "{{ input('message_id') }}"
+    draft: true                                     # in the Drafts folder; nothing is sent
 ```
 
 </div>
 
+[Answer emails](/workflow/answer-emails) makes this agent step by step, and also sorts a mailbox into folders with `email_update`. All this needs a kdeps release after 3.50.0. That page also says what to do in 3.50.0.
+
 ## Read next
 
+- [Answer emails](/workflow/answer-emails) - an agent for a mailbox
 - [Email components reference](/reference/resources/email) - every input, the mail servers, attachments and errors
 - [Input sources](/workflow/input-sources) - run a workflow for each event, or on a schedule
 - [Secrets](/workflow/secrets) - keep the password in the vault

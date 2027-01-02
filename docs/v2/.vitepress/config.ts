@@ -106,6 +106,7 @@ const readingPath: [string, string, string][] = [
   ['Workflow basics', 'workflow.yaml', '/workflow/configuration'],
   ['Workflow basics', 'Input sources', '/workflow/input-sources'],
   ['Workflow basics', 'Chat bots', '/workflow/chat-bots'],
+  ['Workflow basics', 'Answer emails', '/workflow/answer-emails'],
   ['Workflow basics', 'Watch for changes', '/workflow/watch'],
   ['Workflow basics', 'Store data', '/workflow/databases'],
   ['Workflow basics', 'Make a report', '/workflow/reports'],
@@ -676,6 +677,7 @@ export default defineConfig({
               collapsed: true,
               items: [
                 { text: 'Answers in a chat app', link: '/workflow/chat-bots' },
+                { text: 'Answers and sorts emails', link: '/workflow/answer-emails' },
                 { text: 'Asks for the details of a booking or a request', link: '/workflow/collect-details' },
                 { text: 'Writes a letter or an email to each person in a list', link: '/workflow/letters' },
                 { text: 'Knows your calendar', link: '/workflow/calendar' },

@@ -19,7 +19,7 @@
   steps: [http_request]
   explain: deploy.apiServer.routes
 - words: [email, mail, gmail, outlook, inbox, smtp, imap, newsletter, mailbox]
-  steps: [email_send, email_read]
+  steps: [email_send, email_read, email_update]
 - words: [notify, notification, alert, message, messaging, messenger]
   steps: [slack_post, telegram_post, email_send, discord_post, whatsapp_post]
 - words: [sms, twilio, text message]
