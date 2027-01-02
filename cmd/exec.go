@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,6 +27,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
@@ -67,6 +69,10 @@ func checkRunName(args []string) error {
 	}
 	if _, err := os.Stat(args[0]); err == nil {
 		return nil
+	}
+	if compDir, err := componentInstallDir(); err == nil &&
+		checkPackageName(args[0]) == nil && FindComponentFile(filepath.Join(compDir, args[0])) != "" {
+		return errors.New(notices.Text("run.component", "name", args[0]))
 	}
 	near := projectsIn(".")
 	if agentsDir, err := kdepsAgentsDir(); err == nil {

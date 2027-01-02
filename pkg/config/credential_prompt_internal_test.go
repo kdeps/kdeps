@@ -193,7 +193,7 @@ func TestGenerateAndSaveAPIToken(t *testing.T) {
 	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
 
 	var out testWriter
-	token, err := GenerateAndSaveAPIToken(&out)
+	token, err := GenerateAndSaveAPIToken(&out, "kdeps config --token")
 	require.NoError(t, err)
 	assert.Len(t, token, 32, "generated token is 32 hex chars")
 

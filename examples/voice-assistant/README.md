@@ -10,6 +10,8 @@ Ask a question in your browser and hear the answer.
 - 1.1 GB of disk space for the model, and a computer with 4 GB of memory. The model downloads at the first start.
 - Speakers or headphones. It needs no microphone, no account and no key: you type the question.
 
+Without a graphics card, an answer takes 1 to 5 seconds.
+
 ## Run
 
 ```bash

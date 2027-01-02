@@ -63,7 +63,7 @@ kdeps build --to package my-agent/ --name custom-agent
 ## `kdeps build --to binary` {#kdeps-bundle-prepackage}
 
 Put a project, or a `.kdeps` or `.kagency` package, with the kdeps runtime into a single
-self-contained executable per architecture. The produced binary needs no kdeps
+self-contained executable, for the kind of computer that runs the command. The produced binary needs no kdeps
 installation: running it executes the embedded package directly, on the kdeps
 assets (harness, tool definitions, model registries, ...) of the machine that
 packaged it.
@@ -88,7 +88,7 @@ kdeps build --to binary my-agent-1.0.0.kdeps --include-models
 | Flag | Description | Default |
 |---|---|---|
 | `--output, -o` | Output directory | `.` (current) |
-| `--arch` | Single target (e.g. `linux-amd64`) | all targets |
+| `--arch` | The target (`linux-amd64`, `linux-arm64`, `darwin-amd64`, `darwin-arm64`, `windows-amd64`), or `all` | this computer. In 3.50.0 and older: all |
 | `--kdeps-version` | Runtime version to embed | running binary's version |
 | `--include-models` | Pre-bake the chat models' llamafiles into the executable | off |
 
@@ -114,8 +114,11 @@ does not bundle it. Run `kdeps model llama3.2` first to use a local model.
 **Examples:**
 
 ```bash
-# All architectures
+# For this kind of computer
 kdeps build --to binary my-agent-1.0.0.kdeps
+
+# For each kind
+kdeps build --to binary my-agent-1.0.0.kdeps --arch all
 
 # One target, fully offline (model embedded)
 kdeps build --to binary my-agent-1.0.0.kdeps --arch linux-amd64 --include-models

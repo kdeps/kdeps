@@ -184,6 +184,11 @@ new.gitignore: |
   *.iso
   *.raw
   *.qcow2
+  *-linux-amd64
+  *-linux-arm64
+  *-darwin-amd64
+  *-darwin-arm64
+  *-windows-amd64.exe
   dist/
 
 # kdeps publish --check: how to publish what was checked ({steps} are the release.*
@@ -192,7 +197,6 @@ verify.next: "Next:\n{steps}"
 verify.sell: "To sell it, do none of these git steps, which make the project public: https://kdeps.com/registry/sell"
 # The steps from a project folder to its formula (kdeps publish --check, kdeps publish).
 release.cd: "  cd {dir}"
-release.validate: "  kdeps validate"
 release.init: "  git init -b main"
 release.commit: "  git add .\n  git commit -m \"Release {version}\""
 release.remote: "  # make an empty public repository: https://github.com/new?name={name}&visibility=public\n  git remote add {remote} https://github.com/YOUR-GITHUB-NAME/{name}.git"
@@ -274,7 +278,11 @@ guess.keys: "To see the keys of a step and of workflow.yaml: kdeps explain"
 # kdeps run with nothing to run, and with no API token.
 run.no_project: "\nTo make a project: kdeps new my-agent. If you have a project, go to its folder first, or give the folder to the command"
 run.example_token: "  Warning: KDEPS_API_AUTH_TOKEN is an example from the kdeps documentation, so anyone can guess it. Make your own: openssl rand -hex 32"
-run.no_token: "\nOn your own computer: kdeps run --dev makes a token for you. On a server: set KDEPS_API_AUTH_TOKEN"
+run.no_token: "\nOn your own computer: add --dev to the command, and kdeps makes a token for you. On a server: set KDEPS_API_AUTH_TOKEN"
+run.component: "{name} is a step for a project, not an agent that runs by itself. In a project folder:\n  kdeps add {name}"
+# A program of kdeps build --to binary: who runs it has no kdeps.
+program.missing_config: "Missing runtime configuration. Set each of these in the shell, then start the program again:"
+program.no_token: "no API token yet: start the program with --dev, and it makes one"
 # kdeps env --example.
 env.example.head: |-
   # The variables that this project reads, written by: kdeps env --example
@@ -506,6 +514,15 @@ add.swapped: "the component comes first, then the name of the step: kdeps add {k
 add.name_flag: "The name of the step is the second word: kdeps add http_request fetch"
 # kdeps explain STEP: the word is in keys and components too. kdeps info STEP.
 explain.also: "Keys and components with the word {word}: kdeps explain {word} --verbose"
+# kdeps info FILE: a package that somebody sent.
+info.no_file: "{file} does not exist: give the path of the package file"
+info.file_needs: "It needs these values, in the shell or in .env: {vars}"
+info.agent_file: |-
+  To run it: kdeps run {file} --dev
+  To keep it under its name: kdeps install {file}
+info.component_file: |-
+  To use it in a project: kdeps install {file}
+  Then, in the project folder: kdeps add {name}
 info.function: "{name} is a function of an expression: kdeps explain functions {name}"
 info.step: "{id} is a step of this project: kdeps explain {id}"
 add.next_title: "Next:"
@@ -537,6 +554,10 @@ upgrade.available: "{name} {old} -> {new}: kdeps upgrade {name}"
 upgrade.from_tag: "{name} was installed from {tag}. For another version: kdeps upgrade {repo}@TAG. For the newest code: kdeps upgrade {repo}"
 upgrade.unchanged: "{name} {version}: nothing new in {source}"
 install.set_vars: "  kdeps env {name}   # asks for {vars}, and saves it in {file}"
+install.component_next: |-
+  Next steps:
+    kdeps add {name}   # in a project folder: adds it as a step
+    kdeps info {name}   # its inputs, and how a step uses it
 install.exec_api: "  kdeps run {name} --dev   # starts its API and makes an API token (print it: kdeps config --token)"
 # kdeps search: the groups of results, and what it leaves out.
 search.agents: "Agents (kdeps install NAME, then kdeps run NAME):"
@@ -566,7 +587,7 @@ guess.everyday: "Steps for {word}: {steps}. Add one to a project: kdeps add NAME
 search.none: |-
   Nothing found for {query}. kdeps search lists every agent, kdeps info components every step.
   A step can call any API on the web: kdeps add http_request NAME
-install.copy: "  kdeps new my-{name} --template {name}   # make a project of it that you can change"
+install.copy: "  kdeps new {copy} --template {name}   # make a project of it that you can change"
 install.not_archive: "the file is not a package: kdeps build --to package makes one, and so does a GitHub release (.tar.gz)"
 install.several: "{repo} has several packages: {folders}. Name one: kdeps install {example}"
 install.hidden: "Kdeps hid {name} on kdeps.io while it looks at a problem that was reported with it, so kdeps did not install it.\nIf you installed it before, do not run that copy until the notice on {url}/packages/{name} is gone"
@@ -711,6 +732,25 @@ build.password_in_env: |-
   Warning: deploy.runtime.env has a password as plain text: {keys}
   Everyone who gets the image or the manifests can read it. Take the line out of workflow.yaml, and read the value in the step with secret('NAME'): https://kdeps.com/workflow/secrets#on-a-server
 build.this_computer_only: "The port is open for this computer only (127.0.0.1), because hostIp in workflow.yaml is {host}."
+# kdeps build: what was made, and how another person uses it.
+build.image: "Building the image. The first time takes some minutes (--verbose shows each line)..."
+build.program: "Making {name} with kdeps {version} inside..."
+build.program_skipped: "Not made for {arch}: {error}"
+build.program_next: |-
+  Next steps:
+    {program} --dev   # run it, here or on another computer of this kind: it needs no kdeps
+  For another kind of computer: kdeps build --to binary --arch windows-amd64 (or all)
+build.programs_next: |-
+  Next step: give each person the file for their kind of computer. They need no kdeps:
+    {program} --dev
+build.package_next: |-
+  Next steps:
+    kdeps run {file} --dev   # here, or on the computer of another person who has kdeps
+    kdeps build --to binary {file}   # a program, for a person with no kdeps
+    kdeps build {file}   # a Docker image
+build.component_next: |-
+  Next step, on a computer of another person who has kdeps:
+    kdeps install {file}
 build.no_docker: "kdeps cannot reach Docker. Start Docker (Docker Desktop, or the docker service), then run the command again. To build with no Docker: kdeps build --to binary"
 llm.k8s.no_storage: "A pod that starts again downloads the model again. Add --storage 50Gi to keep it, or build the image with --pull-at-build."
 llm.k8s.no_storage_many: "Each pod downloads the model when it starts. To put the model in the image, build it with --pull-at-build."
@@ -1029,6 +1069,8 @@ publish.next_no_fetch: "\nNext: fill in sha256 and type, and add the formula as 
 publish.now: "It works already, without the list: kdeps install {ref}"
 publish.name_taken: "warning: {registry} already has a package {name}, from {github}. To put yours in the list, change metadata.name in the project file,\nthen release it with a new version"
 publish.changed: "warning: the files changed after {tag}, and the release does not have the changes. To publish them, raise\nmetadata.version, commit, and tag the new version"
+publish.no_project: "no agent, agency or component in {dir}: run kdeps publish in a project folder"
+publish.mistakes: "Correct this before you publish. kdeps validate shows it again, and kdeps validate --fix corrects near names"
 publish.no_release: "GitHub has no release {tag} in {repo} that everybody can download.\nPush the tag, for example:\n  git push origin {tag}\nWhen the tag is there, the repository is private. Make it public:\n  https://github.com/{repo}/settings"
 publish.not_released: "{name} {version} is not on GitHub yet. Do these steps:\n{steps}"
 publish.subfolder: "the project is the folder {folder} of its repository, and a package from GitHub is a whole repository.\nPut the project in a repository of its own, or give kdeps publish the address of its archive"

@@ -1,5 +1,5 @@
 name: chatgpt-clone
-version: "1.0.10"
+version: "1.0.11"
 type: workflow
 description: "A private chat page in your browser, like ChatGPT, with models on your computer"
 tags:

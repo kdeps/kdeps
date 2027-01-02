@@ -107,17 +107,20 @@ const prePackageLong = `Bundle a .kdeps package with the entire kdeps runtime in
 The produced binaries are fully self-contained - no separate kdeps installation is required.
 When executed they automatically detect the embedded .kdeps package and run it.
 
-One binary is created for each supported target (linux-amd64, linux-arm64,
-darwin-amd64, darwin-arm64, windows-amd64).  Use --arch to limit output to a
-single target (useful for CI pipelines or when a release version is not available
-for download).
+The binary is for the kind of computer that runs the command. --arch names
+another one (linux-amd64, linux-arm64, darwin-amd64, darwin-arm64 or
+windows-amd64), or all for a binary of each: kdeps downloads its release for
+those.
 
 Examples:
-  # Produce executables for all architectures
+  # For this kind of computer
   kdeps build --to binary myagent-1.0.0.kdeps
 
-  # Produce a single architecture
-  kdeps build --to binary myagent-1.0.0.kdeps --arch linux-amd64
+  # For another one
+  kdeps build --to binary myagent-1.0.0.kdeps --arch windows-amd64
+
+  # For each one
+  kdeps build --to binary myagent-1.0.0.kdeps --arch all
 
   # Write to a custom output directory
   kdeps build --to binary myagent-1.0.0.kdeps --output dist/

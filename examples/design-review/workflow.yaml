@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: design-review
   description: Four reviewers check a design document in parallel; a rejection ends with a question the next request answers.
-  version: "1.1.1"
+  version: "1.1.2"
   targetActionId: reply
 
 deploy:

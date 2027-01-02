@@ -31,6 +31,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/editorschema"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
@@ -523,9 +524,10 @@ func copyInstead(src, dir string) string {
 }
 
 // warnSameName says that another agent has the name of the one in dir: one
-// that runs, or with nearby, one in a folder next to it.
+// that runs, or with nearby, one in a folder next to it. A package gets no
+// warning: kdeps unpacked it, and a rename there is lost after the run.
 func warnSameName(w io.Writer, dir, name string, nearby bool) {
-	if name == "" {
+	if name == "" || datadir.Origin(dir) != dir {
 		return
 	}
 	var others []string

@@ -10,6 +10,8 @@ Looks in your inbox each minute, and moves each new email to a folder: Bills, Ne
 - 3.2 GB of disk space for the model, and a computer with 8 GB of memory. The model downloads at the first start.
 - A mailbox at Gmail, iCloud, Yahoo or Fastmail, or one with an IMAP server and a password. Outlook, Hotmail and Microsoft 365 take no password. A kdeps release after 3.50.0 signs in with your browser: https://kdeps.com/workflow/outlook-mail
 
+Without a graphics card, sorting an email takes 2 to 8 seconds.
+
 ## Run
 
 ```bash

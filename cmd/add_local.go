@@ -48,9 +48,33 @@ func componentFolderArg(arg string) bool {
 // copied into the project first.
 func resolveAddKind(w io.Writer, dir, kind string) (string, error) {
 	if !componentFolderArg(kind) {
+		if own := installedComponent(dir, kind); own != "" {
+			return adoptComponentFolder(w, dir, own)
+		}
 		return kind, nil
 	}
 	return adoptComponentFolder(w, dir, kind)
+}
+
+// installedComponent is the folder of the component that kdeps install put on
+// this computer under name, or "". One of the project or of kdeps itself wins.
+// The copy in the project makes the project work on another computer too.
+func installedComponent(dir, name string) string {
+	installed, err := componentInstallDir()
+	if err != nil || checkPackageName(name) != nil {
+		return ""
+	}
+	folder := filepath.Join(installed, name)
+	if yamlparser.FindComponentFile(folder) == "" {
+		return ""
+	}
+	if _, err = os.Stat(filepath.Join(dir, "components", name)); err == nil {
+		return ""
+	}
+	if _, err = yamlparser.AssetComponent(name); err == nil {
+		return ""
+	}
+	return folder
 }
 
 // adoptComponentFolder copies the component in folder src into the project's

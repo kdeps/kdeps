@@ -28,6 +28,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/version"
 )
 
@@ -39,9 +40,7 @@ func performDockerBuild(
 	flags *BuildFlags,
 ) error {
 	kdeps_debug.Log("enter: performDockerBuild")
-	fmt.Fprintln(os.Stdout, "Package extracted")
-	fmt.Fprintln(os.Stdout, "Dockerfile generated")
-	fmt.Fprintln(os.Stdout, "Building image...")
+	fmt.Fprintln(os.Stdout, notices.Text("build.image"))
 
 	imageName, err := dockerBuildImageFunc(ctx, builder, workflow, packagePath, flags.NoCache)
 	if err != nil {

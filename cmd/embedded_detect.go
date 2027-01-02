@@ -23,6 +23,7 @@ import (
 	"os"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // detectPayloadRange returns the file offset and byte-size of the embedded
@@ -93,6 +94,34 @@ func HasEmbeddedPackage(execPath string) bool {
 
 	_, _, ok = detectPayloadRange(f, info.Size())
 	return ok
+}
+
+// packedProgram is the command that started this program when it is one of
+// kdeps build --to binary, or "". Who runs it has no kdeps, so a text for that
+// person names the program.
+func packedProgram() string {
+	exe, err := osExecutable()
+	if err != nil || !HasEmbeddedPackage(exe) {
+		return ""
+	}
+	return shellPath(os.Args[0])
+}
+
+// tokenCommand prints the API token of this computer.
+func tokenCommand() string {
+	if program := packedProgram(); program != "" {
+		return program + " " + embeddedTokenFlag
+	}
+	return "kdeps config --token"
+}
+
+// missingConfigHead is the first line of the block that names what is not set.
+// Who runs a packed program has no kdeps env and no project folder for a .env.
+func missingConfigHead() string {
+	if packedProgram() != "" {
+		return notices.Text("program.missing_config")
+	}
+	return notices.Text("run.missing_config")
 }
 
 // DetectEmbeddedPackage inspects the binary at execPath for an appended .kdeps package.
