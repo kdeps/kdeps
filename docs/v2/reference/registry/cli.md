@@ -44,7 +44,7 @@ Each is a top-level `kdeps` command.
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens that its tool definition adds in an agent loop to the LLM context; `--assets` counts the assets of kdeps on each shelf, with their context tokens; `kdeps list <shelf>` shows the assets of one shelf with version and state, and `--assets --verbose` shows them all |
 | `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `kdeps verify`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands. |
 | `kdeps publish OWNER/REPO@TAG` | The same for a release, from any folder: print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
-| `kdeps edit NAME...` | Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps upgrade --check` replaces the copy, and your change with it |
+| `kdeps edit --formula NAME...` | (After 3.50.0. In 3.50.0: `kdeps edit NAME...`) Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps upgrade --check` replaces the copy, and your change with it |
 | `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
 | `kdeps mirror DIR` | Copy every registry index, every package archive, every asset version and PyBot into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
 | `kdeps store buy NAME` | Print the price of a paid package and the address of its page on kdeps.io, where you pay. See [Paid packages](#paid-packages) |
@@ -284,6 +284,7 @@ $ kdeps install invoice-bot
 ```bash
 kdeps search invoice
 kdeps search web page                # both words (after 3.50.0)
+kdeps search weather                 # an everyday word finds the steps for the task (after 3.50.0)
 kdeps search '/^invoice-/'
 kdeps install invoice-bot
 kdeps install acme/tools/invoice-bot

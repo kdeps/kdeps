@@ -226,6 +226,13 @@ func notCommandError(root *cobra.Command, args []string, typed string) error {
 			guess,
 		)
 	}
+	// A word that kdeps knows, such as email, is no typing error of a command.
+	_, word, _ := suggest.Everyday(typed)
+	exact := word != "" && strings.Contains(strings.ToLower(typed), word)
+	if hint := everydayHint(typed); hint != "" && (exact || len(nearCommands(root, typed)) == 0) {
+		return fmt.Errorf("%q is not a kdeps command or a file. %s\nRun kdeps --help to see the commands",
+			typed, hint)
+	}
 	return unknownCommandError(root, typed)
 }
 
@@ -254,6 +261,20 @@ func rejectUnknownSubcommands(parent *cobra.Command) {
 // unknownCommandError names the mistyped word, the commands close to it, and
 // a subcommand of another group with that exact name (package: bundle package).
 func unknownCommandError(cmd *cobra.Command, word string) error {
+	near := nearCommands(cmd, word)
+	msg := fmt.Sprintf("%q is not a %s command", word, cmd.CommandPath())
+	if !cmd.HasParent() {
+		msg = fmt.Sprintf("%q is not a kdeps command or a file", word)
+	}
+	if len(near) > 0 {
+		msg += ". Did you mean " + strings.Join(near, " or ") + "?"
+	}
+	return fmt.Errorf("%s\nRun %s --help to see the commands", msg, cmd.CommandPath())
+}
+
+// nearCommands are the commands below cmd that are close to word, and the
+// commands of its groups with exactly that name.
+func nearCommands(cmd *cobra.Command, word string) []string {
 	if cmd.SuggestionsMinimumDistance <= 0 {
 		cmd.SuggestionsMinimumDistance = 2
 	}
@@ -268,14 +289,7 @@ func unknownCommandError(cmd *cobra.Command, word string) error {
 			}
 		}
 	}
-	msg := fmt.Sprintf("%q is not a %s command", word, cmd.CommandPath())
-	if !cmd.HasParent() {
-		msg = fmt.Sprintf("%q is not a kdeps command or a file", word)
-	}
-	if len(near) > 0 {
-		msg += ". Did you mean " + strings.Join(near, " or ") + "?"
-	}
-	return fmt.Errorf("%s\nRun %s --help to see the commands", msg, cmd.CommandPath())
+	return near
 }
 
 // explainArgErrors replaces the raw cobra and pflag text for a wrong

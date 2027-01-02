@@ -66,7 +66,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps forget` | [Machine commands](/reference/cli-machine#kdeps-forget) | Find what kdeps keeps about a person, and delete it |
 | `kdeps clean` | [Machine commands](/reference/cli-machine#kdeps-clean) | Show what kdeps keeps on this computer, and remove what you name |
 | `kdeps backup` / `kdeps restore` | [Machine commands](/reference/cli-machine#kdeps-backup) | Write your settings, secrets, agents and notes to one file, and put them back |
-| `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open a formula in the local registry copy |
+| `kdeps edit` | [Dev commands](/reference/cli-dev#kdeps-edit) | Open the project or a step in your editor (after 3.50.0) |
 | `kdeps secret` | [Machine commands](/reference/cli-machine#kdeps-secret) | Set, list, remove and edit secrets in the encrypted vault |
 | `kdeps compare` | [Dev commands](/reference/cli-dev#kdeps-compare) | Compare models, or your changes with the last commit, on the tests of a project |
 | `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |

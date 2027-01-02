@@ -306,9 +306,16 @@ func unknownComponentMessage(name string, candidates []string) string {
 		}
 		return text
 	}
-	return fmt.Sprintf(
+	text := fmt.Sprintf(
 		"component %q not found: it is not in components/ and not a kdeps component"+
 			" (install a registry one with: kdeps install %s)", name, name)
+	if task, word, ok := suggest.Everyday(name); ok {
+		steps := slices.DeleteFunc(task.Steps, func(step string) bool { return step == "chat" }) // no component
+		if len(steps) > 0 {
+			text += fmt.Sprintf(". Components for %s: %s", word, strings.Join(steps, ", "))
+		}
+	}
+	return text
 }
 
 // componentCandidates lists the component names a call could have meant: the

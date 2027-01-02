@@ -170,7 +170,7 @@ func TestRunEdit_OpensFormulaInRegistryCopy(t *testing.T) {
 	c := &cobra.Command{}
 	var out bytes.Buffer
 	c.SetOut(&out)
-	require.NoError(t, runEdit(c, []string{"invoice-bot"}))
+	require.NoError(t, editFormulas(c, []string{"invoice-bot"}))
 	assert.True(
 		t,
 		strings.HasSuffix(opened, filepath.Join("registries", "kdeps", "registry", "formulas", "invoice-bot.yaml")),
@@ -179,6 +179,6 @@ func TestRunEdit_OpensFormulaInRegistryCopy(t *testing.T) {
 	assert.Contains(t, out.String(), "https://github.com/kdeps/registry/blob/HEAD/formulas/invoice-bot.yaml")
 
 	launchEditorFunc = func(string) error { return errors.New("editor failed") }
-	require.ErrorContains(t, runEdit(c, []string{"invoice-bot"}), "editor failed")
-	require.Error(t, runEdit(c, []string{"no-such-formula"}))
+	require.ErrorContains(t, editFormulas(c, []string{"invoice-bot"}), "editor failed")
+	require.Error(t, editFormulas(c, []string{"no-such-formula"}))
 }

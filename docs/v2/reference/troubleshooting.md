@@ -87,6 +87,8 @@ Error: "chatgpt-clone" does not exist: give a workflow.yaml, its folder, or an i
 If it is an agent on kdeps.io, install it first: kdeps install chatgpt-clone
 ```
 
+When kdeps.io has no agent of that name either, the last line is `No agent of kdeps.io has this name. Find one: kdeps search NAME` (after 3.50.0).
+
 `kdeps run` starts a project folder, a `workflow.yaml` or an agent that is installed on this computer. It does not install an agent.
 
 Releases up to 3.48.0 print only the first part, up to `(see kdeps list)`.

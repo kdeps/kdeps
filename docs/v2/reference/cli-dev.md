@@ -734,7 +734,7 @@ The line `read its output` has an expression that works as it is. For a componen
 - The Tab key completes the name of a step after `--before`, as it does for `kdeps rename` and `kdeps remove`, and the name of a component for `kdeps add`, `kdeps explain` and `kdeps info`, also one that kdeps has not downloaded yet.
 - For `chat`, the next steps say `get('NAME').message.content`: the text of the answer is in `message.content`.
 - The first argument is a component (one in `components/`, or a kdeps component) or `chat`. `kdeps info components` lists the names of the kdeps components, one line for each family of names (`kdeps info components --verbose` has each with its purpose, and with `not installed` for one that kdeps downloads on its first use), and `kdeps info components/NAME` shows the inputs of one.
-- A name that no component has gives an error with the closest name, also for a component that is not on this computer yet: `no component named "htp_request" (did you mean "http_request"?)`. A word that is part of other names gives those names: `kdeps add email` answers `with "email" in the name: email_read, email_send`. `kdeps validate` gives the same help for a `component:` name in a resource file. A correct name needs no install: kdeps downloads the component the first time a project uses it.
+- A name that no component has gives an error with the closest name, also for a component that is not on this computer yet: `no component named "htp_request" (did you mean "http_request"?)`. An everyday word gives the steps for that task, each with what it does: `kdeps add weather` shows `http_request` and `web_search`, and `kdeps add database` shows `sql` (after 3.50.0). `kdeps validate` gives the same help for a `component:` name in a resource file. A correct name needs no install: kdeps downloads the component the first time a project uses it.
 - The first argument can also be the folder of a component you wrote (`kdeps new NAME --template component`): a path with a `/`, or starting with `.` or `~`. kdeps copies it into `components/NAME/` (leaving out `.git`) and adds a step that calls it. When `components/NAME/` is already there, kdeps uses it as it is: delete it to copy the folder again.
 - `kdeps add connector NAME` writes `components/NAME/tool.yaml`, a call of a web service with a token, and a step that calls it. Edit the address, the token and the inputs in that file. See [Your own connector](/reference/resources/connectors#your-own-connector).
 - `kdeps add curl` and a curl command write an `http_request` step with the same request, and put the keys in `.env`. Its own options are `--try` (send the request now and show the fields of the answer), `--id NAME`, `--before STEP` and `--dir`; all others are those of curl. With no command, it reads one from the terminal or from stdin. An option of curl that it does not know is an error, and kdeps writes no file. See [Use an API from its documentation](/workflow/use-an-api).
@@ -970,6 +970,7 @@ Show or switch the model of each chat step in a project. Run it in the project f
 ```bash
 kdeps model                          # show the model of each chat step in resources/
 kdeps model --list                   # the local models that kdeps knows; needs no project
+kdeps model mistral                  # a part of a name: shows the models that have it (after 3.50.0)
 kdeps model --list qwen              # those with qwen in the name, each with its other sizes
 kdeps model llama3.2                 # local llamafile: 1B, 1.1 GB, offline
 kdeps model ministral3               # local llamafile: 3B, 3.2 GB, calls tools
@@ -1137,11 +1138,26 @@ When a step starts to wait, `kdeps run` prints a `Waiting for approval` line wit
 
 ## `kdeps edit`
 
-Open a formula in the local copy of its registry (`~/.kdeps/registries/<owner>/<repo>/formulas/<name>.yaml`). `kdeps install` reads the changed file at once, so you can test the change. `kdeps upgrade --check` replaces the copy, so publish the change on GitHub: kdeps prints the link.
+Open the project or one of its steps in your editor. Run it in the project folder. This needs a kdeps release after 3.50.0: in 3.50.0, `kdeps edit NAME` opens a formula.
 
 ```bash
-kdeps edit chatgpt-clone                     # a formula by name
-KDEPS_EDITOR=code kdeps edit acme/tools/scraper
+kdeps edit                                   # workflow.yaml
+kdeps edit fetch                             # the file of the step fetch
+KDEPS_EDITOR=code kdeps edit fetch llm       # two steps, in VS Code
+```
+
+| Flag | Description |
+|------|-------------|
+| `--dir` | Project folder (default: this folder) |
+| `--formula` | Open the registry entry of each package NAME |
+
+A ready-made agent of kdeps.io is not a project of yours: `kdeps upgrade` replaces its files. Make a project of it, and edit that: `kdeps new my-chatgpt-clone --template chatgpt-clone`.
+
+`--formula` opens a formula in the local copy of its registry (`~/.kdeps/registries/<owner>/<repo>/formulas/<name>.yaml`), and so does a name with its registry. `kdeps install` reads the changed file at once, so you can test the change. `kdeps upgrade --check` replaces the copy, so publish the change on GitHub: kdeps prints the link.
+
+```bash
+kdeps edit --formula chatgpt-clone           # a formula by name
+kdeps edit acme/tools/scraper                # a formula of another registry
 ```
 
 **Editor resolution:** `$KDEPS_EDITOR` > `$VISUAL` > `$EDITOR` > `vi`
