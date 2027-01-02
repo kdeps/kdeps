@@ -240,13 +240,13 @@ notepad resources\response.yaml
 
 :::
 
-Any other text editor is good too. In `nano`, `Ctrl+O` and Enter save the file, and `Ctrl+X` closes it. Below the line `answer:`, add one line:
+Any other text editor is good too. In `nano`, `Ctrl+O` and Enter save the file, and `Ctrl+X` closes it. Below the line `answer:`, paste this line:
 
 ```yaml
     question: get('q')
 ```
 
-Start it with four spaces, so that it is exactly below `answer:`. In YAML, the spaces at the start of a line say what belongs together, and a tab does not work.
+Start it with four spaces, so that it is exactly below `answer:`. In YAML, the spaces at the start of a line say what belongs together, and a tab does not work. If you type the line, TextEdit on a Mac can make `Question` of `question`.
 
 Save the file. If you made a mistake, the terminal of `kdeps run --dev` shows `Reload failed` with the number of the line, and the agent continues with the old file. Ask again with `curl`. The page shows only `answer`:
 
