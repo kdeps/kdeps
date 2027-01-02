@@ -431,7 +431,8 @@ YAML
     ls -l server.*
     build tls
     sudo chown 101 server.key # as the page says: the user of an Alpine image
-    up tls -p 443:443 -v "$PWD/server.crt:/run/secrets/server.crt:ro" -v "$PWD/server.key:/run/secrets/server.key:ro" tls:1.0.0
+    # 127.0.0.1: some GitHub runners have a program of their own on 127.0.0.2:443.
+    up tls -p 127.0.0.1:443:443 -v "$PWD/server.crt:/run/secrets/server.crt:ro" -v "$PWD/server.key:/run/secrets/server.key:ro" tls:1.0.0
     out="$(curl -ksS -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" https://localhost/api/v1/chat 2>&1)"; echo "$out"
     has "$out" '"success":true' "HTTPS with a key of the user of the container"
     logs tls
@@ -453,7 +454,7 @@ YAML
     build acme
     "$KDEPS_BIN" build --to package acme >/dev/null && cat docker-compose.yml
     has "$(cat docker-compose.yml)" '"80:80"' "Compose opens port 80 for Let's Encrypt"
-    up acme -p 80:80 -p 443:443 -v kdeps-le:/var/lib/kdeps/letsencrypt acme:1.0.0
+    up acme -p 127.0.0.1:80:80 -p 127.0.0.1:443:443 -v kdeps-le:/var/lib/kdeps/letsencrypt acme:1.0.0
     docker exec acme sh -c 'ls -ld /var/lib/kdeps/letsencrypt; touch /var/lib/kdeps/letsencrypt/x' && pass "kdeps can write the certificate folder" || fail "kdeps cannot write the certificate folder"
     curl -sS -i http://localhost/ | head -5
     logs acme

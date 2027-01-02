@@ -50,7 +50,8 @@ func TestLockVenv_SecondTakerWaitsForTheFirst(t *testing.T) {
 	unlock()
 	select {
 	case at := <-got:
-		assert.True(t, at.After(released), "taken only after the first holder let go")
+		// The clock of Windows is coarse: both times can be the same.
+		assert.False(t, at.Before(released), "taken only after the first holder let go")
 	case <-time.After(5 * time.Second):
 		t.Fatal("the waiting taker never got the lock")
 	}
