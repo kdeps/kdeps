@@ -19,6 +19,14 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
+## After 3.50.0 (in the nightly build, not in a release yet)
+
+**You must do:** nothing.
+
+- `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
+- `kdeps test`, `validate`, `doctor` and `env` take the name of an installed agent, as `kdeps run` does. A file or a folder of that name comes first.
+- `kdeps validate` has no false warning any more for `validations.routes` with the path of a listener, such as `/listen/tick`.
+
 ## 3.50.0
 
 We ran 128 projects with 3.49.0 and with the code of 3.50.0: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. We also started the 49 agents that have an API, and sent them the same requests: the answers were the same, also with the data that 3.49.0 had saved. No project file needs a change for the new version to read it.

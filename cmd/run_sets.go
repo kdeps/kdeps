@@ -118,7 +118,7 @@ func workflowPathFor(cmd *cobra.Command) string {
 	case top.Name() == runName:
 		return installedAgentFolder(pathArg(installedAgentArg(args))[0])
 	case top.Name() == "test", top.Name() == "validate":
-		return pathArg(args)[0]
+		return installedAgentFolder(pathArg(args)[0])
 	default:
 		return ""
 	}

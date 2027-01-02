@@ -27,6 +27,24 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
+// A listener runs the steps with the path /listen/ID.
+func TestAnalyzeWorkflow_RouteOfAListener(t *testing.T) {
+	wf := &domain.Workflow{
+		Metadata: domain.WorkflowMetadata{Name: "w", TargetActionID: "answer"},
+		Settings: domain.WorkflowSettings{
+			APIServer: &domain.APIServerConfig{Routes: []domain.Route{{Path: "/api/a", Methods: []string{"GET"}}}},
+			Input:     &domain.InputConfig{Listen: []domain.ListenSpec{{ID: "tick"}}},
+		},
+		Resources: []*domain.Resource{{ActionID: "answer", Validations: &domain.ValidationsConfig{
+			Routes: []string{"/api/a", "/listen/tick", "/listen/tock"},
+		}}},
+	}
+	warnings := validator.AnalyzeWorkflow(wf).Warnings()
+	if assert.Len(t, warnings, 1) {
+		assert.Contains(t, warnings[0].Message, `"/listen/tock" is not a path`)
+	}
+}
+
 func TestAnalyzeWorkflow_UnansweredRoutes(t *testing.T) {
 	tests := []struct {
 		name  string

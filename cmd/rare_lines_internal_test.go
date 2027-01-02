@@ -48,7 +48,8 @@ func TestPrintRegistrySearchResults_NoPackagesYet(t *testing.T) {
 	var out bytes.Buffer
 	cmd := &cobra.Command{}
 	cmd.SetOut(&out)
-	printRegistrySearchResults(cmd, nil, "")
+	useFormulas(t)
+	require.NoError(t, doRegistrySearch(cmd, "", "", 0, false))
 	assert.Equal(t, "The registries have no such packages yet\n", out.String())
 }
 
