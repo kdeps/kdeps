@@ -145,6 +145,8 @@ deploy:
 
 A call with its own `packages` gets only those.
 
+`kdeps build` puts the Python version and the packages of `workflow.yaml` in the Docker image. The packages of a call are not in it: the container downloads them at the first call. See [Python dependencies](/reference/deploy/docker#python-dependencies).
+
 kdeps builds the venv one time and uses it again. Without `venvName`, kdeps makes the name from the package list. As a result, two resources with the same packages use one venv. Give a `venvName` to isolate a resource from everything else:
 
 <div v-pre>

@@ -16,7 +16,7 @@ In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds 
 | <span v-pre>`safe(record, path)`</span> | A field deep in a record by its path, or nothing when a part of the path is not there | <span v-pre>`safe({user: {city: 'Oslo'}}, 'user.city')`</span> gives <span v-pre>`Oslo`</span> |
 | <span v-pre>`env(name, default?)`</span> | An environment variable, or the default when it is not set | <span v-pre>`env('APP_ENV', 'development')`</span> |
 | <span v-pre>`secret(name)`</span> | A secret from the vault of kdeps secret | <span v-pre>`secret('API_KEY')`</span> |
-| <span v-pre>`file(pattern, selector?)`</span> | The text of a file of the project by its path, or of the uploaded files that match a pattern. The selector is 'first', 'last', 'count' or 'all' | <span v-pre>`file('*.pdf', 'count')`</span> |
+| <span v-pre>`file(pattern, selector?)`</span> | The text of a file of the project by its path, or of the files that match a pattern. For an uploaded file, use get('file'). The selector is 'first', 'last', 'count' or 'all' | <span v-pre>`file('*.pdf', 'count')`</span> |
 | <span v-pre>`filePaths(pattern)`</span> | The paths of the files in a folder of the project, or of the files that match a pattern, sorted by name | <span v-pre>`filePaths('invoices/*.pdf')`</span> |
 | <span v-pre>`fileExists(path)`</span> | True when there is a file at the path | <span v-pre>`fileExists('/no/such/file')`</span> gives <span v-pre>`false`</span> |
 | <span v-pre>`componentDir()`</span> | The folder of the component that the step is in | <span v-pre>`componentDir()`</span> |

@@ -58,7 +58,7 @@ func (e *Engine) componentVenv(packages []string, ctx *ExecutionContext) (string
 	))
 
 	m := pythonManagerFactory(pythonpkg.IOToolsBaseDir())
-	requirementsFile := ctx.Workflow.Settings.AgentSettings.RequirementsFile
+	requirementsFile := ctx.Workflow.FindFile(ctx.Workflow.Settings.AgentSettings.RequirementsFile)
 	return m.EnsureVenv(ctx.Ctx, pythonVersion, allPkgs, requirementsFile, "")
 }
 

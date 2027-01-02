@@ -20,6 +20,8 @@ package python_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"os"
 	"path/filepath"
@@ -868,4 +870,58 @@ func TestGetVenvName_SpecifiersMakeASafeName(t *testing.T) {
 	assert.NotEqual(t, lt, gt, "two specifiers of one package are two venvs")
 	assert.NotContains(t, m.GetVenvName("3.12", []string{"a>=1", "b[extra]", "c:1", "d*"}, ""), ">")
 	assert.Equal(t, "venv-3.12-requests==2.31.0", m.GetVenvName("3.12", []string{"requests==2.31.0"}, ""))
+}
+
+// A changed requirements file is another environment, and the same file in
+// another folder is not.
+func TestManager_GetVenvName_RequirementsContent(t *testing.T) {
+	manager := python.NewManager("/tmp")
+	file := func(content string) string {
+		name := filepath.Join(t.TempDir(), "requirements.txt")
+		require.NoError(t, os.WriteFile(name, []byte(content), 0o600))
+		return name
+	}
+	first := manager.GetVenvName("3.12", nil, file("qrcode"))
+	assert.Equal(t, first, manager.GetVenvName("3.12", nil, file("qrcode")))
+	assert.NotEqual(t, first, manager.GetVenvName("3.12", nil, file("qrcode==8")))
+	assert.NotEqual(t, first, manager.GetVenvName("3.12", []string{"pandas"}, file("qrcode")))
+}
+
+// In an image, a step runs in the environment of the image when that has all
+// that the step needs.
+func TestManager_EnsureVenv_OfTheImage(t *testing.T) {
+	image, requirements := t.TempDir(), filepath.Join(t.TempDir(), "requirements.txt")
+	require.NoError(t, os.WriteFile(requirements, []byte("qrcode\n"), 0o600))
+	sum := sha256.Sum256([]byte("qrcode\n"))
+	has := "python 3.11\npandas>=2.0\nnumpy\n" + hex.EncodeToString(sum[:]) + "  -\n"
+	var calls int
+	old := python.RunUVFunc
+	t.Cleanup(func() { python.RunUVFunc = old })
+	python.RunUVFunc = func(context.Context, []string, []string) error {
+		calls++
+		return errors.New("no network")
+	}
+	manager := python.NewManager(t.TempDir())
+	t.Setenv(python.ImageVenvEnv, image)
+	_, err := manager.EnsureVenv(t.Context(), "3.11", nil, "", "")
+	require.Error(t, err, "the image does not say what it has")
+
+	require.NoError(t, os.WriteFile(filepath.Join(image, python.ImageVenvHas), []byte(has), 0o600))
+	for _, packages := range [][]string{nil, {"numpy"}, {"numpy", "pandas>=2.0"}} {
+		dir, venvErr := manager.EnsureVenv(t.Context(), "3.11", packages, requirements, "")
+		require.NoError(t, venvErr)
+		assert.Equal(t, image, dir)
+	}
+	calls = 0
+	for _, ask := range []struct{ version, pkg, requirements, name string }{
+		{"3.12", "numpy", "", ""},
+		{"3.11", "scipy", "", ""},
+		{"3.11", "numpy", filepath.Join(image, python.ImageVenvHas), ""},
+		{"3.11", "numpy", "missing.txt", ""},
+		{"3.11", "numpy", "", "own"},
+	} {
+		_, err = manager.EnsureVenv(t.Context(), ask.version, []string{ask.pkg}, ask.requirements, ask.name)
+		require.Error(t, err)
+	}
+	assert.Equal(t, 5, calls)
 }

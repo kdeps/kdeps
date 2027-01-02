@@ -24,6 +24,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -373,6 +374,19 @@ func (c *LetsEncryptConfig) Hosts() []string {
 		out = append(out, h)
 	}
 	return out
+}
+
+// HTTPChallengePort is the port of HTTPChallengeAddr, and 0 when there is none.
+func (c *LetsEncryptConfig) HTTPChallengePort() int {
+	if c == nil {
+		return 0
+	}
+	addr := ":80"
+	if c.HTTPChallengeAddr != nil {
+		addr = *c.HTTPChallengeAddr
+	}
+	port, _ := strconv.Atoi(addr[strings.LastIndex(addr, ":")+1:])
+	return port
 }
 
 // Validate checks required Let's Encrypt fields.

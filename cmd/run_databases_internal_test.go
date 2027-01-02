@@ -25,6 +25,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -151,13 +152,14 @@ func TestDockerCompose_AVolumeForTheDatabases(t *testing.T) {
 	body := dockerComposeBody(dir, loadShop(t, dir))
 	assert.Contains(t, body, "      - \"shop-data:/app/data\"\n")
 	assert.Contains(t, body, "\nvolumes:\n  shop-data:\n    name: shop-data\n")
+	assert.Contains(t, body, "      - \"shop-state:/home/kdeps/.kdeps\"\n")
 	assert.Contains(t, body, "      - KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION\n")
 	var file map[string]any
 	require.NoError(t, yaml.Unmarshal([]byte(body), &file))
 
 	dir = shopProject(t, "{setup: db/, file: shop.db}")
 	body = dockerComposeBody(dir, loadShop(t, dir))
-	assert.NotContains(t, body, "volumes:")
+	assert.NotContains(t, body, "/app")
 	assert.Contains(t, body, "Set file: data/main.db in databases:.")
 }
 
@@ -193,4 +195,42 @@ func TestUninstall_KeepsAnAgentWithData(t *testing.T) {
 	assert.DirExists(t, installed)
 	require.NoError(t, uninstall("shop", "--delete-data"))
 	assert.NoDirExists(t, installed)
+}
+
+// A web server with a port of its own, and the check of Let's Encrypt, need
+// their ports open too.
+func TestContainer_EachPortIsOpen(t *testing.T) {
+	wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "shop", Version: "1.0.0"}}
+	wf.Settings.APIServer = &domain.APIServerConfig{PortNum: 443}
+	wf.Settings.WebServer = &domain.WebServerConfig{PortNum: 8443}
+	wf.Settings.LetsEncrypt = &domain.LetsEncryptConfig{Domain: "api.example.com", CacheDir: "/var/lib/certs"}
+	flags := strings.Join(dockerRunFlags(wf), " ")
+	assert.Contains(t, flags, "-p 443:443 -p 8443:8443 -p 80:80")
+	assert.Contains(t, flags, "-v shop-var-lib-certs:/var/lib/certs")
+	body := dockerComposeBody(t.TempDir(), wf)
+	assert.Contains(t, body, "    ports:\n      - \"443:443\"\n      - \"8443:8443\"\n      - \"80:80\"\n")
+	assert.Empty(t, morePorts(nil))
+}
+
+// /app/data and /data both give the name "data": one volume for both would mix
+// them, and Compose refuses a name that is there twice.
+func TestContainer_EachVolumeHasANameOfItsOwn(t *testing.T) {
+	wf := &domain.Workflow{
+		Metadata: domain.WorkflowMetadata{Name: "shop", Version: "1.0.0"},
+		Databases: map[string]domain.Database{
+			"main": {}, "state": {File: "state/x.db"}, "usage": {File: "usage/x.db"},
+		},
+	}
+	wf.Settings.Session = &domain.SessionConfig{Path: "/data/sessions.db"}
+	wf.Settings.Limits = &domain.LimitsConfig{Tokens: &domain.UsageLimit[int64]{Day: 100}}
+	body := dockerComposeBody(t.TempDir(), wf)
+	for _, volume := range []string{
+		"shop-data:/app/data", "shop-data-2:/data", "shop-state:/app/state", "shop-usage:/app/usage",
+		"shop-state-2:/home/kdeps/.kdeps",
+	} {
+		assert.Equal(t, 1, strings.Count(body, `"`+volume+`"`), volume)
+	}
+	var parsed map[string]any
+	require.NoError(t, yaml.Unmarshal([]byte(body), &parsed), body)
+	assert.Len(t, parsed["volumes"], 5)
 }

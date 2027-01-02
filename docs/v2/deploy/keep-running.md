@@ -159,9 +159,7 @@ kdeps build .                  # makes the image that the file names
 docker compose up -d           # reads KDEPS_API_AUTH_TOKEN from .env or the shell
 ```
 
-::: warning What a new container loses
-The file has a volume only for a database of the project. Conversations of an agent loop, memory and sessions are in the container, and go when you replace the container.
-:::
+The file has volumes for the databases of the project and for what the agent saves: conversations, memory, saved values and reminders (after 3.49.0). So this data stays when you replace the container. A file from kdeps 3.49.0 or older has a volume for the databases only: run `kdeps build --to package .` again.
 
 See [Docker](/deploy/docker).
 

@@ -184,7 +184,7 @@ If a reminder has no use when it is late, set `ttl` on the listener: with `ttl: 
 
 ## Good to know
 
-- The jobs are in `~/.kdeps/later`, one file for each workflow name. They survive a restart and an update. In a container, keep `~/.kdeps` on a volume.
+- The jobs are in `~/.kdeps/later`, one file for each workflow name. They survive a restart and an update. In a container, keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data).
 - Two `kdeps run` of the same workflow share the jobs, and each job runs one time.
 - With [`scale: {min: 0}`](/reference/workflow/configuration#scale), a job wakes the workflow on one machine.
 - A step can set `owner:`, such as the id of a chat. `later_list` and `later_cancel` with the same `owner` find only those jobs.

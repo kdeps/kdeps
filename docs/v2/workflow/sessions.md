@@ -295,6 +295,8 @@ session:
   path: "/data/sessions.db"
 ```
 
+`kdeps build` makes the folder of `path` in the image, so that the agent can write in the volume. The `docker-compose.yml` of `kdeps build --to package` has this volume already. Both need a kdeps release after 3.49.0. With 3.49.0 or older, the container stops with `permission denied`.
+
 ### Shared sessions
 
 One process at a time can open a session file, so two containers, or two workflows with the same `path`, cannot share it. With more than one container, send each caller to the same container (sticky sessions), or keep the shared values in a database with the [`sql` component](/workflow/resources/sql).

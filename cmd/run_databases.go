@@ -177,23 +177,36 @@ func noteDatabaseLeftOut(dir, path string) {
 	fmt.Fprintln(os.Stdout, notices.Text("package.database_left_out", "file", rel))
 }
 
-// databaseVolume is a folder of databases, or of the usage history, in a
-// container, and the volume that keeps it.
+// databaseVolume is a folder of data in a container, and the volume that keeps it.
 type databaseVolume struct{ name, folder string }
 
-// databaseVolumes are the volumes that a container of workflow needs. The
-// names have no part that depends on the folder of the compose file, so that
-// docker run and docker compose use the same data.
+// databaseVolumes are the volumes that docker run of workflow needs. The names
+// have no part that depends on the folder of the compose file, so that docker
+// run and docker compose use the same data.
 func databaseVolumes(workflow *domain.Workflow) []databaseVolume {
 	var out []databaseVolume
-	for _, folder := range workflow.DatabaseFolders(docker.AppDir) {
+	for _, folder := range workflow.DataFolders(docker.AppDir) {
 		part := strings.Trim(notInVolumeName.ReplaceAllString(strings.TrimPrefix(folder, docker.AppDir), "-"), "-")
-		out = append(out, databaseVolume{name: workflow.Metadata.Name + "-" + part, folder: folder})
+		out = addVolume(out, workflow.Metadata.Name+"-"+part, folder)
 	}
 	if workflow.Settings.Limits.NeedsHistory() {
-		out = append(out, databaseVolume{name: workflow.Metadata.Name + "-usage", folder: docker.UsageDir})
+		out = addVolume(out, workflow.Metadata.Name+"-usage", docker.UsageDir)
 	}
 	return out
+}
+
+// addVolume adds a volume for folder. A second volume of the same name gets a
+// number: /app/data and /data are two folders, and one volume would mix them.
+func addVolume(volumes []databaseVolume, name, folder string) []databaseVolume {
+	taken := func(test func(databaseVolume) bool) bool { return slices.ContainsFunc(volumes, test) }
+	if taken(func(v databaseVolume) bool { return v.folder == folder }) {
+		return volumes
+	}
+	free := name
+	for n := 2; taken(func(v databaseVolume) bool { return v.name == free }); n++ {
+		free = fmt.Sprintf("%s-%d", name, n)
+	}
+	return append(volumes, databaseVolume{name: free, folder: folder})
 }
 
 var notInVolumeName = regexp.MustCompile(`[^A-Za-z0-9_.]+`)

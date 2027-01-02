@@ -23,8 +23,17 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **You must do:** nothing in most projects.
 
+**With 3.49.0, `kdeps upgrade` brings some of these changes now.** It downloads the newest Docker templates. Run it, then build the image again:
+
+- An image with Ollama builds and starts Ollama.
+- An Ubuntu image with `osPackages` builds.
+- The home folder of an Ubuntu image is `/home/kdeps`, and an agent can write in a volume on `/home/kdeps/.kdeps`.
+
+The other changes need the next release.
+
 **Changed:**
 
+- New: kdeps can [send you a message when an agent fails](/deploy/alerts), in Slack, Teams, Telegram, Discord or by email. Set `KDEPS_ALERT_TO` in `.env`. This needs a kdeps release after 3.49.0.
 - `kdeps build` can put Ollama in a CPU image again, and the image starts Ollama and downloads the models of its chat steps before it takes requests. Before, the build stopped with `mv: can't rename`, an image that did build gave `MODEL_NOT_FOUND` for the first question, and with `backend: ollama` only in `~/.kdeps/config.yaml` the container used a llamafile. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).
 - `kdeps run` starts Ollama before it downloads an Ollama model. Before, the first question failed when Ollama did not run yet.
 - For a CPU image with Ollama, `kdeps build` now takes the newest version that `alpine/ollama` has. Before, the build failed in the days after an Ollama release, when that image did not have it yet.
@@ -33,7 +42,13 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - `kdeps validate` now reads `KDEPS_DEFAULT_BACKEND` from `deploy.runtime.env` when your shell does not set it. Before, it refused a model name of Ollama in such a project, though `kdeps run` started it.
 - `required:` accepts a field that has an uploaded file. Before, it refused such a request with "field is required". With `type: file` in a rule, kdeps also checks the kind and the number of the files. See [Uploaded files](/reference/workflow/validation#uploaded-files).
 - For a route that takes a file, the command that `kdeps run` prints and the file of `kdeps export openapi` send a form (`multipart/form-data`). Before, they sent JSON, which cannot hold a file.
-- New: kdeps can [send you a message when an agent fails](/deploy/alerts), in Slack, Teams, Telegram, Discord or by email. Set `KDEPS_ALERT_TO` in `.env`. This needs a kdeps release after 3.49.0.
+- A Docker image now has the Python version of `deploy.runtime`, and its steps use the packages that the build installed. Before, the container downloaded Python and the packages again at the first call, so it did not work with no network. Build the image again.
+- In `pythonPackages` and `osPackages`, a limit such as `pandas>=2.0` now has an effect in the image. Before, the build installed the newest version.
+- An image on Ubuntu with `osPackages` that add a system user, such as `ffmpeg` or `chromium`, now builds. Before, it stopped with `GID '999' already exists`.
+- In an Ubuntu image, the home folder is now `/home/kdeps`, as on Alpine. Before, it was `/app`. If you mount a volume on `/app/.kdeps` of an Ubuntu image, mount it on `/home/kdeps/.kdeps`.
+- The `docker-compose.yml` of `kdeps build --to package` has a volume for what the agent saves. An agent can also write in a volume on the folder of `session.path` and of `cacheDir`. Before, it stopped with `permission denied`. To get the new file, delete a `docker-compose.yml` that you edited, then run the command again. See [Keep the data](/deploy/docker#keep-the-data).
+- The `docker run` line and the `docker-compose.yml` open port 80 for `letsEncrypt`, and the port of a web server that has its own.
+- `requirementsFile` is now relative to `workflow.yaml`, also when you start kdeps in another folder. kdeps installs the packages again one time, and again after each change of the file.
 
 ## 3.49.0
 

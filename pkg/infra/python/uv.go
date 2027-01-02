@@ -148,6 +148,11 @@ func (m *Manager) EnsureVenv(
 	venvName string,
 ) (string, error) {
 	kdeps_debug.Log("enter: EnsureVenv")
+	if venvName == "" {
+		if dir := imageVenv(pythonVersion, packages, requirementsFile); dir != "" {
+			return dir, nil
+		}
+	}
 	finalVenvName := resolveVenvName(m, pythonVersion, packages, requirementsFile, venvName)
 	venvPath := filepath.Join(m.BaseDir, finalVenvName)
 
@@ -199,6 +204,41 @@ func (m *Manager) EnsureVenv(
 	return venvPath, nil
 }
 
+// ImageVenvEnv names the environment that kdeps build makes in an image. The
+// file ImageVenvHas in it has a line for the Python version, for each package
+// and for the checksum of the requirements file (as sha256sum prints it).
+const (
+	ImageVenvEnv = "KDEPS_IMAGE_VENV"
+	ImageVenvHas = ".kdeps-has"
+)
+
+// imageVenv is the environment of the image when it has all that is asked for.
+func imageVenv(pythonVersion string, packages []string, requirementsFile string) string {
+	dir := os.Getenv(ImageVenvEnv)
+	if dir == "" {
+		return ""
+	}
+	content, err := os.ReadFile(filepath.Join(dir, ImageVenvHas))
+	if err != nil {
+		return ""
+	}
+	need := append([]string{"python " + pythonVersion}, packages...)
+	if requirementsFile != "" {
+		file, readErr := os.ReadFile(requirementsFile)
+		if readErr != nil {
+			return ""
+		}
+		need = append(need, fmt.Sprintf("%x  -", sha256.Sum256(file)))
+	}
+	has := strings.Split(string(content), "\n")
+	for _, line := range need {
+		if !slices.Contains(has, line) {
+			return ""
+		}
+	}
+	return dir
+}
+
 // readyMarker is the file EnsureVenv writes in a venv once its packages are in.
 const readyMarker = ".kdeps-ready"
 
@@ -243,8 +283,14 @@ func (m *Manager) GetVenvName(
 	parts := []string{uvCmdVenv, pythonVersion}
 	switch {
 	case requirementsFile != "":
-		// Two requirements.txt files are two environments.
-		parts = append(parts, filepath.Base(requirementsFile), shortHash(requirementsFile))
+		// What the file holds, not where it is: a change of the file makes a new
+		// environment, and a package that is unpacked again finds the one it has.
+		held := requirementsFile
+		if content, err := os.ReadFile(requirementsFile); err == nil {
+			held = string(content)
+		}
+		sorted := slices.Sorted(slices.Values(packages))
+		parts = append(parts, filepath.Base(requirementsFile), shortHash(held+"\n"+strings.Join(sorted, "\n")))
 	case len(packages) > 0:
 		// Sorted: one set of packages is one venv whatever order it was
 		// declared or merged in (components merge in map order).

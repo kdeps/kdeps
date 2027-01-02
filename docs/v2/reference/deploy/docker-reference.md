@@ -107,6 +107,20 @@ deploy:
 
 See [Security](/reference/advanced-config#security) for the full reference.
 
+### Certificate files
+
+The container does not run as root. Its user has the number `101` on Alpine and `999` on Ubuntu, and must be able to read the key. Without that, the container stops with `open /run/secrets/server.key: permission denied`. Give the key to this user, and mount both files:
+
+```bash
+sudo chown 101 server.key      # 999 with baseOS: ubuntu or --gpu
+docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN \
+  -v "$PWD/server.crt:/run/secrets/server.crt:ro" \
+  -v "$PWD/server.key:/run/secrets/server.key:ro" \
+  my-agent:1.0.0
+```
+
+The same user must be able to read each other file that you mount.
+
 ## Troubleshooting
 
 ### Build fails

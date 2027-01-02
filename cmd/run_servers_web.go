@@ -22,7 +22,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -63,16 +62,17 @@ func StartWebServer(workflow *domain.Workflow, workflowPath string, _ bool) erro
 		return fmt.Errorf("web server cannot start: %w", err)
 	}
 
-	fmt.Fprintf(os.Stdout, "  Starting web server on %s\n", addr)
-	fmt.Fprintln(os.Stdout, "\nRoutes:")
+	out := progressOut()
+	fmt.Fprintf(out, "  Starting web server on %s\n", addr)
+	fmt.Fprintln(out, "\nRoutes:")
 	for _, route := range serverConfig.Routes {
-		fmt.Fprintf(os.Stdout, "  %s %s -> %s\n", route.ServerType, route.Path, route.PublicPath)
+		fmt.Fprintf(out, "  %s %s -> %s\n", route.ServerType, route.Path, route.PublicPath)
 		if route.AppPort > 0 {
-			fmt.Fprintf(os.Stdout, "    (proxying to port %d)\n", route.AppPort)
+			fmt.Fprintf(out, "    (proxying to port %d)\n", route.AppPort)
 		}
 	}
-	printServerReady(os.Stdout)
-	fmt.Fprint(os.Stdout, webPages(workflow, addr))
+	printServerReady(out)
+	fmt.Fprint(out, webPages(workflow, addr))
 
 	// Create web server with pretty logging
 	logger := logging.NewLogger(false)
