@@ -65,6 +65,8 @@ type RunFlags struct {
 	Background  bool   // --background: start the agent, and give the terminal back
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
 
+	checkOnly bool // end after the checks of a start (runCheckEnv)
+
 	dispatched bool // the start is over: what fails now is the run, the server or a listener
 
 	replay *replayRun // kdeps replay: the kept request to run again, in place of a server
@@ -262,12 +264,15 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 	}
 	ctx, cancel := context.WithCancel(processParent(cmd.Context()))
 	defer cancel()
-	withdraw, err := startControlAPI(ctx)
+	if flags.checkOnly = os.Getenv(runCheckEnv) != ""; flags.checkOnly {
+		_ = os.Unsetenv(runCheckEnv) // not for the commands of the project
+	}
+	withdraw, err := advertiseRun(ctx, flags)
 	if err != nil {
 		return err
 	}
 	defer withdraw()
-	watchRunLog(ctx)
+	flags.Background = watchRunLog(ctx)
 	inputPath := args[0]
 	stdout := reserveStdoutForResult(inputPath, flags)
 	defer stdout.release()
@@ -307,6 +312,15 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 
 	// Execute workflow steps
 	return ExecuteWorkflowStepsWithFlags(cmd, workflowPath, flags)
+}
+
+// advertiseRun starts the control API, which puts this run in kdeps running. A
+// run that only checks is not in that list.
+func advertiseRun(ctx context.Context, flags *RunFlags) (func(), error) {
+	if flags.checkOnly {
+		return func() {}, nil
+	}
+	return startControlAPI(ctx)
 }
 
 // runPlanCmd is kdeps run --plan: no control API, no server, no download.

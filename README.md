@@ -64,9 +64,9 @@ In PowerShell on Windows:
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 ```
 
-Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. The first commands of kdeps ask two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both. If the terminal does not find `kdeps`, open a new one.
+Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. kdeps asks two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both. If the terminal does not find `kdeps`, open a new one.
 
-**2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no `python3`, kdeps downloads one for it.
+**2. Make a project and run it.** The project answers with PyBot (14 MB), which runs on Python. If the computer has no `python3`, kdeps downloads one for it.
 
 ```bash
 kdeps new my-agent
@@ -102,7 +102,7 @@ my-agent/
     index.html       # the web page
 ```
 
-**4. Make it yours.** [Make your first agent your own](https://kdeps.com/workflow/customize) gives the agent a language model, a role, your own page, and a step that looks something up. Then [put it online](https://kdeps.com/deploy/online), or build a more useful agent with a [tutorial](https://kdeps.com/tutorials/).
+**4. Make it yours.** [Make your first agent your own](https://kdeps.com/workflow/customize) gives the agent a language model, a role, your own facts and your own page. Then [put it online](https://kdeps.com/deploy/online), or build a more useful agent with a [tutorial](https://kdeps.com/tutorials/).
 
 These commands work in the project folder:
 

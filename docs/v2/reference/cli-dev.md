@@ -863,11 +863,12 @@ The command ends with code `1` when there is no such agent.
 
 ## `kdeps restart`
 
-Start an agent in the background again with the same flags, after a change or when it ended: [Load a change](/workflow/background#load-a-change). This command needs a kdeps release after 3.49.0.
+Start an agent in the background again with the same flags, after a change or when it ended: [Load a change](/workflow/background#load-a-change). With a mistake in the project, the agent that runs goes on as it was. This check and `--all` need a kdeps release after 3.50.0. This command needs a kdeps release after 3.49.0.
 
 ```bash
 kdeps restart                       # the agent of this folder
 kdeps restart my-agent
+kdeps restart --all                 # each agent in the background, but not one that you stopped
 ```
 
 ---

@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -54,6 +55,10 @@ const (
 
 	// runLogEnv names the log file to the kdeps run that --background starts.
 	runLogEnv = "KDEPS_RUN_LOG"
+
+	// runCheckEnv tells the kdeps run that kdeps restart starts to end after the
+	// checks of a start, before anything of it runs.
+	runCheckEnv = "KDEPS_RUN_CHECK"
 
 	// runLogMax is the size at which a log starts again, so that an agent that
 	// runs for months does not fill the disk. The part before it stays as
@@ -217,10 +222,39 @@ func startBackground(cmd *cobra.Command, run *backgroundRun) error {
 	if err = run.save(); err != nil {
 		return err
 	}
-	ref := agentRef(*ep)
-	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("background.started",
-		"name", run.Name, "logs", "kdeps logs "+ref, "stop", "kdeps stop "+ref))
+	ref, started := agentRef(*ep), "background.started"
+	if ep.Mode == api.ModeDev { // it loads a change by itself
+		started = "background.started_dev"
+	}
+	fmt.Fprintln(cmd.OutOrStdout(), notices.Text(started,
+		"name", run.Name, "logs", "kdeps logs "+ref, "stop", "kdeps stop "+ref, "restart", "kdeps restart "+ref))
 	return nil
+}
+
+// checkStart does the checks of a start of run in a process of its own, and
+// prints what it says when one fails: kdeps restart does not stop an agent that
+// could not start again.
+func checkStart(cmd *cobra.Command, run *backgroundRun) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("find the kdeps binary: %w", err)
+	}
+	check := exec.CommandContext(processParent(cmd.Context()), exe, run.Args...)
+	check.Dir, check.Env = run.Dir, workerEnv(startEnv(cmd), runCheckEnv+"=1")
+	said, err := check.CombinedOutput()
+	if err != nil {
+		_, _ = cmd.OutOrStdout().Write(said)
+	}
+	return err
+}
+
+// startEnv is the environment of this command without what .env and config.yaml
+// added: a run reads them itself.
+func startEnv(cmd *cobra.Command) []string {
+	if env, ok := processParent(cmd.Context()).Value(startEnviron{}).([]string); ok {
+		return env
+	}
+	return os.Environ()
 }
 
 // newRunLog opens an empty log for a run. The log of the run before it stays as
@@ -251,14 +285,9 @@ func startDetached(cmd *cobra.Command, run *backgroundRun, log *os.File) (*os.Pr
 		return nil, err
 	}
 	defer null.Close()
-	// Without what .env and config.yaml added here: the run reads them itself.
-	env, ok := processParent(cmd.Context()).Value(startEnviron{}).([]string)
-	if !ok {
-		env = os.Environ()
-	}
 	proc, err := os.StartProcess(exe, append([]string{exe}, run.Args...), &os.ProcAttr{
 		Dir:   run.Dir,
-		Env:   workerEnv(env, runLogEnv+"="+run.log()),
+		Env:   workerEnv(startEnv(cmd), runLogEnv+"="+run.log()),
 		Files: []*os.File{null, log, log},
 		Sys:   detachedProcess(),
 	})
@@ -308,10 +337,11 @@ func runningFrom(ctx context.Context, log string) *api.Endpoint {
 }
 
 // watchRunLog keeps the log of this process small, when --background started it.
-func watchRunLog(ctx context.Context) {
+// It reports whether --background did.
+func watchRunLog(ctx context.Context) bool {
 	log := os.Getenv(runLogEnv)
 	if log == "" {
-		return
+		return false
 	}
 	_ = os.Unsetenv(runLogEnv) // not for the commands of the steps
 	describe(func(ep *api.Endpoint) { ep.Log = log })
@@ -329,6 +359,7 @@ func watchRunLog(ctx context.Context) {
 			}
 		}
 	}()
+	return true
 }
 
 // shortenLog moves the text of a log of more than limit bytes to the older log.
