@@ -21,8 +21,35 @@
 
 set -uo pipefail
 
-# Source common functions
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# E2E_LANES=n runs n scenarios at a time on this machine: most scenarios wait
+# for a server or a timer, and one at a time leaves the processor idle. Each
+# lane is this script again, in a shell with its own mock servers. The lanes
+# take the scenarios of the run (or of its shard) from one list: a scenario
+# belongs to the lane that first makes its folder in E2E_CLAIMS, so each runs
+# once. Lane 1 runs the scenarios that listen on a fixed port, one by one.
+if [ "${E2E_LANES:-1}" -gt 1 ] && [ -z "${E2E_LANE:-}" ]; then
+    E2E_CLAIMS=$(mktemp -d)
+    export E2E_CLAIMS
+    _lane_pids=()
+    for _i in $(seq 1 "$E2E_LANES"); do
+        E2E_LANE=$_i bash "$SCRIPT_DIR/e2e.sh" &
+        _lane_pids+=($!)
+    done
+    trap 'kill "${_lane_pids[@]}" 2>/dev/null; exit 143' TERM INT
+    _rc=0
+    for _i in "${!_lane_pids[@]}"; do
+        wait "${_lane_pids[$_i]}"
+        _lane_rc=$?
+        echo "=== lane $((_i + 1)) of $E2E_LANES ended with exit code $_lane_rc"
+        [ "$_lane_rc" -eq 0 ] || _rc=1
+    done
+    rm -rf "$E2E_CLAIMS" 2>/dev/null
+    exit "$_rc"
+fi
+
+# Source common functions
 source "$SCRIPT_DIR/common.sh"
 
 echo "=========================================="
@@ -36,6 +63,10 @@ echo ""
 # front and without a test's short timeout: a build killed half-way by a
 # server test's timeout is rebuilt by the next run, which a slow runner
 # (Windows) can then also kill, and so on.
+# With lanes, lane 1 builds it and the others wait.
+if [ "${E2E_LANE:-1}" -ne 1 ]; then
+    while [ ! -e "$E2E_CLAIMS/warm" ]; do sleep 0.5; done
+else
 _warm=$(mktemp -d)
 mkdir -p "$_warm/resources"
 printf 'apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: venv-warmup\n  version: "1.0.0"\n  targetActionId: hi\ndeploy:\n  runtime:\n    pythonVersion: "3.12"\n' \
@@ -50,6 +81,8 @@ else
 fi
 rm -rf "$_warm"
 unset _warm
+[ -z "${E2E_LANE:-}" ] || : > "$E2E_CLAIMS/warm"
+fi
 echo ""
 
 # E2E_SHARD=k/n runs one of n parts of the suite, so CI can split it across
@@ -153,12 +186,46 @@ scenario() {
                 ;;
         esac
     fi
+    if [ -n "${E2E_LANE:-}" ]; then
+        _e2e_lane_list="$_e2e_lane_list $1"
+        return 0
+    fi
     # A start line per scenario: when a shard stalls and its step times out,
     # the log names the scenario that was running.
     echo "=== scenario $1 ($(date -u +%H:%M:%S))"
     _e2e_scenario=$1
     source_isolated "$SCRIPT_DIR/$1" "$1"
 }
+
+# _e2e_run_lane runs the scenarios that this lane gets, longest first. The
+# output of a scenario is printed when it ends, so that the lanes do not mix.
+_e2e_lane_list=""
+_e2e_run_lane() {
+    local name log start fixed=" " order times=2
+    case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) times=3 ;; esac
+    order=$(tr ' ' '\n' <<< "$_e2e_lane_list" |
+        awk -v col="$times" -v times="$SCRIPT_DIR/scenario-times.tsv" '
+            BEGIN { while ((getline line < times) > 0) { sub(/\r$/, "", line); split(line, f, "\t"); w[f[1]] = f[col] } }
+            $1 != "" { print ($1 in w) ? w[$1] : 10, $1 }' | sort -k1,1nr -k2 | cut -d' ' -f2)
+    for name in $order; do
+        grep -qE "$_e2e_fixed_port" "$SCRIPT_DIR/$name" && fixed="$fixed$name "
+    done
+    [ "$E2E_LANE" -ne 1 ] || order="$fixed $order"
+    for name in $order; do
+        case "$fixed" in *" $name "*) [ "$E2E_LANE" -eq 1 ] || continue ;; esac
+        mkdir "$E2E_CLAIMS/$name" 2>/dev/null || continue
+        echo "=== scenario $name ($(date -u +%H:%M:%S)) in lane $E2E_LANE"
+        _e2e_scenario=$name
+        log="$E2E_CLAIMS/$name/log"
+        start=$SECONDS
+        source_isolated "$SCRIPT_DIR/$name" "$name" > "$log" 2>&1
+        echo "=== output of $name, $((SECONDS - start)) s in lane $E2E_LANE"
+        cat "$log"
+    done
+}
+# A port that a script or its workflow names as a number of four or five
+# digits. Port 1 and the like, where nothing listens, do not count.
+_e2e_fixed_port='(PORT[A-Z_]*=|[pP]ort(Num)?: *)["'"'"']?[0-9]{4,5}'
 
 # Run all test scenarios (source them so counters persist)
 scenario test_e2e_helpers.sh
@@ -409,6 +476,8 @@ scenario test_feedback.sh
 scenario test_share.sh
 scenario test_undo.sh
 
+[ -z "${E2E_LANE:-}" ] || _e2e_run_lane
+
 # On Windows, list the kdeps and python processes still running once every
 # scenario has cleaned up (the mock servers are expected; anything else is a
 # leak the CI runner would kill at the end of the job).
@@ -436,7 +505,7 @@ if declare -F _stop_mocks >/dev/null; then
     _stop_mocks
     case "$(uname -s)" in
         MINGW* | MSYS* | CYGWIN*)
-            echo "=== mock processes still running after stopping them: $(powershell -NoProfile -Command "@(Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -match 'mock_llm\.py|mock_registry_' }).Count" 2>/dev/null | tr -d '\r')"
+            echo "=== mock processes still running after stopping them: $(powershell -NoProfile -Command "@(Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -match '$_mocks_match' }).Count" 2>/dev/null | tr -d '\r')"
             ;;
     esac
 fi
