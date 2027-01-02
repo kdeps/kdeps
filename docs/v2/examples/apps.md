@@ -110,10 +110,12 @@ A model plans the meals of a week or of four weeks for the diets, the allergies 
 - [Registry](/registry/): install and share agents
 - [Offline map kiosk on kdeps.io](https://kdeps.io/packages/map-kiosk)
 - [Recruitment agency on kdeps.io](https://kdeps.io/packages/recruitment-agency)
+- [Story video creator on kdeps.io](https://kdeps.io/packages/story-video)
 - [Videoke creator on kdeps.io](https://kdeps.io/packages/videoke)
 - [Reader companion on kdeps.io](https://kdeps.io/packages/reader-companion)
 - [AI radio on kdeps.io](https://kdeps.io/packages/ai-radio)
 - [Property maintenance on kdeps.io](https://kdeps.io/packages/property-maintenance)
 - [Netherlands house finder on kdeps.io](https://kdeps.io/packages/house-finder)
 - [Food and body tracker on kdeps.io](https://kdeps.io/packages/food-body-tracker)
+- [Style advisor on kdeps.io](https://kdeps.io/packages/style-advisor)
 - [Family meal planner on kdeps.io](https://kdeps.io/packages/meal-planner)
