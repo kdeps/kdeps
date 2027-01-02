@@ -35,6 +35,9 @@ REPO="$(realpath "$(dirname "$0")/../..")"
 KDEPS_BIN="$(realpath "${KDEPS_BIN:-./kdeps}")"
 SITE=https://agent.example.com
 WORK="$(mktemp -d)"
+# default_bind: some GitHub runners have a program of their own on
+# 127.0.0.2:443, and then nothing can listen on port 443 of every address.
+CADDY_SETTINGS='{\n\tlocal_certs\n\tskip_install_trust\n\tdefault_bind 127.0.0.1\n}'
 FAILED=0
 
 pass() { echo "PASS: $1"; }
@@ -101,9 +104,8 @@ grep -q 'Server ready!' <<<"$(journalctl -u my-agent --no-pager)" && pass "the l
 expect "the token file is for root only" "600 root" "$(stat -c '%a %U' /etc/my-agent.env)"
 expect "the service runs as" "agent" "$(ps -o user= -p "$(systemctl show -p MainPID --value my-agent)")"
 
-step "5. Open it to the internet" "$(section '5. Open it to the internet')"
-sed -i '1i {\n\tlocal_certs\n\tskip_install_trust\n}' /etc/caddy/Caddyfile
-systemctl restart caddy
+# The first block of a Caddyfile has the settings of Caddy itself.
+step "5. Open it to the internet" "$(section '5. Open it to the internet' | sed "s|^cat > /etc/caddy/Caddyfile <<EOF\$|&\\n$CADDY_SETTINGS|")"
 wait_for "$SITE/health" 60 || fail "the site does not answer"
 
 step "6. Give each person a token" "$(section '6. Give each person a token')" >"$WORK/alice.log" 2>&1
@@ -143,7 +145,7 @@ systemctl start my-agent
 wait_for http://127.0.0.1:16395/health 120 || fail "chatgpt-clone does not start"
 hash="$(caddy hash-password --plaintext secret1)"
 {
-    printf '{\n\tlocal_certs\n\tskip_install_trust\n}\n'
+    printf '%b\n' "$CADDY_SETTINGS"
     awk '/^## /{on = ($0 == "## A password for the whole site")} /^```/{if (code) code = 0; else if (on && $0 == "```text") {code = 1; next}} on && code' "$PAGE" |
         sed "s|PASTE-THE-HASH-HERE|$hash|"
 } >/etc/caddy/Caddyfile

@@ -255,33 +255,54 @@ func doRegistryInstall(cmd *cobra.Command, pkg string) error {
 	return installFormula(cmd, info, "")
 }
 
+// unpackedFormula is the downloaded package of a formula in temporary folders.
+type unpackedFormula struct {
+	archive string
+	dir     string // the folder of the package
+	pkg     *domain.KdepsPkg
+	cleanup func()
+}
+
+// unpackFormula downloads the package of a formula and unpacks it. The caller
+// runs cleanup.
+func unpackFormula(w io.Writer, info *packageInfo) (*unpackedFormula, error) {
+	name, version := info.Name, info.LatestVersion
+	if err := checkPackageName(name); err != nil {
+		return nil, err
+	}
+	fmt.Fprintf(w, "Downloading %s@%s from registry...\n", name, version)
+
+	archivePath, cleanup, err := downloadRegistryArchive(info, name, version)
+	if err != nil {
+		return nil, err
+	}
+	tmpDir, tmpCleanup, err := extractToTempDir(archivePath)
+	if err != nil {
+		cleanup()
+		return nil, err
+	}
+	cleanAll := func() { tmpCleanup(); cleanup() }
+
+	// The registry tarball may be a whole-repo (monorepo) archive; locate the
+	// requested package's own directory rather than the first manifest found.
+	srcDir, pkg, err := findPackageDir(tmpDir, name)
+	if err != nil {
+		cleanAll()
+		return nil, err
+	}
+	return &unpackedFormula{archive: archivePath, dir: srcDir, pkg: pkg, cleanup: cleanAll}, nil
+}
+
 // installFormula downloads the package of a formula and installs it;
 // replaces is the folder of the installed version that it takes the place of.
 func installFormula(cmd *cobra.Command, info *packageInfo, replaces string) error {
 	name, version := info.Name, info.LatestVersion
-	if err := checkPackageName(name); err != nil {
-		return err
-	}
-	fmt.Fprintf(cmd.OutOrStdout(), "Downloading %s@%s from registry...\n", name, version)
-
-	archivePath, cleanup, err := downloadRegistryArchive(info, name, version)
+	unpacked, err := unpackFormula(cmd.OutOrStdout(), info)
 	if err != nil {
 		return err
 	}
-	defer cleanup()
-
-	tmpDir, tmpCleanup, err := extractToTempDir(archivePath)
-	if err != nil {
-		return err
-	}
-	defer tmpCleanup()
-
-	// The registry tarball may be a whole-repo (monorepo) archive; locate the
-	// requested package's own directory rather than the first manifest found.
-	srcDir, manifest, err := findPackageDir(tmpDir, name)
-	if err != nil {
-		return err
-	}
+	defer unpacked.cleanup()
+	srcDir, manifest := unpacked.dir, unpacked.pkg
 	// The registry API is authoritative for the package's identity and type.
 	manifest.Name = name
 	manifest.Version = version
@@ -291,7 +312,7 @@ func installFormula(cmd *cobra.Command, info *packageInfo, replaces string) erro
 		manifest.Type = info.Type
 	}
 	// The license file of the buyer goes into the installed package.
-	mark, marked, err := license.PlaceMark(archivePath, srcDir)
+	mark, marked, err := license.PlaceMark(unpacked.archive, srcDir)
 	if err != nil {
 		return err
 	}

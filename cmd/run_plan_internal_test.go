@@ -157,8 +157,9 @@ func TestRunCmd_PlanNextNamesWhatIsNotSet(t *testing.T) {
 
 func TestPlanWorkflow_ModelLines(t *testing.T) {
 	for model, want := range map[string]string{
-		"system":        "    llm: system, from the machine config (kdeps config)\n",
-		"no-such-model": "    llm: no-such-model, not in the catalog\n",
+		"system":              "    llm: system, from the machine config (kdeps config)\n",
+		"no-such-model":       "    llm: no-such-model, not in the catalog\n",
+		`"{{ get('pick') }}"`: "    llm: {{ get('pick') }}, known only when the step runs\n",
 	} {
 		dir := planProject(t, mustFreePort(t), model)
 		t.Setenv("KDEPS_API_AUTH_TOKEN", "tok")

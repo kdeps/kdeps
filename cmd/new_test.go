@@ -29,6 +29,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	cmd "github.com/kdeps/kdeps/v3/cmd"
+	"github.com/kdeps/kdeps/v3/pkg/formulas"
 )
 
 func TestRunNew_ExistingDirectoryWithoutForce(t *testing.T) {
@@ -91,6 +92,10 @@ func TestRunNew_ExistingDirectoryWithForce(t *testing.T) {
 }
 
 func TestRunNew_InvalidTemplate(t *testing.T) {
+	// The name can be an agent too: no test asks the real registry.
+	orig := formulas.ArchiveURL
+	formulas.ArchiveURL = func(string) string { return "http://127.0.0.1:1/x" }
+	t.Cleanup(func() { formulas.ArchiveURL = orig })
 	// Test RunNew with invalid template (should still exercise some code paths)
 	tmpDir := t.TempDir()
 	agentName := "test-agent"
@@ -279,6 +284,10 @@ func TestRunNew_InvalidAgentName(t *testing.T) {
 }
 
 func TestRunNew_TemplateValidation(t *testing.T) {
+	// The name can be an agent too: no test asks the real registry.
+	orig := formulas.ArchiveURL
+	formulas.ArchiveURL = func(string) string { return "http://127.0.0.1:1/x" }
+	t.Cleanup(func() { formulas.ArchiveURL = orig })
 	// Test various template names to exercise validation
 	templates := []string{
 		"",
