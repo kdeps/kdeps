@@ -22,6 +22,12 @@ ENV {{ $key }}="{{ $value }}"
 {{- end }}
 {{- end }}
 
+# The user that runs kdeps. The ids are the ones that Alpine gave this user
+# before they had a number here, so the files of an older image in a volume keep
+# their owner.
+# It comes first: a package that makes a user of its own can take these numbers.
+RUN addgroup -S -g 102 kdeps && adduser -S -u 101 -G kdeps kdeps
+
 # Install base dependencies (upgrade first to pick up security patches
 # published after the base image was built)
 RUN apk upgrade --no-cache && \
@@ -83,8 +89,8 @@ RUN apk add --no-cache{{ range .OSPackages }} {{ . }}{{ end }}
 COPY --from=ghcr.io/astral-sh/uv:{{ .UVImageTag }} /uv /usr/local/bin/uv
 RUN chmod +x /usr/local/bin/uv
 
-# Create virtual environment
-RUN /usr/local/bin/uv venv /opt/venv
+# Create the virtual environment, with the Python of the workflow
+RUN UV_PYTHON_INSTALL_DIR=/opt/python /usr/local/bin/uv venv --python {{ .PythonVersion }} /opt/venv
 {{- end }}
 
 {{- if .PythonPackages }}
@@ -98,6 +104,17 @@ RUN /usr/local/bin/uv pip install{{ range .PythonPackages }} {{ . }}{{ end }}
 # Install from requirements file
 COPY {{ .RequirementsFile }} /tmp/requirements.txt
 RUN /usr/local/bin/uv pip install -r /tmp/requirements.txt
+{{- end }}
+
+{{- if .InstallUV }}
+
+# What the environment has. kdeps uses it for each step that needs no more than
+# this, so that the container downloads no Python and no package.
+RUN printf '%s\n' 'python {{ .PythonVersion }}'{{ range .PythonPackages }} {{ . }}{{ end }} > /opt/venv/.kdeps-has
+{{- if .RequirementsFile }}
+RUN sha256sum < /tmp/requirements.txt >> /opt/venv/.kdeps-has
+{{- end }}
+ENV KDEPS_IMAGE_VENV=/opt/venv
 {{- end }}
 
 # kdeps assets (harness, tools, model registries, ...) from the build host,
@@ -167,14 +184,9 @@ RUN mkdir -p /app/.kdeps/models && \
 WORKDIR /app
 
 # Run as non-root (supervisord + kdeps; Ollama models live under /app/.ollama).
-# The ids are the ones that Alpine gave this user before they had a number here,
-# so the files of an older image in a volume keep their owner.
-RUN addgroup -S -g 102 kdeps && adduser -S -u 101 -G kdeps kdeps && \
-    {{- if .InstallOllama }}
-    mkdir -p /app/.ollama/models && \
-    {{- end }}
+RUN mkdir -p /app{{ if .InstallOllama }} /app/.ollama/models{{ end }}{{ range .DatabaseDirs }} "{{ . }}"{{ end }} && \
     {{- range .DatabaseDirs }}
-    mkdir -p "{{ . }}" && chown -R kdeps:kdeps "{{ . }}" && \
+    chown -R kdeps:kdeps "{{ . }}" && \
     {{- end }}
     find /app /var/log /entrypoint.sh /etc/supervisord.conf ! -user kdeps -exec chown kdeps:kdeps {} +
 # A number, not a name: Kubernetes starts a runAsNonRoot pod only when it can

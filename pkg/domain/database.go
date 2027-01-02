@@ -47,19 +47,29 @@ func (d Database) Path(name string) string {
 	return filepath.Join("data", name+".db")
 }
 
-// DatabaseFolders are the folders that hold the databases of the workflow when
-// it runs in root, in a Linux container. A database right in root has none: a
+// DataFolders are the folders that the workflow names for data that must stay,
+// when it runs in root, in a Linux container: of its databases, its session
+// file and its Let's Encrypt certificates. A file right in root has none: a
 // volume there would hide the whole project.
-func (w *Workflow) DatabaseFolders(root string) []string {
+func (w *Workflow) DataFolders(root string) []string {
 	var out []string
-	for name, db := range w.Databases {
-		file := filepath.ToSlash(db.Path(name))
-		if !path.IsAbs(file) {
-			file = path.Join(root, file)
+	add := func(dir string) {
+		dir = filepath.ToSlash(dir)
+		if !path.IsAbs(dir) {
+			dir = path.Join(root, dir)
 		}
-		if dir := path.Dir(file); dir != root && dir != "/" && !strings.Contains(dir, ":") {
+		if dir = path.Clean(dir); dir != root && dir != "/" && !strings.Contains(dir, ":") {
 			out = append(out, dir)
 		}
+	}
+	for name, db := range w.Databases {
+		add(filepath.Dir(db.Path(name)))
+	}
+	if s := w.Settings.Session; s != nil && s.GetType() == "sqlite" && s.Path != "" && !strings.HasPrefix(s.Path, ":") {
+		add(path.Dir(filepath.ToSlash(s.Path)))
+	}
+	if le := w.Settings.LetsEncrypt; le != nil && le.CacheDir != "" {
+		add(le.CacheDir)
 	}
 	slices.Sort(out)
 	return slices.Compact(out)

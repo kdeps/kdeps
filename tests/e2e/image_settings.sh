@@ -179,7 +179,7 @@ YAML
 actionId: c
 validations: {routes: [/api/v1/pybot]}
 chat:
-  prompt: hello
+  context: {prompt: hello}
 YAML
     cat >"plain-$1/resources/out.yaml" <<'YAML'
 actionId: out
@@ -212,7 +212,7 @@ YAML
 actionId: llm
 chat:
   model: {name: "llama3.2:1b", timeout: 5m}
-  prompt: "{{ get('q') }}"
+  context: {prompt: "{{ get('q') }}"}
 apiResponse:
   response: "{{ get('llm') }}"
 YAML
@@ -269,8 +269,8 @@ apiResponse:
     db: "{{ get('visit') }}"
     session: get('n', 'session')
     saved: get('s', 'saved')
-    key: secret('SHOP_KEY')
-    mode: env('SHOP_MODE')
+    key: "{{ secret('SHOP_KEY') }}"
+    mode: "{{ env('SHOP_MODE') }}"
     path: "{{ get('file', 'filepath') }}"
     type: "{{ get('file', 'filetype') }}"
     store: "{{ get('store') }}"
@@ -281,9 +281,9 @@ YAML
     build data
     note "Compose stops with a message when a value is not set"
     docker compose up -d 2>&1 | tail -3
-    KDEPS_SECRET_SHOP_KEY=s3cret SHOP_MODE=live docker compose up -d 2>&1 | tail -3
-    c="$(docker compose ps -q | head -1)"
     export KDEPS_SECRET_SHOP_KEY=s3cret SHOP_MODE=live
+    docker compose up -d 2>&1 | tail -3
+    c="$(docker compose ps -q | head -1)"
     if [ -n "$c" ] && ready "$c"; then
         docker exec "$c" sh -c 'ls -la /app /app/data ~ ~/.kdeps /data /tmp; id; echo HOME=$HOME'
         out="$(call "$c" /api/v1/run -c /tmp/jar)"; echo "$out"
@@ -384,7 +384,9 @@ PY
         done
         has "$(curl -sS -m 70 "http://localhost:$PORT/dashboard/")" "treamlit" "the Streamlit app"
         has "$(curl -sS -o /dev/null -w '%{http_code}' "http://localhost:$PORT/dashboard/_stcore/health")" 200 "the Streamlit health page"
-        ws="$(curl -sS -m 5 -i -o - -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "http://localhost:$PORT/dashboard/_stcore/stream" 2>&1 | head -1 | tr -d '\r')"
+        exec 5<>"/dev/tcp/127.0.0.1/$PORT"
+        printf 'GET /dashboard/_stcore/stream HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n' >&5
+        read -r -t 20 ws <&5
         has "$ws" 101 "the WebSocket of Streamlit"
         logs web 30
     }
@@ -506,7 +508,7 @@ YAML
 actionId: out
 flow: {requires: [p]}
 apiResponse:
-  response: {p: "{{ get('p') }}", mode: env('APP_MODE'), key: secret('SHOP_KEY'), other: env('SHOP_MODE')}
+  response: {p: "{{ get('p') }}", mode: env('APP_MODE'), key: "{{ secret('SHOP_KEY') }}", other: env('SHOP_MODE')}
 YAML
         build "pod-$base"
         kind load docker-image "pod-$base:1.0.0" --name settings >/dev/null 2>&1 || fail "kind load"

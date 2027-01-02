@@ -101,6 +101,22 @@ func handleDockerfileShow(ctx context.Context, builder *docker.Builder, workflow
 	return nil
 }
 
+// morePorts are the ports of workflow next to its main one: of a web server
+// with a port of its own, and the one where Let's Encrypt checks the domain.
+func morePorts(workflow *domain.Workflow) []int {
+	if workflow == nil {
+		return nil
+	}
+	var ports []int
+	if workflow.Settings.HasDistinctWebPort() {
+		ports = append(ports, workflow.Settings.GetWebPortNum())
+	}
+	if port := workflow.Settings.LetsEncrypt.HTTPChallengePort(); port != 0 {
+		ports = append(ports, port)
+	}
+	return ports
+}
+
 // getWorkflowPorts extracts enabled ports from a workflow. Ollama in an image
 // listens only inside the container, so its port is not one of them.
 func getWorkflowPorts(workflow *domain.Workflow) []int {

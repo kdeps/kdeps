@@ -185,9 +185,12 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 	var b strings.Builder
 	b.WriteString("# docker compose up -d runs the image that kdeps build makes.\n")
 	fmt.Fprintf(&b, "services:\n  %s:\n    image: %s\n", service, image)
-	fmt.Fprintf(&b, "    ports:\n      - \"%s\"\n", publishedPort(workflow, port))
+	b.WriteString("    ports:\n")
+	for _, p := range append([]int{port}, morePorts(workflow)...) {
+		fmt.Fprintf(&b, "      - \"%s\"\n", publishedPort(workflow, p))
+	}
 	writeComposeEnv(&b, workflowDir, workflow)
-	volumes := databaseVolumes(workflow)
+	volumes := append(databaseVolumes(workflow), databaseVolume{name: service + "-state", folder: docker.StateDir})
 	writeServiceVolumes(&b, volumes, databasesWithoutVolume(workflow))
 	b.WriteString("    restart: unless-stopped\n")
 	b.WriteString("    # The requests in progress finish before the container stops (deploy.limits.drain).\n")
@@ -208,10 +211,11 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 // writeServiceVolumes writes the volumes: of the service. bare are the
 // databases that no volume can keep.
 func writeServiceVolumes(b *strings.Builder, volumes []databaseVolume, bare []string) {
-	if len(volumes) > 0 {
-		b.WriteString("    volumes:\n      # The data of the project: it stays when the container goes.\n")
-	}
+	b.WriteString("    volumes:\n      # This stays when the container goes.\n")
 	for _, v := range volumes {
+		if v.folder == docker.StateDir {
+			b.WriteString("      # What kdeps keeps: sessions, conversations, memory, saved values, planned jobs.\n")
+		}
 		fmt.Fprintf(b, "      - \"%s:%s\"\n", v.name, v.folder)
 	}
 	for _, name := range bare {
@@ -222,9 +226,7 @@ func writeServiceVolumes(b *strings.Builder, volumes []databaseVolume, bare []st
 
 // writeVolumes writes the volumes: of the compose file.
 func writeVolumes(b *strings.Builder, volumes []databaseVolume) {
-	if len(volumes) > 0 {
-		b.WriteString("volumes:\n")
-	}
+	b.WriteString("volumes:\n")
 	for _, v := range volumes {
 		fmt.Fprintf(b, "  %s:\n    name: %s\n", v.name, v.name)
 	}

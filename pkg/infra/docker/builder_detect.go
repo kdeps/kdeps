@@ -19,6 +19,8 @@
 package docker
 
 import (
+	"slices"
+
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
@@ -37,15 +39,17 @@ func (b *Builder) shouldInstallUV(workflow *domain.Workflow) bool {
 		return true
 	}
 
-	// Check if any resource is a Python resource
-	for _, resource := range workflow.Resources {
-		if resource.Python != nil {
+	return slices.ContainsFunc(workflow.Resources, func(r *domain.Resource) bool {
+		if r.Python != nil || r.Component != nil && slices.Contains(toolsOnUV, r.Component.Name) {
 			return true
 		}
-	}
-
-	return false
+		return r.Chat != nil && r.Chat.Loop != nil && slices.ContainsFunc(toolsOnUV, r.Chat.Loop.Offers)
+	})
 }
+
+// toolsOnUV are the components and tools of kdeps that run in a Python
+// environment that uv makes.
+var toolsOnUV = []string{"python", "ocr_pdf", "browser", "browser_session", "computer_use"}
 
 // prepackagedFlags returns whether amd64/arm64 prepackaged binaries are set.
 func (b *Builder) prepackagedFlags() (bool, bool) {

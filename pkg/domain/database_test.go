@@ -59,6 +59,29 @@ func TestDatabasePathsInAContainer(t *testing.T) {
 		"root":  {File: "root.db"},
 		"abs":   {File: "/var/lib/shop/x.db"},
 	}}
-	assert.Equal(t, []string{"/app/data", "/var/lib/shop"}, wf.DatabaseFolders("/app"))
+	assert.Equal(t, []string{"/app/data", "/var/lib/shop"}, wf.DataFolders("/app"))
 	assert.Equal(t, []string{"db", "extra.sql"}, wf.DatabaseSetupPaths())
+
+	wf = domain.Workflow{Settings: domain.WorkflowSettings{
+		Session:     &domain.SessionConfig{Path: "/data/sessions.db"},
+		LetsEncrypt: &domain.LetsEncryptConfig{CacheDir: "/var/lib/kdeps/letsencrypt/"},
+	}}
+	assert.Equal(t, []string{"/data", "/var/lib/kdeps/letsencrypt"}, wf.DataFolders("/app"))
+	for _, session := range []domain.SessionConfig{
+		{}, {Path: ":memory:"}, {Path: "sessions.db"}, {Type: "memory", Path: "/data/x.db"},
+	} {
+		wf = domain.Workflow{Settings: domain.WorkflowSettings{
+			Session: &session, LetsEncrypt: &domain.LetsEncryptConfig{},
+		}}
+		assert.Empty(t, wf.DataFolders("/app"), session.Path)
+	}
+}
+
+func TestLetsEncrypt_HTTPChallengePort(t *testing.T) {
+	var none *domain.LetsEncryptConfig
+	assert.Zero(t, none.HTTPChallengePort())
+	assert.Equal(t, 80, (&domain.LetsEncryptConfig{}).HTTPChallengePort())
+	for addr, want := range map[string]int{"": 0, ":8080": 8080, "0.0.0.0:81": 81} {
+		assert.Equal(t, want, (&domain.LetsEncryptConfig{HTTPChallengeAddr: &addr}).HTTPChallengePort(), addr)
+	}
 }

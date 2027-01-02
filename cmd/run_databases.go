@@ -177,8 +177,7 @@ func noteDatabaseLeftOut(dir, path string) {
 	fmt.Fprintln(os.Stdout, notices.Text("package.database_left_out", "file", rel))
 }
 
-// databaseVolume is a folder of databases, or of the usage history, in a
-// container, and the volume that keeps it.
+// databaseVolume is a folder of data in a container, and the volume that keeps it.
 type databaseVolume struct{ name, folder string }
 
 // databaseVolumes are the volumes that a container of workflow needs. The
@@ -186,7 +185,7 @@ type databaseVolume struct{ name, folder string }
 // docker run and docker compose use the same data.
 func databaseVolumes(workflow *domain.Workflow) []databaseVolume {
 	var out []databaseVolume
-	for _, folder := range workflow.DatabaseFolders(docker.AppDir) {
+	for _, folder := range workflow.DataFolders(docker.AppDir) {
 		part := strings.Trim(notInVolumeName.ReplaceAllString(strings.TrimPrefix(folder, docker.AppDir), "-"), "-")
 		out = append(out, databaseVolume{name: workflow.Metadata.Name + "-" + part, folder: folder})
 	}
