@@ -22,6 +22,8 @@ news -> mail: "no items: skip" {style.stroke-dash: 3}
 
 ## 1. Make the project
 
+If an agent still runs, stop it with `Ctrl+C`, and leave its folder with `cd ..`. [How to do the steps](/tutorials/#how-to) shows how to make the files on your computer.
+
 ```bash
 mkdir news-digest
 cd news-digest
@@ -49,7 +51,7 @@ deploy:
 
 ## 2. Read the feed
 
-The `feed_read` component reads an RSS, Atom or JSON feed. This feed has the releases of kdeps. Use the feed of a blog or a news site that you read:
+The `feed_read` component reads an RSS, Atom or JSON feed. A feed is an address that gives the newest items of a site to programs. This one has the releases of kdeps. Later, use the feed of a site that you read: many sites have a link with the name RSS.
 
 ```yaml
 # resources/feed.yaml
@@ -155,7 +157,7 @@ The output is the reply of the model. The digest is at `message.content`. On a c
 
 ## 4. Send the email
 
-Give kdeps the address and the password of the account that sends. Write them in a `.env` file in the project folder. Gmail, iCloud, Yahoo and Fastmail need an app password:
+Give kdeps the address and the password of the account that sends. Write them in the file `.env` in the project folder. Finder does not show this file: make it as in [How to do the steps](/tutorials/#how-to).
 
 ```bash
 # .env
@@ -163,7 +165,10 @@ EMAIL_ADDRESS=you@gmail.com
 EMAIL_PASSWORD=abcd efgh ijkl mnop
 ```
 
-Keep `.env` out of git. For a different mail provider, see [Email](/workflow/resources/email).
+- **Gmail, iCloud, Yahoo and Fastmail need an app password.** This is a second password, for one program, that you make in the settings of your account. For Gmail, turn on 2-step verification, then make one at [App passwords](https://myaccount.google.com/apppasswords).
+- **Outlook, Hotmail and Microsoft 365 do not work.** Microsoft accepts no password for them.
+
+Do not give `.env` to other people, and keep it out of git. For a different mail provider, see [Email](/workflow/resources/email).
 
 The step `mail` sends the digest to your own address, with the links of the items below it:
 
@@ -274,7 +279,7 @@ Start the agent. It waits, and runs each day at 08:00:
 kdeps run
 ```
 
-The agent runs only while this command runs. To start it with the computer, or to run it on a server, see [Keep an agent running](/deploy/keep-running).
+The agent runs only while this command runs, and the computer must be on and awake at 08:00. To start it with the computer, or to run it on a server, see [Keep an agent running](/deploy/keep-running).
 
 ## What you made
 

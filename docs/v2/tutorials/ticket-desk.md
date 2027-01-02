@@ -16,6 +16,8 @@ GET  /tickets                    -> list -> answer
 
 ## 1. Make the project and its database
 
+If an agent still runs, stop it with `Ctrl+C`, and leave its folder with `cd ..`. [How to do the steps](/tutorials/#how-to) shows how to make the files on your computer.
+
 ```bash
 mkdir ticket-desk
 cd ticket-desk
@@ -160,7 +162,7 @@ chat:
 
 </div>
 
-The output of this step is the JSON object itself. A later step reads a field with `get('sort').category`.
+The output of this step is the JSON object itself. A later step reads a field with `get('sort').category`. You start it after step 4, which saves the answer.
 
 ## 4. Save the ticket
 
@@ -193,7 +195,7 @@ component:
 
 </div>
 
-Change the last step. For a `POST`, the steps `sort` and `save` run and `list` does not. For a `GET`, only `list` runs. `??` takes the first value that is there:
+Replace the text of the last step. For a `POST`, the steps `sort` and `save` run and `list` does not. For a `GET`, only `list` runs. `??` takes the first value that is there:
 
 <div v-pre>
 
@@ -319,6 +321,7 @@ kdeps test
 
 ## Next steps
 
+- Sort the emails of a mailbox, and not only the messages that you send. See [Answer each new email](/workflow/resources/email#answer-each-new-email).
 - Send a message to your team for each urgent ticket. See [Connectors](/workflow/resources/connectors).
 - Add a route for one ticket, such as `/tickets/:id`. See [Store data](/workflow/databases).
 - Check each field of the request. See [Validation](/workflow/validation).
