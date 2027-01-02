@@ -412,7 +412,7 @@ func (c *stepCopy) next(w io.Writer, file string) {
 	if reChatStep.MatchString(c.texts[c.order[0]]) {
 		read += ".message.content"
 	}
-	reader := newStepReader{c.place.target, isChatStep(c.to.steps[c.place.target])}
+	reader := newStepReader{id: c.place.target, chat: isChatStep(c.to.steps[c.place.target])}
 	if reader.id == c.order[0] && c.from == c.to {
 		reader = newStepReader{}
 	}

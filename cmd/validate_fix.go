@@ -44,15 +44,19 @@ const backupExt = ".bak"
 type projectFix struct {
 	out    io.Writer
 	dryRun bool
-	files  int // changed files
-	manual int // places that a person has to change
-	kept   int // copies of the old files
+	files  map[string]bool // changed files, with their full path
+	manual int             // places that a person has to change
+	kept   int             // copies of the old files
 }
 
-// fixProjects rewrites what paths have in the format of an older kdeps.
+// fixProjects rewrites what paths have in the format of an older kdeps, and
+// then corrects the mistakes that kdeps knows the correction of.
 func fixProjects(out io.Writer, dryRun bool, paths []string) error {
-	fix := &projectFix{out: out, dryRun: dryRun}
+	fix := &projectFix{out: out, dryRun: dryRun, files: map[string]bool{}}
 	if err := fix.projects(paths); err != nil {
+		return err
+	}
+	if err := fix.mistakes(paths); err != nil {
 		return err
 	}
 	fix.summary()
@@ -99,7 +103,18 @@ func (f *projectFix) file(path string, own func(string) bool) error {
 	if result.Fixes() == 0 {
 		return nil
 	}
-	f.files++
+	return f.write(path, data, result.Text)
+}
+
+// write changes the file at path from the text old to text. It keeps a copy of
+// a text that git does not have, the first time that it changes the file.
+func (f *projectFix) write(path string, old []byte, text string) error {
+	full, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	again := f.files[full]
+	f.files[full] = true
 	if f.dryRun {
 		return nil
 	}
@@ -107,28 +122,28 @@ func (f *projectFix) file(path string, own func(string) bool) error {
 	if err != nil {
 		return err
 	}
-	if !committed(path) {
-		if err = keepCopy(path, data, info.Mode().Perm()); err != nil {
+	if !again && !committed(path) {
+		if err = keepCopy(path, old, info.Mode().Perm()); err != nil {
 			return err
 		}
 		f.kept++
 	}
-	return os.WriteFile(path, []byte(result.Text), info.Mode().Perm())
+	return os.WriteFile(path, []byte(text), info.Mode().Perm())
 }
 
 func (f *projectFix) summary() {
 	key := "fix.done"
 	switch {
-	case f.files == 0 && f.manual == 0:
+	case len(f.files) == 0 && f.manual == 0:
 		key = "fix.none"
-	case f.files == 0:
+	case len(f.files) == 0:
 		key = "fix.manual_only"
 	case f.dryRun:
 		key = "fix.dry_run"
 	case f.kept > 0:
 		key = "fix.done_copies"
 	}
-	fmt.Fprintln(f.out, notices.Text(key, "files", strconv.Itoa(f.files), "kept", strconv.Itoa(f.kept)))
+	fmt.Fprintln(f.out, notices.Text(key, "files", strconv.Itoa(len(f.files)), "kept", strconv.Itoa(f.kept)))
 	fmt.Fprintln(f.out)
 }
 
@@ -192,8 +207,8 @@ func filesOfRun(workflowPath string) []string {
 
 // hasOldFormat reports whether kdeps validate --fix changes a file of paths.
 func hasOldFormat(paths []string) bool {
-	fix := &projectFix{out: io.Discard, dryRun: true}
-	return fix.projects(paths) == nil && fix.files > 0
+	fix := &projectFix{out: io.Discard, dryRun: true, files: map[string]bool{}}
+	return fix.projects(paths) == nil && len(fix.files) > 0
 }
 
 // keepCopy writes the old text of path next to it. It keeps the copy of an
@@ -240,7 +255,7 @@ func projectYAML(path string) ([]string, error) {
 	}
 	dir := path
 	if !info.IsDir() {
-		if slices.Contains([]string{".kdeps", ".kagency", ".komponent"}, filepath.Ext(path)) {
+		if isPackage(path) {
 			return nil, fmt.Errorf(
 				"%s is a package: run kdeps validate --fix in the folder of the project, and pack it again. "+
 					"Without that folder, unpack the package first: tar xzf %s",

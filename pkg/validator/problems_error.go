@@ -38,8 +38,11 @@ type ProblemsError struct {
 // file:line:column, which a terminal and an editor open on a click.
 func (e *ProblemsError) Error() string {
 	hint := ""
-	if slices.ContainsFunc(e.Problems, func(p Problem) bool { return p.OldFormat }) {
+	switch {
+	case slices.ContainsFunc(e.Problems, func(p Problem) bool { return p.OldFormat }):
 		hint = "\n" + notices.Text("fix.hint")
+	case slices.ContainsFunc(e.Problems, func(p Problem) bool { return p.Fixable }):
+		hint = "\n" + notices.Text("fix.hint_mistakes")
 	}
 	if len(e.Problems) == 1 {
 		return e.Problems[0].String() + hint

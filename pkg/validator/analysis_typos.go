@@ -145,7 +145,7 @@ func readsOfNoStep(r *domain.Resource, read *regexp.Regexp, actionIDs, component
 // has a name close to it.
 func noStepMessage(ref string, ids []string, declared bool) string {
 	if c := suggest.Closest(ref, ids); c != "" {
-		return fmt.Sprintf("get('%s') names no resource; did you mean get('%s')?", ref, c)
+		return fmt.Sprintf("get('%s') names no step; did you mean get('%s')?", ref, c)
 	}
 	if declared || len(ids) == 0 {
 		return ""

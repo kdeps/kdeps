@@ -196,6 +196,11 @@ if <<<"$ADD_OUT" grep -q "Created resources/fetch.yaml (calls the http_request c
 else
     test_failed "kdeps add - writes resources/fetch.yaml and adds it to response's requires" "$ADD_OUT"
 fi
+if <<<"$ADD_OUT" grep -qF "or give it to the model, in the prompt of llm: {{ get('fetch').body }}"; then
+    test_passed "kdeps add - says how the model reads the new step"
+else
+    test_failed "kdeps add - says how the model reads the new step" "$ADD_OUT"
+fi
 # The blank url: kdeps add writes fails validate, naming the file and the input.
 BLANK_OUT=$("$KDEPS_BIN" validate "$WF" 2>&1)
 if ! "$KDEPS_BIN" validate "$WF" &>/dev/null \

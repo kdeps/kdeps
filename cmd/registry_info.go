@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -96,7 +97,7 @@ func doRegistryInfo(cmd *cobra.Command, ref string) error {
 				fmt.Fprint(cmd.OutOrStdout(), renderMarkdown(text))
 				return nil
 			}
-			return withIdeas(processParent(cmd.Context()), fmt.Errorf("info: %w", err), ref, ideaAll)
+			return noFormulaError(cmd, ref, err)
 		}
 		printFormula(cmd.OutOrStdout(), f)
 		printListingCapabilities(processParent(cmd.Context()), cmd.OutOrStdout(), f)
@@ -104,6 +105,15 @@ func doRegistryInfo(cmd *cobra.Command, ref string) error {
 	}
 
 	return printRemoteReadme(cmd, ref)
+}
+
+// noFormulaError says what the name ref can be: a step of this project, or a
+// package with a similar name or task.
+func noFormulaError(cmd *cobra.Command, ref string, err error) error {
+	if projectStep(".", ref) != nil {
+		return errors.New(notices.Text("info.step", "id", ref))
+	}
+	return withIdeas(processParent(cmd.Context()), fmt.Errorf("info: %w", err), ref, ideaAll)
 }
 
 func printRemoteReadme(cmd *cobra.Command, ref string) error {

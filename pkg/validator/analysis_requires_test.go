@@ -123,3 +123,22 @@ func TestAnalyzeWorkflow_GetOfANameThatIsNotAStepOutput(t *testing.T) {
 	}}
 	assert.Empty(t, unrequiredReads(wf))
 }
+
+// Two steps that read each other: requires: cannot correct it.
+func TestAnalyzeWorkflow_WarnsAboutTwoStepsThatReadEachOther(t *testing.T) {
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{ActionID: "a", Chat: &domain.ChatConfig{Prompt: "{{ get('b') }}"}},
+		{ActionID: "b", Chat: &domain.ChatConfig{Prompt: "{{ get('a') }}"}},
+	}}
+	assert.Empty(t, unrequiredReads(wf))
+	var found []string
+	for _, is := range validator.AnalyzeWorkflow(wf).Warnings() {
+		if strings.Contains(is.Message, "Remove one of the reads") {
+			found = append(found, is.Message)
+		}
+	}
+	assert.Equal(t, []string{
+		"get('b') reads the output of step b, and b reads a: one of the two runs first, so its read is empty. Remove one of the reads",
+		"get('a') reads the output of step a, and a reads b: one of the two runs first, so its read is empty. Remove one of the reads",
+	}, found)
+}

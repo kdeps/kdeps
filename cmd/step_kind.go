@@ -32,6 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
@@ -107,7 +108,7 @@ func stepDoes(r *domain.Resource) string {
 }
 
 // planStepList shows the steps of the workflow in the order in which a run
-// does them, each with what it does and the steps that it reads, so that
+// does them, each with what it does and how it is joined to the others, so that
 // nobody has to open every file of resources/ to know them.
 func planStepList(w io.Writer, workflow *domain.Workflow) {
 	stepList(w, "  ", "Steps, in the order they run:", workflow, nil)
@@ -133,13 +134,10 @@ func stepList(w io.Writer, indent, header string, workflow *domain.Workflow, unr
 	for _, r := range order {
 		ran[r.ActionID] = true
 	}
-	stepLines(w, indent+"  ", order, unread)
-	var rest, tools []string
-	links := map[string]validator.StepLinks{}
 	own := ownSteps(workflow)
-	for _, r := range own {
-		links[r.ActionID] = validator.LinksOf(workflow, r)
-	}
+	links := linksOf(workflow, own)
+	stepLines(w, indent+"  ", order, unread, stepsJoined(workflow, own, links, unread))
+	var rest, tools []string
 	used := stepsInUse(workflow.Metadata.TargetActionID, own, links)
 	for _, r := range own {
 		switch {
@@ -162,9 +160,56 @@ func stepList(w io.Writer, indent, header string, workflow *domain.Workflow, unr
 	return true
 }
 
-// stepLines prints one line for each step: its name, what it does and the
-// steps that it reads.
-func stepLines(w io.Writer, indent string, steps []*domain.Resource, unread map[string]string) {
+func linksOf(workflow *domain.Workflow, steps []*domain.Resource) map[string]validator.StepLinks {
+	links := map[string]validator.StepLinks{}
+	for _, r := range steps {
+		links[r.ActionID] = validator.LinksOf(workflow, r)
+	}
+	return links
+}
+
+// stepsJoined says for each step which results it reads, after which steps it
+// runs without a read, and whether no step reads its own result: a new step
+// that nobody reads does not change the answer. The words are those of kdeps
+// map. What a file with a mistake reads is not known, so then no step is named
+// as one that nobody reads.
+func stepsJoined(
+	workflow *domain.Workflow, steps []*domain.Resource, links map[string]validator.StepLinks, unread map[string]string,
+) map[string]string {
+	used := map[string]bool{workflow.Metadata.TargetActionID: true}
+	for _, link := range links {
+		for _, id := range slices.Concat(link.Reads, link.Tools) {
+			used[id] = true
+		}
+	}
+	joined := map[string]string{}
+	for _, r := range steps {
+		text, reads := "", links[r.ActionID].Reads
+		if len(reads) > 0 {
+			text += "; reads " + strings.Join(reads, ", ")
+		}
+		after := slices.DeleteFunc(slices.Clone(r.Requires), func(id string) bool { return slices.Contains(reads, id) })
+		if len(after) > 0 {
+			text += "; runs after " + strings.Join(after, ", ")
+		}
+		if workflow.Metadata.TargetActionID != "" && len(unread) == 0 && !used[r.ActionID] && givesResult(r) {
+			text += "; no step reads its result"
+		}
+		joined[r.ActionID] = text
+	}
+	return joined
+}
+
+// givesResult is false for a step that only waits or sets values: nobody
+// expects another step to read it.
+func givesResult(r *domain.Resource) bool {
+	key, _ := stepKind(r)
+	return key != "" && key != "approval"
+}
+
+// stepLines prints one line for each step: its name, what it does and, from
+// joined, how it is joined to the other steps.
+func stepLines(w io.Writer, indent string, steps []*domain.Resource, unread, joined map[string]string) {
 	width := 0
 	for _, r := range steps {
 		width = max(width, len(r.ActionID))
@@ -174,11 +219,7 @@ func stepLines(w io.Writer, indent string, steps []*domain.Resource, unread map[
 		if file := unread[r.ActionID]; file != "" {
 			does = file + " has a mistake, so kdeps cannot read it"
 		}
-		line := fmt.Sprintf("%s%-*s  %s", indent, width, r.ActionID, does)
-		if len(r.Requires) > 0 {
-			line += "; reads " + strings.Join(r.Requires, ", ")
-		}
-		fmt.Fprintln(w, line)
+		fmt.Fprintf(w, "%s%-*s  %s%s\n", indent, width, r.ActionID, does, joined[r.ActionID])
 	}
 }
 
@@ -205,7 +246,7 @@ func planBrokenSteps(w io.Writer, workflow *domain.Workflow, dir string) {
 	steps := slices.DeleteFunc(slices.Clone(workflow.Resources), func(r *domain.Resource) bool { return r == nil })
 	slices.SortStableFunc(steps, func(a, b *domain.Resource) int { return strings.Compare(a.ActionID, b.ActionID) })
 	fmt.Fprintf(w, "Steps of %s:\n", name)
-	stepLines(w, "  ", steps, unread)
+	stepLines(w, "  ", steps, unread, stepsJoined(workflow, steps, linksOf(workflow, steps), unread))
 }
 
 var (
@@ -344,37 +385,45 @@ func stepAbout(index *explainIndex, dir string, r *domain.Resource) string {
 	return text
 }
 
-// explainProjectStep answers kdeps explain NAME where NAME is a step of the project
-// and no key: a person asks about the step by the name that they gave it.
-// It says what the step is and shows the key or the component that the step
-// uses. When NAME is also a word of some keys, it only adds the sentence
-// about the step above them. It reports whether it printed the whole answer.
+// explainProjectStep answers kdeps explain NAME where NAME is a step of the
+// project: a person asks about the step by the name that they gave it. It says
+// what the step is and shows the key or the component that the step uses. When
+// keys or components have the word NAME too, one line names them, and with
+// --verbose the search for them follows. A step with the name of a key or a
+// component, as kdeps add gives it, gets its sentence above what that name
+// shows. It reports whether it printed the whole answer.
 func explainProjectStep(out io.Writer, index *explainIndex, dir string, args []string) bool {
-	if len(args) != 1 || len(index.find(args[0])) > 0 {
+	if len(args) != 1 {
 		return false
 	}
 	step := projectStep(dir, args[0])
 	if step == nil {
 		return false
 	}
-	key, component := stepKind(step)
-	if component != "" {
-		key = component
-	}
 	fmt.Fprintln(out, stepAbout(index, dir, step))
 	fmt.Fprint(out, stepLinks(dir, step.ActionID))
-	if len(index.search(args[0])) > 0 {
-		if key != "" {
+	key, component := stepKind(step)
+	if component != "" {
+		key = domain.ExplainName(component)
+	}
+	if len(index.find(args[0])) > 0 {
+		if !strings.EqualFold(key, args[0]) && key != "" {
 			fmt.Fprintf(out, "Its keys: kdeps explain %s\n", key)
 		}
 		fmt.Fprintln(out)
 		return false
 	}
-	found := index.find(key)
-	if key == "" || len(found) == 0 {
-		return true
+	also := index.search(args[0])
+	if len(also) > 0 && index.every {
+		fmt.Fprintln(out)
+		return false
 	}
-	fmt.Fprintln(out)
-	printExplainKey(out, index, found[0], found[1:])
+	if len(also) > 0 {
+		fmt.Fprintln(out, notices.Text("explain.also", "word", args[0]))
+	}
+	if found := index.find(key); key != "" && len(found) > 0 {
+		fmt.Fprintln(out)
+		printExplainKey(out, index, found[0], found[1:])
+	}
 	return true
 }
