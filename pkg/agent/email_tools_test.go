@@ -62,6 +62,13 @@ func (m *mailServer) log(to *[]string, line string) {
 	*to = append(*to, line)
 }
 
+// set changes what the server answers from its next connection on.
+func (m *mailServer) set(change func()) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	change()
+}
+
 func (m *mailServer) all(of *[]string) string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -149,7 +156,9 @@ const (
 
 func (m *mailServer) imap(r *bufio.Reader, say func(string)) {
 	say("* OK ready")
-	box := m.box
+	m.mu.Lock()
+	box, folders, noMove := m.box, m.folders, m.noMove
+	m.mu.Unlock()
 	if box == nil {
 		box = map[string]string{"1": mailWithFile, "2": mailHTML}
 	}
@@ -163,7 +172,7 @@ func (m *mailServer) imap(r *bufio.Reader, say func(string)) {
 		status := "OK done"
 		switch f := strings.Fields(cmd); {
 		case strings.HasPrefix(cmd, "CAPABILITY"):
-			if m.noMove {
+			if noMove {
 				say("* CAPABILITY IMAP4rev1 UIDPLUS")
 			} else {
 				say("* CAPABILITY IMAP4rev1 MOVE")
@@ -173,7 +182,7 @@ func (m *mailServer) imap(r *bufio.Reader, say func(string)) {
 		case strings.HasPrefix(cmd, "LOGIN") && !strings.Contains(cmd, "good"):
 			status = "NO invalid credentials"
 		case strings.HasPrefix(cmd, "LIST"):
-			say(cmp.Or(m.folders, `* LIST (\HasNoChildren) "/" "INBOX"`+"\r\n"+`* LIST () "/" "Old Mail"`))
+			say(cmp.Or(folders, `* LIST (\HasNoChildren) "/" "INBOX"`+"\r\n"+`* LIST () "/" "Old Mail"`))
 		case strings.Contains(cmd, `"Nope"`):
 			status = "NO no such mailbox"
 		case strings.HasPrefix(cmd, "SELECT"), strings.HasPrefix(cmd, "EXAMINE"):
@@ -343,7 +352,7 @@ func TestEmailRead(t *testing.T) {
 	assert.Contains(t, cmds, `UID SEARCH UNSEEN FROM "a\" OR x LOGOUT" SINCE 01-Dec-2026`)
 	assert.Contains(t, cmds, `UID STORE 2,1 +FLAGS (\Seen)`)
 
-	m.cmds = nil
+	m.set(func() { m.cmds = nil })
 	assert.Len(t, read(map[string]any{"subject": "größe", "max_chars": 5}), 1)
 	assert.Contains(t, m.all(&m.cmds), "EXAMINE", "without mark_read the mailbox does not change")
 	assert.Len(t, read(map[string]any{"limit": 1}), 1)
@@ -371,11 +380,13 @@ func mail(h, text string) string {
 
 func TestEmailRead_After(t *testing.T) {
 	m := mailbox(t)
-	m.box = map[string]string{
-		"1": mail("From: a@x.example\r\nMessage-ID: <1@x>\r\n", "one"),
-		"2": mail("From: a@x.example\r\nMessage-ID: <2@x>\r\nIn-Reply-To: <1@x>\r\n", "two"),
-		"3": mail("From: a@x.example\r\nMessage-ID: <3@x>\r\nReferences: <1@x> <2@x>\r\n", "three"),
-	}
+	m.set(func() {
+		m.box = map[string]string{
+			"1": mail("From: a@x.example\r\nMessage-ID: <1@x>\r\n", "one"),
+			"2": mail("From: a@x.example\r\nMessage-ID: <2@x>\r\nIn-Reply-To: <1@x>\r\n", "two"),
+			"3": mail("From: a@x.example\r\nMessage-ID: <3@x>\r\nReferences: <1@x> <2@x>\r\n", "three"),
+		}
+	})
 	for after, want := range map[string][]string{
 		"77.1.5":               {"2", "3"}, // a cursor of this folder: the ids after it
 		"77.3.5":               {},         // n:* gives the last email too, which is not new
@@ -408,7 +419,7 @@ func readMail(t *testing.T, args map[string]any) []map[string]any {
 
 func TestEmailRead_Automatic(t *testing.T) {
 	m := mailbox(t)
-	m.box = map[string]string{}
+	m.set(func() { m.box = map[string]string{} })
 	heads := []struct {
 		head string
 		auto bool
@@ -424,7 +435,7 @@ func TestEmailRead_Automatic(t *testing.T) {
 		{"From: no-reply@x.example\r\n", true},
 	}
 	for i, h := range heads {
-		m.box[strconv.Itoa(i+1)] = mail(h.head, "x")
+		m.set(func() { m.box[strconv.Itoa(i+1)] = mail(h.head, "x") })
 	}
 	list := readMail(t, map[string]any{"after": "77.0.0"})
 	require.Len(t, list, len(heads))
@@ -435,7 +446,7 @@ func TestEmailRead_Automatic(t *testing.T) {
 
 func TestEmailRead_NewText(t *testing.T) {
 	m := mailbox(t)
-	m.box = map[string]string{}
+	m.set(func() { m.box = map[string]string{} })
 	texts := [][2]string{
 		{"Yes.\n\nOn Sat, 2 Jan 2027 at 10:00, Me <me@test.example> wrote:\n> Hello\n>\n> Bye", "Yes."},
 		{"Yes.\n\nOn Sat, 2 Jan 2027 at 10:00, A long name\n<me@test.example> wrote:\n> Hello", "Yes."},
@@ -446,7 +457,7 @@ func TestEmailRead_NewText(t *testing.T) {
 		{"Order 12:\n- tea\n\nFrom: here\nBye", "Order 12:\n- tea\n\nFrom: here\nBye"},
 	}
 	for i, x := range texts {
-		m.box[strconv.Itoa(i+1)] = mail("From: a@x.example\r\n", x[0])
+		m.set(func() { m.box[strconv.Itoa(i+1)] = mail("From: a@x.example\r\n", x[0]) })
 	}
 	list := readMail(t, map[string]any{"after": "77.0.0"})
 	require.Len(t, list, len(texts))
@@ -458,7 +469,9 @@ func TestEmailRead_NewText(t *testing.T) {
 
 func TestEmailSend_Answer(t *testing.T) {
 	m := mailbox(t)
-	m.folders = `* LIST (\HasNoChildren \Drafts) "/" "[Gmail]/Entw&APw-rfe"` + "\r\n" + `* LIST () "/" "Sent Items"`
+	m.set(func() {
+		m.folders = `* LIST (\HasNoChildren \Drafts) "/" "[Gmail]/Entw&APw-rfe"` + "\r\n" + `* LIST () "/" "Sent Items"`
+	})
 	old := map[string]any{
 		"from": "ann@x.example", "reply_to": []any{"help@x.example"}, "subject": "Hours", "message_id": "<2@x>",
 		"references": []any{"<1@x>"}, "to": []any{"me@test.example", "bob@x.example"}, "cc": []any{"help@x.example"},
@@ -484,7 +497,7 @@ func TestEmailSend_Answer(t *testing.T) {
 	assert.NotContains(t, draft, "Auto-Submitted", "a person sends the draft")
 
 	old["subject"] = "RE: Hours"
-	m.saved = nil
+	m.set(func() { m.saved = nil })
 	out = send(map[string]any{"reply_all": true, "keep_copy": true})
 	assert.Contains(t, out, `"copy": "Sent Items"`)
 	sent := m.all(&m.sent)
@@ -509,7 +522,7 @@ func TestEmailSend_Answer(t *testing.T) {
 
 func TestEmailUpdate(t *testing.T) {
 	m := mailbox(t)
-	m.folders = `* LIST () "/" "INBOX"` + "\r\n" + `* LIST (\Trash) "/" "Bin"`
+	m.set(func() { m.folders = `* LIST () "/" "INBOX"` + "\r\n" + `* LIST (\Trash) "/" "Bin"` })
 	update := func(args map[string]any) string {
 		t.Helper()
 		out, err := api.CallTool(t.Context(), "email_update", args)
@@ -524,7 +537,7 @@ func TestEmailUpdate(t *testing.T) {
 	} {
 		assert.Contains(t, cmds, want)
 	}
-	m.cmds, m.noMove = nil, true
+	m.set(func() { m.cmds, m.noMove = nil, true })
 	assert.Contains(t, update(map[string]any{"id": "1", "move_to": "trash"}), `"folder": "Bin"`)
 	cmds = m.all(&m.cmds)
 	assert.NotContains(t, cmds, "CREATE")
