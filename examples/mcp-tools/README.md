@@ -6,7 +6,10 @@ A chat that uses the tools of an [MCP](https://modelcontextprotocol.io) server. 
 
 ## You need
 
-Node.js. kdeps starts the MCP server with `npx`, which downloads it on the first call.
+- Node.js. kdeps starts the MCP server with `npx`, which downloads it on the first call.
+- 3.2 GB of disk space for the model, which downloads on the first question.
+
+Without a graphics card, an answer takes a few seconds to 2.5 minutes.
 
 ## Run
 
@@ -15,7 +18,7 @@ kdeps install mcp-tools
 kdeps run mcp-tools --dev
 ```
 
-Then open http://localhost:16407. The model (about 3.2 GB) downloads on the first question.
+Then open http://localhost:16407.
 
 ## Try it
 

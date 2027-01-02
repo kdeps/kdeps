@@ -4,6 +4,12 @@ Give a web address in your browser and get back a summary of three to five sente
 
 ![The page: the address of a web page, and its summary](./screenshot.png)
 
+## You need
+
+1.1 GB of disk space for the model, which downloads on the first summary.
+
+Without a graphics card, a summary takes a few seconds to a minute.
+
 ## Run
 
 ```bash
@@ -11,7 +17,7 @@ kdeps install scraper-native
 kdeps run scraper-native --dev
 ```
 
-Then open http://localhost:16402. The model (about 1.1 GB) downloads on the first summary.
+Then open http://localhost:16402.
 
 ## Change it
 

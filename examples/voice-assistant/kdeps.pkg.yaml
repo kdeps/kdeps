@@ -1,5 +1,5 @@
 name: voice-assistant
-version: "2.1.5"
+version: "2.1.6"
 type: workflow
 description: Answers a question with a sound file
 tags:

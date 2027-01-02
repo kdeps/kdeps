@@ -8,6 +8,8 @@ A ChatGPT-like page in your browser. It remembers each conversation, and nothing
 
 1.1 GB or more of disk space for the model, which downloads on the first message.
 
+Without a graphics card, an answer takes up to 20 seconds with the smallest model. A larger model is slower.
+
 ## Run
 
 ```bash

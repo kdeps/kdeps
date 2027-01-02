@@ -9,6 +9,8 @@ Ask a question in your browser. The agent searches DuckDuckGo and answers from t
 - A connection to the internet. It needs no account and no key.
 - 1.1 GB of disk space for the model, which downloads on the first question.
 
+Without a graphics card, an answer takes 3 to 5 seconds.
+
 ## Run
 
 ```bash

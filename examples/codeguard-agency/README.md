@@ -8,6 +8,8 @@ Paste code in your browser and get a review. One agent looks for security proble
 
 2.3 GB or more of disk space for the model, which downloads the first time you start it.
 
+Without a graphics card, a review of a short piece of code takes 15 to 35 seconds.
+
 ## Run
 
 ```bash

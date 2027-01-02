@@ -94,10 +94,19 @@ In a release after 3.50.0, one command makes the copy, with a name of its own: `
 kdeps model ministral3
 ```
 
-This changes each step that asks a model. `kdeps model --list` shows the names. Two kinds of agents are different:
+This changes each step that asks a model. `kdeps model --list` shows the names.
+
+If answers take minutes on a computer without a graphics card, a cloud model is faster. It costs money, and your questions and the files that the agent reads go to its provider:
+
+```bash
+kdeps model claude-sonnet-5-5
+kdeps validate                  # names the API key that it needs
+```
+
+Two kinds of agents are different:
 
 - **`chatgpt-clone`:** select the model on the page.
-- **Agents with a table "Settings" in the README,** such as `frontdesk-agency`: write the setting in the file `.env`, for example `FRONTDESK_MODEL=ministral3`. Then start the agent again.
+- **Agents with a table "Settings" in the README,** such as `frontdesk-agency`: write the setting in the file `.env`, for example `FRONTDESK_MODEL=ministral3`. Then start the agent again. For a cloud model, write its API key there too. A setting that ends in `_ASK_MODEL` is for questions, the slowest part: its model must call tools, so `llama3.2` does not work there.
 
 ### Another tone or language {#tone-and-language}
 

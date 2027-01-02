@@ -9,6 +9,8 @@ Answers every message to your bot with a local model, and remembers each chat.
 - A Telegram account, and a bot token: create a bot with [@BotFather](https://t.me/botfather) (`/newbot`) and copy the token. It costs nothing.
 - 1.1 GB of disk space for the model, which downloads on the first message.
 
+Without a graphics card, a short answer takes 1 to 2 seconds.
+
 The bot starts only with the token:
 
 ```bash
