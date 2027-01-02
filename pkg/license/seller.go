@@ -45,8 +45,10 @@ const (
 	uploadTimeout = 30 * time.Minute
 	// uploadTries is how often an upload is sent when kdeps.io restarts
 	// under it or cannot be reached.
-	uploadTries  = 3
-	slowDownStep = 5 * time.Second
+	uploadTries = 3
+	// uploadRetryWait is the pause before an upload is sent again.
+	uploadRetryWait = 10 * time.Second
+	slowDownStep    = 5 * time.Second
 )
 
 // ErrNotSeller is returned when a call needs a seller and kdeps has no
@@ -343,7 +345,14 @@ func Upload(ctx context.Context, token, name, version, group string, archive []b
 	if group != "" {
 		path += "?group=" + url.QueryEscape(group)
 	}
-	data, err := uploadCall(ctx, path, token, archive)
+	return upload(ctx, path, token, archive, uploadRetryWait)
+}
+
+// upload is Upload with the path of the route and the pause before a
+// second try.
+func upload(ctx context.Context, path, token string, archive []byte, wait time.Duration) (Uploaded, error) {
+	var u Uploaded
+	data, err := uploadCall(ctx, path, token, archive, wait)
 	if err != nil {
 		return u, err
 	}
@@ -353,16 +362,13 @@ func Upload(ctx context.Context, token, name, version, group string, archive []b
 	return u, nil
 }
 
-// uploadRetryWait is the pause before an upload is sent again.
-//
-//nolint:gochecknoglobals // a test makes the pause short
-var uploadRetryWait = 10 * time.Second
-
 // uploadCall sends the archive, and sends it again when the marketplace
 // restarted under the upload or could not be reached: a deploy of kdeps.io
 // takes a few seconds, and the same archive may be sent twice. An answer of
 // the marketplace itself, such as a refused archive, is not sent again.
-func uploadCall(ctx context.Context, path, token string, archive []byte) ([]byte, error) {
+func uploadCall(
+	ctx context.Context, path, token string, archive []byte, wait time.Duration,
+) ([]byte, error) {
 	var status int
 	var err error
 	for try := 1; ; try++ {
@@ -377,7 +383,7 @@ func uploadCall(ctx context.Context, path, token string, archive []byte) ([]byte
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
-		case <-time.After(uploadRetryWait):
+		case <-time.After(wait):
 		}
 	}
 	switch status {
