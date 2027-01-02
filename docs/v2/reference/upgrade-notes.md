@@ -19,9 +19,9 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
-## After 3.49.0 (in the nightly build, not in a release yet)
+## 3.50.0
 
-We ran 128 projects with 3.49.0 and with the code after it: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. We also started the 49 agents that have an API, and sent them the same requests: the answers were the same, also with the data that 3.49.0 had saved. No project file needs a change for the new version to read it.
+We ran 128 projects with 3.49.0 and with the code of 3.50.0: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. We also started the 49 agents that have an API, and sent them the same requests: the answers were the same, also with the data that 3.49.0 had saved. No project file needs a change for the new version to read it.
 
 **You must do:** nothing in most projects. Look if one of these is yours. "Changed" has the details of each.
 
@@ -31,19 +31,19 @@ We ran 128 projects with 3.49.0 and with the code after it: a new project of eac
 | Has a chat step with `backend: ollama`, a Docker image, and an Ollama that runs outside the image | Set `installOllama: false` in `deploy.runtime`, and give the container `OLLAMA_HOST` with the address. |
 | Runs in Docker, and has two databases in folders with the same last name, such as `data/` and `/data/` | Copy the second database to its new volume. |
 
-**With 3.49.0, `kdeps upgrade` brings some of these changes now.** It downloads the newest Docker templates. Run it, then build the image again:
+**If you stay on 3.49.0,** `kdeps upgrade` brings some of these changes too. It downloads the newest Docker templates. Run it, then build the image again:
 
 - An image with Ollama builds and starts Ollama.
 - An Ubuntu image with `osPackages` builds.
 - The home folder of an Ubuntu image is `/home/kdeps`, and an agent can write in a volume on `/home/kdeps/.kdeps`.
 
-The other changes need the next release.
+The other changes need 3.50.0.
 
 **Changed:**
 
-- New: kdeps can [send you a message when an agent fails](/deploy/alerts), in Slack, Teams, Telegram, Discord or by email. Set `KDEPS_ALERT_TO` in `.env`. This needs a kdeps release after 3.49.0.
-- In a release after 3.49.0, kdeps keeps the last 100 versions of the files of a project in `~/.kdeps/projects`, so that [`kdeps undo`](/workflow/undo) can take a change back. It makes one when `kdeps run --dev` loads a change, and when `kdeps new`, `add`, `rename`, `remove`, `model`, `validate --fix` or `test` runs. The versions have no `.env` and no data files. Set `KDEPS_KEEP_VERSIONS=false` to keep none.
-- In a release after 3.49.0, `kdeps doctor` no longer warns when one of your own agents has port 16395: it names the agent. Another program on that port still gives the warning.
+- New: kdeps can [send you a message when an agent fails](/deploy/alerts), in Slack, Teams, Telegram, Discord or by email. Set `KDEPS_ALERT_TO` in `.env`.
+- kdeps keeps the last 100 versions of the files of a project in `~/.kdeps/projects`, so that [`kdeps undo`](/workflow/undo) can take a change back. It makes one when `kdeps run --dev` loads a change, and when `kdeps new`, `add`, `rename`, `remove`, `model`, `validate --fix` or `test` runs. The versions have no `.env` and no data files. Set `KDEPS_KEEP_VERSIONS=false` to keep none.
+- `kdeps doctor` no longer warns when one of your own agents has port 16395: it names the agent. Another program on that port still gives the warning.
 - `kdeps build` can put Ollama in a CPU image again, and the image starts Ollama and downloads the models of its chat steps before it takes requests. Before, the build stopped with `mv: can't rename`, an image that did build gave `MODEL_NOT_FOUND` for the first question, and with `backend: ollama` only in `~/.kdeps/config.yaml` the container used a llamafile. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).
 - `kdeps run` starts Ollama before it downloads an Ollama model. Before, the first question failed when Ollama did not run yet.
 - For a CPU image with Ollama, `kdeps build` now takes the newest version that `alpine/ollama` has. Before, the build failed in the days after an Ollama release, when that image did not have it yet.
@@ -67,7 +67,10 @@ The other changes need the next release.
 **Good to know:**
 
 - `kdeps add page` makes a web page with a form for each route of your agent. See [Make a web page for your agent](/workflow/web-page).
-- With `feedback: true`, people can say that an answer is wrong, and `kdeps feedback` shows it (after 3.49.0). Without it, nothing changes in an answer. See [Hear when an answer is wrong](/workflow/feedback).
+- With `feedback: true`, people can say that an answer is wrong, and `kdeps feedback` shows it. Without it, nothing changes in an answer. See [Hear when an answer is wrong](/workflow/feedback).
+- `kdeps run --background` starts an agent and gives your terminal back. `kdeps running` lists the agents that run on your computer, `kdeps logs` shows the output of one, and `kdeps stop` and `kdeps restart` take its name. See [Run agents in the background](/workflow/background).
+- `kdeps publish` with a price puts your package on sale at once: you open no pull request. See [Selling a package](/reference/registry/cli#selling-a-package).
+- `kdeps run --share` prints a link and a QR code that open your agent on a phone, or for a colleague. Each person gets a token that ends when kdeps stops. See [Show your agent to other people](/workflow/share).
 - `kdeps --version` and `kdeps --help` no longer ask about usage reports. `kdeps new` and `kdeps run` ask it, one time.
 
 ## 3.49.0

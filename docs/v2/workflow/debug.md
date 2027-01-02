@@ -19,7 +19,7 @@ read the error -> read what each step returned -> correct -> kdeps replay -> kee
 | Work on one step, such as a prompt | [`kdeps replay --only STEP`](#work-on-one-step) |
 | Keep the request, so that the fault cannot come back | [`kdeps replay --save NAME`](#keep-the-input-as-a-test) |
 | See what each step received, and what the model got | [Record the run](#record-the-run), then read it or [give it to a model](#give-the-run-to-a-model) |
-| Take back the change that caused it | [`kdeps undo`](/workflow/undo), in a release after 3.49.0 |
+| Take back the change that caused it | [`kdeps undo`](/workflow/undo) |
 | Know why a field of the answer is `null` | [A field of the answer is null](/reference/troubleshooting#a-field-of-the-answer-is-null) |
 
 The example on this page is an agent with three steps. `fetch` gets a price list from an API, `total` adds the prices in a Python script, and `response` answers.
