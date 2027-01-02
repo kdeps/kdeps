@@ -34,6 +34,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
@@ -172,7 +173,7 @@ func (e *Executor) saveResponse(resp *http.Response, path string) (interface{}, 
 		_ = os.Remove(tmp)
 		return nil, fmt.Errorf("saveTo %s: %w", path, errors.Join(copyErr, closeErr))
 	}
-	if err = os.Rename(tmp, path); err != nil {
+	if err = filelock.Rename(tmp, path); err != nil {
 		_ = os.Remove(tmp)
 		return nil, fmt.Errorf("saveTo: %w", err)
 	}

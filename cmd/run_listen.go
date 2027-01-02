@@ -133,7 +133,7 @@ func awaitDrain(done <-chan error, sigChan <-chan os.Signal, drain time.Duration
 	select {
 	case <-done:
 	case <-secondSignal(sigChan, over):
-		fmt.Fprintln(os.Stdout, "Second signal: stopping now")
+		fmt.Fprintln(os.Stdout, "  Ending the events that are still in progress")
 		stopServerRuns()
 		select {
 		case <-done:

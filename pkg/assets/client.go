@@ -31,6 +31,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/registry/mirror"
 )
 
@@ -145,7 +146,7 @@ func saveIndex(data []byte) {
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return
 	}
-	if err := os.Rename(tmp, filepath.Join(root, savedIndexFile)); err != nil {
+	if err := filelock.Rename(tmp, filepath.Join(root, savedIndexFile)); err != nil {
 		_ = os.Remove(tmp)
 	}
 }

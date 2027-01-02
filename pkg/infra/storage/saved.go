@@ -194,7 +194,7 @@ func (s *Saved) load() (map[string]any, error) {
 	if s.path == "" {
 		return nil, fmt.Errorf("%w: they need a home folder", domain.ErrSavedValues)
 	}
-	data, err := os.ReadFile(s.path)
+	data, err := filelock.ReadFile(s.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return all, nil
 	}
@@ -218,5 +218,5 @@ func (s *Saved) write(data []byte) error {
 	if err = errors.Join(err, tmp.Close(), os.Chmod(tmp.Name(), savedFilePerm)); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), s.path)
+	return filelock.Rename(tmp.Name(), s.path)
 }

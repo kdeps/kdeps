@@ -144,7 +144,7 @@ func Describe(change func(ep *Endpoint)) error {
 	describing.Lock()
 	defer describing.Unlock()
 	file := advertisedFile(os.Getpid())
-	data, err := os.ReadFile(file)
+	data, err := filelock.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
@@ -191,7 +191,7 @@ func endpoints(ctx context.Context, busy bool) []Endpoint {
 			continue
 		}
 		file := filepath.Join(root, name)
-		data, rErr := os.ReadFile(file)
+		data, rErr := filelock.ReadFile(file)
 		if rErr != nil {
 			continue
 		}

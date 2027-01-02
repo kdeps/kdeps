@@ -33,6 +33,7 @@ import (
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/clientconfig"
 	llmexport "github.com/kdeps/kdeps/v3/pkg/llmserver/export"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
@@ -173,7 +174,7 @@ func writeRouterFiles(dir string, files map[string]string) error {
 		if err := os.WriteFile(tmp, []byte(files[name]), fileMode); err != nil {
 			return err
 		}
-		if err := os.Rename(tmp, path); err != nil {
+		if err := filelock.Rename(tmp, path); err != nil {
 			return err
 		}
 	}

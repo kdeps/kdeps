@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 const (
@@ -58,8 +59,17 @@ type signalServeConfig struct {
 // printStopping says what the first signal does. The front prints it for its
 // worker.
 func printStopping(out io.Writer, sig os.Signal, drain time.Duration) {
-	fmt.Fprintf(out, "\n\nReceived signal %v, shutting down gracefully...\n", sig)
-	fmt.Fprintf(out, "  The requests in progress get %s to finish; a second signal stops now\n", drain)
+	name := "stopping.signal"
+	switch sig {
+	case personStop:
+		name = "stopping.asked"
+	case personStopNow:
+		name = "stopping.asked_now"
+	case os.Interrupt:
+		fmt.Fprintln(out) // after the ^C of the terminal
+		name = "stopping.ctrl_c"
+	}
+	fmt.Fprintln(out, notices.Text(name, "signal", sig.String(), "drain", drain.String()))
 }
 
 func httpServerSignalServeConfig(
