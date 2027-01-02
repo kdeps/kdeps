@@ -139,3 +139,13 @@ func TestFetch(t *testing.T) {
 	_, err = website.Fetch(stopped, server.URL+"/busy", 0)
 	require.ErrorIs(t, err, context.Canceled)
 }
+
+func TestFetch_FileName(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Disposition", `attachment; filename="Price list.csv"`)
+	}))
+	defer server.Close()
+	got, err := website.Fetch(t.Context(), server.URL, 0)
+	require.NoError(t, err)
+	assert.Equal(t, "Price list.csv", got.Name)
+}

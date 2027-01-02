@@ -372,6 +372,9 @@ func planConfig(w io.Writer, workflow *domain.Workflow) bool {
 		fmt.Fprintf(w, "  Configuration: %v\n", err)
 		return false
 	}
+	if missing := uvMissing(uvUsers(withOtherAgents(workflow))); missing != "" {
+		fmt.Fprintln(w, "  Python: "+missing)
+	}
 	fmt.Fprintln(w, "  Configuration: complete")
 	return true
 }

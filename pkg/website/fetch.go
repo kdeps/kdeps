@@ -57,7 +57,9 @@ type Reply struct {
 	// Kind is the type of the content without its parameters, in small
 	// letters, and ContentType the whole header.
 	Kind, ContentType string
-	Body              []byte
+	// Name is the name of the file that the site gives, or "".
+	Name string
+	Body []byte
 }
 
 // IsHTML reports a web page.
@@ -191,6 +193,9 @@ func fetchOnce(
 		return nil, 0, &TooLargeError{URL: address, Limit: limit}
 	}
 	reply := &Reply{URL: response.Request.URL.String(), ContentType: response.Header.Get("Content-Type"), Body: body}
+	if _, file, nameErr := mime.ParseMediaType(response.Header.Get("Content-Disposition")); nameErr == nil {
+		reply.Name = file["filename"]
+	}
 	reply.Kind = kindOf(reply)
 	return reply, 0, nil
 }

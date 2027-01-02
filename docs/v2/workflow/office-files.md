@@ -240,6 +240,7 @@ component:
 
 ## Read next
 
+- [Google Sheets](/workflow/google-sheets) - the same for a sheet on the web
 - [Make a report](/workflow/reports) - group rows, and make a table or a CSV download
 - [Tool reference](/reference/agent-loop/tool-reference) - the tools of a chat
 - [Compare two versions](/workflow/compare) - what changed between two Word files or two Excel files

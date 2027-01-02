@@ -29,23 +29,33 @@ We ran 143 projects with 3.50.0 and with the code after it: a new project of eac
 |---|---|
 | Makes programs for several kinds of computers: `kdeps build --to binary` with no `--arch` | Add `--arch all`. With no `--arch`, the command now makes one program, for the kind of computer that it runs on. |
 | Has a value in `response:` that is a broken call, such as `get('q)` | Correct the value: the new version does not start the agent. `kdeps validate` shows the line. |
+| Has an expression with `let` and the name of a function, such as `let first = rows[0]` | Give the value another name: the new version does not start the agent. `kdeps validate` shows the step. |
 | Has a script that reads the table of `kdeps search` | Add `--verbose` to the command. |
 | Has a script with `verify`, `functions`, `profile`, `trust`, `token`, `secret rm` or `instrument rm` | Write the new name: see [Names that changed](/reference/cli#names-that-changed). An old name fails and prints the new one. |
 | Has a script with the flag `--plan` of `kdeps model` | Write `--dry-run`. |
 | Has a script with `--format json` of `kdeps running` or `kdeps history` | Write `--json`. |
 | Has a script with `kdeps edit NAME` for a formula | Write `kdeps edit --formula NAME`. |
+| Has a listener of Slack, Discord, WhatsApp or email, and a script that runs `kdeps validate` with no tokens | Add `--skip-env`: `kdeps validate` now also names the tokens of a listener. |
 | Has an image from `kdeps build --to iso` with `--format raw` or `qcow2` | Build it again: the older images do not start. |
 
 The new commands and flags of this part need a kdeps release after 3.50.0.
 
 **Changed:**
 
+- New: [Google Sheets](/workflow/google-sheets). `google_sheet_read` and `google_sheet_write` read, add and change rows, and the listener `google_sheet_rows` starts a run for each new row, such as an answer of a Google Form. `load_document` takes the link of a public Google Doc, Slides file or sheet.
 - New: [an agent that answers emails](/workflow/answer-emails). `kdeps new my-mail --template email-bot` writes a draft for each new email. Its parts are for every project: the listener `email_inbox`, the inputs `answer`, `draft`, `reply_all` and `keep_copy` of `email_send`, and `email_update`, which moves an email to a folder or marks it.
 - New: [Outlook and Microsoft 365 mailboxes](/workflow/outlook-mail). `kdeps secret sign-in me@outlook.com` signs in with your browser, and the email tools and `email_inbox` use that in place of a password.
+- `kdeps validate` gives an error for a `let` whose name is the name of a function, such as `let first = rows[0]; ...`. Before, it said that the project was good, and each request that came to this expression failed. `kdeps run` stops at this error too.
+- `kdeps new NAME --force` no longer deletes the old folder. It gives it the name `NAME.bak`, then `NAME.bak2`. Delete the copies that you do not need.
+- `kdeps doctor .`, `kdeps add` and the start of `kdeps run` say that [uv](/workflow/resources/python#install-uv) is missing when a step needs it. `kdeps doctor .` then ends with code `1`.
+- The health check of a Docker image asks the port in `KDEPS_BIND_PORT`. Before, it asked the port of `workflow.yaml`, so a container with another port was never `healthy`. Build the image again.
+- A component takes up to 32 MB of text in one call. Before, `embedding` stopped with `body too large` when a folder of documents had more than 1 MB of text.
 - An email that `email_send` sends with `in_reply_to` now has the header `Auto-Submitted: auto-replied`, so that no vacation message and no other agent answers it.
 - `kdeps run --tick` of a poll with `email_read` and `mark_read: true` reads one email. Before, it marked all unread emails that it found as read, and ran one of them.
 - New keys for a listener: `when` chooses the events that start a run, `with` changes a ready-made listener, and `poll.tries` runs an item again after a failed run. `poll.start` is now a template, so a value with two braces in it is no longer plain text.
 - New: [`kdeps rename shop store`](/workflow/rename-agent) gives an agent another name, and takes its conversations, saved values and usage along. `kdeps rename --from shop` gets them back after you changed the name by hand, and `kdeps run` says when that is so. After you moved the folder of an agent, `kdeps run` brings its feedback, versions and listener positions by itself.
+- The error of a step whose program is missing (Python 3, tesseract, pandoc and others) ends with the address of the page with the install commands.
+- On Windows, `bash_exec` uses the bash of Git when `PATH` has no other bash than the one of Windows, which starts Linux (WSL). To keep a Linux bash, run `wsl` in the command.
 - New: [`kdeps copy shop shop-nl`](/workflow/copy-agent) makes a second agent from one that you have, with its own name, port and data. `kdeps copy STEP NEW` copies a step, and `--from ../shop` takes one from another project with what it needs.
 - `kdeps run` warns when another agent with the same `metadata.name` runs from a different folder, because the two share conversations, saved values and usage. `kdeps run --dev` also looks in the folders next to the project.
 - New: [`kdeps measure "Hello!"`](/workflow/how-many-people) finds out how many people can ask your agent at the same time, and how long they wait.
@@ -58,6 +68,9 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 - `kdeps restart` checks the project first. With a mistake in it, the agent that runs goes on as it was. `--all` starts each agent in the background again.
 - `kdeps run --background` makes the API token on a computer that has none.
 - [`kdeps model-server router --watch`](/reference/llm-server/#router-without-kubernetes) takes a stopped model server out of the list of the router. The router also reads the load of llama.cpp servers.
+- [`kdeps env`](/reference/cli-dev#kdeps-env) in a terminal asks for each variable that a project needs, says what it is and where to get it, gives the values to pick from, and saves the answers in `.env`. `kdeps run` asks the same when a component or a listener lacks its token. In a script, `kdeps env` prints the `export` lines as before, now with what each one is as a comment.
+- `kdeps env --example` writes what each variable is above its name, and `kdeps env` shows the comments of your `.env.example`.
+- `kdeps validate`, `kdeps doctor`, `kdeps env` and the files of `kdeps export` know the tokens that a listener needs. Before, they named only those of the steps.
 - `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
 - `kdeps edit` opens `workflow.yaml`, and `kdeps edit STEP` opens a step. It no longer opens a formula by its name alone: use `kdeps edit --formula NAME` (after 3.50.0).
 - Six commands that did the work of another one, or had an unclear name, are now a part of it or have a new name: `kdeps publish --check`, `kdeps explain functions`, `kdeps install --profile`, `kdeps store trust`, `kdeps allow` and `remove` in place of `rm`. `kdeps explain formatMoney` shows a function too. See [Names that changed](/reference/cli#names-that-changed).

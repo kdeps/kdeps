@@ -15,6 +15,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | See the steps of a project, or draw them | [`kdeps map`](#kdeps-map) |
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
 | Find mistakes before a run | [`kdeps validate`](#kdeps-validate) |
+| Fill in the keys and variables that a project needs | [`kdeps env`](#kdeps-env) |
 | Try an expression without a project | [`kdeps eval "slug('Hello World')"`](#kdeps-eval) |
 | Find the function for a task | [`kdeps explain functions distinct`](#kdeps-explain-functions) |
 | See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
@@ -238,7 +239,7 @@ When a project has a mistake, kdeps shows its steps above the error, as [`kdeps 
 `kdeps validate` exits non-zero when one of these values is not set. Use `env('NAME', 'default')` for a value that may stay unset. It prints the variables to export, the same block that `kdeps run` prints:
 
 ```text
-Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:
+Missing runtime configuration. kdeps env asks for each value and saves it in .env. To set one yourself, in the shell or as NAME=VALUE in .env next to workflow.yaml:
   export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="<secret>"   # sql connection "main"
   or, for a SQLite file that kdeps makes in the project, add to workflow.yaml:   databases: {main: {}}
 
@@ -248,7 +249,7 @@ Error: missing runtime configuration: sql connection "main"
 A value that a component needs, such as the key of `exa_search`, is one line of the same block: the first variable that sets it, then the component and the other places that kdeps reads. The error names the variable and the component.
 
 ```text
-Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:
+Missing runtime configuration. kdeps env asks for each value and saves it in .env. To set one yourself, in the shell or as NAME=VALUE in .env next to workflow.yaml:
   export EXA_API_KEY="<value>"   # exa_search, or set METAPHOR_API_KEY
 
 Error: missing runtime configuration: EXA_API_KEY for exa_search
@@ -268,15 +269,11 @@ A warning does not change the exit code. The last line counts the warnings: `Val
 
 `kdeps validate` does not test the API token. See [the token of `kdeps run`](#kdeps-run).
 
-`kdeps run` stops before it starts, with the same lines, when a tool that the workflow calls lacks its value (for example `TYPESAFE_API_KEY` for `jev_decide`), so the first request does not fail. `kdeps env` exports those variables too, and each `env('NAME')` of a step that is not set.
+`kdeps run` stops before it starts, with the same lines, when a tool that the workflow calls lacks its value (for example `TYPESAFE_API_KEY` for `jev_decide`), so the first request does not fail.
 
 A check of a pull request has no keys, and needs none: `kdeps validate --skip-env` passes when the files are correct.
 
-`kdeps env --example` prints the name of every variable that the project reads, set or not, and never a value. Commit the result, so that others who run the project know what to set:
-
-```bash
-kdeps env --example > .env.example
-```
+To fill in what is missing, run [`kdeps env`](#kdeps-env).
 
 **Examples:**
 
@@ -354,6 +351,69 @@ Changed 1 file(s). See the changes with git diff.
 When kdeps can correct a mistake, the line `To let kdeps correct what it can: kdeps validate --fix` is below the list of mistakes. An input that is missing is yours to fill in. `--dry-run` shows the changes and writes nothing. One correction can show the next one, so `--fix` can make more changes than `--dry-run` shows. [`kdeps undo`](/workflow/undo) takes them back. kdeps keeps a copy, `NAME.bak`, of a file that git does not have.
 
 ---
+
+## `kdeps env`
+
+Fill in the API keys and other variables that a project needs. In a terminal, `kdeps env` asks for each variable that is not set. It says what the value is, where to get it, which step uses it and which values it takes. It saves each answer in `.env` next to `workflow.yaml`. The questions need a release after 3.50.0: older releases only print the lines for the shell.
+
+```bash
+kdeps env                            # asks for what this project still needs
+kdeps env --all                      # also what is set or may stay empty, to change it
+kdeps env --example > .env.example   # the names, for the other people of a team
+kdeps env > env.sh                   # lines for the shell: fill in the values, then source env.sh
+```
+
+```text
+my-bot needs 1 value. Each answer goes into .env at once.
+Enter with no answer skips a value. Ctrl-C stops.
+
+TELEGRAM_BOT_TOKEN
+  The token of your Telegram bot, so that the agent can read and answer its messages.
+  Get it: In Telegram, write /newbot to @BotFather and answer its questions
+  Example: 1234567890:AAH...
+  Used by: telegram_post, telegram_get
+  Or use: TELEGRAM_TOKEN or the vault secret telegram_bot_token
+  Value (it does not show while you type):
+```
+
+- A variable with known values has a list. Type the number of a line, or another value:
+
+  ```text
+  IMAP_HOST
+    The server that the agent reads email from. kdeps knows it for the addresses of large providers.
+      1  imap.gmail.com         Gmail and Google Workspace
+      2  outlook.office365.com  Outlook and Microsoft 365
+    A number, or another value:
+  ```
+
+- A key, a token or a password does not show while you type. If it does not start as such a key does, kdeps asks again. This finds a token that you copied from the wrong place.
+- For a token that can be any text, Enter makes one.
+- A variable that is set in the shell or in `~/.kdeps/config.yaml` gets no question.
+- `kdeps run` in a terminal asks the same questions when a component or a listener lacks its token.
+- With no terminal, as in a script or a coding agent, `kdeps env` asks nothing. It prints `export` lines, with the same explanations as comments.
+- `--env-file .env.staging` reads that file in place of `.env`, and saves the answers in it.
+- A package has no folder for a `.env`, so for a package `kdeps env` prints the lines too.
+
+### Explain a variable of your own
+
+`kdeps env --example` lists every variable that the project reads, set or not, and never a value. Commit the result as `.env.example`. `kdeps env` reads that file, so the comment above a variable is what the other people of your team see:
+
+```bash
+# The shop that the agent reads.
+# Get it: ask Ann
+# One of: https://eu.shop.example, https://us.shop.example
+SHOP_URL=https://eu.shop.example
+```
+
+| Line | What `kdeps env` does with it |
+| :--- | :--- |
+| A comment right above the name | Shows it as the explanation |
+| `# Get it:` | Shows where the value comes from |
+| `# Example:` | Shows what a value looks like |
+| `# One of:` | Gives the values to pick from, with a comma between them |
+| A value after `=` | Enter takes it. For a key, a token or a password it is only an example |
+
+`kdeps env --example > .env.example` writes the file again without your comments. Add a new variable by hand when the file has comments of yours.
 
 ## `kdeps schema`
 
@@ -650,7 +710,7 @@ kdeps new [name] [flags]
 | Flag | Description | Default |
 |---|---|---|
 | `--template, -t` | Template to use, or the name of an agent of `kdeps search` (after 3.50.0) | `api-service` |
-| `--force` | Delete the folder of that name, with each file in it, and make it again | `false` |
+| `--force` | Make the project also when the folder exists. The old folder stays, with the name `NAME.bak`. kdeps 3.50.0 and older delete it, with each file in it | `false` |
 
 **Available templates:** `api-service`, `sql-agent` (an API that stores users in its own [database](/workflow/databases), with evals), `agency`, `email-bot` (the `email_inbox` listener: a draft for each new email, after 3.50.0), `telegram-bot` (the `telegram_updates` listener: messages answered by an LLM that remembers each chat, sent back with the `telegram_post` connector, and evals that need no token), `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat` on PyBot; inside a workflow directory it goes under `components/<name>/`)
 
@@ -666,7 +726,7 @@ kdeps new my-helper --template assistant     # coding assistant; then cd my-help
 kdeps new my-agency --template agency        # agency: an entry agent (POST /api/v1/chat) that asks a helper agent
 kdeps new my-tool --template component       # component; in a workflow: components/my-tool/
 kdeps new my-chat --template chatgpt-clone   # a project with the files of a ready-made agent
-kdeps new my-agent --force                   # deletes the folder my-agent first
+kdeps new my-agent --force                   # the old folder my-agent is my-agent.bak then (3.50.0: deleted)
 ```
 
 With the name of an agent that is no template, such as `chatgpt-clone`, `kdeps new` makes a project of that agent, so that you can change it. It takes the installed agent, or downloads it. The name is the one that you give, the version is 1.0.0, and the commands in the README are for a project folder. An agent of another registry is `OWNER/REPO/NAME`. It does not copy a paid package. See [Ready-made agents](/registry/ready-made#change-an-example).

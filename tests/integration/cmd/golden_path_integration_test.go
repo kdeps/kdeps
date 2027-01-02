@@ -96,6 +96,8 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 	t.Setenv("KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION", "")
 	t.Setenv("WHATSAPP_ACCESS_TOKEN", "")
 	t.Setenv("WHATSAPP_PHONE_NUMBER_ID", "")
+	t.Setenv("WHATSAPP_VERIFY_TOKEN", "")
+	t.Setenv("WHATSAPP_APP_SECRET", "")
 	t.Setenv("TELEGRAM_BOT_TOKEN", "test-token")
 	t.Setenv("EMAIL_ADDRESS", "me@example.com")
 	t.Setenv("EMAIL_PASSWORD", "test-password")
@@ -131,9 +133,13 @@ func TestGoldenPath_EveryTemplateValidates(t *testing.T) {
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "environment variable WHATSAPP_PHONE_NUMBER_ID")
 			assert.Contains(t, err.Error(), "WHATSAPP_ACCESS_TOKEN for ")
+			assert.Contains(t, err.Error(), "WHATSAPP_VERIFY_TOKEN for ")
+			assert.Contains(t, err.Error(), "WHATSAPP_APP_SECRET for ")
 			assert.NotContains(t, err.Error(), "required environment variables are not set")
 			t.Setenv("WHATSAPP_ACCESS_TOKEN", "test-token")
 			t.Setenv("WHATSAPP_PHONE_NUMBER_ID", "123")
+			t.Setenv("WHATSAPP_VERIFY_TOKEN", "test-verify")
+			t.Setenv("WHATSAPP_APP_SECRET", "test-secret")
 		}
 		require.NoError(t, runRoot(t, "validate", name), tpl)
 	}

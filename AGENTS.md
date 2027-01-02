@@ -97,6 +97,9 @@ changed. A change to a default, a flag or a resource field can break tests in
 - Next steps, hints and turn notices that kdeps prints are in
   `pkg/notices/notices.yaml`. Read them with `notices.Text`; a test fails on
   a copy of a notice in Go.
+- What an environment variable is, where to get it and which values it takes is
+  in `pkg/envhelp/variables.yaml`. `kdeps env` shows it; a test fails when a
+  tool, a listener or a provider reads a variable that is not there.
 - Update `README.md` and every affected page under `docs/v2/` in the same pull
   request. Docs follow [the style guide](docs/v2/reference/style-guide.md)
   (ASD-STE100 Simplified Technical English).

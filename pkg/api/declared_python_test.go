@@ -111,4 +111,5 @@ func TestCallDeclaredPythonTool_NoInterpreter(t *testing.T) {
 	pythonCandidates = []string{"kdeps-no-such-python"}
 	_, err := callDeclaredPythonTool(t.Context(), "py", &PythonToolSpec{Script: "print(1)"}, nil, nil)
 	require.ErrorContains(t, err, "no python interpreter found")
+	require.ErrorContains(t, err, "https://kdeps.com/workflow/programs")
 }

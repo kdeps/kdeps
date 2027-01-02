@@ -52,6 +52,28 @@ func TestAnalyzeWorkflow_UnknownFunction(t *testing.T) {
 	assert.Contains(t, msgs[1], "splitt(), which is not a function of kdeps; did you mean split()?")
 }
 
+func TestAnalyzeWorkflow_LetNameOfFunction(t *testing.T) {
+	wf := &domain.Workflow{Resources: []*domain.Resource{{
+		ActionID: "sort",
+		Before: []domain.ActionConfig{
+			{Expr: "set('x', (let first = 1; first))"},
+			{Expr: "set('y', (let total = 1; total))"},
+		},
+		APIResponse: &domain.APIResponseConfig{Response: map[string]any{
+			"ok":  "{{ let all = [1]; map(all, # + 1) }} and {{ let all = 2; all }}",
+			"bad": "{{ let broken( }}",
+		}},
+	}}}
+	var msgs []string
+	for _, issue := range validator.AnalyzeWorkflow(wf).Errors() {
+		msgs = append(msgs, issue.Message)
+	}
+	require.Len(t, msgs, 2)
+	assert.Equal(t, "an expression has let all = ..., and all() is a function: "+
+		"give the value another name, such as let my_all = ...", msgs[0])
+	assert.Contains(t, msgs[1], "let first = ...")
+}
+
 func TestExpressionHints(t *testing.T) {
 	t.Parallel()
 	for expr, want := range map[string]string{

@@ -96,7 +96,7 @@ func (b *Workbook) Sheet(name string) (*Sheet, error) {
 
 // find is the index of a sheet. As in Excel, the case of the name is free.
 func (b *Workbook) find(name string) int {
-	return slices.IndexFunc(b.Names, func(n string) bool { return strings.EqualFold(n, strings.TrimSpace(name)) })
+	return SheetIndex(b.Names, name)
 }
 
 // Table is a sheet as rows below names.

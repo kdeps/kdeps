@@ -29,6 +29,7 @@ import (
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/clientcredentials"
+	"golang.org/x/oauth2/jwt"
 )
 
 // Grant names how to get a token.
@@ -38,6 +39,10 @@ type Grant struct {
 	ClientSecret string
 	// RefreshToken selects the refresh_token grant. Empty: client_credentials.
 	RefreshToken string
+	// PrivateKey (PEM) selects the grant of a service account: ClientID signs
+	// the request with it. PrivateKeyID names the key for the server.
+	PrivateKey   string
+	PrivateKeyID string
 	Scopes       []string
 	// InParams sends the client in the form of the request and does not try the
 	// Authorization header first. Microsoft needs that for a client with no secret.
@@ -68,7 +73,16 @@ var (
 
 func (g Grant) key() string {
 	sum := sha256.Sum256([]byte(strings.Join(
-		[]string{g.TokenURL, g.ClientID, g.ClientSecret, g.RefreshToken, strings.Join(g.Scopes, " ")}, "\x00")))
+		[]string{
+			g.TokenURL,
+			g.ClientID,
+			g.ClientSecret,
+			g.RefreshToken,
+			g.PrivateKey,
+			strings.Join(g.Scopes, " "),
+		},
+		"\x00",
+	)))
 	return hex.EncodeToString(sum[:])
 }
 
@@ -130,6 +144,13 @@ func Forget(g Grant) {
 }
 
 func newSource(ctx context.Context, g Grant) oauth2.TokenSource {
+	if g.PrivateKey != "" {
+		account := jwt.Config{
+			Email: g.ClientID, PrivateKey: []byte(g.PrivateKey), PrivateKeyID: g.PrivateKeyID,
+			TokenURL: g.TokenURL, Scopes: g.Scopes,
+		}
+		return account.TokenSource(ctx)
+	}
 	if g.RefreshToken == "" {
 		cc := clientcredentials.Config{
 			ClientID: g.ClientID, ClientSecret: g.ClientSecret, TokenURL: g.TokenURL, Scopes: g.Scopes,

@@ -17,16 +17,18 @@ kdeps env --example > .env.example
 # The token that callers send. kdeps run --dev makes one.
 # KDEPS_API_AUTH_TOKEN=
 
+# The stock server of the shop.
 STOCK_URL=
 ```
+
+The comment above `STOCK_URL` is yours. Write one for each variable of your own: [`kdeps env` shows it](/reference/cli-dev#explain-a-variable-of-your-own) to the next person.
 
 A colleague then does:
 
 ```bash
 git clone https://github.com/acme/shop
 cd shop
-cp .env.example .env      # and set the values
-kdeps doctor .            # names what is still missing
+kdeps env                 # asks for each value and saves it in .env (after 3.50.0)
 kdeps run --dev
 ```
 
@@ -62,7 +64,7 @@ The evals need no key either, when they do not call the outside world:
 - `mock:` gives a chat step or any other step a [fixed answer](/reference/workflow/testing#mock-a-step). A case that reaches a chat with no mock downloads and runs the model.
 - `env:` sets a [variable for one case](/reference/workflow/testing#set-environment-variables-for-a-case).
 
-A case that reaches a `python` step needs [uv](/workflow/resources/python#install-uv). Add its install command to the file, before the line with `kdeps test`:
+A case that reaches a `python` step needs [uv](/workflow/resources/python#install-uv). `kdeps export ci` adds it to the file when the project has such a step. In a file from kdeps 3.50.0 or older, add its install command before the line with `kdeps test`:
 
 ```yaml
 # .github/workflows/kdeps.yml (add before "Run the evals")

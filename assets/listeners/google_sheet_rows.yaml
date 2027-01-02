@@ -1,0 +1,13 @@
+version: 1.0.0
+kdeps: ">=3.50.1"
+description: 'New rows of a Google Sheet, such as the answers of a Google Form: looks every minute and runs the workflow once for each row that comes after the first start. Give the address of the sheet: with: {url: ...}. The event is the row: input(''Email'') is the value in the column Email. input(''rowNumber'') is its number in the sheet: write an answer in the same row with google_sheet_write and key: rowNumber.'
+requires:
+  tools/google_sheet_read: ">=1.0.0"
+poll:
+  tool: google_sheet_read
+  with:
+    rowNumber: true
+  every: 60s
+  items: rows
+  watch:
+    id: rowNumber

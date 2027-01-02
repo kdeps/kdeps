@@ -28,6 +28,9 @@ new.template_component: "{name} is a component, a step for a project. In a proje
 # {src} is a project folder of the person.
 new.template_folder: "{src} is a project of yours. To make a new one from it: kdeps copy {src} {dest}"
 new.template_paid: "{name} is a paid package, so kdeps makes no project of it. Run it: kdeps run {name}"
+# kdeps new NAME --force, where the folder {dir} exists: it has the name {kept} now.
+new.old_folder: "The folder that was in {dir} is {kept} now. When you do not need it, delete it"
+new.folder_in_use: "A program can have it open: stop the agent of this folder (kdeps stop), close the terminal or editor that is in it, then run the command again"
 new.more: "More: {readme} (for a coding agent: {guide})"
 new.more.component: "For a coding agent: {guide}"
 # kdeps new --verbose: how to build on the project ({skill} the command that
@@ -39,8 +42,8 @@ new.build: |-
   Or by hand: {guide} has the rules.
 # After the coding-agent lines of a new workflow.
 new.next.add: "Add a step: kdeps add http_request fetch --with url=https://example.com (list the components: kdeps info components)"
-# Before the variables a template needs (its template.yaml setup: list).
-new.next.setup: "# Set these first (kdeps validate names any that are missing):"
+# The variables a template needs (its template.yaml setup: list).
+new.next.setup: "kdeps env         # asks for {vars}"
 
 # kdeps run --dev in a terminal: the link that signs the project's page in.
 run.signin: |-
@@ -286,11 +289,39 @@ env.example.head: |-
 env.example.token: "# The token that callers send. kdeps run --dev makes one."
 env.example.optional: "# These have a default: set one to replace it."
 env.example.secrets: "# Secrets. Keep them in a vault (kdeps secret set NAME), or set them here."
+# kdeps env in a terminal: it asks for each value that is not set.
+env.ask.head: |-
+  {name} needs {count}. Each answer goes into {file} at once.
+  Enter with no answer skips a value. Ctrl-C stops.
+env.ask.head_all: |-
+  {name} reads {count}. Each answer goes into {file} at once.
+  Enter with no answer leaves a value as it is. Ctrl-C stops.
+env.ask.used: "  Used by: {steps}"
+env.ask.instead: "  Or use: {names}"
+env.ask.optional: "  The agent also works without it."
+env.ask.number: "  A number, or another value"
+env.ask.number_only: "  A number"
+env.ask.hidden: "  Value (it does not show while you type)"
+env.ask.value: "  Value"
+env.ask.keep: " [Enter keeps it]"
+env.ask.keep_shown: " [Enter keeps {value}]"
+env.ask.default: " [Enter: {value}]"
+env.ask.random: " [Enter makes one]"
+env.ask.made: "  Made one: {value}"
+env.ask.pick: "  Type a number from 1 to {count}."
+env.ask.starts: "  Such a value starts with {starts}, and this one does not. Type it again, or Enter to keep it."
+env.ask.saved: "  Saved ({length} characters)."
+env.ask.one_line: "  A value in .env has one line. For one with more lines: kdeps secret set"
+env.ask.outside: "Set in the shell or in ~/.kdeps/config.yaml, so not asked: {names}"
+env.all_terminal: "kdeps env --all asks questions, so it needs a terminal. With none, edit .env, or list the names: kdeps env --example"
+env.ask.complete: "{name} has each value that it needs. To change one: kdeps env --all"
+env.ask.left: "Not set yet: {names}. To be asked again: kdeps env"
+env.ask.done: "Each value is set. Next: {command}"
 test.unset_env: "Not set here: {names}. Set each in .env, or for one case under env: (kdeps env lists them)."
 
 # The first line of the block that kdeps run and kdeps validate print when a
 # connection, an API key or a variable is not set. One line for each follows.
-run.missing_config: "Missing runtime configuration. Set each in the shell, or as NAME=VALUE in .env next to workflow.yaml:"
+run.missing_config: "Missing runtime configuration. kdeps env asks for each value and saves it in .env. To set one yourself, in the shell or as NAME=VALUE in .env next to workflow.yaml:"
 # Under a cloud API key of that block, when config.yaml has its field ({key})
 # at the top level, where kdeps does not read it.
 run.missing_sql.project: "  or, for a SQLite file that kdeps makes in the project, add to workflow.yaml:   databases: {{name}: {}}"
@@ -393,6 +424,7 @@ secrets.set_value_arg: |-
   kdeps secret set takes no value on the command line (the shell history would keep it). Give it one of these ways:
     kdeps secret set {name}                          # type it at the prompt (not shown)
     printf %s "$VALUE" | kdeps secret set {name}     # from stdin
+secrets.google_share: "Now open your Google Sheet, press Share, and add this address as an editor: {email}"
 secrets.locked_unchecked: "the workflow reads {refs}, and the vault is locked, so the names were not checked: set KDEPS_VAULT_PASSWORD (or KDEPS_VAULT_PASSWORD_FILE) to check them"
 secrets.locked: "the workflow reads {refs}, and the vault is locked: set KDEPS_VAULT_PASSWORD or KDEPS_VAULT_PASSWORD_FILE, or run kdeps in a terminal to type the password"
 secrets.missing: "nothing holds {refs} (looked in: {vaults}). Add it: kdeps secret set {name}, under secrets: in ~/.kdeps/config.yaml, or in the environment as {env} (a container or a shipped binary)"
@@ -520,7 +552,7 @@ upgrade.newest: "{name} {version} is the newest version in {registry}"
 upgrade.available: "{name} {old} -> {new}: kdeps upgrade {name}"
 upgrade.from_tag: "{name} was installed from {tag}. For another version: kdeps upgrade {repo}@TAG. For the newest code: kdeps upgrade {repo}"
 upgrade.unchanged: "{name} {version}: nothing new in {source}"
-install.set_vars: "  Set {vars} in {file}"
+install.set_vars: "  kdeps env {name}   # asks for {vars}, and saves it in {file}"
 install.component_next: |-
   Next steps:
     kdeps add {name}   # in a project folder: adds it as a step
@@ -883,18 +915,24 @@ export.ci.github: |-
         - name: Install kdeps
           run: |
             curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- {version}
-            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"{uv}
         - name: Check the files
           run: kdeps validate --skip-env --format github {path}
         - name: Run the evals
           run: kdeps test {path}
+# The lines at {uv}, for a project with a Python step.
+export.ci.uv.github: |2-
+        - name: Install uv, which runs the Python steps
+          run: {command}
+export.ci.uv.gitlab: |2-
+      - {command}
 export.ci.gitlab: |-
   # Written by kdeps export ci. It needs no key: a variable that a case reads goes under env: in the case.
   kdeps:
     image: python:3.12
     script:
       - curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- {version}
-      - export PATH="$HOME/.local/bin:$PATH"
+      - export PATH="$HOME/.local/bin:$PATH"{uv}
       - kdeps validate --skip-env {path}
       - kdeps test --junit results.xml {path}
     artifacts:
@@ -1065,6 +1103,10 @@ collect.ask: "Please tell me: {what}"
 collect.change: "What do you want to change?"
 collect.confirm: "Is this right?"
 
+# A step runs a program that is not on PATH (python3, tesseract, pandoc,
+# bash, ...). It is the end of the error of the step.
+programs.help: "the install command for this computer: https://kdeps.com/workflow/programs"
+
 # A step needs Python packages (browser, ocr_pdf, python with packages) and
 # uv is not on PATH. It is a part of the error of the step.
 python.no_uv: >-
@@ -1073,6 +1115,14 @@ python.no_uv: >-
   curl -LsSf https://astral.sh/uv/install.sh | sh
   (Windows PowerShell: irm https://astral.sh/uv/install.ps1 | iex),
   open a new terminal and run kdeps again
+
+# uv is not on PATH and something in the project needs it ({users} the
+# components): kdeps run, kdeps run --plan, kdeps add. And kdeps doctor .
+python.uv_install: "curl -LsSf https://astral.sh/uv/install.sh | sh"
+python.uv_install_windows: "irm https://astral.sh/uv/install.ps1 | iex"
+python.uv_missing: "uv is not installed, and these need it: {users}. Install it and open a new terminal: {command}"
+python.uv_found: "installed (needed by {users})"
+python.uv_not_found: "not installed, and these need it: {users}. Open a new terminal after the install"
 
 # kdeps lsp --vscode: after the editor took the extension ({editor} the
 # program, such as code).

@@ -50,6 +50,8 @@ deploy:
     listen:
       - listener: telegram_updates           # a chat message; also slack_events, discord_gateway, whatsapp_webhook
       - listener: email_inbox                # a new email (after 3.50.0)
+      - listener: google_sheet_rows          # a new row of a Google Sheet (after 3.50.0)
+        with: { url: https://docs.google.com/spreadsheets/d/YOUR-SHEET/edit }
       - folder: { path: ~/Scans, match: "*.pdf" }   # each new file
       - id: weekly-scan
         schedule:

@@ -86,6 +86,19 @@ func UnknownCalls(expression string) []string {
 	return slices.DeleteFunc(v.called, func(name string) bool { return slices.Contains(known, name) })
 }
 
+// TakenNames returns the names that an expression without {{ }} declares with
+// let and that are built-in functions, such as first in let first = 1; first.
+// The expression parses, and fails each time it runs.
+func TakenNames(expression string) []string {
+	tree, err := parse(strings.TrimSpace(expression))
+	if err != nil {
+		return nil
+	}
+	v := &callNames{}
+	ast.Walk(&tree.Node, v)
+	return slices.DeleteFunc(v.declared, func(name string) bool { return !slices.Contains(builtin.Names, name) })
+}
+
 // CallAtStart returns the function of a text that is one call and nothing else,
 // or fields of its result: output('llm').message. Any other text gives "".
 func CallAtStart(text string) string {

@@ -97,6 +97,7 @@ func appendToolInstructions(sb *strings.Builder, config *domain.ChatConfig) {
 			"- After tool execution, return the final result as a string without tool calls unless new tools are needed.\n",
 		)
 		sb.WriteString("- Do NOT include explanatory text with tool call JSON.\n")
+		sb.WriteString("- When you need no tool, answer in plain text. Never reply with an empty array.\n")
 		sb.WriteString("\nAvailable tools:\n")
 		for _, tool := range config.Tools {
 			sb.WriteString("- ")

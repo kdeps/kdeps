@@ -318,6 +318,8 @@ kdeps does not always accept a text answer that ends the tool loop:
 - An action that the model claims with no tool call gets `nudge-unbacked-claim`.
 - After 8 tool rounds, a text answer with no done signal gets `nudge-done-signal`. The signal is a line `OK: everything is done` (or a line that is only `OK`). kdeps marks the job and every task finished, then the workflow runs the next resource. A shorter task ends on its answer.
 
+A small model can reply with only an empty list (`[]`) when it needs no tool. That is not an answer: kdeps asks the model once more, without the tools. A `harness.output.json` chat keeps the empty list.
+
 Each nudge occurs a maximum of `maxOccurrences` times (from its harness entry). The model then answers again.
 
 First, kdeps checks each model call against the [request body limit](/reference/security#request-body-size-preflight) of the backend. A request above the limit fails with a clear error. It never goes to the model.

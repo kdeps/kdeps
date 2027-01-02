@@ -28,7 +28,7 @@ kdeps test                     # no account, no token, no model; nothing is sent
 On Telegram, send `/newbot` to [@BotFather](https://t.me/botfather). Give the token to kdeps and start the bot:
 
 ```bash
-kdeps secret set telegram_bot_token     # or: export TELEGRAM_BOT_TOKEN=...
+kdeps secret set telegram_bot_token     # or, after 3.50.0: kdeps env, which saves it in .env
 kdeps run
 ```
 

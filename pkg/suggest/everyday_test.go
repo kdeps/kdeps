@@ -29,6 +29,7 @@ func TestEveryday(t *testing.T) {
 	for text, want := range map[string]struct{ word, step string }{
 		"weather":          {"weather", "http_request"},
 		"Spreadsheets":     {"spreadsheet", "sheet_read"},
+		"Google Sheets":    {"google sheet", "google_sheet_read"},
 		"currencies":       {"currency", "http_request"},
 		"inboxes":          {"inbox", "email_send"},
 		"send-an-email":    {"email", "email_send"},

@@ -1,7 +1,6 @@
-version: 1.0.5
-kdeps: ">=3.39.0"
-# kdeps new prints each setup entry as a line that sets it, before the run line.
+version: 1.0.6
+kdeps: ">=3.50.1"
+# kdeps new names each setup entry before the run line. What a variable is:
+# pkg/envhelp/variables.yaml.
 setup:
   - env: TELEGRAM_BOT_TOKEN
-    value: "<bot token>"
-    note: "from @BotFather on Telegram: /newbot (or the vault secret telegram_bot_token)"

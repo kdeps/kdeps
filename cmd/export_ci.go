@@ -87,7 +87,12 @@ func exportCI(cmd *cobra.Command, path, service, output string, force bool) erro
 	if err != nil {
 		return err
 	}
-	text := notices.Text("export.ci."+service, "version", ciVersion(version.Version), "path", shellPath(project)) + "\n"
+	uv := ""
+	if projectsNeedUV(path) {
+		uv = "\n" + notices.Text("export.ci.uv."+service, "command", uvInstall("linux"))
+	}
+	text := notices.Text("export.ci."+service,
+		"version", ciVersion(version.Version), "path", shellPath(project), "uv", uv) + "\n"
 	if output == "-" {
 		_, err = fmt.Fprint(cmd.OutOrStdout(), text)
 		return err

@@ -77,6 +77,7 @@ kdeps downloads a component the first time that a project uses it. Some componen
 
 | You want to | Component | Read |
 | :--- | :--- | :--- |
+| Read a Google Sheet, add or change its rows | `google_sheet_read`, `google_sheet_write` | [Google Sheets](/workflow/google-sheets) |
 | Read or write JSON, XML, YAML or TOML | `data_read`, `data_write` | [Data files](/workflow/data-files) |
 | Read or write an Excel sheet | `sheet_read`, `sheet_write` | [Office files](/workflow/office-files) |
 | Ask a question over CSV and Excel files with SQL | `table_query` | [Combine and clean tables](/workflow/tables#ask-a-question-with-sql) |

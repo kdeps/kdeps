@@ -141,7 +141,7 @@ func wordsOf(id string) []string {
 		return []string{
 			"github_post", "github_patch", "github_put", "github_delete", "notion_post", "notion_patch",
 			"airtable_post", "airtable_patch", "airtable_delete", "jira_post", "jira_put", "calendar_write",
-			"file_server_put", "file_server_move", "file_server_delete",
+			"file_server_put", "file_server_move", "file_server_delete", "google_sheet_write",
 		}
 	case "money":
 		return []string{"stripe_post"}
@@ -155,7 +155,7 @@ func wordsOf(id string) []string {
 func networkPrefixes() []string {
 	return []string{
 		"github_", "slack_", "notion_", "airtable_", "jira_", "telegram_", "discord_", "whatsapp_", "stripe_",
-		"email_", "google_cache_", "calendar_", "file_server_", "site_",
+		"email_", "google_cache_", "google_sheet_", "calendar_", "file_server_", "site_",
 	}
 }
 
