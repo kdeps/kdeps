@@ -33,23 +33,24 @@ import (
 // Windows refuses a rename while another program reads the file.
 func TestRename_TriesAgain(t *testing.T) {
 	tries := 0
-	busy := func(free int) func(string, string) error {
+	busy := func(free int) func() error {
 		tries = 0
-		return func(string, string) error {
+		return func() error {
 			if tries++; tries < free {
 				return fs.ErrPermission
 			}
 			return nil
 		}
 	}
-	require.NoError(t, rename("a", "b", busy(3), time.Minute))
+	require.NoError(t, retry(busy(3), time.Minute))
 	assert.Equal(t, 3, tries)
-	require.ErrorIs(t, rename("a", "b", busy(1000), time.Millisecond), fs.ErrPermission)
+	require.ErrorIs(t, retry(busy(1000), time.Millisecond), fs.ErrPermission)
 
 	// A file that is not there does not come back.
 	gone := filepath.Join(t.TempDir(), "gone")
 	start := time.Now()
 	require.ErrorIs(t, Rename(gone, gone+"2"), fs.ErrNotExist)
+	require.ErrorIs(t, Remove(gone), fs.ErrNotExist)
 	assert.Less(t, time.Since(start), renameWait)
 }
 

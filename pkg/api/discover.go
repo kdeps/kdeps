@@ -121,7 +121,11 @@ func Advertise(ctx context.Context, s *Server, dir string) (func(), error) {
 		return nil, fmt.Errorf("api: advertise: %w", err)
 	}
 	go Endpoints(ctx) // removes the files of processes that are gone
-	return func() { _ = os.Remove(file) }, nil
+	return func() {
+		describing.Lock() // a change in progress would put the file back
+		defer describing.Unlock()
+		_ = filelock.Remove(file)
+	}, nil
 }
 
 func advertisedFile(pid int) string {

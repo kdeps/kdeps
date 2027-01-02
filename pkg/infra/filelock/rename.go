@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	// renameWait is how long Rename tries, and renamePoll how often.
+	// renameWait is how long Rename and Remove try, and renamePoll how often.
 	renameWait = 5 * time.Second
 	renamePoll = 10 * time.Millisecond
 )
@@ -35,11 +35,18 @@ const (
 // Rename is os.Rename for a file that another process can have open. Windows
 // refuses to move or replace a file while another program reads it, so Rename
 // tries again until that program is done.
-func Rename(from, to string) error { return rename(from, to, os.Rename, renameWait) }
+func Rename(from, to string) error {
+	return retry(func() error { return os.Rename(from, to) }, renameWait)
+}
 
-func rename(from, to string, move func(from, to string) error, wait time.Duration) error {
+// Remove is os.Remove for a file that another process can have open.
+func Remove(file string) error {
+	return retry(func() error { return os.Remove(file) }, renameWait)
+}
+
+func retry(change func() error, wait time.Duration) error {
 	for deadline := time.Now().Add(wait); ; time.Sleep(renamePoll) {
-		err := move(from, to)
+		err := change()
 		if err == nil || errors.Is(err, fs.ErrNotExist) || time.Now().After(deadline) {
 			return err
 		}

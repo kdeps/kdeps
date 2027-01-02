@@ -78,3 +78,32 @@ func TestDescribe_WhileOthersRead(t *testing.T) {
 	assert.Len(t, got[0].Name, changes)
 	assert.Len(t, got[0].URL, changes)
 }
+
+// A run that ends while a part of it still says something: its file stays away.
+func TestDescribe_WhileTheRunEnds(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	srv, err := api.Start(t.Context(), "", "")
+	require.NoError(t, err)
+	for range 50 {
+		withdraw, adErr := api.Advertise(t.Context(), srv, home)
+		require.NoError(t, adErr)
+		var late sync.WaitGroup
+		started := make(chan struct{})
+		late.Go(func() {
+			for i := range 20 {
+				assert.NoError(t, api.Describe(func(ep *api.Endpoint) { ep.Ready = true }))
+				if i == 0 {
+					close(started)
+				}
+			}
+		})
+		<-started
+		withdraw()
+		late.Wait()
+		left, readErr := os.ReadDir(api.AdvertiseDir())
+		require.NoError(t, readErr)
+		require.Empty(t, left)
+	}
+}
