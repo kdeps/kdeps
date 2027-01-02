@@ -170,6 +170,7 @@ func commandFlagNames() map[string]names {
 		"add --before":            projectStepNames,
 		"config --agent":          agentNames,
 		"ask --agent":             runningNames,
+		"measure --agent":         runningNames,
 		"replay --from":           projectStepNames,
 		"replay --only":           projectStepNames,
 		"test --model":            modelNames,

@@ -19,6 +19,7 @@
 package http
 
 import (
+	"context"
 	"crypto/tls"
 	"log/slog"
 	stdhttp "net/http"
@@ -26,6 +27,7 @@ import (
 	"net/url"
 	"os"
 
+	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
@@ -40,6 +42,8 @@ const (
 	headerFrontToken = "X-Kdeps-Front-Token" // #nosec G101 -- a header name, not a credential
 	headerFrontPeer  = "X-Kdeps-Front-Peer"
 	headerFrontTLS   = "X-Kdeps-Front-Tls" // set when the caller used HTTPS
+	// headerFrontMeasured is set when the request is from kdeps measure.
+	headerFrontMeasured = "X-Kdeps-Front-Measured"
 )
 
 // NewFrontProxy returns the proxy from the front to a worker at addr. It
@@ -62,9 +66,14 @@ func NewFrontProxy(addr, token string) *httputil.ReverseProxy {
 			pr.Out.Header.Del(headerFrontPeer)
 			pr.Out.Header.Del(headerFrontToken)
 			pr.Out.Header.Del(headerFrontTLS)
+			pr.Out.Header.Del(headerFrontMeasured)
+			pr.Out.Header.Del(api.MeasureHeader) // the key is for this process
 			if token != "" {
 				if pr.In.TLS != nil {
 					pr.Out.Header.Set(headerFrontTLS, "1")
+				}
+				if isMeasured(pr.In) {
+					pr.Out.Header.Set(headerFrontMeasured, "1")
 				}
 				pr.Out.Header.Set(headerFrontPeer, pr.In.RemoteAddr)
 				pr.Out.Header.Set(headerFrontToken, token)
@@ -117,6 +126,9 @@ func restoreFrontPeer(next stdhttp.Handler) stdhttp.Handler {
 		peer := r.Header.Get(headerFrontPeer)
 		if peer != "" && token != "" && constantTimeEqual(r.Header.Get(headerFrontToken), token) {
 			r.RemoteAddr = peer
+			if r.Header.Get(headerFrontMeasured) != "" {
+				r = r.WithContext(context.WithValue(r.Context(), measuredKey{}, true))
+			}
 			if r.TLS == nil && r.Header.Get(headerFrontTLS) != "" {
 				// The front ended the TLS connection: cookies, HSTS and links
 				// must still see an HTTPS request.
@@ -124,6 +136,7 @@ func restoreFrontPeer(next stdhttp.Handler) stdhttp.Handler {
 			}
 		}
 		r.Header.Del(headerFrontTLS)
+		r.Header.Del(headerFrontMeasured)
 		r.Header.Del(headerFrontPeer)
 		r.Header.Del(headerFrontToken)
 		next.ServeHTTP(w, r)

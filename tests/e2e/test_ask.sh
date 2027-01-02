@@ -150,4 +150,12 @@ cd "$ASK_DIR/shop" || exit 1
 ask_check "an address" "GET 9" "$(AGENT_TOKEN=$KDEPS_API_AUTH_TOKEN "$KDEPS_BIN" ask /orders/9 --url "http://127.0.0.1:$ASK_PORT" 2>&1 </dev/null)"
 ask_check "an address never gets the token of this computer" "did not take the token" \
     "$("$KDEPS_BIN" ask /orders/9 --url "http://127.0.0.1:$ASK_PORT" 2>&1 </dev/null)"
+
+# kdeps measure: the same words, from several people at once. The rate limit of
+# the agent (120 at once) does not count them.
+output=$("$KDEPS_BIN" measure /orders/1 --yes --people 64 2>&1 </dev/null)
+ask_check "measure" "64 people at once got every answer within 10s" "$output"
+ask_check "measure says what it will do" "To agree with no question: --yes" \
+    "$("$KDEPS_BIN" measure /orders/1 2>&1 </dev/null)"
+ask_check "measure as JSON" '"people": 2,' "$("$KDEPS_BIN" measure /orders/1 --yes --people 2 --json 2>/dev/null </dev/null)"
 "$KDEPS_BIN" stop --all > /dev/null 2>&1

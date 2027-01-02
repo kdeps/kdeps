@@ -106,3 +106,21 @@ func TestUseTemporaryChats(t *testing.T) {
 	UseTemporaryChats("")
 	assert.NotEqual(t, dir, NewSessionStore("").basePath)
 }
+
+func TestConversations_LeaveOutKdepsMeasure(t *testing.T) {
+	store := NewSessionStore(t.TempDir())
+	session := NewSession(0)
+	session.Append("one", "yes")
+	for _, name := range []string{"ann", MeasureSession + "X-1"} {
+		_, err := store.Upsert(loopSessionPrefix+"shop:"+name, session, "", "m")
+		require.NoError(t, err)
+	}
+	list, err := store.Conversations()
+	require.NoError(t, err)
+	require.Len(t, list, 1)
+	require.NoError(t, store.DropMeasured())
+	talks, err := store.Talks()
+	require.NoError(t, err)
+	require.Len(t, talks, 1)
+	assert.Equal(t, "ann", talks[0].Session)
+}

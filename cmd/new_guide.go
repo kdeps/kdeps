@@ -155,7 +155,7 @@ func guideRules(kind string) []string {
 			"- Run it: `kdeps run --dev`. When a request fails, `kdeps replay --show` has what each",
 			"  step returned, and `kdeps replay` tries it again from that step after your change.",
 			"- `kdeps run --background --dev` gives the terminal back. Then: `kdeps ask \"Hello!\"` or `kdeps ask",
-			"  FIELD=VALUE` (no token, no JSON), `kdeps logs`, `kdeps stop`.",
+			"  FIELD=VALUE` (no token, no JSON), `kdeps logs`, `kdeps measure` (a load test), `kdeps stop`.",
 			"- When a change made it worse, `kdeps undo` takes it back: `kdeps history` lists the versions.",
 			"- `kdeps add page` makes `public/index.html` again with a form for each route. Run it after",
 			"  you change the fields of a route (`validations:`); a field for a file has `type: file`.",

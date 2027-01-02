@@ -114,6 +114,8 @@ deploy:
     concurrency: 4
 ```
 
+To find the right numbers, [measure how many people your agent can serve](/workflow/how-many-people).
+
 One rate limit holds for the whole server. With [a token for each client](/reference/security#a-token-for-each-client), kdeps counts each client by itself, with the same numbers. See [Rate limiting](/reference/security#rate-limiting) and [Run limits](/reference/workflow/configuration#run-limits).
 
 ## Read next

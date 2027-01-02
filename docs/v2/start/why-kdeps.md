@@ -37,7 +37,7 @@ New here? [What is kdeps?](/start/) explains it from the start.
 | What hardware do I need? | A usual computer with macOS, Linux or Windows. kdeps needs no graphics card. The model decides the memory: 4 GB for the smallest language model, 8 GB for [the others that we suggest](/start/local-models#select-a-model). |
 | How good is a small local model? | Good for a narrow job, such as sorting messages. [Tests of local models](/reference/model-tests) has the numbers, also the bad ones. |
 | What leaves my computer? | The downloads that you ask for, and what a step sends. Prompts go out only when you use a cloud model. kdeps reports nothing unless you say yes. See [What stays local](/start/data-sovereignty#what-stays-local-what-does-not). |
-| How many users can it serve? | The model is the limit: a local one answers [a few requests at a time](/reference/start/local-models#parallel-requests), and the others wait. Measure your own agent. With more than one copy of it, [saved sessions are not shared](/workflow/sessions#shared-sessions). |
+| How many users can it serve? | The model is the limit: a local one answers [a few requests at a time](/reference/start/local-models#parallel-requests), and the others wait. [Measure your own agent](/workflow/how-many-people). With more than one copy of it, [saved sessions are not shared](/workflow/sessions#shared-sessions). |
 | Must I write code? | No, but you work with text files and a terminal. An [AI assistant](/workflow/ai-assistant) can write the files. |
 | Can I keep the script or the flow that I have? | A script runs as a step, with no change. A flow of another tool must be written again. See [Move a script or a flow to kdeps](/workflow/move-to-kdeps). |
 

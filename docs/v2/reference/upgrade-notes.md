@@ -36,6 +36,7 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 
 **Changed:**
 
+- New: [`kdeps measure "Hello!"`](/workflow/how-many-people) finds out how many people can ask your agent at the same time, and how long they wait.
 - New: [`kdeps chats`](/workflow/conversations) shows what people asked your agent, and what it answered. It reads the conversations that kdeps already keeps for a chat with `loop.session`.
 - `kdeps test` no longer adds the conversations of its tests to those of real people, and a test no longer goes on with one of them.
 - New: [`kdeps ask "Hello!"`](/workflow/ask-your-agent) asks an agent that runs, with no `curl`, no token and no JSON.
