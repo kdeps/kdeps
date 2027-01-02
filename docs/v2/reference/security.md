@@ -33,7 +33,7 @@ The API needs a token: kdeps refuses to start the API server without one. Each r
 | `/_kdeps/*` (management) | `KDEPS_MANAGEMENT_TOKEN`: see [Management API](./management-api.md) |
 | The address in `meta.feedback` of an answer, with [`feedback: true`](/workflow/feedback) | None. It has a random ID that only the caller of that answer gets, and it only takes a rating of that answer. |
 
-[`kdeps run --share`](/workflow/share) gives each person who opens its link a token that ends when kdeps stops (in a release after 3.49.0).
+[`kdeps run --share`](/workflow/share) gives each person who opens its link a token that ends when kdeps stops.
 
 The [kdeps API](/reference/glossary#kdeps-api) is a separate loopback listener (`KDEPS_API_TOKEN`). It does not use these tokens.
 
