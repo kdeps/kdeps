@@ -1,0 +1,15 @@
+# 1. Reads each file in docs/, also in its subfolders.
+actionId: load
+validations:
+  routes: [/ask]
+  required: [q]
+  check:
+    - get('q') != ''
+  error:
+    code: 400
+    message: "Type a question."
+component:
+  name: load_document
+  with:
+    source: docs
+    sections: true          # a text for each heading or page

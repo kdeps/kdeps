@@ -1,0 +1,50 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: ask-documents
+  description: "A page that answers questions from your PDF and Word files, and shows the sentence that it read"
+  version: "1.0.0"
+  targetActionId: response
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"   # this computer only: the page needs no token
+    portNum: 16409
+    routes:
+      - path: /ask
+        methods: [POST]
+        public: true      # the page in public/ cannot hold a token
+    cors:
+      allowOrigins:
+        - http://localhost:16409   # only this page: other websites cannot read the answers
+
+  webServer:
+    routes:
+      - path: /
+        serverType: static
+        publicPath: ./public
+
+# kdeps test runs these cases with no model. They use the two sample files in docs/.
+evals:
+  - name: answers from a file and names it
+    request: {method: POST, path: /ask, body: {q: "What may a hotel cost in Paris?"}}
+    mock:
+      reply: In Paris a hotel may cost 210 euros a night.
+    assert:
+      status: 200
+      body:
+        contains: docs/travel-policy.pdf
+
+  - name: says that the files have no answer
+    request: {method: POST, path: /ask, body: {q: "Who painted the Mona Lisa?"}}
+    mock:
+      reply: ""
+    assert:
+      status: 200
+      body:
+        contains: I cannot find this in your documents.
+
+  - name: refuses an empty question
+    request: {method: POST, path: /ask, body: {q: ""}}
+    assert: {status: 400}

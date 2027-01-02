@@ -57,6 +57,7 @@ const (
 // scripts/check-asset-versions.sh reads this list: one name on each line.
 func Examples() []string {
 	return []string{
+		"ask-documents",
 		"batch-processing",
 		"chatgpt-clone",
 		"codeguard-agency",
@@ -65,6 +66,7 @@ func Examples() []string {
 		"mcp-tools",
 		"scraper-native",
 		"search-web-native",
+		"sort-email",
 		"telegram-bot",
 		"voice-assistant",
 	}

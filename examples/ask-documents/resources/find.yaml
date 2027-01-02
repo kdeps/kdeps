@@ -1,0 +1,11 @@
+# 3. Finds the texts that have the words of the question.
+actionId: find
+flow:
+  requires: [fill]
+component:
+  name: embedding
+  with:
+    operation: search
+    collection: documents
+    text: "{{ get('q') }}"
+    limit: 6
