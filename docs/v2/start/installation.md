@@ -29,7 +29,7 @@ scoop install kdeps
 
 Each of these commands installs the newest stable release. The scripts put it into `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows) and add that folder to your `PATH`.
 
-On macOS or Linux, use Homebrew if you have it, and the script if you do not.
+On macOS or Linux, use Homebrew if you have it, and the script if you do not. Homebrew asks `Do you want to proceed with the trust change?`: type `y`.
 
 On Windows, pick the PowerShell script: it needs no other program, and `kdeps upgrade --self` updates it. Pick Scoop if you already use it. The script does not work in the Command Prompt (`cmd.exe`): open PowerShell. In Git Bash, use the script for macOS or Linux.
 
@@ -41,6 +41,8 @@ kdeps doctor        # checks the setup: config, Python, disk, memory, port, netw
 ```
 
 If the shell does not find `kdeps`, open a new terminal.
+
+The first commands of kdeps ask two questions, one time each: if it may send [anonymous usage reports](/privacy#usage-reports), and if you want to [set up language models](/reference/start/installation#first-run-setup) now. Press Enter to answer no to both. You can do each of them later.
 
 Then do the [Quickstart](/workflow/quickstart). The rest of this page is for later.
 

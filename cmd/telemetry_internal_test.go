@@ -184,6 +184,27 @@ func TestTelemetryCommand_NamesComeFromTheCommandTree(t *testing.T) {
 	assert.Empty(t, telemetryCommand(nil))
 }
 
+func TestTelemetryRuns(t *testing.T) {
+	root := NewRootCmd()
+	for line, want := range map[string]bool{
+		"":                      false, // the help
+		"--version":             false,
+		"-v":                    false,
+		"--help":                false,
+		"--upgrade":             false,
+		"new --help":            false,
+		"new my-agent":          true,
+		"run":                   true,
+		"run --dev":             true,
+		"run -- --help":         true,
+		"./workflow.yaml --dev": true,
+	} {
+		target, rest, err := root.Find(strings.Fields(line))
+		require.NoError(t, err)
+		assert.Equal(t, want, telemetryRuns(target, rest), "kdeps "+line)
+	}
+}
+
 func TestStartTelemetry_SendsOneReportOfTheCommand(t *testing.T) {
 	var bodies []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
