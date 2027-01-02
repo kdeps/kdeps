@@ -19,7 +19,7 @@ validations:
     # Keep it the same as resources/models.yaml.
     - field: model
       type: string
-      enum: ["llama3.2:1b", "llama3.2:1b-q6", "llama3.2:3b", "llama3.1:8b", "qwen3.5:0.8b", "qwen3.5:2b"]
+      enum: ["llama3.2:1b", "llama3.2:1b-q6", "llama3.2:3b", "ministral3", "llama3.1:8b", "qwen3.5:0.8b", "qwen3.5:2b"]
       message: "Unknown model"
     - field: chatId
       type: string
@@ -29,7 +29,6 @@ validations:
 before:
   - "set('selectedModel', default(get('model'), 'llama3.2:1b'))"
   - "set('userMessage', get('message'))"
-  - "set('systemPrompt', 'You are a helpful AI assistant. Respond clearly and concisely.')"
 
 chat:
   model:
@@ -42,7 +41,9 @@ chat:
     prompt: "{{ get('userMessage') }}"
     scenario:
       - role: system
-        prompt: "{{ get('systemPrompt') }}"
+        # Who the assistant is, and how it answers. Write your own text here.
+        prompt: |
+          You are a helpful AI assistant. Respond clearly and concisely.
 
   loop:
     tools: none   # talk only: the model gets no tools
