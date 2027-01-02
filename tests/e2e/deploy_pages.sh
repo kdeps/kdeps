@@ -23,7 +23,7 @@
 # stays on the runner and goes into the cluster with kind load.
 #
 # Not part of e2e.sh (it needs Docker and kind, and takes minutes). The workflow
-# deploy-pages.yml runs it when the deploy pages or the deploy code change.
+# deploy-pages.yml runs it when the deploy code changes.
 #
 #   KDEPS_BIN=./kdeps bash tests/e2e/deploy_pages.sh
 
