@@ -41,6 +41,10 @@ type readSecrets struct {
 	forms []string
 }
 
+// Remember makes Hide take value out of a text: a token that kdeps made from a
+// secret.
+func Remember(value string) { remember(value) }
+
 // remember makes Hide take value out of a text.
 func remember(value string) {
 	value = strings.TrimSpace(value)

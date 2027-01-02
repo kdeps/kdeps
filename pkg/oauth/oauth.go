@@ -39,6 +39,16 @@ type Grant struct {
 	// RefreshToken selects the refresh_token grant. Empty: client_credentials.
 	RefreshToken string
 	Scopes       []string
+	// InParams sends the client in the form of the request and does not try the
+	// Authorization header first. Microsoft needs that for a client with no secret.
+	InParams bool
+}
+
+func (g Grant) style() oauth2.AuthStyle {
+	if g.InParams {
+		return oauth2.AuthStyleInParams
+	}
+	return oauth2.AuthStyleAutoDetect
 }
 
 // entry is the cached token source of one grant, with the base context and
@@ -91,6 +101,18 @@ func Token(ctx context.Context, client *http.Client, g Grant) (string, error) {
 	return tok.AccessToken, nil
 }
 
+// Rotated returns the refresh token that the server gave in place of that of g,
+// or "" when there is no other one.
+func Rotated(g Grant) string {
+	mu.Lock()
+	defer mu.Unlock()
+	e, ok := entries[g.key()]
+	if !ok || e.last == nil || e.last.RefreshToken == g.RefreshToken {
+		return ""
+	}
+	return e.last.RefreshToken
+}
+
 // Forget drops the cached access token of g, so the next Token gets a new
 // one (after the API answered 401). A refresh token the server rotated stays.
 func Forget(g Grant) {
@@ -111,12 +133,13 @@ func newSource(ctx context.Context, g Grant) oauth2.TokenSource {
 	if g.RefreshToken == "" {
 		cc := clientcredentials.Config{
 			ClientID: g.ClientID, ClientSecret: g.ClientSecret, TokenURL: g.TokenURL, Scopes: g.Scopes,
+			AuthStyle: g.style(),
 		}
 		return cc.TokenSource(ctx)
 	}
 	cfg := oauth2.Config{
 		ClientID: g.ClientID, ClientSecret: g.ClientSecret, Scopes: g.Scopes,
-		Endpoint: oauth2.Endpoint{TokenURL: g.TokenURL},
+		Endpoint: oauth2.Endpoint{TokenURL: g.TokenURL, AuthStyle: g.style()},
 	}
 	// An expired token with the refresh token: the first Token call refreshes.
 	return cfg.TokenSource(ctx, &oauth2.Token{RefreshToken: g.RefreshToken})

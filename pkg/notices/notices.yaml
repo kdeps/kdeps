@@ -390,6 +390,35 @@ secrets.locked_unchecked: "the workflow reads {refs}, and the vault is locked, s
 secrets.locked: "the workflow reads {refs}, and the vault is locked: set KDEPS_VAULT_PASSWORD or KDEPS_VAULT_PASSWORD_FILE, or run kdeps in a terminal to type the password"
 secrets.missing: "nothing holds {refs} (looked in: {vaults}). Add it: kdeps secret set {name}, under secrets: in ~/.kdeps/config.yaml, or in the environment as {env} (a container or a shipped binary)"
 
+# kdeps secret sign-in, and the email tools that use the sign-in.
+sign_in.no_client: |-
+  Microsoft asks which app signs in, and kdeps has no app of its own there yet. Register one, it is free and takes about 5 minutes:
+    https://kdeps.com/workflow/outlook-mail#register-the-app
+  Then: kdeps secret sign-in {address} --client-id ID
+sign_in.open: "Sign in to Microsoft in your browser. If it did not open, open this address:\n\n  {url}\n"
+sign_in.device: "Open {url} on any computer or phone, and type this code:\n\n  {code}\n\nWaiting..."
+sign_in.saved: "Signed in. Saved email_address and email_sign_in in {path}"
+sign_in.password_removed: "Removed email_password from the vault: the sign-in takes its place."
+sign_in.variable_wins: "Remove {name} from {place}: kdeps uses it and not this sign-in."
+sign_in.reads: "Checked: kdeps can read the mailbox."
+sign_in.sends: "Checked: kdeps can send from it."
+sign_in.no_read.personal: "kdeps cannot open the mailbox yet ({error}).\n  In outlook.com, go to Settings > Mail > Forwarding and IMAP, turn on \"Let devices and apps use IMAP\", and save.\n  Also check that you signed in with the account of {address}."
+sign_in.no_read.work: "kdeps cannot open the mailbox yet ({error}).\n  Check that the account that signed in may open {address}, and ask your administrator to turn on IMAP for it:\n    Set-CASMailbox -Identity {address} -ImapEnabled $true"
+sign_in.no_send.personal: "kdeps cannot send from it yet ({error}). Drafts need only the mailbox."
+sign_in.no_send.work: "kdeps cannot send from it yet ({error}). Drafts need only the mailbox.\n  Many companies turn sending by apps off. An administrator turns it on for one mailbox:\n    Set-CASMailbox -Identity {address} -SmtpClientAuthenticationDisabled $false"
+sign_in.page_done: "You are signed in. You can close this page and go back to kdeps."
+sign_in.source: "kdeps secret sign-in ADDRESS (Outlook, Microsoft 365)"
+sign_in.broken: "the vault secret email_sign_in is not a sign-in: make it with kdeps secret sign-in ADDRESS"
+sign_in.ended: "the sign-in of {address} has ended ({text}). Sign in again, and then start the agent again: kdeps secret sign-in {address}"
+sign_in.refused: "Microsoft refused the sign-in: {text}{hint}"
+sign_in.no_refresh: "Microsoft gave no refresh token: the app registration must allow offline_access"
+sign_in.timeout: "nobody signed in for {minutes} minutes"
+sign_in.hint.public_client: "\n  In the app registration, go to Authentication and allow public client flows."
+sign_in.hint.blocked: "\n  A rule of your company blocks this sign-in. If you used --device, sign in on a computer with a browser and without --device."
+sign_in.hint.consent: "\n  An administrator of your company must approve the app first: in the app registration, API permissions > Grant admin consent."
+sign_in.hint.tenant: "\n  Check --client-id. If the app is for your company only, add --tenant with its domain, such as --tenant example.com."
+sign_in.hint.secret: "\n  Give the value of the client secret, not its ID. A client secret also has an end date."
+
 # kdeps run --dev: a save that does not load, and the save that fixes it.
 run.reload_failed: |2-
 

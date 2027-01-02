@@ -40,6 +40,7 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 **Changed:**
 
 - New: [an agent that answers emails](/workflow/answer-emails). `kdeps new my-mail --template email-bot` writes a draft for each new email. Its parts are for every project: the listener `email_inbox`, the inputs `answer`, `draft`, `reply_all` and `keep_copy` of `email_send`, and `email_update`, which moves an email to a folder or marks it.
+- New: [Outlook and Microsoft 365 mailboxes](/workflow/outlook-mail). `kdeps secret sign-in me@outlook.com` signs in with your browser, and the email tools and `email_inbox` use that in place of a password.
 - An email that `email_send` sends with `in_reply_to` now has the header `Auto-Submitted: auto-replied`, so that no vacation message and no other agent answers it.
 - `kdeps run --tick` of a poll with `email_read` and `mark_read: true` reads one email. Before, it marked all unread emails that it found as read, and ran one of them.
 - New keys for a listener: `when` chooses the events that start a run, `with` changes a ready-made listener, and `poll.tries` runs an item again after a failed run. `poll.start` is now a template, so a value with two braces in it is no longer plain text.

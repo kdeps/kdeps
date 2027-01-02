@@ -14,6 +14,7 @@ Commands for this computer and your kdeps install: settings, secrets, disk space
 |---|---|
 | See or change a setting of kdeps | [`kdeps config`](#kdeps-config) |
 | Print the API token for a `curl` command | [`kdeps config --token`](#kdeps-config) |
+| Let an agent use an Outlook mailbox | [`kdeps secret sign-in ADDRESS`](#kdeps-secret) |
 | Store an API key | [`kdeps secret set NAME`](#kdeps-secret) |
 | See the tokens and the cost of the model calls | [`kdeps usage`](#kdeps-usage) |
 | See or change if kdeps sends usage reports | [`kdeps telemetry`](#kdeps-telemetry) |
@@ -144,6 +145,7 @@ kdeps secret set NAME        # value from a hidden prompt, or from stdin
 kdeps secret list            # names only: the vault, secrets: in config.yaml, and the lookup order
 kdeps secret remove NAME
 kdeps secret edit            # decrypt into your editor, encrypt again on exit
+kdeps secret sign-in me@outlook.com   # sign in to an Outlook or Microsoft 365 mailbox
 ```
 
 (`remove` is new after 3.50.0. In 3.50.0 and older, it is `rm`.)
@@ -153,6 +155,10 @@ kdeps secret edit            # decrypt into your editor, encrypt again on exit
 | Flag | Description |
 |---|---|
 | `--global` | Use `~/.kdeps/secrets.age`. Without it, the vault is `./secrets.age` when the folder holds `workflow.yaml` or `agency.yaml`. |
+| `--client-id ID` | `sign-in`: the app registration at Microsoft. [Register the app](/workflow/outlook-mail#register-the-app) says how to make it |
+| `--tenant DOMAIN` | `sign-in`: the company whose accounts sign in |
+| `--device` | `sign-in`: show a code to type in the browser of another computer or phone |
+| `--app` | `sign-in`: sign in as the app, with a client secret. Needs `--tenant` |
 
 ## `kdeps commands`
 

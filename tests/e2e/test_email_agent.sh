@@ -104,6 +104,37 @@ else
     test_failed "email agent - the emails stay unread" "$(grep -E "STORE|SELECT" "$MA_DIR/mail/imap.log" | head -3)"
 fi
 
+# An Outlook mailbox takes no password: kdeps makes a token of the sign-in.
+echo "token-of-microsoft" > "$MA_DIR/mail/token"
+ma_outlook() { # REFRESH_TOKEN [PASSWORD]
+    (cd "$MA_DIR/shop" && env "${MA_ENV[@]}" EMAIL_ADDRESS=me@outlook.com EMAIL_PASSWORD="${2:-}" \
+        EMAIL_SIGN_IN="{\"address\":\"me@outlook.com\",\"client_id\":\"app\",\"tenant\":\"consumers\",\"refresh_token\":\"$1\",\"token_url\":\"http://127.0.0.1:$MA_PORT/token\",\"saved\":\"2026-12-01T00:00:00Z\"}" \
+        "$KDEPS_BIN" run --tick email_inbox 2>&1 </dev/null)
+}
+OUT=$(ma_outlook refresh-1)
+if output_grep '"draft": "Drafts"' "$OUT" && ! output_grep "token-of-microsoft" "$OUT"; then
+    test_passed "email agent - writes a draft in an Outlook mailbox with a sign-in"
+else
+    test_failed "email agent - writes a draft in an Outlook mailbox with a sign-in" "$(echo "$OUT" | tail -8)"
+fi
+OUT=$(ma_outlook ended)
+OUT2=$(ma_outlook refresh-1 a-password)
+if output_grep "the sign-in of me@outlook.com has ended" "$OUT" &&
+    output_grep "Sign in one time: kdeps secret sign-in me@outlook.com" "$OUT2"; then
+    test_passed "email agent - says how to sign in when a sign-in has ended, and for a password"
+else
+    test_failed "email agent - says how to sign in when a sign-in has ended, and for a password" \
+        "$(echo "$OUT" | tail -4) $(echo "$OUT2" | tail -4)"
+fi
+OUT=$(cd "$MA_DIR" && env HOME="$MA_DIR/home" USERPROFILE="$(to_native_path "$MA_DIR/home")" \
+    "$KDEPS_BIN" secret sign-in me@outlook.com 2>&1 </dev/null)
+OUT2=$(cd "$MA_DIR" && "$KDEPS_BIN" secret sign-in info@example.com --client-id app --app 2>&1 </dev/null)
+if output_grep "secret sign-in me@outlook.com --client-id ID" "$OUT" && output_grep "needs --tenant" "$OUT2"; then
+    test_passed "secret sign-in - says what it needs"
+else
+    test_failed "secret sign-in - says what it needs" "$OUT $OUT2"
+fi
+
 kill $MA_MAIL 2>/dev/null
 rm -rf "$MA_DIR"
 echo ""
