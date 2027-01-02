@@ -2,7 +2,7 @@
 
 Call the API of a workflow from curl, Python, JavaScript, or a web page.
 
-To ask the agent something yourself, use [`kdeps ask`](/workflow/ask-your-agent). `kdeps ask "Hello!" --curl` prints the `curl` command for your own fields.
+To ask the agent something yourself, use [`kdeps ask`](/workflow/ask-your-agent). `kdeps ask "Hello!" --curl` prints the `curl` command for your own fields. `kdeps ask` needs a kdeps release after 3.49.0.
 
 ## Before you start
 
