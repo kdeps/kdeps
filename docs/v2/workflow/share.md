@@ -91,7 +91,7 @@ A tunnel gives your computer an address on the internet, with HTTPS. For example
    kdeps run --share=https://your-words.trycloudflare.com
    ```
 
-The company of the tunnel can see what people send. Everybody on the internet who knows the address can open the page, and the parts that need no token. For an agent that stays online, see [Put your agent online](/deploy/online).
+The company of the tunnel can see what people send. Everybody on the internet who knows the address can open the page, and the parts that need no token. The address is different each time that you start the tunnel. For one that stays, see [Put your agent online from your own computer](/deploy/own-computer).
 
 A browser gives the microphone and the camera only to a page with HTTPS. For such a page, use a tunnel.
 
@@ -111,4 +111,4 @@ A browser gives the microphone and the camera only to a page with HTTPS. For suc
 
 - [Make a web page for your agent](/workflow/web-page) - a form for each route
 - [Hear when an answer is wrong](/workflow/feedback) - let the people who try it rate the answers
-- [Put your agent online](/deploy/online) - an address that stays, with HTTPS
+- [Put your agent online from your own computer](/deploy/own-computer) - an address that stays, with HTTPS
