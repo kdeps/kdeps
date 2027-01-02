@@ -64,16 +64,17 @@ In PowerShell on Windows:
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 ```
 
-Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. The first commands of kdeps ask two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both.
+Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. The first commands of kdeps ask two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both. If the terminal does not find `kdeps`, open a new one.
 
 **2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no `python3`, kdeps downloads one for it.
 
 ```bash
-kdeps new my-agent && cd my-agent
+kdeps new my-agent
+cd my-agent
 kdeps run --dev
 ```
 
-The first run makes an API token. With `--dev`, kdeps loads the project again when you save a file.
+The first run makes an API token, the password for your agent. The terminal stays busy while the agent runs: use a second one for other commands, and `Ctrl+C` to stop. With `--dev`, kdeps loads the project again when you save a file.
 
 **3. Ask a question.** kdeps prints a link that opens the page of the project signed in. You can also open http://localhost:16395 and enter the API token, which `kdeps config --token` prints.
 
@@ -105,21 +106,21 @@ my-agent/
 
 These commands work in the project folder:
 
-```bash
-kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
-kdeps test                    # run the tests of the project: no model, no token
-kdeps doctor                  # check the setup if something does not work
-```
+| Command | What it does |
+|---|---|
+| `kdeps model llama3.2` | Switches to a language model: 1.1 GB, runs offline |
+| `kdeps test` | Runs the tests of the project: no model, no token |
+| `kdeps doctor` | Checks the setup if something does not work |
 
 To open the agent on your phone, or to let a colleague in the same network try it, run `kdeps run --share` (in a release after 3.49.0). See [Show your agent to other people](https://kdeps.com/workflow/share).
 
 ### Run a ready-made agent
 
-Install one of the [examples](https://kdeps.io/examples). It runs from any folder:
+Install one of the [examples](https://kdeps.io/examples). It runs from any folder. This one is a chat page with local models, at http://localhost:16395:
 
 ```bash
-kdeps install chatgpt-clone      # a chat page with local models
-kdeps run chatgpt-clone --dev    # then open http://localhost:16395
+kdeps install chatgpt-clone
+kdeps run chatgpt-clone --dev
 ```
 
 ## Documentation
@@ -245,23 +246,25 @@ chat:
 ```
 
 ```bash
-kdeps new helper --template assistant && cd helper && kdeps run
+kdeps new helper --template assistant
+cd helper
+kdeps run
 ```
 
 See the [agent docs](https://kdeps.com/workflow/agent-loop/).
 
 ### 3. Deploy on your infrastructure
 
-Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO, or one binary.
+Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO, or one binary. The first command makes a container image, the second one a binary with the model in it:
 
 ```bash
-kdeps build .                                          # container image
-kdeps build --to binary . --include-models              # one binary with the model
+kdeps build .
+kdeps build --to binary . --include-models
 ```
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
 
-For more than one machine, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
+For more than one machine, `kdeps model-server router` (in a release after 3.49.0) puts the [llm-d](https://github.com/llm-d/llm-d) router in front of your model servers with no Kubernetes, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 
