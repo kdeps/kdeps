@@ -86,7 +86,7 @@ func TestToolsOnUV_AreAllOfThem(t *testing.T) {
 		require.NoError(t, readErr)
 		require.NoError(t, yaml.Unmarshal(content, &tool))
 		if len(tool.Python.Packages) > 0 {
-			assert.Contains(t, toolsOnUV, strings.TrimSuffix(filepath.Base(file), ".yaml"))
+			assert.Contains(t, toolsOnUV(), strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		}
 	}
 }

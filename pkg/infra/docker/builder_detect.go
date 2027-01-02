@@ -40,16 +40,18 @@ func (b *Builder) shouldInstallUV(workflow *domain.Workflow) bool {
 	}
 
 	return slices.ContainsFunc(workflow.Resources, func(r *domain.Resource) bool {
-		if r.Python != nil || r.Component != nil && slices.Contains(toolsOnUV, r.Component.Name) {
+		if r.Python != nil || r.Component != nil && slices.Contains(toolsOnUV(), r.Component.Name) {
 			return true
 		}
-		return r.Chat != nil && r.Chat.Loop != nil && slices.ContainsFunc(toolsOnUV, r.Chat.Loop.Offers)
+		return r.Chat != nil && r.Chat.Loop != nil && slices.ContainsFunc(toolsOnUV(), r.Chat.Loop.Offers)
 	})
 }
 
 // toolsOnUV are the components and tools of kdeps that run in a Python
 // environment that uv makes.
-var toolsOnUV = []string{"python", "ocr_pdf", "browser", "browser_session", "computer_use"}
+func toolsOnUV() []string {
+	return []string{"python", "ocr_pdf", "browser", "browser_session", "computer_use"}
+}
 
 // prepackagedFlags returns whether amd64/arm64 prepackaged binaries are set.
 func (b *Builder) prepackagedFlags() (bool, bool) {
