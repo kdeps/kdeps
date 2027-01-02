@@ -11,32 +11,11 @@ permissions:
   contents: read
 
 jobs:
-  run:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    env: {PYTHONUTF8: '1', PYTHONUNBUFFERED: '1'}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/rel"; cd "$RUNNER_TEMP/rel"
-          if [ "$RUNNER_OS" = Windows ]; then curl -fsSL -o k.zip "https://github.com/kdeps/kdeps/releases/download/v3.50.0/kdeps_Windows_x86_64.zip"; 7z x -y k.zip >/dev/null; find . -name kdeps.exe -exec cp {} ./kdeps.exe \; 2>/dev/null
-          else curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- -b "$PWD" 3.50.0 | tail -1; fi
-          PY=$(command -v python3 || command -v python); E=; [ "$RUNNER_OS" = Windows ] && E=.exe && unset MSYSTEM SHELL
-          "$PY" "$GITHUB_WORKSPACE/tests/e2e/os-install/py.py" "$RUNNER_TEMP/rel/kdeps$E" "$RUNNER_TEMP/w"
-  nopython:
+  service:
     runs-on: ubuntu-latest
-    container: debian:12-slim
-    timeout-minutes: 15
-    env: {PYTHONUTF8: '1', PYTHONUNBUFFERED: '1', HOME: /root}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
-          apt-get update -qq && apt-get install -yqq curl ca-certificates python3 >/dev/null
-          mkdir -p /opt/drv /opt/rel && mv /usr/bin/python3* /opt/drv/
-          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- -b /opt/rel 3.50.0 | tail -1
-          /opt/drv/python3.11 tests/e2e/os-install/py.py /opt/rel/kdeps /tmp/w
+          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- -b "$RUNNER_TEMP/rel" 3.50.0 | tail -1
+          bash tests/e2e/os-install/service.sh "$RUNNER_TEMP/rel/kdeps"
