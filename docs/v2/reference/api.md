@@ -78,7 +78,7 @@ Every route requires the bearer token. A missing or wrong token is `401`.
 | Method | Path | Body |
 | --- | --- | --- |
 | `GET` | `/api` | Core versions. `versions` is `["v1"]`. |
-| `POST` | `/api/stop` | Stops this process, for [`kdeps stop`](/workflow/background#stop-an-agent): `200`. It finishes the requests in progress first; with `?now=true` it ends them. In a release after 3.49.0. |
+| `POST` | `/api/stop` | Stops this process, for [`kdeps stop`](/workflow/background#stop-an-agent): `200`. It finishes the requests in progress first; with `?now=true` it ends them. |
 | `GET` | `/apis` | Group `tools.kdeps.io` at `v1`. Workflow execution is not an API group: a workflow runs through `kdeps run`. |
 | `GET` | `/openapi/v3` | OpenAPI for the routes below. |
 | `GET` | `/apis/tools.kdeps.io/v1/tools` | The tools that this process can call. |

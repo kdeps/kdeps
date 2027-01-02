@@ -31,8 +31,6 @@ If this is the first agent on the computer, start it with `kdeps run --backgroun
 
 The agent goes on when you close the terminal. It does not start again with the computer: for that, [give it to the service manager](/deploy/keep-running).
 
-This needs a kdeps release after 3.49.0.
-
 | You want to | Do this |
 | :--- | :--- |
 | Start an agent and get the terminal back | `kdeps run --background` |
