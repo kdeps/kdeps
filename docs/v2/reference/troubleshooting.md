@@ -138,8 +138,6 @@ When kdeps.io has no agent of that name either, the last line is `No agent of kd
 
 `kdeps run` starts a project folder, a `workflow.yaml` or an agent that is installed on this computer. It does not install an agent.
 
-Releases up to 3.48.0 print only the first part, up to `(see kdeps list)`.
-
 Fix: correct the name. For an agent on kdeps.io, run `kdeps install NAME` first. `kdeps list` shows the installed agents.
 
 ### failed to parse YAML
@@ -150,7 +148,7 @@ Error: resources/llm.yaml:29: failed to parse YAML: found character that cannot 
 Error: resources/llm.yaml:3: failed to parse YAML: mapping values are not allowed in this context
 ```
 
-The number after the file name is the line to correct. The last part of the message says what is wrong there. Releases up to 3.48.0 do not have that part, and can name a line above the mistake.
+The number after the file name is the line to correct. The last part of the message says what is wrong there.
 
 The file is not correct YAML. The usual causes are a line with wrong indentation, a tab in the place of spaces, a key with no `:` after it, and a value that starts with a special character such as `@`, `*` or `{` with no quotes. `mapping values are not allowed` is a text with a second colon, such as `name: Chat: first`, or a line that starts too far to the right.
 
@@ -177,7 +175,7 @@ Error: server error: port 16395 is in use: your agent my-agent has it. Stop that
 
 `KDEPS_BIND_PORT` is set, in the shell or in `.env`. Then kdeps takes no other port. On Windows, kdeps 3.50.0 and older also stop with this error when `KDEPS_BIND_PORT` is not set and another agent runs: start the second agent with a port of its own, such as `kdeps run --port 16400`.
 
-Stop the program that has the port, or set another port. To find the program, run `lsof -i :16395` on macOS or Linux, or `Get-NetTCPConnection -LocalPort 16395` in PowerShell. Releases up to 3.48.0 print `bind: address already in use`, or `Only one usage of each socket address` on Windows.
+Stop the program that has the port, or set another port. To find the program, run `lsof -i :16395` on macOS or Linux, or `Get-NetTCPConnection -LocalPort 16395` in PowerShell.
 
 On a Mac and on Windows, kdeps can also start with no error on a port that another program has. The two then share it: `http://localhost:16395` goes to one, and `http://127.0.0.1:16395` to the other. If a strange page or a `404` answers in place of your agent, find the other program with the command above, and give your agent another port.
 
@@ -185,7 +183,7 @@ On a Mac and on Windows, kdeps can also start with no error on a port that anoth
 Error: port 80 is below 1024, and this system keeps those ports for the administrator.
 ```
 
-On Linux, only an administrator may open a port below 1024. On a Mac, this is so when `hostIp` is `127.0.0.1`. Set a higher `portNum` in `workflow.yaml`, or run `kdeps run --port 16395`. For a service on port 443, see [Keep an agent running](/deploy/keep-running#linux-systemd). Releases up to 3.48.0 print `no available port found in range 80-179` or `bind: permission denied`.
+On Linux, only an administrator may open a port below 1024. On a Mac, this is so when `hostIp` is `127.0.0.1`. Set a higher `portNum` in `workflow.yaml`, or run `kdeps run --port 16395`. For a service on port 443, see [Keep an agent running](/deploy/keep-running#linux-systemd).
 
 ### The disk is full
 
@@ -217,8 +215,6 @@ Error: failed to generate project: ... open my-agent\README.md: Access is denied
 ```
 
 The last message is from Windows. The one before it is from a Mac, in a folder of the system such as `/` or `/usr`.
-
-Releases up to 3.48.0 print only the first line.
 
 Fix: go to a folder of your own (`cd ~`) and run the command again. On macOS and Linux, do not run kdeps with `sudo`: the files that it makes then belong to the administrator, and the next run without `sudo` fails. If that happened, make them yours again: `sudo chown -R "$(id -un)" ~/.kdeps`.
 
@@ -377,21 +373,11 @@ Mistakes in the YAML of a file come first. kdeps checks the rules between steps,
   warning: resources/test.yaml:6: unknown key resource.apiRespons (did you mean resource.apiResponse?); kdeps ignores it, ...
 ```
 
-`kdeps validate` and `kdeps run` warn about a resource key that kdeps does not know, and ignore the key. The run goes on without that setting, so a misspelled `apiResponse` or an old `restrictToRoutes` does nothing. A later release will reject these keys; see [Current deprecations](/reference/stability#current-deprecations). A key from an older layout names where its setting lives now:
-
-| Old key | Use instead |
-|---|---|
-| `restrictToRoutes` | `validations.routes` |
-| `restrictToHttpMethods` | `validations.methods` |
-| `allowedHeaders` | `validations.headers` |
-| `allowedParams` | `validations.params` |
-| `skipCondition` | `validations.skip` |
-| `preflightCheck` | `validations.check` and `validations.error` |
-| `sql`, `git`, `file` | `component: {name: sql, with: ...}` (and so on) |
+`kdeps validate` and `kdeps run` warn about a resource key that kdeps does not know, and ignore the key. The run goes on without that setting, so a misspelled `apiResponse` or an old `restrictToRoutes` does nothing. A later release will reject these keys; see [Current deprecations](/reference/stability#current-deprecations). For a key of an older layout, such as `restrictToRoutes` or `skipCondition`, the warning names the new place. [Update an old project](/workflow/update-project#what-changes) lists them all.
 
 The same warning comes for a wrong key under `validations:`: `unknown key validations.method (did you mean validations.methods?)`. For a wrong input of a component, the warning lists its inputs: `component "http_request" has no input "body" (inputs: url, query, method, timeout, headers, data, ...)`. A wrong key under `chat:` or `component:` is an error: `chat: Additional property modell is not allowed; did you mean "model"?`. An [editor](/reference/editors) can mark such a key while you type.
 
-A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: resources/test.yaml:5:1: requires is now flow.requires`. Write it under `flow:`. `kdeps validate --fix` makes these changes for you. See [Update an old project](/workflow/update-project).
+A top-level `requires`, `items`, `loop` or `onError` is an error, not a warning: `Error: resources/test.yaml:5:1: requires is now flow.requires`. Write it under `flow:`. `kdeps validate --fix` makes these changes for you.
 
 The keys of `deploy.apiServer`, `deploy.webServer`, `deploy.runtime` and `session` in `workflow.yaml` get the same warning. For example, a rate limit holds for the whole server, so a `rateLimit:` on one route does nothing:
 
@@ -449,8 +435,6 @@ A check with a mistake in it stops `kdeps validate` and `kdeps run`: see [The ex
 
 kdeps cannot evaluate an expression of the step that the message names. The message has three parts: the step (`response`), the place of the expression in that step (the field `answer` of `apiResponse.response`; a field inside a field is `user.name` or `items[0].id`), and the cause. For an expression in another place, the middle part names that place, such as `failed to evaluate prompt` or `failed to evaluate URL`.
 
-Releases up to 3.47.0 write more words before the same cause: `Step response failed: failed to evaluate API response: failed to evaluate response field 'answer': failed to evaluate expression: expression execution failed: cannot fetch ...`. The cause, which is the last part, is what you need.
-
 The terminal of `kdeps run --dev` shows the same error on lines of its own, with a mark below the place of the mistake:
 
 ```
@@ -503,7 +487,11 @@ cannot fetch message from <nil> (1:13)
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
 
-- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no step; did you mean get('llm')?` A read with no field after it, such as `get('lmm')`, can be a value of the request, so it gets this warning only when the step names `llm` in `flow.requires` and does not read it: `get('lmm') names no step; did you mean get('llm')?`. For a name that is close to no step, such as a step that you removed, the warning lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`), and the warning goes. If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
+- **is empty**: no step with that actionId ran, and the request has no such field.
+  - **The name is wrong.** `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no step; did you mean get('llm')?` For a name that is close to none, such as a step that you removed, it lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`.
+  - **The step did not run before this one.** Add it to `flow.requires` of the step that reads it. `kdeps validate` warns: `get('llm') reads the output of step llm, but response does not require it`.
+  - **The name is a value of the request that has fields.** Name it under `validations` (`required:` or `rules:`), and the warning goes.
+  - A read with no field after it, such as `get('lmm')`, can be a value of the request. It gets the warning only when the step names `llm` in `flow.requires` and does not read it.
 - **has the keys ...**: the value is there, and a field name after it is wrong or has no value. The note lists the keys of the first level. In `get('fetch').data.author.name`, `data` is there and `author` is not. To see the whole value, [record the run](#record-a-session-for-a-model-to-debug).
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Step response failed` and the log has the message.
@@ -534,23 +522,17 @@ The terminal of `kdeps run` shows the same text as a warning, one time for each 
 
 Fix: use one of the fields that the note lists.
 
-For the reply of a chat step, `kdeps validate`, `kdeps test` and `kdeps run` stop with the mistake before a request:
+`kdeps validate` finds many of these mistakes before a request. They are errors, so `kdeps test` and `kdeps run` stop too:
 
 ```text
 Error: resources/response.yaml:13:10: get('llm').message.contnt: message of the chat step llm has no field contnt; did you mean get('llm').message.content?
-```
-
-For the result of a component that names its fields with `interface.outputFields`, it finds a wrong first field. `http_request`, `exec`, `sheet_read`, `table_query`, `feed_read`, `search_local`, `data_read`, the calendar tools, the PDF, picture, archive and site tools, the write tools such as `sheet_write` and `pdf_write`, `email_send`, `compare_files`, `office_texts`, `jev_decide`, and the `later_` and `file_server_` tools name their fields. For a result that is a list, such as the emails of `email_read`, it finds a field read on the list: `get('mail').subject` is an error that names `get('mail')[0].subject`. `kdeps explain NAME` prints the fields of a component, such as `kdeps explain http_request`:
-
-```text
 Error: resources/response.yaml:14:12: get('fetch').boddy: the output of the step fetch (http_request) has no field boddy; did you mean get('fetch').body?
-```
-
-The result of some components is a text, such as the result of `read_file`, `list_files`, `sql_query` and `web_scraper`. A read of a field on it fails at a run with `cannot fetch content from string`. `kdeps validate` finds that read too:
-
-```text
 Error: resources/response.yaml:15:12: get('page').content: the output of the step page (read_file) is text, which has no field content. Read get('page'), or fromJSON(get('page')) for a field of a text with JSON
 ```
+
+- **A component that names its fields**, such as `http_request`: `kdeps explain http_request` prints them. kdeps checks the first field after `get('fetch')`. [`kdeps validate`](/reference/cli-dev#kdeps-validate) lists the components and the checks.
+- **A component that gives a list**, such as `email_read`: for `get('mail').subject`, the error names `get('mail')[0].subject`.
+- **A component that gives a text**, such as `read_file`, `list_files`, `sql_query` and `web_scraper`: at a run, a field read on it fails with `cannot fetch content from string`.
 
 If the step got an answer such as 404 and has no `failOnError`, the note says so: `the step fetch got HTTP 404 and the run went on`. The result is then the error page of the server, not your data. See [HTTP client](/reference/resources/http-client).
 
@@ -607,25 +589,9 @@ apiResponse:
 
 </div>
 
-The same warning comes for `get('code', 200)` and for the name `code` alone in an expression. A second argument that is not a source is a default, and `get()` gives it only after it looked in the request. A name alone reads what `get('code')` reads.
+The same warning comes for `get('code', 200)` and for the name `code` alone in an expression. It is not an error: `kdeps validate` still ends with code `0`.
 
-**The name of a step is safe.** `get('order')` of a step `order` that did not run gives `nil`, and not a request field named `order`. kdeps 3.48.0 and newer work in this way, so `kdeps validate` no longer warns about `get('order')`. In 3.47.0 and older, `get('order')` read the request when the step had no output, and only `output('order')` was safe. `output('order')` is still the clear way to read a step. The one exception is a name that a `validations` block declares as a request field (`required`, `rules`, `params`, `headers`): `get()` reads the request for it, also when a step has the same name.
-
-The warning does not come when:
-
-- The name is a request field in `validations` (`required`, `rules`, `params`, `headers`). `get()` is then the correct way to read it.
-- A step that runs on every request for the reading step stores the value with `set()`, or the reading step stores it itself.
-- The read names its source: `get('code', 'memory')`, `get('q', 'body')`.
-- The step that reads has `validations.params`. `get()` then refuses a name that is not in the list.
-- The step that reads runs only when the storing step runs: it has the same `skip:` lines, and the same or fewer routes and methods.
-- The `skip:` line reads `item` in a step with `items:`. It leaves out one item, and the step still runs.
-
-`kdeps validate` cannot see these reads. Examine them yourself:
-
-- **A name that an expression makes**, such as `get('code' + string(n))`. Give the source: `get('code' + string(n), 'memory')`.
-- **A value that `set()` keeps for a later request**: `set('user', id, 'session')` or `set('last', n, 'saved')`. When nothing is kept, `get('user')` reads the request. Write `get('user', 'session')` or `get('last', 'saved')`.
-
-The warning is not an error: `kdeps validate` still ends with code `0`.
+`get('order')` of a **step** `order` that did not run is safe: it gives `nil`, and not a request field, unless a `validations` block declares the name. [When kdeps validate warns about get()](/reference/workflow/data-access#when-kdeps-validate-warns-about-get) has the cases with no warning, and the reads that you must examine yourself.
 
 ### Missing value in string interpolation
 
@@ -667,12 +633,12 @@ Fix:
 - **unknown model**: `kdeps model --list` lists the local models. For a cloud model, use the id from its provider. For Ollama, add `--backend ollama` and run `ollama pull NAME` first
 - **failed to download model**: the computer cannot reach the download host. Check the network, or set the proxy ([Company network](/workflow/company-network)). When a proxy or a certificate of a company is the cause, the line below the failure says so
 - **download failed (HTTP 404)**: no file is at the address of the model. The message has the full address. Set a model name from `kdeps model --list`
-- **the address gives a web page or JSON**: the address is the page of the model file, not the file. On Hugging Face, the link of the file has `/resolve/` where the link of its page has `/blob/`. kdeps 3.48.0 and older save the page as the model, and the error is `server process exited (code 127)`. On these, also delete the file of that name in `~/.kdeps/models`
+- **the address gives a web page or JSON**: the address is the page of the model file, not the file. On Hugging Face, the link of the file has `/resolve/` where the link of its page has `/blob/`.
 - **the download stopped**: see [A model download stops halfway](#a-model-download-stops-halfway)
 - **no space left on device**: the model does not fit on the disk. See [The disk is full](#the-disk-is-full)
 - **not enough memory**: the model is larger than the free memory. See [The computer runs out of memory](#the-computer-runs-out-of-memory)
 - **not found in cache**: the model name in the chat step is not a model name of kdeps, an address or a file in the models folder. Set a name with `kdeps model NAME`
-- **needs Python 3**: the stand-in model PyBot is a Python program, and the computer has no Python 3 that starts. kdeps then downloads one for PyBot, but not in offline mode and not on Alpine Linux, and the download can fail (the message then says why). kdeps 3.48.0 and older never download one. The line below the failure has the command that installs Python. Open a new terminal after the install. Or select a language model, which needs no Python: `kdeps model llama3.2`. On Windows, a `python3` that only opens the Microsoft Store is not Python; kdeps 3.47.0 and older take it for Python also when Python is installed, so there, turn it off: Settings, Apps, Advanced app settings, App execution aliases
+- **needs Python 3**: the stand-in model PyBot is a Python program, and the computer has no Python 3 that starts. kdeps then downloads one for PyBot, but not in offline mode and not on Alpine Linux. When the download fails, the message says why. The line below the failure has the command that installs Python: open a new terminal after it. Or select a language model, which needs no Python: `kdeps model llama3.2`
 
 ### A model download stops halfway
 
@@ -685,8 +651,6 @@ Fix:
 The internet connection broke during the download. kdeps tries again 5 times by itself. When the network goes silent and gives no error, the line can stand still for a minute before each new try.
 
 Fix: when the connection is back, send a chat request, or stop `kdeps run` and start it again. The download goes on from the part that is there. Ctrl+C keeps that part too. When the message says that the download starts from the beginning, the server cannot send the rest of a file.
-
-**kdeps 3.48.0 and older** do not try again by themselves, and the error is `the download stopped: download write failed`. When the network goes silent, the line stands still and no error comes: press Ctrl+C and run again. The download then starts from the beginning, but not on a computer with [aria2](https://aria2.github.io): there it goes on.
 
 ### The computer runs out of memory
 
@@ -711,8 +675,6 @@ With still less memory, the system stops the model, and the message says so:
 ```
 - llama3.2 did not start: not enough memory: ...
 ```
-
-kdeps 3.48.0 and older do not name the memory here. On Linux their message has `server process exited (code 255)`.
 
 ### The model did not answer in time
 
@@ -742,27 +704,15 @@ Fix:
 
 The log of `kdeps run --dev` has `input_tokens` for each model call that finished. This is the size of its prompt.
 
-**How many times kdeps tries.** For a chat step with no `loop:` on a llamafile or a GGUF model, kdeps makes one call and then gives the error. The local model server answers one call at a time and does not stop a call when kdeps gives up, so a second try waits behind the first one. For a hosted model, Ollama or an agent loop, kdeps tries 3 more times. A step that sets `model.retries` gets that count for every model.
-
-**kdeps 3.47.0 and older** try 4 times with a local model too. In a test with the 60 second limit and a prompt that the model reads in 100 seconds, the error came after 4 minutes, and the next request, a small one, failed after 4 more minutes, because the model server still worked on the calls that kdeps gave up. To free the model server at once, stop `kdeps run`, wait 15 seconds and start it again: the model server stops 10 seconds after the last kdeps that uses it. In the test, the first request after such a restart was answered in 0.4 seconds.
-
-### A local model needs the Command Line Tools of Apple
-
-```
-a local model on a Mac with an Apple chip needs the Command Line Tools of Apple: run xcode-select --install
-```
-
-kdeps 3.48.0 gives this error on a Mac with an Apple chip (M1 or newer) that has no Command Line Tools. On kdeps 3.47.0 and older the error has `xcrun: error` or `No developer tools were found` in it. A llamafile compiles a small loader the first time it starts, and for that it needs the tools. A newer kdeps brings the loader, so the model starts without the tools.
-
-Fix: run `xcode-select --install`, finish the install in the window that opens, and send the message again. Or upgrade to kdeps 3.49.0 or newer, with `kdeps upgrade --self`.
-
-On kdeps 3.47.0 and older, also run `rm ~/.kdeps/bin/.llamafile_cpu_fallback`: after the failure, that version uses only the processor, not the graphics chip, until the file is gone.
+With a local model, kdeps makes one call and then gives the error. With a hosted model, Ollama or an agent loop, it tries 3 more times. `model.retries` sets another number: see [Model calls](/reference/reliability#model-calls-chat).
 
 ### A local model is slow on a Mac with an Apple chip
 
-A llamafile compiles its code for the graphics chip with the Command Line Tools of Apple. Without the tools, kdeps 3.49.0 and newer run the model on the processor only, and `kdeps doctor --verbose` tells you so in the line `Apple tools`.
+A llamafile compiles its code for the graphics chip with the Command Line Tools of Apple. Without the tools, kdeps runs the model on the processor only, and `kdeps doctor --verbose` tells you so in the line `Apple tools`.
 
 Fix: run `xcode-select --install`, finish the install in the window that opens, and start `kdeps run` again. A GGUF model uses the graphics chip without the tools. See [GGUF backend](/reference/start/local-models#gguf-backend-llama-cpp).
+
+kdeps 3.48.0 and older do not start the model there: see [Messages of an older kdeps](#older-releases).
 
 ### A llamafile that you start yourself fails (WSL, exec format error)
 
@@ -956,7 +906,7 @@ Fix: read the last line of the traceback. Common causes:
 failed to ensure venv: failed to create venv: uv is not installed, and kdeps builds the Python environment of this step with it. ...
 ```
 
-The end of the message is `exec: "uv": executable file not found in $PATH`, or `in %PATH%` on Windows. Releases up to 3.47.0 print only that part.
+The end of the message is `exec: "uv": executable file not found in $PATH`, or `in %PATH%` on Windows.
 
 Each `python` step needs uv, also one without `packages`, and also when the computer has Python. So do components such as `browser` and `ocr_pdf`. `kdeps validate` and `kdeps doctor` do not tell you that it is missing.
 
@@ -1038,89 +988,35 @@ A request that a check of a step refuses (`validations:`) has one entry too. It 
 
 ### See what each step received and returned {#record-a-session-for-a-model-to-debug}
 
-`--instrument=<name>` records any kdeps run into a folder a model can read and fix from. Bare `--instrument` names it by its start time. Put the name after `=`. With a space, kdeps uses the next word as the name, also when that word is the workflow path.
+`kdeps replay --show` prints what each step returned, for a request of `kdeps run --dev`. To see also what each step received and what the model got, record the run. This works without `--dev` too:
 
 ```bash
-kdeps run workflow.yaml --instrument=billing-bug      # agent loop run, recorded
-kdeps run workflow.yaml --instrument=api-500
+kdeps run --instrument=billing-bug            # then send the request that fails
+kdeps instrument show billing-bug --steps     # in a second terminal
 ```
 
-```text
-Recording instrumented session billing-bug in /home/me/.kdeps/instrument/billing-bug
-...
-Instrumented session billing-bug saved in /home/me/.kdeps/instrument/billing-bug
-  See what each step received and returned: kdeps instrument show billing-bug --steps
-  Give it to a model to debug: kdeps instrument show billing-bug (or read .../session.md)
-```
+[Debug an agent on your computer](/workflow/debug#record-the-run) has an example. [Recording of a run](/reference/recording) lists the files, with each value in full, and how to give them to a model.
 
-The terminal looks as usual (the call-chain trace goes to the file, not the screen, unless `--debug`). The folder holds:
+## Messages of an older kdeps {#older-releases}
 
-```text
-~/.kdeps/instrument/billing-bug/
-  session.md     # the command, folder, start and end, event counts, and how to read the other two files
-  events.ndjson  # one JSON object per line: prompt, model_request, model_response, tool_call, workflow, step_input, step_output, session_start/_end
-  trace.log      # every log line (debug level) and call-chain trace, timestamped
-```
+The newest release has clearer messages, and some of these errors do not occur there. Run `kdeps upgrade --self` first. If you must stay on an older release:
 
-```json
-{"ts":"2026-10-17T12:18:39Z","kind":"tool_call","called_as":"bash","name":"bash_exec","arguments":"{\"cmd\":\"echo $((6*7))\"}","result":"42","duration_ms":41}
-{"ts":"2026-10-17T12:18:40Z","kind":"tool_call","name":"read_file","arguments":"{\"file_path\":\"/nonexistent/x.txt\"}","error":"{\"error\":\"path /nonexistent/x.txt is outside the working directory\"}","duration_ms":0}
-{"ts":"2026-10-17T12:18:41Z","kind":"tool_call","name":"read_file","loop":"judge:critic","arguments":"{}","error":"{\"error\":\"tool \\\"read_file\\\" not found; tools offered this turn: judge_verdict\"}","duration_ms":0}
-{"ts":"2026-10-17T12:18:42Z","kind":"workflow","event":"resource.failed","workflowId":"chatbot","actionId":"llm","detail":"connection refused"}
-```
-
-A workflow step records what it was given and what it returned, so you can see why a later step failed without adding `get('fetch')` to the response:
-
-```json
-{"ts":"2026-10-17T12:18:43Z","kind":"step_input","actionId":"fetch","component":"http_request","inputs":{"url":"http://prices.local/list","headers":{"Authorization":"[redacted]"}}}
-{"ts":"2026-10-17T12:18:43Z","kind":"step_output","actionId":"fetch","output":{"statusCode":200,"data":{"products":[{"price":3}]}}}
-```
-
-`step_input` holds the `with:` inputs of a component step after `{{ }}` and expressions. `step_output` holds the value that `get('<actionId>')` reads. A value whose key names a credential (Authorization, cookie, token, secret, password, api key) is recorded as `[redacted]`. A count of tokens, such as `promptTokens`, stays a number. The log shows only each output's shape (`object (5 keys)`). When a request fails, the error line says to run again with `--instrument`, or under `--dev` to run `kdeps replay`.
-
-- A `model_request` has all data that kdeps sends to the model. kdeps records the system prompt and tool list one time. Then it records `{"unchanged_since_request": N}` until they change.
-- kdeps records a workflow `chat` call, and the internal calls of the agent loop (such as compaction), with `"source": "workflow"`. It records the messages and tool names, then the reply or error.
-- A judge's tool call has `"loop": "judge:<name>"`. No `loop` means the main agent loop. A judge calling a tool it was not given stops, and its review counts as approved.
-- Strings over 64 KiB are cut with a note of how much. A new session with the same name replaces the old session.
-
-```bash
-kdeps instrument list                 # saved sessions, newest first
-kdeps instrument show billing-bug     # session.md + events.ndjson, ready to paste or pipe to a model (--trace adds trace.log)
-kdeps instrument show billing-bug --steps   # for a person: each step, what it received and what it returned
-kdeps instrument path billing-bug     # the folder, to point a model's read_file at
-kdeps instrument rm billing-bug
-```
-
-`--steps` prints a short list in place of the files. Each request has a block, and each step has its name and its data:
-
-```text
-Request 1, 12:18:43
-  fetch
-    received  {"url":"http://prices.local/list","headers":{"Authorization":"[redacted]"}}
-    returned  {"statusCode":200,"data":{"products":[{"price":3}]}}
-    took      12 ms
-  llm
-    asked     Add the prices: [{"price":3}] (model llama3.2)
-    answered  The total is 3.
-    returned  {"done":true,"message":{"content":"The total is 3.","role":"assistant"},"model":"llama3.2"}
-    took      840 ms
-```
-
-A value longer than 300 characters is cut. `kdeps instrument show billing-bug` without `--steps` has every value in full. To see only the steps in full, read their lines in the file, also while the agent runs:
-
-::: code-group
-
-```bash [macOS or Linux]
-grep '"kind":"step_' ~/.kdeps/instrument/billing-bug/events.ndjson
-```
-
-```powershell [Windows (PowerShell)]
-Select-String -Path ~/.kdeps/instrument/billing-bug/events.ndjson -Pattern '"kind":"step_' | ForEach-Object Line
-```
-
-:::
-
-kdeps 3.48.0 and older have no `kdeps replay`. There, a recording is the way to see the data of a step.
+| You see | Releases | What to do |
+| :--- | :--- | :--- |
+| A message that is shorter than the one on this page: no advice below it, or no cause in a YAML error | 3.48.0 and older | Use the advice of this page. The line number of a YAML error can be above the mistake. |
+| `bind: address already in use`, or on Windows `Only one usage of each socket address` | 3.48.0 and older | [Port in use](#port-in-use) |
+| `no available port found in range 80-179`, or `bind: permission denied` | 3.48.0 and older | The port is below 1024: see [Port in use](#port-in-use) |
+| `Step response failed: failed to evaluate API response: failed to evaluate response field 'answer': failed to evaluate expression: expression execution failed: cannot fetch ...` | 3.47.0 and older | Only the last part is the cause: [Expression errors](#expression-errors) |
+| `exec: "uv": executable file not found in $PATH` | 3.47.0 and older | [uv is not installed](#uv-is-not-installed) |
+| `server process exited (code 127)` after the download of a model from an address | 3.48.0 and older | The address is a web page, and kdeps saved the page as the model. Delete the file of that name in `~/.kdeps/models`, and [correct the address](#model-not-found-or-not-started). |
+| `server process exited (code 255)` on Linux | 3.48.0 and older | [Not enough memory](#the-computer-runs-out-of-memory) |
+| `the download stopped: download write failed`, or a download line that stands still | 3.48.0 and older | They do not try again by themselves, and give no error when the network goes silent. Press Ctrl+C and run again. The download starts from the beginning, but on a computer with [aria2](https://aria2.github.io) it goes on. |
+| `MODEL_TIMEOUT` with a local model after 4 minutes, and the next small request fails too | 3.47.0 and older | kdeps tries 4 times, and the model server still works on the calls that kdeps gave up. Stop `kdeps run`, wait 15 seconds and start it again: the model server stops 10 seconds after the last kdeps that uses it. In a test, the next answer then came in 0.4 seconds. |
+| <span id="a-local-model-needs-the-command-line-tools-of-apple"></span>`a local model on a Mac with an Apple chip needs the Command Line Tools of Apple: run xcode-select --install` | 3.48.0 | Run `xcode-select --install`, finish the install in the window that opens, and send the message again. 3.49.0 and newer start the model without the tools. |
+| `xcrun: error`, or `No developer tools were found` | 3.47.0 and older | The same. Then also run `rm ~/.kdeps/bin/.llamafile_cpu_fallback`: until that file is gone, kdeps uses only the processor, not the graphics chip. |
+| PyBot does not start on Windows, with Python installed | 3.47.0 and older | kdeps takes the `python3` that only opens the Microsoft Store for Python. Turn it off: Settings, Apps, Advanced app settings, App execution aliases. |
+| PyBot does not start on a computer with no Python | 3.48.0 and older | They never download one. Install Python 3, or run `kdeps model llama3.2`. |
+| `kdeps replay` does not exist | 3.48.0 and older | [Record the run](/workflow/debug#record-the-run) to see the data of a step. |
 
 ## See also
 
