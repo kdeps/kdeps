@@ -106,17 +106,16 @@ func TestProjectFix_CorrectKeepsTheOldTextOfAWorseProject(t *testing.T) {
 	fix := &projectFix{out: &bytes.Buffer{}, files: map[string]bool{}}
 	p := validator.Problem{File: file, Severity: "warning"}
 	before := []validator.Problem{p}
-	after, err := fix.correct(p, []byte(answer), "actionId: [", before, []string{"."})
+	after, err := fix.correct(file, p, []byte(answer), "actionId: [", before, []string{"."})
 	require.NoError(t, err)
 	assert.Equal(t, before, after)
 	assert.Equal(t, answer, readText(t, file))
 	assert.Empty(t, fix.files)
 
-	p.File = "none.yaml"
-	_, err = fix.correct(p, nil, "", before, []string{"."})
+	_, err = fix.correct("none.yaml", p, nil, "", before, []string{"."})
 	require.Error(t, err)
 	p.Severity = "error"
-	_, err = fix.correct(p, nil, "", before, []string{"."})
+	_, err = fix.correct("none.yaml", p, nil, "", before, []string{"."})
 	require.Error(t, err)
 }
 

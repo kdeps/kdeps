@@ -50,44 +50,47 @@ func (f *projectFix) mistakes(paths []string) error {
 	tried := map[string]bool{}
 	for range maxCorrections {
 		at := slices.IndexFunc(problems, func(p validator.Problem) bool {
-			return files[fullPath(p.File)] && !tried[p.String()] && canFix(p)
+			return files[fullPath(p.File)] != "" && !tried[p.String()] && canFix(p)
 		})
 		if at < 0 {
 			return nil
 		}
 		p := problems[at]
 		tried[p.String()] = true
-		old, readErr := os.ReadFile(p.File)
+		// The file of the list, and not the one that the message names: only a
+		// file of the project is written.
+		path := files[fullPath(p.File)]
+		old, readErr := os.ReadFile(path)
 		if readErr != nil {
 			return readErr
 		}
 		text, _ := corrected(string(old), p)
-		if problems, err = f.correct(p, old, text, problems, paths); err != nil {
+		if problems, err = f.correct(path, p, old, text, problems, paths); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// correct writes text, the corrected file of p, and returns the mistakes that
+// correct writes text to path, the file of p, and returns the mistakes that
 // the project has then. The correction of a warning may not make an error: a
 // step that is added to requires: can close a circle. The old text then stays.
 func (f *projectFix) correct(
-	p validator.Problem, old []byte, text string, before []validator.Problem, paths []string,
+	path string, p validator.Problem, old []byte, text string, before []validator.Problem, paths []string,
 ) ([]validator.Problem, error) {
 	if p.Severity != "error" {
-		if err := replaceText(p.File, text); err != nil {
+		if err := replaceText(path, text); err != nil {
 			return nil, err
 		}
 		after := mistakesIn(paths)
-		if err := replaceText(p.File, string(old)); err != nil {
+		if err := replaceText(path, string(old)); err != nil {
 			return nil, err
 		}
 		if countErrors(after) > countErrors(before) {
 			return before, nil
 		}
 	}
-	if err := f.write(p.File, old, text); err != nil {
+	if err := f.write(path, old, text); err != nil {
 		return nil, err
 	}
 	fmt.Fprintln(f.out, correction(p))
@@ -95,13 +98,14 @@ func (f *projectFix) correct(
 }
 
 // showMistakes lists the corrections of a dry run.
-func (f *projectFix) showMistakes(problems []validator.Problem, files map[string]bool) error {
+func (f *projectFix) showMistakes(problems []validator.Problem, files map[string]string) error {
 	for _, p := range problems {
-		if !files[fullPath(p.File)] || !canFix(p) {
+		path := files[fullPath(p.File)]
+		if path == "" || !canFix(p) {
 			continue
 		}
 		fmt.Fprintln(f.out, correction(p))
-		if err := f.write(p.File, nil, ""); err != nil {
+		if err := f.write(path, nil, ""); err != nil {
 			return err
 		}
 	}
@@ -146,10 +150,10 @@ func mistakesIn(paths []string) []validator.Problem {
 	return append(problems, check.warnings...)
 }
 
-// filesOf are the YAML files of the projects at paths: no other file is
+// filesOf are the YAML files of the projects at paths, by their full path: no other file is
 // changed, such as one of an installed component.
-func filesOf(paths []string) (map[string]bool, error) {
-	files := map[string]bool{}
+func filesOf(paths []string) (map[string]string, error) {
+	files := map[string]string{}
 	projects, _ := projectsOf(paths)
 	for _, path := range projects {
 		found, err := projectYAML(path)
@@ -157,7 +161,7 @@ func filesOf(paths []string) (map[string]bool, error) {
 			return nil, err
 		}
 		for _, file := range found {
-			files[fullPath(file)] = true
+			files[fullPath(file)] = file
 		}
 	}
 	return files, nil
