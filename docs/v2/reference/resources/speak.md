@@ -67,7 +67,7 @@ The voice sounds like a robot. For a natural voice, use `speak_text`.
 | `speed` | `160` | Words in a minute |
 | `outputFile` | a new file | The WAV file to write |
 
-`espeak-ng` must be on `PATH`. When it is missing, the component installs the package `espeak-ng` with the package manager of the system. In a chat loop, the tool does not install it: the error names the package.
+[espeak-ng](/workflow/programs#espeak-ng) must be on the computer that runs kdeps. When it is missing, a step tries to install it: with Homebrew on a Mac, and with `apt-get` or `apk` on Linux if kdeps runs as root. In all other cases, and in a chat loop, install it yourself.
 
 ## Output
 

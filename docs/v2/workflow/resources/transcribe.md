@@ -6,6 +6,8 @@ searchWords: speech to text voice to text audio to text dictation local offline
 
 Two kdeps components turn audio into text. `transcribe_audio` calls a Whisper API (OpenAI, Groq, or a self-hosted OpenAI-compatible server). `transcribe_audio_offline` runs a local `whisper-cli` binary, with no API key or network.
 
+**Needs:** for `transcribe_audio_offline`, [whisper-cli](/workflow/programs#whisper-cli) and a model file on the computer that runs kdeps. Both need [ffmpeg](/workflow/programs#ffmpeg) for some recordings.
+
 ```yaml
 # resources/transcribe.yaml
 actionId: transcribe
@@ -35,9 +37,9 @@ component:
 | `transcribe_audio` | `OPENAI_API_KEY`, or `GROQ_API_KEY` with `backend: groq`. OpenAI stops `whisper-1` on 2027-02-26; after that, use Groq or the offline component for subtitles | You want no setup, and the audio can go to a provider. Or you run [a server of your own](/reference/resources/transcribe#whisper-api) (`backend: local`). |
 | `transcribe_audio_offline` | The `whisper-cli` program and a model file on your computer | The audio must stay on your computer. |
 
-Both take any sound or video file. For a format that the program or the service does not read, such as `.m4a` or a video for `whisper-cli`, and for a recording over 25 MB, kdeps uses `ffmpeg`, which you install one time.
+Both take any sound or video file. For a format that the program or the service does not read, such as `.m4a` or a video for `whisper-cli`, and for a recording over 25 MB, kdeps uses [ffmpeg](/workflow/programs#ffmpeg), which you install one time.
 
-kdeps does not install `whisper-cli`. Install it (`brew install whisper-cpp`, or build whisper.cpp) and download a model one time:
+kdeps does not install `whisper-cli`. [Install it](/workflow/programs#whisper-cli), and download a model one time:
 
 ::: code-group
 

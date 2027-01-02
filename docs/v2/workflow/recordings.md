@@ -25,7 +25,7 @@ component:
 
 `output('transcribe')` is the text. This component runs the program `whisper-cli` on your computer, and the recording stays there. `transcribe_audio` sends the recording to OpenAI, Groq or a server of your own. [Transcribe components](/workflow/resources/transcribe) tells which one to take and what to install.
 
-The recording can be any sound or video file: a voice memo of a phone (`.m4a`), a voice message of a chat app, a video. When the program or the service does not read the file, kdeps changes it with [ffmpeg](https://ffmpeg.org) first. Install it one time: `brew install ffmpeg`, `apt install ffmpeg` or `winget install ffmpeg`. In an image that kdeps builds, write `osPackages: [ffmpeg]` under [`deploy.runtime`](/reference/workflow/configuration). Without ffmpeg, a file that needs it stops the step with an error that says so.
+The recording can be any sound or video file: a voice memo of a phone (`.m4a`), a voice message of a chat app, a video. When the program or the service does not read the file, kdeps changes it with [ffmpeg](https://ffmpeg.org) first. [Install it](/workflow/programs#ffmpeg) one time. In an image that kdeps builds, write `osPackages: [ffmpeg]` under [`deploy.runtime`](/reference/workflow/configuration). Without ffmpeg, a file that needs it stops the step with an error that says so.
 
 A long recording is no problem. OpenAI and Groq take 25 MB in one call. For a larger file, kdeps makes it smaller, cuts it in a silence when that is not enough, sends the parts, and joins the answers.
 

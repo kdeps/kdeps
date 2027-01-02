@@ -18,7 +18,7 @@ tick -> feed -> news -> digest -> mail
 news -> mail: "no items: skip" {style.stroke-dash: 3}
 ```
 
-**Needs:** kdeps, [Python 3](/start/installation#what-kdeps-needs) for the step that reads the feed, 3.2 GB of free disk for the model `ministral3`, and an email account for step 4. Steps 1 and 2 need no model and no account.
+**Needs:** kdeps, [Python 3](/workflow/programs#python) for the step that reads the feed, 3.2 GB of free disk for the model `ministral3`, and an email account for step 4. Steps 1 and 2 need no model and no account.
 
 ## 1. Make the project
 

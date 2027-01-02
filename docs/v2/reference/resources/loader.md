@@ -85,7 +85,7 @@ component:
 | `docx`, `odt` | Word or OpenDocument text. One Document in Markdown, with headings, lists, tables and footnotes |
 | `xlsx`, `ods` | Excel or OpenDocument spreadsheet. One Document per row of each sheet, as `name: value` lines. The first row with a value has the names. `metadata` has `sheet` and `row` |
 | `pptx`, `odp` | PowerPoint or OpenDocument presentation. One Document per slide, with its notes. `metadata` has `slide` and `total_slides` |
-| `epub`, `rtf`, `pandoc` | A book, an RTF file, or any other format of [pandoc](https://pandoc.org), which must be installed |
+| `epub`, `rtf`, `pandoc` | A book, an RTF file, or any other format of [pandoc](https://pandoc.org), which [you install](/workflow/programs#pandoc). On a Mac, `rtf` needs nothing |
 | `csv` | CSV file, one Document per row (or per `columns` filter). The cells can have `,`, `;`, a tab or `\|` between them |
 | `jsonl` | A file in JSON lines (`.jsonl`, `.ndjson`). One Document per line, as `name: value` lines, with `metadata.row` |
 | `json`, `xml`, `yaml`, `toml` | A data file, with `records`: one Document per record, as `name: value` lines, with `metadata.row`. Without `records` such a file is `text`: one Document of the file as it is. See [data files](/workflow/data-files#a-document-for-each-record) |

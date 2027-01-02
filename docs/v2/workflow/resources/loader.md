@@ -2,6 +2,8 @@
 
 The `load_document` component reads a file, a directory or a web page into structured `Document` objects (plain text and metadata). It is the first step of a RAG pipeline.
 
+**Needs:** nothing, but for `.epub` and `.rtf` files: these need [pandoc](/workflow/programs#pandoc) on the computer that runs kdeps.
+
 ```yaml
 # resources/load.yaml
 actionId: load
