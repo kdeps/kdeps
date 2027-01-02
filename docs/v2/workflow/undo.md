@@ -35,7 +35,7 @@ To go back to an older version of kdeps itself, see [Installation](/start/instal
 
 - `kdeps new` keeps the first one.
 - `kdeps run --dev` keeps one each time it loads a file that you saved. When you change a script or a prompt file, it keeps one at the next request.
-- `kdeps add`, `rename`, `remove`, `model` and `validate --fix` keep the project before and after their change. They print `Take it back: kdeps undo`.
+- `kdeps add`, `copy` (a step), `rename`, `remove`, `model` and `validate --fix` keep the project before and after their change. They print `Take it back: kdeps undo`.
 - `kdeps test`, `kdeps undo` and `kdeps history` keep the project as it is at that time.
 
 A project that did not change gets no new version. `kdeps run` without `--dev` keeps none.

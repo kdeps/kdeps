@@ -56,6 +56,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps new` | [Dev commands](/reference/cli-dev#kdeps-new) | Scaffold a new agent |
 | `kdeps add` | [Dev commands](/reference/cli-dev#kdeps-add) | Add a step to a project: a component call, a chat, a `curl` command, a call of an OpenAPI file or a web page |
 | `kdeps map` | [Dev commands](/reference/cli-dev#kdeps-map) | Show how the steps of a project fit together, as a list or a diagram |
+| `kdeps copy` | [Dev commands](/reference/cli-dev#kdeps-copy) | Make a new agent or a new step from one that you have (in a release after 3.50.0) |
 | `kdeps rename` | [Dev commands](/reference/cli-dev#kdeps-rename) | Rename a step of a project in every file that names it |
 | `kdeps remove` | [Dev commands](/reference/cli-dev#kdeps-remove) | Remove a step of a project, and list what still reads it |
 | `kdeps undo` | [Dev commands](/reference/cli-dev#kdeps-undo) | Go back to an earlier version of a project, after a change that broke it |

@@ -8,6 +8,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 |---|---|
 | Start a new project | [`kdeps new my-agent`](#kdeps-new) |
 | Add a step to a project | [`kdeps add python`](#kdeps-add) |
+| Make a new agent or step from one that you have | [`kdeps copy shop shop-nl`](#kdeps-copy) |
 | Rename a step in every file that names it | [`kdeps rename llm answer`](#kdeps-rename) |
 | Remove a step | [`kdeps remove fetch`](#kdeps-remove) |
 | See the steps of a project, or draw them | [`kdeps map`](#kdeps-map) |
@@ -774,6 +775,29 @@ The argument is a folder, a `workflow.yaml`, an `agency.yaml`, a `.kdeps` or `.k
 | `--check` | With `--output`: write nothing, and fail when the file is not as kdeps would write it now | `false` |
 
 A project with a mistake shows the steps that kdeps can read, and the error below them.
+
+---
+
+## `kdeps copy`
+
+Make a new agent, or a new step, from one that you have: [Make a second agent from one that you have](/workflow/copy-agent). It needs a kdeps release after 3.50.0.
+
+```bash
+kdeps copy shop shop-nl             # a second agent, with its own name and port
+kdeps copy . ../shop-nl             # the same, from inside the project
+kdeps copy agents/greeter agents/closer   # in an agency: one more agent
+kdeps copy llm translate            # a second step like llm
+kdeps copy invoice --from ../shop   # a step of another project, with what it needs
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--data` | For an agent: copy its databases too | `false` |
+| `--from` | For a step: take it from the project in this folder | |
+| `--before` | For a step: the step that reads the new one | the last step, `metadata.targetActionId` |
+| `--dir` | For a step: the project folder that gets it | `.` |
+
+A name that is a step of this project and also a folder is the step. Write the folder as `./NAME`. [`kdeps undo`](#kdeps-undo) takes back a copy of a step. To take back a copy of an agent, delete its folder.
 
 ---
 

@@ -36,6 +36,8 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 
 **Changed:**
 
+- New: [`kdeps copy shop shop-nl`](/workflow/copy-agent) makes a second agent from one that you have, with its own name, port and data. `kdeps copy STEP NEW` copies a step, and `--from ../shop` takes one from another project with what it needs.
+- `kdeps run` warns when another agent with the same `metadata.name` runs from a different folder, because the two share conversations, saved values and usage. `kdeps run --dev` also looks in the folders next to the project.
 - New: [`kdeps measure "Hello!"`](/workflow/how-many-people) finds out how many people can ask your agent at the same time, and how long they wait.
 - New: [`kdeps chats`](/workflow/conversations) shows what people asked your agent, and what it answered. It reads the conversations that kdeps already keeps for a chat with `loop.session`.
 - `kdeps test` no longer adds the conversations of its tests to those of real people, and a test no longer goes on with one of them.

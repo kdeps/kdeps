@@ -25,6 +25,8 @@ new.next.component: |-
 # kdeps new --template NAME, where NAME is no template of kdeps.
 new.template_unknown: "unknown template \"{name}\": use one of {templates}, or an agent that kdeps search lists{hint}"
 new.template_component: "{name} is a component, a step for a project. In a project folder: kdeps install {name}, then kdeps add {name}"
+# {src} is a project folder of the person.
+new.template_folder: "{src} is a project of yours. To make a new one from it: kdeps copy {src} {dest}"
 new.template_paid: "{name} is a paid package, so kdeps makes no project of it. Run it: kdeps run {name}"
 new.more: "More: {readme} (for a coding agent: {guide})"
 new.more.component: "For a coding agent: {guide}"
@@ -252,6 +254,7 @@ guess.validate: "To check a project: kdeps validate"
 guess.uninstall: "To remove a step of a project: kdeps remove STEP. To remove an installed package: kdeps uninstall NAME"
 guess.ask: "To ask an agent that runs: kdeps ask \"Hello!\""
 guess.measure: "To find out how many people your agent can serve at once: kdeps measure \"Hello!\""
+guess.copy: "To make a new agent from one that you have: kdeps copy FOLDER NEW. To copy a step: kdeps copy STEP NEW"
 guess.list: "To see what is installed: kdeps list"
 guess.version: "To see the version: kdeps --version"
 guess.running: "To see the agents that run on this computer: kdeps running. To see what a project would do: kdeps run --plan"
@@ -1001,7 +1004,40 @@ replay.saved: |-
 # After it: chat steps whose mock: kdeps cannot write.
 replay.saved_by_hand: "The test calls the model for {steps}. To test without a model, write what the model would say under mock:."
 
-# Below a change of kdeps add, rename, remove, model or validate --fix.
+# kdeps copy FOLDER NEW: a new agent from one that the person has.
+copy.agent: "Created {dest}/, an agent of its own with the name {name}"
+copy.port: "Its port is {port}, because {old} is the port of the first one"
+copy.env: "Its .env has the same keys and tokens as the first one"
+copy.data_left: "Not copied, because it is the data of the first one: {files}. To copy it too: --data"
+copy.agency_names: "Its agents keep their names ({names}). What an agent saves belongs to its name, so give them other names if both agencies run on this computer"
+copy.listed: "Added {entry} to the agents: of agency.yaml"
+copy.next_in_agency: |2-
+
+  Next:
+    change what it does in {dest}
+    call it from another agent: agent: {name: {name}, params: {...}}
+copy.no_name: "name the new agent, for example: kdeps copy {src} my-new-agent"
+copy.inside: "{dest} is inside {src}: choose a folder next to it, such as kdeps copy {what} {better}"
+copy.data_runs: "{name} runs, and a copy of its databases can be incomplete. Stop it first: {command}"
+# kdeps copy STEP NEW.
+copy.step: "Created {file} (a copy of {what})"
+copy.also: "Copied with it: {files}"
+copy.kept: "Kept as they are in this project, and different in the other one: {files}"
+copy.unread: "No step requires {id}, so it does not run yet. Add it to the requires: of the step that reads it"
+copy.databases: "  define in workflow.yaml: databases: {names} (see {file})"
+copy.env_vars: "  set in .env: {names}"
+copy.routes: "  {id} runs only for {routes}, which this project does not have: change its validations.routes"
+copy.edit: "  change what it does: {file}"
+copy.no_step: "{error}\nTo copy an agent, give its folder: kdeps copy FOLDER NEW"
+copy.folder: "{what} is no step of this project, and no folder with an agent. To copy a step, run this in a project folder, or name it: kdeps copy STEP --from FOLDER"
+copy.taken: "this project has a step named {id}. Give the copy another name: {command}"
+# kdeps add PATH, where PATH is a step or a project.
+copy.add_step: "{src} is a step of another project. To copy it: kdeps copy {step} --from {project}"
+copy.add_project: "{src} is a project. To copy one of its steps: kdeps copy STEP --from {src} (its steps: {steps})"
+# kdeps run: two agents of this computer have one name.
+run.same_name: "  Warning: {other} has the name {name} too, so the two share what they keep: conversations, saved values, usage. Give this one a name of its own: metadata.name in workflow.yaml"
+
+# Below a change of kdeps add, copy, rename, remove, model or validate --fix.
 undo.hint: "Take it back: {command}"
 # The same commands, when the project could not be kept first.
 undo.not_kept: "kdeps undo cannot take this back: {error}"
