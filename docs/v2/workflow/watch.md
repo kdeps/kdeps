@@ -135,7 +135,7 @@ chat:
 
 </div>
 
-An item has `id`, `title`, `url`, `date`, `author` and `summary` (text without HTML). To read a feed in a step of a schedule, use the component `feed_read`, as the [news digest tutorial](/tutorials/news-digest#_2-read-the-feed) does. `feed_read` needs [Python 3](/start/installation#what-kdeps-needs) on the computer.
+An item has `id`, `title`, `url`, `date`, `author` and `summary` (text without HTML). To read a feed in a step of a schedule, use the component `feed_read`, as the [news digest tutorial](/tutorials/news-digest#_2-read-the-feed) does. `feed_read` needs [Python 3](/workflow/programs#python) on the computer.
 
 ## Do something with each new file
 

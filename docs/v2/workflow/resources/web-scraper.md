@@ -2,6 +2,8 @@
 
 The `web_scraper` component fetches one URL and returns its readable text: title, headers, body and links, without navigation and script noise.
 
+**Needs:** [Python 3](/workflow/programs#python) on the computer that runs kdeps.
+
 ```yaml
 # resources/scrape.yaml
 actionId: scrape

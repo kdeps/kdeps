@@ -285,7 +285,9 @@ func (m *measurer) send(ctx context.Context, draft *ask.Draft, n int, progress f
 	begin := time.Now()
 	_, reply.Err = ask.Send(ctx, server, draft, ask.Watch{Progress: progress, Text: func(piece string) {
 		if reply.First == 0 && piece != "" {
-			reply.First = time.Since(begin)
+			// Never 0, which means no words came on the way. The clock of Windows
+			// moves in steps, and a fast answer can take none.
+			reply.First = max(time.Since(begin), 1)
 		}
 	}})
 	return reply

@@ -2,7 +2,7 @@
 
 This page lists every input and error. The [overview](/workflow/resources/email) shows a first example.
 
-`email_send` sends over SMTP, and `email_read` reads over IMAP. Both run on the Python standard library: they need `python3` and no packages.
+`email_send` sends over SMTP, and `email_read` reads over IMAP. Both run on the Python standard library: they need [Python 3](/workflow/programs#python) and no packages.
 
 ```d2
 direction: right

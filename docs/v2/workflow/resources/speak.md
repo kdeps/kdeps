@@ -2,6 +2,8 @@
 
 Two kdeps components turn text into a sound file. `speak_text` calls a speech API (ElevenLabs, Groq, or a server of your own). `speak_text_offline` runs `espeak-ng` on your computer, with no API key and no network. The output is the path of the file.
 
+**Needs:** [espeak-ng](/workflow/programs#espeak-ng) on the computer that runs kdeps, for `speak_text_offline`. On a Mac with Homebrew, the first call installs it. The image of `kdeps build` has it.
+
 ```yaml
 # resources/speak.yaml
 actionId: speak
@@ -21,7 +23,7 @@ apiResponse:
   file: "{{ get('speak') }}"   # the caller gets the sound
 ```
 
-`speak_text_offline` makes a WAV file. When `espeak-ng` is missing, the first call installs it with the package manager of the system. `speak_text` makes an MP3 file by default and needs a key: `ELEVENLABS_API_KEY`, or `GROQ_API_KEY` with `backend: groq`. With no key, run [a server of your own](/reference/resources/speak#speech-api).
+`speak_text_offline` makes a WAV file. `speak_text` makes an MP3 file by default and needs a key: `ELEVENLABS_API_KEY`, or `GROQ_API_KEY` with `backend: groq`. With no key, run [a server of your own](/reference/resources/speak#speech-api).
 
 kdeps writes the file to its temporary folder and keeps it for a day. Set `outputFile` to keep it in a place of your own.
 

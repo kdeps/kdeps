@@ -17,11 +17,12 @@ transcription and offline speech need no API key and no network.
 
 | Component | Needs |
 | :--- | :--- |
-| `ocr_image`, `ocr_pdf` | Nothing: kdeps installs tesseract on Linux and macOS |
-| `speak_text_offline` | Nothing: kdeps installs espeak-ng when it is missing |
-| `transcribe_audio_offline` | `whisper-cli` and a model file, which you install |
+| `ocr_image` | [tesseract](/workflow/programs#tesseract) |
+| `ocr_pdf` | [tesseract](/workflow/programs#tesseract) and [uv](/workflow/resources/python#install-uv) |
+| `speak_text_offline` | [espeak-ng](/workflow/programs#espeak-ng) |
+| `transcribe_audio_offline` | [whisper-cli](/workflow/programs#whisper-cli) and a model file |
 | `transcribe_audio` | `OPENAI_API_KEY` or `GROQ_API_KEY` |
-| Both, for a format that they do not read and for a long recording | `ffmpeg`, which you install |
+| Both, for a format that they do not read and for a long recording | [ffmpeg](/workflow/programs#ffmpeg) |
 | `speak_text` | `ELEVENLABS_API_KEY` or `GROQ_API_KEY` |
 | `generate_image` | `OPENAI_API_KEY`, or an image server of your own |
 

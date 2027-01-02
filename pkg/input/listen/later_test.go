@@ -61,7 +61,10 @@ func laterHooks(t *testing.T, spec domain.ListenSpec) (func(string) string, func
 }
 
 func TestLater_DelayHoldsEachEvent(t *testing.T) {
-	post, record, got := laterHooks(t, domain.ListenSpec{Delay: "600ms"})
+	// Long enough that a busy runner still reads the state within the delay:
+	// with 600 ms, Windows runners were sometimes too late.
+	const delay = 3 * time.Second
+	post, record, got := laterHooks(t, domain.ListenSpec{Delay: delay.String()})
 	start := time.Now()
 	a := post(`{"n":1}`)
 	b := post(`{"n":2}`)
@@ -70,7 +73,7 @@ func TestLater_DelayHoldsEachEvent(t *testing.T) {
 	require.Eventually(t, func() bool {
 		return record(a).State == runs.Done && record(b).State == runs.Done
 	}, 10*time.Second, 20*time.Millisecond)
-	assert.GreaterOrEqual(t, time.Since(start), 600*time.Millisecond)
+	assert.GreaterOrEqual(t, time.Since(start), delay)
 	assert.Equal(t, []any{1.0, 2.0}, got(), "both run, in order")
 }
 

@@ -29,6 +29,7 @@ kdeps run --dev --debug   # runs with the full log
 | `license key`, `not signed in as a seller` | [Buying and selling errors](#buying-and-selling-errors) |
 | `400`, `404` or `405` from your API | [Validation errors](#validation-errors) and [API answers 404 or 405](#api-answers-404-not-found-or-405-method-not-allowed) |
 | `Step NAME failed` | The part after it names the cause: [HTTP client](#http-client-errors), [Python](#python-errors), [Exec](#exec-errors) or [Expression](#expression-errors) errors |
+| `no python interpreter found`, `tesseract not found in PATH`, `uv is not installed` | [A step needs a program that is not there](#a-step-needs-a-program) |
 | `no space left on device` | [The disk is full](#the-disk-is-full) |
 | `permission denied`, `Access is denied`, `read-only file system` | [Your account may not use a folder](#your-account-may-not-use-a-folder) |
 | `NAME does not exist` after `kdeps run` | [kdeps run: the name does not exist](#kdeps-run-the-name-does-not-exist) |
@@ -919,6 +920,20 @@ Fix:
 - Behind the proxy of a company, set the proxy and the certificate: [Company network](/workflow/company-network)
 - Check network connectivity from the kdeps host
 - If the service is behind a VPN or firewall, make sure that kdeps can connect to it
+
+## A step needs a program that is not there {#a-step-needs-a-program}
+
+```text
+Error: step s failed: feed_read component: no python interpreter found in PATH: no Python 3 that starts is on PATH
+Error: step s failed: ocr_image component: tesseract not found in PATH (install tesseract-ocr)
+Error: step s failed: load_document component: loader pandoc: pandoc not found in PATH (install pandoc)
+```
+
+Some steps run another program. `kdeps validate` does not tell you that it is missing, and `kdeps doctor` looks only for Python. A `git` step on Windows says `FileNotFoundError: [WinError 2] The system cannot find the file specified`. `bash_exec` says only `exit status 1` there.
+
+Fix: [Programs that some steps need](/workflow/programs) has the command for each program. Open a new terminal and start kdeps again.
+
+On Linux, `Component OS package installation failed` with `are you root?` can come first. kdeps tried to install the program, and your account cannot do that. Run the command of that page with `sudo`.
 
 ## Python errors
 

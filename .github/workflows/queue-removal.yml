@@ -17,6 +17,7 @@ on:
 
 permissions:
   actions: write
+  contents: read
   issues: write
   pull-requests: write
 
@@ -46,3 +47,14 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: scripts/ci-queue-removal.sh
+      # GitHub does not stop the queue run of a pull request that left the
+      # queue. The next queue run does (job queue-cleanup), but when no other
+      # pull request is waiting, a run of 23 jobs went on for nothing. The
+      # queue deletes its branch some seconds after this event.
+      - name: Stop the queue runs whose branch is gone
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 15
+          scripts/ci-cancel-stale-queue-runs.sh
