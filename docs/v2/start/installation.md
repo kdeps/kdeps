@@ -59,7 +59,7 @@ kdeps upgrade --self                           # the newest stable release
 kdeps upgrade --self --target-version 3.50.0   # one version, also an older one
 ```
 
-With Homebrew or Scoop, `kdeps upgrade --self` prints the command to run. If it says `unknown flag: --self`, run the install command of this page again.
+With Homebrew or Scoop, `kdeps upgrade --self` prints the command to run. If it says `unknown flag: --self`, run the install command of this page again. With Scoop, run `scoop update` before the printed command: without it, Scoop can say that your old version is the latest.
 
 Then run `kdeps upgrade`, which gets the newest tools and templates. `kdeps upgrade --check` lists the installed agents that have a newer version, and `kdeps upgrade NAME` updates one.
 
