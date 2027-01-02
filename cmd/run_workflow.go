@@ -598,6 +598,9 @@ func runWorkflow(cmd *cobra.Command, workflow *domain.Workflow, workflowPath str
 	); connErr != nil {
 		return withDoctorHint(connErr)
 	}
+	if flags.checkOnly {
+		return http.CheckAPIAuthToken(workflow)
+	}
 	if !flags.DevMode && !flags.chosenInput() {
 		printAlerts(progressOut())
 	}

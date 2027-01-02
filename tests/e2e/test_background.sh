@@ -122,6 +122,18 @@ bg_check "kdeps running shows the address" "http://127.0.0.1:$BG_PORT" "$("$KDEP
 bg_check "a second start names the first one" "kdeps restart shop" "$("$KDEPS_BIN" run --background 2>&1 </dev/null)"
 bg_check "kdeps logs has the request" "Run completed" "$("$KDEPS_BIN" logs 2>&1)"
 
+# A restart with a mistake in the project leaves the agent as it is.
+cp workflow.yaml good.yaml
+sed 's/targetActionId: hello/targetActionId: helo/' good.yaml > workflow.yaml
+if output=$(timeout 120 "$KDEPS_BIN" restart 2>&1 </dev/null); then
+    test_failed "kdeps background - a restart with a mistake is an error" "Output: $output"
+else
+    bg_check "a restart with a mistake says what is wrong" "helo" "$output"
+    bg_check "a restart with a mistake stops nothing" "It still runs as before" "$output"
+fi
+bg_check "the agent goes on after it" "version 1" "$(bg_call hello)"
+mv good.yaml workflow.yaml
+
 # A change, then a restart with the same flags.
 sed 's/version 1/version 2/' workflow.yaml > changed && mv changed workflow.yaml
 # Another terminal follows the log: on Windows that must not hold the file.
@@ -132,7 +144,7 @@ output=$(timeout 120 "$KDEPS_BIN" restart 2>&1 </dev/null)
 bg_check "kdeps restart ends when the agent is ready" "shop runs in the background" "$output"
 bg_check "kdeps restart loads a change" "version 2" "$(bg_call hello)"
 for _ in $(seq 1 50); do
-    [ "$(grep -c "Run completed" "$BG_DIR/follow.log")" -ge 2 ] && break
+    [ "$(grep -c "Run completed" "$BG_DIR/follow.log")" -ge 3 ] && break
     sleep 0.2
 done
 bg_check "kdeps logs --follow says that it started again" "shop started again" "$(cat "$BG_DIR/follow.log")"
@@ -159,6 +171,8 @@ output=$("$KDEPS_BIN" stop shop 2>&1)
 wait "$slow"
 bg_check "kdeps stop waits for a request" "version 2" "$(cat "$BG_DIR/slow.json")"
 bg_check "kdeps stop says so" "Stopped shop" "$output"
+bg_check "kdeps stop says how to start it again" "kdeps restart" "$output"
+bg_check "a second stop is no error" "shop does not run" "$("$KDEPS_BIN" stop "$BG_DIR/shop/" 2>&1)"
 bg_check "the log stays after the stop" "Server stopped" "$("$KDEPS_BIN" logs shop 2>&1)"
 bg_check "the log says why it stopped" "Stopping, because of kdeps stop" "$("$KDEPS_BIN" logs shop 2>&1)"
 
@@ -170,6 +184,7 @@ pid=$("$KDEPS_BIN" running --format json | python3 -c 'import json,sys; print(js
 python3 -c 'import os,signal,sys; os.kill(int(sys.argv[1]), getattr(signal, "SIGKILL", signal.SIGTERM))' "$pid"
 sleep 1
 bg_check "kdeps running names an agent that ended" "nobody stopped it: clock" "$("$KDEPS_BIN" running 2>&1)"
+bg_check "kdeps restart --all starts it" "clock runs in the background" "$(timeout 120 "$KDEPS_BIN" restart --all 2>&1 </dev/null)"
 "$KDEPS_BIN" stop clock > /dev/null 2>&1
 bg_check "kdeps stop takes it off the list" "No agent runs on this computer" "$("$KDEPS_BIN" running 2>&1)"
 

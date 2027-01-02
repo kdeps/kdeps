@@ -54,6 +54,8 @@ const (
 	// stoppedExit is the exit code of a run that kdeps stop ends before it is
 	// ready, as shells report a SIGTERM.
 	stoppedExit = 143
+	// shownRuns is how many runs in the background an error names.
+	shownRuns = 5
 )
 
 // runningAgents are the kdeps runs of this computer, the oldest first. A worker
@@ -131,15 +133,36 @@ func portHolder(ctx context.Context, port int) string {
 	return ""
 }
 
+// isPlace reports whether word is a path, such as shop/ or ./shop, to the
+// project at path. A word with no separator is a name.
+func isPlace(word, path string) bool {
+	return (word == "." || strings.Contains(filepath.ToSlash(word), "/")) && projectAt(word) == projectAt(path)
+}
+
 // named reports whether word is the name, the folder, the port or the process
 // of an agent.
 func named(ep api.Endpoint, word string) bool {
-	return strings.EqualFold(agentName(ep), word) || strings.EqualFold(filepath.Base(agentFolder(ep)), word) ||
+	return isPlace(word, agentFolder(ep)) || strings.EqualFold(agentName(ep), word) ||
+		strings.EqualFold(filepath.Base(agentFolder(ep)), word) ||
 		word == agentPort(ep) || word == strconv.Itoa(ep.PID)
 }
 
 func (r *backgroundRun) named(word string) bool {
-	return strings.EqualFold(r.Name, word) || strings.EqualFold(filepath.Base(r.Project), word)
+	return isPlace(word, r.Project) || strings.EqualFold(r.Name, word) ||
+		strings.EqualFold(filepath.Base(r.Project), word)
+}
+
+// ref is how a person names r in a command: its name, or its folder when
+// another agent has that name.
+func (r *backgroundRun) ref(running []api.Endpoint) string {
+	other := func(name, project string) bool {
+		return strings.EqualFold(name, r.Name) && projectAt(project) != r.Project
+	}
+	if slices.ContainsFunc(running, func(ep api.Endpoint) bool { return other(agentName(ep), agentFolder(ep)) }) ||
+		slices.ContainsFunc(backgroundRuns(), func(b backgroundRun) bool { return other(b.Name, b.Project) }) {
+		return shellPath(r.Project)
+	}
+	return shellPath(r.Name)
 }
 
 // holdsThisFolder reports whether the current folder is in the folder of the
@@ -154,11 +177,29 @@ func holdsThisFolder(path string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
+// pastRuns are the runs in the background that do not run now, those that nobody
+// stopped first. One whose project is gone cannot start again, so it is not here.
+func pastRuns(running []api.Endpoint) []backgroundRun {
+	past := slices.DeleteFunc(backgroundRuns(), func(r backgroundRun) bool {
+		_, err := os.Stat(r.Project)
+		return errors.Is(err, os.ErrNotExist) ||
+			slices.ContainsFunc(running, func(ep api.Endpoint) bool { return ep.Log == r.log() })
+	})
+	slices.SortStableFunc(past, func(a, b backgroundRun) int {
+		if a.Stopped != b.Stopped {
+			if b.Stopped {
+				return -1
+			}
+			return 1
+		}
+		return b.Started.Compare(a.Started)
+	})
+	return past
+}
+
 // endedRuns are the runs in the background that ended and that nobody stopped.
 func endedRuns(running []api.Endpoint) []backgroundRun {
-	return slices.DeleteFunc(backgroundRuns(), func(r backgroundRun) bool {
-		return r.Stopped || slices.ContainsFunc(running, func(ep api.Endpoint) bool { return ep.Log == r.log() })
-	})
+	return slices.DeleteFunc(pastRuns(running), func(r backgroundRun) bool { return r.Stopped })
 }
 
 func newRunningCmd() *cobra.Command {
@@ -215,7 +256,7 @@ func printRunning(w io.Writer, running []api.Endpoint, ended []backgroundRun) {
 		fmt.Fprintln(w, "\n"+notices.Text(next))
 	}
 	for _, r := range ended {
-		ref := shellPath(r.Name)
+		ref := r.ref(running)
 		fmt.Fprintln(w, "\n"+notices.Text("running.ended", "name", r.Name, "folder", r.Project))
 		fmt.Fprintln(w, notices.Text("running.ended_next", "logs", "kdeps logs "+ref, "restart", "kdeps restart "+ref))
 	}
@@ -320,11 +361,20 @@ A service manager can start the agent again: stop such an agent there.`,
 
 func stopAgents(ctx context.Context, out io.Writer, names []string, all, now bool) error {
 	running := runningAgents(ctx)
-	chosen, ended, err := chooseAgents(running, endedRuns(running), names, all)
+	past := pastRuns(running)
+	if all {
+		past = endedRuns(running)
+	}
+	chosen, ended, err := chooseAgents(running, past, names, all)
 	if err != nil {
 		return err
 	}
 	for i := range ended {
+		if ended[i].Stopped {
+			fmt.Fprintln(out, notices.Text("stop.stopped", "name", ended[i].Name,
+				"restart", "kdeps restart "+ended[i].ref(running)))
+			continue
+		}
 		ended[i].Stopped = true
 		if err = ended[i].save(); err != nil {
 			return err
@@ -343,7 +393,22 @@ func stopAgents(ctx context.Context, out io.Writer, names []string, all, now boo
 			errs[i] = awaitStop(ctx, out, ep, now)
 		}
 	}
-	return errors.Join(errs...)
+	err = errors.Join(errs...)
+	if err == nil && !all && len(chosen) == 1 {
+		tellRestart(ctx, out, chosen[0])
+	}
+	return err
+}
+
+// tellRestart says how to start ep again, which was stopped, when it ran in the
+// background.
+func tellRestart(ctx context.Context, out io.Writer, ep api.Endpoint) {
+	running := runningAgents(ctx)
+	for _, r := range pastRuns(running) {
+		if r.log() == ep.Log {
+			fmt.Fprintln(out, notices.Text("stop.restart", "restart", "kdeps restart "+r.ref(running)))
+		}
+	}
 }
 
 // chooseAgents finds the agents that names mean: those that run, and those that
@@ -367,8 +432,7 @@ func chooseAgents(
 			}
 		}
 		if len(found) > 1 {
-			return nil, nil, errors.New(notices.Text("stop.several",
-				"name", name, "names", agentList(found, agentNumber)))
+			return nil, nil, severalError("stop", found)
 		}
 		if len(found) == 1 {
 			if !slices.ContainsFunc(chosen, func(ep api.Endpoint) bool { return ep.PID == found[0].PID }) {
@@ -392,8 +456,7 @@ func agentsHere(running []api.Endpoint, ended []backgroundRun) ([]api.Endpoint, 
 		return !holdsThisFolder(agentFolder(ep))
 	})
 	if len(here) > 1 {
-		return nil, nil, errors.New(notices.Text("stop.several",
-			"name", agentName(here[0]), "names", agentList(here, agentNumber)))
+		return nil, nil, severalError("stop", here)
 	}
 	if len(here) == 1 {
 		return here, nil, nil
@@ -406,14 +469,21 @@ func agentsHere(running []api.Endpoint, ended []backgroundRun) ([]api.Endpoint, 
 	if len(running) == 0 {
 		return nil, nil, errors.New(notices.Text("stop.none"))
 	}
-	return nil, nil, errors.New(notices.Text("stop.not_here", "names", agentList(running, agentRef)))
+	return nil, nil, errors.New(notices.Text("stop.not_here", "names", agentList("stop", running, agentRef)))
 }
 
-// agentList is "kdeps stop A, kdeps stop B".
-func agentList(agents []api.Endpoint, ref func(api.Endpoint) string) string {
+// severalError says that found have one name or one folder, and gives the command
+// for each. verb is stop, restart or logs.
+func severalError(verb string, found []api.Endpoint) error {
+	return errors.New(notices.Text("stop.several",
+		"name", agentName(found[0]), "names", agentList(verb, found, agentNumber)))
+}
+
+// agentList is "kdeps stop A, kdeps stop B" for the verb stop.
+func agentList(verb string, agents []api.Endpoint, ref func(api.Endpoint) string) string {
 	commands := make([]string, len(agents))
 	for i, ep := range agents {
-		commands[i] = "kdeps stop " + ref(ep)
+		commands[i] = "kdeps " + verb + " " + ref(ep)
 		if folder := agentFolder(ep); len(agents) > 1 {
 			commands[i] += " (" + folder + ")"
 		}
@@ -502,58 +572,139 @@ func stopThisRun(now bool) {
 
 func newRestartCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRestartCmd")
-	return &cobra.Command{
-		Use:   "restart [NAME]",
+	var all bool
+	cmd := &cobra.Command{
+		Use:   "restart [NAME...]",
 		Short: "Start an agent in the background again, after a change or a stop",
 		Long: `Start an agent in the background again, with the same flags: after a change of the
-project, or when it ended.
+project, after kdeps stop, or when it ended.
 
-NAME is a name of kdeps running. With no NAME, kdeps restart starts the agent of
-the project in the current folder. An agent that runs is stopped first, and
-finishes its requests in progress.`,
+NAME is a name, a port or a folder of kdeps running. With no NAME, kdeps restart
+starts the agent of the project in the current folder. --all starts each agent in
+the background again, but not one that you stopped.
+
+kdeps checks the project first: with a mistake in it, the agent that runs goes on
+as it is. Then that agent finishes its requests in progress, and the new one starts.`,
 		Example: `  kdeps restart
-  kdeps restart my-agent`,
-		Args: cobra.MaximumNArgs(1),
+  kdeps restart my-agent
+  kdeps restart --all`,
+		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if all && len(args) > 0 {
+				return errors.New("--all restarts every agent: leave out the names")
+			}
 			ctx := processParent(cmd.Context())
-			run, err := chooseBackground(ctx, args)
-			if err != nil {
-				return err
+			if all {
+				return restartAll(ctx, cmd)
 			}
-			if ep := runningFrom(ctx, run.log()); ep != nil {
-				if err = askStop(ctx, *ep, false); err != nil {
+			if len(args) == 0 {
+				args = []string{""}
+			}
+			var runs []*backgroundRun
+			for _, name := range args { // find all of them before the first one stops
+				run, err := chooseBackground(ctx, "restart", name)
+				if err != nil {
 					return err
 				}
-				if err = awaitStop(ctx, cmd.OutOrStdout(), *ep, false); err != nil {
-					return err
+				if !slices.ContainsFunc(runs, func(r *backgroundRun) bool { return r.folder == run.folder }) {
+					runs = append(runs, run)
 				}
 			}
-			return startBackground(cmd, run)
+			return restartRuns(ctx, cmd, runs)
 		},
 	}
+	cmd.Flags().BoolVar(&all, "all", false, "Restart every agent in the background")
+	return cmd
 }
 
-// chooseBackground finds the run in the background that args name, or the one
-// of the current folder.
-func chooseBackground(ctx context.Context, args []string) (*backgroundRun, error) {
+// restartAll restarts the agents in the background: those that run, and those
+// that ended by themselves.
+func restartAll(ctx context.Context, cmd *cobra.Command) error {
+	var runs []*backgroundRun
+	for _, r := range backgroundRuns() {
+		if runningFrom(ctx, r.log()) != nil {
+			runs = append(runs, &r)
+		}
+	}
+	for _, r := range endedRuns(runningAgents(ctx)) {
+		runs = append(runs, &r)
+	}
+	if len(runs) == 0 {
+		fmt.Fprintln(cmd.OutOrStdout(), notices.Text("restart.none"))
+	}
+	return restartRuns(ctx, cmd, runs)
+}
+
+func restartRuns(ctx context.Context, cmd *cobra.Command, runs []*backgroundRun) error {
+	var errs []error
+	for _, run := range runs {
+		if ctx.Err() != nil {
+			break
+		}
+		errs = append(errs, restartRun(ctx, cmd, run))
+	}
+	return errors.Join(errs...)
+}
+
+func restartRun(ctx context.Context, cmd *cobra.Command, run *backgroundRun) error {
+	if ep := runningFrom(ctx, run.log()); ep != nil {
+		if err := stopToRestart(ctx, cmd, run, *ep); err != nil {
+			return err
+		}
+	}
+	return startBackground(cmd, run)
+}
+
+// stopToRestart stops ep, the agent of run, when run can start again.
+func stopToRestart(ctx context.Context, cmd *cobra.Command, run *backgroundRun, ep api.Endpoint) error {
+	err := checkStart(cmd, run)
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if err != nil {
+		return errors.New(notices.Text("restart.kept", "name", agentName(ep), "where", agentWhere(ep),
+			"restart", "kdeps restart "+agentRef(ep)))
+	}
+	if err = askStop(ctx, ep, false); err != nil {
+		return err
+	}
+	return awaitStop(ctx, cmd.OutOrStdout(), ep, false)
+}
+
+// chooseBackground finds the run in the background that name means, or the one
+// of the current folder when name is "". verb is the command that asks: restart
+// or logs.
+func chooseBackground(ctx context.Context, verb, name string) (*backgroundRun, error) {
 	runs := backgroundRuns()
-	match := func(r backgroundRun) bool { return holdsThisFolder(r.Project) }
-	in := func(ep api.Endpoint) bool { return holdsThisFolder(agentFolder(ep)) }
-	if len(args) > 0 {
-		match = func(r backgroundRun) bool { return r.named(args[0]) }
-		in = func(ep api.Endpoint) bool { return named(ep, args[0]) }
+	match := func(r backgroundRun) bool { return r.named(name) }
+	in := func(ep api.Endpoint) bool { return named(ep, name) }
+	if name == "" {
+		match = func(r backgroundRun) bool { return holdsThisFolder(r.Project) }
+		in = func(ep api.Endpoint) bool { return holdsThisFolder(agentFolder(ep)) }
 	}
 	// What runs now comes first: a port is a name too, and an old run can have
 	// the same name.
-	for _, ep := range runningAgents(ctx) {
-		if !in(ep) {
-			continue
+	running := runningAgents(ctx)
+	var live, inTerminal []api.Endpoint
+	for _, ep := range running {
+		switch {
+		case !in(ep):
+		case ep.Log == "":
+			inTerminal = append(inTerminal, ep)
+		default:
+			live = append(live, ep)
 		}
-		at := slices.IndexFunc(runs, func(r backgroundRun) bool { return r.log() == ep.Log })
-		if at >= 0 {
+	}
+	switch {
+	case len(live) > 1:
+		return nil, severalError(verb, live)
+	case len(live) == 1:
+		if at := slices.IndexFunc(runs, func(r backgroundRun) bool { return r.log() == live[0].Log }); at >= 0 {
 			return &runs[at], nil
 		}
-		return nil, &inTerminalError{ep: ep}
+		return nil, &inTerminalError{ep: live[0]}
+	case len(inTerminal) > 0:
+		return nil, &inTerminalError{ep: inTerminal[0]}
 	}
 	var found []backgroundRun
 	for _, r := range runs {
@@ -565,18 +716,20 @@ func chooseBackground(ctx context.Context, args []string) (*backgroundRun, error
 		newest := slices.MaxFunc(found, func(a, b backgroundRun) int { return a.Started.Compare(b.Started) })
 		return &newest, nil
 	}
-	names := make([]string, len(runs))
-	for i, r := range runs {
-		names[i] = r.Name
-	}
-	switch {
-	case len(runs) == 0:
+	if len(runs) == 0 {
 		return nil, errors.New(notices.Text("logs.none"))
-	case len(args) == 0:
-		return nil, errors.New(notices.Text("logs.choose", "names", strings.Join(names, ", ")))
+	}
+	slices.SortStableFunc(runs, func(a, b backgroundRun) int { return b.Started.Compare(a.Started) })
+	names, commands := make([]string, len(runs)), make([]string, len(runs))
+	for i, r := range runs {
+		names[i], commands[i] = r.Name, "kdeps "+verb+" "+r.ref(running)
+	}
+	newest := strings.Join(commands[:min(len(commands), shownRuns)], ", ")
+	if name == "" {
+		return nil, errors.New(notices.Text("logs.choose", "names", newest))
 	}
 	return nil, errors.New(notices.Text("logs.unknown",
-		"name", args[0], "hint", suggest.Hint(args[0], names), "names", strings.Join(names, ", ")))
+		"name", name, "hint", suggest.Hint(name, names), "names", newest))
 }
 
 // inTerminalError is an agent that runs, but not in the background.
