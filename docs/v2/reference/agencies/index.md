@@ -120,7 +120,7 @@ kdeps run my-agency/agents/summariser    # run one agent
 kdeps test my-agency/agents/summariser   # run the evals of one agent
 kdeps test my-agency/                    # run the evals of every agent
 kdeps model llama3.2                     # in my-agency/: set the model of every agent
-kdeps env my-agency/                     # print the variables that the agents need
+kdeps env my-agency/                     # fill in the variables that the agents need
 ```
 
 An agent that runs by itself can call the other agents of its agency. It also uses the `.env`, the components and the limits of the agency.

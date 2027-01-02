@@ -25,6 +25,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/kdeps/kdeps/v3/pkg/envhelp"
 )
 
 // CredentialSource says where a required value was found.
@@ -98,6 +100,11 @@ func PromptAndSaveLLMKey(backend string, out io.StringWriter, in *bufio.Reader) 
 	w := &fmtWriter{out}
 	w.println("")
 	w.printf("  The %s backend requires an API key, but none is configured.\n", backend)
+	if help, known := envhelp.All().Lookup(p.envVar); known {
+		for _, line := range help.Comment() {
+			w.println("  " + line)
+		}
+	}
 
 	key, err := promptSecret(w, in, fmt.Sprintf("  %s API key", backend))
 	if err != nil {
@@ -155,7 +162,7 @@ func PromptAndSaveAPIToken(out io.StringWriter, in *bufio.Reader) (string, error
 		return "", err
 	}
 	if token == "" {
-		token, err = randomToken()
+		token, err = RandomToken()
 		if err != nil {
 			return "", err
 		}
@@ -180,7 +187,7 @@ func PromptAndSaveAPIToken(out io.StringWriter, in *bufio.Reader) (string, error
 // agent, a script) starts the same way as one in a terminal. It writes one line that
 // names the file and how to read the token, never the token itself.
 func GenerateAndSaveAPIToken(out io.StringWriter) (string, error) {
-	token, err := randomToken()
+	token, err := RandomToken()
 	if err != nil {
 		return "", err
 	}
@@ -197,8 +204,8 @@ func GenerateAndSaveAPIToken(out io.StringWriter) (string, error) {
 	return token, nil
 }
 
-// randomToken returns a 32-hex-character (16-byte) random token.
-func randomToken() (string, error) {
+// RandomToken returns a 32-hex-character (16-byte) random token.
+func RandomToken() (string, error) {
 	b := make([]byte, 16) //nolint:mnd // 128-bit token
 	if _, err := rand.Read(b); err != nil {
 		return "", fmt.Errorf("generate token: %w", err)

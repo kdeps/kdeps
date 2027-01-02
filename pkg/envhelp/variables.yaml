@@ -1,0 +1,261 @@
+# What each environment variable of kdeps is, for a person who must fill it in.
+# kdeps env, kdeps env --example and kdeps run read it.
+#
+# A key is a name, or a pattern with * for the names of connections. Under it:
+#   what: what the value is and what it is for. One sentence, no name of a tool.
+#   get: where to get it: the page, or the clicks.
+#   example: what a value looks like. Never a real one.
+#   starts: what each value of this kind starts with. kdeps asks again when a
+#     value does not (a paste of the wrong token).
+#   choices: the values to pick from, each with what it means. Another value is
+#     accepted too, unless only is true.
+#   make: random when any text is right: Enter makes one.
+#   visible: true when the name sounds like a secret and the value is none.
+#
+# TestEveryVariableHasHelp fails when a tool, a listener or a model provider
+# needs a variable that is not here. Keep the texts ASCII.
+
+# Model providers
+ANTHROPIC_API_KEY:
+  what: The key for the Claude models of Anthropic.
+  get: https://platform.claude.com/keys/api-keys
+  starts: [sk-ant-]
+OPENAI_API_KEY:
+  what: The key for the models of OpenAI.
+  get: https://platform.openai.com/api-keys
+  starts: [sk-]
+GOOGLE_API_KEY:
+  what: The key for the Gemini models of Google.
+  get: https://aistudio.google.com/apikey
+GROQ_API_KEY:
+  what: The key for the models that Groq runs.
+  get: https://console.groq.com/keys
+  starts: [gsk_]
+MISTRAL_API_KEY:
+  what: The key for the models of Mistral.
+  get: https://console.mistral.ai/api-keys
+COHERE_API_KEY:
+  what: The key for the models of Cohere.
+  get: "https://dashboard.cohere.com > API Keys"
+DEEPSEEK_API_KEY:
+  what: The key for the models of DeepSeek.
+  get: https://platform.deepseek.com/api_keys
+  starts: [sk-]
+OPENROUTER_API_KEY:
+  what: The key for OpenRouter, one account for the models of many providers.
+  get: https://openrouter.ai/keys
+  starts: [sk-or-]
+PERPLEXITY_API_KEY:
+  what: The key for the models of Perplexity, which search the web.
+  get: https://console.perplexity.ai/project/keys
+  starts: [pplx-]
+TOGETHER_API_KEY:
+  what: The key for the models that Together AI runs.
+  get: https://api.together.ai/settings/projects/~current/api-keys
+XAI_API_KEY:
+  what: The key for the Grok models of xAI.
+  get: https://console.x.ai/team/default/api-keys
+  starts: [xai-]
+HF_TOKEN:
+  what: The access token of Hugging Face, for its models and files.
+  get: https://huggingface.co/settings/tokens
+  starts: [hf_]
+CLOUDFLARE_API_TOKEN:
+  what: The API token of Cloudflare, with the permission Workers AI.
+  get: "https://dash.cloudflare.com/?to=/:account/settings/profile/api-tokens"
+ERNIE_API_KEY:
+  what: The key for the ERNIE models of Baidu.
+  get: https://console.bce.baidu.com/qianfan/ais/console/apiKey
+MARITACA_API_KEY:
+  what: The key for the models of Maritaca AI.
+  get: "https://chat.maritaca.ai > Chaves da API"
+BEDROCK_API_KEY:
+  what: The API key of Amazon Bedrock.
+  get: "https://console.aws.amazon.com/bedrock > API keys"
+WATSONX_API_KEY:
+  what: The IBM Cloud API key, for watsonx.
+  get: https://cloud.ibm.com/iam/apikeys
+
+# Chat services
+TELEGRAM_BOT_TOKEN:
+  what: The token of your Telegram bot, so that the agent can read and answer its messages.
+  get: "In Telegram, write /newbot to @BotFather and answer its questions"
+  example: "1234567890:AAH..."
+DISCORD_BOT_TOKEN:
+  what: The token of your Discord bot, so that the agent can read and write messages.
+  get: "https://discord.com/developers/applications > your app > Bot > Reset Token"
+SLACK_BOT_TOKEN:
+  what: The bot token of your Slack app, so that the agent can write in Slack.
+  get: "https://api.slack.com/apps > your app > OAuth & Permissions > Bot User OAuth Token"
+  starts: [xoxb-, xoxp-, xoxe.]
+SLACK_APP_TOKEN:
+  what: The app-level token of your Slack app, so that the agent gets the messages. It is not the bot token.
+  get: "https://api.slack.com/apps > your app > Basic Information > App-Level Tokens, with the scope connections:write"
+  starts: [xapp-]
+WHATSAPP_ACCESS_TOKEN:
+  what: The access token of your WhatsApp app at Meta, so that the agent can send messages.
+  get: "https://developers.facebook.com/apps > your app > Customize use case > Connect on WhatsApp > API Setup"
+  example: EAAG...
+WHATSAPP_PHONE_NUMBER_ID:
+  what: The ID of the number that sends the messages. It is not the phone number.
+  get: "https://developers.facebook.com/apps > your app > Customize use case > Connect on WhatsApp > API Setup"
+  example: "123456789012345"
+WHATSAPP_VERIFY_TOKEN:
+  what: A password that you make up. Type the same one in the webhook settings at Meta.
+  make: random
+WHATSAPP_APP_SECRET:
+  what: The secret of your app at Meta, to check that a message really comes from WhatsApp.
+  get: "https://developers.facebook.com/apps > your app > App settings > Basic > App secret"
+
+# Email
+EMAIL_ADDRESS:
+  what: The address of the mailbox that the agent uses.
+  example: you@gmail.com
+EMAIL_PASSWORD:
+  what: An app password of the mailbox. Most providers refuse your normal password here.
+  get: "Gmail: https://myaccount.google.com/apppasswords. Others: the security settings of the mailbox"
+EMAIL_USERNAME:
+  what: The name to sign in with, when it is not the address.
+EMAIL_SAVE_TO:
+  what: A folder. Each email is saved there as a file and is not sent, for a test.
+  example: ./outbox
+IMAP_HOST:
+  what: The server that the agent reads email from. kdeps knows it for the addresses of large providers.
+  choices:
+    - {value: imap.gmail.com, about: Gmail and Google Workspace}
+    - {value: outlook.office365.com, about: Outlook and Microsoft 365}
+    - {value: imap.mail.me.com, about: iCloud}
+    - {value: imap.mail.yahoo.com, about: Yahoo}
+    - {value: imap.fastmail.com, about: Fastmail}
+IMAP_PORT:
+  what: The port of the server for reading email.
+  choices:
+    - {value: "993", about: "with TLS, right for almost every server"}
+SMTP_HOST:
+  what: The server that the agent sends email with. kdeps knows it for the addresses of large providers.
+  choices:
+    - {value: smtp.gmail.com, about: Gmail and Google Workspace}
+    - {value: smtp.office365.com, about: Microsoft 365}
+    - {value: smtp.mail.me.com, about: iCloud}
+    - {value: smtp.mail.yahoo.com, about: Yahoo}
+    - {value: smtp.fastmail.com, about: Fastmail}
+SMTP_PORT:
+  what: The port of the server for sending email.
+  choices:
+    - {value: "465", about: TLS from the start}
+    - {value: "587", about: "STARTTLS, for Microsoft 365 and iCloud"}
+
+# Work tools
+GITHUB_TOKEN:
+  what: A token of your GitHub account. Give it only the repositories that the agent needs.
+  get: https://github.com/settings/personal-access-tokens
+  starts: [ghp_, github_pat_, gho_, ghu_, ghs_]
+JIRA_URL:
+  what: The address of your Jira site.
+  example: https://your-company.atlassian.net
+JIRA_EMAIL:
+  what: The email address of your Atlassian account.
+  example: you@example.com
+JIRA_API_TOKEN:
+  what: An API token of your Atlassian account.
+  get: https://id.atlassian.com/manage-profile/security/api-tokens
+NOTION_TOKEN:
+  what: The token of your Notion connection. Share each page that the agent needs with the connection.
+  get: "https://app.notion.com/developers/connections > Internal connections > Configuration"
+AIRTABLE_TOKEN:
+  what: A personal access token of Airtable, with the bases that the agent needs.
+  get: https://airtable.com/create/tokens
+  example: pat...
+STRIPE_SECRET_KEY:
+  what: The secret key of your Stripe account. A test key moves no money.
+  get: https://dashboard.stripe.com/apikeys
+  example: sk_test_...
+  starts: [sk_, rk_]
+
+# Search, speech and other services
+EXA_API_KEY:
+  what: The key for the web search of Exa.
+  get: https://dashboard.exa.ai/api-keys
+JINA_API_KEY:
+  what: The key for the services of Jina AI.
+  get: https://jina.ai/api-key/
+VOYAGEAI_API_KEY:
+  what: The key for the models of Voyage AI.
+  get: https://dashboard.voyageai.com/organization/api-keys
+WOLFRAM_APP_ID:
+  what: The App ID of your Wolfram Alpha app.
+  get: https://developer.wolframalpha.com
+TYPESAFE_API_KEY:
+  what: The key for the decision model JEV of TypeSafe.
+  get: https://console.typesafe.ai/keys
+ELEVENLABS_API_KEY:
+  what: The key for the voices of ElevenLabs.
+  get: https://elevenlabs.io/app/developers/api-keys
+IMAGE_API_KEY:
+  what: The key of your own image server, when it asks for one.
+SPEECH_API_KEY:
+  what: The key of your own speech server, when it asks for one.
+KDEPS_WEB_SEARCH_URL:
+  what: The address of another search page for the web search, in place of the usual one.
+KDEPS_WIKIPEDIA_URL:
+  what: The Wikipedia to read, for another language.
+  choices:
+    - {value: https://en.wikipedia.org, about: English}
+    - {value: https://de.wikipedia.org, about: German}
+    - {value: https://fr.wikipedia.org, about: French}
+    - {value: https://es.wikipedia.org, about: Spanish}
+    - {value: https://nl.wikipedia.org, about: Dutch}
+KDEPS_HF_API_URL:
+  what: The address of a mirror of Hugging Face.
+KDEPS_RAG_BASE_URL:
+  what: The address of your document search service.
+  example: https://rag.example.com
+KDEPS_RAG_API_KEY:
+  what: The key of your document search service, when it asks for one.
+KDEPS_BROWSER_CDP_URL:
+  what: The address of a browser that runs already and that the agent may use.
+  example: http://127.0.0.1:9222
+KDEPS_SQL_DB_PATH:
+  what: The SQLite file that the agent reads, when a step names none.
+  example: ./data.db
+KDEPS_MODELS_DIR:
+  what: The folder for the models that kdeps downloads. The default is ~/.kdeps/models.
+
+# kdeps
+KDEPS_API_AUTH_TOKEN:
+  what: The password of the agent's own API. Each program that calls the agent sends it.
+  make: random
+KDEPS_SQL_CONNECTIONS_*_CONNECTION:
+  what: The address of the database, with its user and password.
+  example: postgres://user:password@localhost:5432/shop
+KDEPS_SEARCH_CONNECTIONS_*_API_KEY:
+  what: The key of the search service.
+KDEPS_HTTP_CONNECTIONS_*_AUTH_TYPE:
+  what: How you sign in to this service. Its API documentation says which.
+  only: true
+  choices:
+    - {value: bearer, about: "one token or API key (Authorization: Bearer ...)"}
+    - {value: basic, about: a user name and a password}
+    - {value: api_key, about: "a key in a header of its own, such as X-API-Key"}
+    - {value: oauth2, about: "a client ID and a client secret, for a token that ends"}
+KDEPS_HTTP_CONNECTIONS_*_AUTH_TOKEN:
+  what: The token or API key of the service.
+KDEPS_HTTP_CONNECTIONS_*_AUTH_USERNAME:
+  what: Your user name at the service.
+KDEPS_HTTP_CONNECTIONS_*_AUTH_PASSWORD:
+  what: Your password at the service.
+KDEPS_HTTP_CONNECTIONS_*_AUTH_KEY:
+  what: The name of the header that carries the key.
+  visible: true
+  choices:
+    - {value: X-API-Key, about: the usual name}
+KDEPS_HTTP_CONNECTIONS_*_AUTH_VALUE:
+  what: The key itself.
+KDEPS_HTTP_CONNECTIONS_*_AUTH_TOKEN_URL:
+  what: The address that gives the tokens.
+  visible: true
+  example: https://login.example.com/oauth2/token
+KDEPS_HTTP_CONNECTIONS_*_AUTH_CLIENT_ID:
+  what: The client ID of your app at the service.
+KDEPS_HTTP_CONNECTIONS_*_AUTH_CLIENT_SECRET:
+  what: The client secret of your app at the service.

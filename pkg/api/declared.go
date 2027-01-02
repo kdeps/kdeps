@@ -89,6 +89,12 @@ func (s DeclaredSpec) EnvNames() []string {
 	return s.envNames(func(vars []string) bool { return !slices.Contains(vars, "") })
 }
 
+// OptionalEnvNames lists the first environment variable of each value that the
+// tool also works without.
+func (s DeclaredSpec) OptionalEnvNames() []string {
+	return s.envNames(func(vars []string) bool { return slices.Contains(vars, "") })
+}
+
 // envNames is the first environment variable of each value that want accepts.
 func (s DeclaredSpec) envNames(want func(vars []string) bool) []string {
 	var env map[string][]string

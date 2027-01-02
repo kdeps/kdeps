@@ -17,16 +17,15 @@ email_inbox (looks every minute) -> llm -> reply (email_send: a draft)
 
 2. Write in `facts.md` what the agent may say.
 
-3. Set the mailbox. Gmail, iCloud, Yahoo and Fastmail need an app password, not the password of the account:
+3. Set the mailbox. Gmail, iCloud, Yahoo and Fastmail need an app password, not the password of the account. kdeps says where to get it, and saves both values in `.env`:
    ```bash
-   export EMAIL_ADDRESS="you@gmail.com"         # or: kdeps secret set email_address
-   export EMAIL_PASSWORD="abcd efgh ijkl mnop"  # or: kdeps secret set email_password
+   kdeps env   # or, for the encrypted vault: kdeps secret set email_address, and email_password
    ```
    Outlook and Microsoft 365 take no password. Sign in one time instead:
    ```bash
    kdeps secret sign-in you@outlook.com   # https://kdeps.com/workflow/outlook-mail
    ```
-   For another provider, also set `IMAP_HOST` and `SMTP_HOST`.
+   For another provider, also set `IMAP_HOST` and `SMTP_HOST`: `kdeps env --all`.
 
 4. Try it on the newest email of the mailbox:
    ```bash

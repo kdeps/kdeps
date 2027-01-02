@@ -12,8 +12,8 @@ chat:
   context:
     role: user
     prompt: |
-      Summarize the following web page content in 3-5 sentences. Reply with the summary only.
+      Web page {{ get('url') }}:
 
-      URL: {{ get('url') }}
-      Content:
-      {{ output('fetch') }}
+      {{ truncateWords(split(output('fetch'), "\nLink: ")[0], 1500) }}
+
+      Summarize this web page in 3-5 sentences: what it is about and what it says. Reply with the summary only, with no list.

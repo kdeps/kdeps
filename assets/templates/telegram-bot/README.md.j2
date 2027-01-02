@@ -15,9 +15,9 @@ telegram_updates (getUpdates every 2s) -> llm -> reply (telegram_post: sendMessa
    kdeps test
    ```
 
-2. On Telegram, send `/newbot` to [@BotFather](https://t.me/botfather) and copy the token:
+2. On Telegram, send `/newbot` to [@BotFather](https://t.me/botfather) and copy the token. kdeps asks for it and saves it in `.env`:
    ```bash
-   export TELEGRAM_BOT_TOKEN="1234567890:AAH..."   # or: kdeps secret set telegram_bot_token
+   kdeps env   # or, for the encrypted vault: kdeps secret set telegram_bot_token
    ```
 
 3. Start the bot, and send it a message on Telegram:
