@@ -1,6 +1,6 @@
 ---
 description: Start an agent and get your terminal back. See which agents run on your computer and on which port, read the output of one, and stop or restart it by its name.
-searchWords: background daemon detach nohup screen tmux close the terminal keep running ps status list running agents which agents run which port kill stop restart logs output tail follow port in use address already in use two agents at the same time turn off close kdeps
+searchWords: background daemon detach nohup screen tmux close the terminal keep running ps status list running agents which agents run which port kill stop restart logs output tail follow port in use address already in use two agents at the same time turn off close kdeps double-click double click icon shortcut desktop start without terminal command file bat cmd
 ---
 
 # Run agents in the background
@@ -37,6 +37,7 @@ The agent goes on when you close the terminal. It does not start again with the 
 | See what runs, and its address | [`kdeps running`](#see-what-runs) |
 | Read the output of an agent | [`kdeps logs my-agent`](#read-the-output) |
 | Load a change | [`kdeps restart my-agent`](#load-a-change) |
+| Start it with no terminal | [A file to double-click](#start-it-with-a-double-click) |
 | Stop one agent, or all of them | [`kdeps stop my-agent`, `kdeps stop --all`](#stop-an-agent) |
 
 In the folder of the project, you can leave out the name. In place of the name you can give the port, or the folder, such as `kdeps stop ./my-agent`.
@@ -113,6 +114,42 @@ The log says why the agent stopped, and names each request that the stop ended. 
 ::: warning Agents of a service manager
 A service manager can start the agent again after `kdeps stop`: launchd on macOS does, and so does the Task Scheduler on Windows, in about a minute. systemd does not when you use the file of [Keep an agent running](/deploy/keep-running), which has the commands to stop an agent of each of them.
 :::
+
+## Start it with a double-click
+
+For a person who does not use a terminal, make a file that starts the agent. Put it in the project folder.
+
+::: code-group
+
+```bash [macOS: Start my agent.command]
+#!/bin/zsh -l
+cd "$(dirname "$0")" || exit 1
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"
+kdeps run --dev
+```
+
+```bat [Windows: Start my agent.cmd]
+@echo off
+cd /d "%~dp0"
+kdeps run --dev
+pause
+```
+
+:::
+
+On a Mac, run this one time in the project folder, so that the file can start:
+
+```bash
+chmod +x "Start my agent.command"
+```
+
+A double-click opens a window with the output of the agent. Open the link that it prints. To stop the agent, close the window.
+
+- The first start asks if kdeps may send usage reports. Press Enter to answer no.
+- The first start downloads the model. Leave the window open until `Server ready!`.
+- Mail and browsers mark a file that they save, and macOS then refuses to open it. Make the file on the Mac where it is used.
+
+To give a person the agent for a computer of their own, see [One file, for a colleague](/registry/#one-file-for-a-colleague).
 
 ## Two agents at the same time
 

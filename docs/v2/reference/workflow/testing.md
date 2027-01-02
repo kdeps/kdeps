@@ -314,6 +314,8 @@ evals:
 
 `kdeps test` does not touch the [databases of the project](/reference/workflow/configuration#databases). Each run starts with new, empty ones, and the setup files run on them. The cases of one run share them, in order. The same is true for the conversations of a chat with `loop.session`: a run starts with none. (In 3.50.0 and older, a test adds to the real ones.) A database of `sql_connections` in `~/.kdeps/config.yaml` is the real one, also in a test.
 
+The other steps are real, unless the case mocks them: a step that writes a file writes it in the project, and an `http_request` calls the real address. Give such a step a `mock:` in each case that reaches it.
+
 ## Send more than one request
 
 `then:` sends more requests after `request:`, in order, as the same client: each one has the cookies of the responses before it. Use it to test a [session](/workflow/sessions), such as a login or a cart. Each entry takes `request`, `assert`, `mock`, `fail` and `approve`. The mocks of the case stay, and an entry can replace them. The first request that fails ends the case, and `judges:` score the last response. Each case starts with a new session.
