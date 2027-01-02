@@ -11,11 +11,8 @@ package iso
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -135,41 +132,4 @@ func TestNewBuilder_CachedBinary(t *testing.T) {
 	require.NotNil(t, builder.Runner)
 	assert.Equal(t, defaultHostname, builder.Hostname)
 	assert.Equal(t, defaultFormat, builder.Format)
-}
-
-func TestBuilder_BuildRawBIOS_FallbackAssembler_ShortMode(t *testing.T) {
-	origExec := execCommandContext
-	t.Cleanup(func() { execCommandContext = origExec })
-
-	execCommandContext = func(ctx context.Context, name string, args ...string) *exec.Cmd {
-		if name == "docker" && len(args) > 0 {
-			switch args[0] {
-			case "save":
-				return exec.CommandContext(ctx, "touch", args[2])
-			case "run":
-				var workDir string
-				for _, arg := range args {
-					if strings.Contains(arg, ":/work") {
-						workDir = strings.TrimSuffix(arg, ":/work")
-						break
-					}
-				}
-				diskPath := filepath.Join(workDir, "disk.img")
-				return exec.CommandContext(ctx, "sh", "-c", fmt.Sprintf("echo fake > %q", diskPath))
-			}
-		}
-		return exec.CommandContext(ctx, "sh", "-c", "exit 0")
-	}
-
-	builder := NewBuilderWithRunner(&mockRawBIOSRunner{})
-	builder.Format = "raw-bios"
-
-	workflow := &domain.Workflow{
-		Metadata: domain.WorkflowMetadata{Name: "fallback-short"},
-	}
-	outputPath := filepath.Join(t.TempDir(), "output.raw")
-
-	err := builder.Build(t.Context(), "fallback-short:1.0.0", workflow, outputPath, false)
-	require.NoError(t, err)
-	assert.FileExists(t, outputPath)
 }

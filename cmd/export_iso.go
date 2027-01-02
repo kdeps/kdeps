@@ -22,7 +22,6 @@ import (
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
-	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // exportISOLong is the long help of the command made by newExportISOCmd.
@@ -33,11 +32,10 @@ The workflow Docker image runs as a container inside a minimal LinuxKit VM
 with automatic networking (DHCP) and service management (containerd).
 
 Supported output formats:
-  iso      - EFI-bootable ISO image (default)
-  raw      - EFI-bootable raw disk image (GPT)
-  raw-bios - BIOS-bootable raw disk image (MBR)
-  raw-efi  - EFI-bootable raw disk image (GPT)
-  qcow2    - QEMU/KVM disk image
+  iso      - ISO image for a virtual machine with EFI firmware (default)
+  raw      - Disk image for a USB drive, the disk of a computer or a virtual
+             machine. It starts with BIOS and with UEFI
+  qcow2    - The same disk as a file for QEMU/KVM and Proxmox
 
 Accepts:
   Directory containing workflow.yaml
@@ -62,11 +60,8 @@ Examples:
   # Export with custom output path
   kdeps build --to iso examples/chatbot --output my-agent.iso
 
-  # Export as raw disk image (default EFI)
+  # Export as raw disk image, for a USB drive or a disk
   kdeps build --to iso examples/chatbot --format raw --output my-agent.raw
-
-  # Export as legacy BIOS raw image
-  kdeps build --to iso examples/chatbot --format raw-bios
 
   # Export as QEMU disk image
   kdeps build --to iso examples/chatbot --format qcow2
@@ -80,8 +75,8 @@ Examples:
   # Set custom hostname for the VM
   kdeps build --to iso examples/chatbot --hostname my-agent
 
-  # Build for ARM64 (e.g., Raspberry Pi, AWS Graviton)
-  kdeps build --to iso examples/chatbot --arch arm64`
+The image is for the processor of the computer that builds it: build on an
+ARM computer for an ARM computer.`
 
 // newExportISOCmd creates the export iso subcommand.
 func newExportISOCmd() *cobra.Command {
@@ -108,9 +103,9 @@ func newExportISOCmd() *cobra.Command {
 	isoCmd.Flags().
 		StringVar(&flags.Hostname, "hostname", "kdeps", "Hostname for the VM")
 	isoCmd.Flags().
-		StringVar(&flags.Format, "format", "iso", "Output format: iso (EFI), raw (BIOS), qcow2")
+		StringVar(&flags.Format, "format", "iso", "Output format: iso, raw, qcow2")
 	isoCmd.Flags().
-		StringVar(&flags.Arch, "arch", "", "Target architecture: amd64 (default), arm64")
+		StringVar(&flags.Arch, "arch", "", "Target architecture: the one of this computer (amd64 or arm64)")
 	isoCmd.Flags().
 		StringVar(&flags.Size, "size", "", "Disk image size (e.g. 4096M, 8G). Auto-computed from Docker image if not set.")
 	isoCmd.Flags().
@@ -121,18 +116,3 @@ func newExportISOCmd() *cobra.Command {
 }
 
 const bytesPerMB = 1024 * 1024
-
-// prepareISOExportWorkflow parses the workflow and switches to the package directory.
-// The returned originalDir is the working directory before chdir (for relative output paths).
-func prepareISOExportWorkflow(packagePath string) (
-	*domain.Workflow, string, func(), error,
-) {
-	pkg, err := LoadWorkflowPackage(packagePath, LoadWorkflowPackageOpts{Chdir: true, WithAgents: true})
-	if err != nil {
-		return nil, "", nil, err
-	}
-	cleanup := func() { pkg.Cleanup() }
-	return pkg.Workflow, pkg.OriginalDir, cleanup, nil
-}
-
-// enableISOOfflineMode forces offline mode when models are configured for ISO export.

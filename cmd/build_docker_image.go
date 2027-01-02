@@ -64,6 +64,19 @@ var errAgencyImage = errors.New("an image of an agency needs the kdeps binary fo
 	"check the network and run the build again")
 
 // buildImageInternal executes the build command with flags parameter.
+// attachKdeps gives the builder the kdeps binaries with the package inside,
+// and returns what removes them. An agency cannot do without them.
+func attachKdeps(ctx context.Context, builder *docker.Builder, pkg *WorkflowPackage) (func(), error) {
+	cleanup := attachPrepackagedBinaries(ctx, builder, pkg.AbsPackagePath, pkg.AbsPackageDir, pkg.Workflow)
+	if cleanup != nil {
+		return cleanup, nil
+	}
+	if manifest.Agency(pkg.AbsPackageDir) != "" {
+		return nil, errAgencyImage
+	}
+	return func() {}, nil
+}
+
 func buildImageInternal(cmd *cobra.Command, args []string, flags *BuildFlags) error {
 	kdeps_debug.Log("enter: buildImageInternal")
 	packagePath := args[0]
@@ -80,8 +93,6 @@ func buildImageInternal(cmd *cobra.Command, args []string, flags *BuildFlags) er
 	defer pkg.Cleanup()
 
 	workflow := pkg.Workflow
-	absPackageDir := pkg.AbsPackageDir
-	absPackagePath := pkg.AbsPackagePath
 
 	builder, err := setupDockerBuilder(flags)
 	if err != nil {
@@ -94,13 +105,11 @@ func buildImageInternal(cmd *cobra.Command, args []string, flags *BuildFlags) er
 		return handleDockerfileShow(cmd.Context(), builder, workflow)
 	}
 
-	if cleanupPrepackaged := attachPrepackagedBinaries(
-		cmd.Context(), builder, absPackagePath, absPackageDir, workflow,
-	); cleanupPrepackaged != nil {
-		defer cleanupPrepackaged()
-	} else if manifest.Agency(absPackageDir) != "" {
-		return errAgencyImage
+	detach, err := attachKdeps(cmd.Context(), builder, pkg)
+	if err != nil {
+		return err
 	}
+	defer detach()
 	return performDockerBuild(cmd.Context(), builder, workflow, packagePath, flags)
 }
 

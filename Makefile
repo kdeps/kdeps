@@ -241,10 +241,17 @@ test: fmt
 
 # Run unit tests only (no e2e)
 # ./cmd first: its tests take longest, and last in the list they run alone.
+# tools/testlanes runs them in four parts at the same time. The last part has
+# every test that no -split names, so a new test needs no change here.
+UNIT_PARTS = -split cmd=^TestCommands_InADamagedPlace -split cmd=^TestCommands_WithSettings -split cmd=^Test[A-E]
+# UNIT_FLAGS: more flags for go test, such as UNIT_FLAGS="-p 6".
+UNIT_FLAGS ?=
 test-unit:
 	@echo "Running unit tests with coverage..."
 	@mkdir -p "$${GITHUB_WORKSPACE:-/tmp}/go-test-tmp" 2>/dev/null || true; \
-	env -u KDEPS_SKIP_BOOTSTRAP -u KDEPS_COMPONENT_DIR KDEPS_MEMORY_DB_PATH=:memory: GOTMPDIR="$${GITHUB_WORKSPACE:-/tmp}/go-test-tmp" go test -short -parallel 1 -count=1 -timeout=30m -covermode=atomic -coverprofile=coverage.out ./cmd/... ./pkg/... ./; \
+	TESTLANES="$${GITHUB_WORKSPACE:-/tmp}/go-test-tmp/testlanes"; \
+	go build -o "$$TESTLANES" ./tools/testlanes || exit 1; \
+	env -u KDEPS_SKIP_BOOTSTRAP -u KDEPS_COMPONENT_DIR KDEPS_MEMORY_DB_PATH=:memory: GOTMPDIR="$${GITHUB_WORKSPACE:-/tmp}/go-test-tmp" go test -exec "'$$TESTLANES' parts $(UNIT_PARTS) --" $(UNIT_FLAGS) -short -parallel 1 -count=1 -timeout=30m -covermode=atomic -coverprofile=coverage.out ./cmd/... ./pkg/... ./; \
 	TEST_EXIT=$$?; \
 	echo ""; \
 	if [ -f coverage.out ]; then \

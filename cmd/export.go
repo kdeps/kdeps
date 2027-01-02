@@ -142,9 +142,9 @@ func getFormatMap() map[string]string {
 	kdeps_debug.Log("enter: getFormatMap")
 	return map[string]string{
 		"iso":      "iso-efi",
-		"raw":      "raw-efi",
-		"raw-bios": "raw-bios",
-		"raw-efi":  "raw-efi",
-		"qcow2":    "qcow2-bios",
+		"raw":      iso.FormatRaw,
+		"raw-bios": iso.FormatRaw, // the older names: one disk starts with both
+		"raw-efi":  iso.FormatRaw,
+		"qcow2":    iso.FormatQcow2,
 	}
 }

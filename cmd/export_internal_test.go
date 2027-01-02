@@ -25,6 +25,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -106,8 +107,20 @@ func TestPerformISOBuild_ArchSet(t *testing.T) {
 	tmp := t.TempDir()
 	kdeps := filepath.Join(tmp, "pkg.kdeps")
 	require.NoError(t, os.WriteFile(kdeps, buildMinimalKdepsArchive(t, "workflow.yaml", minimalWorkflowYAML()), 0644))
-	flags := &ExportFlags{Format: "iso", Arch: "arm64", Hostname: "host"}
+	flags := &ExportFlags{Format: "iso", Arch: runtime.GOARCH, Hostname: "host"}
 	require.NoError(t, exportISOInternal(&cobra.Command{}, []string{kdeps}, flags))
+}
+
+// What cannot work is refused before the Docker image, which takes minutes.
+func TestExportISOInternal_RefusedBeforeTheBuild(t *testing.T) {
+	kdeps := filepath.Join(t.TempDir(), "pkg.kdeps")
+	require.NoError(t, os.WriteFile(kdeps, buildMinimalKdepsArchive(t, "workflow.yaml", minimalWorkflowYAML()), 0o600))
+	for want, flags := range map[string]*ExportFlags{
+		"unsupported format": {Format: "vmdk"},
+		"needs a computer":   {Format: "iso", Arch: "riscv64"},
+	} {
+		require.ErrorContains(t, exportISOInternal(&cobra.Command{}, []string{kdeps}, flags), want)
+	}
 }
 
 func TestPerformISOBuild_LinuxKitError(t *testing.T) {

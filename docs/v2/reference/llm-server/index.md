@@ -364,7 +364,7 @@ kdeps model-server export iso --engine ollama --model llama3.2 --config-only -o 
 kdeps model-server export iso --engine ollama --model llama3.2 -o llm.iso
 ```
 
-Requires Docker and linuxkit (auto-downloaded, same tooling family as agent `export iso`). Formats: `iso` (default), `qcow2`.
+Requires Docker and linuxkit (auto-downloaded, same tooling family as agent `export iso`). Formats: `iso` (default), and after 3.50.0 `raw` and `qcow2`.
 
 ## API key
 

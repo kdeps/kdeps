@@ -24,8 +24,6 @@ const (
 	// LinuxKit component versions.
 	linuxkitKernelTag    = "6.6.71"
 	linuxkitComponentTag = "v1.3.0"
-	linuxkitMountTag     = "v1.1.0"
-	linuxkitFormatTag    = "v1.1.0"
 )
 
 // LinuxKitConfig represents a LinuxKit YAML configuration.
@@ -71,14 +69,13 @@ func KernelCmdline(arch string) string {
 	return "console=ttyS0 console=tty0"
 }
 
-// GenerateConfigExtended creates a LinuxKit configuration with support for thin builds.
-func GenerateConfigExtended(
+// GenerateConfig creates a LinuxKit configuration with the app image in the root filesystem.
+func GenerateConfig(
 	imageName, hostname, arch string,
 	workflow *domain.Workflow,
-	thin bool,
 	extraEnv ...string,
 ) (*LinuxKitConfig, error) {
-	kdeps_debug.Log("enter: GenerateConfigExtended")
+	kdeps_debug.Log("enter: GenerateConfig")
 	if err := validateGenerateConfigArgs(imageName, workflow); err != nil {
 		return nil, err
 	}
@@ -93,13 +90,7 @@ func GenerateConfigExtended(
 
 	config := buildBaseConfig(hostname, arch)
 
-	// For thin builds, we don't bundle the image in the initrd.
-	if thin {
-		addThinBuildSteps(config, imageName, extraEnv)
-	} else {
-		// Bundle the app image directly in the initrd (fat build).
-		addFatBuildService(config, imageName, workflow, extraEnv)
-	}
+	addService(config, imageName, workflow, extraEnv)
 
 	return config, nil
 }
