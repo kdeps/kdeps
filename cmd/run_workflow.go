@@ -550,6 +550,15 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	return executeWorkflow(cmd, workflowPath, flags)
 }
 
+// introduceRun tells the other kdeps commands what runs here, and the person
+// what --dev found in the project.
+func introduceRun(workflow *domain.Workflow, workflowPath string, flags *RunFlags) {
+	describeRun(workflow, workflowPath, flags)
+	if flags.DevMode {
+		printDevWarnings(progressOut(), workflow, workflowPath)
+	}
+}
+
 // executeWorkflow checks, prepares and runs one workflow: the one kdeps run
 // got, or the entry agent of an agency.
 func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) error {
@@ -569,9 +578,7 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 	if validateErr := validateWorkflowAndSecrets(workflow, workflowPath); validateErr != nil {
 		return withGoBack(validateErr, workflowPath)
 	}
-	if flags.DevMode {
-		printDevWarnings(progressOut(), workflow, workflowPath)
-	}
+	introduceRun(workflow, workflowPath, flags)
 	unlimit, hostErr := limitHosts(withOtherAgents(workflow)...)
 	if hostErr != nil {
 		return hostErr

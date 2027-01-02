@@ -68,6 +68,9 @@ func argumentNames() map[string]names {
 		"knowledge move":  lostProjectNames,
 		"replay":          requestNames,
 		"undo":            versionNames,
+		"stop":            runningNames,
+		"restart":         backgroundNames,
+		"logs":            backgroundNames,
 		"history":         versionNames,
 		"feedback":        ratedNames,
 		"compare":         modelNames,
@@ -96,7 +99,7 @@ func argumentNames() map[string]names {
 
 // takesMany reports whether the command at path takes more than one argument.
 func takesMany(path string) bool {
-	return slices.Contains([]string{"clean", "edit", "install", "uninstall", "upgrade", "compare"}, path)
+	return slices.Contains([]string{"clean", "edit", "install", "uninstall", "upgrade", "compare", "stop"}, path)
 }
 
 // fileKinds are the endings of the files that a command takes, by the

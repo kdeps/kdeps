@@ -221,6 +221,82 @@ func TestSellerSignOutAndPayouts(t *testing.T) {
 	assert.Equal(t, PayoutSetup{URL: "https://connect.stripe.com/setup/x"}, p)
 }
 
+// uploadNow is Upload of pack 1.0.0 with no pause before a second try.
+func uploadNow(ctx context.Context, name string, archive []byte) (Uploaded, error) {
+	return upload(ctx, "/api/v1/seller/archive/"+name+"/1.0.0", goodSeller, archive, time.Millisecond)
+}
+
+func TestUpload_SendsAgainWhenTheMarketplaceRestarts(t *testing.T) {
+	var calls int
+	var answers []int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		body, _ := io.ReadAll(r.Body)
+		assert.Equal(t, "archive", string(body), "each try sends the whole archive")
+		if calls <= len(answers) {
+			http.Error(w, "Bad Gateway", answers[calls-1])
+			return
+		}
+		_, _ = w.Write([]byte(`{"sha256":"abc"}`))
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv(URLEnv, srv.URL)
+	ctx := context.Background()
+
+	// A deploy restarts the site under the upload: the second try arrives.
+	answers = []int{http.StatusBadGateway, http.StatusServiceUnavailable}
+	u, err := uploadNow(ctx, "pack", []byte("archive"))
+	require.NoError(t, err)
+	assert.Equal(t, "abc", u.SHA256)
+	assert.Equal(t, 3, calls)
+
+	// A site that stays away: three tries, then a sentence that says so.
+	calls, answers = 0, []int{502, 502, 502, 502}
+	_, err = uploadNow(ctx, "pack", []byte("archive"))
+	require.ErrorContains(t, err, "restarting or busy (status 502)")
+	assert.Equal(t, uploadTries, calls)
+
+	// An upload that was too slow is not sent again: it would be as slow.
+	calls, answers = 0, []int{http.StatusRequestTimeout, http.StatusRequestTimeout}
+	_, err = uploadNow(ctx, "pack", []byte("archive"))
+	require.ErrorContains(t, err, "took longer than the marketplace allows")
+	assert.Equal(t, 1, calls)
+
+	// A refused archive is an answer, not a fault: one try.
+	calls, answers = 0, []int{http.StatusUnprocessableEntity, http.StatusUnprocessableEntity}
+	_, err = uploadNow(ctx, "pack", []byte("archive"))
+	require.ErrorContains(t, err, "status 422")
+	assert.Equal(t, 1, calls)
+}
+
+func TestUpload_SendsAgainWhenTheConnectionBreaks(t *testing.T) {
+	var calls int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		if calls == 1 {
+			conn, _, err := w.(http.Hijacker).Hijack()
+			if err == nil {
+				_ = conn.Close()
+			}
+			return
+		}
+		_, _ = w.Write([]byte(`{"sha256":"abc"}`))
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv(URLEnv, srv.URL)
+	u, err := uploadNow(context.Background(), "pack", []byte("archive"))
+	require.NoError(t, err)
+	assert.Equal(t, "abc", u.SHA256)
+	assert.Equal(t, 2, calls)
+
+	// A stopped command does not wait for another try.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err = uploadNow(ctx, "pack", []byte("archive"))
+	require.Error(t, err)
+	assert.Equal(t, 2, calls)
+}
+
 func TestUpload(t *testing.T) {
 	sellerMarket(t)
 	ctx := context.Background()
@@ -237,7 +313,7 @@ func TestUpload(t *testing.T) {
 	require.ErrorContains(t, err, "the archive is not a .tar.gz file")
 	_, err = Upload(ctx, goodSeller, "pack", "1.0.0", "", []byte("odd"))
 	require.ErrorContains(t, err, "no checksum")
-	_, err = Upload(ctx, goodSeller, "down", "1.0.0", "", []byte("archive"))
+	_, err = uploadNow(ctx, "down", []byte("archive"))
 	require.ErrorContains(t, err, "status 502")
 }
 

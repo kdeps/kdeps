@@ -28,6 +28,7 @@ curl http://localhost:16395/health
 |---|---|
 | systemd | `journalctl -u my-agent` (add `--since "yesterday"` or `-f`) |
 | macOS launchd, Windows Task Scheduler | `agent.log` in the project folder. It only grows: delete it now and then while the agent is stopped |
+| `kdeps run --background` | [`kdeps logs my-agent`](/workflow/background#read-the-output) (after 3.49.0) |
 | Docker | `docker compose logs` |
 | Kubernetes | `kubectl logs` |
 

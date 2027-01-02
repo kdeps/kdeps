@@ -92,7 +92,7 @@ func StartWebServer(workflow *domain.Workflow, workflowPath string, _ bool) erro
 	return runUntilSignalOrError(httpServerSignalServeConfig(
 		workflow,
 		func() error {
-			serverStarts(addr)
+			serverStarts(workflow, addr)
 			return start(webServer, ctx)
 		},
 		func(stopCtx context.Context) error {

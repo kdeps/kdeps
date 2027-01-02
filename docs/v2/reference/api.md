@@ -78,6 +78,7 @@ Every route requires the bearer token. A missing or wrong token is `401`.
 | Method | Path | Body |
 | --- | --- | --- |
 | `GET` | `/api` | Core versions. `versions` is `["v1"]`. |
+| `POST` | `/api/stop` | Stops this process, for [`kdeps stop`](/workflow/background#stop-an-agent): `200`. It finishes the requests in progress first; with `?now=true` it ends them. In a release after 3.49.0. |
 | `GET` | `/apis` | Group `tools.kdeps.io` at `v1`. Workflow execution is not an API group: a workflow runs through `kdeps run`. |
 | `GET` | `/openapi/v3` | OpenAPI for the routes below. |
 | `GET` | `/apis/tools.kdeps.io/v1/tools` | The tools that this process can call. |
@@ -113,7 +114,7 @@ curl -sS -H "Authorization: Bearer $KDEPS_API_TOKEN" \
 }
 ```
 
-`POST /api` with a valid token is `405`. `GET` on a call route is `405` and `Allow` is `POST`. `GET /openapi/v3` lists `GET /api`, `GET /apis`, `GET /openapi/v3`, `GET /apis/tools.kdeps.io/v1/tools`, and `POST /apis/tools.kdeps.io/v1/tools/{name}/call`.
+`POST /api` with a valid token is `405`. `GET` on a call route is `405` and `Allow` is `POST`. `GET /openapi/v3` lists `GET /api`, `POST /api/stop`, `GET /apis`, `GET /openapi/v3`, `GET /apis/tools.kdeps.io/v1/tools`, and `POST /apis/tools.kdeps.io/v1/tools/{name}/call`.
 
 ## Call read_file
 
