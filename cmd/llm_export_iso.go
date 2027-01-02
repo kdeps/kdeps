@@ -26,6 +26,7 @@ import (
 	"runtime"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/infra/iso"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/clientconfig"
 	llmexport "github.com/kdeps/kdeps/v3/pkg/llmserver/export"
 	"github.com/kdeps/kdeps/v3/pkg/llmserver/image"
@@ -56,8 +57,8 @@ func newLLMExportISOCmd() *cobra.Command {
 	f := &llmExportISOFlags{}
 	cmd := &cobra.Command{
 		Use:   "iso",
-		Short: "Make an ISO or a qcow2 disk that starts a model server",
-		Long: `Make an ISO or a qcow2 disk that starts a model server, for a computer or a
+		Short: "Make an ISO or a disk image that starts a model server",
+		Long: `Make an ISO or a disk image that starts a model server, for a computer or a
 virtual machine with no other system. The model is in the image.
 
 Examples:
@@ -75,8 +76,8 @@ It needs Docker. kdeps downloads LinuxKit, the program that makes the image.`,
 	cmd.Flags().StringVar(&f.Model, "model", "", "Model name")
 	cmd.Flags().StringVar(&f.Tag, "tag", "", "Docker image tag (default kdeps-llm-<engine>:latest)")
 	cmd.Flags().
-		StringVarP(&f.Output, "output", "o", "", "Output path for .iso/.qcow2 or LinuxKit YAML when --config-only")
-	cmd.Flags().StringVar(&f.Format, "format", "iso", "Bootable format: iso | qcow2")
+		StringVarP(&f.Output, "output", "o", "", "Output path for .iso/.raw/.qcow2 or LinuxKit YAML when --config-only")
+	cmd.Flags().StringVar(&f.Format, "format", "iso", "Bootable format: iso | raw | qcow2")
 	cmd.Flags().StringVar(&f.Arch, "arch", runtime.GOARCH, "Architecture")
 	cmd.Flags().StringVar(&f.Hostname, "hostname", "kdeps-llm", "Hostname")
 	cmd.Flags().StringVar(&f.Size, "size", "", "Disk size for linuxkit (e.g. 8192M)")
@@ -134,6 +135,9 @@ func runLLMExportISO(cmd *cobra.Command, f *llmExportISOFlags) error {
 		return writeISOConfig(cmd, f, r, opts.Image, yamlOut)
 	}
 
+	if err = iso.CheckArch(f.Arch); err != nil {
+		return err
+	}
 	if !f.SkipBuild {
 		if err = buildISOImage(cmd, f, r, opts.Image); err != nil {
 			return err

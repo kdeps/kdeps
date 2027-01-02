@@ -22,7 +22,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
@@ -43,10 +42,6 @@ func resolveBuildFormat(format string) string {
 		return defaultFormat
 	}
 	return format
-}
-
-func isThinBuildFormat(format string) bool {
-	return strings.HasPrefix(format, "raw") || strings.HasPrefix(format, "qcow2")
 }
 
 func writeLinuxKitConfigTempFile(configYAML string) (string, error) {
@@ -75,16 +70,6 @@ func (b *Builder) GenerateConfigYAML(
 	workflow *domain.Workflow,
 ) (string, error) {
 	kdeps_debug.Log("enter: GenerateConfigYAML")
-	return b.GenerateConfigYAMLExtended(kdepsImageName, workflow, false)
-}
-
-// GenerateConfigYAMLExtended generates and returns the LinuxKit YAML config with support for thin builds.
-func (b *Builder) GenerateConfigYAMLExtended(
-	kdepsImageName string,
-	workflow *domain.Workflow,
-	thin bool,
-) (string, error) {
-	kdeps_debug.Log("enter: GenerateConfigYAMLExtended")
 	if workflow == nil {
 		return "", errors.New("workflow cannot be nil")
 	}
@@ -94,7 +79,7 @@ func (b *Builder) GenerateConfigYAMLExtended(
 		hostname = defaultHostname
 	}
 
-	config, err := GenerateConfigExtended(kdepsImageName, hostname, b.Arch, workflow, thin, b.Env...)
+	config, err := GenerateConfig(kdepsImageName, hostname, b.Arch, workflow, b.Env...)
 	if err != nil {
 		return "", err
 	}
