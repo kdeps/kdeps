@@ -22,36 +22,9 @@ kdeps publish                         # in a project folder: the steps to publis
 
 `kdeps list` shows what is installed. `kdeps uninstall <name>` removes an agent, and stops when the agent has data.
 
-## Install an example
+## Use a ready-made agent
 
-The [ready-made agents on kdeps.io](https://kdeps.io/examples) install by name:
-
-```bash
-kdeps install chatgpt-clone
-kdeps run chatgpt-clone --dev        # then open http://localhost:16395
-```
-
-### Change an example {#change-an-example}
-
-An installed agent is for use, not for changes: `kdeps upgrade` replaces its files. To change one, make a project of it, with a name of your own (in a release after 3.50.0):
-
-```bash
-kdeps new my-chat --template chatgpt-clone
-cd my-chat
-kdeps run --dev
-```
-
-The project has all the files of the agent, and its version starts at 1.0.0. If you installed the agent before, kdeps copies that one, with the changes that you made to its files. Its databases and its `.env` stay where they are. It works for each free agent and agency of `kdeps search`.
-
-### If kdeps does not find it {#not-found}
-
-If your copy of the registry is older than the formula, kdeps downloads the registry again and then installs. Offline it cannot, so run `kdeps upgrade --check` once you are online, then install again.
-
-Each other folder of [`examples/`](https://github.com/kdeps/kdeps/tree/main/examples) installs by its path:
-
-```bash
-kdeps install kdeps/kdeps:examples/sql-advanced
-```
+To run an agent of somebody else, or to make a project of it that you can change, see [Ready-made agents](/registry/ready-made).
 
 ## Share your own agent
 

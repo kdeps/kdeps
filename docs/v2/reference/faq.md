@@ -19,7 +19,7 @@ Short answers, each with a link to the page that has the rest.
 | Do I need Python? | Only for PyBot, the chatbot of a new project, and for steps that run Python. For PyBot, kdeps downloads one if there is none. |
 | Do I need Docker? | No. You need Docker only to build a container image. |
 | Does it need the internet? | Only to download kdeps, a model and the components that you use, one time. After that, an agent with a local model runs offline. |
-| Where do I start? | The [Quickstart](/workflow/quickstart): a working agent in about five minutes. To run a ready-made one first, see [Install an example](/registry/#install-an-example). |
+| Where do I start? | The [Quickstart](/workflow/quickstart): a working agent in about five minutes. To run a ready-made one first, see [Ready-made agents](/registry/ready-made). |
 | Something does not work. What now? | Run `kdeps doctor` and `kdeps validate`, then see [Troubleshooting](/reference/troubleshooting). |
 
 ## Which model do I use?

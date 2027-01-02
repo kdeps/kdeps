@@ -23,8 +23,15 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **You must do:** nothing. The images of `--format raw` and `--format qcow2` from older versions do not start: build them again.
 
+The new commands and flags of this part need a kdeps release after 3.50.0.
+
 **Changed:**
 
+- New: [`kdeps ask "Hello!"`](/workflow/ask-your-agent) asks an agent that runs, with no `curl`, no token and no JSON.
+- New: [`kdeps new my-chat --template chatgpt-clone`](/registry/ready-made#change-an-example) makes a project of a ready-made agent.
+- `kdeps restart` checks the project first. With a mistake in it, the agent that runs goes on as it was. `--all` starts each agent in the background again.
+- `kdeps run --background` makes the API token on a computer that has none.
+- [`kdeps model-server router --watch`](/reference/llm-server/#router-without-kubernetes) takes a stopped model server out of the list of the router. The router also reads the load of llama.cpp servers.
 - `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
 - `kdeps test`, `validate`, `doctor` and `env` take the name of an installed agent, as `kdeps run` does. A file or a folder of that name comes first.
 - `kdeps validate` has no false warning any more for `validations.routes` with the path of a listener, such as `/listen/tick`.
@@ -83,6 +90,8 @@ The other changes need 3.50.0.
 
 - `kdeps add page` makes a web page with a form for each route of your agent. See [Make a web page for your agent](/workflow/web-page).
 - With `feedback: true`, people can say that an answer is wrong, and `kdeps feedback` shows it. Without it, nothing changes in an answer. See [Hear when an answer is wrong](/workflow/feedback).
+- The editor adds a missing step or input with a [quick fix](/reference/editors#quick-fix). To get it, run `kdeps lsp --vscode` again.
+- [`kdeps model-server router`](/llm-server/#more-than-one-model-server) puts one address in front of more than one model server.
 - `kdeps run --background` starts an agent and gives your terminal back. `kdeps running` lists the agents that run on your computer, `kdeps logs` shows the output of one, and `kdeps stop` and `kdeps restart` take its name. See [Run agents in the background](/workflow/background).
 - `kdeps publish` with a price puts your package on sale at once: you open no pull request. See [Selling a package](/reference/registry/cli#selling-a-package).
 - `kdeps run --share` prints a link and a QR code that open your agent on a phone, or for a colleague. Each person gets a token that ends when kdeps stops. See [Show your agent to other people](/workflow/share).

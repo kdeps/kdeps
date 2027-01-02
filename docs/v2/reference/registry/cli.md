@@ -104,7 +104,7 @@ The folder layout:
 
 An agent or agency goes to `~/.kdeps/agents/<name>`, and `kdeps run <name>` runs it from any folder. A component goes to `components/` when the current folder is a project, else to `~/.kdeps/components`. After the install, kdeps prints the variables that the agent needs and that are not set, and the command to run it. Put the variables in the `.env` file of the agent. Before the first `kdeps run` on a computer, kdeps does not have the files that it needs to list the variables: `kdeps run` names them.
 
-Write `github:tools/bot` when the owner has the name of an asset set (`tools`). kdeps does not check the code of a repository, an address or a local file against a checksum; it does so for a formula. To change an agent, [make a project of it](/registry/#change-an-example).
+Write `github:tools/bot` when the owner has the name of an asset set (`tools`). kdeps does not check the code of a repository, an address or a local file against a checksum; it does so for a formula. To change an agent, [make a project of it](/registry/ready-made#change-an-example).
 
 ## Upgrading a package
 

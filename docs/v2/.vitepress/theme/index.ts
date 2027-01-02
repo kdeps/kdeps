@@ -113,6 +113,9 @@ const MOVED_SECTIONS: Record<string, [string, string[]][]> = {
     'ready-made-listeners', 'websocket', 'watch', 'folder', 'try-a-schedule',
     'try-an-event', 'skip-an-event', 'run-status', 'fan-out',
   ]]],
+  '/registry/': [['/registry/ready-made', [
+    'install-an-example', 'change-an-example', 'not-found',
+  ]]],
   '/workflow/items': [['/reference/workflow/items', [
     'the-item-object', 'accessing-all-item-values', 'dynamic-items', 'index-every-loaded-document',
   ]]],

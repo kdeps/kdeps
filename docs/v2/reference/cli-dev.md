@@ -646,7 +646,7 @@ kdeps new my-chat --template chatgpt-clone   # a project with the files of a rea
 kdeps new my-agent --force                   # Overwrite existing
 ```
 
-With the name of an agent that is no template, such as `chatgpt-clone`, `kdeps new` makes a project of that agent, so that you can change it. It takes the installed agent, or downloads it. The name is the one that you give, the version is 1.0.0, and the commands in the README are for a project folder. An agent of another registry is `OWNER/REPO/NAME`. It does not copy a paid package. See [Change an example](/registry/#change-an-example).
+With the name of an agent that is no template, such as `chatgpt-clone`, `kdeps new` makes a project of that agent, so that you can change it. It takes the installed agent, or downloads it. The name is the one that you give, the version is 1.0.0, and the commands in the README are for a project folder. An agent of another registry is `OWNER/REPO/NAME`. It does not copy a paid package. See [Ready-made agents](/registry/ready-made#change-an-example).
 
 `kdeps new` prints the folder, the commands to run next and the files to read:
 
