@@ -208,7 +208,7 @@ The engine detects cycles during graph construction and fails fast with `ErrCode
 
 Both run before the main action, but they behave differently:
 
-| | skip | check |
+| What you compare | skip | check |
 |---|---|---|
 | Logic | ANY expression true triggers skip | ALL expressions must be true |
 | On failure | Resource skipped silently, workflow continues | Workflow stops, error returned |
