@@ -13,13 +13,13 @@ up() { # DIR [VAR=VALUE...] : start, wait
 post() { echo "\$ $1 $2"; local t=$SECONDS; curl -s -m 1500 -X POST "$1" -H "Authorization: Bearer dev-token" -H 'Content-Type: application/json' -d "$2" -c jar -b jar | head -c "${3:-2500}"; echo; echo "--- $((SECONDS-t)) s"; }
 get() { echo "\$ GET $1"; curl -s "$1" -H "Authorization: Bearer dev-token" | head -c "${2:-2500}"; echo; }
 case $w in
-  mcp[a-e])
+  mcp[a-f])
     echo "Buy milk and bread" > /tmp/note.txt; mkdir -p /tmp/recipes; echo "Pancakes: 2 eggs, 200 g flour, 400 ml milk" > /tmp/recipes/pancakes.txt
     (cd "$repo" && go build -o /tmp/kdeps-new .)
     v=${1#mcp}; for v in $v; do
-      echo "######## $v"; K=kdeps; [ $v = c ] && K=/tmp/kdeps-new; rm -f jar; up "$here/mcp-$v"
+      echo "######## $v"; K=kdeps; [ $v = c ] && K=/tmp/kdeps-new; rm -f jar; d="$here/mcp-$v"; [ $v = f ] && d="$repo/examples/mcp-tools"; up "$d"
       for q in "What does the file /tmp/note.txt say?" "Which files are in /tmp?" "What did I ask you before?" "What is in /tmp/recipes/pancakes.txt?" "How many eggs do I need for that?" "Hello!" "What does /tmp/missing.txt say?"; do post http://127.0.0.1:16407/chat "{\"message\": \"$q\"}" 900; done
-      kill -INT $P; sleep 8; grep -i "warn\|Tool call" "s-mcp-$v.log" -A1 | tail -30
+      if [ $v = c ]; then for p in $(ss -ltnp | grep -o '127.0.0.1:[0-9]* .*' | grep -v ':16407 ' | grep -o '^127.0.0.1:[0-9]*' | cut -d: -f2); do echo "port $p"; for m in '[{"role":"user","content":"Hello!"},{"role":"user","content":"Answer now."}]' '[{"role":"system","content":"Be kind."},{"role":"user","content":"Hello!"},{"role":"user","content":"Answer now."}]'; do curl -s -m 60 http://127.0.0.1:$p/v1/chat/completions -H 'Content-Type: application/json' -d "{\"model\":\"x\",\"messages\":$m}" | head -c 600; echo; done; done; fi; kill -INT $P; sleep 8; grep -i "warn\|Tool call" s-mcp-*.log -A1 | tail -30
     done ;;
   scraper)
     up "$repo/examples/scraper-native"

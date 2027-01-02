@@ -58,6 +58,10 @@ func ChatToolRounds() int {
 const finalAnswerInstruction = "Answer the original request now in plain text, using the tool " +
 	"results above. Do not call any tool and do not write a tool call."
 
+// plainAnswerInstruction asks for the answer after an empty list of tool calls.
+const plainAnswerInstruction = "You need no tool for this. Answer my last message now in plain sentences. " +
+	"Do not write a list, JSON or a tool call."
+
 func (e *Executor) handleToolCalls(
 	ctx *executor.ExecutionContext,
 	conv *toolConversation,
@@ -113,7 +117,9 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		// A model that keeps re-issuing calls it already has the results of
 		// is looping (common with small models): it has to answer.
 		if l.guard.repeating(calls) {
-			r, err := e.finalAnswer(l.call, l.messages, l.rc)
+			noTools := l.rc
+			noTools.Tools = nil
+			r, err := e.chatFollowUp(l.call, withNudge(l.messages, response, plainAnswerInstruction), noTools)
 			return r, true, err
 		}
 		l.conv.set(l.messages)
@@ -122,7 +128,9 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		l.messages = msgs
 	} else {
 		if l.noCallsReply(response) {
-			r, err := e.finalAnswer(l.call, l.messages, l.rc)
+			noTools := l.rc
+			noTools.Tools = nil
+			r, err := e.chatFollowUp(l.call, withNudge(l.messages, response, plainAnswerInstruction), noTools)
 			return r, true, err
 		}
 		note := l.guard.nudge(l.cfg, replyContent(response))

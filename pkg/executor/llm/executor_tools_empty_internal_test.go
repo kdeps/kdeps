@@ -71,9 +71,26 @@ func TestExecute_EmptyCallListIsNoAnswer(t *testing.T) {
 		if want.requests > 1 {
 			assert.NotNil(t, requests[0]["tools"], reply)
 			assert.Nil(t, requests[1]["tools"], reply)
+			// The roles alternate: some chat templates refuse two user messages in a row.
+			msgs, _ := requests[1]["messages"].([]any)
+			require.GreaterOrEqual(t, len(msgs), 3, reply)
+			for i, role := range []string{"user", "assistant", "user"} {
+				msg, _ := msgs[len(msgs)-3+i].(map[string]any)
+				assert.Equal(t, role, msg["role"], reply)
+			}
 		}
 		if !want.json {
 			assert.Equal(t, want.answer, resultText(out), reply)
 		}
 	}
+}
+
+func TestExampleToolCall_UsesTheToolOfTheChat(t *testing.T) {
+	call := exampleToolCall(domain.Tool{Name: "read_file", Parameters: map[string]domain.ToolParam{
+		"path":  {Type: "string", Required: true},
+		"lines": {Type: "integer"},
+	}})
+	assert.Contains(t, call, `"name": "read_file"`)
+	assert.Contains(t, call, `"path": "<path>"`)
+	assert.NotContains(t, call, "lines")
 }
