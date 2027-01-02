@@ -70,6 +70,7 @@ func detectUnrequiredReads(workflow *domain.Workflow) []AnalysisIssue {
 					"get('%s') reads the output of step %s, but %s does not require it, so the value can be empty. "+
 						"Add it: flow: {requires: [%s]}",
 					id, id, r.ActionID, id),
+				missing: &missingLine{requires: id},
 			})
 		}
 	}

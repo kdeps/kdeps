@@ -246,7 +246,11 @@ func componentInputIssues(
 			continue
 		}
 		if msg := requiredInputProblem(cc, input.Name); msg != "" {
-			issues = append(issues, AnalysisIssue{ActionID: actionID, Severity: severityError, Message: msg})
+			issue := AnalysisIssue{ActionID: actionID, Severity: severityError, Message: msg}
+			if _, written := cc.With[input.Name]; !written {
+				issue.missing = &missingLine{component: cc.Name, input: input}
+			}
+			issues = append(issues, issue)
 		}
 	}
 	if len(names) == 0 {

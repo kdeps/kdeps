@@ -1,0 +1,11 @@
+direction: right
+call: "component: search_local" {shape: oval}
+api: "POST /tools/search_local/call"
+walk: "walk the folder:\nglob + keyword"
+index: "index: true:\nTF-IDF + optional graphBoost"
+out: "{results, count}" {shape: oval}
+call -> api
+api -> walk: "index: false (default)"
+api -> index: "index: true"
+walk -> out
+index -> out
