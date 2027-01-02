@@ -91,6 +91,8 @@ kdeps checks the project first. With a mistake in it, or a value that is not set
 
 `kdeps restart` also starts an agent that you stopped. `--all` starts each agent in the background again, for example after an upgrade of kdeps, but not one that you stopped. For other flags, stop the agent and use `kdeps run --background` with the new ones.
 
+The check before the stop, `--all`, and a folder in place of a name need a kdeps release after 3.50.0. kdeps 3.50.0 stops the agent first, so run `kdeps validate` before `kdeps restart`.
+
 To load each change when you save it, start the agent with `kdeps run --background --dev`. Mistakes in a file are then in `kdeps logs`.
 
 ## Stop an agent
