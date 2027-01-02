@@ -160,6 +160,7 @@ const readingPath: [string, string, string][] = [
   ['Data and checks', 'See how the steps fit together', '/workflow/see-the-steps'],
   ['Data and checks', 'Debug on your computer', '/workflow/debug'],
   ['Data and checks', 'Go back after a change', '/workflow/undo'],
+  ['Data and checks', 'Make a second agent from one that you have', '/workflow/copy-agent'],
   ['The model', 'LLM resource', '/workflow/resources/llm'],
   ['The model', 'Local models', '/start/local-models'],
   ['The model', 'LLM backends', '/workflow/resources/llm-backends'],
@@ -773,6 +774,7 @@ export default defineConfig({
             { text: 'See how the steps fit together', link: '/workflow/see-the-steps' },
             { text: 'Debug on your computer', link: '/workflow/debug' },
             { text: 'Go back after a change', link: '/workflow/undo' },
+            { text: 'Copy an agent or a step', link: '/workflow/copy-agent' },
           ]
         },
         {

@@ -493,6 +493,7 @@ var assetFreeCommands = []string{
 	"functions",
 	"later",
 	"alerts",
+	"copy",
 	"rename",
 	"remove",
 	"undo",
@@ -732,6 +733,7 @@ func addCommandToGroup(rootCmd *cobra.Command, groupID string, cmd *cobra.Comman
 func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newNewCmd())
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newAddCmd(), nil))
+	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newCopyCmd(), copiesStep))
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRenameCmd(), nil))
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRemoveCmd(), nil))
 	addCommandToGroup(rootCmd, groupDevelop, newAskCmd())
