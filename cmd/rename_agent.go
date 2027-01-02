@@ -112,9 +112,13 @@ func (a *renameAsk) agentOf(what, to string) *agentRename {
 		return nil
 	}
 	abs := spellings(src)[0]
-	r := &agentRename{src: abs, old: nameOfProject(src), name: filepath.Base(to), agency: manifest.AgencyAbove(abs)}
+	r := &agentRename{src: abs, old: nameOfProject(src), name: to, agency: manifest.AgencyAbove(abs)}
 	r.dest = r.src
-	switch isPath := strings.ContainsAny(to, `/\`); {
+	isPath := strings.ContainsAny(to, `/\`)
+	if isPath { // filepath.Base("a:b") is "b" on Windows, which hides a name that cannot be
+		r.name = filepath.Base(to)
+	}
+	switch {
 	case sameDir(r.src, ".") || holdsThisFolder(r.src):
 		r.stays = true
 	case isPath:
