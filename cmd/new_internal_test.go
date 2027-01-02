@@ -36,7 +36,7 @@ import (
 
 func TestNewNewCmd_RunE(t *testing.T) {
 	c := newNewCmd()
-	assert.Equal(t, "new [name]", c.Use)
+	assert.Equal(t, "new [NAME]", c.Use)
 }
 
 func TestRunNewWithFlags_ExistingDir(t *testing.T) {
