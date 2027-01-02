@@ -20,6 +20,7 @@ package ask
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -200,4 +201,69 @@ func TestTarget_Body(t *testing.T) {
 	assert.Equal(t, "[1]", string(body))
 	assert.Empty(t, d.Missing())
 	assert.Nil(t, d.FormParts())
+}
+
+func TestSend_BackgroundErrors(t *testing.T) {
+	address, code, state := "/run", http.StatusOK, ""
+	s := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/chat" {
+			w.WriteHeader(http.StatusAccepted)
+			fmt.Fprintf(w, `{"status":%q}`, address)
+			return
+		}
+		w.WriteHeader(code)
+		fmt.Fprint(w, state)
+	})
+	fails := func(want string) {
+		t.Helper()
+		_, err := Send(t.Context(), s, chatDraft(), Watch{})
+		require.ErrorContains(t, err, want)
+	}
+	state = "no JSON"
+	fails("the state of the run")
+	code, state = http.StatusNotFound, `{"error":{"message":"the run is gone"}}`
+	fails("the run is gone")
+	address = "http://[::1"
+	fails("the address of the run")
+}
+
+func TestSend_Cut(t *testing.T) {
+	s := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", "10")
+		fmt.Fprint(w, "half")
+	})
+	_, err := Send(t.Context(), s, chatDraft(), Watch{})
+	require.ErrorContains(t, err, "the answer stopped before its end")
+
+	s = serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "event: text\ndata: {\"text\":\"a\"}\n\n")
+		_ = http.NewResponseController(w).Flush()
+		<-r.Context().Done()
+	})
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	_, err = Send(ctx, s, chatDraft(), Watch{Text: func(string) { stop() }})
+	require.ErrorIs(t, err, context.Canceled, "the person stopped it")
+}
+
+func TestSend_FileOfNoKnownKind(t *testing.T) {
+	t.Chdir(t.TempDir())
+	require.NoError(t, os.WriteFile("a.kindless", []byte("x"), 0o600))
+	s := serve(t, func(_ http.ResponseWriter, r *http.Request) {
+		_, header, err := r.FormFile("doc")
+		if assert.NoError(t, err) {
+			assert.Equal(t, "application/octet-stream", header.Header.Get("Content-Type"))
+		}
+		assert.JSONEq(t, `{"x":1}`, r.FormValue("extra"))
+	})
+	d := &Draft{
+		Form: testForms()[3], Path: "/upload", Files: []File{{"doc", "a.kindless"}},
+		Values: map[string]any{"extra": json.RawMessage(`{"x":1}`)},
+	}
+	_, err := Send(t.Context(), s, d, Watch{})
+	require.NoError(t, err)
+	d.Form.Method, d.Files = "NO METHOD", nil
+	_, err = Send(t.Context(), s, d, Watch{})
+	require.ErrorContains(t, err, "invalid method")
 }

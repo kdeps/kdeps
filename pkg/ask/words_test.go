@@ -20,10 +20,12 @@ package ask
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -258,4 +260,43 @@ func TestParse_GitBash(t *testing.T) {
 
 	t.Setenv("MSYSTEM", "")
 	assert.Empty(t, Parse([]string{"C:/Program Files/Git/orders/42"}).Route, "not in Git Bash")
+}
+
+func TestMatchRoute_NoMatch(t *testing.T) {
+	for _, route := range []string{"/orders", "/orders/%zz", "/orders/1/2"} {
+		_, ok := matchRoute("/orders/:id", route)
+		assert.False(t, ok, route)
+	}
+}
+
+func TestChoose_OneFile(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, name := range []string{"a.txt", "b.txt"} {
+		require.NoError(t, os.WriteFile(name, []byte("x"), 0o600))
+	}
+	forms := []formpage.Form{{Method: "POST", Path: "/scan", Fields: []formpage.Field{
+		{Name: "doc", Kind: formpage.KindFile, Required: true},
+	}}}
+	_, err := Choose(forms, Parse([]string{"gone.pdf"}), Options{})
+	require.ErrorContains(t, err, "there is no file gone.pdf")
+	_, err = Choose(forms, Parse([]string{"a.txt", "b.txt"}), Options{})
+	require.ErrorContains(t, err, "one")
+}
+
+func TestChoose_BrokenPipe(t *testing.T) {
+	_, err := Choose(testForms(), Parse([]string{"/chat", "q=-"}),
+		Options{Stdin: iotest.ErrReader(errors.New("the pipe broke"))})
+	require.ErrorContains(t, err, "q from stdin: the pipe broke")
+}
+
+func TestChoose_No(t *testing.T) {
+	d, err := choose(t, "city=Rome", "days=1", "gift=no")
+	require.NoError(t, err)
+	assert.Equal(t, false, d.Values["gift"])
+}
+
+func TestExample_OptionalText(t *testing.T) {
+	form := formpage.Form{Method: "POST", Path: "/say", Fields: []formpage.Field{{Name: "q", Kind: formpage.KindText}}}
+	plain := func(s string) string { return s }
+	assert.Equal(t, "kdeps ask /say "+Sample(form.Fields[0]), Example(form, true, plain))
 }

@@ -21,7 +21,10 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -260,4 +263,12 @@ func TestEndpoint_Agent(t *testing.T) {
 	ep.Addr = "127.0.0.1:1"
 	_, err = ep.Agent(t.Context())
 	require.Error(t, err)
+	ep.Addr = "no address"
+	_, err = ep.Agent(t.Context())
+	require.Error(t, err)
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "hi") }))
+	defer other.Close()
+	ep.Addr = other.Listener.Addr().String()
+	_, err = ep.Agent(t.Context())
+	require.ErrorContains(t, err, "the kdeps API: ")
 }

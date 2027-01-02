@@ -411,3 +411,39 @@ func TestCompleteAsk(t *testing.T) {
 	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	assert.Empty(t, offer(""))
 }
+
+func TestAsk_WhatTheAgentSays(t *testing.T) {
+	askShop(t, echo)
+	routes := []formpage.Form{{Method: "GET", Path: "/o"}, {Method: "DELETE", Path: "/o"}}
+	says := func(agent api.Agent, args ...string) error {
+		api.SetAgent(func() api.Agent { return agent })
+		_, err := runCmd(t, append([]string{"ask"}, args...)...)
+		return err
+	}
+	require.ErrorContains(t, says(api.Agent{}, "x"), "has no API")
+	noCert := api.Agent{Forms: routes, Certificate: "gone.pem"}
+	require.ErrorContains(t, says(noCert, "x"), "the certificate of the agent")
+	require.ErrorContains(t, says(api.Agent{Forms: routes}, "/nope"), "kdeps ask /o --method DELETE")
+	require.ErrorContains(t, says(api.Agent{Forms: routes}, "/o", "--session", "ada"), "no token")
+	require.NoError(t, says(api.Agent{Forms: routes, Token: "tok"}, "/o"))
+}
+
+func TestAsk_URLProblems(t *testing.T) {
+	s := askShop(t, echo)
+	_, err := runCmd(t, "ask", "/nope", "--url", s.URL)
+	require.ErrorContains(t, err, "--url "+shellPath(s.URL))
+	head, _, _ := strings.Cut(askWorkflow, "deploy:")
+	for content, want := range map[string]string{
+		"kind: [": "workflow.yaml",
+		strings.Replace(head, "out}", "a}", 1) +
+			"resources:\n  - actionId: a\n    apiResponse: {response: ok}\n": "has no API",
+	} {
+		require.NoError(t, os.WriteFile("workflow.yaml", []byte(content), 0o600))
+		_, err = runCmd(t, "ask", "x", "--url", s.URL)
+		require.ErrorContains(t, err, want)
+	}
+}
+
+func TestGuessedCommand_Ask(t *testing.T) {
+	assert.Contains(t, guessedCommand("call"), "kdeps ask")
+}
