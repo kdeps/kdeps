@@ -119,7 +119,7 @@ YEOF
         KDEPS_ASSETS_DIR="$PACK_DIR/assets" "$KDEPS_BIN" "$@" 2>&1); }
 
     OUTPUT=$(pack search finance)
-    if output_grep_fixed "Price" "$OUTPUT" && output_grep_fixed '$15 a month' "$OUTPUT"; then
+    if output_grep_fixed "Packs of tools" "$OUTPUT" && output_grep_fixed '$15 a month' "$OUTPUT"; then
         test_passed "search - shows the price of a paid package"
     else
         test_failed "search - shows the price of a paid package" "Output: $OUTPUT"

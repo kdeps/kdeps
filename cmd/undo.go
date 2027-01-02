@@ -193,7 +193,10 @@ func (k *kept) find(ref string) (*history.Version, error) {
 
 // target is the version to go to, or the text that says why there is none.
 func (a *undoAsk) target(k *kept, ref string) (*history.Version, error) {
-	var to *history.Version
+	var (
+		to  *history.Version
+		err error
+	)
 	why := "undo.none"
 	switch {
 	case ref != "" && (a.redo || a.working):
@@ -201,16 +204,18 @@ func (a *undoAsk) target(k *kept, ref string) (*history.Version, error) {
 	case ref != "":
 		return k.find(ref)
 	case a.redo:
-		to, why = history.After(k.all, k.now), "undo.no_redo"
+		why = "undo.no_redo"
+		to, err = k.After(k.all, k.now)
 	case a.working:
-		to, why = history.LastWorked(k.all, k.now), "undo.no_working"
+		why = "undo.no_working"
+		to, err = k.LastWorked(k.all)
 	default:
-		to = history.Before(k.all, k.now, a.file)
+		to, err = k.Before(k.all, k.now, a.file)
 	}
-	if to == nil {
+	if errors.Is(err, history.ErrNone) {
 		return nil, errors.New(notices.Text(why))
 	}
-	return to, nil
+	return to, err
 }
 
 // fileName is the file of --file as a version names it: from the project, or
@@ -385,7 +390,7 @@ func (a *undoAsk) list(w io.Writer) error {
 	for line := range strings.Lines(text.String()) {
 		fmt.Fprintln(w, strings.TrimRight(line, " \n"))
 	}
-	if history.Before(k.all, k.now, "") != nil {
+	if _, err = k.Before(k.all, k.now, ""); err == nil {
 		fmt.Fprintln(w, notices.Text("undo.list_next", "undo", undoCommand(k.Store),
 			"history", projectCommand("kdeps history VERSION", k.Dir())))
 	}

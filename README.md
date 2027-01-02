@@ -123,6 +123,12 @@ kdeps install chatgpt-clone
 kdeps run chatgpt-clone --dev
 ```
 
+To change one, make a project of it (in a release after 3.50.0). kdeps copies its files into `my-chat/`:
+
+```bash
+kdeps new my-chat --template chatgpt-clone
+```
+
 ## Documentation
 
 | You want to | Read |

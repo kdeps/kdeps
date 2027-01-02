@@ -182,6 +182,8 @@ The command writes `resources/weather.yaml`, with each input of the component as
 
 </div>
 
+If the prompt has [your own facts](#your-own-facts), keep those lines too, above `Question:`.
+
 Save the file and ask: `What can I cook in this weather?`
 
 - **`get('weather').data`** is the JSON answer of the API. For a page that is not JSON, use `toMarkdown(get('weather').body)`. The output also has `statusCode` and `headers`.

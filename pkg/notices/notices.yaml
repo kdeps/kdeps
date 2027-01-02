@@ -22,6 +22,10 @@ new.next.component: |-
     kdeps add {path}
 # After the next steps: where to read more ({readme} the README of the
 # project, {guide} its AGENTS.md). A component has no README.
+# kdeps new --template NAME, where NAME is no template of kdeps.
+new.template_unknown: "unknown template \"{name}\": use one of {templates}, or an agent that kdeps search lists{hint}"
+new.template_component: "{name} is a component, a step for a project. In a project folder: kdeps install {name}, then kdeps add {name}"
+new.template_paid: "{name} is a paid package, so kdeps makes no project of it. Run it: kdeps run {name}"
 new.more: "More: {readme} (for a coding agent: {guide})"
 new.more.component: "For a coding agent: {guide}"
 # kdeps new --verbose: how to build on the project ({skill} the command that
@@ -435,6 +439,18 @@ upgrade.from_tag: "{name} was installed from {tag}. For another version: kdeps u
 upgrade.unchanged: "{name} {version}: nothing new in {source}"
 install.set_vars: "  Set {vars} in {file}"
 install.exec_api: "  kdeps run {name} --dev   # starts its API and makes an API token (print it: kdeps config --token)"
+# kdeps search: the groups of results, and what it leaves out.
+search.agents: "Agents (kdeps install NAME, then kdeps run NAME):"
+search.steps: "Steps for a project (kdeps add NAME):"
+search.components: "Steps that people published (kdeps install NAME, then kdeps add NAME):"
+search.packs: "Packs of tools for a model (kdeps install NAME):"
+search.more: "{count} more: kdeps search {query}"
+search.parts: "{count} more are parts of kdeps itself: kdeps search {query} --verbose"
+search.parts_only: "No agent and no step for {query}. {count} parts of kdeps itself have it: kdeps search {query} --verbose"
+search.none: |-
+  Nothing found for {query}. kdeps search lists every agent, kdeps info components every step.
+  A step can call any API on the web: kdeps add http_request NAME
+install.copy: "  kdeps new my-{name} --template {name}   # make a project of it that you can change"
 install.not_archive: "the file is not a package: kdeps build --to package makes one, and so does a GitHub release (.tar.gz)"
 install.several: "{repo} has several packages: {folders}. Name one: kdeps install {example}"
 install.hidden: "Kdeps hid {name} on kdeps.io while it looks at a problem that was reported with it, so kdeps did not install it.\nIf you installed it before, do not run that copy until the notice on {url}/packages/{name} is gone"

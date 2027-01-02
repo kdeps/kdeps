@@ -25,7 +25,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 
@@ -76,7 +75,8 @@ Examples:
   kdeps new my-agent
   kdeps new my-agent --template api-service
   kdeps new my-agency --template agency
-  kdeps new my-tool --template component   # under components/ inside a workflow`,
+  kdeps new my-tool --template component   # under components/ inside a workflow
+  kdeps new my-chat --template chatgpt-clone   # your copy of an agent that kdeps search lists`,
 		Args: newArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := ensureProjectTemplates(cmd); err != nil {
@@ -86,7 +86,8 @@ Examples:
 		},
 	}
 
-	newCmd.Flags().StringVarP(&flags.Template, "template", "t", "", "Project template: "+newTemplateNames)
+	newCmd.Flags().StringVarP(&flags.Template, "template", "t", "", "Project template: "+newTemplateNames+
+		", or the name of an agent of kdeps search")
 	newCmd.Flags().BoolVar(&flags.Force, "force", false, "Overwrite existing directory")
 
 	return newCmd
@@ -122,12 +123,8 @@ func RunNewWithFlags(cmd *cobra.Command, args []string, flags *NewFlags) error {
 		outputDir = componentDir(args[0])
 	}
 
-	if flags.Template != componentTemplate {
-		if name := resolveNewTemplate(flags.Template); !templates.IsProjectScaffold(name) {
-			choices := append(templates.ProjectScaffolds(), componentTemplate)
-			slices.Sort(choices)
-			return fmt.Errorf("unknown template %q: use one of %s", name, strings.Join(choices, ", "))
-		}
+	if name := resolveNewTemplate(flags.Template); name != componentTemplate && !templates.IsProjectScaffold(name) {
+		return newFromAgent(cmd, outputDir, name, flags.Force)
 	}
 
 	if err := prepareNewOutputDir(outputDir, flags.Force); err != nil {

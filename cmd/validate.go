@@ -130,11 +130,11 @@ func newValidateCmd() *cobra.Command {
 				if format != formatText { // the output is for a program
 					out = os.Stderr
 				}
-				if err := fixProjects(out, dryRun, pathArg(args)); err != nil || dryRun {
+				if err := fixProjects(out, dryRun, projectArgs(args)); err != nil || dryRun {
 					return err
 				}
 			}
-			return validatePaths(os.Stdout, format, skipEnv, pathArg(args))
+			return validatePaths(os.Stdout, format, skipEnv, projectArgs(args))
 		},
 	}
 	cmd.Flags().StringVar(&format, "format", formatText, "Output format: text | json | github")
@@ -149,7 +149,7 @@ func newValidateCmd() *cobra.Command {
 // RunValidateCmd is the exported function for running the validate command (used for testing).
 func RunValidateCmd(_ *cobra.Command, args []string) error {
 	kdeps_debug.Log("enter: RunValidateCmd")
-	return validatePaths(os.Stdout, formatText, false, pathArg(args))
+	return validatePaths(os.Stdout, formatText, false, projectArgs(args))
 }
 
 // validatePaths validates each path, and goes on after one with a mistake.
@@ -453,6 +453,10 @@ func (v *validation) brokenSteps(workflow *domain.Workflow, workflowPath string)
 func (v *validation) printNext(manifestPath, flags string) {
 	arg := " " + shellPath(manifestPath)
 	abs, absErr := filepath.Abs(manifestPath)
+	if name := installedAgentName(abs); name != abs {
+		fmt.Fprintln(v.out, notices.Text("validate.next", "arg", " "+name, "flags", flags))
+		return
+	}
 	if cwd, err := os.Getwd(); err == nil && absErr == nil {
 		if rel, relErr := filepath.Rel(cwd, abs); relErr == nil {
 			arg = " " + shellPath(rel)

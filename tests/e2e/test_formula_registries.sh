@@ -69,7 +69,7 @@ fr() { (cd "$FR_DIR" && HOME="$FR_HOME" USERPROFILE="$FR_HOME" KDEPS_CONFIG_PATH
     KDEPS_AGENTS_DIR="$FR_HOME/agents" "$KDEPS_BIN" "$@" 2>&1); }
 
 OUT=$(fr search invoice)
-if output_grep "invoice-bot +workflow +1.0.0" "$OUT" && ! output_grep "scraper" "$OUT"; then
+if output_grep "invoice-bot +Reads invoices" "$OUT" && ! output_grep "scraper" "$OUT"; then
     test_passed "formula registries - search matches a description, not other formulas"
 else
     test_failed "formula registries - search" "$OUT"

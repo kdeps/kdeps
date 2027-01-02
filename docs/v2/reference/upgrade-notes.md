@@ -23,13 +23,11 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **You must do:** nothing, if the calls in your `apiResponse` values have no mistake.
 
-**New errors of `kdeps validate`:**
-
-- A response value that is a broken call, such as `get('q)` or a call with curly quotes, is now an error. Before, `kdeps validate` said that the project was good, and each request failed. The message says what to correct.
-
-**Changed:**
-
-- A `#` that stands alone ends a kdeps command. You can paste a command with a comment after it on a Mac too, where the words of the comment went to the command before. To send a `#` as the full text of an argument, add another character.
+- `kdeps validate` now gives an error for a response value that is a broken call, such as `get('q)` or a call with curly quotes. Before, it said that the project was good, and each request failed.
+- A `#` that stands alone ends a kdeps command, so you can paste a command with a comment after it on a Mac too.
+- `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
+- `kdeps test`, `validate`, `doctor` and `env` take the name of an installed agent, as `kdeps run` does. A file or a folder of that name comes first.
+- `kdeps validate` has no false warning any more for `validations.routes` with the path of a listener, such as `/listen/tick`.
 
 ## 3.50.0
 

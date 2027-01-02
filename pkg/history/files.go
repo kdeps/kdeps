@@ -276,28 +276,24 @@ func (s *Store) Running() (*Version, error) {
 
 // Going is what a way back does.
 type Going struct {
-	// To is the version to go to, and From the one of the project as it is.
+	// To is the version to go to, and From the one of the project as it was:
+	// Restore sets From.
 	To, From *Version
 	Edits    []Edit
 	// Left are the files that stay as they are: they are too large to keep.
 	Left []string
+
+	now *tree
 }
 
-// Plan says what Restore does to go to the version to, and keeps the project
-// as it is now as a version first, so that nothing is lost. only, when it is not
-// empty, is the one file to restore.
+// Plan says what Restore does to go to the version to. It changes nothing. only,
+// when it is not empty, is the one file to restore.
 func (s *Store) Plan(to *Version, only string) (*Going, error) {
 	now, err := s.scan(to)
 	if err != nil {
 		return nil, err
 	}
-	from := s.Current()
-	if from == nil || len(now.changes(from)) > 0 {
-		if from, err = s.add(now, from, ""); err != nil {
-			return nil, err
-		}
-	}
-	going := &Going{To: to, From: from}
+	going := &Going{To: to, now: now}
 	for _, e := range edits(now.files, to.Files) {
 		switch {
 		case only != "" && e.File != only:
@@ -312,8 +308,29 @@ func (s *Store) Plan(to *Version, only string) (*Going, error) {
 	return going, nil
 }
 
-// Restore gives the files of g the content that they have in its version. With
-// whole, the project is then in that version. Without it, by made a new one.
+// keepFirst sets From. It makes a version of the project as it is when Restore
+// would change a file that the last version does not have as it is now.
+func (s *Store) keepFirst(g *Going) error {
+	g.From = s.Current()
+	lost := g.From == nil || slices.ContainsFunc(g.Edits, func(e Edit) bool {
+		now, is := g.now.files[e.File]
+		kept, had := g.From.Files[e.File]
+		return is && (!had || !same(now, kept))
+	})
+	if !lost {
+		return nil
+	}
+	from, err := s.add(g.now, g.From, "")
+	if err != nil {
+		return err
+	}
+	g.From = from
+	return nil
+}
+
+// Restore gives the files of g the content that they have in its version, and
+// keeps the project as it is now first, so that nothing is lost. With whole, the
+// project is then in that version. Without it, by made a new one.
 func (s *Store) Restore(g *Going, whole bool, by string) error {
 	texts := map[string]string{}
 	for _, e := range g.Edits {
@@ -325,6 +342,9 @@ func (s *Store) Restore(g *Going, whole bool, by string) error {
 			return fmt.Errorf("nothing was changed: %w", err)
 		}
 		texts[e.File] = text
+	}
+	if err := s.keepFirst(g); err != nil {
+		return err
 	}
 	root, err := os.OpenRoot(s.root)
 	if err != nil {
@@ -389,39 +409,59 @@ func removeEmpty(root *os.Root, dir string) {
 	}
 }
 
-// Ways back and forward.
+// Ways back and forward. Each one skips a version that would change no file: it
+// can differ only in a text that the steps do not read now, and kdeps undo would
+// stay there.
+
+// leads reports whether a way to v changes the project, or its file only.
+func (s *Store) leads(v *Version, only string) (bool, error) {
+	g, err := s.Plan(v, only)
+	return err == nil && len(g.Edits) > 0, err
+}
 
 // Before is the version that the project was in before its last change, and
-// with file, the newest one before in which that file was different. It is nil
-// when there is none. from is the version of the project as it is.
-func Before(all []*Version, from *Version, file string) *Version {
+// with file, the newest one before in which that file was different. The error
+// is ErrNone when there is none. from is the version of the project as it is.
+func (s *Store) Before(all []*Version, from *Version, file string) (*Version, error) {
 	byNumber := numbered(all)
 	for v := byNumber[from.Parent]; v != nil; v = byNumber[v.Parent] {
-		if file == "" || !same(v.Files[file], from.Files[file]) {
-			return v
+		if ok, err := s.leads(v, file); ok || err != nil {
+			return v, err
 		}
 	}
-	return nil
+	return nil, ErrNone
 }
 
-// After is the version that was made last from the version from, or nil.
-func After(all []*Version, from *Version) *Version {
-	for _, v := range all {
-		if v.Parent == from.Number {
-			return v
+// After is the version that was made last from the version from, or ErrNone.
+func (s *Store) After(all []*Version, from *Version) (*Version, error) {
+	for v := newestFrom(all, from); v != nil; v = newestFrom(all, v) {
+		if ok, err := s.leads(v, ""); ok || err != nil {
+			return v, err
 		}
 	}
-	return nil
+	return nil, ErrNone
 }
 
-// LastWorked is the newest version that worked and is not equal to from, or nil.
-func LastWorked(all []*Version, from *Version) *Version {
+func newestFrom(all []*Version, from *Version) *Version {
+	i := slices.IndexFunc(all, func(v *Version) bool { return v.Parent == from.Number })
+	if i < 0 {
+		return nil
+	}
+	return all[i]
+}
+
+// LastWorked is the newest version that worked and is not as the project is, or
+// ErrNone.
+func (s *Store) LastWorked(all []*Version) (*Version, error) {
 	for _, v := range all {
-		if v.Worked() && len(Edits(from, v)) > 0 {
-			return v
+		if !v.Worked() {
+			continue
+		}
+		if ok, err := s.leads(v, ""); ok || err != nil {
+			return v, err
 		}
 	}
-	return nil
+	return nil, ErrNone
 }
 
 func numbered(all []*Version) map[int]*Version {
