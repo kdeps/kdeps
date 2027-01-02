@@ -357,6 +357,9 @@ func suggestFlag(c *cobra.Command, err error) error {
 	if c.Name() == "restart" && newRunCmd().Flags().Lookup(name) != nil {
 		return fmt.Errorf("%w\n%s", err, notices.Text("restart.flags", "flag", name))
 	}
+	if c.Name() == "add" && unknown && slices.Contains([]string{"name", "id", "as"}, name) {
+		return fmt.Errorf("%w\n%s", err, notices.Text("add.name_flag"))
+	}
 	var names []string
 	c.Flags().VisitAll(func(f *pflag.Flag) {
 		if !f.Hidden {

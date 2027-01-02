@@ -200,6 +200,25 @@ else
   test_failed "validate - --fix changes an old project" "Status: $STATUS Output: $OUTPUT"
 fi
 
+# A typing mistake in the name of a step: validate names --fix, which corrects
+# the name and then adds the step to requires:.
+cat >"$OLD/resources/respond.yaml" <<'YAML'
+actionId: respond
+apiResponse:
+  response: "{{ get('fetsh').stdout }}"
+YAML
+OUTPUT=$("$KDEPS_BIN" validate "$OLD" 2>&1)
+FIXED=$("$KDEPS_BIN" validate --fix "$OLD" 2>&1)
+STATUS=$?
+if [ "$STATUS" -eq 0 ] && <<<"$OUTPUT" grep -q 'To let kdeps correct what it can: kdeps validate --fix' &&
+  <<<"$FIXED" grep -qF "get('fetsh') is now get('fetch')" &&
+  <<<"$FIXED" grep -qF 'Add fetch to flow.requires' &&
+  grep -qF "get('fetch').stdout" "$OLD/resources/respond.yaml" && grep -q -- '- fetch' "$OLD/resources/respond.yaml"; then
+  test_passed "validate - --fix corrects a typing mistake and a missing requires"
+else
+  test_failed "validate - --fix corrects a typing mistake and a missing requires" "Status: $STATUS Output: $OUTPUT $FIXED"
+fi
+
 # A typing mistake in a local model name: validate fails and names the file,
 # the line and the near name. kdeps run starts with it, and then every chat
 # request fails. With --skip-env it is a warning (the models folder is that of

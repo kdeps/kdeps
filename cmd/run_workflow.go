@@ -143,6 +143,9 @@ func devWarnings(workflow *domain.Workflow, workflowPath string, started bool) [
 		problems[i].File = validator.ShownPath(problems[i].File)
 		lines = append(lines, problems[i].String())
 	}
+	if slices.ContainsFunc(problems, canFix) {
+		lines = append(lines, notices.Text("fix.hint_mistakes"))
+	}
 	return lines
 }
 
