@@ -1,4 +1,4 @@
-version: 1.37.0
+version: 1.38.0
 name: permission
 # The one tool policy. Each tool names a tier; each tier names the permission
 # mode it needs. A tool not listed uses default.
@@ -131,6 +131,7 @@ tools:
   google_cache_create: T1
   google_cache_delete: T1
   email_read: T1          # reads private mail, can mark it read and save attachments
+  email_update: T1        # moves and marks emails; deletes nothing
   email_send: T2          # an email cannot be taken back
   stripe_post: T2         # can charge, refund and move money
   file_server_delete: T2  # a file on a server does not come back

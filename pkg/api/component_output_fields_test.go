@@ -228,7 +228,7 @@ func TestComponentOutputFields_OfTheToolsInAFile(t *testing.T) {
 	for _, field := range componentOutputFields(t, "email_send") {
 		assert.Contains(t, tool("email_send"), `"`+field+`": `, field)
 	}
-	assert.Len(t, componentOutputFields(t, "email_send"), 4)
+	assert.Len(t, componentOutputFields(t, "email_send"), 6)
 	assert.Contains(t, tool("jev_decide"), `{"choice": {{json $a.choice}}, "confidence": {{json $a.confidence}}, `+
 		`"probabilities": {{json $a.probabilities}}, "model": {{json .response.model}}}`)
 	assert.Equal(t, []string{"choice", "confidence", "probabilities", "model"}, componentOutputFields(t, "jev_decide"))
@@ -244,7 +244,7 @@ func TestComponentOutputFields_OfTheToolsInAFile(t *testing.T) {
 	}
 	require.NoError(t, yaml.Unmarshal(data, &component))
 	assert.Empty(t, component.Interface.OutputFields)
-	assert.Len(t, component.Interface.OutputItemFields, 12)
+	assert.Len(t, component.Interface.OutputItemFields, 19)
 	for _, field := range component.Interface.OutputItemFields {
 		assert.Contains(t, tool("email_read"), `"`+field+`": `, field)
 	}

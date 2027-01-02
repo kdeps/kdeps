@@ -386,6 +386,7 @@ component:
 
 ## Read next
 
+- [Answer emails](/workflow/answer-emails) - the same for a mailbox
 - [Tutorial: build a Telegram bot](/tutorials/telegram-bot) - the same bot from an empty folder, with a test for each rule
 - [Input sources reference](/reference/workflow/listeners#ready-made-listeners) - each listener, its token and its event
 - [Connectors reference](/reference/resources/connectors) - each connector and its limits

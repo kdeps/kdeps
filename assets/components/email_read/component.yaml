@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: email_read
   description: "Read emails of a mailbox over IMAP, as a list. Needs a mailbox: EMAIL_ADDRESS and EMAIL_PASSWORD"
-  version: "1.1.1"
+  version: "1.2.0"
 interface:
   inputs:
     - name: unread
@@ -28,6 +28,10 @@ interface:
       required: false
       default: 10
       description: 'How many emails to return at most'
+    - name: after
+      type: string
+      required: false
+      description: 'Only emails that came after this one, the oldest first: the cursor of an email, or a time (2026-12-01T09:00:00Z)'
     - name: folder
       type: string
       required: false
@@ -49,7 +53,7 @@ interface:
       description: 'Cut the text of each email after this many characters'
   # The answer, parsed from JSON. No EMAIL_ADDRESS or EMAIL_PASSWORD (or vault secret) is an error.
   output: "{{ fromJSON(output('call').body) }}"
-  outputItemFields: [text, subject, from, from_name, to, cc, date, id, message_id, in_reply_to, attachments, unread]
+  outputItemFields: [text, subject, from, from_name, to, cc, date, id, message_id, in_reply_to, attachments, unread, new_text, reply_to, references, conversation, automatic, folder, cursor]
 resources:
   - actionId: call
     name: Read emails
@@ -66,6 +70,7 @@ resources:
         from: "{{ get('email_read.from') }}"
         subject: "{{ get('email_read.subject') }}"
         since: "{{ get('email_read.since') }}"
+        after: "{{ get('email_read.after') }}"
         folder: "{{ get('email_read.folder') }}"
         limit: "{{ get('email_read.limit') }}"
         mark_read: "{{ get('email_read.mark_read') }}"

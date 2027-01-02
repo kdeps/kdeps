@@ -36,6 +36,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"text/template"
 	"time"
 
@@ -304,18 +305,39 @@ func setupListener(
 		seen = newFolderWatch(spec, full, id, opts)
 		opts.Exec = seen.sees(opts.Exec)
 	}
+	var runFailed atomic.Bool
+	if full.Poll != nil && full.Poll.Tries > 1 {
+		opts.Exec = noteFailure(opts.Exec, &runFailed)
+	}
 	src, err := newSource(full, id, hub, opts)
 	if err != nil {
 		return nil, nil, err
 	}
+	connect(src, id, seen, opts)
+	if s, ok := src.(*pollSource); ok && inline(spec) {
+		s.failed = &runFailed
+	}
+	emit, err := newDispatcher(spec, id, opts, readsWhileRunning(full))
+	if err != nil {
+		return nil, nil, err
+	}
+	emit, err = emitWhen(id, full.When, emit)
+	if err != nil {
+		return nil, nil, err
+	}
+	return src, emit, nil
+}
+
+// connect gives a source its watch and the one who hears how it is.
+func connect(src source, id string, seen *watch, opts Options) {
 	var heard heardFunc
 	if tell := opts.Connection; tell != nil {
 		heard = func(err error) { tell(id, err) }
 	}
 	switch s := src.(type) {
 	case *pollSource:
-		s.watch = seen
-		if full.Poll.Watch == nil || full.Poll.Watch.Failures == 0 {
+		s.watch, s.out = seen, opts.Out
+		if s.spec.Watch == nil || s.spec.Watch.Failures == 0 {
 			s.heard = heard // with failures:, a run of the workflow tells of an outage
 		}
 	case *folderSource:
@@ -323,11 +345,56 @@ func setupListener(
 	case *websocketSource:
 		s.heard = heard
 	}
-	emit, err := newDispatcher(spec, id, opts, readsWhileRunning(full))
-	if err != nil {
-		return nil, nil, err
+}
+
+// inline reports whether the listener waits for each run before it goes on.
+func inline(spec domain.ListenSpec) bool {
+	return spec.Key == "" && spec.Delay == "" && spec.Debounce == ""
+}
+
+// noteFailure sets failed to whether the last run failed.
+func noteFailure(exec ExecFunc, failed *atomic.Bool) ExecFunc {
+	return func(ctx context.Context, id string, ev Event) (any, error) {
+		result, err := exec(ctx, id, ev)
+		failed.Store(err != nil)
+		return result, err
 	}
-	return src, emit, nil
+}
+
+// emitWhen leaves out the events for which the template when renders nothing,
+// or false.
+func emitWhen(id, when string, emit emitFunc) (emitFunc, error) {
+	wanted, err := eventFilter(id, when)
+	if err != nil || when == "" {
+		return emit, err
+	}
+	return func(ctx context.Context, ev Event) error {
+		ok, whenErr := wanted(ev)
+		if whenErr != nil || !ok {
+			return whenErr
+		}
+		return emit(ctx, ev)
+	}, nil
+}
+
+// eventFilter is the template when as a test of an event. An empty one takes
+// each event.
+func eventFilter(id, when string) (func(Event) (bool, error), error) {
+	if when == "" {
+		return func(Event) (bool, error) { return true, nil }, nil
+	}
+	t, err := parse(id+" when", when)
+	if err != nil {
+		return nil, err
+	}
+	return func(ev Event) (bool, error) {
+		text, renderErr := render(t, map[string]any{"event": ev})
+		if renderErr != nil {
+			return false, fmt.Errorf("when: %w", renderErr)
+		}
+		text = strings.TrimSpace(text)
+		return text != "" && text != "false", nil
+	}, nil
 }
 
 // toolOf is the kdeps API tool that a listener calls, or "".

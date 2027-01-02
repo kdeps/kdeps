@@ -76,7 +76,8 @@ The `docker-compose.yml` of `kdeps build --to package` and the manifests of `kde
 | `discord_send_file` | POST | same as `discord_get` | T1 (workspace-write) | send a picture or another file to a channel: see [Chat bots](/workflow/chat-bots#answer-with-a-picture-or-a-file) |
 | `whatsapp_post` | POST | `WHATSAPP_ACCESS_TOKEN`, vault `whatsapp_access_token` | T1 (workspace-write) | send messages |
 | [`email_read`](/reference/resources/email) | IMAP | `EMAIL_ADDRESS`, `EMAIL_PASSWORD` (or vault `email_address`, `email_password`) | T1 (workspace-write) | read emails, save attachments |
-| [`email_send`](/reference/resources/email) | SMTP | same as `email_read` | T2 (ask) | send an email |
+| [`email_send`](/reference/resources/email) | SMTP | same as `email_read` | T2 (ask) | send an email, or save a draft |
+| [`email_update`](/reference/resources/email#email-update) (after 3.50.0) | IMAP | same as `email_read` | T1 (workspace-write) | move emails to a folder, mark them as read or flagged |
 | `mcp` | MCP `tools/call` | the server's own (`env:` or `headers:`) | T1 (workspace-write) | any tool of an MCP server, local or remote: also the apps of [Zapier MCP](https://zapier.com/mcp) |
 | `a2a` | A2A `message/send` | the agent's own (`env:` or `headers:`) | T1 (workspace-write) | any skill of an A2A agent, local or remote |
 

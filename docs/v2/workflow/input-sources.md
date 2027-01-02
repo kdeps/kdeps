@@ -49,6 +49,7 @@ deploy:
   input:
     listen:
       - listener: telegram_updates           # a chat message; also slack_events, discord_gateway, whatsapp_webhook
+      - listener: email_inbox                # a new email (after 3.50.0)
       - folder: { path: ~/Scans, match: "*.pdf" }   # each new file
       - id: weekly-scan
         schedule:
@@ -157,6 +158,7 @@ The service must reach the webhook. On a server, [Put your agent online](/deploy
 
 ## Read next
 
+- [Answer emails](/workflow/answer-emails) - an agent for a mailbox
 - [Chat bots](/workflow/chat-bots) - a bot for Telegram, Slack, Discord or WhatsApp
 - [Watch for changes](/workflow/watch) - start a run only when a page, a price or a service changed
 - [Call your agent from a program](/workflow/call-your-agent) - the API from Python, JavaScript and web pages

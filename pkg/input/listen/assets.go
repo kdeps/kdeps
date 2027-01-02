@@ -19,9 +19,11 @@
 package listen
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 
 	"gopkg.in/yaml.v3"
 
@@ -38,6 +40,7 @@ const listenersSet = "listeners"
 //nolint:gochecknoglobals // fixed list
 var RequiredListeners = []string{
 	"telegram_updates", "slack_events", "discord_gateway", "whatsapp_webhook", "browser_cdp",
+	"email_inbox",
 }
 
 //nolint:gochecknoinits // registers the set with the asset store
@@ -64,8 +67,8 @@ func parseListener(data []byte, name string) (domain.ListenSpec, error) {
 		return domain.ListenSpec{}, fmt.Errorf("listener %s: %w", name, err)
 	}
 	spec := f.ListenSpec
-	if spec.ID != "" || spec.Key != "" || spec.Listener != "" {
-		return domain.ListenSpec{}, fmt.Errorf("listener %s: id, key and listener belong in the workflow", name)
+	if spec.ID != "" || spec.Key != "" || spec.Listener != "" || spec.With != nil {
+		return domain.ListenSpec{}, fmt.Errorf("listener %s: id, key, listener and with belong in the workflow", name)
 	}
 	if transports(spec) != 1 {
 		return domain.ListenSpec{}, fmt.Errorf(
@@ -98,7 +101,8 @@ func readListenerAsset(name string) ([]byte, error) {
 	return assets.Open(listenersSet).ReadFile(listenersSet + "/" + name + ".yaml")
 }
 
-// resolve fills a listener: spec from its asset. The workflow's key wins.
+// resolve fills a listener: spec from its asset. The key, when and with of the
+// workflow win.
 func resolve(spec domain.ListenSpec) (domain.ListenSpec, error) {
 	if spec.Listener == "" {
 		return spec, nil
@@ -120,5 +124,19 @@ func resolve(spec domain.ListenSpec) (domain.ListenSpec, error) {
 	}
 	asset.ID, asset.Key, asset.Listener = spec.ID, spec.Key, spec.Listener
 	asset.Idempotency = mergeIdempotency(asset.Idempotency, spec.Idempotency)
+	asset.When = cmp.Or(spec.When, asset.When)
+	switch {
+	case spec.When != "" && asset.Webhook != nil:
+		return spec, fmt.Errorf("listener %s is a webhook: it has no when", spec.Listener)
+	case len(spec.With) > 0 && asset.Poll == nil:
+		return spec, fmt.Errorf("listener %s takes no with: it does not call a tool on a timer", spec.Listener)
+	case len(spec.With) > 0:
+		with := maps.Clone(asset.Poll.With)
+		if with == nil {
+			with = map[string]any{}
+		}
+		maps.Copy(with, spec.With)
+		asset.Poll.With = with
+	}
 	return asset, nil
 }

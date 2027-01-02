@@ -133,9 +133,9 @@ func TickNow(ctx context.Context, specs []domain.ListenSpec, id, workflow string
 			return laterNow(workflow, id)
 		}
 		if full.Folder != nil {
-			return folderNow(full.Folder, id)
+			return folderNow(full.Folder, id, full.When)
 		}
-		return pollNow(ctx, full.Poll, id)
+		return pollNow(ctx, full, id)
 	}
 	if len(ids) == 0 {
 		return TickResult{}, errors.New("the workflow has no schedule, poll, folder or later listener")
@@ -145,7 +145,8 @@ func TickNow(ctx context.Context, specs []domain.ListenSpec, id, workflow string
 }
 
 // pollNow calls the tool of a poll one time.
-func pollNow(ctx context.Context, spec *domain.ListenPollSpec, id string) (TickResult, error) {
+func pollNow(ctx context.Context, full domain.ListenSpec, id string) (TickResult, error) {
+	spec := full.Poll
 	if err := haveTool(spec.Tool); err != nil {
 		return TickResult{}, err
 	}
@@ -153,7 +154,17 @@ func pollNow(ctx context.Context, spec *domain.ListenPollSpec, id string) (TickR
 	if err != nil {
 		return TickResult{}, err
 	}
-	reply, err := p.call(ctx, p.start)
+	if mark, _ := p.with["mark_read"].(bool); mark {
+		// A try runs one event. The emails after it must not become read.
+		p.with = maps.Clone(p.with)
+		p.with["limit"] = 1
+	}
+	// A start at the time of now finds nothing: the try asks for what is there.
+	first, err := render(p.start, map[string]any{"now": ""})
+	if err != nil {
+		return TickResult{}, fmt.Errorf("start: %w", err)
+	}
+	reply, err := p.call(ctx, first)
 	if err != nil {
 		return TickResult{}, err
 	}
@@ -172,24 +183,46 @@ func pollNow(ctx context.Context, spec *domain.ListenPollSpec, id string) (TickR
 			events = append(events, l.withWatch(nil, false))
 		}
 	}
-	tick := TickResult{Found: len(events)}
-	if len(events) > 0 {
-		tick.Event = events[0]
+	return firstWanted(events, id, full.When)
+}
+
+// firstWanted is the first of the events that when takes, and how many it takes.
+func firstWanted(events []Event, id, when string) (TickResult, error) {
+	wanted, err := eventFilter(id, when)
+	if err != nil {
+		return TickResult{}, err
+	}
+	tick := TickResult{}
+	for _, ev := range events {
+		ok, whenErr := wanted(ev)
+		if whenErr != nil {
+			return TickResult{}, whenErr
+		}
+		if !ok {
+			continue
+		}
+		if tick.Found++; tick.Event == nil {
+			tick.Event = ev
+		}
 	}
 	return tick, nil
 }
 
 // folderNow looks in a folder one time.
-func folderNow(spec *domain.ListenFolderSpec, id string) (TickResult, error) {
+func folderNow(spec *domain.ListenFolderSpec, id, when string) (TickResult, error) {
 	s, err := newFolderSource(spec, id, slog.Default())
 	if err != nil {
 		return TickResult{}, err
 	}
 	files, err := s.files()
-	if err != nil || len(files) == 0 {
+	if err != nil {
 		return TickResult{}, err
 	}
-	return TickResult{Event: files[0].withWatch(nil, false), Found: len(files)}, nil
+	events := make([]Event, 0, len(files))
+	for _, file := range files {
+		events = append(events, file.withWatch(nil, false))
+	}
+	return firstWanted(events, id, when)
 }
 
 // EventNow returns the listener that ev is for and the event of its run. id is

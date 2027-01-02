@@ -465,9 +465,9 @@ rm -rf "$AG_DIR"
 
 # --- every template generates a project that validates ---
 TPL_DIR=$(mktemp -d)
-for tpl in api-service sql-agent agency assistant telegram-bot whatsapp-bot component; do
+for tpl in api-service sql-agent agency assistant email-bot telegram-bot whatsapp-bot component; do
     if ( cd "$TPL_DIR" && "$KDEPS_BIN" new "tpl-$tpl" --template "$tpl" >/dev/null 2>&1 ) \
-        && TELEGRAM_BOT_TOKEN=x WHATSAPP_ACCESS_TOKEN=x WHATSAPP_PHONE_NUMBER_ID=1 "$KDEPS_BIN" validate "$TPL_DIR/tpl-$tpl" >/dev/null 2>&1; then
+        && TELEGRAM_BOT_TOKEN=x EMAIL_ADDRESS=me@example.com EMAIL_PASSWORD=x WHATSAPP_ACCESS_TOKEN=x WHATSAPP_PHONE_NUMBER_ID=1 "$KDEPS_BIN" validate "$TPL_DIR/tpl-$tpl" >/dev/null 2>&1; then
         if [ -f "$TPL_DIR/tpl-$tpl/AGENTS.md" ]; then
             test_passed "kdeps new --template $tpl - generated project validates and has AGENTS.md"
         else

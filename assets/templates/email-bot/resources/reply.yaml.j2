@@ -1,0 +1,12 @@
+actionId: reply
+name: Save the answer as a draft
+flow:
+  requires:
+    - llm
+
+component:
+  name: email_send
+  with:
+    answer: "{% raw %}{{ input() }}{% endraw %}"  # the address, the subject and the conversation come from this email
+    text: "{% raw %}{{ get('llm').message.content }}{% endraw %}"
+    draft: true  # a person reads the answer in the Drafts folder and sends it. false: the agent sends it
