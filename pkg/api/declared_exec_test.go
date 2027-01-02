@@ -58,7 +58,7 @@ func TestCallDeclaredExecTool_Errors(t *testing.T) {
 	require.ErrorContains(t, err, "t: go: exit status", "a failing run reports its exit and stderr")
 
 	_, err = callDeclaredExecTool(ctx, "t", &ExecToolSpec{Command: "kdeps-no-such-program", Install: "pkg"}, nil, nil)
-	require.ErrorContains(t, err, "t: kdeps-no-such-program not found in PATH (install pkg)")
+	require.ErrorContains(t, err, "t: kdeps-no-such-program not found in PATH (install pkg); the install command")
 
 	t.Setenv("KDEPS_ALLOW_ROOT", "")
 	_, err = callDeclaredExecTool(ctx, "t", &ExecToolSpec{Command: "go", Paths: []string{"file"}},

@@ -391,6 +391,9 @@ func printAddNext(
 		for _, need := range componentToolNeeds(comp) {
 			fmt.Fprintln(w, notices.Text("add.tool_env", "need", need))
 		}
+		if missing := uvMissing(uvUser(comp)); missing != "" {
+			fmt.Fprintln(w, "  "+missing)
+		}
 	}
 	if comp == nil {
 		// A chat step's text is in .message.content.

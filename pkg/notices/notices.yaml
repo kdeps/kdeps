@@ -28,6 +28,9 @@ new.template_component: "{name} is a component, a step for a project. In a proje
 # {src} is a project folder of the person.
 new.template_folder: "{src} is a project of yours. To make a new one from it: kdeps copy {src} {dest}"
 new.template_paid: "{name} is a paid package, so kdeps makes no project of it. Run it: kdeps run {name}"
+# kdeps new NAME --force, where the folder {dir} exists: it has the name {kept} now.
+new.old_folder: "The folder that was in {dir} is {kept} now. When you do not need it, delete it"
+new.folder_in_use: "A program can have it open: stop the agent of this folder (kdeps stop), close the terminal or editor that is in it, then run the command again"
 new.more: "More: {readme} (for a coding agent: {guide})"
 new.more.component: "For a coding agent: {guide}"
 # kdeps new --verbose: how to build on the project ({skill} the command that
@@ -873,18 +876,24 @@ export.ci.github: |-
         - name: Install kdeps
           run: |
             curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- {version}
-            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"{uv}
         - name: Check the files
           run: kdeps validate --skip-env --format github {path}
         - name: Run the evals
           run: kdeps test {path}
+# The lines at {uv}, for a project with a Python step.
+export.ci.uv.github: |2-
+        - name: Install uv, which runs the Python steps
+          run: {command}
+export.ci.uv.gitlab: |2-
+      - {command}
 export.ci.gitlab: |-
   # Written by kdeps export ci. It needs no key: a variable that a case reads goes under env: in the case.
   kdeps:
     image: python:3.12
     script:
       - curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- {version}
-      - export PATH="$HOME/.local/bin:$PATH"
+      - export PATH="$HOME/.local/bin:$PATH"{uv}
       - kdeps validate --skip-env {path}
       - kdeps test --junit results.xml {path}
     artifacts:
@@ -1053,6 +1062,10 @@ collect.ask: "Please tell me: {what}"
 collect.change: "What do you want to change?"
 collect.confirm: "Is this right?"
 
+# A step runs a program that is not on PATH (python3, tesseract, pandoc,
+# bash, ...). It is the end of the error of the step.
+programs.help: "the install command for this computer: https://kdeps.com/workflow/programs"
+
 # A step needs Python packages (browser, ocr_pdf, python with packages) and
 # uv is not on PATH. It is a part of the error of the step.
 python.no_uv: >-
@@ -1061,6 +1074,14 @@ python.no_uv: >-
   curl -LsSf https://astral.sh/uv/install.sh | sh
   (Windows PowerShell: irm https://astral.sh/uv/install.ps1 | iex),
   open a new terminal and run kdeps again
+
+# uv is not on PATH and something in the project needs it ({users} the
+# components): kdeps run, kdeps run --plan, kdeps add. And kdeps doctor .
+python.uv_install: "curl -LsSf https://astral.sh/uv/install.sh | sh"
+python.uv_install_windows: "irm https://astral.sh/uv/install.ps1 | iex"
+python.uv_missing: "uv is not installed, and these need it: {users}. Install it and open a new terminal: {command}"
+python.uv_found: "installed (needed by {users})"
+python.uv_not_found: "not installed, and these need it: {users}. Open a new terminal after the install"
 
 # kdeps lsp --vscode: after the editor took the extension ({editor} the
 # program, such as code).

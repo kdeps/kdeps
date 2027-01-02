@@ -239,6 +239,17 @@ func TestTools_BadBodies(t *testing.T) {
 	}
 }
 
+func TestDecodeArgs_TextsOfManyDocuments(t *testing.T) {
+	text := strings.Repeat("a", 2<<20)
+	args, err := decodeArgs(strings.NewReader(`{"documents":"` + text + `"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if args["documents"] != text {
+		t.Fatal("the texts did not arrive whole")
+	}
+}
+
 func TestTools_RegisterIgnoresEmpty(t *testing.T) {
 	toolMu.Lock()
 	prev := maps.Clone(toolReg)

@@ -27,6 +27,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
@@ -183,7 +184,7 @@ func callDeclaredExecTool(
 		if s.Install != "" {
 			msg += " (install " + s.Install + ")"
 		}
-		return "", errors.New(msg)
+		return "", errors.New(msg + "; " + notices.Text("programs.help"))
 	}
 	call := func(ctx context.Context, args map[string]any) (string, error) {
 		return s.runOnce(ctx, declaredRenderer{name: name, data: map[string]any{"args": args, "env": env}}, bin)
