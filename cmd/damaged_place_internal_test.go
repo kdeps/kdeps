@@ -455,9 +455,12 @@ func sweepOne(t *testing.T, line string, damage func(t *testing.T, home, project
 	defer cancel()
 	// A command that serves until somebody stops it gets that stop here.
 	signals := stopSignals
-	stopSignals = &signalFanout{}
+	// The timer keeps its own fanout: one that fires while the command ends must
+	// not stop the servers of the tests that come later.
+	own := &signalFanout{}
+	stopSignals = own
 	defer func() { stopSignals = signals }()
-	defer time.AfterFunc(100*time.Millisecond, func() { stopSignals.stop(frontStop) }).Stop()
+	defer time.AfterFunc(100*time.Millisecond, func() { own.stop(frontStop) }).Stop()
 	start := time.Now()
 	err := root.ExecuteContext(ctx)
 	took := time.Since(start)
