@@ -241,6 +241,49 @@ func TestUpload(t *testing.T) {
 	require.ErrorContains(t, err, "status 502")
 }
 
+func TestList(t *testing.T) {
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		got = r.Method + " " + r.URL.Path + " " + string(body)
+		switch r.URL.Path {
+		case "/api/v1/seller/listing/pack":
+			_, _ = w.Write([]byte(`{"listed":true,"url":"https://kdeps.io/packages/pack"}`))
+		case "/api/v1/seller/listing/odd":
+			_, _ = w.Write([]byte(`{}`))
+		case "/api/v1/seller/listing/held":
+			w.WriteHeader(http.StatusConflict)
+			_, _ = w.Write([]byte(`{"error":"an archive is held"}`))
+		case "/api/v1/seller/listing/signed-out":
+			w.WriteHeader(http.StatusUnauthorized)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	t.Setenv(URLEnv, srv.URL)
+	ctx := context.Background()
+	l := Listing{Version: "1.0.0", Type: "workflow", Tags: []string{"crm"}, Pricing: &ListingPrice{OneTime: 49}}
+
+	listed, err := List(ctx, goodSeller, "pack", l)
+	require.NoError(t, err)
+	assert.Equal(t, "https://kdeps.io/packages/pack", listed.URL)
+	assert.Equal(t, "PUT /api/v1/seller/listing/pack "+
+		`{"version":"1.0.0","type":"workflow","tags":["crm"],"pricing":{"one-time":49}}`, got)
+
+	_, err = List(ctx, "", "pack", l)
+	require.ErrorIs(t, err, ErrNotSeller)
+	_, err = List(ctx, goodSeller, "signed-out", l)
+	require.ErrorIs(t, err, ErrNotSeller)
+	// An older marketplace has no such route.
+	_, err = List(ctx, goodSeller, "old", l)
+	require.ErrorIs(t, err, ErrNoListingRoute)
+	_, err = List(ctx, goodSeller, "held", l)
+	require.ErrorContains(t, err, "an archive is held")
+	_, err = List(ctx, goodSeller, "odd", l)
+	require.ErrorContains(t, err, "no page of the package")
+}
+
 func TestSellerJSON_Errors(t *testing.T) {
 	srv, _ := sellerMarket(t)
 	var out struct{}

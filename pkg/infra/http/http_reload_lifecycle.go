@@ -81,9 +81,17 @@ func (s *Server) runHotReload(changeMsg string) {
 		s.logHotReloadFailure(reloadErr)
 		// The last good workflow keeps answering: say so where kdeps run prints.
 		fmt.Fprintln(s.noticeWriter(), notices.Text("run.reload_failed", "error", reloadErrorText(reloadErr)))
+		if s.GoBack != nil {
+			if line := s.GoBack(); line != "" {
+				fmt.Fprintln(s.noticeWriter(), "    "+line)
+			}
+		}
 		return
 	}
 	s.logHotReloadSuccess()
+	if s.Loaded != nil {
+		s.Loaded()
+	}
 	if wasBroken {
 		fmt.Fprintln(s.noticeWriter(), notices.Text("run.reload_fixed"))
 	}

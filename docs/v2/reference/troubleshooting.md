@@ -34,7 +34,7 @@ kdeps run --dev --debug   # runs with the full log
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
 
-To see what each step returned, run `kdeps replay --show`. To try again with the same input after a change, run `kdeps replay`. Both need `kdeps run --dev`: [Debug an agent on your computer](/workflow/debug).
+To see what each step returned, run `kdeps replay --show`. To try again with the same input after a change, run `kdeps replay`. Both need `kdeps run --dev`: [Debug an agent on your computer](/workflow/debug). To go back to the version that worked, run [`kdeps undo`](/workflow/undo) (in a release after 3.49.0).
 
 ## Project errors
 
@@ -143,6 +143,13 @@ kdeps could not write a file. The cause is not your project or your network.
 Fix: free some space, then run the command again. `kdeps clean` shows what kdeps keeps and how large it is, and removes nothing until you name it: `kdeps clean models --dry-run` lists each model. To keep the models on another disk, run `kdeps config --set llm.models_dir=FOLDER`.
 
 If `kdeps new` stopped halfway, add `--force` to the next try: the folder is there already.
+
+### The kdeps assets are not installed {#kdeps-assets-are-not-installed}
+
+kdeps needs its parts, such as the schemas, and cannot download them.
+
+- **On your computer:** connect to the network and run the command again, or run the `kdeps install ...` command of the message.
+- **In a binary of `kdeps build --to binary`, on a machine with no network:** the binary was built from a folder (kdeps 3.49.0 and older). Package the project first and build from the `.kdeps` file: see [`kdeps build --to binary`](/reference/deploy/cli#kdeps-bundle-prepackage).
 
 ### Your account may not use a folder
 
@@ -890,7 +897,21 @@ Request 1, 12:18:43
     took      840 ms
 ```
 
-A value longer than 300 characters is cut. `kdeps instrument show billing-bug` without `--steps` has every value in full.
+A value longer than 300 characters is cut. `kdeps instrument show billing-bug` without `--steps` has every value in full. To see only the steps in full, read their lines in the file, also while the agent runs:
+
+::: code-group
+
+```bash [macOS or Linux]
+grep '"kind":"step_' ~/.kdeps/instrument/billing-bug/events.ndjson
+```
+
+```powershell [Windows (PowerShell)]
+Select-String -Path ~/.kdeps/instrument/billing-bug/events.ndjson -Pattern '"kind":"step_' | ForEach-Object Line
+```
+
+:::
+
+kdeps 3.48.0 and older have no `kdeps replay`. There, a recording is the way to see the data of a step.
 
 ### Validate workflow without executing
 

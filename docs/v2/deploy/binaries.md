@@ -38,7 +38,18 @@ echo $KDEPS_API_AUTH_TOKEN      # the token that callers send
 ./my-agent-1.0.0-linux-amd64
 ```
 
-The binary needs no kdeps installation and no Docker on the target machine. Add `--include-models` to put the chat models inside, for a machine with no network. That adds the size of each model: 1.1 GB for `llama3.2`, more for a larger one.
+The binary needs no kdeps installation and no Docker on the target machine. Add `--include-models` to put the chat models inside, for a machine with no network. That adds the size of each model: 1.1 GB for `llama3.2`, more for a larger one. Build from the `.kdeps` file, as above, not from the folder: see [For a machine with no network](/reference/deploy/cli#kdeps-bundle-prepackage).
+
+Each start of a binary with a model takes about half a minute, and more on Windows: it writes the model to the temporary folder. That needs free space for four times the size of the model, 4.4 GB for `llama3.2`. When the temporary folder is small, name another one: `TMPDIR=/big-disk/tmp ./my-agent-1.0.0-linux-amd64`. The files go away when the agent stops.
+
+## When macOS or Windows stops the binary
+
+The binary has no signature of a known developer. macOS and Windows can block it when a person got it from a browser or a mail program:
+
+- **macOS:** run `xattr -d com.apple.quarantine my-agent-1.0.0-darwin-arm64`, then start it.
+- **Windows:** select **More info**, then **Run anyway**. In PowerShell, `Unblock-File .\my-agent-1.0.0-windows-amd64.exe` does the same.
+
+On macOS and Linux, a downloaded file must also be made a program: `chmod +x my-agent-1.0.0-linux-amd64`.
 
 ## Read next
 

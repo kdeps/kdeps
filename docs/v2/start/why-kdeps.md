@@ -6,28 +6,9 @@ searchWords: compare comparison alternative alternatives versus vs n8n dify lang
 
 # Why kdeps?
 
-kdeps is an open-source runtime for AI workflows and agents. You write the steps as YAML files, and one binary runs them on your own machine. The models can run there too. A new project answers with PyBot, a built-in chatbot with fixed answers, until you pick a model: `kdeps model llama3.2` gives it a real local one.
+kdeps runs AI workflows and agents on your own machine. Its advantage is that the whole agent is a folder of YAML files. You review it in git, you test it with `kdeps test`, and you ship it together with its model as one binary, a container or a bootable ISO.
 
-Its advantage is that the whole agent is a folder of files. You review it in git, you test it with `kdeps test`, and you ship it together with its model as one binary, a container or a bootable ISO.
-
-One `workflow.yaml` runs as an API, a listener, a file job, or a prompt. Each event starts one run. A `chat` with `loop:` is the step where the model picks tools. You pay for the hardware it runs on.
-
-```d2
-direction: right
-
-api: "api\nHTTP request" {shape: oval}
-listen: "listen\nchat bots, webhooks, websockets" {shape: oval}
-file: "file\nstdin or path" {shape: oval}
-prompt: "interactive\nterminal prompt" {shape: oval}
-W: "workflow.yaml\nDAG, deterministic order"
-L: "chat with loop:\nagent: tools, memory"
-
-api -> W
-listen -> W
-file -> W
-prompt -> W
-W -> L: "when a step is an agent"
-```
+New here? [What is kdeps?](/start/) explains it from the start.
 
 ## kdeps fits when
 
@@ -42,7 +23,7 @@ W -> L: "when a step is an agent"
 - **You need hundreds of ready-made integrations.** kdeps has [connectors for common services](/workflow/components#chat-services) and a generic HTTP step. The large builders have more.
 - **You need the strongest models.** A small local model makes more mistakes than a large cloud model. kdeps can call a cloud model, but then your data leaves your network and you pay for each call.
 - **You need fast answers from a local model, and have no graphics card.** A short answer needs seconds, and an [agent loop](/workflow/agent-loop/) needs minutes.
-- **A long run must go on after a crash.** kdeps does not go on with a run by itself. Two things help: a list with [`resume: true`](/workflow/items#long-lists-that-stop) skips the items that are done when you start it again, and [`kdeps replay`](/workflow/debug#run-the-request-again) repeats a request of `kdeps run --dev` from the step that failed. [Reliability](/reference/reliability#not-covered) says what you must do yourself.
+- **A long run must go on after a crash.** kdeps does not go on with a run by itself. A list with [`resume: true`](/workflow/items#long-lists-that-stop) skips the items that are done when you start it again. [Reliability](/reference/reliability#not-covered) says what you must do yourself.
 - **Your users sign in with the accounts of your company.** The API of kdeps knows [tokens](/reference/security#a-token-for-each-client), and no single sign-on. Put a proxy that does the sign-in in front of it.
 - **Your logic needs a full programming language.** kdeps runs your Python and shell scripts as steps, but the flow is YAML. A code framework gives you more control.
 - **You want a large community or a long history.** See [How mature is kdeps?](#how-mature-is-kdeps)

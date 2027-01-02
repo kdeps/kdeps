@@ -747,6 +747,9 @@ publish.type: "--type {type} is not an asset pack type. Use asset-group or profi
 publish.folder: "{path} is a folder, and kdeps publish takes an archive.\nMake the archive:\n  kdeps build --to package {path}"
 publish.too_large: "the archive is larger than 50 MB: kdeps.io does not take it"
 publish.next: "Uploaded. Add the formula above as formulas/{name}.yaml in a pull request to kdeps/registry. {name} is for sale when the pull request is merged.\nIts page on kdeps.io shows the README.md of the package, with the pictures and videos that the README names. Those files are public; every other file is only for buyers"
+publish.listed: "{name} {version} is for sale now: {url}\nYou are done: there is no pull request to open. kdeps store buy {name} and kdeps install {name} find it some minutes from now, when the registry has its copy.\nIts page shows the README.md of the package, with the pictures and videos that the README names. Those files are public; every other file is only for buyers"
+publish.group_listed: "The group {group} of {name} is for sale now: {url}"
+publish.not_listed: "kdeps.io has the upload of {name} {version}, and did not put it on sale: {why}\nCorrect that and run the same command again: the upload is not sent twice as a new version"
 # kdeps publish, free ({url} is a page of GitHub, {ref} is OWNER/REPO@TAG).
 publish.next_new: "Next: send the formula to the list of kdeps.io. Open this page, sign in to GitHub, and propose the file as a pull request.\nThe page has the formula filled in; if it is empty, copy the formula from above:\n\n  {url}\n\nWhen it is merged, everybody can type: kdeps install {name}"
 publish.next_update: "Next: {name} {old} is in the list of kdeps.io. To replace it with {version}, open this page, sign in to GitHub, put the\nformula from above in place of the whole text, and propose the change as a pull request:\n\n  {url}\n\nWhen it is merged, everybody who has {name} can type: kdeps upgrade {name}"
@@ -818,6 +821,34 @@ replay.saved: |-
   Add what the answer must have under assert:, then run: kdeps test --run {name}
 # After it: chat steps whose mock: kdeps cannot write.
 replay.saved_by_hand: "The test calls the model for {steps}. To test without a model, write what the model would say under mock:."
+
+# Below a change of kdeps add, rename, remove, model or validate --fix.
+undo.hint: "Take it back: {command}"
+# The same commands, when the project could not be kept first.
+undo.not_kept: "kdeps undo cannot take this back: {error}"
+# kdeps undo, kdeps history: KDEPS_KEEP_VERSIONS=false.
+undo.off: "No version is kept: KDEPS_KEEP_VERSIONS is false. Unset it to keep the versions from now on."
+# kdeps undo: nothing to go back to.
+undo.none: "There is no earlier version. kdeps keeps one each time kdeps run --dev loads a change, and before each command that changes the project."
+undo.no_redo: "There is no later version to go forward to. To see the versions: kdeps history"
+undo.no_working: "No other version answered a request of kdeps run --dev or passed its tests. To see the versions: kdeps history"
+# kdeps undo: {version} is "version 3 (10:42:03, kdeps model llama3.2)".
+undo.done: "The project is in {version} again:"
+undo.would: "kdeps undo would go to {version}, and nothing was changed now:"
+undo.same: "Nothing is different from {version}."
+undo.since: "Changed since {version}:"
+undo.again: "Changed your mind: {command}"
+undo.see_lines: "To see each line: {command}"
+undo.large: "Not changed, because kdeps keeps no file of more than 1 MB: {files}"
+undo.named: |-
+  Version {number} has the name "{name}".
+  To go back to it: {command}
+undo.list_next: |-
+
+  Take back the last change: {undo}
+  What changed since a version: {history}
+# Below the error of a project that does not load: the last version did.
+undo.go_back: "Go back to the version of {at}, which loaded: {command}"
 
 # kdeps feedback --save --expect: the test that it wrote.
 feedback.saved: |-

@@ -42,6 +42,16 @@ func (e *Engine) SetEmitter(em events.Emitter) {
 	e.emitter = withInstrument(em)
 }
 
+// WatchRuns tells w how each run of the engine ends.
+func (e *Engine) WatchRuns(w RunWatcher) { e.watcher = w }
+
+// Loaded tells the watcher of the runs that a project that changed is loaded.
+func (e *Engine) Loaded() {
+	if e.watcher != nil {
+		e.watcher.Loaded()
+	}
+}
+
 // withInstrument adds the instrumented session's recorder to em, when a
 // session is recording.
 func withInstrument(em events.Emitter) events.Emitter {

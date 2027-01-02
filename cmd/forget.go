@@ -36,6 +36,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/history"
 	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/knowledge"
 	"github.com/kdeps/kdeps/v3/pkg/later"
@@ -61,9 +62,10 @@ kdeps forget looks in the conversations of chats with loop.session, the values
 of visitors (session:), the values that workflows save ('saved'), jobs for
 later, the results of lists that go on after a stop (flow.resume), what
 kdeps alerts shows, what listeners keep, the last requests of kdeps run --dev,
-what people said about answers, what you typed in kdeps run, runs recorded with
---instrument, indexes and temporary files. It deletes the whole conversation, session,
-value or recording, not only the text. It asks first.
+what people said about answers, the earlier versions of your projects (kdeps
+undo), what you typed in kdeps run, runs recorded with --instrument, indexes and
+temporary files. It deletes the whole conversation, session, value, version or
+recording, not only the text. It asks first.
 
 It also names the notes and other files of ~/.kdeps with the text, and does not
 change them. It does not look in your project folders or in databases of your
@@ -193,6 +195,7 @@ func forgetKinds() []string {
 		"listeners",
 		"requests",
 		"feedback",
+		"versions",
 		"prompts",
 		"logs",
 		"indexes",
@@ -237,6 +240,9 @@ func planForget(search *textSearch) (*forgetPlan, error) {
 				continue
 			case "requests":
 				plan.requests(item, search)
+				continue
+			case "versions":
+				plan.versions(item, search)
 				continue
 			case "items", "listeners", "prompts", "feedback":
 				plan.files(item, search)
@@ -335,6 +341,29 @@ func (p *forgetPlan) requests(item keptItem, search *textSearch) {
 				)
 			}
 		}
+	}
+}
+
+// versions adds the earlier versions of one project with a text, such as a test
+// that was made from the request of a person. The others stay.
+func (p *forgetPlan) versions(item keptItem, search *textSearch) {
+	for _, dir := range item.paths {
+		store := history.At(dir)
+		numbers, err := store.With(search.in)
+		if err != nil || len(numbers) == 0 {
+			continue
+		}
+		p.items = append(p.items, keptItem{
+			name: fmt.Sprintf("%s (%s)", item.name, countOf(len(numbers), "version")), used: item.used,
+			drop: func() error {
+				release, holdErr := store.Hold(versionWait)
+				if holdErr != nil {
+					return holdErr
+				}
+				defer release()
+				return store.Remove(numbers)
+			},
+		})
 	}
 }
 

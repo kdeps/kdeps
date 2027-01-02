@@ -23,7 +23,7 @@ kdeps build --to binary myagent-1.0.0.kdeps --kdeps-version 3.49.0
 
 ## How it works
 
-kdeps adds the archive to the end of the kdeps binary. A 24-byte magic trailer marks the start of the archive, so the binary can find it at startup. When you run the prepackaged binary, it finds the embedded `.kdeps` archive and runs it automatically, exactly like `kdeps run`. The archive also has the kdeps assets of the packaging machine (harness, tool definitions, model registries, ...) under `.kdeps-assets/`. As a result, the binary runs offline with these assets.
+kdeps adds the archive to the end of the kdeps binary. A 24-byte magic trailer marks the start of the archive, so the binary can find it at startup. When you run the prepackaged binary, it finds the embedded `.kdeps` archive and runs it automatically, exactly like `kdeps run`. The archive also has the kdeps assets of the packaging machine (harness, tool definitions, model registries, ...) under `.kdeps-assets/`. As a result, the binary runs offline with these assets. With kdeps 3.49.0 and older, build from a `.kdeps` file for that, not from a folder: see [Packaging commands](/reference/deploy/cli#kdeps-bundle-prepackage).
 
 ```d2
 direction: down
@@ -148,8 +148,10 @@ chmod +x my-agent-1.0.0-linux-amd64
 ./my-agent-1.0.0-linux-amd64
 
 # Windows
-my-agent-1.0.0-windows-amd64.exe
+.\my-agent-1.0.0-windows-amd64.exe
 ```
+
+When macOS or Windows blocks the file, see [When macOS or Windows stops the binary](/deploy/binaries#when-macos-or-windows-stops-the-binary).
 
 The binary listens on `portNum` under `deploy:` `apiServer:` in `workflow.yaml` (default 16395). Workflow routes require `KDEPS_API_AUTH_TOKEN` (or `api_auth_token` in `~/.kdeps/config.yaml`):
 

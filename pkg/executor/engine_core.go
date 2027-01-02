@@ -83,8 +83,19 @@ type Engine struct {
 	// requests keeps the last requests and what their steps returned, for
 	// kdeps replay. Nil keeps none.
 	requests *replay.Store
+	// watcher hears of each run, for kdeps run --dev. Nil hears nothing.
+	watcher RunWatcher
 	// stepHashes keeps what the steps of each workflow were before its first run.
 	stepHashes sync.Map
+}
+
+// RunWatcher hears when a project that changed is loaded, and how each run ends.
+type RunWatcher interface {
+	// Loaded says that the files as they are now are the ones that run.
+	Loaded()
+	// Starts says that a run starts. The engine calls the returned function
+	// with the error of the run, or nil.
+	Starts() func(err error)
 }
 
 type inputValidator interface {

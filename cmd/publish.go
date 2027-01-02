@@ -69,7 +69,7 @@ registry, with a link to send it. You need no upload to kdeps.io and no sign-in
 there. --no-fetch skips the download: the checksum and the type stay empty for
 you to fill in.
 
-With a price: kdeps uploads FILE to kdeps.io, and prints the formula. Sign in
+With a price: kdeps uploads FILE to kdeps.io, which puts it on sale. Sign in
 one time: kdeps store seller login.
 
 FILE is an archive from kdeps build --to package (.kdeps, .kagency, .komponent),
@@ -82,13 +82,15 @@ the pictures and videos that the README names with a relative path, such as
 ![A demo](screenshots/demo.mp4). Those files are public. Every other file of
 the archive is only for buyers.
 
-kdeps prints the formula with the price, your seller name and the checksum.
-Open a pull request to kdeps/registry that adds the formula as
-formulas/<name>.yaml. After the merge, people can buy the package.
+The package is for sale when the command ends: you open no pull request.
+kdeps.io writes the formula and gives the registry its copy some minutes
+later. From then, kdeps store buy and kdeps install find the package. To
+change the price, run the command again with the new price. A new version is
+a new archive: publish it the same way.
 
 An asset pack has no project file: give --name, --version and --type. To
-sell a part of a pack on its own, upload the archive of that part with
---group. kdeps prints the lines to add under groups: in the formula.
+sell a part of a pack on its own, publish the pack first, then upload the
+archive of that part with --group.
 
 A version does not change after you publish it: a new archive needs a new
 version.`
@@ -177,17 +179,59 @@ func runPublish(cmd *cobra.Command, file string, o publishOptions) error {
 		return sellerError(err)
 	}
 	if o.group != "" {
-		return printGroupYAML(w, f.Name, formulas.Group{
+		return listGroup(cmd, token, f, formulas.Group{
 			Name: o.group, Items: up.Items, Monthly: o.monthly, OneTime: o.oneTime, SHA256: up.SHA256,
 		})
 	}
 	f.Tarball, f.SHA256, f.Seller = up.Tarball, up.SHA256, up.Seller
 	f.Pricing = &formulas.Pricing{Monthly: o.monthly, OneTime: o.oneTime, Currency: "USD"}
-	if _, err = printFormulaYAML(w, f); err != nil {
-		return err
+	listed, err := license.List(processParent(cmd.Context()), token, f.Name, license.Listing{
+		Version: f.Version, Type: f.Type, Description: f.Description, Tags: f.Tags, License: f.License,
+		Pricing: &license.ListingPrice{Monthly: o.monthly, OneTime: o.oneTime},
+	})
+	switch {
+	case errors.Is(err, license.ErrNoListingRoute):
+		// A marketplace that does not list by itself: the formula goes to
+		// the registry by hand.
+		if _, err = printFormulaYAML(w, f); err != nil {
+			return err
+		}
+		fmt.Fprintln(cmd.ErrOrStderr(), notices.Text("publish.next", "name", f.Name))
+		return nil
+	case err != nil:
+		return notListed(f.Name, f.Version, err)
 	}
-	fmt.Fprintln(cmd.ErrOrStderr(), notices.Text("publish.next", "name", f.Name))
+	fmt.Fprintln(w, notices.Text("publish.listed", "name", f.Name, "version", f.Version, "url", listed.URL))
 	return nil
+}
+
+// listGroup puts one group of a pack on sale. A marketplace that does not
+// list by itself gets the lines for the formula printed.
+func listGroup(cmd *cobra.Command, token string, f formulas.Formula, g formulas.Group) error {
+	listed, err := license.List(processParent(cmd.Context()), token, f.Name, license.Listing{
+		Version: f.Version,
+		Group: &license.ListingGroup{
+			Name: g.Name, Items: g.Items, ListingPrice: license.ListingPrice{Monthly: g.Monthly, OneTime: g.OneTime},
+		},
+	})
+	switch {
+	case errors.Is(err, license.ErrNoListingRoute):
+		return printGroupYAML(cmd.OutOrStdout(), f.Name, g)
+	case err != nil:
+		return notListed(f.Name, f.Version, err)
+	}
+	fmt.Fprintln(cmd.OutOrStdout(),
+		notices.Text("publish.group_listed", "group", g.Name, "name", f.Name, "url", listed.URL))
+	return nil
+}
+
+// notListed is the error of an upload that the marketplace stored and did
+// not put on sale.
+func notListed(name, version string, err error) error {
+	if errors.Is(err, license.ErrNotSeller) {
+		return sellerError(err)
+	}
+	return errors.New(notices.Text("publish.not_listed", "name", name, "version", version, "why", err.Error()))
 }
 
 func readPublishArchive(file string) ([]byte, error) {

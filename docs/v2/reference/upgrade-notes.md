@@ -21,7 +21,15 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 ## After 3.49.0 (in the nightly build, not in a release yet)
 
-**You must do:** nothing in most projects.
+We ran 128 projects with 3.49.0 and with the code after it: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. We also started the 49 agents that have an API, and sent them the same requests: the answers were the same, also with the data that 3.49.0 had saved. No project file needs a change for the new version to read it.
+
+**You must do:** nothing in most projects. Look if one of these is yours. "Changed" has the details of each.
+
+| Your project | What to do |
+|---|---|
+| Has a Docker image on Ubuntu, and a volume on `/app/.kdeps` | Mount the volume on `/home/kdeps/.kdeps`. |
+| Has a chat step with `backend: ollama`, a Docker image, and an Ollama that runs outside the image | Give the step its `baseURL`, or set `installOllama: false`. |
+| Runs in Docker, and has two databases in folders with the same last name, such as `data/` and `/data/` | Copy the second database to its new volume. |
 
 **With 3.49.0, `kdeps upgrade` brings some of these changes now.** It downloads the newest Docker templates. Run it, then build the image again:
 
@@ -34,6 +42,7 @@ The other changes need the next release.
 **Changed:**
 
 - New: kdeps can [send you a message when an agent fails](/deploy/alerts), in Slack, Teams, Telegram, Discord or by email. Set `KDEPS_ALERT_TO` in `.env`. This needs a kdeps release after 3.49.0.
+- In a release after 3.49.0, kdeps keeps the last 100 versions of the files of a project in `~/.kdeps/projects`, so that [`kdeps undo`](/workflow/undo) can take a change back. It makes one when `kdeps run --dev` loads a change, and when `kdeps new`, `add`, `rename`, `remove`, `model`, `validate --fix` or `test` runs. The versions have no `.env` and no data files. Set `KDEPS_KEEP_VERSIONS=false` to keep none.
 - `kdeps build` can put Ollama in a CPU image again, and the image starts Ollama and downloads the models of its chat steps before it takes requests. Before, the build stopped with `mv: can't rename`, an image that did build gave `MODEL_NOT_FOUND` for the first question, and with `backend: ollama` only in `~/.kdeps/config.yaml` the container used a llamafile. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).
 - `kdeps run` starts Ollama before it downloads an Ollama model. Before, the first question failed when Ollama did not run yet.
 - For a CPU image with Ollama, `kdeps build` now takes the newest version that `alpine/ollama` has. Before, the build failed in the days after an Ollama release, when that image did not have it yet.
@@ -42,13 +51,23 @@ The other changes need the next release.
 - `kdeps validate` now reads `KDEPS_DEFAULT_BACKEND` from `deploy.runtime.env` when your shell does not set it. Before, it refused a model name of Ollama in such a project, though `kdeps run` started it.
 - `required:` accepts a field that has an uploaded file. Before, it refused such a request with "field is required". With `type: file` in a rule, kdeps also checks the kind and the number of the files. See [Uploaded files](/reference/workflow/validation#uploaded-files).
 - For a route that takes a file, the command that `kdeps run` prints and the file of `kdeps export openapi` send a form (`multipart/form-data`). Before, they sent JSON, which cannot hold a file.
+- The file of `kdeps export openapi` has the `description:` of each route. Before, it left that text out. Read your descriptions before you give the file to other people.
+- With no `exposeHeaders` in `cors:`, a browser can also read the header `Kdeps-Feedback`. kdeps sends it only when `deploy.apiServer.feedback` is `true`.
 - A Docker image now has the Python version of `deploy.runtime`, and its steps use the packages that the build installed. Before, the container downloaded Python and the packages again at the first call, so it did not work with no network. Build the image again.
 - In `pythonPackages` and `osPackages`, a limit such as `pandas>=2.0` now has an effect in the image. Before, the build installed the newest version.
 - An image on Ubuntu with `osPackages` that add a system user, such as `ffmpeg` or `chromium`, now builds. Before, it stopped with `GID '999' already exists`.
 - In an Ubuntu image, the home folder is now `/home/kdeps`, as on Alpine. Before, it was `/app`. If you mount a volume on `/app/.kdeps` of an Ubuntu image, mount it on `/home/kdeps/.kdeps`.
 - The `docker-compose.yml` of `kdeps build --to package` has a volume for what the agent saves. An agent can also write in a volume on the folder of `session.path` and of `cacheDir`. Before, it stopped with `permission denied`. To get the new file, delete a `docker-compose.yml` that you edited, then run the command again. See [Keep the data](/deploy/docker#keep-the-data).
+- When two databases are in folders with the same last name, such as `data/` and `/data/`, each folder now has a volume of its own. Before, one volume held both. The folder in the project keeps the volume `NAME-data`. The other one gets `NAME-data-2`, which is empty at first: copy its database from the old volume.
+- An image with Ollama now also has the model files of the chat steps that do not use Ollama. Before, the container downloaded them at the first question.
 - The `docker run` line and the `docker-compose.yml` open port 80 for `letsEncrypt`, and the port of a web server that has its own.
 - `requirementsFile` is now relative to `workflow.yaml`, also when you start kdeps in another folder. kdeps installs the packages again one time, and again after each change of the file.
+
+**Good to know:**
+
+- `kdeps add page` makes a web page with a form for each route of your agent. See [Make a web page for your agent](/workflow/web-page).
+- With `feedback: true`, people can say that an answer is wrong, and `kdeps feedback` shows it (after 3.49.0). Without it, nothing changes in an answer. See [Hear when an answer is wrong](/workflow/feedback).
+- `kdeps --version` and `kdeps --help` no longer ask about usage reports. `kdeps new` and `kdeps run` ask it, one time.
 
 ## 3.49.0
 

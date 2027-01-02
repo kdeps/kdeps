@@ -74,14 +74,9 @@ The [Glossary](/reference/glossary) has every term.
 
 ## Why people use it
 
-- **It runs on your hardware.** Models can run on your own computer, with no account. Nothing leaves your network unless a step sends it.
-- **It has no bill for each call.** kdeps is open source, and a local model costs the electricity that it uses.
-- **You can review it.** The logic is YAML in git. The steps run in a fixed order, and checks run before the model.
-- **It ships as one unit.** The same files become a container image, one binary with the model inside, or a bootable ISO.
+It runs on your own hardware, with no account and no bill for each call. The agent is a folder of files that you can review in git. It ships as one unit: a container image, one binary with the model inside, or a bootable ISO. A cloud model, such as Claude or GPT, is one setting.
 
 kdeps is not the best tool for each task. It has no visual editor, and a small local model makes more mistakes than a large cloud model. [Why kdeps?](/start/why-kdeps) says when another tool is better.
-
-You can also use a cloud model, such as Claude or GPT. That is one setting on your machine.
 
 ## Read next
 

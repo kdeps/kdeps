@@ -35,12 +35,10 @@ If no step has `chat:`, kdeps downloads no model and starts no model server, so 
 
 ## Who can reach the server
 
-- **The API routes need the API token.** With no token, and no terminal to make one in, the server does not start.
-- **`/health` and the pages of a `webServer` need no token.**
-- **The `/_kdeps/*` management routes** use `KDEPS_MANAGEMENT_TOKEN`. Until you set it, they answer `503`.
-- **Other machines on the network can reach the server.** With no `hostIp`, it listens on every network interface (`0.0.0.0`). Set `hostIp: "127.0.0.1"` under `apiServer` to keep it on this computer.
+- **The API needs a token.** `/health` and the pages of a `webServer` do not.
+- **Other computers in the network can reach the server.** To keep it on this computer, set `hostIp: "127.0.0.1"` under `apiServer`.
 
-See [Security](/reference/security).
+[Security](/reference/security) has the rest, such as the token of the management routes.
 
 ## The commands
 
@@ -55,9 +53,9 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 
 | The agent | Guides |
 | :--- | :--- |
-| Runs on a schedule, or when something changes | [Watch for changes](/workflow/watch) |
+| Runs on a schedule, or when something changes | [Run on a schedule](/workflow/watch#run-on-a-schedule), [Watch for changes](/workflow/watch) |
 | Stores data | [Store data](/workflow/databases) |
-| Chats and sends messages | [Chat bots](/workflow/chat-bots), [Collect details in a chat](/workflow/collect-details), [Letters and emails to a list](/workflow/letters), [Calendars and appointments](/workflow/calendar), [Work in any language](/workflow/languages) |
+| Chats and sends messages | [Chat bots](/workflow/chat-bots), [Collect details in a chat](/workflow/collect-details), [Reminders and follow-ups](/workflow/later), [Letters and emails to a list](/workflow/letters), [Calendars and appointments](/workflow/calendar), [Work in any language](/workflow/languages) |
 | Answers from your own data | [Answer from your own documents](/workflow/answer-from-documents), [Ask questions about your tables](/workflow/ask-tables), [Read a whole website](/workflow/websites) |
 | Reads and makes files | [Excel, Word and PowerPoint files](/workflow/office-files), [PDF files](/workflow/pdf), [Make a report](/workflow/reports), [JSON, XML, YAML and other data files](/workflow/data-files), [Markdown and web pages](/workflow/markdown-html), [Charts and graphs](/workflow/charts), [QR codes and barcodes](/workflow/qr-codes), [Zip files and saved emails](/workflow/zip-and-email), [Pictures and photos](/workflow/pictures), [Recordings, transcripts and subtitles](/workflow/recordings), [Files on a server](/workflow/file-servers) |
 | Calls a service on the web | [Use an API from its documentation](/workflow/use-an-api) |
@@ -67,23 +65,19 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 
 [Find a component](/workflow/components) lists the ready-made steps.
 
-## Common tasks
+## Work on your agent
 
-- [Chat bots](/workflow/chat-bots) - answer on Telegram, Slack, Discord or WhatsApp
-- [Run on a schedule](/workflow/watch#run-on-a-schedule) - a job each morning, or when something changes
-- [More than one route](/workflow/route-restrictions#one-answer-for-each-route) - each route with its own steps and its own answer
-- [Store data](/workflow/databases) - a database that stays after a restart
-- [See how the steps fit together](/workflow/see-the-steps) - a list, or a diagram for the README
-- [Make a web page for your agent](/workflow/web-page) - a form for each route, with no HTML
-- [Show your agent to other people](/workflow/share) - a link and a QR code for a phone or a colleague
-- [Ask a person first](/workflow/approvals) - a step that waits for a yes
-- [Secrets and API keys](/workflow/secrets) - also the key of a hosted model
-- [Test a workflow](/workflow/testing) - with no model and no API key
-- [Find the better model or prompt](/workflow/compare-models) - two models, or your change and the last commit, next to each other
-- [Hear when an answer is wrong](/workflow/feedback) - people rate the answers, and you read what they say
-- [Usage and cost](/workflow/usage) - tokens and money
-- [Your data on disk](/workflow/data-on-disk) - what kdeps keeps, and how to delete it
-- [Put your agent online](/deploy/online) - a page that other people can open, with HTTPS
+| You want to | Read |
+| :--- | :--- |
+| Give each route its own steps and answer | [More than one route](/workflow/route-restrictions#one-answer-for-each-route) |
+| Keep a key out of the files | [Secrets and API keys](/workflow/secrets) |
+| Find a fault | [Debug on your computer](/workflow/debug), [See how the steps fit together](/workflow/see-the-steps) |
+| Take back a change | [Go back after a change](/workflow/undo) |
+| Check it with no model | [Test a workflow](/workflow/testing) |
+| Get better answers | [Find the better model or prompt](/workflow/compare-models), [Hear when an answer is wrong](/workflow/feedback) |
+| Ask a person before a step | [Approvals](/workflow/approvals) |
+| Let other people use it | [Make a web page](/workflow/web-page), [Show it with a link](/workflow/share), [Put it online](/deploy/online) |
+| See what it uses and keeps | [Usage and cost](/workflow/usage), [Your data on disk](/workflow/data-on-disk) |
 
 ## Read next
 

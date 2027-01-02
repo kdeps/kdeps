@@ -346,3 +346,65 @@ func Upload(ctx context.Context, token, name, version, group string, archive []b
 	}
 	return u, nil
 }
+
+// ErrNoListingRoute is returned by a marketplace that cannot put a package
+// on sale by itself: its seller adds the formula to the registry by hand.
+var ErrNoListingRoute = errors.New("the marketplace does not list a package by itself")
+
+// ListingPrice is the price of a listing or of a group, in US dollars: one
+// of the two.
+type ListingPrice struct {
+	Monthly float64 `json:"monthly,omitempty"`
+	OneTime float64 `json:"one-time,omitempty"`
+}
+
+// ListingGroup is one group of a pack, sold on its own.
+type ListingGroup struct {
+	Name  string   `json:"name"`
+	Items []string `json:"items"`
+	ListingPrice
+}
+
+// Listing is what a seller sends to put an uploaded version on sale: the
+// package with Pricing, or one Group of a pack that is on sale.
+type Listing struct {
+	Version     string        `json:"version"`
+	Type        string        `json:"type,omitempty"`
+	Description string        `json:"description,omitempty"`
+	Tags        []string      `json:"tags,omitempty"`
+	License     string        `json:"license,omitempty"`
+	Pricing     *ListingPrice `json:"pricing,omitempty"`
+	Group       *ListingGroup `json:"group,omitempty"`
+}
+
+// Listed is a package that is on sale.
+type Listed struct {
+	// URL is the page of the package on the marketplace.
+	URL string `json:"url"`
+}
+
+// List puts an uploaded version of name on sale, or changes its price. The
+// marketplace makes the formula and gives the registry its copy: the seller
+// opens no pull request.
+func List(ctx context.Context, token, name string, l Listing) (Listed, error) {
+	var out Listed
+	if token == "" {
+		return out, ErrNotSeller
+	}
+	body, err := json.Marshal(l)
+	if err != nil {
+		return out, err
+	}
+	path := "/api/v1/seller/listing/" + url.PathEscape(name)
+	status, data, err := sellerCall(ctx, http.MethodPut, path, token, body, requestTimeout)
+	if status == http.StatusNotFound || status == http.StatusMethodNotAllowed {
+		return out, ErrNoListingRoute
+	}
+	if err != nil {
+		return out, err
+	}
+	if err = json.Unmarshal(data, &out); err != nil || out.URL == "" {
+		return out, errors.New("read the marketplace answer: no page of the package")
+	}
+	return out, nil
+}

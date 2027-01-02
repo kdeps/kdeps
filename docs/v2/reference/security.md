@@ -23,7 +23,19 @@ A -> B -> C -> D -> E -> F
 
 ## Authentication
 
-When you configure `apiServer`, authentication is necessary. Each request must include the token in `Authorization: Bearer <token>` or `X-Api-Key: <token>`. The `/health` endpoint never needs a token. `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN` instead (see [Management API](./management-api.md)). With [`feedback: true`](/workflow/feedback), the address in `meta.feedback` of an answer needs no token: it has a random ID that only the caller of that answer gets, and it only takes a rating of that answer. [`kdeps run --share`](/workflow/share) gives each person who opens its link a token that ends when kdeps stops (in a release after 3.49.0). kdeps refuses to start the API server without a token. The [kdeps API](/reference/glossary#kdeps-api) is a separate loopback listener (`KDEPS_API_TOKEN`) and is not this workflow gate.
+The API needs a token: kdeps refuses to start the API server without one. Each request sends it in `Authorization: Bearer <token>` or in `X-Api-Key: <token>`.
+
+| Address | Token |
+|---|---|
+| The API routes, `/mcp`, `/a2a` | The API token, or [a token for each client](#a-token-for-each-client) |
+| A route with [`public: true`](#public-routes), the pages of `webServer` | None |
+| `/health` | None |
+| `/_kdeps/*` (management) | `KDEPS_MANAGEMENT_TOKEN`: see [Management API](./management-api.md) |
+| The address in `meta.feedback` of an answer, with [`feedback: true`](/workflow/feedback) | None. It has a random ID that only the caller of that answer gets, and it only takes a rating of that answer. |
+
+[`kdeps run --share`](/workflow/share) gives each person who opens its link a token that ends when kdeps stops (in a release after 3.49.0).
+
+The [kdeps API](/reference/glossary#kdeps-api) is a separate loopback listener (`KDEPS_API_TOKEN`). It does not use these tokens.
 
 ### Public routes
 
@@ -167,9 +179,12 @@ When you configure only `webServer` (no `apiServer`), kdeps does not enforce bea
 
 ## Rate limiting
 
-Limit requests per client using a token-bucket algorithm. A client is a name under [`api_clients`](#a-token-for-each-client), or else an IP address. `requestsPerMinute` is the rate at which a client gets requests back: with 30, one more request every 2 seconds. `burst` is the most requests that a client can send at once, after a time with no requests. With no `burst`, it is the value of `requestsPerMinute`. So a client that starts with a full `burst` of 30 and then goes on at the rate can send about 60 requests in the first minute. For a lower peak, set a smaller `burst`. Clients that exceed the limit receive a `429` response. Its `Retry-After` header has the seconds until the next request passes. Requests with a wrong token count too, so nobody can try tokens without a limit.
+A server with no `rateLimit` block allows 600 requests a minute per IP, with a burst of 120. Above the limit, a client gets a `429` response. Its `Retry-After` header has the seconds until the next request passes.
 
-The limit is on by default: a server with no `rateLimit` block allows 600 requests a minute per IP, with a burst of 120. Set `requestsPerMinute: 0` to turn it off, for example behind a gateway that already limits requests.
+- **A client** is a name under [`api_clients`](#a-token-for-each-client), or else an IP address.
+- **`requestsPerMinute`** is the rate at which a client gets requests back: with 30, one more request every 2 seconds. `0` turns the limit off, for example behind a gateway that already limits requests.
+- **`burst`** is the most requests that a client can send at once, after a time with no requests. With no `burst`, it is the value of `requestsPerMinute`. A client that starts with a full `burst` of 30 and then goes on at the rate can send about 60 requests in the first minute. For a lower peak, set a smaller `burst`.
+- **Requests with a wrong token** count too, so nobody can try tokens without a limit.
 
 ```yaml
 # workflow.yaml

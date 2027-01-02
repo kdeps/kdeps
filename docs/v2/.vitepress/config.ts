@@ -159,6 +159,7 @@ const readingPath: [string, string, string][] = [
   ['Data and checks', 'Ask a person first', '/workflow/approvals'],
   ['Data and checks', 'See how the steps fit together', '/workflow/see-the-steps'],
   ['Data and checks', 'Debug on your computer', '/workflow/debug'],
+  ['Data and checks', 'Go back after a change', '/workflow/undo'],
   ['The model', 'LLM resource', '/workflow/resources/llm'],
   ['The model', 'Local models', '/start/local-models'],
   ['The model', 'LLM backends', '/workflow/resources/llm-backends'],
@@ -485,6 +486,7 @@ export default defineConfig({
             { text: 'Execution flow', link: '/reference/workflow/execution-flow' },
             { text: 'Function calling', link: '/reference/workflow/tools' },
             { text: 'Input sources', link: '/reference/workflow/input-sources' },
+            { text: 'Items', link: '/reference/workflow/items' },
             { text: 'Listeners', link: '/reference/workflow/listeners' },
             { text: 'Resources overview', link: '/reference/workflow/resources' },
             { text: 'Secrets reference', link: '/reference/workflow/secrets' },
@@ -734,6 +736,7 @@ export default defineConfig({
             { text: 'Ask a person first', link: '/workflow/approvals' },
             { text: 'See how the steps fit together', link: '/workflow/see-the-steps' },
             { text: 'Debug on your computer', link: '/workflow/debug' },
+            { text: 'Go back after a change', link: '/workflow/undo' },
           ]
         },
         {
@@ -924,6 +927,7 @@ export default defineConfig({
           text: 'Examples',
           items: [
             { text: 'Overview', link: '/examples/' },
+            { text: 'Applications made with kdeps', link: '/examples/apps' },
             { text: 'Document summarizer', link: '/examples/file-processor' },
             { text: 'Batch processing', link: '/examples/batch-processing' },
             { text: 'Document search (RAG)', link: '/examples/rag-search' },
@@ -1297,7 +1301,6 @@ export default defineConfig({
       'reference/workflow/expression-helpers': '/workflow/expression-helpers',
       'reference/workflow/cors': '/workflow/cors',
       'reference/workflow/sessions': '/workflow/sessions',
-      'reference/workflow/items': '/workflow/items',
       'reference/workflow/loop': '/workflow/loop',
       // Example pages: the short page and the walkthrough are one page now (2026-12).
       'reference/examples/agency': '/examples/agency',
@@ -1382,6 +1385,7 @@ async function writeLlmsTxt(srcDir: string, outDir: string) {
     '4. After each change, run `kdeps validate --format json`. It names the file, the line and the correction.',
     '5. Write a case under `evals:` for each behavior, with `mock:` for the model steps, and run `kdeps test`. It needs no model and no port.',
     '6. When a request to `kdeps run --dev` fails, `kdeps replay --show` has what each step returned, and `kdeps replay` tries it again from that step after your change: ' + `${site}/workflow/debug`,
+    '7. When a change made the project worse, `kdeps undo` takes it back, and `kdeps history` lists the versions: ' + `${site}/workflow/undo`,
     '',
     `Read the page of a task before you write its files: ${site}/workflow/components lists the tasks. Do not guess a key: the reference pages below hold every key.`,
     '',

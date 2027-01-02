@@ -33,6 +33,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/feedback"
+	"github.com/kdeps/kdeps/v3/pkg/history"
 	"github.com/kdeps/kdeps/v3/pkg/infra/python"
 	"github.com/kdeps/kdeps/v3/pkg/infra/storage"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
@@ -111,6 +112,7 @@ func keptKinds() []keptKind {
 		{"listeners", "what listeners have seen, their failed runs, and repeated requests", false,
 			func(before time.Time) []keptItem { return projectItems(before, listenerParts()...) }},
 		{"requests", "the last requests of kdeps run --dev (kdeps replay)", false, partsOfProjects(replay.Folder)},
+		{"versions", "earlier versions of your projects (kdeps undo)", false, partsOfProjects(history.Folder)},
 		{"feedback", "what people said about answers (kdeps feedback)", false, partsOfProjects(feedback.Folder)},
 		{"prompts", "what you typed in kdeps run", false, partsOfProjects("prompt")},
 		{"browser", "logins, downloads and recordings of browser steps", false, func(before time.Time) []keptItem {

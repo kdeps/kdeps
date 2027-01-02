@@ -52,7 +52,7 @@ Each is a top-level `kdeps` command.
 | `kdeps store license` | Show what your license key covers |
 | `kdeps store deactivate` | Remove the saved license key |
 | `kdeps trust [NAME]` | Let a package that you bought run without questions, after kdeps shows what its files say it can do; `NAME` can be a packed file of a bought package (`FILE.kdeps`); with no `NAME`, list the trusted packages; `--remove` makes a package ask again. See [What a paid package can do](#what-a-paid-package-can-do) |
-| `kdeps publish FILE` | Sell a package: upload its archive to kdeps.io with a price (`--monthly` or `--one-time`), and print the formula. See [Selling a package](#selling-a-package) |
+| `kdeps publish FILE` | Sell a package: upload its archive to kdeps.io with a price (`--monthly` or `--one-time`). kdeps.io puts it on sale, with no pull request. See [Selling a package](#selling-a-package) |
 | `kdeps store seller` | Show your paid packages, their sales and your balance; `kdeps store seller login`, `kdeps store seller payouts`, `kdeps store seller trace` and `kdeps store seller logout` |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
 
@@ -254,8 +254,13 @@ $ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
 
 1. **Sign in.** `kdeps store seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission: GitHub shows the request as "Access public information (read-only)". Kdeps cannot see your private repositories, and it cannot change anything in your account. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
 2. **Set up payouts.** `kdeps store seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them. To change your bank account or your details later, run `kdeps store seller payouts` again: it prints the address of your own page at Stripe, which works one time and for a few minutes. This needs a kdeps release after 3.49.0: 3.49.0 only says that payouts are ready.
-3. **Publish.** `kdeps publish` uploads the archive and prints the formula, with the price, your seller name and the checksum. Give `--monthly` for a subscription or `--one-time` for a price that the buyer pays one time. The lowest price is 5 US dollars.
-4. **Open a pull request.** Add the formula as `formulas/<name>.yaml` to `kdeps/registry`, from your own GitHub account: a check refuses a paid formula whose seller is not the author of the pull request. The package is for sale when the pull request is merged.
+3. **Publish.** `kdeps publish` uploads the archive, and kdeps.io puts the package on sale. Give `--monthly` for a subscription or `--one-time` for a price that the buyer pays one time. The lowest price is 5 US dollars. The command prints the address of the page of the package.
+
+The package is for sale when the command ends. You open no pull request: kdeps.io writes the formula, and the registry gets its copy some minutes later. From then, `kdeps store buy` and `kdeps install` find the package. To change the price, run the same command with the new price. To publish a new version, build the new archive and publish it the same way.
+
+kdeps.io does not list a package whose name is the name of a free package or of a package of another seller, or whose archive it holds (see below): the command says why.
+
+This needs a kdeps release after 3.49.0. With 3.49.0 or older, `kdeps publish` prints the formula with the price, your seller name and the checksum: add it as `formulas/<name>.yaml` to `kdeps/registry` in a pull request from your own GitHub account, and the package is for sale when the pull request is merged.
 
 kdeps.io pays you one time each month, when your balance out of the 30-day hold is 50 US dollars or more. When a buyer gets a refund after you were paid for that sale, you owe that share back: `kdeps store seller` shows the amount, and the next payouts are smaller by it.
 
@@ -275,7 +280,7 @@ A paid package has no public repository. Its page on kdeps.io shows the `README.
 - **A demo video.** Write it as a picture: `![A one minute demo](screenshots/demo.mp4)`. The page shows a player. Keep the video small, because it is part of the archive (50 MB at most) and each buyer downloads it.
 - The file types are PNG, JPEG, WebP, GIF, MP4 and WebM, and a README can show 40 files at most.
 
-**The README and the files it shows are public** when the pull request is merged. Every other file of the archive is only for buyers: a link in the README to one of them is shown as plain text. A file that your `.kdepsignore` leaves out of the package cannot be shown.
+**The README and the files it shows are public** when the package is for sale. Every other file of the archive is only for buyers: a link in the README to one of them is shown as plain text. A file that your `.kdepsignore` leaves out of the package cannot be shown.
 
 ### When a copy is shared {#when-a-copy-is-shared}
 
@@ -295,7 +300,7 @@ Downloaded: 3 times, first on 2026-12-31, last on 2027-01-02
 - The mark is not copy protection. A person can delete the file before they share a copy, and then kdeps.io cannot tell whose copy it is. The mark finds a copy that was passed on as it is, and the terms let you act on it.
 - To end the license of a buyer who shared your package, write to Kdeps with the order number.
 
-For an asset pack, give `--name`, `--version` and `--type asset-group`, because the archive has no project file. To sell a part of the pack on its own, upload the archive of that part with `--group`: kdeps prints the lines to add under `groups:` in the formula.
+For an asset pack, give `--name`, `--version` and `--type asset-group`, because the archive has no project file. To sell a part of the pack on its own, publish the pack first, then upload the archive of that part with `--group` and a price of the same kind: kdeps.io adds the group to the listing.
 
 ```bash
 kdeps publish finance-pack.tar.gz --name finance-pack --version 1.0.0 --type asset-group --monthly 15

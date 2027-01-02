@@ -187,7 +187,9 @@ func startInteractiveMode(
 	if atTerminal {
 		opts := llminput.Options{Dir: filepath.Dir(startedFrom(workflowPath))}
 		if flags != nil && flags.DevMode {
-			opts.Reload = newPromptReload(workflowPath, os.Stdout).next
+			reload := newPromptReload(workflowPath, os.Stdout)
+			reload.loaded = eng.Loaded
+			opts.Reload = reload.next
 		}
 		err = llminput.Run(ctx, workflow, eng, opts)
 	} else {

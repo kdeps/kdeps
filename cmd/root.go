@@ -473,6 +473,8 @@ var assetFreeCommands = []string{
 	"alerts",
 	"rename",
 	"remove",
+	"undo",
+	"history",
 }
 
 // commandSets are the asset sets each top-level command loads; a command
@@ -685,15 +687,17 @@ func addCommandToGroup(rootCmd *cobra.Command, groupID string, cmd *cobra.Comman
 
 func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newNewCmd())
-	addCommandToGroup(rootCmd, groupDevelop, newAddCmd())
-	addCommandToGroup(rootCmd, groupDevelop, newRenameCmd())
-	addCommandToGroup(rootCmd, groupDevelop, newRemoveCmd())
-	addCommandToGroup(rootCmd, groupDevelop, newModelCmd())
+	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newAddCmd(), nil))
+	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRenameCmd(), nil))
+	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRemoveCmd(), nil))
+	addCommandToGroup(rootCmd, groupDevelop, newUndoCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newHistoryCmd())
+	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newModelCmd(), modelChanges))
 	addCommandToGroup(rootCmd, groupDevelop, newEditCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newConfigCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newSecretCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newCommandsCmd())
-	addCommandToGroup(rootCmd, groupDevelop, newValidateCmd())
+	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newValidateCmd(), fixChanges))
 	addCommandToGroup(rootCmd, groupDevelop, newSchemaCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEvalCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newFunctionsCmd())

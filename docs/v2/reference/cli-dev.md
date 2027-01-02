@@ -23,6 +23,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Answer a step that waits for a person | [`kdeps approve`](#kdeps-approve) |
 | See what people said about answers | [`kdeps feedback`](#kdeps-feedback) |
 | Run a failed request again after a change | [`kdeps replay`](#kdeps-replay) |
+| Take back a change that broke the project | [`kdeps undo`](#kdeps-undo) |
 | Find out which model or which prompt is better | [`kdeps compare`](#kdeps-compare) |
 | See or cancel the reminders that wait | [`kdeps later`](#kdeps-later) |
 | See what fails in an agent that runs by itself | [`kdeps alerts`](#kdeps-alerts) |
@@ -809,11 +810,52 @@ Next:
 
 - kdeps deletes the file of the step and takes the step out of every `requires:` list. A `requires:` or a `flow:` that is then empty goes too.
 - kdeps does not change a line that reads the step, such as `get('fetch')` in a prompt, or a `mock:` of a test. Only you know what the line must read now, so kdeps lists each one as `FILE:LINE`.
-- A file that is not committed to git keeps a copy, `resources/fetch.yaml.bak`. kdeps does not load it.
+- A file that is not committed to git keeps a copy, `resources/fetch.yaml.bak`. kdeps does not load it. To take back the whole change, run [`kdeps undo`](#kdeps-undo) (in a release after 3.49.0).
 - The step that gives the answer (`metadata.targetActionId`) cannot go: set a different step there first. A step that is inline in `workflow.yaml` is yours to delete there.
 
 | Flag | Description | Default |
 |---|---|---|
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+
+---
+
+## `kdeps undo`
+
+Go back to an earlier version of a project, after a change that broke it: [Go back after a change](/workflow/undo). kdeps keeps a version when `kdeps run --dev` loads a change, and before and after each command that changes the project. This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps undo                          # take back the last change
+kdeps undo --working                # the last version that worked
+kdeps undo 12                       # the version 12 of kdeps history
+kdeps undo --redo                   # forward again
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--redo` | Go forward again to the version that you came from | `false` |
+| `--working` | Go to the last version that answered a request of `kdeps run --dev` or passed its tests | `false` |
+| `--file FILE` | Change only this file of the project | all files |
+| `--dry-run` | Show which files would change, and change nothing | `false` |
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+
+The command ends with code `1` when there is no version to go to.
+
+---
+
+## `kdeps history`
+
+Show the earlier versions of a project, and what changed since one: [See the versions](/workflow/undo#see-the-versions). This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps history                       # the versions, the newest first
+kdeps history 12                    # what changed since version 12
+kdeps history --save "good answers" # name the project as it is now
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--save NAME` | Give the project as it is now this name. A version with a name stays | |
+| `--format` | `text` or `json`, for the list | `text` |
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 
 ---

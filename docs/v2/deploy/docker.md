@@ -83,24 +83,6 @@ docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN \
 - **A [database](/workflow/databases) of the project** has a folder of its own. `kdeps build` prints its `-v` flag.
 - **With Compose**, there is nothing to do: the `docker-compose.yml` of `kdeps build --to package` has both volumes. See [Docker compose](/reference/deploy/docker#docker-compose).
 
-## What is in the image
-
-- **In:** `workflow.yaml` and the folders `resources/`, `data/`, `public/` and `components/` of the project, and its own limits and prompts (`events/`, `harness/`, `actions/`, `presets/`).
-- **Possibly in:** each other file in the project folder, such as notes or a key file. Name what must stay out in a `.kdepsignore` file, one name on each line.
-- **Not in:** hidden files, such as `.env` and `.git`. Give each value with `-e`.
-- The container runs as a user that is not root.
-
-## Options that you use most
-
-| Flag | What it does |
-| :--- | :--- |
-| `--tag NAME` | Gives the image a name of your own, for example `myregistry/my-agent:latest`. |
-| `--gpu cuda` | Builds for a GPU. Also `rocm`, `intel` and `vulkan`. With no flag, the image is CPU-only on Alpine. |
-| `--show-dockerfile` | Shows the Dockerfile that kdeps writes. |
-| `--no-cache` | Builds with no Docker cache. |
-
-`kdeps build` also takes a `.kdeps` file from [`kdeps build --to package`](/deploy/binaries), and an agency folder.
-
 ## When it does not work
 
 | You see | Do this |
@@ -113,6 +95,23 @@ docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN \
 | `permission denied` for a file or a folder that you mounted with `-v` | The container does not run as root: its user has the number `101` on Alpine and `999` on Ubuntu. Give it the folder, for example `sudo chown -R 101 ./data`. |
 
 `docker logs` shows the kdeps output: `Server ready!`, the "Try it" command and errors.
+
+## What is in the image
+
+- **In:** the files of the project folder. Name what must stay out, such as your notes or a key file, in a `.kdepsignore` file, one name on each line.
+- **Not in:** hidden files, such as `.env` and `.git`, and the [databases](/workflow/databases#keep-the-data-when-you-deploy) of the project. Give each value of `.env` with `-e`.
+- The container runs as a user that is not root.
+
+## Options that you use most
+
+| Flag | What it does |
+| :--- | :--- |
+| `--tag NAME` | Gives the image a name of your own, for example `myregistry/my-agent:latest`. |
+| `--gpu cuda` | Builds for a GPU. Also `rocm`, `intel` and `vulkan`. With no flag, the image is CPU-only on Alpine. |
+| `--show-dockerfile` | Shows the Dockerfile that kdeps writes. |
+| `--no-cache` | Builds with no Docker cache. |
+
+`kdeps build` also takes a `.kdeps` file from [`kdeps build --to package`](/deploy/binaries), and an agency folder.
 
 ## Read next
 
