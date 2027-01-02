@@ -26,15 +26,16 @@ case "$ARCH" in
     arm64) EFI_FORMAT=arm64-efi EFI_FILE=BOOTAA64.EFI BIOS_TOOLS= ;;
     *) EFI_FORMAT=x86_64-efi EFI_FILE=BOOTX64.EFI BIOS_TOOLS=syslinux ;;
 esac
-apk add --no-cache sfdisk mtools dosfstools qemu-img grub-efi \
+apk add --no-cache tar sfdisk mtools dosfstools qemu-img grub-efi \
     squashfs-tools kmod busybox-static $BIOS_TOOLS
 cd /work
 
 # The root filesystem. tar keeps the last of two files with one name, as the
-# system needs it: mksquashfs would keep the first when it reads the tar file.
+# system needs it: mksquashfs would keep the first when it reads the tar file,
+# and the tar of BusyBox cannot put a link in the place of a file.
 OWNER=$(stat -c %u:%g system.tar)
 mkdir /system
-tar -xf system.tar -C /system
+tar --warning=no-unknown-keyword -xf system.tar -C /system
 rm system.tar
 # LinuxKit compresses the ARM kernel, and GRUB cannot start that file
 gunzip -c < /system/boot/kernel > kernel 2>/dev/null || cp /system/boot/kernel kernel
