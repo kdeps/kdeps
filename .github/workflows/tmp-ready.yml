@@ -1,0 +1,34 @@
+name: Ready-made agents (temporary)
+on:
+  push:
+    branches: [claude/project-thread-bcxm0m]
+    paths: ['.github/workflows/tmp-ready.yml']
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [batch-processing, chatgpt-clone, codeguard-agency, design-review, embedding-rag, mcp-tools, scraper-native, search-web-native, telegram-bot, voice-assistant, bookkeeping-agency, competitor-agency, frontdesk-agency, leadscore-agency, product-agency, autoresearch-agent, docchase-agent, interview-agent, noshow-agent, persona-agent, purchasing-agent, skill-agent, status-digest-agent, prioritize, store]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get ready
+        run: |
+          curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- 3.50.0
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          git clone -q --depth 1 https://github.com/kdeps/packages ../packages-src
+          [ "${{ matrix.name }}" = voice-assistant ] && { sudo apt-get update -qq; sudo apt-get install -y -qq espeak-ng; } || true
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save playwright@1.56.1 >/dev/null
+      - name: Follow the page of the agent
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: bash tmp-ready/one.sh ${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.name }}
+          path: ${{ runner.temp }}/shots
