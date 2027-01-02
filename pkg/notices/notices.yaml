@@ -213,13 +213,15 @@ hosts.blind_step: "a list of allowed hosts is set, and kdeps cannot see or limit
 hosts.limit: "  Allowed hosts: {hosts}"
 validate.skip_env: "To check only the files, as in the check of a pull request: kdeps validate --skip-env"
 # kdeps validate --fix: after the list of changes. {files} is a number.
-fix.none: "Nothing to change: the files have the format of this kdeps."
+fix.none: "Nothing to change: kdeps has no correction for these files."
 fix.manual_only: "Nothing changed: the lines above need a change by hand."
 fix.dry_run: "Nothing changed yet: kdeps validate --fix changes {files} file(s)."
 fix.done: "Changed {files} file(s). See the changes with git diff."
 fix.done_copies: "Changed {files} file(s). Git did not have the old text of {kept} of them: it is next to each, in NAME.bak."
 # After the problems of a project that was made for an older kdeps.
 fix.hint: "This is the format of an older kdeps. To change the files to the format of this one: kdeps validate --fix"
+# After problems with a correction that is certain enough: a near name, a missing requires:.
+fix.hint_mistakes: "To let kdeps correct what it can: kdeps validate --fix"
 # A command, a flag or a project of an older kdeps, and what to use now.
 old.registry: "The registry commands have no group now: kdeps {sub}"
 old.submit: "Now: kdeps publish OWNER/REPO@TAG"
@@ -430,6 +432,15 @@ upgrade.kdeps_itself: |-
 # kdeps add: what was written and the next steps ({id} is the new step's
 # actionId, {file} its file, {target} the step that now requires it).
 add.wired: "Added {id} to the requires: of {target} ({file}), so it runs first."
+add.taken: |-
+  a step named {id} is already in {file}
+  To change it: kdeps edit {id}
+  To add another one: kdeps add {kind} {free}
+add.swapped: "the component comes first, then the name of the step: kdeps add {kind} {id}"
+add.name_flag: "The name of the step is the second word: kdeps add http_request fetch"
+# kdeps explain STEP: the word is in keys and components too. kdeps info STEP.
+explain.also: "Keys and components with the word {word}: kdeps explain {word} --verbose"
+info.step: "{id} is a step of this project: kdeps explain {id}"
 add.next_title: "Next:"
 # kdeps add FOLDER: the component folder was copied into the project, or a
 # copy was already there ({src} the folder, {dest} components/NAME).
@@ -553,11 +564,14 @@ add.fill: "  fill in the required inputs in {file}: {inputs}"
 add.edit: "  edit {file}"
 # kdeps add of a component that runs code (python, exec): request data goes in env:.
 add.code_input: "  pass request data in env: (Q: \"{{ get('q') }}\") and read {read}, not with {{ }} inside {input}:"
-add.next: "  read its output in {target}: {read}\n  kdeps validate"
+add.next: "  read its output in {target}: {read}"
 # kdeps add of a component that names the fields of its result ({read} has the
 # main one), and of one whose result is text.
-add.next_fields: "  read its output in {target}: {read} (all fields: kdeps explain {component})\n  kdeps validate"
-add.next_text: "  read its output, a text, in {target}: {read}\n  kdeps validate"
+add.next_fields: "  read its output in {target}: {read} (all fields: kdeps explain {component})"
+add.next_text: "  read its output, a text, in {target}: {read}"
+# After it, when a chat step runs before that reader.
+add.for_model: "  or give it to the model, in {target}: {read}"
+add.check: "  kdeps validate"
 add.next_chat: "  read its answer in {target}: {read}\n  kdeps validate"
 # kdeps add of a component whose tool needs a key that is not set ({need}:
 # the tool's own message, naming the variable and the vault secret).

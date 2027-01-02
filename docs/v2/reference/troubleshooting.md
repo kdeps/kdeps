@@ -225,8 +225,10 @@ A warning is a probable mistake that does not stop the project. `kdeps validate`
 
 ```text
   Reloaded, with warnings:
-    resources/response.yaml:18:12: get('lm') names no resource; did you mean get('llm')?
+    resources/response.yaml:18:12: get('lm') names no step; did you mean get('llm')?
 ```
+
+When kdeps knows the correction, as here, the last line is `To let kdeps correct what it can: kdeps validate --fix`. That command makes the change and shows it (after 3.50.0). `kdeps undo` takes it back.
 
 Mistakes in the YAML of a file come first. kdeps checks the rules between steps, such as `flow.requires`, only when it can read every file, so a second run can show more.
 
@@ -340,7 +342,7 @@ cannot fetch message from <nil> (1:13)
 
 The expression reads a field of a value that is not there. The note in parentheses says what each `get('name')` of the expression returned:
 
-- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no resource; did you mean get('llm')?` A read with no field after it, such as `get('lmm')`, can be a value of the request, so it gets this warning only when the step names `llm` in `flow.requires` and does not read it: `get('lmm') names no step; did you mean get('llm')?`. For a name that is close to no step, such as a step that you removed, the warning lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`), and the warning goes. If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
+- **is empty**: no step with that actionId ran and the request has no such field. Check the name. `kdeps validate` warns about a name that is close to an actionId: `get('llmm') names no step; did you mean get('llm')?` A read with no field after it, such as `get('lmm')`, can be a value of the request, so it gets this warning only when the step names `llm` in `flow.requires` and does not read it: `get('lmm') names no step; did you mean get('llm')?`. For a name that is close to no step, such as a step that you removed, the warning lists the steps: `get('summarize'): the project has no step summarize (steps: fetch, response)`. If the name is a value of the request that has fields, name it under `validations` (`required:` or `rules:`), and the warning goes. If the name is correct, the step did not run before this one: add it to `flow.requires` of the step that reads it. `kdeps validate` warns about it: `get('llm') reads the output of step llm, but response does not require it`.
 - **has the keys ...**: the value is there, and a field name after it is wrong or has no value. The note lists the keys of the first level. In `get('fetch').data.author.name`, `data` is there and `author` is not. To see the whole value, [record the run](#record-a-session-for-a-model-to-debug).
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Step response failed` and the log has the message.

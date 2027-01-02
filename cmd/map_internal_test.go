@@ -237,7 +237,7 @@ func TestRunMap_Mistakes(t *testing.T) {
 	out, err := kdepsMap(t, dir, mapOptions{})
 	require.Error(t, err)
 	assert.Contains(t, out, "Steps of shop:\n")
-	assert.Contains(t, out, "calls exec; reads ask\n")
+	assert.Contains(t, out, "calls exec; runs after ask\n")
 	out, err = kdepsMap(t, dir, mapOptions{format: "mermaid"})
 	require.Error(t, err)
 	assert.Empty(t, out)

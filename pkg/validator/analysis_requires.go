@@ -63,6 +63,18 @@ func detectUnrequiredReads(workflow *domain.Workflow) []AnalysisIssue {
 			if runsBefore(steps, id)[r.ActionID] {
 				continue // id runs after this step: requires cannot fix the read
 			}
+			if slices.Contains(stepReads(other), r.ActionID) {
+				issues = append(issues, AnalysisIssue{
+					ActionID: r.ActionID,
+					Severity: severityWarning,
+					Message: fmt.Sprintf(
+						"get('%s') reads the output of step %s, and %s reads %s: one of the two runs first, "+
+							"so its read is empty. Remove one of the reads",
+						id, id, id, r.ActionID,
+					),
+				})
+				continue
+			}
 			issues = append(issues, AnalysisIssue{
 				ActionID: r.ActionID,
 				Severity: severityWarning,

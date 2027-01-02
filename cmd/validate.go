@@ -78,10 +78,13 @@ of kdeps (kdeps model --list), an address, a path or a file in the models
 folder. A typing mistake in it is a mistake here, and not a chat that fails
 after kdeps run. With --skip-env it is a warning.
 
---fix changes a project that was made for an older kdeps, such as kdeps v2, to
-the format of this one, and then validates it. It moves lines and keeps your
-comments. What it cannot decide, it lists for you to change. A file that is not
-in a git repository keeps a copy, NAME.bak.
+--fix corrects what kdeps can correct, and then validates the project: a name
+with a typing mistake, where the message says "did you mean", and a step that
+another one reads and that is not in its requires:. It also changes a project
+that was made for an older kdeps, such as kdeps v2, to the format of this one.
+It keeps your comments, and prints each change. What it cannot decide, it
+leaves for you. A file that is not in a git repository keeps a copy, NAME.bak,
+and kdeps undo takes the changes back. --dry-run shows them and writes nothing.
 
 Examples:
   # Check the project in the current folder
@@ -111,7 +114,7 @@ Examples:
   # In the check of a pull request, which has no keys
   kdeps validate --skip-env --format github
 
-  # Update a project that was made for kdeps v2: first look, then do it
+  # Correct typing mistakes and the format of kdeps v2: first look, then do it
   kdeps validate --fix --dry-run
   kdeps validate --fix`
 
@@ -141,7 +144,7 @@ func newValidateCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&skipEnv, "skip-env", false,
 		"Check only the files: a variable, key or secret that is not set here is a warning")
 	cmd.Flags().BoolVar(&fix, "fix", false,
-		"First change what the files have in the format of an older kdeps, such as settings: of kdeps v2")
+		"First correct what kdeps can: a near name, a missing requires:, the format of an older kdeps")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "With --fix: only show the changes")
 	return cmd
 }
@@ -168,6 +171,8 @@ func validatePaths(w io.Writer, format string, skipEnv bool, paths []string) err
 	}
 	if len(errs) == 0 && hasOldFormat(paths) {
 		fmt.Fprintln(v.out, notices.Text("fix.hint"))
+	} else if len(errs) == 0 && slices.ContainsFunc(v.warnings, canFix) && !slices.ContainsFunc(paths, isPackage) {
+		fmt.Fprintln(v.out, notices.Text("fix.hint_mistakes"))
 	}
 	if len(errs) == 1 && format == formatText {
 		return errs[0]
@@ -251,13 +256,17 @@ func (v *validation) path(inputPath string) error {
 	if info.IsDir() {
 		return v.directory(inputPath)
 	}
-	if slices.Contains([]string{".kdeps", ".kagency", ".komponent"}, filepath.Ext(inputPath)) {
+	if isPackage(inputPath) {
 		return v.packageFile(inputPath)
 	}
 	if project := projectOf(inputPath); project != "" {
 		return v.fileInProject(inputPath, project)
 	}
 	return v.file(inputPath)
+}
+
+func isPackage(path string) bool {
+	return slices.Contains([]string{".kdeps", ".kagency", ".komponent"}, filepath.Ext(path))
 }
 
 // file routes a single file path to the appropriate validator.

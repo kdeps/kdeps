@@ -32,7 +32,7 @@ This is the format of an older kdeps. To change the files to the format of this 
 4. Change what is left. `change this by hand` marks each place that kdeps cannot decide. See [By hand](#by-hand).
 5. Run your tests, and start the project: `kdeps test`, then `kdeps run --dev`.
 
-`kdeps validate --fix` moves lines. Your comments, blank lines and texts stay as they are. It changes every YAML file of the project, also those of `agents/` and `components/`. To change one file, name it: `kdeps validate --fix resources/llm.yaml`. For a repository with several projects, name the folder above them.
+`kdeps validate --fix` also corrects [typing mistakes and a missing `requires:`](/reference/cli-dev#let-kdeps-correct-a-mistake) (after 3.50.0). It moves lines. Your comments, blank lines and texts stay as they are. It changes every YAML file of the project, also those of `agents/` and `components/`. To change one file, name it: `kdeps validate --fix resources/llm.yaml`. For a repository with several projects, name the folder above them.
 
 ## What changes
 

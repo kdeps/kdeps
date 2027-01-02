@@ -47,6 +47,10 @@ type Problem struct {
 	// OldFormat is true for a form of an older kdeps that kdeps validate --fix
 	// changes.
 	OldFormat bool `json:"-"`
+	// NeedsValue is true when Fix adds a line that a person has to fill in.
+	NeedsValue bool `json:"-"`
+	// Fixable is true when kdeps validate --fix can make the change of Fix.
+	Fixable bool `json:"-"`
 }
 
 // String is the problem as compilers print it: file:line:column: message.
@@ -201,6 +205,7 @@ func (l *Locator) FromIssues(issues []AnalysisIssue) []Problem {
 		}
 		l.place(&p, file, issue)
 		p.Fix = l.addition(p.File, issue)
+		p.NeedsValue = p.Fix != nil && issue.missing.requires == ""
 		problems = append(problems, p)
 	}
 	return withFixes(problems)

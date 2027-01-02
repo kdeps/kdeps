@@ -275,8 +275,8 @@ func TestValidate_UnknownLocalModel(t *testing.T) {
 	out, err := validateText(t, formatText, ".")
 	require.Error(t, err)
 	assert.Equal(t, place+`model "lama3.2" is no model name of kdeps and no file in `+models+
-		`; did you mean "llama3.2"? Set a model that kdeps knows with: kdeps model NAME (the names: kdeps model --list)`,
-		err.Error())
+		`; did you mean "llama3.2"? Set a model that kdeps knows with: kdeps model NAME (the names: kdeps model --list)`+
+		"\nTo let kdeps correct what it can: kdeps validate --fix", err.Error())
 	assert.NotContains(t, out, "Validation successful")
 
 	// --skip-env: the models folder is that of this computer, so it is a warning.

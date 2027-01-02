@@ -31,7 +31,7 @@ func TestFixOf(t *testing.T) {
 			"get('llm').mesage: the output of the chat step llm has no field mesage; did you mean get('llm').message?",
 			"response", "get('llm').mesage", "get('llm').message",
 		},
-		{"get('lm') names no resource; did you mean get('llm')?", "response", "get('lm')", "get('llm')"},
+		{"get('lm') names no step; did you mean get('llm')?", "response", "get('lm')", "get('llm')"},
 		{
 			"get('lmm') names no step; did you mean get('llm')? If lmm is a value of the request, name it in validations:",
 			"response", "get('lmm')", "get('llm')",
@@ -63,7 +63,7 @@ func TestFixOf(t *testing.T) {
 	assert.Nil(t, fixOf(`step 'llmm' has a mistake; did you mean "llm"?`, "llmm"))
 
 	problems := withFixes([]Problem{
-		{Message: "get('lm') names no resource; did you mean get('llm')?"},
+		{Message: "get('lm') names no step; did you mean get('llm')?"},
 		{Message: "as it was", Fix: &Fix{Old: "a", New: "b"}},
 	})
 	assert.Equal(t, &Fix{Old: "get('lm')", New: "get('llm')"}, problems[0].Fix)
