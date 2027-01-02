@@ -82,8 +82,9 @@ this computer with Docker Compose (Linux).
 To add or remove a server, run the command again with the new list. A running
 router reads the new list by itself: it does not start again.
 
-The router reads the load of vllm and sglang servers, and sends nothing to one
-that stopped. For other engines it counts its own requests only. --watch makes
+The router reads the load of vllm, sglang and llama.cpp servers, and sends
+nothing to one that stopped. For other engines, and for a llama.cpp server
+with an API key, it counts its own requests only. --watch makes
 kdeps stay and ask each server for its health page: a server that stopped
 leaves the list of the router, and comes back when it answers again.
 
@@ -147,14 +148,7 @@ func runLLMRouter(cmd *cobra.Command, f *llmRouterFlags) error {
 	out, w := cmd.OutOrStdout(), cmd.ErrOrStderr()
 	fmt.Fprintf(out, "Wrote the router for %d model servers to %s\n", len(router.Servers), f.Output)
 
-	for _, problem := range checkRouterServers(cmd.Context(), router.Servers, r.API.Health.Path) {
-		if problem != "" {
-			fmt.Fprintln(w, problem)
-		}
-	}
-	if !llmexport.RouterReadsMetrics(r) && !f.Watch {
-		fmt.Fprintln(w, notices.Text("llm.router.no_metrics", "engine", r.ID))
-	}
+	printRouterNotes(cmd, f, r, router.Servers)
 	compose := filepath.Join(f.Output, llmexport.StandaloneComposeFile)
 	if f.Start {
 		if err = startRouter(cmd, compose); err != nil {
@@ -175,6 +169,29 @@ func runLLMRouter(cmd *cobra.Command, f *llmRouterFlags) error {
 		return nil
 	}
 	return watchRouter(cmd, f, r, router.Servers)
+}
+
+// printRouterNotes warns about the servers that do not answer, and says what
+// the router does not know of the servers.
+func printRouterNotes(cmd *cobra.Command, f *llmRouterFlags, r *recipe.Recipe, servers []llmexport.StandaloneServer) {
+	w := cmd.ErrOrStderr()
+	for _, problem := range checkRouterServers(cmd.Context(), servers, r.API.Health.Path) {
+		if problem != "" {
+			fmt.Fprintln(w, problem)
+		}
+	}
+	switch {
+	case f.Watch:
+		// kdeps sees a server that stops, with or without its metrics.
+	case !llmexport.RouterReadsMetrics(r):
+		fmt.Fprintln(w, notices.Text("llm.router.no_metrics", "engine", r.ID))
+	default:
+		for _, problem := range checkRouterMetrics(cmd.Context(), servers) {
+			if problem != "" {
+				fmt.Fprintln(w, problem)
+			}
+		}
+	}
 }
 
 // watchRouter keeps the list of the router right until a person stops kdeps.
@@ -296,35 +313,56 @@ func writeRouterFiles(dir string, files map[string]string) error {
 	return nil
 }
 
-// checkRouterServers asks each model server for its health page, all at the
-// same time. It returns, for each server, a warning when it gives no good
-// answer, and "" when it does.
-func checkRouterServers(ctx context.Context, servers []llmexport.StandaloneServer, healthPath string) []string {
+// askRouterServers gets path from each model server, all at the same time,
+// and returns what say makes of each answer. status is 0 with no answer.
+func askRouterServers(
+	ctx context.Context, servers []llmexport.StandaloneServer, path string,
+	say func(s llmexport.StandaloneServer, status int) string,
+) []string {
 	client := &http.Client{Timeout: llmRouterCheckTimeout}
-	problems := make([]string, len(servers))
+	out := make([]string, len(servers))
 	var wg sync.WaitGroup
 	for i, s := range servers {
 		wg.Go(func() {
-			problems[i] = notices.Text("llm.router.no_answer", "server", s.HostPort())
-			url := "http://" + s.HostPort() + healthPath
-			req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-			if err != nil {
-				return
+			status := 0
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+s.HostPort()+path, nil)
+			if err == nil {
+				if resp, doErr := client.Do(req); doErr == nil {
+					_ = resp.Body.Close()
+					status = resp.StatusCode
+				}
 			}
-			resp, err := client.Do(req)
-			if err != nil {
-				return
-			}
-			_ = resp.Body.Close()
-			problems[i] = ""
-			if resp.StatusCode >= http.StatusInternalServerError {
-				problems[i] = notices.Text("llm.router.not_ready",
-					"server", s.HostPort(), "status", strconv.Itoa(resp.StatusCode))
-			}
+			out[i] = say(s, status)
 		})
 	}
 	wg.Wait()
-	return problems
+	return out
+}
+
+// checkRouterServers asks each model server for its health page. It returns,
+// for each server, a warning when it gives no good answer, and "" when it does.
+func checkRouterServers(ctx context.Context, servers []llmexport.StandaloneServer, healthPath string) []string {
+	return askRouterServers(ctx, servers, healthPath, func(s llmexport.StandaloneServer, status int) string {
+		switch {
+		case status == 0:
+			return notices.Text("llm.router.no_answer", "server", s.HostPort())
+		case status >= http.StatusInternalServerError:
+			return notices.Text("llm.router.not_ready", "server", s.HostPort(), "status", strconv.Itoa(status))
+		}
+		return ""
+	})
+}
+
+// checkRouterMetrics asks each model server for the page that the router
+// reads its load from. It returns a warning for each server that answers and
+// does not give the page: the router then cannot see when that server stops.
+func checkRouterMetrics(ctx context.Context, servers []llmexport.StandaloneServer) []string {
+	return askRouterServers(ctx, servers, "/metrics", func(s llmexport.StandaloneServer, status int) string {
+		if status == 0 || status == http.StatusOK {
+			return ""
+		}
+		return notices.Text("llm.router.no_load", "server", s.HostPort(), "status", strconv.Itoa(status))
+	})
 }
 
 // startRouter starts the router and the proxy, or starts again the one whose
