@@ -258,7 +258,7 @@ One server has a limit: the model must fit on its GPU, and its GPU answers all c
 | A model that is too large for one GPU | `--gpus N`: the engine splits the model over N GPUs of one pod |
 | A model that is too large for one machine | `--nodes N`: the engine splits the model over the GPUs of N machines |
 | More requests at the same time | `--replicas N --router llm-d`: N pods serve the same model, and a router picks one for each request |
-| Long prompts that do not slow down the answers of other clients | `--prefill N`: N more pods read the prompts, and the other pods write the answers |
+| Long prompts that do not slow down the answers of other clients | `--prefill N`: N more pods read the prompts, and the other pods write the answers. Without Kubernetes: [`--role`](#prefill-without-kubernetes) |
 
 You can use `--gpus` and `--router` in one command:
 
@@ -354,7 +354,43 @@ kdeps writes the files into the folder `llm-router`, and `--start` runs them wit
 - A llama.cpp server gives its load only when it has no API key, and when its image is from a kdeps release after 3.50.0 (build it again if it is older). kdeps tells you when the router cannot read the load of a server.
 - **For the other engines, and for servers with a key, add `--watch`.** kdeps then stays and asks each server for its health page every 5 seconds (`--watch-every`). A server that gives no answer two times in a row leaves the list of the router, and it comes back when it answers again. Run it where it continues after you log out, for example as a systemd service. When you stop it, the router keeps its last list.
 - The containers use the network of the computer, which Docker does on Linux. The router also uses the ports `9002`, `9003` and `9090` (its metrics, with no password), and the proxy uses `19000` on `127.0.0.1`. Close `9002`, `9003` and `9090` to other computers with the firewall.
-- Tested with two `llama-server` servers on one Linux computer: start, an agent that asks through the router, a new list, a stopped server, and `--watch`. Not tested with real `vllm` or `sglang` servers on GPUs. Prefill servers (`--prefill`) are only for Kubernetes.
+- Tested with two `llama-server` servers on one Linux computer: start, an agent that asks through the router, a new list, a stopped server, and `--watch`. Not tested with real `vllm` or `sglang` servers on GPUs.
+
+### Prefill servers without Kubernetes {#prefill-without-kubernetes}
+
+A long prompt makes a server slow for its other clients while the server reads it. With `vllm` you can give this work to other computers: a prefill server reads the prompt, and a decode server takes the result (the KV cache) over the network and writes the answer. This needs a kdeps release after 3.50.0.
+
+On each computer that reads prompts:
+
+```bash
+kdeps model-server run --engine vllm --model Qwen/Qwen3-32B --gpu cuda -d \
+  --role prefill --address 10.0.0.10
+```
+
+On each computer that writes answers:
+
+```bash
+kdeps model-server run --engine vllm --model Qwen/Qwen3-32B --gpu cuda -d \
+  --role decode --address 10.0.0.11
+```
+
+On the computer that clients call:
+
+```bash
+kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
+  --server 10.0.0.11:8000 --prefill-server 10.0.0.10:8000 --start
+```
+
+- `--address` is the IPv4 address of the computer in the network of the servers. The other server connects to it to move the KV cache.
+- For each request the router picks one prefill server and one decode server. It sends the request to the decode server. The llm-d sidecar there asks the prefill server to read the prompt, and then the engine takes the result.
+- `--role decode` starts two containers: the engine on port `8200`, and the llm-d sidecar on the port of the server (`8000`). With `-d`, stop the sidecar yourself: `docker stop kdeps-llm-sidecar-8000`. Without `-d`, it stops with the server.
+- A server with a role uses the network of its computer (Linux), and `--host` does not work with it. The engines agree on each transfer of the KV cache on port `5600`, and NIXL moves the data on ports that it selects.
+- **Let only the router and the model servers reach these computers.** Use a firewall or a private network. The sidecar calls the prefill server that a request header names. A client that calls a decode server directly can thus make it call an address of its choice. A client that calls the router cannot: the router sets the header.
+- With `LLM_API_KEY`, give all the servers the same key. The sidecar sends the key of the client to the two servers.
+- `--watch` works here too. If all the prefill servers or all the decode servers are out, clients get an error.
+- The engines move the KV cache over TCP by default. For a fast network (RDMA), set the variables of UCX in a recipe of your own.
+- Only for `vllm` with `--gpu cuda`. A recipe of your own can use `--role` if its command reads `LLM_API_PORT` and `LLM_KV_TRANSFER`.
+- **Not tested on real GPUs.** The test used the images of the llm-d router and of the llm-d sidecar with Docker, and stand-ins for the `vllm` servers: the router picked the two servers, and the sidecar asked the prefill server first and then gave its result to the decode server.
 
 ## ISO / bootable image
 

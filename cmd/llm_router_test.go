@@ -432,3 +432,85 @@ func TestLLMRouterWarnsWhenTheRouterCannotReadTheLoad(t *testing.T) {
 		t.Errorf("--watch is on:\n%s", watched.String())
 	}
 }
+
+func TestLLMRouterWithPrefillServers(t *testing.T) {
+	dir := t.TempDir()
+	decode, prefill := metricsServer(t, http.StatusOK), metricsServer(t, http.StatusOK)
+	out, err := runLLM(t, "router", "--engine", "vllm", "--server", decode, "--prefill-server", prefill, "-o", dir)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if !strings.Contains(out, "Wrote the router for 2 model servers") || strings.Contains(out, "Warning") {
+		t.Errorf("two servers that answer:\n%s", out)
+	}
+	list, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(llmexport.StandaloneEndpointsFile)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(list), "llm-d.ai/role: decode") ||
+		!strings.Contains(string(list), "llm-d.ai/role: prefill") {
+		t.Errorf("the router must know the role of each server:\n%s", list)
+	}
+	config, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(llmexport.StandaloneConfigFile)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(config), "disagg-profile-handler") {
+		t.Errorf("the router must pick two servers for a request:\n%s", config)
+	}
+
+	_, err = runLLM(
+		t,
+		"router",
+		"--engine",
+		"ollama",
+		"--server",
+		decode,
+		"--prefill-server",
+		prefill,
+		"-o",
+		t.TempDir(),
+	)
+	if err == nil || !strings.Contains(err.Error(), "--prefill-server works with the engine vllm") {
+		t.Errorf("an engine that cannot split the work: %v", err)
+	}
+}
+
+func TestLLMRouterWatchKeepsTheRoles(t *testing.T) {
+	var out bytes.Buffer
+	decode, decodeDown := flakyServer(t)
+	prefill, _ := flakyServer(t)
+	dir := t.TempDir()
+	r := stockRecipe(t, "vllm")
+	router, err := llmexport.GenerateStandaloneRouter(llmexport.StandaloneRouterOptions{
+		Recipe: r, Servers: []string{decode}, PrefillServers: []string{prefill},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := &routerWatch{
+		recipe: r, servers: router.Servers, out: &out,
+		path:  filepath.Join(dir, filepath.FromSlash(llmexport.StandaloneEndpointsFile)),
+		fails: make([]int, len(router.Servers)),
+	}
+	decodeDown.Store(true)
+	for range llmRouterWatchFails {
+		if err = w.check(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list, err := os.ReadFile(w.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(list), "role: decode") || !strings.Contains(string(list), "role: prefill") {
+		t.Errorf("want only the prefill server, with its role:\n%s", list)
+	}
+	decodeDown.Store(false)
+	if err = w.check(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if list, err = os.ReadFile(w.path); err != nil || !strings.Contains(string(list), "role: decode") {
+		t.Errorf("the decode server must come back with its role: %v\n%s", err, list)
+	}
+}

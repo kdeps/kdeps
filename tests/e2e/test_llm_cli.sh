@@ -214,6 +214,22 @@ else
   test_failed "llm router - llama.cpp metrics" "Output: $OUTPUT $OUTPUT2"
 fi
 
+# Prefill and decode servers: the router gets the role of each server, and a wrong role stops before Docker
+OUTPUT=$("$KDEPS_BIN" model-server router --engine vllm --server 127.0.0.1:18000 \
+  --prefill-server 127.0.0.1:18001 -o "$LLM_TMP/router-prefill" 2>&1 || true)
+OUTPUT2=$("$KDEPS_BIN" model-server router --engine ollama --server 127.0.0.1:18000 \
+  --prefill-server 127.0.0.1:18001 -o "$LLM_TMP/router-prefill-bad" 2>&1 || true)
+OUTPUT3=$("$KDEPS_BIN" model-server run --engine vllm --model org/m --gpu cuda --role decode 2>&1 || true)
+if grep -q 'llm-d.ai/role: decode' "$LLM_TMP/router-prefill/router/endpoints.yaml" \
+  && grep -q 'llm-d.ai/role: prefill' "$LLM_TMP/router-prefill/router/endpoints.yaml" \
+  && grep -q 'disagg-profile-handler' "$LLM_TMP/router-prefill/router/config.yaml" \
+  && echo "$OUTPUT2" | grep -q 'works with the engine vllm' && [ ! -e "$LLM_TMP/router-prefill-bad" ] \
+  && echo "$OUTPUT3" | grep -q 'needs --address'; then
+  test_passed "llm router - prefill and decode servers"
+else
+  test_failed "llm router - prefill and decode servers" "Output: $OUTPUT $OUTPUT2 $OUTPUT3"
+fi
+
 # --watch takes a server that does not answer out of the list of the router
 "$KDEPS_BIN" model-server router --engine ollama --server 127.0.0.1:18000 -o "$LLM_TMP/router-watch" \
   --watch --watch-every 1s >"$LLM_TMP/watch.log" 2>&1 &
