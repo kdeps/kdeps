@@ -24,6 +24,11 @@ Four jobs on a push to main only save caches that the pull request and queue run
 
 When the cause is a failed check, `scripts/ci-queue-removal.sh` adds the label `full-ci` to the pull request, runs its newest Build and Test run again and writes a comment. Build and Test reads the labels at the time of the run, so the new run has every suite. The required checks stay pending until it ends, so the pull request can go back into the queue only after a full green run of its own. After a removal for any cause it also stops the queue run that the pull request left behind. The workflow does nothing for a merge and for a pull request from a fork.
 
+### merge-conflicts.yml
+**Trigger**: Push to main, manual
+
+A merge to main can give an open pull request a conflict. GitHub then starts no checks on it and does not tell the author, so auto-merge waits without end. `scripts/ci-merge-conflicts.sh` writes one comment for each head commit of such a pull request. Drafts are left alone.
+
 ### codeql.yml
 **Trigger**: Pull Requests, daily at 5:30 AM UTC, manual
 
