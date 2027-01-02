@@ -117,13 +117,7 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		// A model that keeps re-issuing calls it already has the results of
 		// is looping (common with small models): it has to answer.
 		if l.guard.repeating(calls) {
-			noTools := l.rc
-			noTools.Tools = nil
-			note := plainAnswerInstruction
-			if l.guard.ran {
-				note = finalAnswerInstruction
-			}
-			r, err := e.chatFollowUp(l.call, withNudge(l.messages, response, note), noTools)
+			r, err := e.finalAnswer(l.call, l.messages, l.rc)
 			return r, true, err
 		}
 		l.conv.set(l.messages)
@@ -132,13 +126,7 @@ func (e *Executor) toolStep(l *toolLoop, response map[string]interface{}) (map[s
 		l.messages = msgs
 	} else {
 		if l.noCallsReply(response) {
-			noTools := l.rc
-			noTools.Tools = nil
-			note := plainAnswerInstruction
-			if l.guard.ran {
-				note = finalAnswerInstruction
-			}
-			r, err := e.chatFollowUp(l.call, withNudge(l.messages, response, note), noTools)
+			r, err := e.answerAfterNoCalls(l, response)
 			return r, true, err
 		}
 		note := l.guard.nudge(l.cfg, replyContent(response))
@@ -163,6 +151,17 @@ func (l *toolLoop) noCallsReply(response map[string]interface{}) bool {
 	}
 	text := strings.Trim(replyContent(response), "` \t\r\n")
 	return strings.Join(strings.Fields(strings.TrimPrefix(text, "json")), "") == "[]"
+}
+
+// answerAfterNoCalls asks for the answer once more, without the tools.
+func (e *Executor) answerAfterNoCalls(l *toolLoop, response map[string]interface{}) (map[string]interface{}, error) {
+	noTools := l.rc
+	noTools.Tools = nil
+	note := plainAnswerInstruction
+	if l.guard.ran {
+		note = finalAnswerInstruction
+	}
+	return e.chatFollowUp(l.call, withNudge(l.messages, response, note), noTools)
 }
 
 // withNudge adds the reply and the nudge that pushes back on it.
