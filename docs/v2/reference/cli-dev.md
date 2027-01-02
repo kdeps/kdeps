@@ -73,11 +73,10 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 **Examples:**
 
 ```bash
-export KDEPS_API_AUTH_TOKEN=dev-token      # Required when apiServer is configured
+kdeps run --dev                            # While you build: load again on each save, make a token
 kdeps run workflow.yaml                    # Run from file
 kdeps run ./my-agent/                      # Run from a directory containing workflow.yaml
 kdeps run myapp.kdeps                      # Run from package
-kdeps run --dev                            # Load the project again on each save
 kdeps run --share                          # a link and a QR code for a phone or a colleague
 kdeps run --background                     # give the terminal back; kdeps stop ends it
 kdeps run workflow.yaml --debug            # Debug logging
@@ -90,7 +89,7 @@ kdeps run . --event '{"text": "hello"}'     # run once with this event of the li
 kdeps run . --event @event.json            # the event is in a file
 ```
 
-When you configure `apiServer`, kdeps does not start without `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml`. Clients must send `Authorization: Bearer <token>` on workflow routes. See [Security reference](/reference/security).
+A project with `apiServer` needs an API token: `KDEPS_API_AUTH_TOKEN`, or `api_auth_token` in `~/.kdeps/config.yaml`. When there is none, `kdeps run --dev` makes one. `kdeps run` asks for one in a terminal (press Enter to get one), and stops with an error where there is no terminal, such as a server or a script. Both save it in `config.yaml`, and `kdeps config --token` prints it. Clients must send `Authorization: Bearer <token>` on workflow routes. See [Security reference](/reference/security).
 
 ### Plan a run
 
@@ -261,7 +260,7 @@ kdeps does not check the name of a model that another server answers: a cloud mo
 
 A warning does not change the exit code. The last line counts the warnings: `Validation successful, with 2 warnings: read them above.`
 
-`kdeps validate` does not test the API token. `kdeps run` makes one when it is not set.
+`kdeps validate` does not test the API token. See [the token of `kdeps run`](#kdeps-run).
 
 `kdeps run` stops before it starts, with the same lines, when a tool that the workflow calls lacks its value (for example `TYPESAFE_API_KEY` for `jev_decide`), so the first request does not fail. `kdeps env` exports those variables too, and each `env('NAME')` of a step that is not set.
 
@@ -734,10 +733,6 @@ The line `read its output` has an expression that works as it is. For a componen
 - In an agent of an agency whose target step is inline in `workflow.yaml` (under `resources:`), kdeps adds the new step to that step's `requires:` in `workflow.yaml`.
 - In an agency folder (it has `agency.yaml`), `kdeps add agent NAME` writes `agents/NAME/workflow.yaml`, adds it to the `agents:` list of `agency.yaml` (an agency with no list finds it by itself), and prints the `agent:` resource that calls it. Add steps to an agent with `--dir agents/NAME`. Any other `kdeps add` in an agency folder names its agent folders.
 
-| Flag | Description | Default |
-|---|---|---|
-| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
-
 ---
 
 ## `kdeps map`
@@ -1085,7 +1080,7 @@ When a step starts to wait, `kdeps run` prints a `Waiting for approval` line wit
 Open a formula in the local copy of its registry (`~/.kdeps/registries/<owner>/<repo>/formulas/<name>.yaml`). `kdeps install` reads the changed file at once, so you can test the change. `kdeps upgrade --check` replaces the copy, so publish the change on GitHub: kdeps prints the link.
 
 ```bash
-kdeps edit invoice-bot                       # a formula by name
+kdeps edit chatgpt-clone                     # a formula by name
 KDEPS_EDITOR=code kdeps edit acme/tools/scraper
 ```
 
@@ -1096,7 +1091,7 @@ KDEPS_EDITOR=code kdeps edit acme/tools/scraper
 List, show and remove sessions recorded with [`--instrument`](/reference/troubleshooting#record-a-session-for-a-model-to-debug).
 
 ```bash
-kdeps run workflow.yaml --instrument=api-500
+kdeps run workflow.yaml --instrument=billing-bug
 kdeps instrument list                   # saved sessions, newest first
 kdeps instrument show billing-bug       # session.md and events.ndjson
 kdeps instrument show billing-bug --trace   # also trace.log
@@ -1121,4 +1116,4 @@ Bare `--instrument` names the session by its start time. Put the name after `=`.
 
 - [CLI overview](/reference/cli) - global flags, exit codes, env vars, workflows
 - [Registry commands](/reference/registry/cli) - search, install, publish
-- [Packaging commands](/reference/deploy/cli) - bundle, export, build
+- [Packaging commands](/reference/deploy/cli) - build, export

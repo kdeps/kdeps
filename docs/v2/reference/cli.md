@@ -264,7 +264,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 
 ## See also
 
-- [Dev commands](/reference/cli-dev) - run, validate, new, edit, doctor, instrument, chat
+- [Dev commands](/reference/cli-dev) - run, validate, test, new, add, undo
 - [Registry commands](/reference/registry/cli) - search, install, publish
 - [Packaging commands](/reference/deploy/cli) - build, export
 - [Installation](/start/installation)
