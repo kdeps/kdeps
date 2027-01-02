@@ -364,7 +364,8 @@ func openToVisitors(
 	}
 	if len(add) > 0 {
 		ok := e.allowOrigins(add)
-		said = append(said, notices.Text(doneOr(ok, "add.widget.site"), "file", shown, "sites", strings.Join(add, ", ")))
+		said = append(said, notices.Text(
+			doneOr(ok, "add.widget.site"), "file", shown, "sites", strings.Join(add, ", ")))
 	}
 	if len(said) == 0 {
 		return nil
