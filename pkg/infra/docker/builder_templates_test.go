@@ -121,13 +121,13 @@ func TestBuilderTemplates_healthcheckFollowsConfiguration(t *testing.T) {
 			dockerfile, err := builder.GenerateDockerfile(t.Context(), api)
 			require.NoError(t, err)
 			assert.Contains(t, dockerfile, "HEALTHCHECK")
-			assert.Contains(t, dockerfile, "http://localhost:8080/health")
+			assert.Contains(t, dockerfile, "http://localhost:${KDEPS_BIND_PORT:-8080}/health")
 
 			// HTTPS: the certificate is not for localhost.
 			api.Settings.CertFile, api.Settings.KeyFile = "c.pem", "k.pem"
 			dockerfile, err = builder.GenerateDockerfile(t.Context(), api)
 			require.NoError(t, err)
-			assert.Contains(t, dockerfile, "/dev/tcp/127.0.0.1/8080'")
+			assert.Contains(t, dockerfile, "/dev/tcp/127.0.0.1/${KDEPS_BIND_PORT:-8080}'")
 			assert.NotContains(t, dockerfile, "/health ||")
 
 			// Web-only: TCP healthcheck on the web port, no /health probe.
@@ -140,7 +140,7 @@ func TestBuilderTemplates_healthcheckFollowsConfiguration(t *testing.T) {
 			dockerfile, err = builder.GenerateDockerfile(t.Context(), web)
 			require.NoError(t, err)
 			assert.Contains(t, dockerfile, "HEALTHCHECK")
-			assert.Contains(t, dockerfile, "/dev/tcp/127.0.0.1/9090")
+			assert.Contains(t, dockerfile, "/dev/tcp/127.0.0.1/${KDEPS_BIND_PORT:-9090}")
 			assert.NotContains(t, dockerfile, "/health ||")
 
 			// No servers: no healthcheck at all.

@@ -212,15 +212,15 @@ EXPOSE {{ .BackendPort }}
 {{- if .HTTPS }}
 # Healthcheck (the certificate is for another host name; check the TCP socket)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/{{ if .HasAPIServer }}{{ .APIPort }}{{ else }}{{ .WebServerPort }}{{ end }}' || exit 1
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/${KDEPS_BIND_PORT:-{{ if .HasAPIServer }}{{ .APIPort }}{{ else }}{{ .WebServerPort }}{{ end }}}' || exit 1
 {{- else if .HasAPIServer }}
 # Healthcheck (API server serves /health)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD wget -qO- http://localhost:{{ .APIPort }}/health || exit 1
+  CMD wget -qO- http://localhost:${KDEPS_BIND_PORT:-{{ .APIPort }}}/health || exit 1
 {{- else if .HasWebServer }}
 # Healthcheck (web server has no /health endpoint; check the TCP socket)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/{{ .WebServerPort }}' || exit 1
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/${KDEPS_BIND_PORT:-{{ .WebServerPort }}}' || exit 1
 {{- end }}
 
 # Use entrypoint for backend management
