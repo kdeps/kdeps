@@ -67,6 +67,7 @@ func argumentNames() map[string]names {
 		"instrument show": sessionNames,
 		"knowledge move":  lostProjectNames,
 		"replay":          requestNames,
+		"feedback":        ratedNames,
 		"compare":         modelNames,
 		// A text of your own: the files of the folder are not it.
 		"commands":          noNames,

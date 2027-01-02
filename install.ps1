@@ -98,7 +98,9 @@ param(
         }
     } elseif (-not $pinned) {
         Write-Info "Checking GitHub for the latest kdeps release..."
-        $Tag = (Invoke-RestMethod -Uri "$api/latest" -UseBasicParsing).tag_name
+        # The page of the release, not the API: the API answers only some
+        # questions an hour from one network address.
+        $Tag = (Invoke-RestMethod -Uri "$releases/latest" -Headers @{ Accept = "application/json" } -UseBasicParsing).tag_name
         if ([string]::IsNullOrEmpty($Tag)) {
             throw "GitHub did not answer with the latest release. Try again, or name a version from $releases"
         }

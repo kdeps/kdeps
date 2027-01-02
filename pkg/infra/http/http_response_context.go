@@ -28,6 +28,9 @@ func enrichResponseMeta(r *stdhttp.Request, meta map[string]any) map[string]any 
 	for key, value := range responseMetaFields(GetRequestID(r.Context())) {
 		meta[key] = value
 	}
+	if address := feedbackAddress(r.Context()); address != "" {
+		meta[metaFeedbackKey] = address
+	}
 	return meta
 }
 

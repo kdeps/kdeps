@@ -359,6 +359,9 @@ add.page.updated: "Updated the forms in {file}. The rest of the page is as it wa
 add.page.served: "Added deploy.webServer to {file}: it serves the folder {folder}."
 add.page.serve_yourself: "Add these lines to {file}, so that kdeps serves the page:"
 add.page.open: "  kdeps run --dev      # then open the link that it prints, or the path {address}"
+add.page.feedback: "Set deploy.apiServer.feedback in {file}: below each answer, the page asks if it was good. Read what people say: kdeps feedback"
+add.page.feedback_yourself: "Add this line to {file}, below apiServer:, so that the page asks if an answer was good:\n  feedback: true"
+add.page.feedback_hint: "  to hear when an answer is wrong: kdeps add page --feedback"
 add.page.other_port: "  remove portNum of deploy.webServer: the page calls the API on its own port"
 add.page.token: "  for another person: kdeps config --add-client NAME makes a token, which the page asks for once. A route with public: true needs none"
 add.openapi.calls: "Calls of {title} ({count}). Add one or more by name:"
@@ -793,6 +796,25 @@ replay.saved: |-
   Add what the answer must have under assert:, then run: kdeps test --run {name}
 # After it: chat steps whose mock: kdeps cannot write.
 replay.saved_by_hand: "The test calls the model for {steps}. To test without a model, write what the model would say under mock:."
+
+# kdeps feedback --save --expect: the test that it wrote.
+feedback.saved: |-
+  Wrote the test in {file}. It has the data of the request: read it before you share the project.
+  It fails until the answer is right. Run it: kdeps test --run {name}
+# After it: the request had uploaded files, which kdeps does not keep.
+feedback.saved_files: "kdeps does not keep uploaded files. Put them in the project and name them under request: files: ({files})."
+# kdeps feedback: nobody rated an answer yet, and the agent asks for it, or not.
+feedback.none: |-
+  Nobody rated an answer of this agent yet.
+  The page of kdeps add page asks for it below each answer. A page or a program of your own: https://kdeps.com/workflow/feedback
+feedback.off: |-
+  This agent does not ask what people think of its answers. To let them say it:
+    kdeps add page --feedback     # a web page that asks below each answer
+  or set deploy.apiServer.feedback: true for a page of your own: https://kdeps.com/workflow/feedback
+feedback.hidden: "Not shown: {count} good without a comment. Show all: kdeps feedback --all"
+feedback.hint: |-
+  One in full:            kdeps feedback {id}
+  Make it a test:         kdeps feedback {id} --save "a name" --expect "a text of the right answer"
 
 # kdeps compare: the project has no evals.
 compare.no_evals: |-

@@ -34,6 +34,7 @@ func (s *Server) SetupRoutes() {
 	s.SetupManagementRoutes()
 	s.setupApprovalEmailRoutes()
 	s.setupBackgroundRoutes()
+	s.setupFeedbackRoutes()
 
 	s.registerWorkflowAPIRoutes()
 }
@@ -85,6 +86,7 @@ func (s *Server) HandleRequest(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 
 	reqCtx := s.ParseRequest(r, uploadedFiles)
 	applyInboundSessionID(r, reqCtx)
+	r = s.offerFeedback(r, reqCtx)
 
 	if s.runsInBackground(r, reqCtx) {
 		s.acceptBackground(w, r, reqCtx, uploadedFiles)

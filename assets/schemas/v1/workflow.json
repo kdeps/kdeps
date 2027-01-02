@@ -54,6 +54,10 @@
         "apiServer": {
           "type": "object",
           "properties": {
+            "feedback": {
+              "type": "boolean",
+              "description": "People can say if an answer was good. kdeps feedback shows what they said."
+            },
             "hostIp": {
               "type": "string"
             },

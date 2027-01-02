@@ -64,6 +64,8 @@ In PowerShell on Windows:
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 ```
 
+Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. The first commands of kdeps ask two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both.
+
 **2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no `python3`, kdeps downloads one for it.
 
 ```bash

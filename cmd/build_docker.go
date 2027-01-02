@@ -101,18 +101,14 @@ func handleDockerfileShow(ctx context.Context, builder *docker.Builder, workflow
 	return nil
 }
 
-// getWorkflowPorts extracts enabled ports from a workflow.
+// getWorkflowPorts extracts enabled ports from a workflow. Ollama in an image
+// listens only inside the container, so its port is not one of them.
 func getWorkflowPorts(workflow *domain.Workflow) []int {
 	kdeps_debug.Log("enter: getWorkflowPorts")
 	var ports []int
 	if workflow != nil {
 		// Use resolved port from settings
 		ports = append(ports, workflow.Settings.GetPortNum())
-
-		if domain.ResolveInstallOllama(workflow) {
-			// Add Ollama port (default 11434)
-			ports = append(ports, ollamaDefaultPort)
-		}
 	}
 	if len(ports) == 0 {
 		ports = []int{16395}

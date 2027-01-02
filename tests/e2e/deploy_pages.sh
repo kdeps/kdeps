@@ -132,8 +132,10 @@ docker exec deploy-pages-run sh -c 'id; ls -a /app'
 [ "$(docker exec deploy-pages-run id -un)" = "kdeps" ] && pass "the container runs as the user kdeps" || fail "the container does not run as kdeps"
 user="$(docker image inspect -f '{{.Config.User}}' "$IMAGE")"
 [[ "$user" =~ ^[0-9]+(:[0-9]+)?$ ]] && pass "the user of the image is a number ($user), as a runAsNonRoot pod needs" || fail "the user of the image is '$user', not a number"
-docker exec deploy-pages-run test -f /app/public/index.html && pass "the image has public/" || fail "the image has no public/ (the project has one)"
-docker exec deploy-pages-run test -f /app/components/crm/tool.yaml && pass "the image has components/" || fail "the image has no components/ (the project has one)"
+# In /app, or where the kdeps that holds the project puts it.
+in_image() { [ -n "$(docker exec deploy-pages-run find / -path "*/$1" -print -quit 2>/dev/null)" ]; }
+in_image public/index.html && pass "the image has public/" || fail "the image has no public/ (the project has one)"
+in_image components/crm/tool.yaml && pass "the image has components/" || fail "the image has no components/ (the project has one)"
 page="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/")"
 [ "$page" = "200" ] && pass "the page of public/ answers 200" || fail "the page of public/ answers $page"
 sleep 35   # the first health check runs after 30s

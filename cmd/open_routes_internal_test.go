@@ -43,8 +43,6 @@ func TestPublishedPort(t *testing.T) {
 	assert.Equal(t, "16395:16395", publishedPort(apiWorkflow("0.0.0.0"), 16395))
 	// A page that needs no token stays on the computer that runs the container.
 	assert.Equal(t, "127.0.0.1:16395:16395", publishedPort(apiWorkflow("127.0.0.1"), 16395))
-	// Ollama has no token.
-	assert.Equal(t, "127.0.0.1:11434:11434", publishedPort(apiWorkflow("0.0.0.0"), ollamaDefaultPort))
 
 	assert.Contains(t, dockerComposeBody(t.TempDir(), apiWorkflow("127.0.0.1")), "\"127.0.0.1:16395:16395\"")
 	assert.Contains(t, dockerRunFlags(apiWorkflow("127.0.0.1")), "-p 127.0.0.1:16395:16395")

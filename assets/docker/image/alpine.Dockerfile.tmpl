@@ -43,6 +43,7 @@ RUN apk upgrade --no-cache && \
 # Install prepackaged kdeps binary (self-contained, workflow embedded).
 # TARGETARCH is set automatically by `docker buildx build --platform`; for a
 # plain `docker build` it falls back to the host arch via `uname -m`.
+# alpine/ollama has no folder /usr/local/bin.
 ARG TARGETARCH
 {{- if .PrepackagedAMD64 }}
 COPY kdeps-linux-amd64 /tmp/kdeps-linux-amd64
@@ -51,6 +52,7 @@ COPY kdeps-linux-amd64 /tmp/kdeps-linux-amd64
 COPY kdeps-linux-arm64 /tmp/kdeps-linux-arm64
 {{- end }}
 RUN ARCH="${TARGETARCH:-$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')}" && \
+    mkdir -p /usr/local/bin && \
     if [ -f "/tmp/kdeps-linux-${ARCH}" ]; then \
         mv "/tmp/kdeps-linux-${ARCH}" /usr/local/bin/kdeps; \
     else \
@@ -131,29 +133,25 @@ RUN mkdir -p /var/log
 
 {{- if and .OfflineMode .Models .InstallOllama }}
 
-# Download models during build time for offline mode
-RUN mkdir -p /llm
-
-# Download Ollama models
-RUN (OLLAMA_HOST=127.0.0.1 /usr/local/bin/ollama serve &) && \
-    sleep 10 && \
+# Download the Ollama models during the build, for offline mode.
+# The server ends with this RUN.
+RUN (OLLAMA_HOST=127.0.0.1 ollama serve &) && \
+    for _ in $(seq 60); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 1; done && \
     {{- range $i, $model := .Models }}{{ if $i }} && \{{ end }}
-    OLLAMA_HOST=127.0.0.1 /usr/local/bin/ollama pull {{ $model }}{{ end }} && \
-    pkill -f ollama && \
-    sleep 2 && \
-    # Copy to the image layer
-    cp -r /root/.ollama/* /llm/
+    OLLAMA_HOST=127.0.0.1 ollama pull {{ $model }}{{ end }} && \
+    chown -R 101:102 /app/.ollama
 {{- end }}
 
 {{- if .LlamafileModels }}
 
-# Pre-bake llamafile models (file backend)
+# Pre-bake llamafile models (file backend). The owner is set here: a later
+# chown would store each model in the image a second time.
 RUN mkdir -p /app/.kdeps/models && \
     {{- range .LlamafileModels }}
     curl -fL --retry 3 -o /app/.kdeps/models/{{ .File }} "{{ .URL }}" && \
     chmod +x /app/.kdeps/models/{{ .File }} && \
     {{- end }}
-    true
+    chown -R 101:102 /app/.kdeps/models
 {{- end }}
 
 {{- if .Pybot }}
@@ -180,7 +178,7 @@ RUN addgroup -S -g 102 kdeps && adduser -S -u 101 -G kdeps kdeps && \
     {{- range .DatabaseDirs }}
     mkdir -p "{{ . }}" && chown -R kdeps:kdeps "{{ . }}" && \
     {{- end }}
-    chown -R kdeps:kdeps /app /var/log /entrypoint.sh /etc/supervisord.conf
+    find /app /var/log /entrypoint.sh /etc/supervisord.conf ! -user kdeps -exec chown kdeps:kdeps {} +
 # A number, not a name: Kubernetes starts a runAsNonRoot pod only when it can
 # read from the image that the user is not root.
 USER 101:102

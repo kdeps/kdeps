@@ -20,6 +20,7 @@ package docker
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -70,7 +71,7 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 	if prepackagedAMD64 && prepackagedARM64 {
 		pins = pinToThisKdeps(pins)
 	}
-	resolved, err := resolvePackageVersions(ctx, installOllama, installUV, pins)
+	resolved, err := resolvePackageVersions(ctx, installOllama, installUV, ollamaVersionRepo(b.BaseOS), pins)
 	if err != nil {
 		return nil, err
 	}
@@ -99,8 +100,9 @@ func (b *Builder) buildTemplateData(ctx context.Context, workflow *domain.Workfl
 	data.InstallerRef = kdepsInstallerRef(resolved.Kdeps)
 	data.OllamaImageTag = ollamaTag
 	data.UVImageTag = resolved.UV
-	data.LlamafileModels = resolveLlamafileModels(workflow, installOllama)
-	data.Pybot = pybotArchive(workflow, installOllama)
+	data.LlamafileModels = resolveLlamafileModels(workflow)
+	data.Pybot = pybotArchive(workflow)
+	data.Env = imageEnv(workflow)
 	return data, nil
 }
 
@@ -138,8 +140,8 @@ func checkBuildEnv(env map[string]string) error {
 
 // resolveLlamafileModels resolves the llamafile model URLs that the file
 // backend pre-bakes into the image, once per model.
-func resolveLlamafileModels(workflow *domain.Workflow, installOllama bool) []LlamafileModel {
-	if installOllama || !domain.HasChatResources(workflow) {
+func resolveLlamafileModels(workflow *domain.Workflow) []LlamafileModel {
+	if !domain.HasChatResources(workflow) {
 		return nil
 	}
 	var models []LlamafileModel
@@ -164,25 +166,45 @@ func resolveLlamafileModels(workflow *domain.Workflow, installOllama bool) []Lla
 // the container. A step with another backend, or with the model server that
 // runtime.env names, needs no model file in the image.
 func chatsOnModelFiles(workflow *domain.Workflow) *domain.Workflow {
-	env := workflow.Settings.AgentSettings.Env
+	return chatsOnBackend(workflow, llm.BackendFile)
+}
+
+// chatsOnBackend is workflow with only the chat steps that run on backend in
+// the container, and name no address of a server elsewhere.
+func chatsOnBackend(workflow *domain.Workflow, want string) *domain.Workflow {
+	env := imageEnv(workflow)
 	fallback := env[config.EnvDefaultBackend]
 	if fallback == "" && env[config.EnvLLMBaseURL] == "" {
 		fallback = llm.BackendFile
 	}
-	local := &domain.Workflow{}
+	matching := &domain.Workflow{}
 	for _, r := range workflow.Resources {
-		if r.Chat == nil {
+		if r.Chat == nil || (want == backendOllama && r.Chat.BaseURL != "") {
 			continue
 		}
 		backend := r.Chat.Backend
 		if backend == "" || domain.IsSystemSentinel(backend) {
 			backend = fallback
 		}
-		if backend == llm.BackendFile {
-			local.Resources = append(local.Resources, r)
+		if backend == want {
+			matching.Resources = append(matching.Resources, r)
 		}
 	}
-	return local
+	return matching
+}
+
+// imageEnv is the env of the image: runtime.env, and the ollama backend when
+// the configuration of this computer names it. The image has Ollama then, and
+// without the name each chat step in the container would use a model file.
+func imageEnv(workflow *domain.Workflow) map[string]string {
+	env := workflow.Settings.AgentSettings.Env
+	if env[config.EnvDefaultBackend] != "" || env[config.EnvLLMBaseURL] != "" ||
+		!domain.NeedsOllamaAtRuntime(workflow) || !domain.ResolveInstallOllama(workflow) {
+		return env
+	}
+	with := map[string]string{config.EnvDefaultBackend: backendOllama}
+	maps.Copy(with, env)
+	return with
 }
 
 // osPackages are the packages of the workflow as the image names them.
@@ -238,6 +260,14 @@ func ResolveOllamaImageTag(gpuType, semverTag string) string {
 		return "rocm"
 	}
 	return semverTag
+}
+
+// ollamaVersionRepo is where the newest version of the Ollama base image is found.
+func ollamaVersionRepo(baseOS string) string {
+	if baseOS == baseOSAlpine {
+		return alpineOllamaRepo
+	}
+	return ollamaReleaseRepo
 }
 
 func resolveBaseImage(baseOS string, installOllama bool, ollamaTag string) string {
@@ -322,6 +352,12 @@ func resolveModelSettings(
 	offlineMode := os.Getenv("KDEPS_OFFLINE_MODE") == "true"
 	defaultModel := defaultModelFn(workflow)
 	if installOllama {
+		// The container gets the models of its chat steps when it starts.
+		for _, m := range domain.ChatModels(chatsOnBackend(workflow, backendOllama)) {
+			if !slices.Contains(models, m) {
+				models = append(models, m)
+			}
+		}
 		return models, offlineMode, defaultModel
 	}
 	// File backend: collect chat model names from workflow resources.
@@ -339,8 +375,8 @@ func (b *Builder) GenerateDockerfile(ctx context.Context, workflow *domain.Workf
 
 // pybotArchive is the PyBot tarball to bake in when a chat runs on PyBot: it
 // names no model (and KDEPS_LLM_MODELS sets none), or it names pybot.
-func pybotArchive(workflow *domain.Workflow, installOllama bool) *PybotArchive {
-	if installOllama || workflow == nil {
+func pybotArchive(workflow *domain.Workflow) *PybotArchive {
+	if workflow == nil {
 		return nil
 	}
 	uses := false

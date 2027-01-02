@@ -69,6 +69,7 @@ ROUTE is a path, such as /api/v1/chat. With no ROUTE, the page has all of them.`
 type pageFlags struct {
 	dir, output string
 	replace     bool
+	feedback    bool
 }
 
 func newAddPageCmd() *cobra.Command {
@@ -79,6 +80,7 @@ func newAddPageCmd() *cobra.Command {
 		Long:  addPageLong,
 		Example: `  kdeps add page                            # a form for each route, in public/index.html
   kdeps add page /invoices                  # only this route
+  kdeps add page --feedback                 # people can say that an answer is wrong
   kdeps add page --output public/form.html  # next to a page that you have`,
 		Hidden: true, // kdeps add --help names it with the components
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -87,6 +89,7 @@ func newAddPageCmd() *cobra.Command {
 	}
 	c.Flags().StringVarP(&flags.output, "output", "o", defaultPageFile, "The page to write, in the project folder")
 	c.Flags().BoolVar(&flags.replace, "replace", false, "Write over a page that kdeps add page did not make")
+	c.Flags().BoolVar(&flags.feedback, "feedback", false, "Ask below each answer if it was good (then: kdeps feedback)")
 	c.Flags().StringVar(&flags.dir, "dir", ".", "Project folder (it has workflow.yaml and resources/)")
 	return c
 }
@@ -126,6 +129,11 @@ func addPage(w io.Writer, flags pageFlags, routes []string) error {
 	address, err := servePage(w, workflow, wfPath, flags.dir, file)
 	if err != nil {
 		return err
+	}
+	if flags.feedback {
+		if err = askFeedback(w, workflow, wfPath, flags.dir); err != nil {
+			return err
+		}
 	}
 	printPageNext(w, workflow, forms, address)
 	return nil
@@ -351,6 +359,66 @@ func insertWebServer(wfPath string, route []string) (bool, error) {
 	return true, os.WriteFile(wfPath, []byte(text), info.Mode().Perm())
 }
 
+var reAPIServerKey = regexp.MustCompile(`^\s+apiServer:\s*(#.*)?$`)
+
+// askFeedback sets deploy.apiServer.feedback in the workflow file, or says
+// which line to add when it cannot.
+func askFeedback(w io.Writer, workflow *domain.Workflow, wfPath, dir string) error {
+	if workflow.Settings.APIServer.Feedback {
+		return nil
+	}
+	ok, err := insertFeedback(wfPath)
+	if err != nil {
+		return err
+	}
+	text := "add.page.feedback_yourself"
+	if ok {
+		text = "add.page.feedback"
+		workflow.Settings.APIServer.Feedback = true
+	}
+	fmt.Fprintln(w, notices.Text(text, "file", relPath(dir, wfPath)))
+	return nil
+}
+
+// insertFeedback adds feedback: true below apiServer: in the workflow file. It
+// reports false when the file is written in a way that it cannot add to.
+func insertFeedback(wfPath string) (bool, error) {
+	raw, err := os.ReadFile(wfPath)
+	if err != nil {
+		return false, err
+	}
+	lines, eol := splitLines(raw)
+	at := slices.IndexFunc(lines, reAPIServerKey.MatchString)
+	if at < 0 {
+		return false, nil
+	}
+	indent := ""
+	for _, line := range lines[at+1:] {
+		if text := strings.TrimSpace(line); text != "" && !strings.HasPrefix(text, "#") {
+			indent = leadingSpaces(line)
+			break
+		}
+	}
+	info, err := os.Stat(wfPath)
+	if err != nil {
+		return false, err
+	}
+	text := strings.Join(
+		insertAt(lines, at+1, indent+"feedback: true   # people can rate an answer: kdeps feedback"),
+		eol,
+	)
+	var doc struct {
+		Deploy struct {
+			APIServer *domain.APIServerConfig `yaml:"apiServer"`
+		} `yaml:"deploy"`
+	}
+	readable := yaml.Unmarshal([]byte(text), &doc) == nil
+	if !readable || doc.Deploy.APIServer == nil || !doc.Deploy.APIServer.Feedback {
+		return false, nil // the person adds the line
+	}
+	return true, os.WriteFile(wfPath, []byte(text), info.Mode().Perm())
+}
+
 func printPageNext(w io.Writer, workflow *domain.Workflow, forms []formpage.Form, address string) {
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, notices.Text("add.next_title"))
@@ -362,5 +430,8 @@ func printPageNext(w io.Writer, workflow *domain.Workflow, forms []formpage.Form
 	}
 	if slices.ContainsFunc(forms, func(f formpage.Form) bool { return !f.Public }) {
 		fmt.Fprintln(w, notices.Text("add.page.token"))
+	}
+	if !workflow.Settings.APIServer.Feedback {
+		fmt.Fprintln(w, notices.Text("add.page.feedback_hint"))
 	}
 }
