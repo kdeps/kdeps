@@ -63,6 +63,11 @@ func rate(t *testing.T, dir string, e feedback.Entry, good bool, comment string)
 	open.Add(&e)
 	rated, err := feedback.At(dir).Rate(open, e.ID, good, comment)
 	require.NoError(t, err)
+	// The list is sorted by time, and the clock of Windows moves in steps of
+	// some milliseconds.
+	for !time.Now().After(rated.Rated) {
+		time.Sleep(time.Millisecond)
+	}
 	return rated
 }
 

@@ -19,6 +19,7 @@
 package http_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -59,6 +60,8 @@ func feedbackServer(t *testing.T, on bool, run func(*kdhttp.RequestContext) (any
 	}}
 	server, err := kdhttp.NewServer(workflow, executor, slog.New(slog.DiscardHandler))
 	require.NoError(t, err)
+	// Closes the databases: Windows cannot delete the folder of an open one.
+	t.Cleanup(func() { _ = server.Shutdown(context.Background()) })
 	server.SetWorkflowPath(filepath.Join(dir, "workflow.yaml"))
 	require.NoError(t, server.ConfigureRouterForTest())
 	return server.Router, dir
