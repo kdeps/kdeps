@@ -112,8 +112,10 @@ none.`,
 	return cmd
 }
 
-// keepRequests keeps the requests of a kdeps run --dev for kdeps replay.
+// keepRequests keeps the requests of a kdeps run --dev for kdeps replay, and the
+// versions of its project for kdeps undo.
 func keepRequests(eng *executor.Engine, workflowPath string) {
+	keepVersions(eng, workflowPath)
 	if !replay.Off() {
 		eng.KeepRequests(replay.Open(filepath.Dir(workflowPath)))
 	}
@@ -125,15 +127,19 @@ func replayCommand(workflowPath string) string {
 	if replay.Off() {
 		return ""
 	}
-	dir := filepath.Dir(workflowPath)
+	return projectCommand("kdeps replay", filepath.Dir(workflowPath))
+}
+
+// dirFlag is --dir for the project folder dir, or "" in that folder.
+func dirFlag(dir string) string {
 	here, err := os.Getwd()
 	if err != nil || sameFolder(here, dir) {
-		return "kdeps replay"
+		return ""
 	}
 	if rel, relErr := filepath.Rel(here, dir); relErr == nil && !strings.HasPrefix(rel, "..") {
 		dir = rel
 	}
-	return "kdeps replay --dir " + shellQuote(dir)
+	return "--dir " + shellQuote(dir)
 }
 
 func sameFolder(a, b string) bool {

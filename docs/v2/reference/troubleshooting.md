@@ -34,7 +34,7 @@ kdeps run --dev --debug   # runs with the full log
 | A value that is empty, or a text such as `input('q')` in the reply | [Expression errors](#expression-errors) and [A value with no braces](/workflow/expressions#a-value-with-no-braces) |
 | An answer that is slow | [Find out why an answer is slow](#find-out-why-an-answer-is-slow) |
 
-To see what each step returned, run `kdeps replay --show`. To try again with the same input after a change, run `kdeps replay`. Both need `kdeps run --dev`: [Debug an agent on your computer](/workflow/debug).
+To see what each step returned, run `kdeps replay --show`. To try again with the same input after a change, run `kdeps replay`. Both need `kdeps run --dev`: [Debug an agent on your computer](/workflow/debug). To go back to the version that worked, run [`kdeps undo`](/workflow/undo) (in a release after 3.49.0).
 
 ## Project errors
 

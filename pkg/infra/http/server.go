@@ -141,6 +141,12 @@ type Server struct {
 	// Replay is the command that runs a request again that failed, for its log
 	// line. "": the requests are not kept (kdeps run without --dev).
 	Replay string
+	// Loaded is called after a save that loads. kdeps run --dev keeps that
+	// version of the project for kdeps undo.
+	Loaded func()
+	// GoBack is the line below the error of a save that does not load: how to
+	// go back to the version that did. "" when there is none.
+	GoBack func() string
 	// Warnings lists what kdeps validate warns about in a workflow that a
 	// save loaded. kdeps run --dev prints the list after the save.
 	Warnings func(workflow *domain.Workflow) []string

@@ -57,8 +57,13 @@ func (e *Engine) Execute(workflow *domain.Workflow, req interface{}) (interface{
 
 	// Before anything changes the request.
 	kept := e.keepRequest(workflow, req)
+	ended := func(error) {}
+	if e.watcher != nil {
+		ended = e.watcher.Starts()
+	}
 	out, err := e.executeRequest(workflow, req, kept)
 	kept.end(req, err)
+	ended(err)
 	return out, err
 }
 

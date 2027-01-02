@@ -173,6 +173,7 @@ func finishNew(cmd *cobra.Command, outputDir, kind, name, templateName string, s
 	if err := addModelines(outputDir); err != nil {
 		return fmt.Errorf("failed to name the schemas of the files: %w", err)
 	}
+	keepNewProject(outputDir)
 	verbose := false
 	if cmd != nil {
 		verbose, _ = cmd.Flags().GetBool("verbose")

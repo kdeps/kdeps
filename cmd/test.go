@@ -143,7 +143,10 @@ func newTestCmd() *cobra.Command {
 			if paths, found := projectsOf(pathArg(args)); found || len(paths) > 1 {
 				return testProjects(cmd, paths, found, flags)
 			}
-			return RunTestCmd(cmd, args, flags)
+			tested := keepTested(args, flags)
+			err := RunTestCmd(cmd, args, flags)
+			tested(err)
+			return err
 		},
 	}
 

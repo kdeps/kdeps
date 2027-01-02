@@ -78,6 +78,7 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 - [Show your agent to other people](/workflow/share) - a link and a QR code for a phone or a colleague
 - [Ask a person first](/workflow/approvals) - a step that waits for a yes
 - [Secrets and API keys](/workflow/secrets) - also the key of a hosted model
+- [Go back after a change](/workflow/undo) - to the version that worked, with no git
 - [Test a workflow](/workflow/testing) - with no model and no API key
 - [Find the better model or prompt](/workflow/compare-models) - two models, or your change and the last commit, next to each other
 - [Hear when an answer is wrong](/workflow/feedback) - people rate the answers, and you read what they say
