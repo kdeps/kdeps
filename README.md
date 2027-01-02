@@ -154,27 +154,27 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 
 ## Applications made with kdeps
 
-Each of these applications is one kdeps project: YAML resources, a web page, and scripts where they are necessary. Click a picture to watch the video of the application on [kdeps.com](https://kdeps.com/examples/apps).
+Each of these applications is one kdeps project: YAML resources, a web page, and scripts where they are necessary. Click a picture to watch the video of the application on [kdeps.com](https://kdeps.com/examples/apps). The link below each picture goes to the package on [kdeps.io](https://kdeps.io).
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#offline-map-kiosk"><img src="docs/v2/public/apps/map-kiosk.webp" alt="Screen of the offline map kiosk application" width="260"></a><br><b>Offline map kiosk</b><br>A map that talks, with no network</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#recruitment-agency"><img src="docs/v2/public/apps/recruitment-agency.webp" alt="Screen of the recruitment agency application" width="260"></a><br><b>Recruitment agency</b><br>From an open role to the invoice</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#story-video-creator"><img src="docs/v2/public/apps/story-video.webp" alt="Screen of the story video creator application" width="260"></a><br><b>Story video creator</b><br>One sentence becomes a video</td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#offline-map-kiosk"><img src="docs/v2/public/apps/map-kiosk.webp" alt="Screen of the offline map kiosk application" width="260"></a><br><b>Offline map kiosk</b><br>A map that talks, with no network<br><a href="https://kdeps.io/packages/map-kiosk">map-kiosk on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#recruitment-agency"><img src="docs/v2/public/apps/recruitment-agency.webp" alt="Screen of the recruitment agency application" width="260"></a><br><b>Recruitment agency</b><br>From an open role to the invoice<br><a href="https://kdeps.io/packages/recruitment-agency">recruitment-agency on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#story-video-creator"><img src="docs/v2/public/apps/story-video.webp" alt="Screen of the story video creator application" width="260"></a><br><b>Story video creator</b><br>One sentence becomes a video<br><a href="https://kdeps.io/packages/story-video">story-video on kdeps.io</a></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#videoke-creator"><img src="docs/v2/public/apps/videoke.webp" alt="Screen of the videoke creator application" width="260"></a><br><b>Videoke creator</b><br>Karaoke videos from a MIDI file</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#reader-companion"><img src="docs/v2/public/apps/reader-companion.webp" alt="Screen of the reader companion application" width="260"></a><br><b>Reader companion</b><br>A PDF book, read to you</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#ai-radio"><img src="docs/v2/public/apps/ai-radio.webp" alt="Screen of the AI radio application" width="260"></a><br><b>AI radio</b><br>A radio station that runs itself</td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#videoke-creator"><img src="docs/v2/public/apps/videoke.webp" alt="Screen of the videoke creator application" width="260"></a><br><b>Videoke creator</b><br>Karaoke videos from a MIDI file<br><a href="https://kdeps.io/packages/videoke">videoke on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#reader-companion"><img src="docs/v2/public/apps/reader-companion.webp" alt="Screen of the reader companion application" width="260"></a><br><b>Reader companion</b><br>A PDF book, read to you<br><a href="https://kdeps.io/packages/reader-companion">reader-companion on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#ai-radio"><img src="docs/v2/public/apps/ai-radio.webp" alt="Screen of the AI radio application" width="260"></a><br><b>AI radio</b><br>A radio station that runs itself<br><a href="https://kdeps.io/packages/ai-radio">ai-radio on kdeps.io</a></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#property-maintenance"><img src="docs/v2/public/apps/property-maintenance.webp" alt="Screen of the property maintenance application" width="260"></a><br><b>Property maintenance</b><br>Defect tickets for a hotel or a property</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#netherlands-house-finder"><img src="docs/v2/public/apps/house-finder.webp" alt="Screen of the Netherlands house finder application" width="260"></a><br><b>Netherlands house finder</b><br>The best buys among the listings</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#food-and-body-tracker"><img src="docs/v2/public/apps/food-body-tracker.webp" alt="Screen of the food and body tracker application" width="260"></a><br><b>Food and body tracker</b><br>A private diary for food and body</td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#property-maintenance"><img src="docs/v2/public/apps/property-maintenance.webp" alt="Screen of the property maintenance application" width="260"></a><br><b>Property maintenance</b><br>Defect tickets for a hotel or a property<br><a href="https://kdeps.io/packages/property-maintenance">property-maintenance on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#netherlands-house-finder"><img src="docs/v2/public/apps/house-finder.webp" alt="Screen of the Netherlands house finder application" width="260"></a><br><b>Netherlands house finder</b><br>The best buys among the listings<br><a href="https://kdeps.io/packages/house-finder">house-finder on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#food-and-body-tracker"><img src="docs/v2/public/apps/food-body-tracker.webp" alt="Screen of the food and body tracker application" width="260"></a><br><b>Food and body tracker</b><br>A private diary for food and body<br><a href="https://kdeps.io/packages/food-body-tracker">food-body-tracker on kdeps.io</a></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#style-advisor"><img src="docs/v2/public/apps/style-advisor.webp" alt="Screen of the style advisor application" width="260"></a><br><b>Style advisor</b><br>What suits your face, and why</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#family-meal-planner"><img src="docs/v2/public/apps/meal-planner.webp" alt="Screen of the family meal planner application" width="260"></a><br><b>Family meal planner</b><br>A week of meals that fits the budget</td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#style-advisor"><img src="docs/v2/public/apps/style-advisor.webp" alt="Screen of the style advisor application" width="260"></a><br><b>Style advisor</b><br>What suits your face, and why<br><a href="https://kdeps.io/packages/style-advisor">style-advisor on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#family-meal-planner"><img src="docs/v2/public/apps/meal-planner.webp" alt="Screen of the family meal planner application" width="260"></a><br><b>Family meal planner</b><br>A week of meals that fits the budget<br><a href="https://kdeps.io/packages/meal-planner">meal-planner on kdeps.io</a></td>
   </tr>
 </table>
 

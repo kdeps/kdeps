@@ -37,6 +37,7 @@ const apps = [
           </video>
           <h3>{{ a.title }}</h3>
           <p>{{ a.line }}</p>
+          <a :href="`https://kdeps.io/packages/${a.slug}`" class="pkg">{{ a.slug }} on kdeps.io -></a>
         </li>
       </ul>
 
@@ -108,6 +109,17 @@ p {
   color: var(--vp-c-text-2);
   margin: 0;
 }
+
+.pkg {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vp-c-brand-1);
+  text-decoration: none;
+}
+
+.pkg:hover { color: var(--vp-c-brand-2); }
 
 .all {
   display: inline-block;
