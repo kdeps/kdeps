@@ -1,0 +1,106 @@
+name: Trial windows lanes
+on:
+  push:
+    branches: [claude/project-thread-m1wj9t]
+permissions:
+  contents: read
+jobs:
+  trial:
+    name: trial ${{ matrix.suite }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [cmd, pkg1, pkg2, pkgall, integration]
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Put the Go caches on the temporary drive
+        # The 1.4 GB Go cache downloads in 11 seconds, but unpacking it into
+        # the home folder on C: took 2.5 minutes of every Windows job. D: is
+        # the runner's temporary drive, where the checkout already is.
+        id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          # setup-go's cache key is go.sum only, with no fallback: after any
+          # go.sum change every Windows job built from cold (~4 min each), and
+          # main never saved the new key because its pushes skip these jobs.
+          # The Go cache is restored below with a fallback key instead.
+          cache: false
+
+      - name: Restore Go build cache
+        # The newest cache windows-go-cache saved on main: this go.sum first,
+        # else any older one. Go's build cache is content-addressed, so a
+        # stale entry only costs the packages that changed.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.gocache.outputs.dir }}
+          key: go-windows-${{ hashFiles('go.sum') }}-
+          restore-keys: |
+            go-windows-${{ hashFiles('go.sum') }}-
+            go-windows-
+
+      - name: Add MSYS2 mingw64 (gcc) to PATH
+        # windows-latest ships MSYS2 at C:\msys64 but doesn't put it on PATH.
+        shell: bash
+        run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+
+      - name: Install uv
+        # kdeps's default (file/llamafile) backend shells out to uv to set up
+        # its Python venv; without it on PATH, e2e's llamafile-e2e scenario
+        # fails with "uv: executable file not found".
+        # The PowerShell installer: install.sh needs unzip, which newer
+        # windows-latest images do not have.
+        shell: pwsh
+        env:
+          UV_INSTALL_DIR: ${{ github.workspace }}\..\uv-bin
+        run: |
+          irm https://astral.sh/uv/0.11.20/install.ps1 | iex
+          & "$env:UV_INSTALL_DIR\uv.exe" --version
+          "$env:UV_INSTALL_DIR" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Install Python e2e test deps
+        # e2e scripts' own tooling (not kdeps itself) parses workflow YAML and
+        # exercises the scraper example; windows-latest's system python3 has
+        # neither preinstalled, unlike ubuntu-latest's.
+        shell: bash
+        run: python3 -m pip install --quiet pyyaml requests beautifulsoup4
+
+      - name: Lanes
+        shell: bash
+        env:
+          KDEPS_MEMORY_DB_PATH: ":memory:"
+          SUITE: ${{ matrix.suite }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name"
+          extra=(-short -failfast)
+          split=()
+          SECONDS=0
+          case "$SUITE" in
+            cmd) pkgs=./cmd/...
+              split=(-split 'cmd=^TestCommands_InADamagedPlace$' -split 'cmd=^TestCommands_WithSettings$' -split 'cmd=^Test[A-E]')
+              (go build ./... && go vet ./... && echo "build and vet done at $SECONDS") & vet=$! ;;
+            pkg1) pkgs=$(go list ./pkg/... ./ | awk 'NR%2==1') ;;
+            pkg2) pkgs=$(go list ./pkg/... ./ | awk 'NR%2==0') ;;
+            pkgall) pkgs=$(go list ./pkg/... ./) ;;
+            integration) pkgs=./tests/integration/...; extra=() ;;
+          esac
+          rc=0
+          go run ./tools/testlanes -lanes 4 "${split[@]}" -- "${extra[@]}" -parallel 1 -count=1 -timeout=20m $pkgs || rc=$?
+          echo "tests done at $SECONDS rc $rc"
+          if [ -n "${vet:-}" ]; then wait "$vet"; fi
+          echo "all done at $SECONDS"
+          exit $rc
