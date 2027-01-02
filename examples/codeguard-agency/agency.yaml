@@ -8,7 +8,7 @@ metadata:
     time, then a report agent sums up what they found.
 
     Entry point: POST /api/v1/review  { "code": "...", "language": "python" }
-  version: "1.1.0"
+  version: "1.1.1"
   targetAgentId: code-intake
 
 agents:

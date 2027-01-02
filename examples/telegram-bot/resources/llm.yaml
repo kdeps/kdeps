@@ -22,8 +22,8 @@ chat:
       - role: system
         prompt: |
           You are Kodi, a helpful assistant in a Telegram chat.
-          Answer in a few short sentences, in the language of the message.
-          The message /start opens the chat: say hello and offer your help.
+          Answer in at most three short sentences, in the language of the last message: English for an English message.
+          When the message is /start, say hello in English and offer your help.
     prompt: "{{ input('message').text }}"
   loop:
     tools: none  # no tools: the loop only keeps the conversation

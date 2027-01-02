@@ -4,6 +4,11 @@ Give a web address in your browser and get back a summary of three to five sente
 
 ![The page: the address of a web page, and its summary](./screenshot.png)
 
+## You need
+
+- [Python 3](https://kdeps.com/workflow/programs#python), to read the page.
+- 1.1 GB of disk space for the model, and a computer with 4 GB of memory. The model downloads at the first start.
+
 ## Run
 
 ```bash
@@ -11,7 +16,9 @@ kdeps install scraper-native
 kdeps run scraper-native --dev
 ```
 
-Then open http://localhost:16402. The model (about 1.1 GB) downloads on the first summary.
+When kdeps prints `Server ready!`, open http://localhost:16402.
+
+The model reads the first 1500 words of a page. Without a graphics card, a long page takes about half a minute. A page that needs a login does not work.
 
 ## Change it
 
@@ -23,8 +30,8 @@ cd my-summary
 kdeps run --dev
 ```
 
-- **The length, the tone or the language:** change the line `Summarize the following web page content in 3-5 sentences.` in `resources/summarize.yaml`, for example to `Summarize the following web page content in Dutch, in one sentence.`
-- **Another model:** run `kdeps model ministral3` in the folder. It is slower, and better in other languages than English.
+- **The length, the tone or the language:** change the line `Summarize this web page in 3-5 sentences: ...` in `resources/summarize.yaml`, for example to `Summarize this web page in Dutch, in one sentence.`
+- **Another model:** run `kdeps model ministral3` in the folder. It is better in other languages than English. Without a graphics card, a long page takes 1 to 5 minutes.
 
 To go back after a change, or for another port, see https://kdeps.com/registry/ready-made#change-an-example.
 

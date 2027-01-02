@@ -57,6 +57,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 const (
@@ -162,7 +164,7 @@ func enqueue(queue, binary string, args []string) error {
 	if err = os.WriteFile(tmp, note, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, slot+".json")
+	return filelock.Rename(tmp, slot+".json")
 }
 
 // testEnv is the environment for the tests. TESTLANES_GOGC is the GOGC of the
@@ -299,14 +301,14 @@ func feed(queue, root string, byDir splits, built <-chan error, parts chan<- par
 // take reads a note and removes it from the queue.
 func take(note string) (job, error) {
 	var j job
-	data, err := os.ReadFile(note)
+	data, err := filelock.ReadFile(note) // on Windows the writer can still hold it
 	if err != nil {
 		return j, err
 	}
 	if err = json.Unmarshal(data, &j); err != nil {
 		return j, err
 	}
-	return j, os.Remove(note)
+	return j, filelock.Remove(note)
 }
 
 // partsOf splits a job by the -split flags of its package.

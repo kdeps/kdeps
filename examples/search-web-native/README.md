@@ -7,7 +7,8 @@ Ask a question in your browser. The agent searches DuckDuckGo and answers from t
 ## You need
 
 - A connection to the internet. It needs no account and no key.
-- 1.1 GB of disk space for the model, which downloads on the first question.
+- [Python 3](https://kdeps.com/workflow/programs#python), for the search.
+- 1.1 GB of disk space for the model, and a computer with 4 GB of memory. The model downloads at the first start.
 
 ## Run
 
@@ -16,7 +17,7 @@ kdeps install search-web-native
 kdeps run search-web-native --dev
 ```
 
-Then open http://localhost:16398. The first answer waits for the download of the model.
+When kdeps prints `Server ready!`, open http://localhost:16398. An answer takes some seconds.
 
 ## Change it
 
@@ -28,8 +29,8 @@ cd my-search
 kdeps run --dev
 ```
 
-- **The length, the tone or the language:** add a line above `Search results:` in `resources/answer.yaml`, such as `Answer in Dutch, in two sentences.`
-- **Another model:** run `kdeps model ministral3` in the folder. It is slower, and better in other languages than English.
+- **The length, the tone or the language:** add a line above `Search results:` in `resources/answer.yaml`, such as `Answer in two sentences.` For an answer in another language, add `Answer in Dutch.` and change the model.
+- **Another model:** run `kdeps model ministral3` in the folder. It is better in other languages than English. Without a graphics card, an answer takes 15 to 60 seconds.
 
 To go back after a change, or for another port, see https://kdeps.com/registry/ready-made#change-an-example.
 

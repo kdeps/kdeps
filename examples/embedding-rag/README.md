@@ -1,6 +1,6 @@
 # Document search
 
-Add your texts to a small database in your browser, then search them by keyword. It needs no model and no other service: the built-in `embedding` component keeps the texts in SQLite.
+Add your texts to a small database in your browser, then search them by keyword. It needs no model and no other service: the built-in `embedding` component keeps the texts in SQLite. It finds the words that you type, not their meaning.
 
 ![The page: three texts go in, and a search for "compiled language" finds the right one](./screenshot.png)
 
