@@ -25,6 +25,7 @@ import (
 	stdhttp "net/http"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 )
 
@@ -104,6 +105,12 @@ func (s *Server) logWorkflowExecutionFailure(r *stdhttp.Request, err error) {
 				logKeyRequestID, GetRequestID(r.Context()))
 			return
 		}
+	}
+	// Somebody stopped this server: the run has no mistake to look for.
+	if errors.Is(err, domain.ErrServerStopping) {
+		s.logger.WarnContext(r.Context(), "The stop of kdeps ended this request before it was done",
+			"route", r.Method+" "+requestPath(r), logKeyRequestID, GetRequestID(r.Context()))
+		return
 	}
 	args := []any{
 		logKeyError,

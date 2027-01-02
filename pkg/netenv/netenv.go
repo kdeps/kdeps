@@ -35,6 +35,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
@@ -213,7 +214,7 @@ func writeBundle(path string, data []byte) error {
 	if err = errors.Join(err, tmp.Chmod(filePerm), tmp.Close()); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), path)
+	return filelock.Rename(tmp.Name(), path)
 }
 
 // ProxyProblem says why kdeps cannot use value as a proxy, or "".

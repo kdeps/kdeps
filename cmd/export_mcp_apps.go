@@ -32,6 +32,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -202,7 +203,7 @@ func replaceFile(file string, data []byte, perm fs.FileMode) error {
 		err = os.Chmod(tmp.Name(), perm)
 	}
 	if err == nil {
-		err = os.Rename(tmp.Name(), file)
+		err = filelock.Rename(tmp.Name(), file)
 	}
 	if err != nil {
 		_ = os.Remove(tmp.Name())

@@ -65,6 +65,8 @@ const (
 	frontStopNow frontSignal = "stop now"
 	// personStop is the first stop of kdeps stop.
 	personStop frontSignal = "kdeps stop"
+	// personStopNow is kdeps stop --now.
+	personStopNow frontSignal = "kdeps stop --now"
 )
 
 // stopSignals delivers the front's stop to every channel notifySignals

@@ -90,7 +90,8 @@ func (r *backgroundRun) save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(r.folder, backgroundRecord), data, privateFile)
+	// In one step: another kdeps that reads half of it would not know this run.
+	return replaceFile(filepath.Join(r.folder, backgroundRecord), data, privateFile)
 }
 
 // backgroundRuns are the projects that ran in the background.
@@ -102,7 +103,7 @@ func backgroundRuns() []backgroundRun {
 	}
 	var out []backgroundRun
 	for _, file := range files {
-		data, readErr := os.ReadFile(file)
+		data, readErr := filelock.ReadFile(file)
 		if readErr != nil {
 			continue
 		}

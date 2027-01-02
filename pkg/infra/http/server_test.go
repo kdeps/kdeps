@@ -6093,3 +6093,22 @@ func TestServer_CorsMiddleware_RefusesChangeFromOtherPage(t *testing.T) {
 		})
 	}
 }
+
+// A request that kdeps stop ended has no mistake to look for.
+func TestServer_HandleRequest_StoppedRequestHasNoHint(t *testing.T) {
+	executor := &MockWorkflowExecutor{
+		executeFunc: func(*domain.Workflow, interface{}) (interface{}, error) {
+			return nil, fmt.Errorf("step wait failed: %w", domain.ErrServerStopping)
+		},
+	}
+	var logs strings.Builder
+	server, err := httppkg.NewServer(&domain.Workflow{}, executor, slog.New(slog.NewTextHandler(&logs, nil)))
+	require.NoError(t, err)
+	w := httptest.NewRecorder()
+	server.HandleRequest(w, httptest.NewRequest(stdhttp.MethodPost, "/hello", nil))
+	assert.Equal(t, stdhttp.StatusServiceUnavailable, w.Code)
+	assert.Contains(t, logs.String(), "The stop of kdeps ended this request")
+	assert.Contains(t, logs.String(), `route="POST /hello"`)
+	assert.NotContains(t, logs.String(), "level=ERROR")
+	assert.NotContains(t, logs.String(), "--instrument")
+}

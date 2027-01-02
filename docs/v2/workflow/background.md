@@ -100,6 +100,8 @@ kdeps stop --all
 
 The agent takes no new requests, and finishes those in progress: at most the time of [`deploy.limits.drain`](/reference/workflow/configuration#run-limits), 60 seconds by default. The command waits for it. `kdeps stop my-agent --now` ends the requests in progress.
 
+The log says why the agent stopped, and names each request that the stop ended. Read it with `kdeps logs my-agent`.
+
 `kdeps stop` also works for an agent in another terminal. When two agents have the same name, kdeps asks for the port.
 
 ::: warning Agents of a service manager

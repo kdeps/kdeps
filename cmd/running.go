@@ -492,10 +492,12 @@ func stopThisRun(now bool) {
 		llm.SignalShutdown()
 		os.Exit(stoppedExit)
 	}
-	stopSignals.stop(personStop)
-	if now {
-		stopSignals.stopNow()
+	if !now {
+		stopSignals.stop(personStop)
+		return
 	}
+	stopSignals.stop(personStopNow)
+	stopSignals.stopNow()
 }
 
 func newRestartCmd() *cobra.Command {
