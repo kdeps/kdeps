@@ -41,15 +41,20 @@ const (
 	emailPasswordSecret = "email_password"
 )
 
+// browserCommand opens address in the browser of a computer with goos.
+func browserCommand(ctx context.Context, goos, address string) *exec.Cmd {
+	switch goos {
+	case goosWindows:
+		return exec.CommandContext(ctx, "rundll32", "url.dll,FileProtocolHandler", address)
+	case "darwin":
+		return exec.CommandContext(ctx, "open", address)
+	}
+	return exec.CommandContext(ctx, "xdg-open", address)
+}
+
 // startBrowser opens address in the browser of this computer.
 func startBrowser(ctx context.Context, address string) error {
-	switch runtime.GOOS {
-	case goosWindows:
-		return exec.CommandContext(ctx, "rundll32", "url.dll,FileProtocolHandler", address).Start()
-	case "darwin":
-		return exec.CommandContext(ctx, "open", address).Start()
-	}
-	return exec.CommandContext(ctx, "xdg-open", address).Start()
+	return browserCommand(ctx, runtime.GOOS, address).Start()
 }
 
 // hasBrowser reports whether a browser can open here: not in a session over

@@ -107,3 +107,15 @@ func TestRotated_InParams(t *testing.T) {
 	assert.Equal(t, "newer", Rotated(g))
 	assert.Equal(t, []string{"app"}, auth, "one request, with no Authorization header")
 }
+
+func TestToken_OwnClientAndRefusal(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, `{"error":"invalid_client"}`, http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+	g := Grant{TokenURL: srv.URL, ClientID: "refused", ClientSecret: "s"}
+	Forget(g) // nothing is kept yet
+	_, err := Token(t.Context(), srv.Client(), g)
+	require.ErrorContains(t, err, "invalid_client", "the given client trusts the server")
+	assert.Empty(t, Rotated(g))
+}

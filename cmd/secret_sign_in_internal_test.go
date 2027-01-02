@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -83,29 +84,32 @@ func (s signInTest) kept(t *testing.T) (map[string]string, signin.SignIn) {
 	return vault, in
 }
 
+// visit is a person who signs in: the browser comes back with a code.
+func visit(ctx context.Context, address string) error {
+	u, err := url.Parse(address)
+	if err != nil {
+		return err
+	}
+	q := u.Query()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		q.Get("redirect_uri")+"/?code=c&state="+url.QueryEscape(q.Get("state")), nil)
+	if err != nil {
+		return err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	return resp.Body.Close()
+}
+
 func TestSecretSignIn_Browser(t *testing.T) {
 	s := outlook(t)
 	require.NoError(t, secrets.Write(s.vault, "pw", map[string]string{"email_password": "old", "other": "stays"}))
 	require.NoError(t, os.WriteFile(".env", []byte("EMAIL_PASSWORD=abc\nEMAIL_ADDRESS=me@outlook.com\n"), 0o600))
 	old := openBrowser
 	t.Cleanup(func() { openBrowser = old })
-	openBrowser = func(ctx context.Context, address string) error {
-		u, err := url.Parse(address)
-		if err != nil {
-			return err
-		}
-		q := u.Query()
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-			q.Get("redirect_uri")+"/?code=c&state="+url.QueryEscape(q.Get("state")), nil)
-		if err != nil {
-			return err
-		}
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return err
-		}
-		return resp.Body.Close()
-	}
+	openBrowser = visit
 	text, err := s.run(t, "", "me@outlook.com", "--client-id", "app-browser")
 	require.NoError(t, err)
 	assert.Contains(t, text, "/consumers/oauth2/v2.0/authorize?")
@@ -180,6 +184,62 @@ func TestSecretSignIn_Errors(t *testing.T) {
 	require.NoError(t, os.MkdirAll(s.vault, 0o750)) // no file
 	_, err = s.run(t, "", "me@outlook.com", "--client-id", "app")
 	require.Error(t, err)
+}
+
+func TestSecretSignIn_VaultAndEnv(t *testing.T) {
+	s := outlook(t)
+	old := openBrowser
+	t.Cleanup(func() { openBrowser = old })
+	openBrowser = visit
+	require.NoError(t, secrets.Write(s.vault, "pw", map[string]string{"other": "stays"}))
+	_, err := s.run(t, "", "me@outlook.com")
+	require.ErrorContains(t, err, "--client-id ID", "a vault with no sign-in names no app")
+
+	// The sign-in is kept, and then the unreadable .env is named.
+	require.NoError(t, os.Mkdir(".env", 0o750))
+	_, err = s.run(t, "", "me@outlook.com", "--client-id", "app-env")
+	require.Error(t, err)
+	_, kept := s.kept(t)
+	assert.Equal(t, "app-env", kept.ClientID)
+
+	// A vault that breaks during the sign-in is not written over.
+	openBrowser = func(ctx context.Context, address string) error {
+		if broken := os.WriteFile(s.vault, []byte("broken"), 0o600); broken != nil {
+			return broken
+		}
+		return visit(ctx, address)
+	}
+	_, err = s.run(t, "", "me@outlook.com", "--client-id", "app-broken")
+	require.Error(t, err)
+	left, err := os.ReadFile(s.vault)
+	require.NoError(t, err)
+	assert.Equal(t, "broken", string(left))
+}
+
+func TestSecretSignIn_NoHome(t *testing.T) {
+	s := outlook(t)
+	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
+	if _, err := os.UserHomeDir(); err == nil {
+		t.Skip("this platform finds a home folder without HOME")
+	}
+	_, err := s.run(t, "", "me@outlook.com", "--client-id", "app")
+	require.Error(t, err)
+}
+
+func TestStartBrowser(t *testing.T) {
+	const page = "http://localhost"
+	for goos, want := range map[string][]string{
+		"windows": {"rundll32", "url.dll,FileProtocolHandler", page},
+		"darwin":  {"open", page},
+		"linux":   {"xdg-open", page},
+	} {
+		assert.Equal(t, want, browserCommand(t.Context(), goos, page).Args)
+	}
+	if runtime.GOOS == "linux" {
+		t.Setenv("PATH", t.TempDir())
+		require.Error(t, startBrowser(t.Context(), page), "no such command")
+	}
 }
 
 func TestHasBrowser(t *testing.T) {
