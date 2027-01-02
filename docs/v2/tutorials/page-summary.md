@@ -15,7 +15,7 @@ POST /summary {"url": "..."} -> fetch -> summary -> answer -> JSON reply
 
 ## 1. Make the project
 
-A project is a folder with a `workflow.yaml` file and a `resources/` folder. If an agent still runs, stop it with `Ctrl+C`, and leave its folder with `cd ..`.
+If an agent still runs, stop it with `Ctrl+C`, and leave its folder with `cd ..`. [How to do the steps](/tutorials/#how-to) shows how to make the files on your computer.
 
 ```bash
 mkdir page-summary
@@ -23,9 +23,7 @@ cd page-summary
 mkdir resources
 ```
 
-Make each file of this tutorial in a text editor. Its first line is the name to save it with, in the folder `page-summary`. On Windows, `notepad workflow.yaml` makes the file with the correct name. On a Mac, use `touch workflow.yaml`, then `open -e workflow.yaml`. [How to do the steps](/tutorials/#how-to) has more help.
-
-Write the workflow file. It names the project, the route of the API, and the step that makes the reply:
+Write the workflow file. The first line of each block is the name of the file. This one names the project, the route of the API, and the step that makes the reply:
 
 ```yaml
 # workflow.yaml
@@ -84,7 +82,7 @@ Start the project:
 kdeps run --dev
 ```
 
-The first run makes an API token. When the server is ready, kdeps prints the route:
+When the server is ready, kdeps prints the route:
 
 ```text
 Routes:
@@ -210,7 +208,7 @@ chat:
 </div>
 :::
 
-With `--dev`, kdeps loads the files again when you save one. Change `three sentences` to `one sentence` in the prompt, save, and send the command again.
+The server loads a file again when you save it. Change `three sentences` to `one sentence` in the prompt, save, and send the command again.
 
 ## 4. See what a bad request gets
 

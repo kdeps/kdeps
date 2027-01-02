@@ -1,6 +1,6 @@
 ---
 title: Make your first agent your own
-description: Change the project that kdeps new made. Give the agent a role, a different model, your own page, and a step that looks something up.
+description: Change the project that kdeps new made. Give the agent a language model, a role, your own facts, your own page, and a step that looks something up.
 searchWords: change the prompt change the answer style change the web page html design look customize customise change personalize role persona personality instructions system prompt character tone rename title color page first agent next after quickstart
 ---
 
@@ -16,17 +16,18 @@ searchWords: change the prompt change the answer style change the web page html 
 | What it knows about you or your work | [Write a text file](#your-own-facts), `notes.txt` |
 | What it can look up | [Add a step](#look-something-up) that gets data for the model |
 
-You need the project of the [Quickstart](/workflow/quickstart). Run `kdeps run --dev` in its folder and keep it open: it loads each file again when you save it. Use a second terminal for the commands, and go to the folder there too: `cd my-agent`. [Step 6 of the Quickstart](/workflow/quickstart#_6-change-it) shows how to open a file.
+You need the project of the [Quickstart](/workflow/quickstart). Keep `kdeps run --dev` open in its folder, and use a second terminal for the commands: go to the folder there too, with `cd my-agent`. [Step 6 of the Quickstart](/workflow/quickstart#_6-change-it) shows how to open a file.
 
 ## Change the model
 
-If you did this in the Quickstart, go to [Give it a role](#give-it-a-role). If not, run this in the project folder:
+If you did this in the Quickstart, go to [Give it a role](#give-it-a-role). If not, stop the agent with `Ctrl+C`, then run this in its terminal:
 
 ```bash
 kdeps model llama3.2
+kdeps run --dev
 ```
 
-The command writes the name in each chat step. It also says how large the download is, and if the disk and the memory are sufficient. The next question waits for the download.
+`kdeps model` writes the name in each chat step, and says if the disk and the memory are sufficient. The next start downloads the model one time.
 
 | Model | Download | Use it for |
 | :--- | :--- | :--- |
@@ -109,7 +110,7 @@ Save both files and ask: `When are you open?` When you change `notes.txt`, the n
 
 ## Change the web page {#change-the-page}
 
-The page is one file, `public/index.html`. Open it in a text editor (a double-click opens the browser):
+The page is one file, `public/index.html`. Open it in a text editor: a double-click opens the browser. On a Mac, close TextEdit first (`Cmd+Q`). The first command makes it show the code of a page. Without it, a save in TextEdit removes the field and the button.
 
 ::: code-group
 
@@ -128,8 +129,6 @@ notepad public\index.html
 
 :::
 
-On a Mac, close TextEdit first (`Cmd+Q`). The first command makes it show the code of a page. Without it, TextEdit shows only the text of the page, and a save removes the field and the button.
-
 Search for these texts:
 
 | Search for | It is |
@@ -146,7 +145,7 @@ To show one more value on the page, add it to `response:` in `resources/response
 
 ## Look something up
 
-A model knows nothing about today. Add a step that gets the data before the model runs, then put the data in the prompt. This example gives the agent the weather in Amsterdam, from an API that needs no key.
+A model knows nothing about today. Add a step that gets the data before the model runs, then put the data in the prompt. A component is a ready-made step that you call by name. This example gives the agent the weather in Amsterdam, from an API that needs no key.
 
 ```text
 question -> weather (gets the data) -> llm (reads it) -> response
@@ -168,7 +167,7 @@ kdeps add http_request weather --before llm `
 
 :::
 
-The command writes `resources/weather.yaml`. `--before llm` makes the step run before the step `llm`. The step does not change the answer until the prompt reads it. In `resources/llm.yaml`, change `prompt:` at the end of the file to these lines:
+The command writes `resources/weather.yaml`, with each input of the component as a comment. `--before llm` makes the step run before the step `llm`. In `resources/llm.yaml`, change `prompt:` at the end of the file to these lines:
 
 <div v-pre>
 
@@ -185,10 +184,11 @@ The command writes `resources/weather.yaml`. `--before llm` makes the step run b
 
 Save the file and ask: `What can I cook in this weather?`
 
-- **`get('weather').data`** is the JSON answer of the API. For a page that is not JSON, use `toMarkdown(get('weather').body)`.
+- **`get('weather').data`** is the JSON answer of the API. For a page that is not JSON, use `toMarkdown(get('weather').body)`. The output also has `statusCode` and `headers`.
 - **In a prompt, an expression needs <span v-pre>`{{ }}`</span>.** In `response.yaml`, it does not.
 - **Give the model only what it needs.** A small model gets lost in a long text.
 - **`kdeps test` now makes the request too.** To test with no network, add `weather: {data: {current: {temperature_2m: 7, rain: 0}}}` below `mock:` in `workflow.yaml`.
+- **To remove the step,** run `kdeps remove weather`, and take its lines out of the prompt.
 
 Other steps work in the same way:
 
@@ -197,11 +197,11 @@ Other steps work in the same way:
 | An article about the subject of the question | `kdeps add wikipedia lookup --before llm` | <span v-pre>`query: "{{ get('q') }}"`</span> |
 | The results of a web search | `kdeps add web_search lookup --before llm` | <span v-pre>`query: "{{ get('q') }}"`</span> |
 
-Both give text. Put it in the prompt with <span v-pre>`{{ get('lookup') }}`</span>. [Find a component](/workflow/components) lists the other steps.
+Both give text. Put it in the prompt with <span v-pre>`{{ get('lookup') }}`</span>. `kdeps info components` lists the other steps. See [Find a component](/workflow/components).
 
 ## If it does not work
 
-Run `kdeps validate` first. It names the file, the line and the correction.
+Run `kdeps validate` first. It names the file, the line and the correction. To take back your last change, run [`kdeps undo`](/workflow/undo).
 
 | You see | Do this |
 | :--- | :--- |
@@ -212,7 +212,7 @@ Run `kdeps validate` first. It names the file, the line and the correction.
 | `mapping key "prompt" already defined` | The file has the old line `prompt:` and the new one. Delete the old one. |
 | `unrecognized character: U+2018`, or `unknown actionId "notes"` | The line has a curly quote where `'` must be. Type a straight one, or use a different editor. |
 | `file not found: notes.txt` | Put the file next to `workflow.yaml`. An editor can name it `notes.txt.txt` or `notes.txt.rtf`: look with `ls`, and make it from the terminal as in [Your own facts](#your-own-facts). |
-| The page has no field and no button | TextEdit saved it without its code. Run `kdeps new fresh` in a different folder and copy `public/index.html` from it. |
+| The page has no field and no button | TextEdit saved it without its code. Run `kdeps undo --file public/index.html`. |
 | The page is the same as before | Reload the page. Make sure that you edited the file in the folder where `kdeps run --dev` runs. |
 
 ## Read next
