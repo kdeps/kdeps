@@ -108,4 +108,22 @@ func TestAllowCmd(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "ALLOWED BY")
 	assert.Contains(t, out, "bash_exec")
+
+	_, _, err = run("--ttl", "7d")
+	require.ErrorContains(t, err, "name the tool or the step: kdeps allow SCOPE")
+	_, _, err = run("bash_exec", "--remove", "3f2a9c1e")
+	require.ErrorContains(t, err, "--remove takes the ID alone")
+	_, _, err = run("--remove", "no-such-id")
+	require.Error(t, err)
+
+	tokens, err := agent.ListCapabilityTokens()
+	require.NoError(t, err)
+	require.Len(t, tokens, 2)
+	out, _, err = run("--remove", tokens[0].ID)
+	require.NoError(t, err)
+	assert.Equal(t, "removed "+tokens[0].ID+"\n", out)
+	left, err := agent.ListCapabilityTokens()
+	require.NoError(t, err)
+	require.Len(t, left, 1)
+	assert.Equal(t, tokens[1].ID, left[0].ID)
 }
