@@ -189,6 +189,10 @@ func TestAddCurl_Try(t *testing.T) {
 	assert.Regexp(t, `get\('a'\)\.data\.items\[0\]\['na-me'\] +Ann`, out)
 	assert.Contains(t, out, "and 2 more")
 	assert.Contains(t, readIn(t, dir, ".env"), "API_LOGIN=ann:pw")
+	// A placeholder means the key that .env has.
+	out, err = runAdd("", "curl", "--dir", dir, "--try", srv.URL+"/a2", "--id", "a2", "-u", "YOUR_LOGIN")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Answer: 200 OK")
 
 	_, err = runAdd("", "curl", "--dir", dir, "--try", srv.URL+"/b")
 	require.ErrorContains(t, err,
