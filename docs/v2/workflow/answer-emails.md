@@ -26,7 +26,7 @@ kdeps test                     # no mailbox, no model; nothing is sent
 
 Write in `facts.md` what the agent may say: opening hours, prices, how to send something back. The model uses only these facts. For a question that they do not answer, it says that a colleague will look at it.
 
-Give kdeps the mailbox. Gmail, iCloud, Yahoo and Fastmail need an app password, not the password of the account: [The account](/reference/resources/email#the-account) says where to get one.
+Give kdeps the mailbox. Gmail, iCloud, Yahoo and Fastmail need an app password, not the password of the account: [The account](/reference/resources/email#the-account) says where to get one. For Outlook and Microsoft 365, [sign in with your browser](/workflow/outlook-mail) instead.
 
 ```bash
 kdeps secret set email_address
@@ -202,6 +202,7 @@ kdeps marks an email as read when it reads it, before the run starts. In 3.50.0 
 
 ## Read next
 
+- [Use an Outlook or Microsoft 365 mailbox](/workflow/outlook-mail) - sign in with no password
 - [Email](/workflow/resources/email) - send an email, and set the account
 - [Email components reference](/reference/resources/email) - every input, and the errors
 - [Sort texts into categories](/workflow/categories) - better choices, and how to measure them

@@ -22,6 +22,10 @@ email_inbox (looks every minute) -> llm -> reply (email_send: a draft)
    export EMAIL_ADDRESS="you@gmail.com"         # or: kdeps secret set email_address
    export EMAIL_PASSWORD="abcd efgh ijkl mnop"  # or: kdeps secret set email_password
    ```
+   Outlook and Microsoft 365 take no password. Sign in one time instead:
+   ```bash
+   kdeps secret sign-in you@outlook.com   # https://kdeps.com/workflow/outlook-mail
+   ```
    For another provider, also set `IMAP_HOST` and `SMTP_HOST`.
 
 4. Try it on the newest email of the mailbox:

@@ -31,7 +31,7 @@ SMTP_HOST=mail.example.com:465      # the server that sends
 IMAP_HOST=mail.example.com          # the server that has the mailbox
 ```
 
-Outlook, Hotmail and Live addresses do not work, because Microsoft accepts no password for them.
+Outlook, Hotmail and Microsoft 365 take no password. Sign in one time with your browser (after 3.50.0): [Use an Outlook or Microsoft 365 mailbox](/workflow/outlook-mail).
 
 ## Send an email
 
@@ -119,6 +119,7 @@ component:
 ## Read next
 
 - [Answer emails](/workflow/answer-emails) - an agent for a mailbox
+- [Use an Outlook or Microsoft 365 mailbox](/workflow/outlook-mail) - sign in with no password
 - [Email components reference](/reference/resources/email) - every input, the mail servers, attachments and errors
 - [Input sources](/workflow/input-sources) - run a workflow for each event, or on a schedule
 - [Secrets](/workflow/secrets) - keep the password in the vault
