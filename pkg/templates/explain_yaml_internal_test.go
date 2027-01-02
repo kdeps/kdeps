@@ -35,6 +35,8 @@ func TestRenderedError_SaysWhatToCorrect(t *testing.T) {
 		"open quote": {"a: 1\nname: \"LLM\nchat:\n  b: \"x\"\n", "line 2: did not find expected key: a quote is opened"},
 		"no colon":   {"a: 1\nname\nb: 2\n", "line 2: could not find expected ':': a key needs a colon"},
 		"indent":     {"a:\n  b: 1\n  c: 2\n d: 3\n", "line 4: did not find expected key: the line does not start in the same column"},
+		"too far":    {"a:\n  b: 1\n    c: 2\n", "context: the line starts too far to the right"},
+		"two colons": {"a: 1\nb: You are Nora: a cook.\n", "or the line has two colons: put a text"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var doc yaml.Node

@@ -185,6 +185,9 @@ func syntaxHint(text, reason string) string {
 			return fmt.Sprintf(". Write %q in place of %q", words[1], words[0])
 		}
 	}
+	if strings.Contains(reason, "unrecognized character") && strings.ContainsAny(text, "\u2018\u2019\u201c\u201d") {
+		return ". A text editor changed the quotes to curly ones: type straight quotes, as in get('name')"
+	}
 	if strings.Contains(reason, "literal not terminated") {
 		return `. A quote does not close. If the line has " #" in it, as a pattern for "order #12" has, YAML ` +
 			`reads that as the start of a comment: write the expression on the line below "- |"`

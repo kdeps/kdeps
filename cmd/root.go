@@ -101,7 +101,7 @@ func Execute(v, c string) error {
 	// pflag's NoOptDefVal makes `--instrument name` leave name as a path.
 	// Fold that form into `--instrument=name` before cobra parses flags.
 	// SetArgs, not os.Args: the recorded command line stays what was typed.
-	rootCmd.SetArgs(normalizeInstrumentArgs(os.Args[1:]))
+	rootCmd.SetArgs(normalizeInstrumentArgs(withoutShellComment(os.Args[1:])))
 	stopTraces, traceErr := telemetry.Setup(processRoot())
 	if traceErr != nil {
 		fmt.Fprintf(os.Stderr, "kdeps: OpenTelemetry export is off: %v\n", traceErr)
@@ -618,6 +618,16 @@ func bootstrapRootConfig() error {
 // instrumentAuto is --instrument without a name (or --instrument=auto): the
 // session is named by its start time. Help shows it as [="auto"].
 const instrumentAuto = "auto"
+
+// withoutShellComment is args up to a "#" that stands alone. zsh, the shell of
+// a Mac, does not know comments on the command line: a pasted
+// "kdeps doctor   # checks the setup" arrives with the words of the comment.
+func withoutShellComment(args []string) []string {
+	if i := slices.Index(args, "#"); i > 0 {
+		return args[:i]
+	}
+	return args
+}
 
 // normalizeInstrumentArgs rewrites `--instrument name` to `--instrument=name`.
 // Bare `--instrument` stays bare (the session is named by its start time).

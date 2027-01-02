@@ -189,7 +189,9 @@ func prepareNewOutputDir(outputDir string, force bool) error {
 		return fmt.Errorf("stat output directory: %w", statErr)
 	}
 	if !force {
-		return fmt.Errorf("directory already exists: %s (use --force to overwrite)", outputDir)
+		return fmt.Errorf("directory already exists: %s. To work on that project, go to the folder: cd %q. "+
+			"To make a new one, use a different name (--force deletes the folder and each file in it first)",
+			outputDir, outputDir)
 	}
 	if removeErr := osRemoveAllNewFunc(outputDir); removeErr != nil {
 		return fmt.Errorf("failed to remove existing directory: %w", removeErr)

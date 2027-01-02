@@ -33,6 +33,8 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 - `kdeps run --background` makes the API token on a computer that has none.
 - [`kdeps model-server router --watch`](/reference/llm-server/#router-without-kubernetes) takes a stopped model server out of the list of the router. The router also reads the load of llama.cpp servers.
 - `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
+- `kdeps validate` now gives an error for a response value that is a broken call, such as `get('q)` or a call with curly quotes. Before, it said that the project was good, and each request failed.
+- A `#` that stands alone ends a kdeps command, so you can paste a command with a comment after it on a Mac too.
 - `kdeps test`, `validate`, `doctor` and `env` take the name of an installed agent, as `kdeps run` does. A file or a folder of that name comes first.
 - `kdeps validate` has no false warning any more for `validations.routes` with the path of a listener, such as `/listen/tick`.
 - `kdeps build --to iso --format raw` and `--format qcow2` make images that start, in a virtual machine, on the disk of a computer and (raw) from a USB drive. Before, the raw image stopped at `Loading /k`, and the qcow2 file was not a qcow2 file. Both start with EFI firmware and with BIOS. The names `raw-bios` and `raw-efi` still work, and give the same image as `raw`.
