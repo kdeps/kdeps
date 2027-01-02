@@ -113,7 +113,7 @@ kdeps downloads a component the first time that a project uses it. Some componen
 
 | You want to | Component | Read |
 | :--- | :--- | :--- |
-| Send an email | `email_send` | [Email](/workflow/resources/email) |
+| Send an email, read or sort a mailbox | `email_send`, `email_read`, `email_update` | [Email](/workflow/resources/email), [Answer emails](/workflow/answer-emails) |
 | Read the emails of a mailbox | `email_read` | [Email](/workflow/resources/email) |
 | Read a calendar, find a free time, add an event | `calendar_read`, `calendar_free`, `calendar_write` | [Calendar](/workflow/calendar) |
 

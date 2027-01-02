@@ -266,7 +266,7 @@ PY
 # No mock LLM: a model start would show as "Starting pybot".
 tp_test_every_template() {
     local tpl dir log want
-    for tpl in api-service agency assistant telegram-bot whatsapp-bot; do
+    for tpl in api-service agency assistant email-bot telegram-bot whatsapp-bot; do
         dir="$TP_DIR/kt-$tpl"
         log="$TP_DIR/kt-$tpl.log"
         (cd "$TP_DIR" && "$KDEPS_BIN" new "kt-$tpl" --template "$tpl" </dev/null >/dev/null 2>&1) || {
@@ -277,10 +277,10 @@ tp_test_every_template() {
             api-service) want="3 passed, 0 failed" ;; # the answer case is mocked: no model
             agency) want="3 passed, 0 failed" ;;      # example-agent's evals
             telegram-bot | whatsapp-bot) want="2 passed, 0 failed" ;; # an event and mocks: no token
-            *) want="1 passed, 0 failed" ;; # assistant: input: and a mocked tool call
+            *) want="1 passed, 0 failed" ;; # assistant: input: and a mocked tool call; email-bot: an event and mocks
         esac
         if (cd "$dir" && env -u KDEPS_API_AUTH_TOKEN -u KDEPS_LLM_OVERRIDE_URL -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID \
-            -u TELEGRAM_BOT_TOKEN -u TELEGRAM_TOKEN "$KDEPS_BIN" test </dev/null >"$log" 2>&1) && grep -q "$want" "$log" &&
+            -u TELEGRAM_BOT_TOKEN -u TELEGRAM_TOKEN -u EMAIL_ADDRESS -u EMAIL_PASSWORD "$KDEPS_BIN" test </dev/null >"$log" 2>&1) && grep -q "$want" "$log" &&
             ! grep -q "Starting pybot" "$log"; then
             test_passed "templates - $tpl: kdeps test exits 0 ($want) and starts no model"
         else
@@ -294,7 +294,7 @@ tp_test_every_template() {
 # kdeps validate pass.
 tp_setup_lines() {
     local tpl dir log vars v envs
-    for tpl in telegram-bot whatsapp-bot; do
+    for tpl in email-bot telegram-bot whatsapp-bot; do
         dir="$TP_DIR/ks-$tpl"
         log="$TP_DIR/ks-$tpl-new.log"
         (cd "$TP_DIR" && SHELL=/bin/bash "$KDEPS_BIN" new "ks-$tpl" --template "$tpl" </dev/null >"$log" 2>&1) || {
@@ -311,7 +311,7 @@ tp_setup_lines() {
         envs=()
         for v in $vars; do envs+=("$v=e2e-value"); done
         if (cd "$dir" && env -u KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION -u WHATSAPP_ACCESS_TOKEN -u WHATSAPP_PHONE_NUMBER_ID \
-            -u TELEGRAM_BOT_TOKEN -u TELEGRAM_TOKEN "${envs[@]}" "$KDEPS_BIN" validate </dev/null >"$TP_DIR/ks-$tpl-validate.log" 2>&1); then
+            -u TELEGRAM_BOT_TOKEN -u TELEGRAM_TOKEN -u EMAIL_ADDRESS -u EMAIL_PASSWORD "${envs[@]}" "$KDEPS_BIN" validate </dev/null >"$TP_DIR/ks-$tpl-validate.log" 2>&1); then
             test_passed "templates - $tpl: the printed variables are all kdeps validate needs"
         else
             test_failed "templates - $tpl: the printed variables are all kdeps validate needs" "$(tail -5 "$TP_DIR/ks-$tpl-validate.log")"

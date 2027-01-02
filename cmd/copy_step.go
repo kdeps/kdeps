@@ -543,7 +543,8 @@ func warnSameName(w io.Writer, dir, name string, nearby bool) {
 		if sameDir(other, dir) || !hasName(other, name) {
 			continue
 		}
-		fmt.Fprintln(w, notices.Text("run.same_name", "other", other, "name", name))
+		fmt.Fprintln(w, notices.Text("run.same_name", "other", other, "name", name,
+			"command", projectCommand("kdeps rename", dir)))
 		return
 	}
 }

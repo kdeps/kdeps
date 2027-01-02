@@ -1,0 +1,58 @@
+# {{ name }}
+
+{{ description }}
+
+An agent that answers the emails of a mailbox. The `email_inbox` listener gets each new email, `llm` writes an answer, and `reply` saves it in the Drafts folder. You read the draft in your mail program, change it if you want, and send it.
+
+```text
+email_inbox (looks every minute) -> llm -> reply (email_send: a draft)
+```
+
+## Quick Start
+
+1. Test the agent. This needs no mailbox and no model:
+   ```bash
+   kdeps test
+   ```
+
+2. Write in `facts.md` what the agent may say.
+
+3. Set the mailbox. Gmail, iCloud, Yahoo and Fastmail need an app password, not the password of the account:
+   ```bash
+   export EMAIL_ADDRESS="you@gmail.com"         # or: kdeps secret set email_address
+   export EMAIL_PASSWORD="abcd efgh ijkl mnop"  # or: kdeps secret set email_password
+   ```
+   For another provider, also set `IMAP_HOST` and `SMTP_HOST`.
+
+4. Try it on the newest email of the mailbox:
+   ```bash
+   kdeps run --tick email_inbox
+   ```
+
+5. Start the agent. It writes a draft for each email that comes from now on:
+   ```bash
+   kdeps run
+   ```
+
+## How it works
+
+- Newsletters, bounces and automatic answers start no run.
+- The agent does not change the emails: they stay unread.
+- When a run fails, kdeps tries the email again at the next look, 3 times at most.
+- To let the agent send its answers, set `draft: false` in `resources/reply.yaml`.
+
+Change the model or the instructions in `resources/llm.yaml`.
+
+## Editor
+
+An editor completes the keys of these files, shows what each key does, and
+marks a mistake while you type. In VS Code, install the YAML extension of
+Red Hat; the first line of each file does the rest.
+
+With a kdeps after 3.48.0, the editor also marks each mistake that
+`kdeps validate` finds, and repairs a typo with a quick fix. Run this one time
+for VS Code, Cursor or VSCodium:
+
+    kdeps lsp --vscode
+
+Other editors: https://kdeps.com/reference/editors

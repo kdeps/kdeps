@@ -114,7 +114,9 @@ What `kdeps restore` does:
 
 ## Move or rename a project folder
 
-The memory of an agent belongs to its project folder. After you move or rename the folder, run `kdeps knowledge move NAME` in it. `kdeps knowledge move` with no name lists the projects whose folder is gone. See [Move or rename the project folder](/reference/agent-loop/memory#move-or-rename-the-project-folder).
+`kdeps rename shop store` gives an agent another name and folder, and [takes its data along](/workflow/rename-agent). It needs a kdeps release after 3.50.0. That release also gets the data of a folder that you moved by hand at the next `kdeps run`.
+
+In 3.50.0 and older, do this: the memory of an agent belongs to its project folder. After you move or rename the folder, run `kdeps knowledge move NAME` in it. `kdeps knowledge move` with no name lists the projects whose folder is gone. See [Move or rename the project folder](/reference/agent-loop/memory#move-or-rename-the-project-folder).
 
 ## See also
 

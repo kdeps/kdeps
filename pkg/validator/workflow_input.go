@@ -135,6 +135,9 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 			return err
 		}
 	}
+	if err := validateListenWhen(id, spec); err != nil {
+		return err
+	}
 	set := listenSourcesSet(spec)
 	if set != 1 {
 		return listenError(
@@ -146,6 +149,19 @@ func validateListenSpec(id string, spec domain.ListenSpec) error {
 		)
 	}
 	return validateListenSource(id, spec)
+}
+
+// validateListenWhen checks the keys with: and when: of a listener.
+func validateListenWhen(id string, spec domain.ListenSpec) error {
+	switch {
+	case len(spec.With) > 0 && spec.Listener == "":
+		return listenError(fmt.Sprintf("listen %s: with goes with listener; for a poll, write poll.with", id))
+	case spec.When != "" && spec.Webhook != nil:
+		return listenError(fmt.Sprintf("listen %s: for a webhook, write webhook.when", id))
+	case spec.When != "" && spec.Later != nil:
+		return listenError(fmt.Sprintf("listen %s: when does not go with later: each job runs", id))
+	}
+	return nil
 }
 
 // listenSourcesSet counts the event sources a listen entry sets.
@@ -193,6 +209,13 @@ func validateListenSource(id string, spec domain.ListenSpec) error {
 	}
 	if err := validateEvery("poll", spec.Poll.Every); err != nil {
 		return listenError(fmt.Sprintf("listen %s: %v", id, err))
+	}
+	if spec.Poll.Tries < 0 {
+		return listenError(fmt.Sprintf("listen %s: poll.tries is 1 or more", id))
+	}
+	if spec.Poll.Tries > 0 && spec.Poll.Watch != nil {
+		return listenError(fmt.Sprintf(
+			"listen %s: poll.tries does not go with poll.watch, which tries a failed run 3 times", id))
 	}
 	return nil
 }

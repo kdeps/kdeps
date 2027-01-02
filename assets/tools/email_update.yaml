@@ -1,0 +1,211 @@
+version: 1.0.0
+kdeps: ">=3.39.1"
+category: messaging
+description: Move emails of the mailbox in EMAIL_ADDRESS to a folder, or mark them as read, unread or flagged, over IMAP. Requires EMAIL_ADDRESS and EMAIL_PASSWORD, or the vault secrets email_address and email_password.
+constraints: 'It deletes nothing: to remove an email, move it to Trash. An email gets another id in its new folder.'
+seeAlso: email_read, email_send
+outputFormat: 'JSON object: {"ids": ["12"], "folder": "Invoices", "changed": 1}. folder is where the emails are now'
+parameters:
+  id:
+    type: string
+    required: true
+    description: The id of an email of email_read; more than one with commas between them
+  move_to:
+    type: string
+    description: The folder to move the emails to. kdeps makes it when it is not there. Archive, Trash, Junk, Drafts and Sent find the folder that the mailbox has for it
+  read:
+    type: boolean
+    description: true marks the emails as read, false as unread
+  flagged:
+    type: boolean
+    description: true gives the emails a flag (a star in Gmail), false takes it away
+  folder:
+    type: string
+    default: INBOX
+    description: The folder that the emails are in now
+python:
+  timeout: 120s
+  env:
+    EMAIL_ADDRESS: [EMAIL_ADDRESS, "secret:email_address"]
+    EMAIL_PASSWORD: [EMAIL_PASSWORD, "secret:email_password"]
+    EMAIL_USERNAME: [EMAIL_USERNAME, ""]   # only when it is not the address
+    IMAP_HOST: [IMAP_HOST, ""]             # known for Gmail, iCloud, Yahoo and Fastmail
+    IMAP_PORT: [IMAP_PORT, ""]             # 993 (TLS)
+  script: |
+    import base64, imaplib, json, os, re, ssl, sys
+
+    TOOL = "email_update"
+    # --- the same in each email tool: the account and the mailbox
+    HOSTS = {  # domain: (smtp, imap)
+        "gmail.com": ("smtp.gmail.com:465", "imap.gmail.com"),
+        "googlemail.com": ("smtp.gmail.com:465", "imap.gmail.com"),
+        "icloud.com": ("smtp.mail.me.com:587", "imap.mail.me.com"),
+        "me.com": ("smtp.mail.me.com:587", "imap.mail.me.com"),
+        "mac.com": ("smtp.mail.me.com:587", "imap.mail.me.com"),
+        "yahoo.com": ("smtp.mail.yahoo.com:465", "imap.mail.yahoo.com"),
+        "fastmail.com": ("smtp.fastmail.com:465", "imap.fastmail.com"),
+    }
+    MICROSOFT = ("outlook.com", "hotmail.com", "live.com", "msn.com")
+
+    def server(kind, port):
+        """The host and port of the kind (SMTP or IMAP) server."""
+        host = (os.environ.get(kind + "_HOST") or "").strip()
+        domain = address.rpartition("@")[2].lower()
+        if not host and domain in HOSTS:
+            host = HOSTS[domain][kind == "IMAP"]
+        if not host and domain in MICROSOFT:
+            sys.exit(TOOL + ": Microsoft accepts no password for " + domain + " mail. Use an address of another "
+                     "provider, or a service that gives a password for " + kind + " with " + kind + "_HOST set")
+        if not host:
+            sys.exit(TOOL + ": set " + kind + "_HOST to the " + kind + " server of " + domain +
+                     " (your mail provider names it)")
+        name, sep, p = host.rpartition(":")
+        if sep and p.isdigit() and not name.endswith(":"):
+            host, port = name, int(p)
+        given = (os.environ.get(kind + "_PORT") or "").strip()
+        if given:
+            if not given.isdigit():
+                sys.exit(TOOL + ": " + kind + "_PORT is not a number: " + given)
+            port = int(given)
+        return host, port
+
+    def refused(host, err):
+        text = err.decode("utf-8", "replace") if isinstance(err, bytes) else str(err)
+        hint = "check EMAIL_ADDRESS and EMAIL_PASSWORD"
+        if "gmail" in host or "google" in host:
+            hint = ("Gmail takes an app password, not the password of the account: make one at "
+                    "https://myaccount.google.com/apppasswords")
+        elif "mail.me.com" in host:
+            hint = "iCloud takes an app-specific password, from https://account.apple.com"
+        elif "yahoo" in host or "fastmail" in host:
+            hint = "this provider takes an app password: make one in the security settings of the account"
+        sys.exit(TOOL + ": " + host + " refused the sign-in as " + user + ": " + text + " (" + hint + ")")
+
+    LOCAL = ("localhost", "127.0.0.1", "::1")
+
+    a = {k: v for k, v in json.loads(sys.argv[1]).items() if v not in (None, "")}
+    address = os.environ["EMAIL_ADDRESS"].strip()
+    user = (os.environ.get("EMAIL_USERNAME") or address).strip()
+    password = os.environ["EMAIL_PASSWORD"]
+    if "gmail" in address.rpartition("@")[2].lower() or "googlemail" in address.lower():
+        password = password.replace(" ", "")  # Google shows an app password in groups of four
+
+    def words(answer):
+        """The text of an answer of the IMAP server."""
+        text = answer[1][0] if answer[1] else ""
+        return text.decode("utf-8", "replace") if isinstance(text, bytes) else str(text)
+
+    def ok(answer, what):
+        if answer[0] != "OK":
+            sys.exit(TOOL + ": " + what + ": " + words(answer))
+        return answer[1]
+
+    def quoted(v):
+        v = " ".join(str(v).split())  # no line break: it would start a new command
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+    def box(name):
+        """The name of a folder in a command. IMAP has its own way to write letters such as ü."""
+        return quoted(re.sub(r"[^\x20-\x7e]+", lambda m: "&" + base64.b64encode(
+            m[0].encode("utf-16-be")).decode().rstrip("=").replace("/", ",") + "-", name.replace("&", "&-")))
+
+    def mailbox():
+        """The IMAP server, signed in."""
+        host, port = server("IMAP", 993)
+        ctx = ssl.create_default_context()
+        try:
+            if port == 993:
+                c = imaplib.IMAP4_SSL(host, port, ssl_context=ctx, timeout=30)
+            else:
+                c = imaplib.IMAP4(host, port, timeout=30)
+                if "STARTTLS" in c.capabilities:
+                    c.starttls(ctx)
+                elif host not in LOCAL:
+                    sys.exit(TOOL + ": %s:%d offers no encryption, so kdeps does not send the password to it: "
+                             "use port 993" % (host, port))
+            try:
+                c.login(quoted(user) if " " in user else user, password)
+            except imaplib.IMAP4.error as e:
+                refused(host, e.args[0] if e.args else e)
+        except (OSError, imaplib.IMAP4.error) as e:
+            sys.exit(TOOL + ": %s:%d: %s" % (host, port, e))
+        return c
+
+    def folders(c):
+        """Each folder of the mailbox: its name, and its use, such as \\Drafts."""
+        found = []
+        for x in c.list()[1] or []:
+            m = re.match(rb'\((.*?)\) (?:"[^"]*"|NIL) (.*)$', x) if isinstance(x, bytes) else None
+            if m:
+                name = m[2].decode("ascii", "replace")
+                if name.startswith('"'):
+                    name = re.sub(r"\\(.)", r"\1", name[1:-1])
+                try:
+                    name = re.sub(r"&([^-]*)-", lambda m: base64.b64decode(
+                        m[1].replace(",", "/") + "=" * (-len(m[1]) % 4)).decode("utf-16-be") if m[1] else "&", name)
+                except ValueError:
+                    pass
+                found.append((name, m[1].decode("ascii", "replace").lower().split()))
+        return found
+
+    def special(c, use):
+        """The folder that the mailbox keeps for use (Drafts, Sent, Archive, Trash, Junk), or None."""
+        all_folders = folders(c)
+        for name, flags in all_folders:
+            if "\\" + use.lower() in flags:
+                return name
+        for name, _ in all_folders:  # a server that does not say what its folders are for
+            if re.split(r"[./]", name)[-1].lower() in (use.lower(), use.lower() + " items", use.lower() + " messages"):
+                return name
+        return None
+    # --- end of the part that is the same
+
+    ids = [x.strip() for x in (a["id"] if isinstance(a["id"], list) else str(a["id"]).split(","))]
+    ids = [x for x in map(str, ids) if x]
+    for x in ids:
+        if not x.isdigit():
+            sys.exit("email_update: id: %r is not the id of an email of email_read" % x)
+    if not ids:
+        sys.exit("email_update: id is empty")
+    flags = []
+    for key, name in (("read", "\\Seen"), ("flagged", "\\Flagged")):
+        if key in a:
+            flags.append(("+FLAGS" if str(a[key]).lower() in ("true", "1", "yes") else "-FLAGS", "(%s)" % name))
+    target, folder, which = str(a.get("move_to", "")).strip(), str(a.get("folder", "INBOX")), ",".join(ids)
+    if not flags and not target:
+        sys.exit("email_update: nothing to do: set move_to, read or flagged")
+    c = mailbox()
+    try:
+        if c.select(box(folder))[0] != "OK":
+            sys.exit("email_update: there is no folder %s; the folders are: %s" % (
+                folder, ", ".join(name for name, _ in folders(c))))
+        there = (ok(c.uid("SEARCH", "UID", which), "search")[0] or b"").decode().split()
+        gone = [x for x in ids if x not in there]
+        if gone:
+            sys.exit("email_update: no email with the id %s in %s: it was moved or deleted, or it is in another folder"
+                     % (", ".join(gone), folder))
+        for change, name in flags:
+            ok(c.uid("STORE", which, change, name), "mark")
+        if target:
+            names = {name.lower(): name for name, _ in folders(c)}
+            if target.lower() in names:
+                target = names[target.lower()]
+            elif target.lower() in ("archive", "trash", "junk", "drafts", "sent") and special(c, target):
+                target = special(c, target)
+            else:
+                if target.lower() in ("archive", "trash", "junk", "drafts", "sent"):
+                    target = target.capitalize()
+                ok(c.create(box(target)), "make the folder " + target)
+                c.subscribe(box(target))  # mail programs show the folders with a subscription
+            if target != folder:
+                if "MOVE" in c.capabilities:
+                    ok(c.uid("MOVE", which, box(target)), "move to " + target)
+                else:
+                    ok(c.uid("COPY", which, box(target)), "move to " + target)
+                    ok(c.uid("STORE", which, "+FLAGS", "(\\Deleted)"), "move to " + target)
+                    if "UIDPLUS" in c.capabilities:  # without it, other deleted emails would go too
+                        ok(c.uid("EXPUNGE", which), "move to " + target)
+        c.logout()
+    except (OSError, imaplib.IMAP4.error) as e:
+        sys.exit("email_update: %s: %s" % (c.host, e))
+    print(json.dumps({"ids": ids, "folder": target or folder, "changed": len(ids)}, ensure_ascii=False))

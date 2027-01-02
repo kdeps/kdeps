@@ -45,6 +45,13 @@ type ListenSpec struct {
 	// slack_events, discord_gateway, whatsapp_webhook). The asset holds the
 	// transport.
 	Listener string `yaml:"listener,omitempty" json:"listener,omitempty"`
+	// With changes arguments of the tool that the poll of Listener calls
+	// (folder: Support for email_inbox).
+	With map[string]any `yaml:"with,omitempty" json:"with,omitempty"`
+	// When is a template over .event. An event starts a run only when it
+	// renders text other than "false". The one of the workflow replaces that
+	// of Listener.
+	When string `yaml:"when,omitempty" json:"when,omitempty"`
 	// Key is a template over .event. Events with the same key run in order;
 	// events with different keys run in parallel. Empty: every event of this
 	// listener runs in order.
@@ -222,8 +229,12 @@ type ListenPollSpec struct {
 	// Cursor is a template over .item and .cursor. kdeps renders it for each
 	// item and saves the last value; the next call reads it as .cursor.
 	Cursor string `yaml:"cursor,omitempty" json:"cursor,omitempty"`
-	// Start is the first .cursor when none is saved.
+	// Start is the first .cursor when none is saved, a template over .now (the
+	// time of the first start, which kdeps saves).
 	Start string `yaml:"start,omitempty" json:"start,omitempty"`
+	// Tries is how often an item runs that fails (default 1). The next look
+	// tries it again, before the items after it.
+	Tries int `yaml:"tries,omitempty" json:"tries,omitempty"`
 	// Watch starts a run only for what is new or changed since the last call.
 	Watch *ListenWatchSpec `yaml:"watch,omitempty" json:"watch,omitempty"`
 }

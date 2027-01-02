@@ -38,10 +38,10 @@ The first agent does not change. In its folder, write `kdeps copy . ../shop-nl`.
 
 With `cp -r`, the copy has the same `metadata.name` in `workflow.yaml`. kdeps keeps conversations, [saved values](/reference/workflow/data-access#keep-a-value-for-the-next-run), visitor sessions and usage by that name. So the two agents read and change the data of each other, and a customer of one can get a value of the other.
 
-If you have such a copy, give it a name of its own: change `name:` below `metadata:` in its `workflow.yaml`. `kdeps run` says so when an agent with the same name runs from another folder, and `kdeps run --dev` also when one is in the folder next to it:
+If you have such a copy, give it a name of its own: [`kdeps rename . NEW`](/workflow/rename-agent) in its folder. `kdeps run` says so when an agent with the same name runs from another folder, and `kdeps run --dev` also when one is in the folder next to it:
 
 ```text
-  Warning: /home/ann/shop has the name shop too, so the two share what they keep: conversations, saved values, usage. Give this one a name of its own: metadata.name in workflow.yaml
+  Warning: /home/ann/shop has the name shop too, so the two share what they keep: conversations, saved values, usage. Give this one a name of its own: kdeps rename . NEW
 ```
 
 ## What goes with it {#what-goes-with-it}
@@ -68,7 +68,7 @@ In the folder of an [agency](/agencies/), name the folder of an agent. The copy 
 kdeps copy agents/greeter agents/closer
 ```
 
-You can also copy the full agency. Its agents then keep their names, because the steps call them by name. If both agencies run on one computer, give the agents of one other names: change `metadata.name` of the agent, `name:` in each `agent:` step that calls it, and `targetAgentId`.
+You can also copy the full agency. Its agents then keep their names, because the steps call them by name. If both agencies run on one computer, give the agents of one other names: [`kdeps rename greeter closer`](/workflow/rename-agent#an-agent-of-an-agency) in its folder. That also changes the steps that call the agent.
 
 ## Copy a step {#copy-a-step}
 

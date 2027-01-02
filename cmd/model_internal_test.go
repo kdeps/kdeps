@@ -372,3 +372,23 @@ func TestModelCmd_Stop(t *testing.T) {
 	assert.Contains(t, out, "Still runs, a running agent uses it: llama3.2\n")
 	assert.Contains(t, out, "Still runs, an older kdeps started it: old\n")
 }
+
+// A loop with tools: none only keeps the conversation, so kdeps model must not
+// say that the model of a new project is too small for it.
+func TestHasToolLoop(t *testing.T) {
+	for name, tc := range map[string]struct {
+		raw  string
+		want bool
+	}{
+		"no loop":             {"actionId: a\nchat:\n  model: {name: pybot}\n# loop: is a comment\n", false},
+		"only a conversation": {"actionId: a\nchat:\n  loop:\n    tools: none\n    session: x\n", false},
+		"off":                 {"actionId: a\nchat:\n  loop: false\n", false},
+		"every tool":          {"actionId: a\nchat:\n  loop: true\n", true},
+		"a list of tools":     {"actionId: a\nchat:\n  loop: {tools: [web_search]}\n", true},
+		"in workflow.yaml":    {"resources:\n  - actionId: a\n    chat:\n      loop: {maxRounds: 3}\n", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.want, hasToolLoop([]chatFile{{raw: []byte(tc.raw)}}))
+		})
+	}
+}

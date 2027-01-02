@@ -24,6 +24,17 @@ npx skills add https://github.com/kdeps/skill --skill kdeps -g -y
 
 Close the assistant and open it again, so that it finds the skill.
 
+::: details The command shows "High" or "Critical" under Security Risk Assessments. Is the skill safe?
+The command gets these ratings from [skills.sh](https://www.skills.sh/kdeps/skill/kdeps), where three automatic scanners read each skill. They rate what the instructions let an assistant do. On 2 January 2027, two of the three rated the kdeps skill a high risk, and the third passed it. The skill helps to build programs, so most of what they name belongs to the job:
+
+- **It installs kdeps with a script from the internet.** With the skill, the assistant asks you first. You already have kdeps from step 1, so it does not need the script. The script is [open to read](https://github.com/kdeps/kdeps/blob/main/install.sh), and compares the download with its checksum.
+- **It runs commands.** The assistant must run `kdeps` to make and test your agent. Claude Code, Cursor and Codex can ask you before each command: leave that on, and read the command before you say yes.
+- **It reads web pages, emails and the answers of other services.** An agent that you build can do this, and such a text can try to give orders to the model. Give an agent only the tools that it needs.
+- **It works with keys.** The skill tells the assistant to use only the name of a key. Write the key yourself in `.env`, and do not paste it in the chat.
+
+The skill is a folder of text files and one small script: [read it on GitHub](https://github.com/kdeps/skill/tree/main/skills/kdeps) before you install it. If you do not want it, use the line with `llms.txt` below.
+:::
+
 If you have no Node.js, or if the assistant does not know skills, put this line in front of your first request:
 
 ```text
@@ -97,6 +108,8 @@ Ask for one change at a time, in the same way:
 | The assistant does not know the skill | Close it and open it again. Or use the line with `llms.txt` of step 2. |
 | `npx: command not found` | Install Node.js, or use the line with `llms.txt`. |
 | The answers are always the same | The agent still uses PyBot, which has fixed answers. Run `kdeps model llama3.2` in the project folder. |
+| The agent forgets what you asked before | Type: `Let the chat remember the conversation of each browser, with loop.session.` |
+| The answer takes minutes, or `MODEL_TIMEOUT` | A local model reads a long text slowly on a computer with no graphics card. Type: `Give the model at most 3000 characters of the page.` Or name a cloud model. |
 | An error about a key or a token | Write the value in `.env`. `kdeps validate` names the variable. |
 
 ## Read next

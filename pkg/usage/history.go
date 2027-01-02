@@ -193,7 +193,7 @@ func History(dir string, since time.Time) ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	prices := pricesOrNone()
+	prices, changed := pricesOrNone(), renames(dir)
 	var all []Entry
 	for _, day := range days {
 		if !day.Add(hoursPerDay * time.Hour).After(since) {
@@ -204,6 +204,7 @@ func History(dir string, since time.Time) ([]Entry, error) {
 			return nil, readErr
 		}
 		for _, e := range entries {
+			named(&e, changed)
 			if e.Cost == nil {
 				e.Cost = prices.cost(e.call())
 			}

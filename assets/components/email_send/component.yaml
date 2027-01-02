@@ -3,17 +3,17 @@ kind: Component
 metadata:
   name: email_send
   description: "Send an email, with text or HTML and attachments. Needs a mailbox: EMAIL_ADDRESS and EMAIL_PASSWORD"
-  version: "1.1.1"
+  version: "1.2.0"
 interface:
   inputs:
     - name: to
       type: string
-      required: true
-      description: 'The address to send to; more than one with commas between them'
+      required: false
+      description: 'The address to send to; more than one with commas between them. Required without answer'
     - name: subject
       type: string
-      required: true
-      description: 'The subject line'
+      required: false
+      description: 'The subject line. Required without answer'
     - name: text
       type: string
       required: false
@@ -26,6 +26,15 @@ interface:
       type: array
       required: false
       description: 'Paths of files to attach'
+    - name: answer
+      type: object
+      required: false
+      description: 'The email that this one answers, such as {{ input() }} in a run of the listener email_inbox. It gives to, subject and in_reply_to'
+    - name: draft
+      type: boolean
+      required: false
+      default: false
+      description: 'Save the email in the Drafts folder of the mailbox and send nothing. A person reads it there and sends it'
     - name: cc
       type: string
       required: false
@@ -46,9 +55,19 @@ interface:
       type: string
       required: false
       description: 'The message_id of the email that this one answers, so that mail programs show the two together'
+    - name: reply_all
+      type: boolean
+      required: false
+      default: false
+      description: 'With answer, a copy goes to the other people of that email too'
+    - name: keep_copy
+      type: boolean
+      required: false
+      default: false
+      description: 'Put a copy in the Sent folder. Gmail does that by itself'
   # The answer, parsed from JSON. No EMAIL_ADDRESS or EMAIL_PASSWORD (or vault secret) is an error.
   output: "{{ fromJSON(output('call').body) }}"
-  outputFields: [message_id, to, refused, saved]
+  outputFields: [message_id, to, refused, saved, draft, copy]
 resources:
   - actionId: call
     name: Send an email
@@ -71,3 +90,7 @@ resources:
         from_name: "{{ get('email_send.from_name') }}"
         in_reply_to: "{{ get('email_send.in_reply_to') }}"
         attachments: "{{ get('email_send.attachments') }}"
+        answer: "{{ get('email_send.answer') }}"
+        draft: "{{ get('email_send.draft') }}"
+        reply_all: "{{ get('email_send.reply_all') }}"
+        keep_copy: "{{ get('email_send.keep_copy') }}"

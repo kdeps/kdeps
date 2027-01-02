@@ -14,7 +14,7 @@ Most steps need only kdeps. Some run another program, and kdeps does not bring i
 | :--- | :--- |
 | `python`, `browser`, `browser_session`, `computer_use` | [uv](#uv) |
 | `read_file`, `write_file`, `edit_file`, `list_files`, `tail_file`, `md5_file`, `file` | [Python 3](#python) |
-| `email_send`, `email_read` | [Python 3](#python) |
+| `email_send`, `email_read`, `email_update` | [Python 3](#python) |
 | `web_search`, `web_scraper`, `wikipedia`, `feed_read`, `hf_search`, `hf_repo_files` | [Python 3](#python) |
 | `sql_list_tables`, `sql_describe_table`, `sql_query` | [Python 3](#python) |
 | `calculator`, `mcp`, `a2a` | [Python 3](#python) |

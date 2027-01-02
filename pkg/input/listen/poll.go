@@ -22,8 +22,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"strings"
+	"sync/atomic"
 	"text/template"
 	"time"
 
@@ -52,13 +54,17 @@ type pollSource struct {
 	every  time.Duration
 	items  []any
 	cursor *template.Template
-	start  string
+	start  *template.Template
 	state  string
 	logger *slog.Logger
+	out    io.Writer
 	spec   *domain.ListenPollSpec
 	watch  *watch // nil: every item starts a run
 
 	heard heardFunc
+
+	failed *atomic.Bool // the last run failed; nil: the poll does not wait for a run
+	tried  int          // how often the item after the cursor failed
 
 	noItems bool // the log has the warning about items:
 }
@@ -84,7 +90,7 @@ func newPollSource(spec *domain.ListenPollSpec, id, state string, logger *slog.L
 		return nil, fmt.Errorf("listen %s: %w", id, err)
 	}
 	p := &pollSource{
-		id: id, tool: spec.Tool, with: spec.With, every: every, start: spec.Start, state: state, logger: logger,
+		id: id, tool: spec.Tool, with: spec.With, every: every, state: state, logger: logger,
 		spec: spec,
 	}
 	if spec.Items != "" {
@@ -97,6 +103,9 @@ func newPollSource(spec *domain.ListenPollSpec, id, state string, logger *slog.L
 			return nil, err
 		}
 	}
+	if p.start, err = parse(id+" start", spec.Start); err != nil {
+		return nil, err
+	}
 	// Parse the with: templates now, so a typo fails at start.
 	if _, err = renderArgs(id, spec.With, map[string]any{"cursor": ""}); err != nil {
 		return nil, err
@@ -105,15 +114,14 @@ func newPollSource(spec *domain.ListenPollSpec, id, state string, logger *slog.L
 }
 
 func (p *pollSource) run(ctx context.Context, emit emitFunc) error {
-	cursor := readState(p.state)
-	if cursor == "" {
-		cursor = p.start
+	cursor, err := p.firstCursor()
+	if err != nil {
+		return err
 	}
 	fails := pollFailures{source: p}
 	for {
 		started := time.Now()
-		next, err := p.pollOnce(ctx, cursor, emit)
-		cursor = next
+		cursor, err = p.pollOnce(ctx, cursor, emit)
 		wait := p.every
 		if ctx.Err() == nil {
 			wait = fails.next(ctx, err, started)
@@ -127,6 +135,27 @@ func (p *pollSource) run(ctx context.Context, emit emitFunc) error {
 		}
 	}
 }
+
+// firstCursor is the saved cursor, or else the one that start gives. A start
+// with the time in it is saved at once: it is the time of the first start.
+func (p *pollSource) firstCursor() (string, error) {
+	if cursor := readState(p.state); cursor != "" {
+		return cursor, nil
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	cursor, err := render(p.start, map[string]any{"now": now})
+	if err != nil {
+		return "", fmt.Errorf("start: %w", err)
+	}
+	if !p.fromNow() {
+		return cursor, nil
+	}
+	_, _ = fmt.Fprintf(p.out, "[listen %s] first look: a run starts for what comes from now on\n", p.id)
+	return cursor, writeState(p.state, cursor)
+}
+
+// fromNow reports whether start has the time of the first start in it.
+func (p *pollSource) fromNow() bool { return strings.Contains(p.spec.Start, ".now") }
 
 // pollFailures follows the failed polls in a row: each one doubles the wait,
 // up to a minute, and the same error is logged once.
@@ -234,14 +263,38 @@ func (p *pollSource) pollOnce(ctx context.Context, cursor string, emit emitFunc)
 		if err = ctx.Err(); err != nil {
 			return cursor, err
 		}
+		if p.failed != nil {
+			p.failed.Store(false)
+		}
 		if err = emit(ctx, asEvent(item)); err != nil {
 			return cursor, err
+		}
+		if p.again() {
+			return cursor, nil
 		}
 		if cursor, err = p.moveCursor(item, cursor); err != nil {
 			return cursor, err
 		}
 	}
 	return cursor, nil
+}
+
+// again reports whether the item that ran now failed and has tries left. The
+// cursor then stays before it, so the next look runs it again.
+func (p *pollSource) again() bool {
+	if p.failed == nil || !p.failed.Load() || p.spec.Tries <= 1 {
+		p.tried = 0
+		return false
+	}
+	p.tried++
+	if p.tried < p.spec.Tries {
+		_, _ = fmt.Fprintf(p.out, "[listen %s] the run failed (%d of %d): the next look tries it again\n",
+			p.id, p.tried, p.spec.Tries)
+		return true
+	}
+	_, _ = fmt.Fprintf(p.out, "[listen %s] the run failed %d times: kdeps leaves this one out\n", p.id, p.tried)
+	p.tried = 0
+	return false
 }
 
 // pollWatched emits what is new or changed in v.

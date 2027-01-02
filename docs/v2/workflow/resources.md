@@ -48,7 +48,7 @@ chat:                         # the one action
 | Read or write a file | `component: file` | [File](/workflow/resources/file) |
 | Read a web page | `component: web_scraper` | [Web scraper](/workflow/resources/web-scraper) |
 | Answer from your documents | `component: load_document`, `embedding` | [RAG: search first, then answer](/workflow/resources/rag) |
-| Send or read email | `component: email_send`, `email_read` | [Email](/workflow/resources/email) |
+| Send or read email | `component: email_send`, `email_read`, `email_update` | [Email](/workflow/resources/email) |
 | Call another agent | `agent:` | [Agent resource](/agencies/agent-resource) |
 
 A `component:` is a ready-made step that you call by name and give values under `with:`. kdeps has more than 100 of them: [Find a component](/workflow/components) lists each one by its task.

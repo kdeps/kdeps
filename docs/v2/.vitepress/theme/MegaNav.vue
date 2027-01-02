@@ -143,7 +143,8 @@ const categories: MenuCategory[] = [
         items: [
           { title: 'Overview', desc: 'Which way to ship fits what you have', link: '/deploy/' },
           { title: 'Show your agent to other people', desc: 'On a phone or for a colleague, with a link from your computer', link: '/workflow/share' },
-          { title: 'Put your agent online', desc: 'A server, a domain name, HTTPS, and a token for each person', link: '/deploy/online' },
+          { title: 'Put your agent online', desc: 'Compare the ways, then use a server with a domain name and HTTPS', link: '/deploy/online' },
+          { title: 'Put it online from your computer', desc: 'An address that stays, with no server and no domain name', link: '/deploy/own-computer' },
           { title: 'Keep an agent running', desc: 'One server with systemd: start at boot, restart, stop', link: '/deploy/keep-running' },
           { title: 'Look after a running agent', desc: 'Health check, logs of a failed run, limits', link: '/deploy/operate' },
           { title: 'Get a message when an agent fails', desc: 'In Slack, Teams, Telegram, Discord or by email', link: '/deploy/alerts' },

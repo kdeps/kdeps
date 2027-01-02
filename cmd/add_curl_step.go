@@ -184,7 +184,8 @@ func (s *curlStep) keyName(name, value string) string {
 	used := func(n string) bool {
 		for _, k := range s.keys {
 			if k.name == n {
-				return k.value != value
+				// A placeholder has no value of its own: it means the key that is there.
+				return value != "" && k.value != value
 			}
 		}
 		for _, have := range []string{s.env[n], os.Getenv(n)} {

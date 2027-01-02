@@ -311,6 +311,45 @@ fi
 (cd "$AGENT" && "$KDEPS_BIN" remove facts &>/dev/null </dev/null)
 rm -rf "$COPY" "$AGENT/resources/facts.yaml.bak"
 
+# --- kdeps rename gives an agent another name, and its data comes along ---
+RENAMES=$(mktemp -d)
+FIRST="e2e-first-$$"; SECOND="e2e-second-$$"; THIRD="e2e-third-$$"   # kdeps keeps data by the name
+mkdir -p "$RENAMES/$FIRST/resources"
+cat > "$RENAMES/$FIRST/workflow.yaml" <<YAML
+apiVersion: kdeps.io/v1
+kind: Workflow
+metadata:
+  name: $FIRST
+  version: "1.0.0"
+  targetActionId: count
+YAML
+cat > "$RENAMES/$FIRST/resources/count.yaml" <<'YAML'
+actionId: count
+before:
+  - set('runs', (get('runs', 'saved') || 0) + 1, 'saved')
+apiResponse:
+  response: "runs: {{ get('runs', 'saved') }}"
+YAML
+"$KDEPS_BIN" run "$RENAMES/$FIRST" &>/dev/null </dev/null
+REN_OUT=$(cd "$RENAMES" && "$KDEPS_BIN" rename $FIRST $SECOND 2>&1 </dev/null)
+REN_RUN=$("$KDEPS_BIN" run "$RENAMES/$SECOND" 2>&1 </dev/null)
+if <<<"$REN_OUT" grep -q "Came along: saved values" && <<<"$REN_RUN" grep -q "runs: 2"; then
+    test_passed "kdeps rename - an agent has its new name, and what it saved"
+else
+    test_failed "kdeps rename - an agent has its new name, and what it saved" "$REN_OUT $REN_RUN"
+fi
+sed -i.bak "s|name: $SECOND|name: $THIRD|" "$RENAMES/$SECOND/workflow.yaml"
+REN_RUN=$("$KDEPS_BIN" run "$RENAMES/$SECOND" 2>&1 </dev/null)
+REN_OUT=$(cd "$RENAMES/$SECOND" && "$KDEPS_BIN" rename --from $SECOND 2>&1 </dev/null)
+REN_RUN2=$("$KDEPS_BIN" run "$RENAMES/$SECOND" 2>&1 </dev/null)
+if <<<"$REN_RUN" grep -q "this agent was $SECOND before" && <<<"$REN_RUN2" grep -q "runs: 3"; then
+    test_passed "kdeps rename --from - an agent that got a new name by hand gets its data back"
+else
+    test_failed "kdeps rename --from - an agent that got a new name by hand gets its data back" "$REN_RUN $REN_OUT $REN_RUN2"
+fi
+"$KDEPS_BIN" clean "values/$THIRD.json" --yes &>/dev/null </dev/null
+rm -rf "$RENAMES" "$HOME"/.kdeps/projects/e2e-{first,second}-$$-* "$HOME"/.kdeps/before-rename-*/saved/"$THIRD.json"
+
 # --- kdeps validate finds a wrong field on the reply of a chat step ---
 cp "$RESP_RES" "$RESP_RES.keep"
 sed -i.bak "s|get('llm').message.content|get('llm').message.contnt|" "$RESP_RES" && rm -f "$RESP_RES.bak"
@@ -426,9 +465,9 @@ rm -rf "$AG_DIR"
 
 # --- every template generates a project that validates ---
 TPL_DIR=$(mktemp -d)
-for tpl in api-service sql-agent agency assistant telegram-bot whatsapp-bot component; do
+for tpl in api-service sql-agent agency assistant email-bot telegram-bot whatsapp-bot component; do
     if ( cd "$TPL_DIR" && "$KDEPS_BIN" new "tpl-$tpl" --template "$tpl" >/dev/null 2>&1 ) \
-        && TELEGRAM_BOT_TOKEN=x WHATSAPP_ACCESS_TOKEN=x WHATSAPP_PHONE_NUMBER_ID=1 "$KDEPS_BIN" validate "$TPL_DIR/tpl-$tpl" >/dev/null 2>&1; then
+        && TELEGRAM_BOT_TOKEN=x EMAIL_ADDRESS=me@example.com EMAIL_PASSWORD=x WHATSAPP_ACCESS_TOKEN=x WHATSAPP_PHONE_NUMBER_ID=1 "$KDEPS_BIN" validate "$TPL_DIR/tpl-$tpl" >/dev/null 2>&1; then
         if [ -f "$TPL_DIR/tpl-$tpl/AGENTS.md" ]; then
             test_passed "kdeps new --template $tpl - generated project validates and has AGENTS.md"
         else

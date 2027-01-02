@@ -10,6 +10,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Add a step to a project | [`kdeps add python`](#kdeps-add) |
 | Make a new agent or step from one that you have | [`kdeps copy shop shop-nl`](#kdeps-copy) |
 | Rename a step in every file that names it | [`kdeps rename llm answer`](#kdeps-rename) |
+| Give an agent another name, and keep its data | [`kdeps rename shop store`](#kdeps-rename) |
 | Remove a step | [`kdeps remove fetch`](#kdeps-remove) |
 | See the steps of a project, or draw them | [`kdeps map`](#kdeps-map) |
 | Change the model of a project | [`kdeps model llama3.2`](#kdeps-model) |
@@ -651,13 +652,14 @@ kdeps new [name] [flags]
 | `--template, -t` | Template to use, or the name of an agent of `kdeps search` (after 3.50.0) | `api-service` |
 | `--force` | Delete the folder of that name, with each file in it, and make it again | `false` |
 
-**Available templates:** `api-service`, `sql-agent` (an API that stores users in its own [database](/workflow/databases), with evals), `agency`, `telegram-bot` (the `telegram_updates` listener: messages answered by an LLM that remembers each chat, sent back with the `telegram_post` connector, and evals that need no token), `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat` on PyBot; inside a workflow directory it goes under `components/<name>/`)
+**Available templates:** `api-service`, `sql-agent` (an API that stores users in its own [database](/workflow/databases), with evals), `agency`, `email-bot` (the `email_inbox` listener: a draft for each new email, after 3.50.0), `telegram-bot` (the `telegram_updates` listener: messages answered by an LLM that remembers each chat, sent back with the `telegram_post` connector, and evals that need no token), `whatsapp-bot` (the `whatsapp_webhook` listener: verification handshake, signed messages answered by an LLM and sent back with the `whatsapp_post` connector), `assistant` (a coding assistant: an `interactive` prompt and a `chat` with `loop:` over the file and shell tools), `component` (a `component.yaml` with one input and one `chat` on PyBot; inside a workflow directory it goes under `components/<name>/`)
 
 **Examples:**
 
 ```bash
 kdeps new my-agent                           # Uses api-service template
 kdeps new my-agent --template sql-agent      # SQL agent template
+kdeps new my-mail --template email-bot       # Email agent (email_inbox listener + a draft with email_send; after 3.50.0)
 kdeps new my-bot --template telegram-bot     # Telegram bot (telegram_updates listener + telegram_post)
 kdeps new my-bot --template whatsapp-bot     # WhatsApp bot (whatsapp_webhook listener + whatsapp_post)
 kdeps new my-helper --template assistant     # coding assistant; then cd my-helper && kdeps
@@ -825,6 +827,16 @@ A name that is a step of this project and also a folder is the step. Write the f
 
 Rename a step of a project in every file that names it. Run it in the project folder.
 
+In a release after 3.50.0, it also gives an agent or an agency another name, with everything that kdeps keeps for it: [Give an agent another name](/workflow/rename-agent).
+
+```bash
+kdeps rename shop store          # the agent in shop/, with its folder and its data
+kdeps rename . store             # the agent of this folder
+kdeps rename --from shop         # it has a new name already: get its data back
+```
+
+A step:
+
 ```bash
 kdeps rename llm answer          # the step llm is now answer
 ```
@@ -843,9 +855,12 @@ Next:
 - A value of `apiResponse.response` with no <span v-pre>`{{ }}`</span> is an expression, so kdeps changes the name there too: `answer: fetch.body` becomes `answer: page.body`.
 - kdeps lists a line as `FILE:LINE` below `Not changed` when it cannot tell if the name is the step: a value with no <span v-pre>`{{ }}`</span> around it in another place (`file: fetch.txt` can be a file), a block that has a `let fetch = ...` of its own, and a step with the name of a value of kdeps (`llm`, `python`, `exec`, `http`, `request`, `item`). Correct each of those lines yourself.
 - An error names the closest step when OLD is no step of the project. A NEW that a different step has is an error too, and kdeps changes nothing.
+- A name that is a step of this project and also an agent is the step. Write the folder of the agent as `./NAME`.
 
 | Flag | Description | Default |
 |---|---|---|
+| `--from` | For an agent that has its new name or folder already: the name or the folder that it had before | |
+| `--data` | For an agent: take the data along when another agent has the old name too | `false` |
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
 
 ---
@@ -1264,7 +1279,7 @@ kdeps edit acme/tools/scraper                # a formula of another registry
 
 ## `kdeps instrument`
 
-List, show and remove sessions recorded with [`--instrument`](/reference/troubleshooting#record-a-session-for-a-model-to-debug).
+List, show and remove sessions recorded with [`--instrument`](/reference/recording).
 
 ```bash
 kdeps run workflow.yaml --instrument=billing-bug
@@ -1276,15 +1291,7 @@ kdeps instrument path billing-bug       # the folder
 kdeps instrument remove billing-bug
 ```
 
-The session folder is `~/.kdeps/instrument/<name>/`:
-
-```text
-session.md      # command, folder, start and end, event counts, how to read the rest
-events.ndjson   # one JSON object per prompt, model call, tool call, workflow event, and step input and output
-trace.log       # every log line at debug level, and the call-chain trace
-```
-
-Bare `--instrument` names the session by its start time. Put the name after `=`. With a space, kdeps uses the next word as the name, also when that word is the workflow path.
+The folder is `~/.kdeps/instrument/<name>/`. [Recording of a run](/reference/recording) has its files and events.
 
 ---
 

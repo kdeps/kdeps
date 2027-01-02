@@ -47,8 +47,10 @@ const (
 	filesPrefix  = "files/"
 	// OldFilesPrefix starts the folder that keeps what a restore replaced.
 	OldFilesPrefix = "before-restore-"
-	stagePrefix    = ".restore-"
-	format         = 1
+	// AsidePrefix starts the folder that keeps what kdeps rename replaced.
+	AsidePrefix = "before-rename-"
+	stagePrefix = ".restore-"
+	format      = 1
 
 	filePerm = 0o600
 	dirPerm  = 0o700
@@ -134,7 +136,8 @@ func (w *writer) entry(name string, info fs.FileInfo, size int64, from io.Reader
 func skipped(rel string) bool {
 	top, _, _ := strings.Cut(rel, "/")
 	return slices.Contains(LeftOut(), top) ||
-		strings.HasPrefix(top, OldFilesPrefix) || strings.HasPrefix(top, stagePrefix)
+		strings.HasPrefix(top, OldFilesPrefix) || strings.HasPrefix(top, AsidePrefix) ||
+		strings.HasPrefix(top, stagePrefix)
 }
 
 func (w *writer) add(ctx context.Context, path string, d fs.DirEntry) error {
