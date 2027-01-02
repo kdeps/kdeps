@@ -3,38 +3,38 @@ kind: Component
 metadata:
   name: search_local
   description: Find files on this computer by name or by the text in them
-  version: "1.4.1"
+  version: "1.4.2"
 interface:
   inputs:
     - name: query
       type: string
-      description: Search term. A query or a glob is required
+      description: The words to look for. Give a query or a glob
     - name: path
       type: string
-      description: Directory to search. Empty searches the working directory
+      description: The folder to look in. Without it, the folder where kdeps runs
     - name: glob
       type: string
-      description: File glob filter, for example *.go
+      description: Only files with a name that fits, such as *.go
     - name: limit
       type: number
       default: 3
-      description: Maximum number of results
+      description: The most results to return
     - name: index
       type: boolean
-      description: Build and use the folder's TF-IDF index for ranked search
+      description: true keeps an index of the folder, and gives the files that fit best first
     - name: fuzzy
       type: boolean
-      description: Fuzzy (Levenshtein) matching when index is true
+      description: "With index: also find words with a spelling mistake"
     - name: maxDistance
       type: integer
       default: 2
-      description: Maximum edit distance for fuzzy matching
+      description: "With fuzzy: how many letters can be different"
     - name: indexDBPath
       type: string
-      description: Index database path; defaults to the folder's kdeps data dir
+      description: The file of the index. Without it, a file in the kdeps data of the folder
     - name: graphBoost
       type: boolean
-      description: Re-rank indexed results using the folder's reference/topic graph; requires index
+      description: "With index: files that a good result links to come higher"
   # fromJSON returns the result map (results, count) rather than JSON text.
   output: "{{ fromJSON(output('call').body) }}"
   outputFields: [results, count, path, folders, errors]

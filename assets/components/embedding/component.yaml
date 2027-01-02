@@ -3,37 +3,31 @@ kind: Component
 metadata:
   name: embedding
   description: Save texts on this computer and search them by their words, with no database server
-  version: "1.1.1"
+  version: "1.1.2"
 interface:
   inputs:
     - name: operation
       type: string
       required: true
-      description: "index, search, upsert, replace, delete, vectorize, embed_query or rerank"
+      description: "What to do: index or upsert (save texts), search, replace, delete, vectorize, embed_query or rerank"
     - name: text
       type: string
-      description: Text to index, search for, upsert or delete
+      description: The text to save, to search for or to delete. delete with no text removes the whole collection
     - name: documents
       type: array
       description: "More texts in one call, for index, upsert and replace: the documents of load_document or site_read. replace makes the collection hold only these"
-    - name: keep
-      type: array
-      description: "For replace: sources whose texts stay as they are"
+    - name: collection
+      type: string
+      description: A name for a group of texts, so that a search looks only in that group
+    - name: limit
+      type: number
+      description: How many results a search gives at most
     - name: source
       type: string
       description: File or URL the text came from (index, upsert); search returns it in sources
-    - name: collection
-      type: string
-      description: Collection (namespace) inside the local embedding database
-    - name: dbPath
-      type: string
-      description: Path to the SQLite embedding database; defaults come from the embedding defaults
-    - name: limit
-      type: number
-      description: Maximum number of search results
-    - name: inputs
+    - name: keep
       type: array
-      description: Texts to embed for vectorize and embed_query
+      description: "For replace: sources whose texts stay as they are"
     - name: model
       type: string
       description: "Embedding model, for example text-embedding-3-small"
@@ -42,7 +36,13 @@ interface:
       description: "Embedding backend: openai, ollama, google"
     - name: baseURL
       type: string
-      description: Custom base URL for an OpenAI-compatible backend
+      description: The address of a model server of your own that speaks the OpenAI API
+    - name: dbPath
+      type: string
+      description: The file that holds the texts (SQLite). Without it, kdeps chooses the file
+    - name: inputs
+      type: array
+      description: Texts to embed for vectorize and embed_query
     - name: rerankQuery
       type: string
       description: Query the candidate documents are ranked against (operation rerank)

@@ -28,6 +28,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
+
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // componentName returns the component directory that wraps a tool. Most
@@ -201,6 +203,31 @@ func TestEveryComponentSaysWhatItIsFor(t *testing.T) {
 		require.NotEmpty(t, purpose, entry.Name())
 		require.NotRegexp(t, howItWorks, purpose, entry.Name())
 		require.LessOrEqual(t, len(purpose), most, "%s: %s", entry.Name(), purpose)
+	}
+}
+
+// TestMainInputsOfCommonComponents guards the order of the inputs of the
+// components with many: kdeps add, explain and info show the first ones, and
+// only name the others. A new input goes below these.
+func TestMainInputsOfCommonComponents(t *testing.T) {
+	for name, want := range map[string]string{
+		"http_request":     "url, method, query, headers, data, failOnError",
+		"python":           "script, scriptFile, args, packages, timeout",
+		"file":             "operation, path, content, source, pattern",
+		"sql":              "connectionName, query, params, format, maxRows",
+		"email_send":       "to, subject, text, html, attachments",
+		"browser":          "url, actions, waitFor, extract, sessionId",
+		"load_document":    "source, type, sections, chunkSize, chunkOverlap",
+		"vector_store":     "operation, collection, documents, query, url",
+		"transcribe_audio": "file, language, responseFormat, backend, model",
+	} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "assets", "components", name, "component.yaml"))
+		require.NoError(t, err)
+		var comp domain.Component
+		require.NoError(t, yaml.Unmarshal(data, &comp), name)
+		first, more := comp.Interface.MainInputs()
+		require.Equal(t, want, domain.InputNames(first), name)
+		require.NotEmpty(t, more, name)
 	}
 }
 

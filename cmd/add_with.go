@@ -39,8 +39,11 @@ type addInputs struct {
 	// before is the step that reads the new step (--before), or \"\" for the
 	// target step of the workflow.
 	before string
-	pairs  []string
-	ask    func(in domain.ComponentInput) (string, error)
+	// every is --verbose: the new step has a line for each input, not only
+	// for the ones that most steps use.
+	every bool
+	pairs []string
+	ask   func(in domain.ComponentInput) (string, error)
 }
 
 // addAsker asks for one input on the terminal. It is nil when stdin is not a

@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: later_add
   description: "Run the workflow again at a later time: a reminder, a follow-up"
-  version: "1.1.0"
+  version: "1.1.1"
 interface:
   inputs:
     - name: at
@@ -13,15 +13,15 @@ interface:
     - name: text
       type: string
       description: "What the run is about, such as the text of the reminder. The run reads it with input('text')"
-    - name: event
-      type: object
-      description: "More values for the run, such as {order: 12}. The run reads them with input('order')"
     - name: repeat
       type: string
       description: "To run again and again, from that time on: hourly, daily, weekdays, weekly, monthly, yearly, or a length such as 2 hours or 3 days"
     - name: until
       type: string
       description: "The last day or time of a job that repeats"
+    - name: event
+      type: object
+      description: "More values for the run, such as {order: 12}. The run reads them with input('order')"
     - name: id
       type: string
       description: "A name of your own, such as order-12, to change or cancel the job later. A second call with the same id replaces the job. Without it, kdeps makes one"

@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: ocr_pdf
   description: Get the text out of a scanned PDF (OCR), on your computer
-  version: "1.0.1"
+  version: "1.0.2"
 setup:
   osPackages: [tesseract-ocr]
   provides: [tesseract]   # already on PATH: no package manager runs
@@ -16,7 +16,7 @@ interface:
     - name: language
       type: string
       default: eng
-      description: 'tesseract -l value, e.g. eng or eng+fra'
+      description: "The language of the text, as a code of tesseract: eng, or eng+fra for two"
     - name: pages
       type: string
       description: 'Pages to read, e.g. 1-3,7. Default: all'

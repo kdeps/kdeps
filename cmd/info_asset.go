@@ -52,8 +52,9 @@ var assetModes = map[string]string{
 // assetInfo is kdeps info for an asset set ("tools") or item
 // ("tools/read_file"): its purpose, where kdeps runs it and its state, as
 // markdown. ok is false when ref names no asset set. The list of all
-// components is short: names only, a line for each family. verbose gives the
-// long one, with where the set runs and a line for each item.
+// components is short: names only, a line for each family. A component shows
+// what a person needs to call it. verbose gives the long text, with where the
+// set runs and a line for each item or input.
 // assetPurpose picks the one-line purpose of an asset: the component's own
 // description first, then its file's, the catalog's and the set's.
 func assetPurpose(title string, info assets.SetInfo, comp *domain.Component, data []byte, readErr error) string {
@@ -105,7 +106,10 @@ func assetInfo(ref string, verbose bool) (string, bool) {
 	}
 	data, readErr := assets.Open(set).ReadFile(set + "/" + name + ".yaml")
 	fmt.Fprintf(&b, "%s\n\n", assetPurpose(title, info, comp, data, readErr))
-	writeAssetDetails(&b, set, info)
+	full := verbose || comp == nil
+	if full {
+		writeAssetDetails(&b, set, info)
+	}
 	switch {
 	case item == nil || item.Version == "":
 		fmt.Fprintf(&b, "- Installed: no - `kdeps install %s`\n", title)
@@ -122,7 +126,11 @@ func assetInfo(ref string, verbose bool) (string, bool) {
 		}
 	}
 	if comp != nil {
-		writeComponentUsage(&b, comp)
+		writeComponentUsage(&b, comp, verbose)
+	}
+	if !full {
+		fmt.Fprintf(&b, "\nEvery input, and where kdeps runs it: `kdeps info %s --verbose`\n", name)
+		return b.String(), true
 	}
 	writeAssetFlow(&b, info, title)
 	return b.String(), true
@@ -131,18 +139,18 @@ func assetInfo(ref string, verbose bool) (string, bool) {
 // assetInfoByName is assetInfo for the bare name of a kdeps component or tool,
 // as kdeps add and a step write it: "http_request" is components/http_request.
 // A component comes before a tool of the same name: it shows the inputs.
-func assetInfoByName(name string) (string, bool) {
+func assetInfoByName(name string, verbose bool) (string, bool) {
 	for _, set := range []string{componentsAssetSet, toolsAssetSet} {
 		items, _ := assets.Items(set, assets.Root())
 		if slices.ContainsFunc(items, func(it assets.Item) bool { return it.Name == name && !it.Removed }) {
-			return assetInfo(assets.ID(set, name), false)
+			return assetInfo(assets.ID(set, name), verbose)
 		}
 	}
 	// Not on this computer yet: kdeps add downloads it, so info knows it too.
 	catalog := assetCatalog()
 	for _, set := range []string{componentsAssetSet, toolsAssetSet} {
 		if _, published := catalog[assets.ID(set, name)]; published {
-			return assetInfo(assets.ID(set, name), false)
+			return assetInfo(assets.ID(set, name), verbose)
 		}
 	}
 	return "", false
@@ -173,13 +181,18 @@ func infoComponent(set, name string) *domain.Component {
 }
 
 // writeComponentUsage shows how a resource calls the component: its inputs,
-// and the command that adds the call to a project.
-func writeComponentUsage(b *strings.Builder, comp *domain.Component) {
+// and the command that adds the call to a project. Of a long list of inputs
+// it shows the main ones, and with every a line for each.
+func writeComponentUsage(b *strings.Builder, comp *domain.Component, every bool) {
 	name := comp.Metadata.Name
 	b.WriteString("\n## Usage\n\n")
 	fmt.Fprintf(b, "Add it to a project: `kdeps add %s [ID]` writes this to resources/ID.yaml.\n\n", name)
 	b.WriteString("```yaml\n")
-	b.WriteString(comp.CallYAML(name))
+	if every {
+		b.WriteString(comp.FullCallYAML(name, nil))
+	} else {
+		b.WriteString(comp.CallYAML(name))
+	}
 	b.WriteString("```\n")
 	writeComponentResult(b, comp)
 }

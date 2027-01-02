@@ -221,7 +221,7 @@ func TestExplainCmd_AStepOfTheProject(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "zzpage is a step of this project (resources/zzpage.yaml): it calls http_request. "+
 		"A later step reads it with get('zzpage').body.\n\nhttp_request\n")
-	assert.Contains(t, out, "Keys below it")
+	assert.Contains(t, out, "The inputs that most steps use (")
 	_, err = runExplainCmd(t, "nosuchstepatall", "--dir", whole)
 	require.ErrorContains(t, err, "no key matches")
 

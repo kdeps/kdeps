@@ -19,6 +19,7 @@
 package domain_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -141,4 +142,54 @@ func TestInputValueYAML(t *testing.T) {
 	assert.Equal(t, "true", domain.InputValueYAML(domain.ComponentInput{Type: "boolean"}, " true "))
 	assert.Equal(t, "[a, b]", domain.InputValueYAML(domain.ComponentInput{Type: "array"}, "[a, b]"))
 	assert.Equal(t, "plain", domain.InputValueYAML(domain.ComponentInput{}, "plain"))
+}
+
+// manyInputs is a component with the inputs a to i: b must be set, c has a
+// suggested value, and h or i must be set.
+func manyInputs(name string) *domain.Component {
+	c := &domain.Component{
+		Metadata:  domain.ComponentMetadata{Name: name},
+		Interface: &domain.ComponentInterface{RequireOneOf: [][]string{{"h", "i"}}},
+	}
+	for _, in := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i"} {
+		c.Interface.Inputs = append(c.Interface.Inputs, domain.ComponentInput{Name: in, Type: "string"})
+	}
+	c.Interface.Inputs[1].Required = true
+	c.Interface.Inputs[2].Suggest = "x"
+	return c
+}
+
+func TestMainInputs(t *testing.T) {
+	c := manyInputs("many")
+	first, more := c.Interface.MainInputs()
+	assert.Equal(t, "a, b, c, d, h, i", domain.InputNames(first), "five to think about, and the suggested one")
+	assert.Equal(t, "e, f, g", domain.InputNames(more))
+
+	c.Interface.Inputs = c.Interface.Inputs[:7]
+	first, more = c.Interface.MainInputs()
+	assert.Len(t, first, 7, "a short list is whole")
+	assert.Empty(t, more)
+
+	first, more = (*domain.ComponentInterface)(nil).MainInputs()
+	assert.Empty(t, first)
+	assert.Empty(t, more)
+}
+
+func TestCallYAML_NamesTheInputsThatFewStepsUse(t *testing.T) {
+	c := manyInputs("many")
+	got := c.CallYAMLWith("m", map[string]string{"f": "1"})
+	assert.Contains(t, got, "    f: \"1\"\n", "an input that the person set is there")
+	assert.True(t, strings.HasSuffix(got, "    # more inputs: e, g (kdeps explain many --verbose)\n"), got)
+	assert.NotContains(t, got, "# e:")
+
+	full := c.FullCallYAML("m", nil)
+	assert.Contains(t, full, "    # e: \"\"\n")
+	assert.NotContains(t, full, "more inputs")
+}
+
+// kdeps explain python shows the key python of a step, not the component.
+func TestExplainName(t *testing.T) {
+	assert.Equal(t, "component.python", domain.ExplainName("python"))
+	assert.Equal(t, "http_request", domain.ExplainName("http_request"))
+	assert.Contains(t, manyInputs("python").CallYAML("p"), "(kdeps explain component.python --verbose)")
 }

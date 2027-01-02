@@ -71,8 +71,9 @@ Examples:
   kdeps explain chat.loop.maxRounds
   kdeps explain deploy.apiServer.routes
 
-  # The inputs of a component
+  # The inputs of a component that most steps use, and every input
   kdeps explain http_request
+  kdeps explain http_request --verbose
 
   # A step of this project, by its actionId
   kdeps explain fetch
@@ -120,13 +121,17 @@ func newExplainCmd() *cobra.Command {
 
 // explainIndex holds every key that kdeps explain knows.
 type explainIndex struct {
-	// every is --verbose: with no argument, each first key with what it does.
+	// every is --verbose: with no argument, each first key with what it does,
+	// and for a component each input.
 	every bool
 	// keys are the keys of the files, file by file: a step, then workflow.yaml,
 	// component.yaml and agency.yaml.
 	keys []editorschema.Key
 	// calls are the components with their inputs, by the name of the component.
 	calls map[string][]editorschema.Key
+	// moreInputs are the names of the inputs of a component that only some
+	// steps need, by the name of the component.
+	moreInputs map[string][]string
 	// names are the names of the components, sorted.
 	names []string
 	// results say what each component gives back, by its name.
@@ -225,10 +230,18 @@ func (x *explainIndex) download(query string) bool {
 func (x *explainIndex) addComponent(c *domain.Component) {
 	x.calls[c.Metadata.Name] = editorschema.ComponentKeys(c)
 	x.names = append(x.names, c.Metadata.Name)
+	_, more := c.Interface.MainInputs()
+	for _, in := range more {
+		x.moreInputs[c.Metadata.Name] = append(x.moreInputs[c.Metadata.Name], in.Name)
+	}
 }
 
 func newExplainIndex(files []string, opts editorschema.Options) (*explainIndex, error) {
-	index := &explainIndex{calls: map[string][]editorschema.Key{}, results: map[string]componentResult{}}
+	index := &explainIndex{
+		calls:      map[string][]editorschema.Key{},
+		moreInputs: map[string][]string{},
+		results:    map[string]componentResult{},
+	}
 	for _, kind := range files {
 		keys, err := editorschema.Keys(kind, opts)
 		if err != nil {
