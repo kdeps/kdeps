@@ -23,7 +23,7 @@ A -> B -> C -> D -> E -> F
 
 ## Authentication
 
-When you configure `apiServer`, authentication is necessary. Each request must include the token in `Authorization: Bearer <token>` or `X-Api-Key: <token>`. The `/health` endpoint never needs a token. `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN` instead (see [Management API](./management-api.md)). With [`feedback: true`](/workflow/feedback), the address in `meta.feedback` of an answer needs no token: it has a random ID that only the caller of that answer gets, and it only takes a rating of that answer. [`kdeps run --share`](/workflow/share) gives each person who opens its link a token that ends when kdeps stops. kdeps refuses to start the API server without a token. The [kdeps API](/reference/glossary#kdeps-api) is a separate loopback listener (`KDEPS_API_TOKEN`) and is not this workflow gate.
+When you configure `apiServer`, authentication is necessary. Each request must include the token in `Authorization: Bearer <token>` or `X-Api-Key: <token>`. The `/health` endpoint never needs a token. `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN` instead (see [Management API](./management-api.md)). With [`feedback: true`](/workflow/feedback), the address in `meta.feedback` of an answer needs no token: it has a random ID that only the caller of that answer gets, and it only takes a rating of that answer. [`kdeps run --share`](/workflow/share) gives each person who opens its link a token that ends when kdeps stops (in a release after 3.49.0). kdeps refuses to start the API server without a token. The [kdeps API](/reference/glossary#kdeps-api) is a separate loopback listener (`KDEPS_API_TOKEN`) and is not this workflow gate.
 
 ### Public routes
 
