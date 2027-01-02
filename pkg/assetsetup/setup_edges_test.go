@@ -250,7 +250,7 @@ func TestReportDownloadFailures(t *testing.T) {
 		"warning: could not download tools/a (no reply)\n", out.String())
 
 	require.EqualError(t, reportDownloadFailures(&out, "full", []assets.Change{failed}),
-		"could not download tools/a (no reply); connect to the internet and run kdeps profile full")
+		"could not download tools/a (no reply); connect to the internet and run kdeps install --profile full")
 }
 
 func TestNotInstalled(t *testing.T) {

@@ -118,12 +118,12 @@ func TestModelCmd_FitAndPlan(t *testing.T) {
 	assert.Contains(t, out.String(), "Disk: warning")
 	assert.Contains(t, out.String(), "Memory: warning")
 	assert.Contains(t, out.String(), "Plan, nothing is written:\n  resources/llm.yaml: pybot -> llama3.2\n")
-	assert.Contains(t, out.String(), "Next: kdeps model llama3.2 without --plan makes the change")
+	assert.Contains(t, out.String(), "Next: kdeps model llama3.2 without --dry-run makes the change")
 	after, err := os.ReadFile(llm)
 	require.NoError(t, err)
-	assert.Equal(t, string(before), string(after), "--plan writes nothing")
+	assert.Equal(t, string(before), string(after), "--dry-run writes nothing")
 
-	// A warning never refuses: without --plan the file changes.
+	// A warning never refuses: without --dry-run the file changes.
 	out.Reset()
 	require.NoError(t, switchModel(&out, dir, "llama3.2", "", false))
 	assert.Contains(t, out.String(), "Memory: warning")

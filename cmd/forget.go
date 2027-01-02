@@ -83,7 +83,7 @@ own. The agents can run: only the values of visitors need a stop.`,
 			return runForget(cmd, search, dryRun, yes)
 		},
 	}
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "List what has the text, and delete nothing")
+	cmd.Flags().BoolVar(&dryRun, dryRunFlag, false, "List what has the text, and delete nothing")
 	cmd.Flags().BoolVar(&yes, "yes", false, "Do not ask before the delete")
 	return cmd
 }

@@ -267,7 +267,7 @@ func ReadLock(root string) (Lock, error) {
 	lock := Lock{Items: map[string]LockEntry{}}
 	if info, statErr := os.Stat(root); statErr == nil && !info.IsDir() {
 		return lock, fmt.Errorf("assets: the asset store %s is a file, not a folder; move it away "+
-			"(or set KDEPS_ASSETS_DIR) and run kdeps profile", root)
+			"(or set KDEPS_ASSETS_DIR) and run kdeps install --profile NAME", root)
 	}
 	file := filepath.Join(root, lockFileName)
 	data, err := os.ReadFile(file)
@@ -279,8 +279,10 @@ func ReadLock(root string) (Lock, error) {
 	}
 	if parseErr := json.Unmarshal(data, &lock); parseErr != nil {
 		return Lock{Items: map[string]LockEntry{}}, fmt.Errorf(
-			"assets: %s is corrupt (%w); delete it and run kdeps profile to record what is installed again",
-			file, parseErr)
+			"assets: %s is corrupt (%w); delete it and run kdeps install --profile NAME to record what is installed again",
+			file,
+			parseErr,
+		)
 	}
 	if lock.Items == nil {
 		lock.Items = map[string]LockEntry{}

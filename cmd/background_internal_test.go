@@ -112,7 +112,7 @@ func TestRunning_AnAgentWithAnAddress(t *testing.T) {
 	assert.Contains(t, out, shop)
 	assert.NotContains(t, out, "nobody stopped it")
 
-	out, err = runCmd(t, "running", "--format", "json")
+	out, err = runCmd(t, "running", "--json")
 	require.NoError(t, err)
 	var shown []shownAgent
 	require.NoError(t, json.Unmarshal([]byte(out), &shown))
@@ -143,7 +143,7 @@ func TestRunning_AnAgentThatEnded(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "nobody stopped it: shop")
 	assert.Contains(t, out, "kdeps logs shop")
-	out, err = runCmd(t, "running", "--format", "json")
+	out, err = runCmd(t, "running", "--json")
 	require.NoError(t, err)
 	assert.Contains(t, out, `"ended"`)
 
@@ -224,8 +224,8 @@ func TestStop_Mistakes(t *testing.T) {
 	assert.Contains(t, out, "No agent runs")
 	_, err = runCmd(t, "stop", "shop", "--all")
 	require.ErrorContains(t, err, "leave out the names")
-	_, err = runCmd(t, "running", "--format", "xml")
-	require.ErrorContains(t, err, "text or json")
+	_, err = runCmd(t, "running", "--format=json")
+	require.ErrorContains(t, err, "Did you mean --json?")
 
 	runHere(t, func(ep *api.Endpoint) { ep.Name, ep.Project = "shop", filepath.Join(shop, "workflow.yaml") })
 	_, err = runCmd(t, "stop", "shpo")

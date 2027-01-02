@@ -33,6 +33,9 @@ import (
 // shortHelp is what kdeps, kdeps help and kdeps --help print: the few commands
 // that take a new user from nothing to an agent that runs. A person keeps about
 // five things in mind, so a new command goes into commandSections, not here.
+// helpWord is the name of the command and the flag that show help.
+const helpWord = "help"
+
 const shortHelp = `kdeps makes AI agents from YAML files and runs them on your computer.
 
 Start here:
@@ -61,25 +64,25 @@ func commandSections() []commandSection {
 	return []commandSection{
 		{
 			"Build a project",
-			[]string{"new", runName, "add", "copy", "rename", "remove", "undo", "history", "model", "replay", "test",
-				"compare", "validate", "env"},
+			[]string{"new", runName, "add", "edit", "copy", "rename", "remove", "model", "undo", "history"},
 		},
-		{"Look something up", []string{"commands", "map", "explain", "functions", "eval", "schema"}},
+		{"Check a project", []string{"test", "validate", "replay", "compare", "env", "instrument"}},
+		{"Look something up", []string{"commands", "map", "explain", "eval", "schema"}},
 		{"Ship it", []string{"build", "export"}},
 		{
 			"Look after a running agent",
-			[]string{"ask", "running", "stop", "restart", "logs", "alerts", "approve", "reject", "later", "feedback",
-				"chats", "measure", "usage", "instrument", "worker"},
+			[]string{"running", "stop", "restart", "logs", "alerts", "approve", "reject", "later"},
 		},
+		{"See how an agent answers", []string{"ask", "chats", "feedback", "measure", "usage"}},
 		{"Use packages of other people", []string{
-			"search", "info", "install", "list", "upgrade", "uninstall", "store", "trust",
+			"search", "info", "install", "list", "upgrade", "uninstall", "store",
 		}},
-		{"Publish a package", []string{"verify", "publish", "edit"}},
+		{"Publish a package", []string{"publish"}},
 		{"Look after this computer", []string{
-			"doctor", "config", "secret", "token", "profile", "mirror", "clean", "forget", "backup", "restore",
+			"doctor", "config", "secret", "allow", "mirror", "clean", "forget", "backup", "restore",
 			"telemetry",
 		}},
-		{"Model servers and notes", []string{serverGroup, "knowledge"}},
+		{"Model servers and notes", []string{serverGroup, "worker", "knowledge"}},
 	}
 }
 
@@ -147,6 +150,9 @@ const (
 func commandHelp(c *cobra.Command) string {
 	parts := []string{helpSummary(c)}
 	if list := helpSubcommands(c); list != "" {
+		if strings.Contains(c.Use, " ") { // kdeps explain takes words of its own too
+			parts = append(parts, "Usage:\n  "+c.UseLine())
+		}
 		parts = append(parts, "Commands:\n"+list)
 	} else {
 		parts = append(parts, "Usage:\n  "+c.UseLine())
@@ -219,7 +225,7 @@ func helpFlags(c *cobra.Command) string {
 	set := pflag.NewFlagSet(c.Name(), pflag.ContinueOnError)
 	count := 0
 	c.NonInheritedFlags().VisitAll(func(f *pflag.Flag) {
-		if f.Hidden || f.Name == "help" || len(f.Annotations[flagGroupKey]) > 0 || count == maxHelpFlags {
+		if f.Hidden || f.Name == helpWord || len(f.Annotations[flagGroupKey]) > 0 || count == maxHelpFlags {
 			return
 		}
 		count++

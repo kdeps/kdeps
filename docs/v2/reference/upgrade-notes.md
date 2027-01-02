@@ -29,6 +29,9 @@ We ran 143 projects with 3.50.0 and with the code after it: a new project of eac
 |---|---|
 | Has a value in `response:` that is a broken call, such as `get('q)` | Correct the value: the new version does not start the agent. `kdeps validate` shows the line. |
 | Has a script that reads the table of `kdeps search` | Add `--verbose` to the command. |
+| Has a script with `verify`, `functions`, `profile`, `trust`, `token`, `secret rm` or `instrument rm` | Write the new name: see [Names that changed](/reference/cli#names-that-changed). An old name fails and prints the new one. |
+| Has a script with the flag `--plan` of `kdeps model` | Write `--dry-run`. |
+| Has a script with `--format json` of `kdeps running` or `kdeps history` | Write `--json`. |
 | Has a script with `kdeps edit NAME` for a formula | Write `kdeps edit --formula NAME`. |
 | Has an image from `kdeps build --to iso` with `--format raw` or `qcow2` | Build it again: the older images do not start. |
 
@@ -56,6 +59,9 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 - [`kdeps model-server router --watch`](/reference/llm-server/#router-without-kubernetes) takes a stopped model server out of the list of the router. The router also reads the load of llama.cpp servers.
 - `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
 - `kdeps edit` opens `workflow.yaml`, and `kdeps edit STEP` opens a step. It no longer opens a formula by its name alone: use `kdeps edit --formula NAME` (after 3.50.0).
+- Six commands that did the work of another one, or had an unclear name, are now a part of it or have a new name: `kdeps publish --check`, `kdeps explain functions`, `kdeps install --profile`, `kdeps store trust`, `kdeps allow` and `remove` in place of `rm`. `kdeps explain formatMoney` shows a function too. See [Names that changed](/reference/cli#names-that-changed).
+- One flag for one thing: each command that can print JSON has `--json`. `kdeps validate`, `map`, `usage`, `chats` and `feedback` keep `--format json` too. `kdeps running` and `kdeps history` have only `--json`. `kdeps model NAME --dry-run` shows the change and writes nothing, as in the other commands that change something: it was `--plan`. An old flag fails and names the new one.
+- The help writes each argument in one way: `[PROJECT]` is a folder, its `workflow.yaml`, a package or the name of an installed agent. `kdeps commands` has the commands to check a project, and those to see how an agent answers, in groups of their own.
 - The description of a component says what you can do with it, in `kdeps search`, `kdeps info` and the Tab key. In a chat with tools, the model reads the new text too. `kdeps upgrade` gets the new text.
 - `kdeps explain NAME`, `kdeps info NAME` and `kdeps add NAME` show the inputs that most steps use for a component with more than 7 inputs, such as 6 of the 16 of `http_request`, and only name the others. `--verbose` shows all. The inputs did not change, and `kdeps explain NAME --json` still has all of them. The descriptions of the inputs of 13 components are in plain words.
 - New: [`kdeps validate --fix`](/reference/cli-dev#let-kdeps-correct-a-mistake) also corrects a name with a typing mistake, and adds a step that another step reads to its `requires:`. Before, it only changed the format of an older kdeps. A script that runs it can now change more lines: look at them with `git diff`, or use `--dry-run`.
@@ -205,7 +211,7 @@ We ran 126 projects with 3.48.0 and with the code of 3.49.0: a new project of ea
 - More errors name the cause and the fix on a line below them: a full disk, too little memory, a folder that your account may not use, a mistake in the YAML. The first part of the error is mostly the same. A script that compares the whole text must look for a part of it.
 - The plan of `kdeps run --plan` names the steps that a model can call in a line `A model can call as a tool:`. Before, they were in the line `Not in this order`, as steps that do not run, and so were the steps of the components of the project. A step with `agent:` shows the name of the agent, such as `calls the agent helper`, where it was `calls another agent`.
 - The words `steps` and `status` after `kdeps` name the new command `kdeps map`, which shows the steps and who reads each one.
-- `kdeps publish` also works with no address, in the folder of the project. `kdeps publish OWNER/REPO@TAG` works as before. At its end, `kdeps verify` lists only the steps that the project still needs before you can publish it.
+- `kdeps publish` also works with no address, in the folder of the project. `kdeps publish OWNER/REPO@TAG` works as before. At its end, `kdeps publish --check` lists only the steps that the project still needs before you can publish it.
 - `harness.output.collect` handles the messages of one conversation one after the other, so two "yes" messages at the same moment are complete one time. Only "no" after `confirm` gives the question of `change`, with no model. Before, two bookings were possible, and "no" could give the same question again.
 - A second `kdeps run` of a project with listeners says that another kdeps runs this project. Before, the error was `idempotency: open ...: timeout`.
 - An approval token lives 15 minutes, and its time starts again when you approve it. Before, it ended 5 minutes after the agent asked, so a slow local model could be too late for its own call.
@@ -274,7 +280,7 @@ We built projects with kdeps 3.47.0, and ran them again with 3.48.0: a new proje
 | `kdeps validate` | Error: `get('jobs').job: the output of the step jobs (later_list) has no field job; did you mean get('jobs').jobs?` | The same check as for `http_request`, now also for `email_send`, `compare_files`, `office_texts`, `jev_decide`, `later_add`, `later_list`, `later_cancel` and the five `file_server_` tools. The read was always empty. Use a field that the message names. |
 | `kdeps validate` | Error: `get('news').items[0].titel: an item of items of the output of the step news (feed_read) has no field titel; did you mean get('news').items[0].title?` | kdeps now checks a field of an item of a list that is a field of the result: `items` of `feed_read`, `events` of `calendar_read`, `slots` of `calendar_free`, `jobs` of `later_list`, `files` of `file_server_list`, `codes` of `qr_read`, `pages` of `site_pages` and `broken` of `site_check`. Such a read was always empty. A field of an item read on the list itself, such as `get('news').items.title`, is an error too: write `get('news').items[0].title`. |
 | `kdeps validate` | `model "llama3.2-vision" is no model name of kdeps and no file in ~/.kdeps/models` | The project names a model that kdeps cannot start. Set a model that kdeps knows with `kdeps model NAME`; `kdeps model --list` shows the names. |
-| `kdeps verify` | `the only model of this package is pybot` | Name a language model before you share the package, or say in the README that it answers with PyBot. |
+| `kdeps publish --check` | `the only model of this package is pybot` | Name a language model before you share the package, or say in the README that it answers with PyBot. |
 
 **Good to know:**
 
@@ -302,7 +308,7 @@ We built projects with kdeps 3.47.0, and ran them again with 3.48.0: a new proje
 - `kdeps validate` checks the first field of a read on the result of an `sql` step with one statement and the format `table`, which is the default: `output('orders').rows` is an error that names the fields `data`, `columns`, `rowsAffected`, `lastInsertID` and `truncated`. At a run such a read is empty with no error. A step with `format: row`, `json` or `csv`, with `queries:` or with `transaction:` is not checked. A project with such a read passed `kdeps validate` before, so a check in CI can fail after the upgrade: correct the field.
 - `kdeps validate` also checks a field of an item of `files` and `notRead` of `archive_read`, of `pages`, `documents` and `notRead` of `site_read`, and of `conflicts` of `calendar_write`: `get('zip').files[0].nam` is an error that names `name`. `kdeps explain NAME` shows the fields of an item of each.
 - A step that names an sql connection that is not set: the block of `kdeps validate` and `kdeps run`, the error of the step, and the text of the `connectionName` input in `kdeps add sql` and `kdeps explain sql` also name `databases:` in `workflow.yaml`, the SQLite file that kdeps makes in the project. Before, they named only the environment variable and `~/.kdeps/config.yaml`.
-- `kdeps explain WORD` ends with a line that names the functions of an expression for the word, when there are any, and `kdeps functions WORD`. For a word of a function alone, the error names that command where it said only `no key matches`. `kdeps functions upload` finds `get` and `info`: `get('file', 'filepath')` is the path of an uploaded file.
+- `kdeps explain WORD` ends with a line that names the functions of an expression for the word, when there are any, and `kdeps explain functions WORD`. For a word of a function alone, the error names that command where it said only `no key matches`. `kdeps explain functions upload` finds `get` and `info`: `get('file', 'filepath')` is the path of an uploaded file.
 - `kdeps upgrade NAME` finds a new version of a package that you installed as `OWNER/REPO/NAME`, also when that registry is not under `registries:` in `~/.kdeps/config.yaml`.
 - A chat `prompt` that is only a list or a record, such as <span v-pre>`"{{ get('rows') }}"`</span>, goes to the model as JSON. Before, it was text such as `map[id:1 name:Ann]`.
 - The `write_file` tool and component make the folders of the path that are missing. Before, the step failed.
@@ -344,7 +350,7 @@ A project that you made from a tutorial or an example of 3.46.0 or older gets th
 **Good to know:**
 
 - An expression can use `||` and `or` for a fallback value, as in `get('name') || 'guest'`. In 3.46.0 this was an error.
-- New commands to look things up without a project: `kdeps eval "EXPRESSION"`, `kdeps explain KEY`, `kdeps functions WORD`.
+- New commands to look things up without a project: `kdeps eval "EXPRESSION"`, `kdeps explain KEY`, `kdeps explain functions WORD`.
 - `set()` stops the run when it cannot store the value. Before, the run went on without the value.
 - The first run of a command prints less. `kdeps` alone downloads nothing.
 

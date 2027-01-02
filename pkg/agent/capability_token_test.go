@@ -55,7 +55,7 @@ func TestCapabilityToken_GatesAToolTier(t *testing.T) {
 	t.Setenv("KDEPS_PERMISSION_MODE", "danger-full-access")
 	ok, reason := NewPermissionEnforcer(PermissionDangerFullAccess).Allow("wire_money")
 	assert.False(t, ok, "no token: refused even in danger mode")
-	assert.Contains(t, reason, "kdeps token grant wire_money")
+	assert.Contains(t, reason, "kdeps allow wire_money")
 
 	_, err := GrantCapabilityToken("wire_money", "ops", time.Hour, time.Now())
 	require.NoError(t, err)
@@ -68,7 +68,7 @@ func TestCapabilityToken_GatesAStage(t *testing.T) {
 	t.Setenv("KDEPS_PERMISSION_MODE", "danger-full-access")
 	err := stageGate(t.Context(), executor.Stage{Kind: "exec"})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "kdeps token grant stage:exec")
+	assert.Contains(t, err.Error(), "kdeps allow stage:exec")
 
 	_, err = GrantCapabilityToken("stage:exec", "ops", time.Hour, time.Now())
 	require.NoError(t, err)

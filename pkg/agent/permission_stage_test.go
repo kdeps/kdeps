@@ -66,7 +66,7 @@ func TestToolGate_ApprovalAndTokenTiers(t *testing.T) {
 	require.ErrorContains(t, toolGate(t.Context(), "write_file"),
 		"requires approval, and a workflow run has no one to ask")
 	require.ErrorContains(t, toolGate(t.Context(), "bash_exec"),
-		"requires a capability token: kdeps token grant bash_exec")
+		"requires a capability token: kdeps allow bash_exec")
 }
 
 func TestInstallStagePermission_GatesWorkflowChatTools(t *testing.T) {

@@ -81,9 +81,10 @@ func newRegistryUpgradeCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryUpgradeCmd")
 	var o upgradeOptions
 	c := &cobra.Command{
-		Use:   "upgrade [asset | package[@version]]...",
-		Short: "Upgrade kdeps assets, or an installed agent or component, to a newer version",
-		Long: `Upgrade kdeps assets, or download and reinstall a package from its formula.
+		Use:   "upgrade [NAME[@VERSION]]...",
+		Short: "Move kdeps, its parts, or an installed agent or component to a newer version",
+		Long: `Move to a newer version: the parts of kdeps, an agent or a component that you
+installed, or kdeps itself (--self).
 
 Without arguments, every installed asset and the asset profile (see kdeps
 profile) move to their newest versions; pinned and removed items are skipped.

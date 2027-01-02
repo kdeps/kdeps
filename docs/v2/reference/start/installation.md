@@ -153,7 +153,7 @@ kdeps version 3.50.0 (commit: ...)
 
 ## Tab completion
 
-With the Tab key, the shell completes the commands and flags of kdeps, and the names that they take: components for `kdeps add`, installed agents for `kdeps run`, models for `kdeps model`, templates for `kdeps new --template`, waiting approvals for `kdeps approve`, the keys of a workflow file for `kdeps explain`, functions for `kdeps functions`. Load it when a shell starts:
+With the Tab key, the shell completes the commands and flags of kdeps, and the names that they take: components for `kdeps add`, installed agents for `kdeps run`, models for `kdeps model`, templates for `kdeps new --template`, waiting approvals for `kdeps approve`, the keys of a workflow file for `kdeps explain`, functions for `kdeps explain functions`. Load it when a shell starts:
 
 ::: code-group
 
@@ -265,7 +265,7 @@ The binary ships no prompts, schemas, templates or tool definitions. The first c
 Downloading the parts of kdeps that this command needs (first time only)...
 ```
 
-To install more at once, run `kdeps profile` (a picker in the terminal) or `kdeps profile <name>`. The profiles are `minimum`, `workflows`, `agent`, `deploy` and `full`. `KDEPS_PROFILE=<name>` installs one on the first run.
+To install more at once, run `kdeps install --profile list` (a picker in the terminal) or `kdeps install --profile NAME`. The profiles are `minimum`, `workflows`, `agent`, `deploy` and `full`. `KDEPS_PROFILE=<name>` installs one on the first run. (`install --profile` is new after 3.50.0. In 3.50.0 and older, the command is `profile`.)
 
 `kdeps run` installs the harness, the events, and the actions only when the workflow has a chat resource. A chat with `loop:` also installs the tools, presets, memory, and policy sets. A workflow with no chat loads the schemas, the defaults, and the model lists.
 
@@ -276,7 +276,7 @@ If a later command needs more, kdeps installs only the parts that its loader nee
 - `search_local` and memory. Install `tools/knowledge_recall` when a chat lists it.
 
 - Web and search tools: `kdeps install tools`, or one at a time (`kdeps install tools/web_search`).
-- `kdeps install <set>` adds a set. `kdeps profile <name>` switches profile and prunes the rest.
+- `kdeps install <set>` adds a set. `kdeps install --profile NAME` switches profile and prunes the rest.
 - CI or Docker: the same, with no prompt. Set `KDEPS_PROFILE=agent` (or another profile) to install one up front.
 - A [shelf](/reference/glossary#shelf) files the same items by category: `kdeps list rag` shows one. The id stays `set/name`.
 

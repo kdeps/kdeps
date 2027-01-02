@@ -92,7 +92,7 @@ func detectPatternMistakes(workflow *domain.Workflow) []AnalysisIssue {
 func unknownFunctionMessage(name string) string {
 	hint := FunctionHint(name)
 	if hint == "" {
-		hint = "kdeps functions lists them, and so does https://kdeps.com/reference/expression-functions"
+		hint = "kdeps explain functions lists them, and so does https://kdeps.com/reference/expression-functions"
 	}
 	return fmt.Sprintf("an expression calls %s(), which is not a function of kdeps; %s", name, hint)
 }

@@ -161,7 +161,7 @@ func gateDecision(mode PermissionMode, label, what, name string, required Permis
 		if tok, ok := capabilityTokenFor(name, time.Now()); ok {
 			return "capability token " + tok.ID, ""
 		}
-		return "", fmt.Sprintf("%s %q requires a capability token: kdeps token grant %s%s",
+		return "", fmt.Sprintf("%s %q requires a capability token: kdeps allow %s%s",
 			label, what, name, ownPolicyNote())
 	}
 	if permissionLevel(mode) >= permissionLevel(required) {

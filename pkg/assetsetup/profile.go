@@ -277,7 +277,7 @@ func reportDownloadFailures(w io.Writer, name string, changes []assets.Change) e
 		if fileerr.Advice(ch.Cause) != "" {
 			return fmt.Errorf("could not install %s: %w", ch.ID, ch.Cause)
 		}
-		return fmt.Errorf("could not download %s (%s); connect to the internet and run kdeps profile %s",
+		return fmt.Errorf("could not download %s (%s); connect to the internet and run kdeps install --profile %s",
 			ch.ID, ch.Note, name)
 	}
 	for _, ch := range failed {
@@ -369,7 +369,7 @@ func withBase(sets []string) []string {
 // pickProfile shows the profiles and reads the choice; custom continues
 // with a set checklist.
 func pickProfile(w io.Writer, r *bufio.Reader, idx assets.Index, paid *paidPick) (string, []string, error) {
-	fmt.Fprintln(w, "\nWhat will you use kdeps for? (change it later with kdeps profile)")
+	fmt.Fprintln(w, "\nWhat will you use kdeps for? (change it later with kdeps install --profile NAME)")
 	for i, p := range assets.Profiles {
 		tokens := contextLabel(selectionTokens(p.Targets(idx), idx))
 		fmt.Fprintf(w, "  %d) %-10s %-11s %s\n", i+1, p.Name, tokens, p.Description)
@@ -508,7 +508,7 @@ type PaidGroup struct {
 	Bought bool
 }
 
-// ProfileOptions adds paid asset packs to kdeps profile.
+// ProfileOptions adds paid asset packs to kdeps install --profile NAME.
 type ProfileOptions struct {
 	// Paid are the packs and groups to offer.
 	Paid []PaidGroup
@@ -718,7 +718,7 @@ func SelectProfileWith(ctx context.Context, w io.Writer, in io.Reader, name stri
 	root, c := assets.Root(), assets.NewClient()
 	if name == "" {
 		if lock, lockErr := assets.ReadLock(root); lockErr == nil && lock.Profile != "" {
-			fmt.Fprintf(w, "Current profile: %s. To change it, name one: kdeps profile <name>\n", lock.Profile)
+			fmt.Fprintf(w, "Current profile: %s. To change it, name one: kdeps install --profile NAME\n", lock.Profile)
 		}
 	}
 	idx, err := c.Index(ctx)
@@ -731,7 +731,7 @@ func SelectProfileWith(ctx context.Context, w io.Writer, in io.Reader, name stri
 	switch name {
 	case "", customProfile:
 		if in == nil {
-			return errors.New("choosing a profile needs a terminal; name one: kdeps profile <name>")
+			return errors.New("choosing a profile needs a terminal; name one: kdeps install --profile NAME")
 		}
 		if name == customProfile {
 			profile, targets = customProfile, pickSets(w, bufio.NewReader(in), idx, paid)

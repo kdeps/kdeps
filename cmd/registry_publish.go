@@ -33,7 +33,7 @@ import (
 func doRegistryVerify(cmd *cobra.Command, dir string) error {
 	kdeps_debug.Log("enter: doRegistryVerify")
 	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-		return fmt.Errorf("%s is not a folder: kdeps verify takes a project folder", dir)
+		return fmt.Errorf("%s is not a folder: kdeps publish --check takes a project folder", dir)
 	}
 	m, result, err := verify.Package(processParent(cmd.Context()), dir)
 	if err != nil {
@@ -77,7 +77,7 @@ func printVerifyFindings(w io.Writer, findings []verify.Finding) {
 func verifyErrorsResult(findings []verify.Finding) error {
 	errCount := countBySeverity(findings, verify.SeverityError)
 	return fmt.Errorf(
-		"found %d error(s): fix them before publishing (see 'kdeps verify --help')",
+		"found %d error(s): fix them before publishing (see 'kdeps publish --help')",
 		errCount,
 	)
 }

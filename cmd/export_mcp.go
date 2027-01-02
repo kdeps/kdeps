@@ -61,7 +61,7 @@ func newExportMCPCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newExportMCPCmd")
 	f := &exportMCPFlags{}
 	c := &cobra.Command{
-		Use:   "mcp [path]",
+		Use:   "mcp [PROJECT]",
 		Short: "Connect an agent to Claude, Cursor, VS Code or Codex as a tool",
 		Long: `Print the settings that make an app start this agent and use it: each POST
 route of the agent is one tool. The app runs kdeps run --mcp on this computer,

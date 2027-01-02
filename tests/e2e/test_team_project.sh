@@ -96,7 +96,7 @@ check "--env-file gives the variable" 0 "Validation successful" validate shop --
 check "a missing --env-file stops the command" 1 "--env-file" validate shop --env-file shop/.env.prod
 git -C "$TMP/shop" init -q
 printf '.env\n' >"$TMP/shop/.gitignore"
-check "verify finds .env.staging" 1 "add .env.staging to .gitignore" verify shop
+check "verify finds .env.staging" 1 "add .env.staging to .gitignore" publish --check shop
 
 # Several projects in one repository.
 cp -r "$TMP/shop" "$TMP/shop2"

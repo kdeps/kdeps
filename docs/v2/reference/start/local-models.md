@@ -190,8 +190,10 @@ Some GGUF aliases are `qwen3`, `qwen3.5`, `qwen3.5:9b`, `gemma4`, `glm4` and `yi
 
 ```bash
 kdeps model --list qwen --type gguf
-kdeps model qwen3.5 --plan          # the size, and a check of your disk and RAM
+kdeps model qwen3.5 --dry-run       # the size, and a check of your disk and RAM
 ```
+
+`--dry-run` needs a kdeps release after 3.50.0. In 3.50.0 and older, this flag is `--plan`.
 
 The name of a family (`qwen3.5`) is its smallest original model. The `FROM` column shows who made the file. Some files are changed copies, and their repository name says so (for example `Uncensored` or `Distilled`).
 

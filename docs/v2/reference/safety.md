@@ -16,7 +16,7 @@ KDEPS_PERMISSION_MODE=read-only ./kdeps         # reads, searches, and lookups o
 
 ## Bought packages
 
-A package that you bought on kdeps.io is the one run that does not default to full access. With no `KDEPS_PERMISSION_MODE` set, it runs in ask mode, and in that run each workflow step that can change state asks you too. With no one to answer, kdeps refuses the step. `kdeps trust NAME` ends the questions for the installed version of a package. A mode that you set counts as for any run. A bought agent that you put in an agency of your own follows the same rules when an `agent:` step calls it: its steps ask, and so do the steps of the agents that it calls. [What a paid package can do](/reference/registry/cli#what-a-paid-package-can-do) has the rules.
+A package that you bought on kdeps.io is the one run that does not default to full access. With no `KDEPS_PERMISSION_MODE` set, it runs in ask mode, and in that run each workflow step that can change state asks you too. With no one to answer, kdeps refuses the step. `kdeps store trust NAME` ends the questions for the installed version of a package. A mode that you set counts as for any run. A bought agent that you put in an agency of your own follows the same rules when an `agent:` step calls it: its steps ask, and so do the steps of the agents that it calls. [What a paid package can do](/reference/registry/cli#what-a-paid-package-can-do) has the rules. (`store trust` is new after 3.50.0. In 3.50.0 and older, the command is `trust`.)
 
 ## Hazards and controls
 

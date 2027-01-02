@@ -39,5 +39,5 @@ func TestSelectProfile_PrintsCurrentWhenAlreadyChosen(t *testing.T) {
 	// Index will fail (no network / empty), but the status line is printed first.
 	err := assetsetup.SelectProfile(context.Background(), &out, nil, "")
 	assert.Error(t, err)
-	assert.Contains(t, out.String(), "Current profile: agent. To change it, name one: kdeps profile <name>")
+	assert.Contains(t, out.String(), "Current profile: agent. To change it, name one: kdeps install --profile NAME")
 }

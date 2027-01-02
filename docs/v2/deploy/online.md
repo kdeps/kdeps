@@ -47,7 +47,7 @@ In PowerShell on Windows:
 Get-ChildItem workflow.yaml, resources -Recurse -File | Select-String "public: true|serverType: app|webhook:|mcp:|a2a:|loop:|tools:"
 ```
 
-A new project prints nothing: go to [Set two limits](#set-two-limits). If the command prints a line, find it here:
+A new project prints two lines, `loop:` and `tools: none`. They open nothing: the model remembers the conversation and gets no tools. If the command prints only these, or nothing, go to [Set two limits](#set-two-limits). Find each other line here:
 
 | Line | What it opens | Do this |
 | :--- | :--- | :--- |

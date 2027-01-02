@@ -46,7 +46,7 @@ func newExportCICmd() *cobra.Command {
 	kdeps_debug.Log("enter: newExportCICmd")
 	service, output, force := ciGitHub, "", false
 	c := &cobra.Command{
-		Use:   "ci [path]",
+		Use:   "ci [PROJECT]",
 		Short: "Write the file that checks and tests a project on GitHub or GitLab",
 		Long: `Write a CI file: on each push to main and each pull request it installs this version of kdeps,
 checks the files (kdeps validate --skip-env) and runs the evals (kdeps test).
@@ -68,7 +68,7 @@ Examples:
 			return exportCI(cmd, pathArg(args)[0], service, output, force)
 		},
 	}
-	c.Flags().StringVar(&service, "for", ciGitHub, "The service that runs the checks: github | gitlab")
+	c.Flags().StringVar(&service, "for", ciGitHub, "The service that runs the checks: github, gitlab")
 	c.Flags().StringVarP(&output, "output", "o", "", "Write to this `file`, or - for stdout")
 	c.Flags().BoolVar(&force, "force", false, "Replace the file when it exists")
 	return c

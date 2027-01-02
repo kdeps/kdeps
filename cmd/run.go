@@ -102,10 +102,11 @@ func runCommand(cmd *cobra.Command, args []string, flags *RunFlags) error {
 const runName = "run"
 
 // runLong is the long help of the command made by newRunCmd.
-const runLong = `Run a project on this computer: a workflow, an agency, a package, or an
-installed agent by its name. To see the names: kdeps list
+const runLong = `Run a project on this computer. PROJECT is a folder (default: the current one),
+its workflow.yaml or agency.yaml, a package, or an installed agent by its name.
+To see the names: kdeps list
 
-With no path, kdeps run runs the project in the current folder. The first run
+The first run
 downloads the model of each chat step. A project with an API prints a
 "Try it:" command to call it.
 
@@ -170,7 +171,7 @@ func newRunCmd() *cobra.Command {
 	flags := &RunFlags{}
 
 	runCmd := &cobra.Command{
-		Use:   "run [workflow.yaml | package.kdeps | installed agent]",
+		Use:   "run [PROJECT]",
 		Short: "Run a project on this computer",
 		Long:  runLong,
 		Args:  cobra.MaximumNArgs(1),

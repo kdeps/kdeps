@@ -248,7 +248,7 @@ func allStartSets() []string {
 }
 
 // A first run with no profile asks nothing (kdeps passes no reader): it
-// installs only the sets the command needs and names kdeps profile once.
+// installs only the sets the command needs and names kdeps install --profile NAME once.
 func TestFirstRun_NoProfileQuestionNamesKdepsProfile(t *testing.T) {
 	published := t.TempDir()
 	_, err := assets.Publish(assets.Source(), published, "test", time.Now())

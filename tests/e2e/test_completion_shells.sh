@@ -72,7 +72,7 @@ offers() {
 
 offers "bash - a command" bash "kdeps val" "validate"
 offers "bash - a flag" bash "kdeps --ver" "--verbose"
-offers "bash - a function of kdeps functions" bash "kdeps functions formatM" "formatMoney"
+offers "bash - a function of kdeps explain functions" bash "kdeps explain functions formatM" "formatMoney"
 offers "bash - a key of kdeps explain" bash "kdeps explain chat.lo" "chat.loop"
 offers "bash - the value of a flag" bash "kdeps new x --template " "api-service"
 offers "bash - the value of a flag after =" bash "kdeps new x --template=sql" "sql-agent"
@@ -95,7 +95,7 @@ fish_tab() {
 if command -v fish >/dev/null 2>&1; then
     mkdir -p "$WORK_DIR/fish"
     offers "fish - a command" fish "kdeps val" "validate"
-    offers "fish - a function of kdeps functions" fish "kdeps functions formatM" "formatMoney"
+    offers "fish - a function of kdeps explain functions" fish "kdeps explain functions formatM" "formatMoney"
     offers "fish - a key of kdeps explain" fish "kdeps explain chat.lo" "chat.loop"
     offers "fish - the value of a flag" fish "kdeps new x --template " "api-service"
     offers "fish - kdeps run takes project files, no others" fish "kdeps run " "workflow.yaml" "README.md"

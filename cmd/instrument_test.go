@@ -71,7 +71,7 @@ func TestInstrumentCmd(t *testing.T) {
 	assert.Contains(t, out, s.Dir)
 	_, err = runInstrument(t, "show", "nope")
 	require.ErrorContains(t, err, "no instrumented session")
-	out, err = runInstrument(t, "rm", "api-500")
+	out, err = runInstrument(t, "remove", "api-500")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Removed")
 	_, err = runInstrument(t, "path", "api-500")

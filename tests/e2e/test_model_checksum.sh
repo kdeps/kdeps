@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# E2E tests for kdeps model --plan and kdeps run --plan: each shows what the
+# E2E tests for kdeps model --dry-run and kdeps run --plan: each shows what the
 # command does, changes no project file, starts nothing and downloads nothing.
 
 

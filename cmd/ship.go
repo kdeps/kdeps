@@ -68,7 +68,7 @@ func shipTargetNames() []string {
 func newShipCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newShipCmd")
 	c := &cobra.Command{
-		Use:   "build [path]",
+		Use:   "build [PROJECT]",
 		Short: "Make a Docker image, one file, a program, an ISO or Kubernetes files of a project",
 		Long: `Make what you need to run a project on another computer. --to picks it:
 
@@ -78,8 +78,8 @@ func newShipCmd() *cobra.Command {
   iso       an image that starts on bare metal or in a virtual machine
   k8s       the files for Kubernetes
 
-The path is a project folder, its workflow.yaml or agency.yaml, or a package.
-With no path, kdeps build takes the project in the current folder.`,
+PROJECT is a folder (default: the current one), its workflow.yaml or
+agency.yaml, or a package.`,
 		Example: `  kdeps build                                  # a Docker image of this project
   kdeps build --tag registry.com/my-agent:v1   # with a name of your own
   kdeps build --to package --output dist/      # one file, in dist/

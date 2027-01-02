@@ -216,23 +216,18 @@ started by the system. An agent in a container or on another computer is not in
 the list. The list also names an agent in the background that ended by itself.`,
 		Example: `  kdeps running
   kdeps stop my-agent
-  kdeps running --format json`,
+  kdeps running --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			running := runningAgents(processParent(cmd.Context()))
-			switch format {
-			case formatText:
-				printRunning(cmd.OutOrStdout(), running, endedRuns(running))
-				return nil
-			case usageFormatJSON:
+			if format == formatJSON {
 				return printRunningJSON(cmd.OutOrStdout(), running, endedRuns(running))
 			}
-			return fmt.Errorf("--format has no %q: use text or json", format)
+			printRunning(cmd.OutOrStdout(), running, endedRuns(running))
+			return nil
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", formatText, "Output format: text | json")
-	_ = cmd.RegisterFlagCompletionFunc("format",
-		cobra.FixedCompletions([]string{formatText, usageFormatJSON}, cobra.ShellCompDirectiveNoFileComp))
+	addJSONFlag(cmd, &format)
 	return cmd
 }
 
@@ -293,7 +288,7 @@ func howStarted(ep api.Endpoint) string {
 	return how
 }
 
-// shownAgent is one agent of kdeps running --format json.
+// shownAgent is one agent of kdeps running --json.
 type shownAgent struct {
 	Name    string    `json:"name"`
 	Status  string    `json:"status"` // running, starting or ended

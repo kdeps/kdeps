@@ -28,7 +28,7 @@ KDEPS_BIN="${KDEPS_BIN:-kdeps}"
 # ── doctor --help ──────────────────────────────────────────────────────────
 
 OUTPUT=$("$KDEPS_BIN" doctor --help 2>&1) || true
-if output_grep_fixed "Run diagnostic health checks" "$OUTPUT"; then
+if output_grep_fixed "Check this computer for kdeps" "$OUTPUT"; then
     test_passed "[PASS] doctor --help shows description"
 else
     test_failed "[FAIL] doctor --help shows description" "got: $OUTPUT"

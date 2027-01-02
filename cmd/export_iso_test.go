@@ -33,7 +33,7 @@ import (
 
 func TestNewExportISOCmd_RunE(t *testing.T) {
 	c := newExportISOCmd()
-	assert.Equal(t, "iso [path]", c.Use)
+	assert.Equal(t, "iso [PROJECT]", c.Use)
 }
 
 func TestExportISOInternal_ParseError(t *testing.T) {
@@ -48,7 +48,7 @@ func TestExportISOInternal_ParseError(t *testing.T) {
 
 func TestNewExportISOCmd(t *testing.T) {
 	c := newExportISOCmd()
-	assert.Equal(t, "iso [path]", c.Use)
+	assert.Equal(t, "iso [PROJECT]", c.Use)
 }
 
 func TestExportISOInternal_InvalidWorkflow(t *testing.T) {

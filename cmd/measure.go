@@ -106,7 +106,7 @@ asks before it starts. The conversations that it makes are deleted at the end.`,
 		ValidArgsFunction: completeAsk,
 	}
 	f := cmd.Flags()
-	f.IntVarP(&m.people, "people", "p", measurePeople, "The most people at once to try")
+	f.IntVar(&m.people, "people", measurePeople, "The most people at once to try")
 	f.DurationVar(&m.within, "within", measureWithin, "The longest wait for an answer that is good enough")
 	f.StringVar(&m.questions, "questions", "", "A file with one question on each line")
 	f.BoolVar(&m.yes, "yes", false, "Do not ask before the start: for a script")

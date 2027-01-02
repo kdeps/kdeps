@@ -92,14 +92,15 @@ kept. kdeps clean feedback deletes them.`,
 	}
 	flags := cmd.Flags()
 	flags.BoolVar(&ask.all, "all", false, "Also the good answers without a comment")
-	flags.StringVar(&ask.since, "since", "", "today, month, a number of days (7d) or a date (2026-12-01)")
+	flags.StringVar(&ask.since, "since", "", "Today, month, a number of days (7d) or a date (2026-12-01)")
 	flags.StringVar(&ask.save, "save", "", "Write the question of ID as a test with this name in evals/")
 	flags.StringVar(&ask.expect, "expect", "", "With --save: a text that the answer must have")
 	flags.BoolVar(&ask.remove, "remove", false, "Delete ID from the list")
 	flags.StringVar(&ask.format, "format", feedbackFormatText, "Output format: text, json, csv")
+	addJSONFlag(cmd, &ask.format)
 	flags.StringVar(&ask.dir, "dir", ".", "Project folder (it has workflow.yaml and resources/), or a .kdeps file")
 	cmd.MarkFlagsMutuallyExclusive("save", "remove")
-	groupFlags(cmd, "More", "remove", "format", "dir")
+	groupFlags(cmd, "More", "remove", "format", "json", "dir")
 	_ = cmd.RegisterFlagCompletionFunc("since",
 		cobra.FixedCompletions([]string{"today", "7d", "30d", "month"}, cobra.ShellCompDirectiveNoFileComp))
 	_ = cmd.RegisterFlagCompletionFunc("format", cobra.FixedCompletions(
