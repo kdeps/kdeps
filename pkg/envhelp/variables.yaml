@@ -33,17 +33,17 @@ GROQ_API_KEY:
   starts: [gsk_]
 MISTRAL_API_KEY:
   what: The key for the models of Mistral.
-  get: "https://console.mistral.ai > API Keys"
+  get: https://console.mistral.ai/api-keys
 COHERE_API_KEY:
   what: The key for the models of Cohere.
-  get: https://dashboard.cohere.com/api-keys
+  get: "https://dashboard.cohere.com > API Keys"
 DEEPSEEK_API_KEY:
   what: The key for the models of DeepSeek.
   get: https://platform.deepseek.com/api_keys
   starts: [sk-]
 OPENROUTER_API_KEY:
   what: The key for OpenRouter, one account for the models of many providers.
-  get: https://openrouter.ai/settings/keys
+  get: https://openrouter.ai/keys
   starts: [sk-or-]
 PERPLEXITY_API_KEY:
   what: The key for the models of Perplexity, which search the web.
@@ -54,7 +54,7 @@ TOGETHER_API_KEY:
   get: https://api.together.ai/settings/projects/~current/api-keys
 XAI_API_KEY:
   what: The key for the Grok models of xAI.
-  get: "https://console.x.ai > API Keys"
+  get: https://console.x.ai/team/default/api-keys
   starts: [xai-]
 HF_TOKEN:
   what: The access token of Hugging Face, for its models and files.
@@ -62,7 +62,7 @@ HF_TOKEN:
   starts: [hf_]
 CLOUDFLARE_API_TOKEN:
   what: The API token of Cloudflare, with the permission Workers AI.
-  get: https://dash.cloudflare.com/profile/api-tokens
+  get: "https://dash.cloudflare.com/?to=/:account/settings/profile/api-tokens"
 ERNIE_API_KEY:
   what: The key for the ERNIE models of Baidu.
   get: https://console.bce.baidu.com/qianfan/ais/console/apiKey
@@ -71,7 +71,7 @@ MARITACA_API_KEY:
   get: "https://chat.maritaca.ai > Chaves da API"
 BEDROCK_API_KEY:
   what: The API key of Amazon Bedrock.
-  get: "AWS console > Amazon Bedrock > API keys"
+  get: "https://console.aws.amazon.com/bedrock > API keys"
 WATSONX_API_KEY:
   what: The IBM Cloud API key, for watsonx.
   get: https://cloud.ibm.com/iam/apikeys
@@ -94,11 +94,11 @@ SLACK_APP_TOKEN:
   starts: [xapp-]
 WHATSAPP_ACCESS_TOKEN:
   what: The access token of your WhatsApp app at Meta, so that the agent can send messages.
-  get: "https://developers.facebook.com/apps > your app > WhatsApp > API Setup"
+  get: "https://developers.facebook.com/apps > your app > Customize use case > Connect on WhatsApp > API Setup"
   example: EAAG...
 WHATSAPP_PHONE_NUMBER_ID:
   what: The ID of the number that sends the messages. It is not the phone number.
-  get: "https://developers.facebook.com/apps > your app > WhatsApp > API Setup, below the number"
+  get: "https://developers.facebook.com/apps > your app > Customize use case > Connect on WhatsApp > API Setup"
   example: "123456789012345"
 WHATSAPP_VERIFY_TOKEN:
   what: A password that you make up. Type the same one in the webhook settings at Meta.
@@ -178,7 +178,7 @@ EXA_API_KEY:
   get: https://dashboard.exa.ai/api-keys
 JINA_API_KEY:
   what: The key for the services of Jina AI.
-  get: https://jina.ai/api-dashboard
+  get: https://jina.ai/api-key/
 VOYAGEAI_API_KEY:
   what: The key for the models of Voyage AI.
   get: https://dashboard.voyageai.com/organization/api-keys
@@ -190,7 +190,7 @@ TYPESAFE_API_KEY:
   get: https://console.typesafe.ai/keys
 ELEVENLABS_API_KEY:
   what: The key for the voices of ElevenLabs.
-  get: "https://elevenlabs.io/app > Developers > API Keys"
+  get: https://elevenlabs.io/app/developers/api-keys
 IMAGE_API_KEY:
   what: The key of your own image server, when it asks for one.
 SPEECH_API_KEY:

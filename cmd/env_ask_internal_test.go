@@ -352,3 +352,15 @@ func TestShellWord(t *testing.T) {
 	assert.Equal(t, `'it'\''s'`, shellWord("it's"))
 	assert.Empty(t, shellWord(""))
 }
+
+func TestEnvFallback(t *testing.T) {
+	wf := &domain.Workflow{Resources: []*domain.Resource{
+		{Name: `{{ env('OTHER', 'no') }} {{ env( "CITY" , "Den Haag, NL" ) }}`},
+		{Name: `{{ env('LANG2', 'nl') }} {{ env('BARE') }}`},
+	}}
+	workflows := []*domain.Workflow{wf}
+	assert.Equal(t, "Den Haag, NL", envFallback(workflows, "CITY"))
+	assert.Equal(t, "nl", envFallback(workflows, "LANG2"))
+	assert.Empty(t, envFallback(workflows, "BARE"))
+	assert.Empty(t, envFallback(workflows, "ITY"))
+}

@@ -103,7 +103,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "matching nodes are scored"},
 			{Label: "the best notes fill the budget"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps knowledge check", "kdeps knowledge build", "kdeps knowledge explain", "kdeps knowledge move", "kdeps knowledge add"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps build", "kdeps knowledge build", "kdeps knowledge add", "kdeps doctor"},
 		Code:   []string{"kdeps (agent loop)", "executor.(*Engine).Execute", "parallel.Run", "llm.(*partsJob).askAll", "knowledge.FormatRecallPlain", "knowledge.recallRules"},
 	},
 	"listeners": {
@@ -199,7 +199,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the template is rendered", Here: true},
 			{Label: "the project or vault files are written"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps validate", "kdeps run", "kdeps knowledge init", "kdeps knowledge add"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps validate", "kdeps run", "kdeps build", "kdeps knowledge add", "kdeps knowledge build"},
 		Code:   []string{"kdeps new", "templates.(*Generator).GenerateProject"},
 	},
 	"tools": {

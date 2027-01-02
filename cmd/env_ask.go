@@ -337,13 +337,22 @@ func optionalToolEnvNames(wf *domain.Workflow) []string {
 	return namesToPass(wf, names)
 }
 
+// envFallbackPattern matches env('NAME', 'text'). Its first group is the whole
+// of NAME', 'text, which envFallback takes apart.
+var envFallbackPattern = regexp.MustCompile(
+	`\benv\(\s*['"]([A-Za-z_][A-Za-z0-9_]*['"]\s*,\s*(?:'[^']+|"[^"]+))['"]`)
+
 // envFallback is the text in env('NAME', 'text') of the workflows, or "".
 func envFallback(workflows []*domain.Workflow, name string) string {
-	pattern := regexp.MustCompile(`\benv\(\s*['"]` + regexp.QuoteMeta(name) + `['"]\s*,\s*(?:'([^']+)'|"([^"]+)")`)
 	for _, wf := range workflows {
 		for _, res := range wf.Resources {
-			if found := envNamesInParts([]any{res}, pattern); len(found) > 0 {
-				return found[0]
+			for _, found := range envNamesInParts([]any{res}, envFallbackPattern) {
+				end := strings.IndexAny(found, `'"`)
+				if found[:end] != name {
+					continue
+				}
+				_, text, _ := strings.Cut(found[end+1:], ",")
+				return strings.TrimSpace(text)[1:]
 			}
 		}
 	}
