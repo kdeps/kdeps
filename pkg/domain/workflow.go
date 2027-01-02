@@ -334,6 +334,7 @@ type WorkflowSettings struct {
 	LLM           *LLMInputConfig    `yaml:"llm,omitempty"         json:"llm,omitempty"`
 	Limits        *LimitsConfig      `yaml:"limits,omitempty"      json:"limits,omitempty"`
 	Scale         *ScaleConfig       `yaml:"scale,omitempty"       json:"scale,omitempty"`
+	Alerts        *AlertsConfig      `yaml:"alerts,omitempty"      json:"alerts,omitempty"`
 	// AllowedHosts are the hosts that the workflow connects to. nil is any
 	// host, and an empty list is only this computer.
 	AllowedHosts []string `yaml:"allowedHosts,omitempty" json:"allowedHosts,omitempty"`

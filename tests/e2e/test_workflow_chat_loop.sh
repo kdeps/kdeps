@@ -100,7 +100,7 @@ fi
 
 BODY=$(python3 -c 'import json,sys; print(json.dumps({"q": "LOOPE2E-FIRST CALLJSON read_file " + json.dumps({"file_path": sys.argv[1]}), "s": "one"}))' "$TEST_DIR/note.txt")
 RESP=$(curl -s --max-time 60 -H "Content-Type: application/json" -d "$BODY" "http://127.0.0.1:${KDEPS_BOUND_PORT}/ask" 2>&1)
-if echo "$RESP" | grep -qF "TOOL RESULT" && echo "$RESP" | grep -qF "LOOPSECRET 7"; then
+if <<<"$RESP" grep -qF "TOOL RESULT" && <<<"$RESP" grep -qF "LOOPSECRET 7"; then
     test_passed "Workflow chat loop - the loop calls read_file and the reply reaches the next resource"
 else
     test_failed "Workflow chat loop - the loop calls read_file and the reply reaches the next resource" "resp=$RESP"
@@ -176,12 +176,12 @@ ask '{"q": "LOOPE2E-AFTERCOMPACT", "s": "three"}' > /dev/null
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
-if echo "$SHORT" | grep -q '"success":true' && ! echo "$SHORT" | grep -q "Ship the thing"; then
+if <<<"$SHORT" grep -q '"success":true' && ! <<<"$SHORT" grep -q "Ship the thing"; then
     test_passed "Workflow chat loop - compact leaves a short conversation as it is"
 else
     test_failed "Workflow chat loop - compact leaves a short conversation as it is" "resp=$SHORT"
 fi
-if echo "$COMPACTED" | grep -q "Ship the thing"; then
+if <<<"$COMPACTED" grep -q "Ship the thing"; then
     test_passed "Workflow chat loop - compact answers with the summary"
 else
     test_failed "Workflow chat loop - compact answers with the summary" "resp=$COMPACTED"

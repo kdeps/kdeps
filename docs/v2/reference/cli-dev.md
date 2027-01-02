@@ -17,6 +17,8 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Find the function for a task | [`kdeps functions distinct`](#kdeps-functions) |
 | See what a key does, or find the key for a task | [`kdeps explain chat.loop`](#kdeps-explain) |
 | Run the project and reload on each save | [`kdeps run --dev`](#kdeps-run) |
+| Start an agent and get the terminal back | [`kdeps run --background`](#kdeps-run) |
+| See which agents run, and stop one | [`kdeps running`](#kdeps-running), [`kdeps stop`](#kdeps-stop) |
 | See what a run does, and start nothing | [`kdeps run --plan`](#plan-a-run) |
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
 | Record a run for a model to debug | [`kdeps run --instrument=NAME`](#kdeps-instrument) |
@@ -26,6 +28,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Take back a change that broke the project | [`kdeps undo`](#kdeps-undo) |
 | Find out which model or which prompt is better | [`kdeps compare`](#kdeps-compare) |
 | See or cancel the reminders that wait | [`kdeps later`](#kdeps-later) |
+| See what fails in an agent that runs by itself | [`kdeps alerts`](#kdeps-alerts) |
 | Change a setting, store a key, free disk space, upgrade | [Machine commands](/reference/cli-machine) |
 
 ## `kdeps run`
@@ -51,6 +54,7 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 | `--dev` | Reload on each save. A save that `kdeps validate` rejects is not served: kdeps run prints `Reload failed:` with the file and the error (a mistyped key gets a did-you-mean), the last good workflow keeps answering, and each answer carries the error in a `Kdeps-Reload-Error` header until a save loads again. A save that loads can have warnings, such as `get('lm')` where the step is `llm`: kdeps run prints `Reloaded, with warnings:` and the warnings of `kdeps validate`, each with its file and line. It prints the same list when it starts. A failed request answers with its cause, not only `Internal server error`. Without `--dev`, find the `requestID` of the response in the run log to see the cause. | `false` |
 | `--port, -p` | The port of the API server, in place of the port in `workflow.yaml`. With no API server, the web server takes it. A web server on the same port moves with it. A port in use gives the next free port, as for the port in `workflow.yaml`. `KDEPS_BIND_PORT`, when set, takes priority. | The port in `workflow.yaml` |
 | `--share`, `--share=ADDRESS` | Print a link and a QR code that open the agent on a phone or another computer. Each person gets a token of their own. Link and tokens end when kdeps stops. The server then listens for other computers, also when `hostIp` or `KDEPS_BIND_HOST` is `127.0.0.1`. `ADDRESS` is another address of this computer (`192.168.1.20`), or the one of a tunnel (`https://my.example.com`). With a tunnel, `hostIp` stays as it is. See [Show your agent to other people](/workflow/share). In a release after 3.49.0. | |
+| `--background` | Start the agent, and give the terminal back when it is ready. It runs until `kdeps stop`, also after you close the terminal. It does not work with a flag that needs the terminal or ends by itself, such as `--interactive`, `--share` or `--tick`. See [Run agents in the background](/workflow/background). In a release after 3.49.0. | `false` |
 | `--verbose` | Show each step of the start (load, validation, environment, models) and the log lines of each step of a request. Without it, `kdeps run` prints the workflow, warnings, the models that it starts and the address, and then one log entry for each request | `false` |
 | `--debug` | Enable debug logging | `false` |
 | `--interactive` | Open an [interactive prompt](/reference/workflow/input-sources#interactive-source) alongside the running workflow | `false` |
@@ -70,12 +74,12 @@ With no path, `kdeps run`, `kdeps validate` and `kdeps test` use the current fol
 **Examples:**
 
 ```bash
-export KDEPS_API_AUTH_TOKEN=dev-token      # Required when apiServer is configured
+kdeps run --dev                            # While you build: load again on each save, make a token
 kdeps run workflow.yaml                    # Run from file
 kdeps run ./my-agent/                      # Run from a directory containing workflow.yaml
 kdeps run myapp.kdeps                      # Run from package
-kdeps run --dev                            # Load the project again on each save
 kdeps run --share                          # a link and a QR code for a phone or a colleague
+kdeps run --background                     # give the terminal back; kdeps stop ends it
 kdeps run workflow.yaml --debug            # Debug logging
 kdeps run workflow.yaml --port 8080        # Serve on port 8080
 kdeps run workflow.yaml --interactive      # prompt alongside server
@@ -86,7 +90,7 @@ kdeps run . --event '{"text": "hello"}'     # run once with this event of the li
 kdeps run . --event @event.json            # the event is in a file
 ```
 
-When you configure `apiServer`, kdeps does not start without `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml`. Clients must send `Authorization: Bearer <token>` on workflow routes. See [Security reference](/reference/security).
+A project with `apiServer` needs an API token: `KDEPS_API_AUTH_TOKEN`, or `api_auth_token` in `~/.kdeps/config.yaml`. When there is none, `kdeps run --dev` makes one. `kdeps run` asks for one in a terminal (press Enter to get one), and stops with an error where there is no terminal, such as a server or a script. Both save it in `config.yaml`, and `kdeps config --token` prints it. Clients must send `Authorization: Bearer <token>` on workflow routes. See [Security reference](/reference/security).
 
 ### Plan a run
 
@@ -257,7 +261,7 @@ kdeps does not check the name of a model that another server answers: a cloud mo
 
 A warning does not change the exit code. The last line counts the warnings: `Validation successful, with 2 warnings: read them above.`
 
-`kdeps validate` does not test the API token. `kdeps run` makes one when it is not set.
+`kdeps validate` does not test the API token. See [the token of `kdeps run`](#kdeps-run).
 
 `kdeps run` stops before it starts, with the same lines, when a tool that the workflow calls lacks its value (for example `TYPESAFE_API_KEY` for `jev_decide`), so the first request does not fail. `kdeps env` exports those variables too, and each `env('NAME')` of a step that is not set.
 
@@ -291,7 +295,7 @@ Error: resources/llm.yaml:20:5: chat.model.timeout: "60 seconds" is not a durati
 
 Each mistake has its place: file, line and column. Several mistakes are listed together. The exit code is 1 when there is an error, and 0 when there are only warnings.
 
-`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix`: the text `old` of that line becomes `new`. An editor offers it as a [quick fix](/reference/editors#quick-fix):
+`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix`: the text `old` of that line becomes `new`. After 3.49.0, a problem about a line that is missing has a `fix` too: the text `add` goes into the file at the `line` and `column` of the `fix`, and `title` says what it adds. An editor offers both as a [quick fix](/reference/editors#quick-fix):
 
 ```json
 {
@@ -313,6 +317,15 @@ Each mistake has its place: file, line and column. Several mistakes are listed t
       "step": "response",
       "message": "get('llm').modl: the output of the chat step llm has no field modl; did you mean get('llm').model?",
       "fix": {"old": "get('llm').modl", "new": "get('llm').model"}
+    },
+    {
+      "file": "resources/fetch.yaml",
+      "line": 3,
+      "column": 9,
+      "severity": "error",
+      "step": "fetch",
+      "message": "component \"http_request\" requires input \"url\" but it is not provided in 'with'",
+      "fix": {"title": "Add url: \"\" to with", "add": "\n  with:\n    url: \"\"", "line": 3, "column": 21}
     }
   ]
 }
@@ -350,7 +363,7 @@ kdeps lsp --vscode            # one time: VS Code marks the mistakes from now on
 kdeps lsp                     # what an editor runs
 ```
 
-Each time a file changes, kdeps checks the project of the file with the text that is in the editor, saved or not. A mistake that says "did you mean" has a [quick fix](/reference/editors#quick-fix) in the editor. A value that this computer does not have is a warning, as with `kdeps validate --skip-env`.
+Each time a file changes, kdeps checks the project of the file with the text that is in the editor, saved or not. A mistake that says "did you mean", and a line that is missing, have a [quick fix](/reference/editors#quick-fix) in the editor. A value that this computer does not have is a warning, as with `kdeps validate --skip-env`.
 
 ## `kdeps eval`
 
@@ -730,10 +743,6 @@ The line `read its output` has an expression that works as it is. For a componen
 - In an agent of an agency whose target step is inline in `workflow.yaml` (under `resources:`), kdeps adds the new step to that step's `requires:` in `workflow.yaml`.
 - In an agency folder (it has `agency.yaml`), `kdeps add agent NAME` writes `agents/NAME/workflow.yaml`, adds it to the `agents:` list of `agency.yaml` (an agency with no list finds it by itself), and prints the `agent:` resource that calls it. Add steps to an agent with `--dir agents/NAME`. Any other `kdeps add` in an agency folder names its agent folders.
 
-| Flag | Description | Default |
-|---|---|---|
-| `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
-
 ---
 
 ## `kdeps map`
@@ -815,6 +824,67 @@ Next:
 | Flag | Description | Default |
 |---|---|---|
 | `--dir` | Project folder (it has `workflow.yaml` and `resources/`) | `.` |
+
+---
+
+## `kdeps running`
+
+Show the agents that run on this computer: [See what runs](/workflow/background#see-what-runs). It lists each `kdeps run` of your account, in a terminal or in the background. This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps running
+kdeps running --format json
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--format` | `text` or `json`. In JSON, `status` is `running`, `starting` or `ended` | `text` |
+
+---
+
+## `kdeps stop`
+
+Stop an agent, and wait until its requests in progress are done: [Stop an agent](/workflow/background#stop-an-agent). This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps stop                          # the agent of this folder
+kdeps stop my-agent                 # a name, a folder or a port of kdeps running
+kdeps stop --all
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--all` | Stop every agent | `false` |
+| `--now` | End the requests in progress. An agent that does not answer ends after 20 seconds | `false` |
+
+The command ends with code `1` when there is no such agent.
+
+---
+
+## `kdeps restart`
+
+Start an agent in the background again with the same flags, after a change or when it ended: [Load a change](/workflow/background#load-a-change). This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps restart                       # the agent of this folder
+kdeps restart my-agent
+```
+
+---
+
+## `kdeps logs`
+
+Show the output of an agent that `kdeps run --background` started: [Read the output](/workflow/background#read-the-output). This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps logs                          # the agent of this folder
+kdeps logs my-agent --follow
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--lines`, `-n` | How many of the last lines to show | `50` |
+| `--follow`, `-f` | Show each new line, until Ctrl+C or the end of the agent. It goes on after `kdeps restart` | `false` |
 
 ---
 
@@ -1003,6 +1073,22 @@ kdeps later cancel order-12    # it does not run
 kdeps later run order-12       # it runs now, when kdeps run is on; also a job that failed
 ```
 
+## `kdeps alerts`
+
+Show what fails now in the agents of this computer, and what failed in the last 7 days: [Get a message when an agent fails](/deploy/alerts). In a project folder you see that project, elsewhere every agent. It needs a kdeps release after 3.49.0.
+
+```bash
+kdeps alerts           # what fails now, since when, and the whole error
+kdeps alerts --test    # send a test message to each address, and say if it arrived
+```
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--test` | Send a test message to each address of `KDEPS_ALERT_TO`, and call `KDEPS_ALERT_PING` one time | |
+| `--clear` | Remove what is shown, for example after you removed a listener | |
+| `--all` | Every agent, also in a project folder | |
+| `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
+
 ## `kdeps approve`
 
 Answer a step with [`approval:`](/reference/workflow/resources#approval) that waits for a person in a running `kdeps run` on this machine.
@@ -1020,7 +1106,7 @@ When a step starts to wait, `kdeps run` prints a `Waiting for approval` line wit
 Open a formula in the local copy of its registry (`~/.kdeps/registries/<owner>/<repo>/formulas/<name>.yaml`). `kdeps install` reads the changed file at once, so you can test the change. `kdeps upgrade --check` replaces the copy, so publish the change on GitHub: kdeps prints the link.
 
 ```bash
-kdeps edit invoice-bot                       # a formula by name
+kdeps edit chatgpt-clone                     # a formula by name
 KDEPS_EDITOR=code kdeps edit acme/tools/scraper
 ```
 
@@ -1031,7 +1117,7 @@ KDEPS_EDITOR=code kdeps edit acme/tools/scraper
 List, show and remove sessions recorded with [`--instrument`](/reference/troubleshooting#record-a-session-for-a-model-to-debug).
 
 ```bash
-kdeps run workflow.yaml --instrument=api-500
+kdeps run workflow.yaml --instrument=billing-bug
 kdeps instrument list                   # saved sessions, newest first
 kdeps instrument show billing-bug       # session.md and events.ndjson
 kdeps instrument show billing-bug --trace   # also trace.log
@@ -1056,4 +1142,4 @@ Bare `--instrument` names the session by its start time. Put the name after `=`.
 
 - [CLI overview](/reference/cli) - global flags, exit codes, env vars, workflows
 - [Registry commands](/reference/registry/cli) - search, install, publish
-- [Packaging commands](/reference/deploy/cli) - bundle, export, build
+- [Packaging commands](/reference/deploy/cli) - build, export

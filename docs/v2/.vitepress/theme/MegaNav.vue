@@ -167,6 +167,7 @@ const categories: MenuCategory[] = [
       items: [
         { title: 'Overview', desc: 'Find, install, and publish shared agents and components', link: '/registry/' },
         { title: 'Share your own agent', desc: 'One file for a colleague, or by name for everybody', link: '/registry/#share-your-own-agent' },
+        { title: 'Sell your agent', desc: 'A price, one command, and payouts to your bank', link: '/registry/sell' },
         { title: 'kdeps registry CLI', desc: 'Commands to install and publish', link: '/reference/registry/cli' },
         { title: 'Formula spec', desc: 'The publishing format', link: '/reference/registry/formula-spec' },
       ],

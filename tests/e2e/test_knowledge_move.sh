@@ -59,7 +59,7 @@ fi
 
 mv "$MOVE_DIR/old/shop" "$MOVE_DIR/new/shop"
 OUT=$(cd "$MOVE_DIR/new/shop" && SAY="hello" "$KDEPS_BIN" run workflow.yaml 2>&1 </dev/null)
-if echo "$OUT" | grep -q "kdeps knowledge move shop"; then
+if <<<"$OUT" grep -q "kdeps knowledge move shop"; then
     test_passed "Knowledge move - kdeps names the project of the old folder"
 else
     test_failed "Knowledge move - kdeps names the project of the old folder" "$OUT"

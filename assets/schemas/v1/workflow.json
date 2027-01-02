@@ -748,6 +748,22 @@
             "minLength": 1
           }
         },
+        "alerts": {
+          "type": "object",
+          "description": "When a failure of this workflow is worth a message. Where the message goes is a setting of the computer that runs it: KDEPS_ALERT_TO.",
+          "additionalProperties": false,
+          "properties": {
+            "after": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many runs in a row fail before the message. Default: 1."
+            },
+            "remind": {
+              "type": "string",
+              "description": "How long a failure goes on before one more message, such as 12h or 2d. Default: 24h."
+            }
+          }
+        },
         "scale": {
           "type": "object",
           "description": "Copies of the workflow in a cluster (kdeps build --to k8s). Default: scale to zero with Knative.",

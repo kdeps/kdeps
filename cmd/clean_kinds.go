@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/alerts"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/feedback"
@@ -92,20 +93,15 @@ func keptKinds() []keptKind {
 			return append(itemsIn(kdepsHome("cache"), venvFolder, before),
 				itemsIn(kdepsHome("registries"), venvFolder, before)...)
 		}},
-		{"indexes", "search indexes of your folders", true, func(before time.Time) []keptItem {
-			return projectItems(before, "index.db", "graph.db")
-		}},
+		{"indexes", "search indexes of your folders", true, partsOfProjects("index.db", "graph.db")},
 		{"temp", "temporary files that an ended run left, older than a day", true, strayItems},
 		{"chats", "conversations of chats with loop.session", false, chatItems},
 		{"sessions", "values that workflows keep for a visitor (session:)", false, func(before time.Time) []keptItem {
 			return itemsIn(kdepsHome("http-sessions"), databaseFile, before)
 		}},
-		{"values", "values that workflows keep for every next run ('saved')", false, func(before time.Time) []keptItem {
-			return itemsIn(storage.SavedDir(), savedFile, before)
-		}},
-		{"later", "reminders and other jobs for later (kdeps later)", false, func(before time.Time) []keptItem {
-			return itemsIn(later.Dir(), savedFile, before)
-		}},
+		{"values", "values that workflows keep for every next run ('saved')", false, filesIn(storage.SavedDir)},
+		{"later", "reminders and other jobs for later (kdeps later)", false, filesIn(later.Dir)},
+		{"alerts", "what failed in your agents (kdeps alerts)", false, filesIn(alerts.Dir)},
 		{"items", "results of lists that go on after a stop (flow.resume)", false, func(before time.Time) []keptItem {
 			return slices.DeleteFunc(itemsIn(itemlog.Dir(), venvFolder, before), func(i keptItem) bool {
 				return i.size == 0 // each list completed: only the locks are left
@@ -116,6 +112,7 @@ func keptKinds() []keptKind {
 		{"requests", "the last requests of kdeps run --dev (kdeps replay)", false, partsOfProjects(replay.Folder)},
 		{"versions", "earlier versions of your projects (kdeps undo)", false, partsOfProjects(history.Folder)},
 		{"feedback", "what people said about answers (kdeps feedback)", false, partsOfProjects(feedback.Folder)},
+		{"background", "output of agents in the background (kdeps logs)", false, partsOfProjects(backgroundFolder)},
 		{"prompts", "what you typed in kdeps run", false, partsOfProjects("prompt")},
 		{"browser", "logins, downloads and recordings of browser steps", false, func(before time.Time) []keptItem {
 			var out []keptItem
@@ -330,4 +327,9 @@ func removeAll(paths []string) error {
 		errs = append(errs, os.RemoveAll(p))
 	}
 	return errors.Join(errs...)
+}
+
+// filesIn lists the files with one JSON value for each workflow in dir.
+func filesIn(dir func() string) func(before time.Time) []keptItem {
+	return func(before time.Time) []keptItem { return itemsIn(dir(), savedFile, before) }
 }

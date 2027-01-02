@@ -12,7 +12,12 @@ browser -> https://agent.example.com -> Caddy (HTTPS) -> kdeps (this server only
 
 [Caddy](https://caddyserver.com/) is a small web server. It gets the HTTPS certificate and renews it. kdeps listens on the server itself only, so nobody can go around the HTTPS.
 
-To show the agent for an hour, you need no server: see [Show your agent to other people](/workflow/share).
+::: tip New to servers?
+This page is for a person who has worked on a Linux server before. If you have not, there are two easier ways:
+
+- **Keep the agent on your own computer.** [Show your agent to other people](/workflow/share) needs no server. It works while the computer is on.
+- **Let a coding assistant do these steps with you.** See [Build an agent with an AI assistant](/workflow/ai-assistant#_5-change-it).
+:::
 
 ## What you need
 
@@ -43,13 +48,13 @@ A new project prints nothing: go to [Set two limits](#set-two-limits). If the co
 | :--- | :--- | :--- |
 | `public: true` | Strangers can use your agent, and your model, with no token. Agents that you install, such as `chatgpt-clone`, have such routes. | Remove the line, or [put a password on the site](#a-password-for-the-whole-site). |
 | `serverType: app` | Strangers can use the app, such as a Streamlit page. kdeps asks for no token there. | [Put a password on the site](#a-password-for-the-whole-site). |
-| `webhook:` | Everyone who knows the address can start a run. | Add [`verify:`](/reference/workflow/listeners#the-keys). With kdeps 3.48.0 or older, also set `addr: "127.0.0.1:16396"`. Caddy [sends the calls to it](#a-webhook). |
-| `mcp:`, `a2a:` | Programs with a token can call each route. kdeps 3.48.0 and older ask for no token here when the agent also has a web page. | With 3.48.0 or older, remove the line. |
+| `webhook:` | Everyone who knows the address can start a run. | Add [`verify:`](/reference/workflow/listeners#the-keys). Caddy [sends the calls to it](#a-webhook). |
+| `mcp:`, `a2a:` | Programs with a token can call each route. | Nothing, if each person with a token can use each route. If not, remove the line. |
 | `loop:`, `tools:` | The model can act for each person who writes to it, for example run a command. | Name only the tools that it needs, not `loop: true`. In step 4, add `KDEPS_PERMISSION_MODE=read-only` to the file `/etc/my-agent.env`, if [no step needs more](/reference/agent-loop/tools#limits-for-the-steps-of-a-workflow). |
 
 ### Set two limits
 
-Your `workflow.yaml` has `deploy:` and `apiServer:` already. Add the three other lines below them:
+Your `workflow.yaml` has the lines `deploy:` and `apiServer:` already. Do not write them again. Add `limits:` and `tokens:` below `deploy:`, and `trustedProxies:` below `apiServer:`, with the spaces shown here:
 
 ```yaml
 # workflow.yaml
@@ -80,6 +85,8 @@ Sign in with `ssh root@203.0.113.10`. All the next commands run on the server:
 apt-get update && apt-get install -y caddy curl python3
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- -b /usr/local/bin
 ```
+
+If the server has kdeps 3.48.0 or older already, this updates it. Do not go online with those: they leave [a webhook](/reference/upgrade-notes#_3-49-0) and [MCP and A2A](/reference/security#public-routes) open.
 
 ## 4. Start the agent
 
@@ -126,7 +133,7 @@ The first start downloads the model. Look at the log until it says `Server ready
 journalctl -u my-agent -f
 ```
 
-`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet, and the port of a webhook. In 3.48.0 and older, the port of a webhook stays open.
+`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet, and the port of a webhook.
 
 ## 5. Open it to the internet
 

@@ -41,11 +41,22 @@ kdeps install kdeps/kdeps:examples/sql-advanced
 
 ## Share your own agent
 
-A finished project is a folder with `workflow.yaml`. There are two ways to give it to other people.
+A finished project is a folder with `workflow.yaml`. Choose how other people get it:
 
-**One file, for a colleague.** `kdeps build --to package . --output dist/` makes `dist/<name>-<version>.kdeps`. The colleague runs it with `kdeps run <name>-<version>.kdeps --dev`, which makes its own API token. See [Standalone binaries](/deploy/binaries) for a file that needs no kdeps.
+| You want | Do this |
+| :--- | :--- |
+| Let a person try it now, on your computer | [`kdeps run --share`](/workflow/share): a link and a QR code (after 3.49.0) |
+| Give it to a colleague who has kdeps | [One file](#one-file-for-a-colleague) |
+| Let everybody install it, for free | [By name](#by-name-for-everybody) |
+| Ask a price for it | [Sell your agent](/registry/sell) |
 
-**By name, for everybody.** The project goes into a public GitHub repository, so you need a free GitHub account and [git](https://git-scm.com/downloads), and no account on kdeps.io. Write in `workflow.yaml` what the agent does (`metadata.description`), then run this in the project folder:
+### One file, for a colleague
+
+`kdeps build --to package . --output dist/` makes `dist/<name>-<version>.kdeps`. The colleague runs it with `kdeps run <name>-<version>.kdeps --dev`, which makes its own API token. See [Standalone binaries](/deploy/binaries) for a file that needs no kdeps.
+
+### By name, for everybody
+
+The project goes into a public GitHub repository, so you need a free GitHub account and [git](https://git-scm.com/downloads), and no account on kdeps.io. Write in `workflow.yaml` what the agent does (`metadata.description`), then run this in the project folder:
 
 ```bash
 kdeps publish
@@ -98,7 +109,7 @@ kdeps upgrade greet-bot     # keeps their .env; a file that they changed stays a
 
 Do not change a release after you printed its formula. kdeps compares the download with the checksum of the formula and refuses the install when they differ. A change needs a new version.
 
-More detail: [Publishing a free package](/reference/registry/cli#publishing-a-package), [Upgrading a package](/reference/registry/cli#upgrading-a-package), [Selling a package](/reference/registry/cli#selling-a-package).
+More detail: [Publishing a free package](/reference/registry/cli#publishing-a-package), [Upgrading a package](/reference/registry/cli#upgrading-a-package), [Sell your agent](/registry/sell).
 
 ## Read next
 

@@ -55,14 +55,12 @@ func (c *Component) CallYAMLWith(actionID string, values map[string]string) stri
 	}
 	for i, in := range c.Interface.Inputs {
 		required := in.Required && in.Default == nil
-		line := in.Name + ": " + inputPlaceholder(in)
+		line := in.NewLineYAML()
 		value, set := values[in.Name]
-		if !set && in.Suggest != nil {
-			value, set = fmt.Sprint(in.Suggest), true
-		}
 		if set {
 			line = in.Name + ": " + InputValueYAML(in, value)
 		}
+		set = set || in.Suggest != nil
 		note := in.Description
 		group := c.Interface.oneOfGroupLedBy(in.Name)
 		switch {
@@ -114,6 +112,15 @@ func (i *ComponentInterface) UnmetOneOf(with map[string]interface{}) []string {
 		}
 	}
 	return out
+}
+
+// NewLineYAML is the input as a line of with: in a new call: with the value
+// that kdeps add writes for it.
+func (in ComponentInput) NewLineYAML() string {
+	if in.Suggest != nil {
+		return in.Name + ": " + InputValueYAML(in, fmt.Sprint(in.Suggest))
+	}
+	return in.Name + ": " + inputPlaceholder(in)
 }
 
 // inputPlaceholder is the value CallYAML writes for an input: its default,

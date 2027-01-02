@@ -68,6 +68,19 @@ A request with `"age": 12` gets status `422`:
 }
 ```
 
+## Check an uploaded file
+
+With `type: file`, a rule takes only the kinds of files that you name (after 3.49.0):
+
+```yaml
+validations:
+  required: [invoice]
+  rules:
+    - {field: invoice, type: file, accept: [.pdf, image/*]}
+```
+
+See [Uploaded files](/reference/workflow/validation#uploaded-files), and [Handle a file upload](/examples/file-upload) for a whole project.
+
 ## Skip a step
 
 `skip` is the `if` of a workflow. The step does not run, and the run continues.

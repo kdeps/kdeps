@@ -56,7 +56,7 @@ apiResponse:
 YAML
 
 OUTPUT=$("$KDEPS_BIN" validate --help 2>&1 || true)
-if echo "$OUTPUT" | grep -qiE 'schema|workflow|valid'; then
+if <<<"$OUTPUT" grep -qiE 'schema|workflow|valid'; then
   test_passed "validate - help"
 else
   test_failed "validate - help" "Output: $OUTPUT"
@@ -67,7 +67,7 @@ if "$KDEPS_BIN" validate "$TMP/workflow.yaml" >/dev/null 2>&1; then
 else
   # may fail if resource discovery differs; still exercise binary
   OUTPUT=$("$KDEPS_BIN" validate "$TMP" 2>&1 || true)
-  if echo "$OUTPUT" | grep -qiE 'valid|error|resource|schema'; then
+  if <<<"$OUTPUT" grep -qiE 'valid|error|resource|schema'; then
     test_passed "validate - dir path exercises CLI"
   else
     test_failed "validate - dir path" "Output: $OUTPUT"
@@ -83,8 +83,8 @@ sed 's/^apiResponse:/apiResponze:/' "$TMP/resources/respond.yaml" >"$TMP/typo/re
 OUTPUT=$(KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate "$TMP/typo/workflow.yaml" 2>&1)
 rc=$?
 if [ "$rc" -ne 0 ] &&
-  echo "$OUTPUT" | grep -qF "unknown key resource.apiResponze" &&
-  echo "$OUTPUT" | grep -qF "at least one execution type (chat, agent, component, apiResponse, before, after)"; then
+  <<<"$OUTPUT" grep -qF "unknown key resource.apiResponze" &&
+  <<<"$OUTPUT" grep -qF "at least one execution type (chat, agent, component, apiResponse, before, after)"; then
   test_passed "validate - a misspelled key lists the workflow step types"
 else
   test_failed "validate - a misspelled key lists the workflow step types" "rc=$rc Output: $OUTPUT"
@@ -149,7 +149,7 @@ fi
 make_component_fixture "$TMP/comp-required" ''
 OUTPUT=$("$KDEPS_BIN" validate "$TMP/comp-required/workflow.yaml" 2>&1)
 STATUS=$?
-if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -qE 'requires input.*message'; then
+if [ "$STATUS" -ne 0 ] && <<<"$OUTPUT" grep -qE 'requires input.*message'; then
   test_passed "validate - missing required component input fails"
 else
   test_failed "validate - missing required component input fails" "Status: $STATUS Output: $OUTPUT"
@@ -185,8 +185,8 @@ apiResponse:
 YAML
 OUTPUT=$("$KDEPS_BIN" validate "$OLD" 2>&1)
 STATUS=$?
-if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q 'requires is now flow.requires' &&
-  echo "$OUTPUT" | grep -q 'kdeps validate --fix'; then
+if [ "$STATUS" -ne 0 ] && <<<"$OUTPUT" grep -q 'requires is now flow.requires' &&
+  <<<"$OUTPUT" grep -q 'kdeps validate --fix'; then
   test_passed "validate - names the old format"
 else
   test_failed "validate - names the old format" "Status: $STATUS Output: $OUTPUT"
@@ -218,8 +218,8 @@ YAML
 OUTPUT=$(cd "$TYPO_MODEL" && env -u KDEPS_LLM_OVERRIDE_URL -u KDEPS_DEFAULT_BACKEND KDEPS_MODELS_DIR="$TMP/models" \
   KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate . 2>&1)
 STATUS=$?
-if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -qE 'resources.llm\.yaml:4:11: model "lama3\.2" is no model name of kdeps' &&
-  echo "$OUTPUT" | grep -qF 'did you mean "llama3.2"?' && echo "$OUTPUT" | grep -qF 'kdeps model --list'; then
+if [ "$STATUS" -ne 0 ] && <<<"$OUTPUT" grep -qE 'resources.llm\.yaml:4:11: model "lama3\.2" is no model name of kdeps' &&
+  <<<"$OUTPUT" grep -qF 'did you mean "llama3.2"?' && <<<"$OUTPUT" grep -qF 'kdeps model --list'; then
   test_passed "validate - a mistyped local model name fails with its place"
 else
   test_failed "validate - a mistyped local model name fails with its place" "Status: $STATUS Output: $OUTPUT"
@@ -227,7 +227,7 @@ fi
 OUTPUT=$(cd "$TYPO_MODEL" && env -u KDEPS_LLM_OVERRIDE_URL -u KDEPS_DEFAULT_BACKEND KDEPS_MODELS_DIR="$TMP/models" \
   KDEPS_API_AUTH_TOKEN=t "$KDEPS_BIN" validate --skip-env . 2>&1)
 STATUS=$?
-if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -qF 'warning: ' && echo "$OUTPUT" | grep -qF 'is no model name of kdeps'; then
+if [ "$STATUS" -eq 0 ] && <<<"$OUTPUT" grep -qF 'warning: ' && <<<"$OUTPUT" grep -qF 'is no model name of kdeps'; then
   test_passed "validate - --skip-env makes the model name a warning"
 else
   test_failed "validate - --skip-env makes the model name a warning" "Status: $STATUS Output: $OUTPUT"
@@ -243,7 +243,7 @@ else
 fi
 
 OUTPUT=$("$KDEPS_BIN" doctor --help 2>&1 || true)
-if echo "$OUTPUT" | grep -qiE 'doctor|health|environment|check'; then
+if <<<"$OUTPUT" grep -qiE 'doctor|health|environment|check'; then
   test_passed "doctor - help"
 else
   test_failed "doctor - help" "Output: $OUTPUT"
@@ -251,7 +251,7 @@ fi
 
 # doctor should exit 0 or report findings without hanging
 OUTPUT=$("$KDEPS_BIN" doctor 2>&1 || true)
-if echo "$OUTPUT" | grep -qiE 'kdeps|docker|python|ollama|ok|warn|check|✓|✗|PASS|FAIL|environment' || [ -n "$OUTPUT" ]; then
+if <<<"$OUTPUT" grep -qiE 'kdeps|docker|python|ollama|ok|warn|check|✓|✗|PASS|FAIL|environment' || [ -n "$OUTPUT" ]; then
   test_passed "doctor - runs"
 else
   test_failed "doctor - runs" "empty output"
@@ -261,13 +261,13 @@ fi
 # network that refuses only that host is no plain "healthy". Offline mode
 # makes no download, so the check is not there.
 OUTPUT=$(env -u KDEPS_OFFLINE_MODE -u KDEPS_REGISTRY_MIRROR "$KDEPS_BIN" doctor --verbose 2>&1 || true)
-if echo "$OUTPUT" | grep -qE '\[(PASS|WARN)\] Model downloads: (reached|cannot reach) huggingface\.co:443'; then
+if <<<"$OUTPUT" grep -qE '\[(PASS|WARN)\] Model downloads: (reached|cannot reach) huggingface\.co:443'; then
   test_passed "doctor - checks the host of the local language models"
 else
   test_failed "doctor - checks the host of the local language models" "Output: $OUTPUT"
 fi
 OUTPUT=$(KDEPS_OFFLINE_MODE=true "$KDEPS_BIN" doctor --verbose 2>&1 || true)
-if ! echo "$OUTPUT" | grep -q 'Model downloads'; then
+if ! <<<"$OUTPUT" grep -q 'Model downloads'; then
   test_passed "doctor - offline mode does not ask the model host"
 else
   test_failed "doctor - offline mode does not ask the model host" "Output: $OUTPUT"

@@ -95,14 +95,14 @@ YAML
 
 # One of the 30 models is down
 OUTPUT=$("$KDEPS_BIN" model-server coordinator --file "$CO_DIR/coordinator.yaml" --ask "hi" 2>&1 || true)
-if echo "$OUTPUT" | grep -q 'MERGED 29 ANSWERS' && echo "$OUTPUT" | grep -q '29 of 30 models answered'; then
+if <<<"$OUTPUT" grep -q 'MERGED 29 ANSWERS' && <<<"$OUTPUT" grep -q '29 of 30 models answered'; then
     test_passed "llm coordinator --ask - merges the answers, without the model that is down"
 else
     test_failed "llm coordinator --ask" "Output: $OUTPUT"
 fi
 
 OUTPUT=$("$KDEPS_BIN" model-server coordinator --file "$CO_DIR/coordinator.yaml" --ask "SPLIT this" 2>&1 || true)
-if echo "$OUTPUT" | grep -q 'COMBINED 2 TASKS' && echo "$OUTPUT" | grep -q 'Subagent: part two'; then
+if <<<"$OUTPUT" grep -q 'COMBINED 2 TASKS' && <<<"$OUTPUT" grep -q 'Subagent: part two'; then
     test_passed "llm coordinator --ask - subagents do the parts of a query"
 else
     test_failed "llm coordinator - subagents" "Output: $OUTPUT"

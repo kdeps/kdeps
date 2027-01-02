@@ -1085,3 +1085,22 @@ html:not(.dark) .vp-doc tr:nth-child(2n) code { background: var(--vp-c-bg); }
 /* A search result shows a part of the page: no copy button in it. */
 .VPLocalSearchBox .vp-doc button.copy { display: none; }
 @keyframes kd-late { from { opacity: 0; } to { opacity: 1; } }
+
+/* The videos of /examples/apps. */
+.vp-doc .kd-app-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin: 16px 0 8px;
+  background: #000;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 2px;
+}
+
+/* The comment at the end of a shell command: selected and copied text leaves
+   it out, as the copy button does (shellComments in config.ts). */
+.vp-doc [class*='language-'] .vp-copy-ignore {
+  -webkit-user-select: none;
+  user-select: none;
+}

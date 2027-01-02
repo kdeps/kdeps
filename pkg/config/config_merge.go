@@ -37,6 +37,9 @@ func mergeConfig(dst *Config, src *Config) {
 	if src.ApprovalEmail != (ApprovalEmailConfig{}) {
 		dst.ApprovalEmail = src.ApprovalEmail
 	}
+	if src.Alerts != (AlertsConfig{}) {
+		dst.Alerts = src.Alerts
+	}
 }
 
 // AddConnections adds the named connections of src that c does not have.

@@ -550,18 +550,35 @@ func ExecuteWorkflowStepsWithFlags(cmd *cobra.Command, workflowPath string, flag
 	return executeWorkflow(cmd, workflowPath, flags)
 }
 
+// introduceRun tells the other kdeps commands what runs here, and the person
+// what --dev found in the project.
+func introduceRun(workflow *domain.Workflow, workflowPath string, flags *RunFlags) {
+	describeRun(workflow, workflowPath, flags)
+	if flags.DevMode {
+		printDevWarnings(progressOut(), workflow, workflowPath)
+	}
+}
+
 // executeWorkflow checks, prepares and runs one workflow: the one kdeps run
 // got, or the entry agent of an agency.
 func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) error {
 	kdeps_debug.Log("enter: executeWorkflow")
-	debugMode, _ := cmd.Flags().GetBool("debug")
-
 	workflow, err := parseWorkflowStep(workflowPath)
 	if err != nil {
 		return withGoBack(err, workflowPath)
 	}
 	defer joinAgency(workflow, workflowPath)()
 	loadAgentProfile(workflow.Metadata.Name)
+	err = runWorkflow(cmd, workflow, workflowPath, flags)
+	if !flags.chosenInput() {
+		noteStop(workflow, flags, err)
+	}
+	return err
+}
+
+// runWorkflow checks, prepares and runs workflow.
+func runWorkflow(cmd *cobra.Command, workflow *domain.Workflow, workflowPath string, flags *RunFlags) error {
+	debugMode, _ := cmd.Flags().GetBool("debug")
 	if flagErr := applyServerFlags(workflow, flags); flagErr != nil {
 		return flagErr
 	}
@@ -569,9 +586,7 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 	if validateErr := validateWorkflowAndSecrets(workflow, workflowPath); validateErr != nil {
 		return withGoBack(validateErr, workflowPath)
 	}
-	if flags.DevMode {
-		printDevWarnings(progressOut(), workflow, workflowPath)
-	}
+	introduceRun(workflow, workflowPath, flags)
 	unlimit, hostErr := limitHosts(withOtherAgents(workflow)...)
 	if hostErr != nil {
 		return hostErr
@@ -582,6 +597,9 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 		flags.DevMode || flags.Share != "", !flags.stdio(), withOtherAgents(workflow)...,
 	); connErr != nil {
 		return withDoctorHint(connErr)
+	}
+	if !flags.DevMode && !flags.chosenInput() {
+		printAlerts(progressOut())
 	}
 	if handled, modeErr := runChosenInput(cmd, workflow, workflowPath, flags, debugMode); handled {
 		return modeErr
@@ -614,6 +632,7 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 		eng := setupEngineAt(replLogLevel(flags), debugMode)
 		return startInteractiveMode(eng, workflow, workflowPath, flags, debugMode)
 	}
+	flags.dispatched = true
 	return dispatchExecution(workflow, workflowPath, flags.DevMode, debugMode, flags.FileArg, flags.Events)
 }
 

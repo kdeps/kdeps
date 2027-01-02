@@ -134,8 +134,8 @@ LOOP="  loop:
 
 # answered <label> <tag>: the model was busy twice, then answered.
 answered() {
-    if [ "$STATUS" = "200" ] && echo "$BODY" | grep -q "MOCK REPLY" &&
-        ! echo "$BODY" | grep -qi "reasoning only"; then
+    if [ "$STATUS" = "200" ] && <<<"$BODY" grep -q "MOCK REPLY" &&
+        ! <<<"$BODY" grep -qi "reasoning only"; then
         test_passed "Busy model - $1: busy twice, then the answer"
     else
         test_failed "Busy model - $1: busy twice, then the answer" "status=$STATUS body=$BODY $(tail -n 20 "$MB_LOG")"
@@ -159,9 +159,9 @@ answered "chat loop" loop1
 # Retries run out, default mode: the named error, no PyBot.
 before=$(requests '"model":"pybot"')
 serve "error mode" "BUSYALWAYS hello" ""
-if [ "$STATUS" = "503" ] && echo "$BODY" | grep -q '"code":"MODEL_UNAVAILABLE"' &&
-    echo "$BODY" | grep -q "provider status 503" && echo "$BODY" | grep -q '"nextStep":"[^"]*kdeps model' &&
-    ! echo "$BODY" | grep -q "PYBOT REPLY"; then
+if [ "$STATUS" = "503" ] && <<<"$BODY" grep -q '"code":"MODEL_UNAVAILABLE"' &&
+    <<<"$BODY" grep -q "provider status 503" && <<<"$BODY" grep -q '"nextStep":"[^"]*kdeps model' &&
+    ! <<<"$BODY" grep -q "PYBOT REPLY"; then
     test_passed "Busy model - error mode: 503 MODEL_UNAVAILABLE with a next step, no PyBot"
 else
     test_failed "Busy model - error mode: 503 MODEL_UNAVAILABLE with a next step, no PyBot" "status=$STATUS body=$BODY"
@@ -176,7 +176,7 @@ NOTICE="Model fake is busy (provider status 503), so PyBot answered instead."
 
 fallback pybot
 serve "pybot mode" "BUSYALWAYS hello" ""
-if [ "$STATUS" = "200" ] && echo "$BODY" | grep -q "PYBOT REPLY" && echo "$BODY" | grep -qF "$NOTICE"; then
+if [ "$STATUS" = "200" ] && <<<"$BODY" grep -q "PYBOT REPLY" && <<<"$BODY" grep -qF "$NOTICE"; then
     test_passed "Busy model - pybot mode: PyBot answers, with the notice"
 else
     test_failed "Busy model - pybot mode: PyBot answers, with the notice" "status=$STATUS body=$BODY $(tail -n 20 "$MB_LOG")"
@@ -188,7 +188,7 @@ else
 fi
 
 serve "pybot mode, chat loop" "BUSYALWAYS hello" "$LOOP"
-if [ "$STATUS" = "200" ] && echo "$BODY" | grep -q "PYBOT REPLY" && echo "$BODY" | grep -qF "$NOTICE"; then
+if [ "$STATUS" = "200" ] && <<<"$BODY" grep -q "PYBOT REPLY" && <<<"$BODY" grep -qF "$NOTICE"; then
     test_passed "Busy model - pybot mode, chat loop: PyBot answers, with the notice"
 else
     test_failed "Busy model - pybot mode, chat loop: PyBot answers, with the notice" "status=$STATUS body=$BODY $(tail -n 20 "$MB_LOG")"
@@ -196,7 +196,7 @@ fi
 
 fallback pybot-quiet
 serve "pybot-quiet mode" "BUSYALWAYS hello" ""
-if [ "$STATUS" = "200" ] && echo "$BODY" | grep -q "PYBOT REPLY" && ! echo "$BODY" | grep -qF "PyBot answered"; then
+if [ "$STATUS" = "200" ] && <<<"$BODY" grep -q "PYBOT REPLY" && ! <<<"$BODY" grep -qF "PyBot answered"; then
     test_passed "Busy model - pybot-quiet mode: PyBot answers, no notice"
 else
     test_failed "Busy model - pybot-quiet mode: PyBot answers, no notice" "status=$STATUS body=$BODY $(tail -n 20 "$MB_LOG")"

@@ -198,6 +198,29 @@ An [agent loop](/workflow/agent-loop/) sends its tools with each request. Only t
 - After the result of a tool, the merge model continues alone.
 - A [subagent](/workflow/agent-loop/subagent) of the loop is a loop too. Its task gets a draft in the same way.
 
+## kdeps model-server router {#kdeps-model-server-router}
+
+Put the [llm-d](https://github.com/llm-d/llm-d) router in front of model servers that run on plain computers, with no Kubernetes. Clients call one address. The router sends each request to the server with the least work, and a prompt with the same start to the server that has it in its cache.
+
+| Flag | Meaning |
+|------|---------|
+| `--engine` | The engine of the model servers (required) |
+| `--server` | A model server, as `HOST` or `HOST:PORT`. Give it for each server (required). The default port is the port of the engine, `8000` |
+| `--model` | The model that the servers serve. kdeps puts it in the client settings that it shows |
+| `-p` / `--port` | The port where clients call the router (default `8081`) |
+| `-o` / `--output` | The folder for the files of the router (default `llm-router`) |
+| `--start` | Start the router on this computer with Docker Compose |
+| `--watch` | Stay, and ask each server for its health page. A server that gives no answer two times in a row leaves the list of the router. It comes back when it answers again |
+| `--watch-every` | How often `--watch` asks each server (default `5s`) |
+
+```bash
+kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
+  --server 10.0.0.10:8000 --server 10.0.0.11:8000 --start
+kdeps model-server client-config --save --url http://127.0.0.1:8081/v1 --model Qwen/Qwen3-32B
+```
+
+The command, with `--watch` and `--watch-every`, needs a kdeps release after 3.49.0. It writes `docker-compose.yml` and the configuration of the router and of its proxy into the folder. Without `--start` it shows the command that starts them. How it works, and its limits: [The router without Kubernetes](/reference/llm-server/#router-without-kubernetes).
+
 ## kdeps model-server export k8s {#kdeps-llm-export-k8s}
 
 Generate Deployment + Service YAML for a pre-built appliance image (for a project, use `kdeps build --to k8s`).

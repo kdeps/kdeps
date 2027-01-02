@@ -57,13 +57,13 @@ OUT="$(env HOME="$HOME_DIR" USERPROFILE="$HOME_DIR" \
   return 0 2>/dev/null || exit 0
 }
 
-if echo "$OUT" | grep -q "The first kdeps run will download 1.1 GB (progress shows the percent)."; then
+if <<<"$OUT" grep -q "The first kdeps run will download 1.1 GB (progress shows the percent)."; then
   test_passed "model download-next notice names the size and the next run"
 else
   test_failed "model download-next notice names the size and the next run" "$OUT"
 fi
 
-if echo "$OUT" | grep -q "Model: llama3.2, a local llamafile, 1.1 GB"; then
+if <<<"$OUT" grep -q "Model: llama3.2, a local llamafile, 1.1 GB"; then
   test_passed "model download-next notice describes the model"
 else
   test_failed "model download-next notice describes the model" "$OUT"

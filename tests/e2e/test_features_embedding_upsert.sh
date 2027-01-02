@@ -156,7 +156,7 @@ if [ "$UPSERT_SKIPPED" = "True" ]; then
     test_passed "Embedding Upsert - upsert idempotent (skipped=True)"
 else
     # Second upsert should at least succeed
-    if echo "$UPS2_RESP" | grep -qi "success\|upsert"; then
+    if <<<"$UPS2_RESP" grep -qi "success\|upsert"; then
         test_passed "Embedding Upsert - upsert idempotent (second upsert succeeded)"
     else
         test_failed "Embedding Upsert - upsert idempotent" "resp=$UPS2_RESP"

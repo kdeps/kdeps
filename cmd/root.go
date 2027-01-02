@@ -470,10 +470,15 @@ var assetFreeCommands = []string{
 	"eval",
 	"functions",
 	"later",
+	"alerts",
 	"rename",
 	"remove",
 	"undo",
 	"history",
+	"running",
+	"stop",
+	"restart",
+	"logs",
 }
 
 // commandSets are the asset sets each top-level command loads; a command
@@ -694,6 +699,10 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newAddCmd(), nil))
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRenameCmd(), nil))
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRemoveCmd(), nil))
+	addCommandToGroup(rootCmd, groupDevelop, newRunningCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newStopCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newRestartCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newLogsCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newUndoCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newHistoryCmd())
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newModelCmd(), modelChanges))
@@ -714,6 +723,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newFeedbackCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newApproveCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newLaterCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newAlertsCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRejectCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEnvCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newDoctorCmd())

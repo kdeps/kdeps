@@ -37,6 +37,7 @@ import (
 	"unicode"
 
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/replay"
 )
 
@@ -208,7 +209,7 @@ func (s *Store) save(e *Entry) error {
 	}
 	_, err = tmp.Write(data)
 	if err = errors.Join(err, tmp.Close()); err == nil {
-		err = os.Rename(tmp.Name(), s.file(e.ID))
+		err = filelock.Rename(tmp.Name(), s.file(e.ID))
 	}
 	if err != nil {
 		_ = os.Remove(tmp.Name())
@@ -218,7 +219,7 @@ func (s *Store) save(e *Entry) error {
 }
 
 func (s *Store) read(name string) (*Entry, error) {
-	data, err := os.ReadFile(filepath.Join(s.dir, name))
+	data, err := filelock.ReadFile(filepath.Join(s.dir, name))
 	if err != nil {
 		return nil, err
 	}
@@ -260,7 +261,7 @@ func (s *Store) prune() error {
 }
 
 func (s *Store) remove(name string) error {
-	err := os.Remove(filepath.Join(s.dir, name))
+	err := filelock.Remove(filepath.Join(s.dir, name))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}

@@ -50,7 +50,7 @@ skip -> check -> before: -> the action -> after: -> onError if it failed
 | :--- | :--- |
 | `requires 'x', which waits for it` | Two steps require each other. Remove one `requires`. |
 | `depends on unknown resource` | A `requires` names an `actionId` that no step has. |
-| `get('x') reads the output of step x, but ... does not require it` | A step reads the output of `x`, but `x` does not run first. Add `x` to `requires` of the step that reads it. |
+| `get('x') reads the output of step x, but ... does not require it` | A step reads the output of `x`, but `x` does not run first. Add `x` to `requires` of the step that reads it. An editor with [`kdeps lsp`](/reference/editors#quick-fix) adds it for you. |
 | `get("x") is empty` in a run | The same cause, found in the run. |
 | `get('x') reads a value that set() stores, but each step that stores it can be skipped ...` | No step stores `x` on some requests, and `get('x')` then reads a request field named `x`. Write `get('x', 'memory')`. See [Troubleshooting](/reference/troubleshooting#get-reads-a-value-that-a-skipped-step-stores). |
 | A step does not run | The target does not require it, or its `methods`, `routes` or `skip` left it out. |

@@ -244,7 +244,7 @@ func (s *Store) read(keep time.Duration) ([]Result, int, error) {
 // With no results there is no file.
 func (s *Store) write(all []Result) error {
 	if len(all) == 0 {
-		return os.Remove(s.path)
+		return filelock.Remove(s.path)
 	}
 	var buf bytes.Buffer
 	for _, r := range all {
@@ -259,5 +259,5 @@ func (s *Store) write(all []Result) error {
 	if err := os.WriteFile(tmp, buf.Bytes(), filePerm); err != nil {
 		return fmt.Errorf("results of items: %w", err)
 	}
-	return os.Rename(tmp, s.path)
+	return filelock.Rename(tmp, s.path)
 }

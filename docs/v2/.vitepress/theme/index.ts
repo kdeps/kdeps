@@ -36,6 +36,7 @@ import HomeEvents from './HomeEvents.vue'
 import HomeProof from './HomeProof.vue'
 import HomeCompare from './HomeCompare.vue'
 import HomeStart from './HomeStart.vue'
+import HomeApps from './HomeApps.vue'
 import CookieNotice from './CookieNotice.vue'
 // Fonts are served from this site, not Google Fonts (see /privacy).
 import '@fontsource/space-grotesk/300.css'
@@ -112,6 +113,9 @@ const MOVED_SECTIONS: Record<string, [string, string[]][]> = {
     'ready-made-listeners', 'websocket', 'watch', 'folder', 'try-a-schedule',
     'try-an-event', 'skip-an-event', 'run-status', 'fan-out',
   ]]],
+  '/workflow/items': [['/reference/workflow/items', [
+    'the-item-object', 'accessing-all-item-values', 'dynamic-items', 'index-every-loaded-document',
+  ]]],
   '/workflow/resources/vector-store': [['/reference/resources/vector-store', [
     'inputs', 'supported-providers', 'mongodb', 'what-was-run', 'output',
   ]]],
@@ -143,6 +147,7 @@ export default {
     app.component('HomeProof', HomeProof)
     app.component('HomeCompare', HomeCompare)
     app.component('HomeStart', HomeStart)
+    app.component('HomeApps', HomeApps)
     // Recordings inside doc pages.
     app.component('TermCast', TermCast)
   },

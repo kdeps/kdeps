@@ -25,6 +25,8 @@ hero:
 
 <HomeWhoNeedsThis />
 
+<HomeApps />
+
 <HomeGitNative />
 
 <HomeHowItWorks />

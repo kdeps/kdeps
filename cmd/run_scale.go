@@ -46,6 +46,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
 	"github.com/kdeps/kdeps/v3/pkg/infra/http"
+	"github.com/kdeps/kdeps/v3/pkg/infra/logging"
 	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 )
 
@@ -275,7 +276,7 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 		case sig := <-sigs:
 			printStopping(os.Stdout, sig, config.DrainDuration(workflow))
 			stop()
-			<-sigs
+			<-secondSignal(sigs, nil)
 			close(now)
 		case <-ctx.Done():
 		}
@@ -292,7 +293,11 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 		now:          now,
 		workflow:     workflow,
 	}
+	watcher := openAlerts(workflow, logging.NewLogger(false))
+	stopAlerts := watcher.Serve()
 	err = front.serve(ctx)
+	stopAlerts()
+	watcher.Close()
 	if ctx.Err() == nil {
 		return err
 	}
@@ -377,6 +382,9 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	printServerReady(os.Stdout)
 	if len(lns) > 0 {
 		printTryIt(f.workflow, lns[0].Addr().String())
+		announceReady(agentURL(f.workflow, lns[0].Addr().String()))
+	} else {
+		announceReady("")
 	}
 	go f.reapLoop(ctx)
 	for i, p := range f.ports {

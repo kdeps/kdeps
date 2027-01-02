@@ -118,7 +118,7 @@ The file that the command got is not a workflow, a resource or another kdeps fil
 Warning: port 16395 in use, using port 16396 instead
 ```
 
-This is not an error. A different program, or a second `kdeps run`, has the port, so kdeps uses the next free one. Use the address that `kdeps run` prints. To get the first port back, stop the other program.
+This is not an error. A different program, or a second `kdeps run`, has the port, so kdeps uses the next free one. Use the address that `kdeps run` prints. To get the first port back, stop the other program. In a release after 3.49.0, the warning names your agent that has the port, [`kdeps running`](/workflow/background) lists them all, and `kdeps stop` stops one.
 
 ```
 Error: server cannot start: port 16395 is in use: another program, or another kdeps run, has it.
@@ -897,7 +897,21 @@ Request 1, 12:18:43
     took      840 ms
 ```
 
-A value longer than 300 characters is cut. `kdeps instrument show billing-bug` without `--steps` has every value in full.
+A value longer than 300 characters is cut. `kdeps instrument show billing-bug` without `--steps` has every value in full. To see only the steps in full, read their lines in the file, also while the agent runs:
+
+::: code-group
+
+```bash [macOS or Linux]
+grep '"kind":"step_' ~/.kdeps/instrument/billing-bug/events.ndjson
+```
+
+```powershell [Windows (PowerShell)]
+Select-String -Path ~/.kdeps/instrument/billing-bug/events.ndjson -Pattern '"kind":"step_' | ForEach-Object Line
+```
+
+:::
+
+kdeps 3.48.0 and older have no `kdeps replay`. There, a recording is the way to see the data of a step.
 
 ### Validate workflow without executing
 

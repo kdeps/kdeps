@@ -41,7 +41,8 @@ type Problem struct {
 	Severity string `json:"severity"` // "error" or "warning"
 	Step     string `json:"step,omitempty"`
 	Message  string `json:"message"`
-	// Fix is the change that the message proposes with "did you mean".
+	// Fix is the change that the message proposes with "did you mean", or the
+	// line that is missing.
 	Fix *Fix `json:"fix,omitempty"`
 	// OldFormat is true for a form of an older kdeps that kdeps validate --fix
 	// changes.
@@ -68,6 +69,8 @@ type Locator struct {
 	Dir   string
 	files map[string]*yaml.Node
 	texts map[string][]string
+	// templates are the files whose text a template changes before it is read.
+	templates map[string]bool
 }
 
 // actionInText is the action that a step may not use directly.
@@ -75,7 +78,9 @@ var actionInText = regexp.MustCompile(`^resource '[^']+' uses (\w+) directly`)
 
 // NewLocator returns a locator for the project in dir.
 func NewLocator(dir string) *Locator {
-	return &Locator{Dir: dir, files: map[string]*yaml.Node{}, texts: map[string][]string{}}
+	return &Locator{
+		Dir: dir, files: map[string]*yaml.Node{}, texts: map[string][]string{}, templates: map[string]bool{},
+	}
 }
 
 // lineInText is a line that a message names itself.
@@ -195,6 +200,7 @@ func (l *Locator) FromIssues(issues []AnalysisIssue) []Problem {
 			}
 		}
 		l.place(&p, file, issue)
+		p.Fix = l.addition(p.File, issue)
 		problems = append(problems, p)
 	}
 	return withFixes(problems)
@@ -278,6 +284,7 @@ func (l *Locator) load(file string) *yaml.Node {
 	if err != nil {
 		return nil
 	}
+	l.templates[file] = rendered.Text != string(data)
 	var doc yaml.Node
 	if yaml.Unmarshal([]byte(rendered.Text), &doc) != nil || len(doc.Content) == 0 {
 		return nil

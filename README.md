@@ -64,20 +64,19 @@ In PowerShell on Windows:
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 ```
 
-Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. The first commands of kdeps ask two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both.
+Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. The first commands of kdeps ask two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both. If the terminal does not find `kdeps`, open a new one.
 
 **2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no `python3`, kdeps downloads one for it.
 
 ```bash
-kdeps new my-agent && cd my-agent
+kdeps new my-agent
+cd my-agent
 kdeps run --dev
 ```
 
-The first run makes an API token. With `--dev`, kdeps loads the project again when you save a file, and prints a warning for a probable mistake, with its file and line.
+The first run makes an API token, the password for your agent. The terminal stays busy while the agent runs: use a second one for other commands, and `Ctrl+C` to stop. With `--dev`, kdeps loads the project again when you save a file.
 
 **3. Ask a question.** kdeps prints a link that opens the page of the project signed in. You can also open http://localhost:16395 and enter the API token, which `kdeps config --token` prints.
-
-To open it on your phone, or to let a colleague in the same network try it, run `kdeps run --share` (in a release after 3.49.0). It prints a link and a QR code: see [Show your agent to other people](https://kdeps.com/workflow/share).
 
 Or call the API. kdeps prints this command when the server is ready:
 
@@ -90,8 +89,6 @@ curl -X POST http://localhost:16395/api/v1/chat \
 ```json
 {"success": true, "data": {"answer": "Hi there - what do you need?", "model": "pybot"}}
 ```
-
-The answer is from PyBot, not from a language model. The reply also has a `meta` part with the id of the request.
 
 The project is a folder of YAML files:
 
@@ -109,56 +106,78 @@ my-agent/
 
 These commands work in the project folder:
 
-```bash
-kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
-kdeps test                    # run the tests of the project: no model, no token
-kdeps doctor                  # check the setup if something does not work
-```
+| Command | What it does |
+|---|---|
+| `kdeps model llama3.2` | Switches to a language model: 1.1 GB, runs offline |
+| `kdeps test` | Runs the tests of the project: no model, no token |
+| `kdeps doctor` | Checks the setup if something does not work |
+
+To open the agent on your phone, or to let a colleague in the same network try it, run `kdeps run --share` (in a release after 3.49.0). See [Show your agent to other people](https://kdeps.com/workflow/share).
 
 ### Run a ready-made agent
 
-Install one of the [examples](https://kdeps.io/examples). It runs from any folder:
+Install one of the [examples](https://kdeps.io/examples). It runs from any folder. This one is a chat page with local models, at http://localhost:16395:
 
 ```bash
-kdeps install chatgpt-clone      # a chat page with local models
-kdeps run chatgpt-clone --dev    # then open http://localhost:16395
+kdeps install chatgpt-clone
+kdeps run chatgpt-clone --dev
 ```
 
 ## Documentation
 
 | You want to | Read |
 |---|---|
-| Know what kdeps is, in plain words | [What is kdeps?](https://kdeps.com/start/) |
-| Decide if kdeps fits | [Why kdeps?](https://kdeps.com/start/why-kdeps): cost, hardware, limits, and a comparison with other tools |
+| Know what kdeps is, and if it fits | [What is kdeps?](https://kdeps.com/start/), [Why kdeps?](https://kdeps.com/start/why-kdeps) |
 | Make your first agent | [Quickstart](https://kdeps.com/workflow/quickstart): the steps above, with each file explained |
 | Build a useful agent, one step at a time | [Tutorials](https://kdeps.com/tutorials/): a page summarizer, a ticket sorter, a news digest, a notes helper, a Telegram bot |
-| Let other people use your agent | [Put your agent online](https://kdeps.com/deploy/online) |
-| Understand the parts of a project | [Concepts](https://kdeps.com/start/concepts) |
-| Find the ready-made step for a task | [Find a component](https://kdeps.com/workflow/components) |
-| Move a script or a flow to kdeps | [From Python, LangChain, n8n or Dify](https://kdeps.com/workflow/move-to-kdeps) |
-| Copy a complete project | [Examples](https://kdeps.com/examples/) and [`examples/`](examples) |
-| Look up a command, a field or a function | [CLI](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [expression functions](https://kdeps.com/reference/expression-functions) |
-| Install in another way, or update an older kdeps | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
-| Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting) and [FAQ](https://kdeps.com/reference/faq) |
-| Find why a step of your agent gives a wrong result | [Debug an agent on your computer](https://kdeps.com/workflow/debug) |
-| Go back to the version that worked, after a change | [Go back after a change](https://kdeps.com/workflow/undo) |
-| Choose a local model for your computer and your task | [Local models](https://kdeps.com/start/local-models) |
 | Let a coding agent write the YAML | [Build an agent with an AI assistant](https://kdeps.com/workflow/ai-assistant) |
+| Move a script or a flow to kdeps | [From Python, LangChain, n8n or Dify](https://kdeps.com/workflow/move-to-kdeps) |
+| Choose a model | [Local models](https://kdeps.com/start/local-models) |
+| Look something up | [The parts of a project](https://kdeps.com/start/concepts), [Commands](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [functions](https://kdeps.com/reference/expression-functions), [ready-made steps](https://kdeps.com/workflow/components) |
+| Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting), [debug an agent](https://kdeps.com/workflow/debug), [go back after a change](https://kdeps.com/workflow/undo), [FAQ](https://kdeps.com/reference/faq) |
+| See which agents run on your computer, or stop one | [Run agents in the background](https://kdeps.com/workflow/background) |
+| Let other people use your agent | [Show it with a link](https://kdeps.com/workflow/share), [put it online](https://kdeps.com/deploy/online), [publish it](https://kdeps.com/registry/#share-your-own-agent), [sell it](https://kdeps.com/registry/sell) |
+| Install in another way, or update | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
 
 ## What you can build
 
-| To build | Guides and examples |
+| To build | For example |
 |---|---|
-| Chat bots | [Telegram, Slack, Discord or WhatsApp](https://kdeps.com/workflow/chat-bots), [collect the details of a booking](https://kdeps.com/workflow/collect-details), [reminders and follow-ups](https://kdeps.com/workflow/later) |
-| Agents that watch and report | [Watch a price, a page, a feed or a folder](https://kdeps.com/workflow/watch), [reports as a table or an email](https://kdeps.com/workflow/reports), [nightly jobs](https://kdeps.com/examples/showcase) |
-| Answers from your own data | [Documents, with the source](https://kdeps.com/workflow/answer-from-documents), [Excel files and databases](https://kdeps.com/workflow/ask-tables), [a whole website](https://kdeps.com/workflow/websites), [RAG or agent loop](https://kdeps.com/workflow/resources/rag#which-way-to-read-your-own-documents) ([`examples/embedding-rag`](examples/embedding-rag), [`examples/search-local-files`](examples/search-local-files)) |
-| Office work | [Data out of invoices and orders](https://kdeps.com/workflow/extract-data), [sort tickets and emails](https://kdeps.com/workflow/categories), [score leads or offers](https://kdeps.com/workflow/score), [match payments with customers](https://kdeps.com/workflow/match-lists), [themes in reviews](https://kdeps.com/workflow/themes), [tasks from a meeting](https://kdeps.com/workflow/meeting-tasks), [appointments in a calendar](https://kdeps.com/workflow/calendar) |
-| Texts, speech and subtitles | [The main points of a document](https://kdeps.com/workflow/summaries), [Write to your rules](https://kdeps.com/workflow/write-texts), [correct spelling](https://kdeps.com/workflow/correct-texts), [translate files and apps](https://kdeps.com/workflow/translations), [recordings and subtitles](https://kdeps.com/workflow/recordings) |
-| Work on files | [PDF](https://kdeps.com/workflow/pdf), [Excel, Word and PowerPoint](https://kdeps.com/workflow/office-files), [zip and emails](https://kdeps.com/workflow/zip-and-email), [JSON, XML and YAML](https://kdeps.com/workflow/data-files), [Markdown and web pages](https://kdeps.com/workflow/markdown-html), [SFTP, FTP, S3 and Nextcloud](https://kdeps.com/workflow/file-servers) |
-| APIs and tools | [An API with its own database](https://kdeps.com/workflow/databases), [tools for Claude, Cursor or any MCP client](examples/mcp-tools), [a team of agents](examples/agency), [limits on tokens and cost](https://kdeps.com/workflow/usage) |
+| Chat bots | [Telegram, Slack, Discord or WhatsApp](https://kdeps.com/workflow/chat-bots), [collect the details of a booking](https://kdeps.com/workflow/collect-details) |
+| Agents that watch and report | [Watch a price, a page, a feed or a folder](https://kdeps.com/workflow/watch), [reports as a table or an email](https://kdeps.com/workflow/reports) |
+| Answers from your own data | [Documents, with the source](https://kdeps.com/workflow/answer-from-documents), [Excel files and databases](https://kdeps.com/workflow/ask-tables), [a whole website](https://kdeps.com/workflow/websites) |
+| Office work | [Data out of invoices](https://kdeps.com/workflow/extract-data), [sort tickets and emails](https://kdeps.com/workflow/categories), [match payments with customers](https://kdeps.com/workflow/match-lists), [tasks from a meeting](https://kdeps.com/workflow/meeting-tasks) |
+| Texts and files | [Summaries](https://kdeps.com/workflow/summaries), [translations](https://kdeps.com/workflow/translations), [recordings and subtitles](https://kdeps.com/workflow/recordings), [PDF](https://kdeps.com/workflow/pdf), [Excel, Word and PowerPoint](https://kdeps.com/workflow/office-files) |
+| APIs and tools | [An API with its own database](https://kdeps.com/workflow/databases), [tools for Claude, Cursor or any MCP client](examples/mcp-tools), [a team of agents](examples/agency) |
 | An AI appliance | [A USB stick that starts your agent](https://kdeps.com/reference/deploy/cli#kdeps-export-iso) |
 
-More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/). To build one of these step by step, start with a [tutorial](https://kdeps.com/tutorials/).
+[Find a guide](https://kdeps.com/workflow/#find-a-guide) has the full list, by task. More in [`examples/`](examples) and on the [examples page](https://kdeps.com/examples/).
+
+## Applications made with kdeps
+
+Each of these applications is one kdeps project: YAML resources, a web page, and scripts where they are necessary. Click a picture to watch the video of the application on [kdeps.com](https://kdeps.com/examples/apps). The link below each picture goes to the package on [kdeps.io](https://kdeps.io).
+
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#offline-map-kiosk"><img src="docs/v2/public/apps/map-kiosk.webp" alt="Screen of the offline map kiosk application" width="260"></a><br><b>Offline map kiosk</b><br>A map that talks, with no network<br><a href="https://kdeps.io/packages/map-kiosk">map-kiosk on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#recruitment-agency"><img src="docs/v2/public/apps/recruitment-agency.webp" alt="Screen of the recruitment agency application" width="260"></a><br><b>Recruitment agency</b><br>From an open role to the invoice<br><a href="https://kdeps.io/packages/recruitment-agency">recruitment-agency on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#story-video-creator"><img src="docs/v2/public/apps/story-video.webp" alt="Screen of the story video creator application" width="260"></a><br><b>Story video creator</b><br>One sentence becomes a video<br><a href="https://kdeps.io/packages/story-video">story-video on kdeps.io</a></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#videoke-creator"><img src="docs/v2/public/apps/videoke.webp" alt="Screen of the videoke creator application" width="260"></a><br><b>Videoke creator</b><br>Karaoke videos from a MIDI file<br><a href="https://kdeps.io/packages/videoke">videoke on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#reader-companion"><img src="docs/v2/public/apps/reader-companion.webp" alt="Screen of the reader companion application" width="260"></a><br><b>Reader companion</b><br>A PDF book, read to you<br><a href="https://kdeps.io/packages/reader-companion">reader-companion on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#ai-radio"><img src="docs/v2/public/apps/ai-radio.webp" alt="Screen of the AI radio application" width="260"></a><br><b>AI radio</b><br>A radio station that runs itself<br><a href="https://kdeps.io/packages/ai-radio">ai-radio on kdeps.io</a></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#property-maintenance"><img src="docs/v2/public/apps/property-maintenance.webp" alt="Screen of the property maintenance application" width="260"></a><br><b>Property maintenance</b><br>Defect tickets for a hotel or a property<br><a href="https://kdeps.io/packages/property-maintenance">property-maintenance on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#netherlands-house-finder"><img src="docs/v2/public/apps/house-finder.webp" alt="Screen of the Netherlands house finder application" width="260"></a><br><b>Netherlands house finder</b><br>The best buys among the listings<br><a href="https://kdeps.io/packages/house-finder">house-finder on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#food-and-body-tracker"><img src="docs/v2/public/apps/food-body-tracker.webp" alt="Screen of the food and body tracker application" width="260"></a><br><b>Food and body tracker</b><br>A private diary for food and body<br><a href="https://kdeps.io/packages/food-body-tracker">food-body-tracker on kdeps.io</a></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#style-advisor"><img src="docs/v2/public/apps/style-advisor.webp" alt="Screen of the style advisor application" width="260"></a><br><b>Style advisor</b><br>What suits your face, and why<br><a href="https://kdeps.io/packages/style-advisor">style-advisor on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#family-meal-planner"><img src="docs/v2/public/apps/meal-planner.webp" alt="Screen of the family meal planner application" width="260"></a><br><b>Family meal planner</b><br>A week of meals that fits the budget<br><a href="https://kdeps.io/packages/meal-planner">meal-planner on kdeps.io</a></td>
+  </tr>
+</table>
 
 ## Paid packages
 
@@ -168,17 +187,13 @@ Some packages on kdeps.io have a price:
 - **Run.** A package that you bought asks before each step that can change something, until you run `kdeps trust <name>`.
 - **Sell.** `kdeps publish` uploads your package with a price, and you get 85% of each payment.
 
-See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package).
+See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and [Sell your agent](https://kdeps.com/registry/sell).
 
 ## How it works
 
-1. **Workflows** - a YAML pipeline. Each event starts one run: an API call, an MCP tool call, an A2A message, a file, a prompt, or a listener. Connectors send the answer.
-2. **Agents** - a `chat` with `loop:` calls tools, as one step of the workflow.
-3. **Deploy** - ship the same YAML as an image, a binary, or an ISO, on your own infrastructure.
-
 ### 1. Workflows
 
-A workflow is a YAML pipeline. Its resources run in `requires:` order, and a check can return 400 before any model call.
+A workflow is a YAML pipeline. Each event starts one run: an API call, an MCP tool call, an A2A message, a file, a prompt, or a listener. The steps run in `requires:` order, and a check can return 400 before any model call.
 
 ```yaml
 # resources/llm.yaml
@@ -192,8 +207,6 @@ chat:
   context:
     prompt: "{{ get('q') }}"
 ```
-
-`kdeps test` runs the `evals:` of the workflow. A project from `kdeps new` has three evals that need no model and no API token.
 
 A listener starts one run for each event, and a connector sends the answer. This is a Telegram bot:
 
@@ -233,23 +246,25 @@ chat:
 ```
 
 ```bash
-kdeps new helper --template assistant && cd helper && kdeps run
+kdeps new helper --template assistant
+cd helper
+kdeps run
 ```
 
 See the [agent docs](https://kdeps.com/workflow/agent-loop/).
 
 ### 3. Deploy on your infrastructure
 
-Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO, or one binary.
+Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO, or one binary. The first command makes a container image, the second one a binary with the model in it:
 
 ```bash
-kdeps build .                                          # container image
-kdeps build --to binary . --include-models              # one binary with the model
+kdeps build .
+kdeps build --to binary . --include-models
 ```
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
 
-For more than one machine, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
+For more than one machine, `kdeps model-server router` (in a release after 3.49.0) puts the [llm-d](https://github.com/llm-d/llm-d) router in front of your model servers with no Kubernetes, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 
@@ -265,18 +280,7 @@ See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/se
 
 ## How kdeps compares
 
-| What you compare | kdeps | Visual workflow builder | Agent framework (code) | Hosted agent platform |
-|---|---|---|---|---|
-| You write | YAML files | A flow in a web editor | Python or TypeScript | Settings in a web console |
-| The logic lives in | Git | The database of the tool | Git | The servers of the vendor |
-| Runs offline with a local model | Yes | If you set it up | If you build it | No |
-| Bill for each model call | No, with local models | Depends on the model | Depends on the model | Depends on the plan |
-| You install | One binary | An app or a server, with its database | Libraries in your own app | Nothing |
-| API server with a queue and tokens | Built in | Built in | You write it or add a server product | Built in |
-| A run goes on after a crash | No | Depends on the tool | With some, such as LangGraph | Depends on the vendor |
-| Ships with its model as a binary or an ISO | Yes | No | If you build it | No |
-
-[Why kdeps?](https://kdeps.com/start/why-kdeps) compares it with n8n, Dify, LangChain and others by name, and answers what people ask first: cost, hardware, license, maturity, and how to leave again.
+[Why kdeps?](https://kdeps.com/start/why-kdeps#how-kdeps-compares) compares it with visual workflow builders, agent frameworks and hosted platforms, also n8n, Dify and LangChain by name. It answers what people ask first: cost, hardware, license, maturity, and how to leave again.
 
 ### When another tool is better
 

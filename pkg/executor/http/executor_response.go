@@ -34,6 +34,7 @@ import (
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/textenc"
 )
 
@@ -153,6 +154,9 @@ func (e *statusError) Reason() string { return e.reason }
 // HTTPStatus returns the status code of the answer.
 func (e *statusError) HTTPStatus() int { return e.status }
 
+// ServiceStatus is the status that the called service answered with.
+func (e *statusError) ServiceStatus() int { return e.status }
+
 // saveResponse streams resp's body into path, creating parent directories.
 func (e *Executor) saveResponse(resp *http.Response, path string) (interface{}, error) {
 	if err := os.MkdirAll(filepath.Dir(path), saveDirPerm); err != nil {
@@ -169,7 +173,7 @@ func (e *Executor) saveResponse(resp *http.Response, path string) (interface{}, 
 		_ = os.Remove(tmp)
 		return nil, fmt.Errorf("saveTo %s: %w", path, errors.Join(copyErr, closeErr))
 	}
-	if err = os.Rename(tmp, path); err != nil {
+	if err = filelock.Rename(tmp, path); err != nil {
 		_ = os.Remove(tmp)
 		return nil, fmt.Errorf("saveTo: %w", err)
 	}

@@ -63,6 +63,10 @@ const (
 	frontStop frontSignal = "stop from the port holder"
 	// frontStopNow ends the runs in progress.
 	frontStopNow frontSignal = "stop now"
+	// personStop is the first stop of kdeps stop.
+	personStop frontSignal = "kdeps stop"
+	// personStopNow is kdeps stop --now.
+	personStopNow frontSignal = "kdeps stop --now"
 )
 
 // stopSignals delivers the front's stop to every channel notifySignals
@@ -100,6 +104,13 @@ func notifySignals(c chan<- os.Signal, sig ...os.Signal) {
 	stopSignals.add(c)
 }
 
+// heard reports whether a part of this process waits for a stop.
+func (s *signalFanout) heard() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.subs) > 0
+}
+
 func (s *signalFanout) add(c chan<- os.Signal) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -125,11 +136,12 @@ func (s *signalFanout) stopNow() {
 	}
 }
 
-func (s *signalFanout) stop() {
+// stop sends sig, a stop that waits for the runs in progress.
+func (s *signalFanout) stop(sig frontSignal) {
 	s.mu.Lock()
 	s.stopped = true
 	for _, c := range s.subs {
-		sendSignal(c, frontStop)
+		sendSignal(c, sig)
 	}
 	s.mu.Unlock()
 	llm.SignalShutdown()
@@ -205,7 +217,7 @@ func startScaleStopWatch(ctx context.Context) error {
 				fmt.Fprintf(os.Stderr, "%v\n", err)
 			}
 		}
-		stopSignals.stop()
+		stopSignals.stop(frontStop)
 	}
 	return watchScaleStop(ctx, addr, os.Getenv(scaleStopTokenEnv), stop, stopSignals.stopNow)
 }

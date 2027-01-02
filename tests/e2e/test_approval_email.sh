@@ -151,15 +151,15 @@ A=$(start_run v1)
 wait_state "$A" waiting
 MAIL=$(mail_text 1)
 LINK=$(echo "$MAIL" | grep -o "http://127.0.0.1:${HP}/_kdeps/approvals/[^ ]*" | head -1)
-if echo "$MAIL" | grep -q "Subject: kdeps deploy: approve deploy-prod?" && ! echo "$MAIL" | grep -q "Deploy v1?" \
-    && echo "$MAIL" | grep -q "kdeps approve " && [ -n "$LINK" ]; then
+if <<<"$MAIL" grep -q "Subject: kdeps deploy: approve deploy-prod?" && ! <<<"$MAIL" grep -q "Deploy v1?" \
+    && <<<"$MAIL" grep -q "kdeps approve " && [ -n "$LINK" ]; then
     test_passed "approval email - the waiting step emails the approval, the commands and a link (not the request data)"
 else
     test_failed "approval email - email" "mail=$MAIL $(tail -10 "$AE_DIR/run.log")"
 fi
 
 PAGE=$(command curl -s --max-time 10 "$LINK")
-if echo "$PAGE" | grep -q "Deploy v1?" && echo "$PAGE" | grep -q 'value="approve"' \
+if <<<"$PAGE" grep -q "Deploy v1?" && <<<"$PAGE" grep -q 'value="approve"' \
     && [ "$(field "$A" 'd["state"]')" = "waiting" ]; then
     test_passed "approval email - the link shows the question and answers nothing"
 else
@@ -239,8 +239,8 @@ command curl -s --max-time 30 -H "Authorization: Bearer ${KDEPS_API_AUTH_TOKEN:-
 SHIP=$!
 ALINK=$(mail_text 3 | grep -o "http://127.0.0.1:${AP}/_kdeps/approvals/[^ ]*" | head -1)
 APAGE=$(command curl -s --max-time 10 -D "$AE_DIR/page.h" "$ALINK")
-if [ -n "$up" ] && echo "$APAGE" | grep -q '<!DOCTYPE html>' && echo "$APAGE" | grep -q 'Ship 2&#43;2 &lt;now&gt;?' \
-    && ! echo "$APAGE" | grep -q '&amp;' \
+if [ -n "$up" ] && <<<"$APAGE" grep -q '<!DOCTYPE html>' && <<<"$APAGE" grep -q 'Ship 2&#43;2 &lt;now&gt;?' \
+    && ! <<<"$APAGE" grep -q '&amp;' \
     && grep -qi "form-action 'self'" "$AE_DIR/page.h"; then
     test_passed "approval email - on an API route the page is HTML that the browser can post"
 else
@@ -312,14 +312,14 @@ DOC_BAD=$(HOME="$AE_DIR/home" USERPROFILE="$(to_native_path "$AE_DIR/home")" \
     KDEPS_SMTP_HOST=127.0.0.1 KDEPS_SMTP_PORT="$BADP" KDEPS_APPROVAL_EMAIL_TO=ops@example.com \
     "$KDEPS_BIN" doctor 2>&1)
 MAILS=$(ls "$AE_DIR/mail" | wc -l)
-if echo "$DOC_OK" | grep -q 'PASS.*Approval email.*no mail sent' && echo "$DOC_BAD" | grep -q 'FAIL.*Approval email' \
-    && echo "$DOC_BAD" | grep -qF 'approval_email'; then
+if <<<"$DOC_OK" grep -q 'PASS.*Approval email.*no mail sent' && <<<"$DOC_BAD" grep -q 'FAIL.*Approval email' \
+    && <<<"$DOC_BAD" grep -qF 'approval_email'; then
     test_passed "approval email - kdeps doctor checks the SMTP server and sends no mail ($MAILS mails)"
 else
     test_failed "approval email - kdeps doctor" "ok=$(echo "$DOC_OK" | grep -i approval) bad=$(echo "$DOC_BAD" | grep -i -A1 approval)"
 fi
-if echo "$DOC_WARN" | grep -q 'WARN.*Approval email.*no from address' \
-    && echo "$DOC_WARN" | grep -qF 'approval_email: from'; then
+if <<<"$DOC_WARN" grep -q 'WARN.*Approval email.*no from address' \
+    && <<<"$DOC_WARN" grep -qF 'approval_email: from'; then
     test_passed "approval email - kdeps doctor warns when there is no from address"
 else
     test_failed "approval email - kdeps doctor from warning" "$(echo "$DOC_WARN" | grep -i -A1 approval)"

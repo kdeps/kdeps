@@ -37,6 +37,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/assets"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/parser/expression"
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
@@ -295,7 +296,7 @@ func (w *watch) save() error {
 	if err = os.WriteFile(tmp, data, watchFilePerm); err != nil {
 		return err
 	}
-	return os.Rename(tmp, w.path)
+	return filelock.Rename(tmp, w.path)
 }
 
 // firstLook is the first look in a few words: the value, or how many things.

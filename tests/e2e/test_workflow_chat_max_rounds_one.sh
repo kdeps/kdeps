@@ -95,7 +95,7 @@ RESP=$(curl -s --max-time 60 -H "Content-Type: application/json" \
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
-if echo "$RESP" | grep -qF "MAXROUNDS1 ANSWER"; then
+if <<<"$RESP" grep -qF "MAXROUNDS1 ANSWER"; then
     test_passed "Workflow chat maxRounds 1 - the model answers the user's question"
 else
     test_failed "Workflow chat maxRounds 1 - the model answers the user's question" "resp=$RESP"

@@ -40,7 +40,7 @@ Each is a top-level `kdeps` command.
 | `kdeps uninstall` | Remove assets, or an installed agent or component. The databases of an agent stay, unless you add `--delete-data` |
 | `kdeps run NAME` | Run an installed agent from any folder. `--dev` is as in `kdeps run --dev` |
 | `kdeps upgrade --check` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
-| `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package) |
+| `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package). `--self` upgrades the kdeps program: see [Machine commands](/reference/cli-machine#kdeps-upgrade) |
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens that its tool definition adds in an agent loop to the LLM context; `--assets` counts the assets of kdeps on each shelf, with their context tokens; `kdeps list <shelf>` shows the assets of one shelf with version and state, and `--assets --verbose` shows them all |
 | `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `kdeps verify`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands. |
 | `kdeps publish OWNER/REPO@TAG` | The same for a release, from any folder: print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
@@ -52,7 +52,7 @@ Each is a top-level `kdeps` command.
 | `kdeps store license` | Show what your license key covers |
 | `kdeps store deactivate` | Remove the saved license key |
 | `kdeps trust [NAME]` | Let a package that you bought run without questions, after kdeps shows what its files say it can do; `NAME` can be a packed file of a bought package (`FILE.kdeps`); with no `NAME`, list the trusted packages; `--remove` makes a package ask again. See [What a paid package can do](#what-a-paid-package-can-do) |
-| `kdeps publish FILE` | Sell a package: upload its archive to kdeps.io with a price (`--monthly` or `--one-time`), and print the formula. See [Selling a package](#selling-a-package) |
+| `kdeps publish FILE` | Sell a package: upload its archive to kdeps.io with a price (`--monthly` or `--one-time`). kdeps.io puts it on sale, with no pull request. See [Sell your agent](/registry/sell) |
 | `kdeps store seller` | Show your paid packages, their sales and your balance; `kdeps store seller login`, `kdeps store seller payouts`, `kdeps store seller trace` and `kdeps store seller logout` |
 | `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
 
@@ -102,7 +102,7 @@ The folder layout:
 | `https://example.com/invoice-bot-1.2.0.kdeps` | The archive at an address |
 | `./invoice-bot-1.2.0.kdeps` | A local archive |
 
-An agent or agency goes to `~/.kdeps/agents/<name>`, and `kdeps run <name>` runs it from any folder. A component goes to `components/` when the current folder is a project, else to `~/.kdeps/components`. After the install, kdeps prints the variables that the agent needs and that are not set, and the command to run it. Put the variables in the `.env` file of the agent. Before the first `kdeps run` or `kdeps run` on a computer, kdeps does not have the files that it needs to list the variables: `kdeps run` names them.
+An agent or agency goes to `~/.kdeps/agents/<name>`, and `kdeps run <name>` runs it from any folder. A component goes to `components/` when the current folder is a project, else to `~/.kdeps/components`. After the install, kdeps prints the variables that the agent needs and that are not set, and the command to run it. Put the variables in the `.env` file of the agent. Before the first `kdeps run` on a computer, kdeps does not have the files that it needs to list the variables: `kdeps run` names them.
 
 Write `github:tools/bot` when the owner has the name of an asset set (`tools`). kdeps does not check the code of a repository, an address or a local file against a checksum; it does so for a formula. To change an agent before you run it, use `git clone`.
 
@@ -131,7 +131,7 @@ kdeps writes the name, version, source and file checksums of a package to `.kdep
 
 ## Paid packages
 
-A formula with a `pricing:` block is a paid package. `kdeps search` and `kdeps info` show its price. The seller sets a price for each month or a one-time price. You pay on kdeps.io, and kdeps.io sends a license key to your email. You do not need an account.
+A formula with a `pricing:` block is a paid package. `kdeps search` and `kdeps info` show its price. The seller sets a price for each month or a one-time price. You pay on kdeps.io, and kdeps.io sends a license key to your email. You do not need an account. In the examples here, `invoice-agency` stands for the name of the package.
 
 ```text
 $ kdeps store buy invoice-agency
@@ -215,51 +215,13 @@ The list names the kinds of step and tool in the files, the internet addresses i
 
 ## Selling a package
 
-You can sell a workflow, an agency, a component or an [asset pack](/reference/registry/formula-spec#asset-pack) on kdeps.io. You pay nothing to start. kdeps.io keeps 15% of each payment, and you get 85%.
+[Sell your agent](/registry/sell) has the steps: sign in, set up payouts, and run `kdeps publish FILE` with a price. This section has the rules. You can sell a workflow, an agency, a component or an [asset pack](/reference/registry/formula-spec#asset-pack).
 
-```text
-$ kdeps store seller login
-GitHub asks you to approve the app Kdeps. Kdeps gets your public profile only: your GitHub name.
-Kdeps cannot see your private repositories, and it cannot change anything in your account.
+Only a seller signs in, not a buyer, and not a person who publishes a free package. kdeps.io asks GitHub for no permission: GitHub shows the request as "Access public information (read-only)". Your GitHub name is your seller name.
 
-Open this address:
-  https://github.com/login/device
-Type this code:
-  ABCD-1234
+When you publish, kdeps.io writes the formula, and the registry gets its copy some minutes later. kdeps.io does not list a package whose name is the name of a free package or of a package of another seller, or whose archive it holds (see below): the command says why.
 
-kdeps waits until you did...
-Signed in as acme
-
-Next steps:
-
-Set up how you get paid:
-  kdeps store seller payouts
-
-Put a package up for sale:
-  kdeps publish --help
-
-See your sales and your balance:
-  kdeps store seller
-
-$ kdeps store seller payouts
-Open this address to give Stripe your details:
-  https://connect.stripe.com/setup/...
-
-When you are done there, run this again. It says if payouts are ready:
-  kdeps store seller payouts
-
-$ kdeps build --to package .
-$ kdeps publish invoice-agency-1.2.0.kagency --monthly 15
-```
-
-1. **Sign in.** `kdeps store seller login` prints a code. Type it at GitHub. Your GitHub name is your seller name. kdeps.io asks GitHub for no permission: GitHub shows the request as "Access public information (read-only)". Kdeps cannot see your private repositories, and it cannot change anything in your account. Only a seller signs in: a buyer does not, and a person who publishes a free package does not.
-2. **Set up payouts.** `kdeps store seller payouts` prints the address of pages at Stripe. Give your identity and bank details there, one time. kdeps.io does not see them. To change your bank account or your details later, run `kdeps store seller payouts` again: it prints the address of your own page at Stripe, which works one time and for a few minutes. This needs a kdeps release after 3.49.0: 3.49.0 only says that payouts are ready.
-3. **Publish.** `kdeps publish` uploads the archive and prints the formula, with the price, your seller name and the checksum. Give `--monthly` for a subscription or `--one-time` for a price that the buyer pays one time. The lowest price is 5 US dollars.
-4. **Open a pull request.** Add the formula as `formulas/<name>.yaml` to `kdeps/registry`, from your own GitHub account: a check refuses a paid formula whose seller is not the author of the pull request. The package is for sale when the pull request is merged.
-
-kdeps.io pays you one time each month, when your balance out of the 30-day hold is 50 US dollars or more. When a buyer gets a refund after you were paid for that sale, you owe that share back: `kdeps store seller` shows the amount, and the next payouts are smaller by it.
-
-A buyer gets every file of the archive. To leave a file or a folder out, such as your own test data, name it in `.kdepsignore` in the project folder before `kdeps build --to package`.
+When a buyer gets a refund after you were paid for that sale, you owe that share back: `kdeps store seller` shows the amount, and the next payouts are smaller by it.
 
 When Stripe has checked your identity and asks for nothing more, kdeps.io shows a "Verified seller" badge next to your name, and `kdeps info` and `kdeps store buy` name you as a verified seller. `kdeps store seller` says where your badge stands. The badge says who sells. It does not say that a package is safe. While kdeps.io is in test mode, no seller has the badge: Stripe checks no real identity there.
 
@@ -275,7 +237,7 @@ A paid package has no public repository. Its page on kdeps.io shows the `README.
 - **A demo video.** Write it as a picture: `![A one minute demo](screenshots/demo.mp4)`. The page shows a player. Keep the video small, because it is part of the archive (50 MB at most) and each buyer downloads it.
 - The file types are PNG, JPEG, WebP, GIF, MP4 and WebM, and a README can show 40 files at most.
 
-**The README and the files it shows are public** when the pull request is merged. Every other file of the archive is only for buyers: a link in the README to one of them is shown as plain text. A file that your `.kdepsignore` leaves out of the package cannot be shown.
+**The README and the files it shows are public** when the package is for sale. Every other file of the archive is only for buyers: a link in the README to one of them is shown as plain text. A file that your `.kdepsignore` leaves out of the package cannot be shown.
 
 ### When a copy is shared {#when-a-copy-is-shared}
 
@@ -295,16 +257,14 @@ Downloaded: 3 times, first on 2026-12-31, last on 2027-01-02
 - The mark is not copy protection. A person can delete the file before they share a copy, and then kdeps.io cannot tell whose copy it is. The mark finds a copy that was passed on as it is, and the terms let you act on it.
 - To end the license of a buyer who shared your package, write to Kdeps with the order number.
 
-For an asset pack, give `--name`, `--version` and `--type asset-group`, because the archive has no project file. To sell a part of the pack on its own, upload the archive of that part with `--group`: kdeps prints the lines to add under `groups:` in the formula.
+For an asset pack, give `--name`, `--version` and `--type asset-group`, because the archive has no project file. To sell a part of the pack on its own, publish the pack first, then upload the archive of that part with `--group` and a price of the same kind: kdeps.io adds the group to the listing.
 
 ```bash
 kdeps publish finance-pack.tar.gz --name finance-pack --version 1.0.0 --type asset-group --monthly 15
 kdeps publish ledger.tar.gz --name finance-pack --version 1.0.0 --group ledger --monthly 5
 ```
 
-`kdeps store seller` shows your packages, their sales and your balance. Your share of a payment is in a hold for 30 days, because a buyer can get a refund in the first 14 days. After the hold it is available. kdeps.io pays the available balance out each month when it is 50 US dollars or more.
-
-It also shows two states that need you. An upload that the scan of kdeps.io holds is under `Held`, with what the scan found: it is not for sale until a person at Kdeps lets it pass. A package that Kdeps took off kdeps.io is `off the shop`: nobody can buy or install it, buyers who paid too. `kdeps install` then says so. Kdeps can stop the subscriptions of such a package and refund its buyers of the last 14 days, and your balance is smaller by each refund.
+`kdeps store seller` shows your packages, their sales and your balance. It also shows two states that need you. An upload that the scan of kdeps.io holds is under `Held`, with what the scan found: it is not for sale until a person at Kdeps lets it pass. A package that Kdeps took off kdeps.io is `off the shop`: nobody can buy or install it, buyers who paid too. `kdeps install` then says so. Kdeps can stop the subscriptions of such a package and refund its buyers of the last 14 days, and your balance is smaller by each refund.
 
 `kdeps store seller login` writes a seller token to `~/.kdeps/seller.token`. In CI, set `KDEPS_SELLER_TOKEN` as an alternative.
 
@@ -349,7 +309,7 @@ kdeps profile agent                # install the agent profile
 
 ## Publishing a free package {#publishing-a-package}
 
-A registry is a GitHub repository. Packages live in the author's own GitHub repo; the registry holds one formula file per package. Publish to `kdeps/registry`, or to a registry of your own. A free package needs only `kdeps publish` and a pull request, as below. With a price and a file, `kdeps publish` uploads the package to sell it on kdeps.io (see [Selling a package](#selling-a-package)).
+A registry is a GitHub repository. Packages live in the author's own GitHub repo; the registry holds one formula file per package. Publish to `kdeps/registry`, or to a registry of your own. A free package needs only `kdeps publish` and a pull request, as below. With a price and a file, `kdeps publish` puts the package on sale: see [Sell your agent](/registry/sell).
 
 A project that `kdeps new` made can be published as it is. The package has the `name`, `version` and `description` under `metadata:` in `workflow.yaml`, `agency.yaml` or `component.yaml`.
 

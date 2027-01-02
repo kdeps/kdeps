@@ -201,7 +201,7 @@ func TestLsp_VSCode(t *testing.T) {
 		assert.Contains(
 			t,
 			out,
-			"cursor now marks the mistakes of kdeps validate while you type, with a quick fix for a typo.",
+			"cursor now marks the mistakes of kdeps validate while you type, with a quick fix for a typo or a missing line.",
 		)
 		args, err := os.ReadFile(filepath.Join(filepath.Dir(editor), "args.txt"))
 		require.NoError(t, err)

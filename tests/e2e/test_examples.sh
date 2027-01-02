@@ -19,6 +19,7 @@
 
 # E2E tests for all example workflows
 
+# Starts servers on port 16395, port 8501 and port 17100 (e2e.sh reads this line).
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

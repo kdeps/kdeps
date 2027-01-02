@@ -20,7 +20,6 @@ package api
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -46,10 +45,9 @@ const (
 	argAppend    = "append"
 	argCells     = "cells"
 
-	documentLockWait    = 30 * time.Second
-	documentLockPoll    = 50 * time.Millisecond
-	documentLockDirPerm = 0o700
-	newDocumentPerm     = 0o644 // as other programs make a document
+	documentLockWait = 30 * time.Second
+	documentLockPoll = 50 * time.Millisecond
+	newDocumentPerm  = 0o644 // as other programs make a document
 )
 
 // SheetRead reads the rows of one sheet of an Excel or OpenDocument file.
@@ -304,20 +302,7 @@ func realPath(path string) string {
 // its own in the cache folder of the user, because a document that changes is a
 // new file, and its folder is the user's.
 func lockDocument(path string) (func(), error) {
-	full, err := filepath.Abs(path)
-	if err != nil {
-		return nil, err
-	}
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		cache = os.TempDir()
-	}
-	dir := filepath.Join(cache, "kdeps", "locks")
-	if err = os.MkdirAll(dir, documentLockDirPerm); err != nil {
-		return nil, fmt.Errorf("cannot lock the file: %w", err)
-	}
-	name := fmt.Sprintf("%x.lock", sha256.Sum256([]byte(full)))
-	unlock, err := filelock.Take(filepath.Join(dir, name), documentLockWait, documentLockPoll)
+	unlock, err := filelock.ForFile(path, documentLockWait, documentLockPoll)
 	if err != nil {
 		return nil, fmt.Errorf("cannot lock the file: %w", err)
 	}

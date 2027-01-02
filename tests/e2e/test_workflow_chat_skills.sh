@@ -123,13 +123,13 @@ REPO_RESP=$(curl -s --max-time 30 "http://127.0.0.1:${KDEPS_BOUND_PORT}/repo" 2>
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
-if echo "$RESP" | grep -q "USED .*SKILLBODY build, tag, then ship"; then
+if <<<"$RESP" grep -q "USED .*SKILLBODY build, tag, then ship"; then
     test_passed "Workflow chat skills - the chat loads a workflow skill with load_skill"
 else
     test_failed "Workflow chat skills - the chat loads a workflow skill with load_skill" "resp=$RESP"
 fi
 
-if echo "$REPO_RESP" | grep -q "USED .*REPOBODY push the tag"; then
+if <<<"$REPO_RESP" grep -q "USED .*REPOBODY push the tag"; then
     test_passed "Workflow chat skills - chat.repo loads a repository's skill"
 else
     test_failed "Workflow chat skills - chat.repo loads a repository's skill" "resp=$REPO_RESP log=$(tail -20 "$LOG_FILE")"

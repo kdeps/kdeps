@@ -111,13 +111,16 @@ def fixed(typed):
     whole = {"start": {"line": 0, "character": 0}, "end": {"line": len(typed.split("\n")), "character": 0}}
     send("textDocument/codeAction", {"textDocument": {"uri": uri}, "range": whole, "context": {"diagnostics": []}}, 3)
     lines = typed.split("\n")
+    edits = []
     for action in answer(3):
         print("fix: " + action["title"])
-        for edits in action["edit"]["changes"].values():
-            for edit in edits:
-                start, end = edit["range"]["start"], edit["range"]["end"]
-                line = lines[start["line"]]
-                lines[start["line"]] = line[: start["character"]] + edit["newText"] + line[end["character"] :]
+        for changes in action["edit"]["changes"].values():
+            edits += changes
+    # The last place first: a text that adds lines moves what is below it.
+    for edit in sorted(edits, key=lambda e: (e["range"]["start"]["line"], e["range"]["start"]["character"]), reverse=True):
+        start, end = edit["range"]["start"], edit["range"]["end"]
+        line = lines[start["line"]]
+        lines[start["line"]] = line[: start["character"]] + edit["newText"] + line[end["character"] :]
     return "\n".join(lines)
 
 

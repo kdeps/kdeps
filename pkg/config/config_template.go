@@ -180,6 +180,13 @@ defaults:
 #   smtp_username: kdeps@example.com
 #   smtp_password: "${SMTP_PASSWORD}"
 
+# ── Alerts — a message when an agent that runs by itself fails ───────────────
+# For kdeps run without --dev. To try it: kdeps alerts --test
+# Email goes through the smtp_ settings of approval_email.
+# alerts:
+#   to: https://hooks.slack.com/services/...  # or Teams, Discord, Telegram, ntfy, your own URL, an email address; comma-separated
+#   ping: https://hc-ping.com/...             # called every 5 minutes, so that a monitor hears when this computer is off
+
 # ── Company network — a proxy, and a certificate of the company ─────────────
 # For kdeps and for the programs it starts (Python, uv, curl, git, Node).
 # HTTPS_PROXY, NO_PROXY and KDEPS_CA_FILE win over this file.

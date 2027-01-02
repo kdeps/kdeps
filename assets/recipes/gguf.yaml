@@ -1,7 +1,7 @@
 id: gguf
 name: GGUF (llama-server)
 description: Alias for llama-server — GGUF weights via llama.cpp OpenAI-compatible /v1
-version: 1.1.0
+version: 1.2.0
 kdeps: ">=3.39.0"
 
 api:
@@ -32,7 +32,8 @@ engine:
     - -c
     - |
       if [ -n "$LLM_API_KEY" ]; then export LLAMA_API_KEY="$LLM_API_KEY"; fi
-      exec /app/llama-server --host 0.0.0.0 --port 8000 --model /models/model.gguf --alias "${LLM_MODEL:-model}"
+      # --metrics: the llm-d router reads the load of the server from /metrics.
+      exec /app/llama-server --host 0.0.0.0 --port 8000 --model /models/model.gguf --alias "${LLM_MODEL:-model}" --metrics
   api_key: native
   env: {}
   internal_port: 8000

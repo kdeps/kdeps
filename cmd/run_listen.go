@@ -26,6 +26,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/alerts"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
@@ -40,6 +41,9 @@ import (
 //
 //nolint:gochecknoglobals // test-replaceable hook
 var listenRunFunc = listen.Run
+
+// listenPath and the id of a listener are the path of the runs of its events.
+const listenPath = "/listen/"
 
 func listenSpecs(workflow *domain.Workflow) []domain.ListenSpec {
 	if workflow == nil || workflow.Settings.Input == nil {
@@ -66,13 +70,14 @@ func listenOptions(
 		Workflow:   workflow.Metadata.Name,
 		Logger:     logging.NewLogger(debugMode),
 		Drain:      config.DrainDuration(workflow),
+		Connection: noteConnection(eng.Alerts()),
 		Exec: func(ctx context.Context, id string, ev listen.Event) (any, error) {
 			ctx, cancel := context.WithCancelCause(ctx)
 			defer cancel(nil)
 			// A second signal ends the run.
 			defer context.AfterFunc(serverRunsRoot(), func() { cancel(domain.ErrServerStopping) })()
 			return eng.Execute(workflow, &executor.RequestContext{
-				Ctx: ctx, Method: "POST", Path: "/listen/" + id, Body: ev, ID: listen.RunID(ctx), Event: true,
+				Ctx: ctx, Method: "POST", Path: listenPath + id, Body: ev, ID: listen.RunID(ctx), Event: true,
 			})
 		},
 	}
@@ -99,6 +104,7 @@ func startListenRunner(eng *executor.Engine, workflow *domain.Workflow, workflow
 	opts.Ready = func() {
 		fmt.Fprintf(os.Stdout, "  Listening: %d listener(s)\n", len(specs))
 		fmt.Fprintln(os.Stdout, "\nReady! Each event starts one run...")
+		announceReady("")
 	}
 	errChan := make(chan error, 1)
 	run := listenRunFunc // read once: the run outlives this function after a second signal
@@ -127,7 +133,7 @@ func awaitDrain(done <-chan error, sigChan <-chan os.Signal, drain time.Duration
 	select {
 	case <-done:
 	case <-secondSignal(sigChan, over):
-		fmt.Fprintln(os.Stdout, "Second signal: stopping now")
+		fmt.Fprintln(os.Stdout, "  Ending the events that are still in progress")
 		stopServerRuns()
 		select {
 		case <-done:
@@ -174,8 +180,11 @@ func startBackgroundListeners(
 		err := listenRunFunc(ctx, specs, opts)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "listen: %v\n", err)
+			eng.Alerts().Failed(alerts.Source{Kind: alerts.KindAgent}, alerts.Failure{
+				What: "The listeners are off. The server goes on.", Error: err.Error(),
+			})
 			if isScaleWorker() {
-				stopSignals.stop() // the front waits for the webhook port: it starts a worker on new ports
+				stopSignals.stop(frontStop) // the front waits for the webhook port: it starts a worker on new ports
 			}
 		}
 		done <- err

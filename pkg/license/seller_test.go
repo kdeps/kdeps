@@ -221,6 +221,82 @@ func TestSellerSignOutAndPayouts(t *testing.T) {
 	assert.Equal(t, PayoutSetup{URL: "https://connect.stripe.com/setup/x"}, p)
 }
 
+// uploadNow is Upload of pack 1.0.0 with no pause before a second try.
+func uploadNow(ctx context.Context, name string, archive []byte) (Uploaded, error) {
+	return upload(ctx, "/api/v1/seller/archive/"+name+"/1.0.0", goodSeller, archive, time.Millisecond)
+}
+
+func TestUpload_SendsAgainWhenTheMarketplaceRestarts(t *testing.T) {
+	var calls int
+	var answers []int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		body, _ := io.ReadAll(r.Body)
+		assert.Equal(t, "archive", string(body), "each try sends the whole archive")
+		if calls <= len(answers) {
+			http.Error(w, "Bad Gateway", answers[calls-1])
+			return
+		}
+		_, _ = w.Write([]byte(`{"sha256":"abc"}`))
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv(URLEnv, srv.URL)
+	ctx := context.Background()
+
+	// A deploy restarts the site under the upload: the second try arrives.
+	answers = []int{http.StatusBadGateway, http.StatusServiceUnavailable}
+	u, err := uploadNow(ctx, "pack", []byte("archive"))
+	require.NoError(t, err)
+	assert.Equal(t, "abc", u.SHA256)
+	assert.Equal(t, 3, calls)
+
+	// A site that stays away: three tries, then a sentence that says so.
+	calls, answers = 0, []int{502, 502, 502, 502}
+	_, err = uploadNow(ctx, "pack", []byte("archive"))
+	require.ErrorContains(t, err, "restarting or busy (status 502)")
+	assert.Equal(t, uploadTries, calls)
+
+	// An upload that was too slow is not sent again: it would be as slow.
+	calls, answers = 0, []int{http.StatusRequestTimeout, http.StatusRequestTimeout}
+	_, err = uploadNow(ctx, "pack", []byte("archive"))
+	require.ErrorContains(t, err, "took longer than the marketplace allows")
+	assert.Equal(t, 1, calls)
+
+	// A refused archive is an answer, not a fault: one try.
+	calls, answers = 0, []int{http.StatusUnprocessableEntity, http.StatusUnprocessableEntity}
+	_, err = uploadNow(ctx, "pack", []byte("archive"))
+	require.ErrorContains(t, err, "status 422")
+	assert.Equal(t, 1, calls)
+}
+
+func TestUpload_SendsAgainWhenTheConnectionBreaks(t *testing.T) {
+	var calls int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		if calls == 1 {
+			conn, _, err := w.(http.Hijacker).Hijack()
+			if err == nil {
+				_ = conn.Close()
+			}
+			return
+		}
+		_, _ = w.Write([]byte(`{"sha256":"abc"}`))
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv(URLEnv, srv.URL)
+	u, err := uploadNow(context.Background(), "pack", []byte("archive"))
+	require.NoError(t, err)
+	assert.Equal(t, "abc", u.SHA256)
+	assert.Equal(t, 2, calls)
+
+	// A stopped command does not wait for another try.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err = uploadNow(ctx, "pack", []byte("archive"))
+	require.Error(t, err)
+	assert.Equal(t, 2, calls)
+}
+
 func TestUpload(t *testing.T) {
 	sellerMarket(t)
 	ctx := context.Background()
@@ -237,8 +313,51 @@ func TestUpload(t *testing.T) {
 	require.ErrorContains(t, err, "the archive is not a .tar.gz file")
 	_, err = Upload(ctx, goodSeller, "pack", "1.0.0", "", []byte("odd"))
 	require.ErrorContains(t, err, "no checksum")
-	_, err = Upload(ctx, goodSeller, "down", "1.0.0", "", []byte("archive"))
+	_, err = uploadNow(ctx, "down", []byte("archive"))
 	require.ErrorContains(t, err, "status 502")
+}
+
+func TestList(t *testing.T) {
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		got = r.Method + " " + r.URL.Path + " " + string(body)
+		switch r.URL.Path {
+		case "/api/v1/seller/listing/pack":
+			_, _ = w.Write([]byte(`{"listed":true,"url":"https://kdeps.io/packages/pack"}`))
+		case "/api/v1/seller/listing/odd":
+			_, _ = w.Write([]byte(`{}`))
+		case "/api/v1/seller/listing/held":
+			w.WriteHeader(http.StatusConflict)
+			_, _ = w.Write([]byte(`{"error":"an archive is held"}`))
+		case "/api/v1/seller/listing/signed-out":
+			w.WriteHeader(http.StatusUnauthorized)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	t.Setenv(URLEnv, srv.URL)
+	ctx := context.Background()
+	l := Listing{Version: "1.0.0", Type: "workflow", Tags: []string{"crm"}, Pricing: &ListingPrice{OneTime: 49}}
+
+	listed, err := List(ctx, goodSeller, "pack", l)
+	require.NoError(t, err)
+	assert.Equal(t, "https://kdeps.io/packages/pack", listed.URL)
+	assert.Equal(t, "PUT /api/v1/seller/listing/pack "+
+		`{"version":"1.0.0","type":"workflow","tags":["crm"],"pricing":{"one-time":49}}`, got)
+
+	_, err = List(ctx, "", "pack", l)
+	require.ErrorIs(t, err, ErrNotSeller)
+	_, err = List(ctx, goodSeller, "signed-out", l)
+	require.ErrorIs(t, err, ErrNotSeller)
+	// An older marketplace has no such route.
+	_, err = List(ctx, goodSeller, "old", l)
+	require.ErrorIs(t, err, ErrNoListingRoute)
+	_, err = List(ctx, goodSeller, "held", l)
+	require.ErrorContains(t, err, "an archive is held")
+	_, err = List(ctx, goodSeller, "odd", l)
+	require.ErrorContains(t, err, "no page of the package")
 }
 
 func TestSellerJSON_Errors(t *testing.T) {

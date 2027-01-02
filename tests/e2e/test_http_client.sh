@@ -197,7 +197,7 @@ fi
 
 response=$(curl -s "http://127.0.0.1:${PORT_API}/api/fetch" || true)
 
-if echo "$response" | grep -q "\"statusCode\":200"; then
+if <<<"$response" grep -q "\"statusCode\":200"; then
     test_passed "HTTP client - GET returns JSON"
 else
     test_failed "HTTP client - GET returns JSON" "Unexpected output"
@@ -221,7 +221,7 @@ echo '{"version":"second"}' > "$TEST_DIR/cached.json"
 within=$(curl -s "http://127.0.0.1:${PORT_API}/api/cached" || true)
 sleep 6
 after=$(curl -s "http://127.0.0.1:${PORT_API}/api/cached" || true)
-if echo "$within" | grep -q "first" && echo "$after" | grep -q "second"; then
+if <<<"$within" grep -q "first" && <<<"$after" grep -q "second"; then
     test_passed "HTTP client - cache ttl expires"
 else
     test_failed "HTTP client - cache ttl expires" "within the ttl: $within; after it: $after"
@@ -231,7 +231,7 @@ fi
 missing=$(curl -s "http://127.0.0.1:${PORT_API}/api/flaky" || true)
 echo '{"version":"recovered"}' > "$TEST_DIR/flaky.json"
 recovered=$(curl -s "http://127.0.0.1:${PORT_API}/api/flaky" || true)
-if echo "$missing" | grep -q '"statusCode":404' && echo "$recovered" | grep -q "recovered"; then
+if <<<"$missing" grep -q '"statusCode":404' && <<<"$recovered" grep -q "recovered"; then
     test_passed "HTTP client - failed response is not cached"
 else
     test_failed "HTTP client - failed response is not cached" "first: $missing; second: $recovered"
@@ -255,7 +255,7 @@ resources:
         connectionName: partner_typo
 EOF
 CONN_OUT=$("$KDEPS_BIN" validate "$CONN_DIR/workflow.yaml" 2>&1 || true)
-if echo "$CONN_OUT" | grep -q 'http connection "partner_typo"'; then
+if <<<"$CONN_OUT" grep -q 'http connection "partner_typo"'; then
     test_passed "HTTP client - validate names a missing http connection"
 else
     test_failed "HTTP client - validate names a missing http connection" "$(echo "$CONN_OUT" | tail -5)"
@@ -284,7 +284,7 @@ httpClient:
   url: "https://example.com"
 EOF
 VALIDATE_OUT=$("$KDEPS_BIN" validate "$LEGACY_DIR/workflow.yaml" 2>&1 || true)
-if echo "$VALIDATE_OUT" | grep -q "component: {name: http_request, with"; then
+if <<<"$VALIDATE_OUT" grep -q "component: {name: http_request, with"; then
     test_passed "HTTP client - native httpClient rejected in favor of the component"
 else
     test_failed "HTTP client - native httpClient rejected in favor of the component" \

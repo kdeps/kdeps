@@ -1,131 +1,105 @@
 ---
 title: Items iteration
 description: Run a step one time for each entry of a list - one after the other or at the same time - and go on after a stop.
-searchWords: list batch bulk each every row rows iterate foreach for-each resume continue restart interrupted checkpoint progress crash skip done continue a stopped list process many files records many texts batch stops in the middle
+searchWords: list batch bulk each every row rows csv run a step for each row current item previous item values iterate foreach for-each resume continue restart interrupted checkpoint progress crash skip done continue a stopped list process many files records many texts batch stops in the middle
 ---
 
 # Items iteration
 
-`items:` runs a resource one time for each list entry. Each iteration is a full resource execution with its own output. The entries run in order, one at a time, or [at the same time](#items-at-the-same-time).
-
-An entry can be an expression that returns a list, such as <code v-pre>"{{ input.items }}"</code>: the resource runs one time for each element. When the expression has no value, for example because the request has no `items` field, the resource does not run for it and the log has a warning.
-
-It is a workflow step.
-
-## Basic usage
+With `items:`, a step runs one time for each entry of a list. The entries run in order, one at a time, or [at the same time](#items-at-the-same-time).
 
 <div v-pre>
 
 ```yaml
-# resources/process-items.yaml
-
-actionId: processItems
+# resources/answers.yaml
+actionId: answers
 flow:
-  items:
-    - "Item 1"
-    - "Item 2"
-    - "Item 3"
-
+  items: ["{{ input('questions') }}"]     # a list in the request
 chat:
   model:
     name: llama3.2
   context:
-    prompt: "Process: {{ get('current') }}"
+    prompt: "{{ item }}"                  # the entry of this run
 ```
 
 </div>
 
-## Item context
+A later step reads all results with `get('answers')`: a list, in the order of the entries.
 
-When kdeps processes items, special getters are available:
+## Give the list
 
-| Getter | Description |
-|--------|-------------|
-| `get('current')` | Current item value |
-| `get('prev')` | Previous item (null if first) |
-| `get('next')` | Next item (null if last) |
-| `get('index')` | Current index (0-based) |
-| `get('count')` | Total number of items |
-| `get('all')` | Array of all items |
+`items:` is always a YAML list. Write the entries, or one expression in <code v-pre>{{ }}</code> that gives a list:
 
-## The `item` object
+<div v-pre>
 
-`item` alone is the current entry, the same as `get('current')`: a text, a number, a list or an object. When the entry is an object, `item.name` reads its field `name`. An object in a longer text becomes JSON.
+| The list is | Write |
+|---|---|
+| In the file | `items: ["apple", "banana"]` |
+| A field of the request | `items: ["{{ input('questions') }}"]` |
+| The result of a step | `items: ["{{ get('fetch').data.products }}"]` |
+| The rows of a CSV file | `items: ["{{ fromCSV(get('tickets.csv', 'file')) }}"]` |
+| A part of a list | `items: ["{{ filter(get('orders'), .status == 'active') }}"]` |
+
+</div>
+
+Without the braces, an entry is plain text, and the step runs one time with that text. `kdeps validate` warns about it. When the expression has no value, the step does not run, and the log has a warning.
+
+## Read the entry
+
+| Write | You get |
+|---|---|
+| `item` | The entry: a text, a number, a list or an object |
+| `item.name` | The field `name` of an entry that is an object |
+| `item.index()` | Its number. The first one is 0 |
+| `item.count()` | How many entries there are |
+| `item.prev()`, `item.next()` | The entry before and after it, or null |
+
+`get('current')`, `get('index')` and others give the same values: see [every form](/reference/workflow/items#the-item-object).
+
+For example, this step writes a document one section at a time:
 
 <div v-pre>
 
 ```yaml
-# resources/describe.yaml
+# resources/sections.yaml
+actionId: sections
 flow:
-  items: ["apple", "banana"]
+  items: ["Introduction", "Main content", "Conclusion"]
 chat:
   model:
-    name: ministral3
+    name: llama3.2
   context:
-    prompt: "Describe {{ item }}"       # "Describe apple", then "Describe banana"
+    prompt: |
+      Write the section "{{ item }}", number {{ item.index() + 1 }} of {{ item.count() }}.
+      {{ item.prev() != nil ? 'The section before it was: ' + item.prev() : 'This is the first section.' }}
 ```
 
 </div>
 
-`item` also has methods for the item context:
-
-### Method syntax
-
-```yaml
-# resources/example.yaml
-before:
-  # Method-style access
-  - set('curr', item.current())
-  - set('prev', item.prev())
-  - set('next', item.next())
-  - set('idx', item.index())
-  - set('cnt', item.count())
-  - set('all', get('all'))        # item.values() needs the id of a step: see below
-```
-
-### Comparison: get() vs item.method()
-
-| get() Style | item.method() Style | Description |
-|-------------|---------------------|-------------|
-| `get('current')` | `item.current()` | Current item |
-| `get('prev')` | `item.prev()` | Previous item |
-| `get('next')` | `item.next()` | Next item |
-| `get('index')` | `item.index()` | Current index |
-| `get('count')` | `item.count()` | Total items |
-| `get('all')` | none: `item.values()` needs the id of a step | All items array |
-
-The two forms give the same value. Use the one that is easier to read.
-
-### Example: using item object
+## Leave out some entries
 
 <div v-pre>
 
 ```yaml
-# resources/process-with-item-object.yaml
-actionId: processWithItemObject
+# resources/urgent.yaml
+actionId: urgent
 flow:
-  items:
-    - "first"
-    - "second"
-    - "third"
-before:
-  # Using item object methods
-  - set('position', "Item " + string(item.index() + 1) + " of " + string(item.count()))
-  - set('hasPrevious', item.prev() != nil)
-  - set('hasNext', item.next() != nil)
+  items: ["{{ input('tickets') }}"]
+validations:
+  skip:
+    - item.priority != 'high'
 chat:
   context:
-    prompt: |
-      {{ get('position') }}
-      Current: {{ item.current() }}
-      {{ get('hasPrevious') ? 'After: ' + item.prev() : 'First item' }}
+    prompt: "Answer this ticket: {{ item.text }}"
 ```
 
 </div>
+
+An entry that is left out has no place in the results, and the log names it. When a [`check`](/workflow/validation) fails for an entry, the run stops. A condition that does not read the entry counts one time, for the full step.
 
 ## Items at the same time
 
-`parallel` runs the items at the same time. Ten model calls of 2 seconds take about 6 seconds, not 20. The example uses `harness.output.choices`:
+With `parallel: true`, four entries run at the same time. Ten model calls of 2 seconds then take about 6 seconds, not 20:
 
 <div v-pre>
 
@@ -147,104 +121,16 @@ chat:
 
 </div>
 
-| Value | Effect |
-|---|---|
-| not set, `false` | One item after the other. |
-| `true` | As many at once as the [`parallel` event](/reference/workflow/execution-flow#independent-resources) allows (4). |
-| a number, such as `8` | That many at once. Use it when the service you call allows more, or fewer, calls. |
+- **Another number:** `parallel: 8`. Use it when the service that you call allows more, or fewer, calls.
+- **The results** stay in the order of the entries.
+- **Do not use it** when an entry needs the answer to the one before, or adds to a total with `set()`.
+- **A local model** answers only [some calls at once](/reference/start/local-models#parallel-requests). The others wait, and that time counts for `timeout`.
 
-- The results stay in the order of the items.
-- Each item keeps what it saves with `set()` to itself, so `before:` and `after:` work as they do one at a time. After the last item, a later step reads the value of the last item that saved one.
-- An item does not read what an earlier item saved. Do not use `parallel` for a list that adds up a total with `set()`, or that uses the answer to the item before.
-- The first item that fails stops the other items. With [`onError`](/workflow/items#when-an-item-fails), the others go on.
-- A local model answers as many calls at once as it has slots. Other calls wait, and the time that they wait counts for `timeout`. See [Parallel requests](/reference/start/local-models#parallel-requests).
-
-## Accessing all item values
-
-A later step can read the results of a step that uses items, and the list of its items:
-
-| You want | Use |
-|---|---|
-| the results, one for each item | `get('processItems')` |
-| the items that the step ran on | `item.values('processItems')` |
-
-### Using `item.values(actionID)`
-
-Pass an action ID to `item.values()` to get the list of items of that step:
-
-```yaml
-# resources/collect-results.yaml
-actionId: collectResults
-flow:
-  requires:
-    - processItems
-before:
-  - set('allItems', item.values('processItems'))   # the items
-  - set('allResults', get('processItems'))         # the results
-  - set('resultCount', len(get('allResults')))
-
-apiResponse:
-  response:
-    items: get('allItems')
-    results: get('allResults')
-    count: get('resultCount')
-```
-
-**Note:** `item.values()` with no action ID is an error. In the step that has the `items:`, use `get('all')` for the list of its items.
-
-## Dynamic items
-
-Items can come from expressions or previous resources. The `items:` field is always a YAML list. Write an expression inside `{{ }}`. kdeps expands one expression that returns an array into many iterations:
-
-<div v-pre>
-
-```yaml
-# From expression - evaluates to array, each element becomes one iteration
-items:
-  - "{{ split(get('csv_data'), ',') }}"
-
-# From previous resource output
-items:
-  - "{{ get('fetchItems') }}"
-
-# Every Document a load_document step returned
-items:
-  - "{{ fromJSON(get('load')).documents }}"
-
-# Filtered items
-items:
-  - "{{ filter(get('allItems'), .status == 'active') }}"
-```
-
-</div>
-
-An entry without `{{ }}` is plain text: `- "get('fetchItems')"` runs the resource one time, with that text as the item. `kdeps validate` warns about an entry that looks like an expression without `{{ }}`. If an expression in a step's `with:` fails for an item (for example `get('current').content` on an item that is text), the step fails with the error. The component never gets the template text in its place.
-
-### Index every loaded document
-
-<div v-pre>
-
-```yaml
-# resources/index.yaml
-actionId: index
-flow:
-  requires: [load]               # load: a load_document step
-  items:
-    - "{{ fromJSON(get('load')).documents }}"
-component:
-  name: embedding
-  with:
-    operation: upsert
-    text: "{{ get('current').content }}"
-    source: "{{ get('current').metadata.source }}"   # search returns it in sources
-    collection: docs
-```
-
-</div>
+[More about `parallel`](/reference/workflow/items#parallel): `set()`, files, and the default of four.
 
 ## When an item fails
 
-[`onError`](/reference/workflow/error-handling) applies to each item. With `action: continue`, a failed item gets the fallback, and the results of the other items stay in the list. With `action: retry`, only the failed item runs again.
+The first entry that fails stops the step, and the error names it: `item execution failed (item 2 of 5): ...`. To go on with the others, set [`onError`](/reference/workflow/error-handling):
 
 <div v-pre>
 
@@ -267,15 +153,13 @@ component:
 
 </div>
 
-With no `fallback`, the entry is `{"_error": {"message": "...", "handled": true, "item": ...}}`. With no `onError`, the first failed item stops the step, and the error names it: `item execution failed (item 2 of 5): ...`.
+A failed entry gets the `fallback` as its result. With no `fallback`, that is `{"_error": {"message": "...", "handled": true, "item": ...}}`. With `action: retry`, only the failed entry runs again. At the end, the log says how many failed: `failed: "3 of 400"`.
 
-The `timeout` of a step counts for each item, not for the full list.
-
-After the list, the log says how many items failed: `failed: "3 of 400"`.
+The `timeout` of a step counts for each entry, not for the full list.
 
 ## Long lists that stop
 
-A list of 400 rows can take an hour. When row 300 fails, or when you press Ctrl+C, the results of the first 299 rows are lost. With `resume: true`, the next run goes on from row 300. For example:
+A list of 400 rows can take an hour. When row 300 fails, or when you press Ctrl+C, the results of the first 299 rows are lost. With `resume: true`, the next run goes on from row 300:
 
 <div v-pre>
 
@@ -303,7 +187,7 @@ $ kdeps run .          # the same command again
   actionID: "classify"  done: "299 of 400"
 ```
 
-kdeps writes each result to disk as soon as its item is done, so a crash loses only the items that were in progress. Later steps get the full list of results.
+Later steps get the full list of results.
 
 | `resume` | After a stop | After a run that completed |
 |---|---|---|
@@ -313,21 +197,11 @@ kdeps writes each result to disk as soon as its item is done, so a crash loses o
 
 Use a time for a file that grows: each run does only the rows that are new.
 
-A kept result counts only while all of this is the same. If not, the item runs again, and the log says what changed:
+- **An entry that was in progress runs again.** Its work can be done two times, for example an email that it sent just before the stop.
+- **A change of the entry or of the step** makes the entry run again. kdeps does not see a change in a web page, a database or `config.yaml`. To start the list again, run `kdeps clean items`.
+- **In a container,** keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data).
 
-- the item itself. When the step reads `get('index')`, `get('count')`, `get('prev')`, `get('next')` or `get('all')`, that value too
-- the step: its prompt, its command, its model, its `scriptFile`
-- what the step reads from other steps, from the request and from `set()`, such as <code v-pre>{{ get('rules').text }}</code>
-- a file that the result names, such as a picture that the step made: it must still be there
-
-Good to know:
-
-- An item that failed and got the [`onError`](/workflow/items#when-an-item-fails) fallback has no kept result. Run the workflow again, and only the failed items run. Until no item fails, `true` keeps the results of the others, for 7 days at most.
-- When a later step fails, the results of the list stay too.
-- A value that an item saves with `set()` comes back with its result.
-- An item that was in progress runs again. Its work can be done two times, for example an email that it sent just before the stop.
-- kdeps does not see a change in what the step reads in another way: a web page, a database, a file that a script opens, or a model that you set in `config.yaml`. To start the list again, run `kdeps clean items`.
-- The results are in `~/.kdeps/items`. In a container, keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data). In `kdeps test`, `resume` does nothing.
+[When a kept result counts](/reference/workflow/items#when-a-kept-result-counts) has all the rules.
 
 ### See how far a list is
 
@@ -340,115 +214,9 @@ After 15 seconds, and then each minute, the log says how far the list is:
 
 For a program, the state of a [background run](/workflow/long-requests#show-the-progress) has the same numbers.
 
-## Examples
+## Read next
 
-### Simple processing
-
-<div v-pre>
-
-```yaml
-# resources/example.yaml
-flow:
-  items:
-    - "apple"
-    - "banana"
-    - "cherry"
-
-chat:
-  context:
-    prompt: |
-      Item {{ get('index') + 1 }} of {{ get('count') }}: {{ get('current') }}
-      Describe this fruit.
-```
-
-</div>
-
-### With context
-
-<div v-pre>
-
-```yaml
-# resources/example.yaml
-flow:
-  items:
-    - "Introduction"
-    - "Main Content"
-    - "Conclusion"
-
-chat:
-  context:
-    prompt: |
-      Write the {{ get('current') }} section.
-      {{ get('prev') ? 'Previous section was: ' + get('prev') : 'This is the first section.' }}
-      {{ get('next') ? 'Next section will be: ' + get('next') : 'This is the last section.' }}
-```
-
-</div>
-
-### Skip specific items
-
-<div v-pre>
-
-```yaml
-# resources/example.yaml
-flow:
-  items:
-    - "process"
-    - "skip_this"
-    - "process"
-
-validations:
-  skip:
-  - get('current') == 'skip_this'
-
-chat:
-  context:
-    prompt: "Processing: {{ get('current') }}"
-```
-
-</div>
-
-A `skip` or `check` condition that reads the item (`item`, `get('current')`, `get('prev')`, `get('next')` or `get('index')`) counts for each item. A skipped item has no entry in the results, and the log says which items were left out. A condition that does not read the item counts once, for the full step. When a `check` fails for an item, the run stops with `validations.error`.
-
-When two items write to the same file, the last one replaces the first, and kdeps gives a warning. Put `get('index')` in the name of the file.
-
-### Conditional processing
-
-To run only some of the items, use `skip` on the value:
-
-<div v-pre>
-
-```yaml
-# resources/example.yaml
-flow:
-  items:
-    - "Task 1|high"
-    - "Task 2|low"
-    - "Task 3|high"
-
-validations:
-  skip:
-    - "!(get('current') contains '|high')"
-
-chat:
-  context:
-    prompt: "Handle high-priority task: {{ split(get('current'), '|')[0] }}"
-```
-
-</div>
-
-## Use cases
-
-- Run the same LLM prompt over each row of a dataset (summarize each document,
-  classify each ticket, translate each string).
-- Generate a multi-section document one section at a time, using `get('prev')`
-  and `get('next')` for continuity.
-- Fan a fixed list of URLs, files, or IDs through the `http_request`, `web_scraper`,
-  or `sql` component and collect the results.
-
-## See also
-
-- [Resources overview](/workflow/resources) - Resource configuration
-- [Expressions](/workflow/expressions) - Expression syntax
-- [Expression functions reference](/reference/expression-functions) - Complete function reference
-- [Python resource](/workflow/resources/python) - For complex batch processing
+- [Items reference](/reference/workflow/items) - every form of `item`, more sources of a list, and the rules of `parallel` and `resume`
+- [Lists of records](/workflow/lists) - sort, filter and count without a loop
+- [Loop](/workflow/loop) - repeat a step until a condition is true
+- [Error handling](/workflow/error-handling) - try again, or go on with a fallback

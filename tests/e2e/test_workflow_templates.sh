@@ -158,7 +158,7 @@ yt_stop
 "$KDEPS_BIN" build --to package . </dev/null >"$YT_DIR/package.log" 2>&1
 YT_FILES=$(tar tzf templated-1.0.0.kdeps 2>&1)
 yt_check "a package has the template" "$YT_FILES" "public/index.html.j2"
-if echo "$YT_FILES" | grep -q 'index.html$'; then
+if <<<"$YT_FILES" grep -q 'index.html$'; then
     test_failed "workflow templates - a package leaves out the rendered page" "$YT_FILES"
 else
     test_passed "workflow templates - a package leaves out the rendered page"

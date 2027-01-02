@@ -390,7 +390,7 @@ kdeps upgrade --check                 # newest registries; list what is newer, i
 kdeps upgrade                         # the chosen profile and every asset installed since; lists the agents that have a newer version
 kdeps upgrade harness                 # every item in one set
 kdeps install harness/safety          # one item at its newest version (unpins it), with what it requires
-kdeps install harness/safety@1.2.0    # exactly that version, pinned (older = downgrade)
+kdeps install harness/safety@1.0.0    # exactly that version, pinned (older = downgrade)
 kdeps uninstall presets/frugal            # remove one item (restore with: kdeps install presets/frugal)
 kdeps list --assets                   # one line for each shelf: how many assets, their ~context tokens, how many are pinned or removed
 kdeps list --assets --verbose         # every item, its version, state, shelf and ~context tokens

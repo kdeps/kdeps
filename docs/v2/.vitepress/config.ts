@@ -183,6 +183,7 @@ const readingPath: [string, string, string][] = [
   ['Control flow', 'CORS', '/workflow/cors'],
   ['Control flow', 'Make a web page for your agent', '/workflow/web-page'],
   ['Control flow', 'Show your agent to other people', '/workflow/share'],
+  ['Control flow', 'Run agents in the background', '/workflow/background'],
   ['Control flow', 'Hear when an answer is wrong', '/workflow/feedback'],
   ['Control flow', 'Call your agent from a program', '/workflow/call-your-agent'],
   ['Control flow', 'Use your agent in Claude and Cursor', '/workflow/use-in-apps'],
@@ -230,6 +231,7 @@ const readingPath: [string, string, string][] = [
   ['Deploy', 'Put your agent online', '/deploy/online'],
   ['Deploy', 'Look after a running agent', '/deploy/operate'],
   ['Deploy', 'Keep an agent running', '/deploy/keep-running'],
+  ['Deploy', 'Get a message when an agent fails', '/deploy/alerts'],
   ['Deploy', 'Docker', '/deploy/docker'],
   ['Deploy', 'Kubernetes', '/deploy/kubernetes'],
   ['Deploy', 'Standalone binaries', '/deploy/binaries'],
@@ -238,6 +240,7 @@ const readingPath: [string, string, string][] = [
   ['Deploy', 'Data sovereignty', '/start/data-sovereignty'],
   ['Deploy', 'LLM server', '/llm-server/'],
   ['Share', 'Registry', '/registry/'],
+  ['Share', 'Sell your agent', '/registry/sell'],
   ['Share', 'Examples', '/examples/'],
 ]
 
@@ -295,6 +298,26 @@ const startMenu: MenuItem[] = [
   },
   helpMenu,
 ]
+
+// The copy button leaves out the comment at the end of a shell command. zsh,
+// the shell of a Mac, does not know `#` on the command line: it gives the words
+// of the comment to the command, and `kdeps doctor   # checks the setup` fails.
+const shellComments = {
+  name: 'shell-comments',
+  line(this: { options: { lang: string } }, line: any) {
+    if (!/^(bash|sh|shell|zsh)$/.test(this.options.lang)) return
+    const text = (node: any): string => node.value ?? (node.children ?? []).map(text).join('')
+    let before = ''
+    let comment = false
+    for (const span of line.children) {
+      const part = text(span)
+      const starts = /^\s*#(\s|$)/.test(part) && /\s#/.test(before.slice(-1) + part)
+      comment ||= starts && before.trim() !== ''
+      if (comment) span.properties.class = 'vp-copy-ignore'
+      before += part
+    }
+  }
+}
 
 export default defineConfig({
   title: 'kdeps',
@@ -485,6 +508,7 @@ export default defineConfig({
             { text: 'Execution flow', link: '/reference/workflow/execution-flow' },
             { text: 'Function calling', link: '/reference/workflow/tools' },
             { text: 'Input sources', link: '/reference/workflow/input-sources' },
+            { text: 'Items', link: '/reference/workflow/items' },
             { text: 'Listeners', link: '/reference/workflow/listeners' },
             { text: 'Resources overview', link: '/reference/workflow/resources' },
             { text: 'Secrets reference', link: '/reference/workflow/secrets' },
@@ -715,6 +739,7 @@ export default defineConfig({
             { text: 'Input sources', link: '/workflow/input-sources' },
             { text: 'Make a web page for your agent', link: '/workflow/web-page' },
             { text: 'Show your agent to other people', link: '/workflow/share' },
+            { text: 'Run agents in the background', link: '/workflow/background' },
             { text: 'Call your agent from a program', link: '/workflow/call-your-agent' },
             { text: 'Reminders and follow-ups', link: '/workflow/later' },
             { text: 'Requests that take minutes', link: '/workflow/long-requests' },
@@ -893,6 +918,7 @@ export default defineConfig({
             { text: 'Put your agent online', link: '/deploy/online' },
             { text: 'Look after a running agent', link: '/deploy/operate' },
             { text: 'Keep an agent running', link: '/deploy/keep-running' },
+            { text: 'Get a message when an agent fails', link: '/deploy/alerts' },
             { text: 'Docker', link: '/deploy/docker' },
             { text: 'Kubernetes', link: '/deploy/kubernetes' },
             { text: 'Web server mode', link: '/deploy/webserver' },
@@ -912,6 +938,7 @@ export default defineConfig({
             { text: 'Overview', link: '/registry/' },
             { text: 'Install an example', link: '/registry/#install-an-example' },
             { text: 'Share your own agent', link: '/registry/#share-your-own-agent' },
+            { text: 'Sell your agent', link: '/registry/sell' },
             { text: 'Registry commands', link: '/reference/registry/cli' },
             { text: 'Formula file', link: '/reference/registry/formula-spec' },
           ]
@@ -924,6 +951,7 @@ export default defineConfig({
           text: 'Examples',
           items: [
             { text: 'Overview', link: '/examples/' },
+            { text: 'Applications made with kdeps', link: '/examples/apps' },
             { text: 'Document summarizer', link: '/examples/file-processor' },
             { text: 'Batch processing', link: '/examples/batch-processing' },
             { text: 'Document search (RAG)', link: '/examples/rag-search' },
@@ -1040,6 +1068,7 @@ export default defineConfig({
       dark: 'vitesse-dark'
     },
     lineNumbers: true,
+    codeTransformers: [shellComments],
     container: {
       tipLabel: 'Tip',
       warningLabel: 'Warning',
@@ -1297,7 +1326,6 @@ export default defineConfig({
       'reference/workflow/expression-helpers': '/workflow/expression-helpers',
       'reference/workflow/cors': '/workflow/cors',
       'reference/workflow/sessions': '/workflow/sessions',
-      'reference/workflow/items': '/workflow/items',
       'reference/workflow/loop': '/workflow/loop',
       // Example pages: the short page and the walkthrough are one page now (2026-12).
       'reference/examples/agency': '/examples/agency',
@@ -1383,6 +1411,7 @@ async function writeLlmsTxt(srcDir: string, outDir: string) {
     '5. Write a case under `evals:` for each behavior, with `mock:` for the model steps, and run `kdeps test`. It needs no model and no port.',
     '6. When a request to `kdeps run --dev` fails, `kdeps replay --show` has what each step returned, and `kdeps replay` tries it again from that step after your change: ' + `${site}/workflow/debug`,
     '7. When a change made the project worse, `kdeps undo` takes it back, and `kdeps history` lists the versions: ' + `${site}/workflow/undo`,
+    '8. `kdeps run` does not return while the agent runs. Start it with `kdeps run --background`, read its output with `kdeps logs`, and end it with `kdeps stop`: ' + `${site}/workflow/background`,
     '',
     `Read the page of a task before you write its files: ${site}/workflow/components lists the tasks. Do not guess a key: the reference pages below hold every key.`,
     '',
