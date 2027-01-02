@@ -103,6 +103,7 @@ rm_new() {
     fi
     cd "rm-$tpl" || return 1
     if ! WHATSAPP_ACCESS_TOKEN=rm-wa-token WHATSAPP_PHONE_NUMBER_ID=123 \
+        WHATSAPP_VERIFY_TOKEN=rm-verify WHATSAPP_APP_SECRET=rm-secret \
         "$KDEPS_BIN" validate "$manifest" </dev/null >"$RM_DIR/$cell/validate.log" 2>&1; then
         test_failed "$cell: kdeps validate" "$(tail -5 "$RM_DIR/$cell/validate.log")"
         return 1

@@ -33,8 +33,8 @@ import (
 )
 
 // deployEnvNames lists the environment variables that a container of wf must
-// be given, whether they are set here or not: the token of each connector, the
-// key of each cloud model, each SQL and search connection, and each
+// be given, whether they are set here or not: the token of each connector and
+// listener, the key of each cloud model, each SQL and search connection, and each
 // env('NAME') with no fallback. A name in agentSettings.env has its value.
 func deployEnvNames(wf *domain.Workflow) []string {
 	cfg, err := config.LoadStruct()
@@ -45,6 +45,12 @@ func deployEnvNames(wf *domain.Workflow) []string {
 	names := requiredEnvNames(wf)
 	for _, tool := range refs.tools {
 		names = append(names, agent.DeclaredToolEnvNames(tool)...)
+	}
+	for _, l := range listenerNeeds(wf) {
+		names = append(names, (api.DeclaredSpec{HTTP: &api.HTTPToolSpec{Env: l.Env}}).EnvNames()...)
+		for _, tool := range l.Tools {
+			names = append(names, agent.DeclaredToolEnvNames(tool)...)
+		}
 	}
 	for _, backend := range refs.backends {
 		if config.OwnServer(cfg, backend) || backend == ownServerBackend(wf) {

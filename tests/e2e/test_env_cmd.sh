@@ -74,3 +74,54 @@ if "$KDEPS_BIN" env "$TMP/missing.yaml" 2>/dev/null; then
 else
   test_passed "env - missing file errors"
 fi
+
+# What a variable is comes from the .env.example of the project.
+cat >"$TMP/resources/respond.yaml" <<'YAML'
+actionId: respond
+name: respond
+apiResponse:
+  success: true
+  response:
+    shop: "{{ env('E2E_SHOP_URL') }}"
+YAML
+printf '# The shop to read.\n# One of: http://eu.test, http://us.test\nE2E_SHOP_URL=\n' >"$TMP/.env.example"
+
+OUTPUT=$("$KDEPS_BIN" env "$TMP/workflow.yaml" 2>/dev/null </dev/null || true)
+if grep -qx "# The shop to read." <<<"$OUTPUT" && grep -qx "export E2E_SHOP_URL=" <<<"$OUTPUT" &&
+  bash -n <<<"$OUTPUT"; then
+  test_passed "env - the lines for the shell say what each variable is"
+else
+  test_failed "env - the lines for the shell say what each variable is" "Output: $OUTPUT"
+fi
+
+# In a terminal it asks, and saves the answers in .env. Python gives the
+# terminal; Windows has no pty module.
+if python3 -c 'import pty' 2>/dev/null; then
+  OUTPUT=$(KDEPS_API_AUTH_TOKEN=e2e timeout 60 python3 - "$KDEPS_BIN" "$TMP" <<'PY' 2>&1 || true
+import os, pty, sys
+pid, fd = pty.fork()
+if pid == 0:
+    os.execv(sys.argv[1], [sys.argv[1], "env", sys.argv[2]])
+seen, answered = b"", False
+while True:
+    try:
+        part = os.read(fd, 4096)
+    except OSError:
+        break
+    if not part:
+        break
+    seen += part
+    if not answered and b"another value: " in seen:
+        answered = True
+        os.write(fd, b"2\n")
+os.waitpid(pid, 0)
+print(seen.decode(errors="replace"))
+PY
+  )
+  if grep -q "The shop to read." <<<"$OUTPUT" && grep -q "Each value is set" <<<"$OUTPUT" &&
+    grep -qx "E2E_SHOP_URL=http://us.test" "$TMP/.env"; then
+    test_passed "env - asks in a terminal and saves the answer in .env"
+  else
+    test_failed "env - asks in a terminal and saves the answer in .env" "Output: $OUTPUT"
+  fi
+fi

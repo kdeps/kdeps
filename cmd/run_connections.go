@@ -20,6 +20,7 @@ package cmd
 
 import (
 	"bufio"
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -36,6 +37,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/executor"
 	"github.com/kdeps/kdeps/v3/pkg/executor/llm"
+	"github.com/kdeps/kdeps/v3/pkg/input/listen"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
@@ -215,13 +217,17 @@ func promptMissingConfig(
 // kdeps run makes the API token and the default backend itself, so they do
 // not fail here.
 func checkRuntimeConfig(workflows ...*domain.Workflow) error {
-	return runtimeConfigError(false, workflows)
+	return runtimeConfigError(false, true, workflows)
 }
 
 // runtimeConfigError is checkRuntimeConfig; with quiet it prints nothing.
-func runtimeConfigError(quiet bool, workflows []*domain.Workflow) error {
+// listens is false for an agent that starts no listener, as with --mcp.
+func runtimeConfigError(quiet, listens bool, workflows []*domain.Workflow) error {
 	refs, modelBackends, _ := scanWorkflows(workflows)
 	missingEnvs, gaps := missingToolsAndEnv(workflows)
+	if listens {
+		gaps = withListenerGaps(gaps, workflows)
+	}
 	var missingConns []connRef
 	var missingKeys []string
 	if len(refs) > 0 || len(modelBackends) > 0 {
@@ -470,15 +476,73 @@ func missingToolsAndEnv(workflows []*domain.Workflow) ([]string, []toolGap) {
 	}
 	for _, t := range tools {
 		if err := agent.DeclaredToolMissingEnv(t); err != nil {
-			gap := toolGap{name: t, text: err.Error()}
-			var unset *api.EnvUnsetError
-			if errors.As(err, &unset) {
-				gap.name, gap.sources = unset.Tool, unset.Sources
-			}
-			gaps = append(gaps, gap)
+			gaps = append(gaps, gapOf(t, err))
 		}
 	}
 	return envs, append(gaps, missingModels(workflows)...)
+}
+
+// gapOf is the gap that err, of the tool or listener name, tells of.
+func gapOf(name string, err error) toolGap {
+	gap := toolGap{name: name, text: err.Error()}
+	var unset *api.EnvUnsetError
+	if errors.As(err, &unset) {
+		gap.name, gap.sources = unset.Tool, unset.Sources
+	}
+	return gap
+}
+
+// withListenerGaps adds to gaps what the listeners of the workflows need and
+// that is not set. A value that gaps has already is not there two times.
+func withListenerGaps(gaps []toolGap, workflows []*domain.Workflow) []toolGap {
+	known := map[string]bool{}
+	for _, g := range gaps {
+		for _, sources := range g.sources {
+			known[strings.Join(sources, "|")] = true
+		}
+	}
+	add := func(name string, err error) {
+		if err == nil {
+			return
+		}
+		gap := gapOf(name, err)
+		gap.sources = slices.DeleteFunc(slices.Clone(gap.sources), func(sources []string) bool {
+			key := strings.Join(sources, "|")
+			seen := known[key]
+			known[key] = true
+			return seen
+		})
+		if len(gap.sources) > 0 {
+			gaps = append(gaps, gap)
+		}
+	}
+	for _, wf := range workflows {
+		for _, l := range listenerNeeds(wf) {
+			add(l.name, (api.DeclaredSpec{HTTP: &api.HTTPToolSpec{Env: l.Env}}).MissingEnv(l.name))
+			for _, t := range l.Tools {
+				add(t, agent.DeclaredToolMissingEnv(t))
+			}
+		}
+	}
+	return gaps
+}
+
+// listenerNeed is what the listener name needs to start.
+type listenerNeed struct {
+	name string
+	listen.Needs
+}
+
+// listenerNeeds lists what each listener of wf needs. A listener that cannot be
+// read is not in the list: kdeps run names it.
+func listenerNeeds(wf *domain.Workflow) []listenerNeed {
+	var out []listenerNeed
+	for _, spec := range listenSpecs(wf) {
+		if needs, err := listen.NeedsOf(spec); err == nil {
+			out = append(out, listenerNeed{name: cmp.Or(spec.ID, spec.Listener, "listen"), Needs: needs})
+		}
+	}
+	return out
 }
 
 // missingModels names the chats that have no model to call: model: router

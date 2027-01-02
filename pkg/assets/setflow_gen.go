@@ -45,7 +45,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the executor defaults fill it in", Here: true},
 			{Label: "the executor runs the resource"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps validate", "kdeps run", "kdeps ask", "kdeps measure", "kdeps export mcp", "kdeps build"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps ask", "kdeps measure", "kdeps export mcp", "kdeps build"},
 		Code:   []string{"kdeps (agent loop)", "config.GetDefaults"},
 	},
 	"docker": {
@@ -114,7 +114,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "its transport (poll, websocket, ...) starts"},
 			{Label: "each event runs the workflow once"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps run", "kdeps validate", "kdeps map", "kdeps explain", "kdeps replay"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps run", "kdeps new", "kdeps build", "kdeps doctor", "kdeps env", "kdeps map"},
 		Code:   []string{"kdeps (agent loop)", "listen.WakeAddrs", "listen.readListenerAsset"},
 	},
 	"memory": {
@@ -168,7 +168,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "kdeps sends the request"},
 			{Label: "the reply comes back"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps new", "kdeps run", "kdeps config", "kdeps doctor", "kdeps alerts", "kdeps build"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps validate", "kdeps new", "kdeps run", "kdeps config", "kdeps doctor", "kdeps alerts", "kdeps env"},
 		Code:   []string{"kdeps (agent loop)", "config.LoadWithAgent", "config.assetProviders"},
 	},
 	"recipes": {
@@ -189,7 +189,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the schema checks it", Here: true},
 			{Label: "the workflow is accepted, or each error is named"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps validate", "kdeps run", "kdeps schema", "kdeps alerts", "kdeps doctor", "kdeps env"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps validate", "kdeps run", "kdeps schema", "kdeps alerts", "kdeps doctor", "kdeps explain"},
 		Code:   []string{"kdeps (agent loop)", "validator.NewSchemaValidator", "validator.schemaFS"},
 	},
 	"templates": {
@@ -211,7 +211,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "kdeps runs it"},
 			{Label: "the result goes back to the model"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps validate", "kdeps run", "kdeps doctor", "kdeps env", "kdeps install", "kdeps list"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps validate", "kdeps run", "kdeps doctor", "kdeps install", "kdeps list", "kdeps uninstall"},
 		Code:   []string{"kdeps (agent loop)", "agent.CheckChatSettings", "agent.definedAs"},
 	},
 }

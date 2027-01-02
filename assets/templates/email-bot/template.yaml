@@ -1,12 +1,9 @@
-version: 1.0.1
+version: 1.0.2
 kdeps: ">=3.50.1"
 requires:
   components/email_send: ">=1.2.0"
-# kdeps new prints each setup entry as a line that sets it, before the run line.
+# kdeps new names each setup entry before the run line. What a variable is:
+# pkg/envhelp/variables.yaml.
 setup:
   - env: EMAIL_ADDRESS
-    value: "<your address>"
-    note: "the mailbox that the agent reads"
   - env: EMAIL_PASSWORD
-    value: "<app password>"
-    note: "Gmail: make one at https://myaccount.google.com/apppasswords (or the vault secret email_password). Outlook: run kdeps secret sign-in instead"
