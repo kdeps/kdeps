@@ -40,7 +40,7 @@ tp_new() {
         return 1
     fi
     cd "t-$tpl" || return 1
-    if ! WHATSAPP_ACCESS_TOKEN=tpl-wa-token WHATSAPP_PHONE_NUMBER_ID=123 \
+    if ! WHATSAPP_ACCESS_TOKEN=tpl-wa-token WHATSAPP_PHONE_NUMBER_ID=123 WHATSAPP_VERIFY_TOKEN=v WHATSAPP_APP_SECRET=s \
         "$KDEPS_BIN" validate "$manifest" </dev/null >"$TP_DIR/$tpl-validate.log" 2>&1; then
         test_failed "templates - $tpl: kdeps validate" "$(tail -5 "$TP_DIR/$tpl-validate.log")"
         return 1
@@ -289,7 +289,7 @@ tp_test_every_template() {
     done
 }
 
-# A template that needs setup prints a line for each variable between "cd"
+# A template that needs setup prints kdeps env with each variable between "cd"
 # and "kdeps run --dev". Set to any value, exactly those variables make
 # kdeps validate pass.
 tp_setup_lines() {
@@ -301,8 +301,8 @@ tp_setup_lines() {
             test_failed "templates - $tpl: kdeps new prints the setup lines" "kdeps new failed"
             continue
         }
-        vars=$(awk '/^Next steps:/ {on=1; next} on && /^  export / {sub(/^  export /, ""); sub(/=.*/, ""); print} on && /^$/ {exit}' "$log")
-        if [ -n "$vars" ] && awk '/^  cd /{c=NR} /^  export /{if(!e)e=NR} /^  kdeps run --dev/{r=NR} END{exit !(c && e>c && r>e)}' "$log"; then
+        vars=$(awk '/^Next steps:/ {on=1; next} on && /^  kdeps env / {sub(/.* asks for /, ""); gsub(/, /, "\n"); print} on && /^$/ {exit}' "$log")
+        if [ -n "$vars" ] && awk '/^  cd /{c=NR} /^  kdeps env /{e=NR} /^  kdeps run --dev/{r=NR} END{exit !(c && e>c && r>e)}' "$log"; then
             test_passed "templates - $tpl: kdeps new prints the setup lines before the run line ($(echo $vars))"
         else
             test_failed "templates - $tpl: kdeps new prints the setup lines before the run line" "$(grep -A8 'Next steps' "$log")"

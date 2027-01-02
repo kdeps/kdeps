@@ -207,7 +207,7 @@ func missingWithoutShell(pkg *WorkflowPackage) error {
 	if _, err := config.LoadProjectDotEnv(dotEnvDirs(pkg.PackageDir)...); err != nil {
 		return err
 	}
-	return runtimeConfigError(true, []*domain.Workflow{pkg.Workflow})
+	return runtimeConfigError(true, false, []*domain.Workflow{pkg.Workflow})
 }
 
 func setEnviron(vars []string) {

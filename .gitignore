@@ -226,6 +226,7 @@ pkg/**/**/*.yaml
 # Embedded maps are source.
 !pkg/executor/llm/model_errors.yaml
 !pkg/notices/notices.yaml
+!pkg/envhelp/variables.yaml
 !pkg/suggest/everyday.yaml
 !pkg/editorschema/describe.yaml
 pkg/**/**/*.cover

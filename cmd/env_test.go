@@ -71,21 +71,10 @@ func TestPrintEnvExportsNilAndAPI(t *testing.T) {
 	if !strings.Contains(string(errB), "kdeps env export") {
 		t.Fatalf("stderr: %s", errB)
 	}
-
-	t.Setenv("KDEPS_API_AUTH_TOKEN", "")
-	oldStdout := os.Stdout
-	r, w, _ := os.Pipe()
-	os.Stdout = w
-	printAuthTokenEnvExport(true)
-	printAuthTokenEnvExport(false)
-	_ = w.Close()
-	os.Stdout = oldStdout
-	_, _ = io.ReadAll(r)
 }
 
-func TestPrintLLMKeyAndConnectionExports(_ *testing.T) {
+func TestPrintConnectionExports(_ *testing.T) {
 	cfg := &config.Config{}
-	printLLMKeyEnvExports(cfg, []string{"openai", "anthropic", ""})
 	printConnectionEnvExports(cfg, nil)
 	printConnectionEnvExports(cfg, []connRef{{kind: "sql", name: "main"}})
 }

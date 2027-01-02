@@ -211,7 +211,7 @@ func agentSetup(dir string) []templateSetup {
 	vars, _ := agentNeeds(dir)
 	var setup []templateSetup
 	for _, name := range vars {
-		setup = append(setup, templateSetup{Env: name, Value: "<value>"})
+		setup = append(setup, templateSetup{Env: name})
 	}
 	return setup
 }

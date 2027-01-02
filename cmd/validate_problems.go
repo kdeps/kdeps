@@ -54,7 +54,7 @@ type validation struct {
 
 // runtimeConfig is checkRuntimeConfig. With skipEnv it only warns.
 func (v *validation) runtimeConfig(workflows ...*domain.Workflow) error {
-	err := runtimeConfigError(v.skipEnv, workflows)
+	err := runtimeConfigError(v.skipEnv, true, workflows)
 	if err == nil {
 		return nil
 	}
