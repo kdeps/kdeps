@@ -179,7 +179,8 @@ func startSplitServers(
 	if os.Getenv(scaleDirectEnv) == "" {
 		printTryIt(workflow, apiAddr)
 	}
-	if shareErr := printShare(os.Stdout, thisScreen(), sharedServers{api: httpServer}, workflow, apiAddr); shareErr != nil {
+	shareErr := printShare(os.Stdout, thisScreen(), sharedServers{api: httpServer}, workflow, apiAddr)
+	if shareErr != nil {
 		return shareErr
 	}
 
