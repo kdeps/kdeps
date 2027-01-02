@@ -87,15 +87,12 @@ var promptAtTerminalFunc = llminput.AtTerminal
 const promptServerWait = 10 * time.Second
 
 // serverStarts tells the prompt, if there is one, and the other kdeps commands
-// that the server of workflow opens addr. The caller calls the function that it
-// returns when the server ended.
-func serverStarts(workflow *domain.Workflow, addr string) context.CancelFunc {
-	ctx, ended := context.WithCancel(processRoot())
+// that the server of workflow opens addr. ctx ends with the server.
+func serverStarts(ctx context.Context, workflow *domain.Workflow, addr string) {
 	go announceServer(ctx, workflow, addr)
 	if waits := openPrompt.server.Swap(nil); waits != nil {
 		*waits <- addr
 	}
-	return ended
 }
 
 // waitForServer waits until the server next to the prompt is open, so that
