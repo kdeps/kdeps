@@ -92,6 +92,8 @@ func createHTTPServerWithEngine(
 	httpServer.SetWorkflowPath(workflowPath)
 	if devMode {
 		setupDevMode(httpServer, workflowPath)
+		httpServer.Loaded = eng.Loaded
+		httpServer.GoBack = func() string { return goBackLine(workflowPath) }
 	}
 	return httpServer, nil
 }

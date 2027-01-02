@@ -159,6 +159,7 @@ const readingPath: [string, string, string][] = [
   ['Data and checks', 'Ask a person first', '/workflow/approvals'],
   ['Data and checks', 'See how the steps fit together', '/workflow/see-the-steps'],
   ['Data and checks', 'Debug on your computer', '/workflow/debug'],
+  ['Data and checks', 'Go back after a change', '/workflow/undo'],
   ['The model', 'LLM resource', '/workflow/resources/llm'],
   ['The model', 'Local models', '/start/local-models'],
   ['The model', 'LLM backends', '/workflow/resources/llm-backends'],
@@ -733,6 +734,7 @@ export default defineConfig({
             { text: 'Ask a person first', link: '/workflow/approvals' },
             { text: 'See how the steps fit together', link: '/workflow/see-the-steps' },
             { text: 'Debug on your computer', link: '/workflow/debug' },
+            { text: 'Go back after a change', link: '/workflow/undo' },
           ]
         },
         {
@@ -1380,6 +1382,7 @@ async function writeLlmsTxt(srcDir: string, outDir: string) {
     '4. After each change, run `kdeps validate --format json`. It names the file, the line and the correction.',
     '5. Write a case under `evals:` for each behavior, with `mock:` for the model steps, and run `kdeps test`. It needs no model and no port.',
     '6. When a request to `kdeps run --dev` fails, `kdeps replay --show` has what each step returned, and `kdeps replay` tries it again from that step after your change: ' + `${site}/workflow/debug`,
+    '7. When a change made the project worse, `kdeps undo` takes it back, and `kdeps history` lists the versions: ' + `${site}/workflow/undo`,
     '',
     `Read the page of a task before you write its files: ${site}/workflow/components lists the tasks. Do not guess a key: the reference pages below hold every key.`,
     '',

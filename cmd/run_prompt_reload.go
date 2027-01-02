@@ -38,6 +38,7 @@ type promptReload struct {
 	out    io.Writer
 	seen   string // the files at the last look
 	broken bool   // the last save did not load
+	loaded func() // called after a save that loads; nil: nobody asks
 }
 
 func newPromptReload(path string, out io.Writer) *promptReload {
@@ -58,7 +59,13 @@ func (r *promptReload) next() *domain.Workflow {
 	if err != nil {
 		r.broken = true
 		fmt.Fprintln(r.out, notices.Text("run.reload_failed", "error", strings.TrimSpace(err.Error())))
+		if line := goBackLine(r.path); line != "" {
+			fmt.Fprintln(r.out, "    "+line)
+		}
 		return nil
+	}
+	if r.loaded != nil {
+		r.loaded()
 	}
 	if r.broken {
 		fmt.Fprintln(r.out, notices.Text("run.reload_fixed"))

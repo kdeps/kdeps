@@ -819,6 +819,34 @@ replay.saved: |-
 # After it: chat steps whose mock: kdeps cannot write.
 replay.saved_by_hand: "The test calls the model for {steps}. To test without a model, write what the model would say under mock:."
 
+# Below a change of kdeps add, rename, remove, model or validate --fix.
+undo.hint: "Take it back: {command}"
+# The same commands, when the project could not be kept first.
+undo.not_kept: "kdeps undo cannot take this back: {error}"
+# kdeps undo, kdeps history: KDEPS_KEEP_VERSIONS=false.
+undo.off: "No version is kept: KDEPS_KEEP_VERSIONS is false. Unset it to keep the versions from now on."
+# kdeps undo: nothing to go back to.
+undo.none: "There is no earlier version. kdeps keeps one each time kdeps run --dev loads a change, and before each command that changes the project."
+undo.no_redo: "There is no later version to go forward to. To see the versions: kdeps history"
+undo.no_working: "No other version answered a request of kdeps run --dev or passed its tests. To see the versions: kdeps history"
+# kdeps undo: {version} is "version 3 (10:42:03, kdeps model llama3.2)".
+undo.done: "The project is in {version} again:"
+undo.would: "kdeps undo would go to {version}, and nothing was changed now:"
+undo.same: "Nothing is different from {version}."
+undo.since: "Changed since {version}:"
+undo.again: "Changed your mind: {command}"
+undo.see_lines: "To see each line: {command}"
+undo.large: "Not changed, because kdeps keeps no file of more than 1 MB: {files}"
+undo.named: |-
+  Version {number} has the name "{name}".
+  To go back to it: {command}
+undo.list_next: |-
+
+  Take back the last change: {undo}
+  What changed since a version: {history}
+# Below the error of a project that does not load: the last version did.
+undo.go_back: "Go back to the version of {at}, which loaded: {command}"
+
 # kdeps feedback --save --expect: the test that it wrote.
 feedback.saved: |-
   Wrote the test in {file}. It has the data of the request: read it before you share the project.

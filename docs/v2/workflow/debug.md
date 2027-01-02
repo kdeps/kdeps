@@ -20,6 +20,7 @@ read the error -> read what each step returned -> correct -> kdeps replay -> kee
 | See also the input of each step, and what the model got | [Record the run](#record-the-run) with `--instrument=NAME` |
 | Know why a field of the answer is `null` | Run `kdeps test`, or read the warning in the terminal: [A field of the answer is null](/reference/troubleshooting#a-field-of-the-answer-is-null) |
 | Keep the request, so that the fault cannot come back | [`kdeps replay --save NAME`](#keep-the-input-as-a-test) |
+| Take back the change that caused it | [`kdeps undo`](/workflow/undo), in a release after 3.49.0 |
 | Let a model find the fault | [`kdeps instrument show NAME`](#give-the-run-to-a-model) |
 
 In kdeps 3.48.0 and older, which have no `kdeps replay`, [record the run](#record-the-run) to see the data, send the `curl` command again after a change, and write the [test](#write-the-test-yourself) yourself.

@@ -558,7 +558,7 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 
 	workflow, err := parseWorkflowStep(workflowPath)
 	if err != nil {
-		return err
+		return withGoBack(err, workflowPath)
 	}
 	defer joinAgency(workflow, workflowPath)()
 	loadAgentProfile(workflow.Metadata.Name)
@@ -567,7 +567,7 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 	}
 
 	if validateErr := validateWorkflowAndSecrets(workflow, workflowPath); validateErr != nil {
-		return validateErr
+		return withGoBack(validateErr, workflowPath)
 	}
 	if flags.DevMode {
 		printDevWarnings(progressOut(), workflow, workflowPath)
