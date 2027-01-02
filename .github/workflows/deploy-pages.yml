@@ -43,7 +43,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Build kdeps binary
-        run: make build
+        run: make build STATIC=1  # then the image gets this kdeps, not the newest release
       - name: Follow the Docker and Kubernetes pages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # kdeps build reads releases/latest
@@ -64,7 +64,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Build kdeps binary
-        run: make build
+        run: make build STATIC=1  # then the image gets this kdeps, not the newest release
       - name: Build an image with Ollama, and ask it
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # kdeps build reads releases/latest
@@ -81,7 +81,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Build kdeps binary
-        run: make build
+        run: make build STATIC=1  # then the image gets this kdeps, not the newest release
       - name: Follow the page Put your agent online
         env:
           KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
