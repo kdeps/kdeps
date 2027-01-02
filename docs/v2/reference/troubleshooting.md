@@ -144,6 +144,13 @@ Fix: free some space, then run the command again. `kdeps clean` shows what kdeps
 
 If `kdeps new` stopped halfway, add `--force` to the next try: the folder is there already.
 
+### The kdeps assets are not installed {#kdeps-assets-are-not-installed}
+
+kdeps needs its parts, such as the schemas, and cannot download them.
+
+- **On your computer:** connect to the network and run the command again, or run the `kdeps install ...` command of the message.
+- **In a binary of `kdeps build --to binary`, on a machine with no network:** the binary was built from a folder (kdeps 3.49.0 and older). Package the project first and build from the `.kdeps` file: see [`kdeps build --to binary`](/reference/deploy/cli#kdeps-bundle-prepackage).
+
 ### Your account may not use a folder
 
 ```

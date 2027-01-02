@@ -10,7 +10,7 @@ Overview: [kdeps deploy](/deploy/).
 | [`kdeps build`](#kdeps-bundle-build) | A Docker image (`--to docker`, the default) |
 | [`kdeps build --to package`](#kdeps-bundle-package) | One file that `kdeps run` starts |
 | [`kdeps build --to binary`](#kdeps-bundle-prepackage) | A program that runs with no kdeps installed |
-| [`kdeps build --to iso`](#kdeps-export-iso) | An image that starts on bare metal or in a virtual machine |
+| [`kdeps build --to iso`](#kdeps-export-iso) | An ISO that starts the agent in a virtual machine |
 | [`kdeps build --to k8s`](#kdeps-export-k8s) | The files for Kubernetes |
 
 Each flag belongs to some of these. `kdeps build --help` names them, and a flag that does nothing is an error. kdeps before 3.47 had other names for these: see [Names that changed](/reference/cli#names-that-changed).
@@ -73,6 +73,15 @@ kdeps build --to binary [directory|package.kdeps|package.kagency] [flags]
 ```
 
 With no path, it takes the project in the current folder. It packs a project first, so you do not run `kdeps build --to package` before.
+
+::: warning For a machine with no network, make the package first
+On a new computer, `kdeps build --to binary` of a folder can leave out a part of kdeps that the binary needs (3.49.0 and older). The binary then downloads it at its start, and with no network it stops and says that [the kdeps assets are not installed](/reference/troubleshooting#kdeps-assets-are-not-installed). Make the package first, and give that file:
+
+```bash
+kdeps build --to package my-agent/
+kdeps build --to binary my-agent-1.0.0.kdeps --include-models
+```
+:::
 
 **Flags:**
 
@@ -149,13 +158,21 @@ kdeps build myapp-1.0.0.kdeps                          # From package
 
 ## `kdeps build --to iso` {#kdeps-export-iso}
 
-Export a workflow as a bootable image (ISO, raw disk, or qcow2) using LinuxKit.
+Make an ISO that starts your agent in a virtual machine, with no other system on it. It needs Docker. kdeps downloads LinuxKit, the program that makes the image.
 
 ```bash
 kdeps build --to iso [path] [flags]
 ```
 
-The ISO boots offline. It has no login console and installs no packages at boot.
+The ISO starts with no network. It has no login console and installs no packages at boot.
+
+**What to know before you build one:**
+
+- **It keeps no data.** An ISO is read-only, so a database, a conversation and a saved file are gone after each restart. For an agent that stores data, use [Docker with a volume](/deploy/docker), or a [database server](/workflow/databases).
+- **Use it in a virtual machine, as a CD/DVD drive.** With kdeps 3.49.0 and older, an ISO on a USB drive does not start: the kernel looks for a CD drive.
+- **Use the default format.** With kdeps 3.49.0 and older, the images of `--format raw` and `--format qcow2` do not start.
+- **Build it on the same kind of processor.** An ISO for an ARM computer needs an ARM computer, or a GitHub runner such as `ubuntu-24.04-arm`. With kdeps 3.49.0 and older, `--arch` for another processor stops with `could not pull image`.
+- **An agency** does not build as an ISO with kdeps 3.49.0 and older (`failed to add workflow.yaml`). Build a [Docker image](/deploy/docker) or a [binary](/deploy/binaries) of it.
 
 An ISO cannot take env at boot. For a workflow with an `apiServer`, kdeps writes the API auth token into the image at build time:
 
@@ -172,7 +189,7 @@ ISO_TOKEN=... kdeps build --to iso . --api-token-env ISO_TOKEN   # read another 
 
 The token is inside the image. Store the ISO as a secret.
 
-See `kdeps build --to iso --help` for the full list of formats and flags.
+See `kdeps build --to iso --help` for the full list of flags.
 
 ### Start the image {#start-the-image}
 
@@ -196,25 +213,18 @@ Then, when it has started: curl http://localhost:16395/health
 - With `-accel kvm` (Linux) or `-accel hvf` (macOS) the image starts in some seconds. On a computer with neither, or with another processor than the image, the command has `-cpu max`: QEMU then emulates the processor, and the first answer of the agent can take more than a minute.
 - `kdeps build --to iso --verbose` also prints the steps below.
 
-**A USB drive** (`--format iso`)
-
-1. Write the file to the drive: `sudo dd if=my-agent-1.0.0.iso of=/dev/sdX bs=4M status=progress`. `/dev/sdX` is the drive: `dd` deletes what is on it.
-2. Start the computer from the drive in UEFI mode, with Secure Boot off. The agent starts by itself.
-
-**A disk of a computer** (`--format raw`)
-
-Write the file to the disk with the same `dd` command, and start the computer in BIOS (Legacy) mode.
+**A computer of its own, with no virtual machine:** install Linux on it, and [keep the agent running](/deploy/keep-running) with systemd. That agent also keeps its data.
 
 **VMware, VirtualBox, Proxmox and Hyper-V**
 
-| Program | `--format iso` | `--format raw` or `qcow2` |
-| :--- | :--- | :--- |
-| VMware | New VM: guest OS Other Linux (64-bit), firmware EFI. Attach the ISO as CD/DVD. For ESXi, upload the ISO to a datastore first. | `qemu-img convert -f raw -O vmdk FILE FILE.vmdk` (`-f qcow2` for qcow2), then attach the `.vmdk` as the disk. |
-| VirtualBox | New VM: type Linux, version Other Linux (64-bit). Settings > System > Enable EFI. Settings > Storage > add the ISO as optical drive. | `VBoxManage convertfromraw FILE FILE.vdi --format VDI` (for qcow2: `qemu-img convert -f qcow2 -O vdi FILE FILE.vdi`), then attach the `.vdi` as the disk. |
-| Proxmox VE | Upload the ISO (Datacenter > Storage > ISO Images). Create a VM: OS type Linux, BIOS OVMF (UEFI), machine q35. Add the ISO as CD/DVD drive. | `qm importdisk <vmid> FILE local-lvm`, then attach the disk to the VM. |
-| Hyper-V | New VM: Generation 2. Settings > Security: Secure Boot off. Add the ISO as DVD drive, first in the boot order. | |
+| Program | Settings |
+| :--- | :--- |
+| VMware | New VM: guest OS Other Linux (64-bit), firmware EFI. Attach the ISO as CD/DVD. For ESXi, upload the ISO to a datastore first. |
+| VirtualBox | New VM: type Linux, version Other Linux (64-bit). Settings > System > Enable EFI. Settings > Storage > add the ISO as optical drive. |
+| Proxmox VE | Upload the ISO (Datacenter > Storage > ISO Images). Create a VM: OS type Linux, BIOS OVMF (UEFI), machine q35. Add the ISO as CD/DVD drive. |
+| Hyper-V | New VM: Generation 2. Settings > Security: Secure Boot off. Add the ISO as DVD drive, first in the boot order. |
 
-Give the virtual machine 2 GB of memory or more.
+Give the virtual machine 1 GB of memory or more, and 4 GB or more with a model such as `llama3.2` inside. The agent answers within a minute after the start.
 
 ---
 
