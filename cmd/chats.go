@@ -417,7 +417,7 @@ func around(text, word string) string {
 	lower := []rune(strings.ToLower(string(runes)))
 	at := strings.Index(string(lower), strings.ToLower(word))
 	if at < 0 || len(lower) != len(runes) {
-		return shorten(text, 2*foundAround) //nolint:mnd // both sides
+		return shorten(text, chatWidth)
 	}
 	at = len([]rune(string(lower)[:at]))
 	from, to := max(0, at-foundAround), min(len(runes), at+len([]rune(word))+foundAround)
