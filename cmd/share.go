@@ -29,7 +29,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync/atomic"
 
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
@@ -48,23 +47,9 @@ const (
 	// address of this computer.
 	shareOnNetwork = "network"
 	everyAddress   = "0.0.0.0"
+	// qrIndent is the number of spaces before a QR code.
+	qrIndent = 2
 )
-
-// share is a kdeps run --share: where other people open the agent.
-type share struct {
-	// base is the address up to the path, such as https://my.tunnel, or "" for
-	// http or https on host and the port of the server.
-	base string
-	host string
-	// others are more addresses of this computer.
-	others []string
-}
-
-// activeShare is the --share of this process, or nil. The start of a server
-// reads it: the servers of a run start in several ways.
-//
-//nolint:gochecknoglobals // one run per process; tests put it back
-var activeShare atomic.Pointer[share]
 
 func addShareFlag(runCmd *cobra.Command, flags *RunFlags) {
 	runCmd.Flags().StringVar(&flags.Share, shareFlag, "",
@@ -79,7 +64,12 @@ func addShareFlag(runCmd *cobra.Command, flags *RunFlags) {
 // applyShareFlag reads the value of --share, and lets other computers reach
 // the server when hostIp keeps it on this one.
 func applyShareFlag(workflow *domain.Workflow, value string) error {
-	activeShare.Store(nil)
+	return applyShare(workflow, value, networkAddresses)
+}
+
+// applyShare is applyShareFlag with find, which lists the addresses of this
+// computer.
+func applyShare(workflow *domain.Workflow, value string, find func() ([]string, error)) error {
 	if value == "" {
 		return nil
 	}
@@ -87,12 +77,12 @@ func applyShareFlag(workflow *domain.Workflow, value string) error {
 	if s.APIServer == nil && s.WebServer == nil {
 		return errors.New(notices.Text("share.no_server"))
 	}
-	shared, err := newShare(value, s.GetHostIP())
+	shared, err := newShare(value, s.GetHostIP(), find)
 	if err != nil {
 		return err
 	}
-	activeShare.Store(shared)
-	if shared.base != "" {
+	s.Shared = shared
+	if shared.Base != "" {
 		return nil // a tunnel comes from this computer
 	}
 	if s.APIServer != nil && executorLLM.IsLoopbackHost(s.APIServer.HostIP) {
@@ -106,33 +96,33 @@ func applyShareFlag(workflow *domain.Workflow, value string) error {
 
 // sharedBindHost is the host that the server listens on: with --share, this
 // computer only becomes every address.
-func sharedBindHost(host string) string {
-	if shared := activeShare.Load(); shared != nil && shared.base == "" && executorLLM.IsLoopbackHost(host) {
+func sharedBindHost(workflow *domain.Workflow, host string) string {
+	if shared := workflow.Settings.Shared; shared != nil && shared.Base == "" && executorLLM.IsLoopbackHost(host) {
 		return everyAddress
 	}
 	return host
 }
 
-func newShare(value, hostIP string) (*share, error) {
+func newShare(value, hostIP string, find func() ([]string, error)) (*domain.SharedAddress, error) {
 	if value != shareOnNetwork {
 		return shareAt(value)
 	}
 	if ip := net.ParseIP(hostIP); ip != nil && !ip.IsLoopback() && !ip.IsUnspecified() {
-		return &share{host: hostIP}, nil // the server listens on this address only
+		return &domain.SharedAddress{Host: hostIP}, nil // the server listens on this address only
 	}
-	addresses, err := networkAddressesFunc()
+	addresses, err := find()
 	if err != nil {
 		return nil, fmt.Errorf("find the address of this computer: %w", err)
 	}
 	if len(addresses) == 0 {
 		return nil, errors.New(notices.Text("share.no_network"))
 	}
-	return &share{host: addresses[0], others: addresses[1:]}, nil
+	return &domain.SharedAddress{Host: addresses[0], Others: addresses[1:]}, nil
 }
 
 // shareAt reads the ADDRESS of --share=ADDRESS: a web address, or the name or
 // the IP address of this computer.
-func shareAt(value string) (*share, error) {
+func shareAt(value string) (*domain.SharedAddress, error) {
 	wrong := errors.New(notices.Text("share.bad_address", "address", value))
 	if strings.Contains(value, "://") {
 		u, err := url.Parse(value)
@@ -140,26 +130,24 @@ func shareAt(value string) (*share, error) {
 			strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.Fragment != "" {
 			return nil, wrong
 		}
-		return &share{base: u.Scheme + "://" + u.Host}, nil
+		return &domain.SharedAddress{Base: u.Scheme + "://" + u.Host}, nil
 	}
 	if net.ParseIP(value) == nil && (value == "" || strings.ContainsAny(value, ":/?#@ \t")) {
 		return nil, wrong
 	}
-	return &share{host: value}, nil
+	return &domain.SharedAddress{Host: value}, nil
 }
 
-// address is the server as other people reach it, for a server on port.
-func (s *share) address(workflow *domain.Workflow, port string) string {
-	if s.base != "" {
-		return s.base
-	}
-	if s.host == "" {
-		return ""
+// sharedURL is the server as other people reach it, for a server on port.
+func sharedURL(workflow *domain.Workflow, port string) string {
+	s := workflow.Settings.Shared
+	if s.Base != "" {
+		return s.Base
 	}
 	if hosts := workflow.Settings.LetsEncrypt.Hosts(); len(hosts) > 0 {
 		return serverURL(workflow, "localhost", port) // the certificate is for that name only
 	}
-	return serverURL(workflow, s.host, port)
+	return serverURL(workflow, s.Host, port)
 }
 
 // sharedServers are the parts of a running project that --share opens. A
@@ -171,9 +159,10 @@ type sharedServers struct {
 
 // printShare prints how other people open the agent: a link with its QR code,
 // or the command of a program for an agent with no page.
-func printShare(w io.Writer, servers sharedServers, workflow *domain.Workflow, addr string) error {
-	shared := activeShare.Load()
-	if shared == nil {
+func printShare(
+	w io.Writer, screen shareScreen, servers sharedServers, workflow *domain.Workflow, addr string,
+) error {
+	if workflow.Settings.Shared == nil {
 		return nil
 	}
 	_, port, err := net.SplitHostPort(addr)
@@ -187,12 +176,12 @@ func printShare(w io.Writer, servers sharedServers, workflow *domain.Workflow, a
 			return err
 		}
 	}
-	link, ends := shared.pageLink(workflow, servers.web, port), ""
+	link, ends := sharedPage(workflow, servers.web, port), ""
 	if needsToken {
 		ends = "share.token_ends"
 	}
 	if link == "" {
-		fmt.Fprintln(w, "\n"+notices.Text("share.no_page", "command", shared.command(workflow, port, servers.api)))
+		fmt.Fprintln(w, "\n"+notices.Text("share.no_page", "command", sharedCommand(workflow, port, servers.api)))
 	} else {
 		signsIn := needsToken && servers.web != nil && servers.web.SignInPage() != ""
 		if signsIn {
@@ -200,18 +189,18 @@ func printShare(w io.Writer, servers sharedServers, workflow *domain.Workflow, a
 			ends = "share.ends"
 		}
 		fmt.Fprintln(w, "\n"+notices.Text("share.link", "link", link))
-		printQR(w, link)
+		printQR(w, screen.width, link)
 		if needsToken && !signsIn {
 			fmt.Fprintln(w, notices.Text("share.token", "token", servers.api.GuestToken()))
 		}
 	}
-	shared.printNotes(w, workflow, ends, strings.HasPrefix(link, "https:"))
+	printShareNotes(w, screen, workflow, ends, strings.HasPrefix(link, "https:"))
 	return nil
 }
 
-// pageLink is the first page of the project for other people, or "". The page
+// sharedPage is the first page of the project for other people, or "". The page
 // that signs in comes first.
-func (s *share) pageLink(workflow *domain.Workflow, web *http.WebServer, port string) string {
+func sharedPage(workflow *domain.Workflow, web *http.WebServer, port string) string {
 	settings := &workflow.Settings
 	if settings.WebServer == nil || len(settings.WebServer.Routes) == 0 {
 		return ""
@@ -223,48 +212,48 @@ func (s *share) pageLink(workflow *domain.Workflow, web *http.WebServer, port st
 	if web != nil {
 		path = cmp.Or(web.SignInPage(), path)
 	}
-	return s.address(workflow, port) + "/" + strings.TrimPrefix(path, "/")
+	return sharedURL(workflow, port) + "/" + strings.TrimPrefix(path, "/")
 }
 
-// command calls the first route from another computer, with a token of its own.
-func (s *share) command(workflow *domain.Workflow, port string, api *http.Server) string {
+// sharedCommand calls the first route from another computer, with a token of its own.
+func sharedCommand(workflow *domain.Workflow, port string, api *http.Server) string {
 	if len(workflow.Settings.APIServer.Routes) == 0 {
 		return ""
 	}
-	return strings.TrimRight(tryItAt(workflow, s.address(workflow, port), api.GuestToken), "\n")
+	return strings.TrimRight(tryItAt(workflow, sharedURL(workflow, port), api.GuestToken), "\n")
 }
 
-// printNotes says when the access ends (the notice ends), what is open to everybody, and what to look at when the
-// link does not open.
-func (s *share) printNotes(w io.Writer, workflow *domain.Workflow, ends string, https bool) {
+// printShareNotes says when the access ends (the notice ends), what is open to
+// everybody, and what to look at when the link does not open.
+func printShareNotes(w io.Writer, screen shareScreen, workflow *domain.Workflow, ends string, https bool) {
 	if ends != "" {
 		fmt.Fprintln(w, notices.Text(ends))
 	}
 	if open := openToAll(workflow); len(open) > 0 {
 		fmt.Fprintln(w, notices.Text("share.open", "what", strings.Join(open, ", ")))
 	}
-	if s.base != "" {
+	shared := workflow.Settings.Shared
+	if shared.Base != "" {
 		return
 	}
 	if !https {
 		fmt.Fprintln(w, notices.Text("share.no_https"))
 	}
 	fmt.Fprintln(w, notices.Text("share.help"))
-	if len(s.others) > 0 {
-		fmt.Fprintln(w, notices.Text("share.others", "addresses", strings.Join(s.others, ", ")))
+	if len(shared.Others) > 0 {
+		fmt.Fprintln(w, notices.Text("share.others", "addresses", strings.Join(shared.Others, ", ")))
 	}
-	if insideFunc() {
+	if screen.inside {
 		fmt.Fprintln(w, notices.Text("share.inside"))
 	}
 }
 
 // planShare is the address for other people in the plan, or "".
 func planShare(workflow *domain.Workflow) string {
-	shared := activeShare.Load()
-	if shared == nil {
+	if workflow.Settings.Shared == nil {
 		return ""
 	}
-	return ", and for other people " + shared.address(workflow, strconv.Itoa(workflow.Settings.GetPortNum()))
+	return ", and for other people " + sharedURL(workflow, strconv.Itoa(workflow.Settings.GetPortNum()))
 }
 
 func allRoutesPublic(workflow *domain.Workflow) bool {
@@ -286,40 +275,41 @@ func openToAll(workflow *domain.Workflow) []string {
 
 // printQR draws link for the camera of a phone. Only a terminal that is wide
 // enough and knows colors gets it.
-func printQR(w io.Writer, link string) {
-	width, ok := qrTerminalFunc()
-	if !ok {
-		return
-	}
+func printQR(w io.Writer, width int, link string) {
 	lines, needed, err := barcode.Terminal(link)
-	if err != nil || needed+2 > width {
+	if err != nil || needed+qrIndent > width {
 		return
 	}
 	fmt.Fprintln(w, "\n"+notices.Text("share.scan"))
 	for _, line := range lines {
-		fmt.Fprintln(w, "  "+line)
+		fmt.Fprintln(w, strings.Repeat(" ", qrIndent)+line)
 	}
 	fmt.Fprintln(w)
 }
 
-// qrTerminalFunc is the width of the terminal on stdout, and whether it can
-// show a QR code (test-replaceable).
-//
-//nolint:gochecknoglobals // test-replaceable
-var qrTerminalFunc = func() (int, bool) {
-	fd := int(os.Stdout.Fd())
-	if !term.IsTerminal(fd) || os.Getenv("TERM") == "dumb" || !logging.EnableVirtualTerminal(os.Stdout) {
-		return 0, false
-	}
-	width, _, err := term.GetSize(fd)
-	return width, err == nil
+// shareScreen is what printShare knows about the place where kdeps runs.
+type shareScreen struct {
+	width  int  // of a terminal that can show a QR code, or 0
+	inside bool // in WSL or a container: its address is not the one of the computer
 }
 
-// insideFunc reports whether kdeps runs in WSL or a container: then its
-// address is not the one of the computer (test-replaceable).
-//
-//nolint:gochecknoglobals // test-replaceable
-var insideFunc = func() bool {
+func thisScreen() shareScreen {
+	return shareScreen{width: qrWidth(), inside: insideContainer()}
+}
+
+func qrWidth() int {
+	fd := int(os.Stdout.Fd())
+	if !term.IsTerminal(fd) || os.Getenv("TERM") == "dumb" || !logging.EnableVirtualTerminal(os.Stdout) {
+		return 0
+	}
+	width, _, err := term.GetSize(fd)
+	if err != nil {
+		return 0
+	}
+	return width
+}
+
+func insideContainer() bool {
 	if os.Getenv("WSL_DISTRO_NAME") != "" {
 		return true
 	}

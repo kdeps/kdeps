@@ -177,10 +177,9 @@ const planPrompt = "a prompt in the terminal: each line is one message"
 
 // planServed is planMode for a workflow that takes requests from no flag.
 func planServed(workflow *domain.Workflow, mode executionMode) string {
-	s := workflow.Settings
 	switch mode {
 	case execModeBothServers, execModeWebServer, execModeAPIServer:
-		return "a server on " + planAddress(s.GetHostIP(), s.GetPortNum()) + planShare(workflow)
+		return "a server on " + planAddress(workflow) + planShare(workflow)
 	case execModeFile:
 		return "once, on the file from --file, stdin, KDEPS_FILE_PATH or input.file.path, then it stops"
 	case execModeListen:
@@ -274,11 +273,12 @@ func planJobs(workflow *domain.Workflow, id string) string {
 		len(all), all[0].At.Local().Format("Mon 2006-01-02 15:04:05"), id)
 }
 
-func planAddress(host string, port int) string {
+func planAddress(workflow *domain.Workflow) string {
+	host, port := workflow.Settings.GetHostIP(), workflow.Settings.GetPortNum()
 	if override := os.Getenv("KDEPS_BIND_HOST"); override != "" {
 		host = override
 	}
-	host = sharedBindHost(host)
+	host = sharedBindHost(workflow, host)
 	if override := http.BindPortFromEnv(0); override > 0 {
 		return fmt.Sprintf("%s:%d (KDEPS_BIND_PORT)", host, override)
 	}

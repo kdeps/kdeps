@@ -32,11 +32,9 @@ type networkAddress struct {
 	tunnel  bool // a VPN: a phone next to this computer is not in it
 }
 
-// networkAddressesFunc lists the addresses at which other computers find this
-// one, the best first (test-replaceable).
-//
-//nolint:gochecknoglobals // test-replaceable
-var networkAddressesFunc = func() ([]string, error) {
+// networkAddresses lists the addresses at which other computers find this
+// one, the best first.
+func networkAddresses() ([]string, error) {
 	interfaces, err := net.Interfaces()
 	if err != nil {
 		return nil, err
@@ -62,7 +60,7 @@ var networkAddressesFunc = func() ([]string, error) {
 // outgoingIP is the address of this computer on the network that leads to the
 // internet, or nil. A UDP socket sends nothing when it opens.
 func outgoingIP() net.IP {
-	conn, err := net.Dial("udp4", "192.0.2.1:9") //nolint:noctx // it opens no connection
+	conn, err := (&net.Dialer{}).DialContext(processRoot(), "udp4", "192.0.2.1:9")
 	if err != nil {
 		return nil
 	}

@@ -337,6 +337,10 @@ type WorkflowSettings struct {
 	// AllowedHosts are the hosts that the workflow connects to. nil is any
 	// host, and an empty list is only this computer.
 	AllowedHosts []string `yaml:"allowedHosts,omitempty" json:"allowedHosts,omitempty"`
+
+	// Shared is where other people open the agent: kdeps run --share sets it,
+	// and a workflow file cannot.
+	Shared *SharedAddress `yaml:"-" json:"-"`
 }
 
 // LetsEncryptConfig configures automatic certificates from Let's Encrypt (or the LE staging CA).
@@ -437,3 +441,13 @@ type InputConfig struct {
 }
 
 // HasSource reports whether the given source is in the Sources list.
+
+// SharedAddress is the address of a server for other people.
+type SharedAddress struct {
+	// Base is the address up to the path, such as https://my.tunnel, or "" for
+	// http or https on Host and the port of the server.
+	Base string
+	Host string
+	// Others are more addresses of this computer.
+	Others []string
+}

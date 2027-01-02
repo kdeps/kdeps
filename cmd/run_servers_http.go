@@ -59,7 +59,8 @@ func startHTTPServerWithEngine(
 	if os.Getenv(scaleDirectEnv) == "" { // a worker or a pod: the front or the cluster owns the address
 		printTryIt(workflow, addr)
 	}
-	if shareErr := printShare(os.Stdout, sharedServers{api: httpServer}, workflow, addr); shareErr != nil {
+	shareErr := printShare(os.Stdout, thisScreen(), sharedServers{api: httpServer}, workflow, addr)
+	if shareErr != nil {
 		return shareErr
 	}
 	if devMode {
@@ -149,12 +150,12 @@ func printWaysIn(servers sharedServers, workflow *domain.Workflow, addr string, 
 		// Only a person at a terminal gets the link: a log file must not hold a way in.
 		if devMode && term.IsTerminal(int(os.Stdout.Fd())) {
 			fmt.Fprint(os.Stdout, signInLink(servers.api, servers.web, workflow, addr))
-			if activeShare.Load() == nil {
+			if workflow.Settings.Shared == nil {
 				fmt.Fprintln(os.Stdout, notices.Text("share.hint"))
 			}
 		}
 	}
-	return printShare(os.Stdout, servers, workflow, addr)
+	return printShare(os.Stdout, thisScreen(), servers, workflow, addr)
 }
 
 // startSplitServers runs the API and web servers on separate listeners when
@@ -178,7 +179,7 @@ func startSplitServers(
 	if os.Getenv(scaleDirectEnv) == "" {
 		printTryIt(workflow, apiAddr)
 	}
-	if shareErr := printShare(os.Stdout, sharedServers{api: httpServer}, workflow, apiAddr); shareErr != nil {
+	if shareErr := printShare(os.Stdout, thisScreen(), sharedServers{api: httpServer}, workflow, apiAddr); shareErr != nil {
 		return shareErr
 	}
 

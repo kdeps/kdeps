@@ -73,7 +73,7 @@ func StartWebServer(workflow *domain.Workflow, workflowPath string, _ bool) erro
 	}
 	printServerReady(out)
 	fmt.Fprint(out, webPages(workflow, addr))
-	if shareErr := printShare(out, sharedServers{}, workflow, addr); shareErr != nil {
+	if shareErr := printShare(out, thisScreen(), sharedServers{}, workflow, addr); shareErr != nil {
 		return shareErr
 	}
 
