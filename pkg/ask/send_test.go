@@ -25,6 +25,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -63,13 +64,17 @@ func TestSend_JSON(t *testing.T) {
 
 func TestSend_Files(t *testing.T) {
 	t.Chdir(t.TempDir())
-	require.NoError(t, os.WriteFile(`a "b".txt`, []byte("data"), 0o600))
+	name := `a "b".txt`
+	if runtime.GOOS == "windows" { // it allows no quote in the name of a file
+		name = "a b.txt"
+	}
+	require.NoError(t, os.WriteFile(name, []byte("data"), 0o600))
 	s := serve(t, func(w http.ResponseWriter, r *http.Request) {
 		if assert.NoError(t, r.ParseMultipartForm(1<<20)) {
 			file, header, err := r.FormFile("doc")
 			if assert.NoError(t, err) {
 				data, _ := io.ReadAll(file)
-				assert.Equal(t, `data a "b".txt`, string(data)+" "+header.Filename)
+				assert.Equal(t, "data "+name, string(data)+" "+header.Filename)
 			}
 			assert.Equal(t, []string{"x", "2"}, r.MultipartForm.Value["tags"])
 		}
@@ -79,7 +84,7 @@ func TestSend_Files(t *testing.T) {
 	})
 	d := &Draft{
 		Form: testForms()[3], Path: "/upload", Values: map[string]any{"tags": []any{"x", 2}},
-		Files: []File{{"doc", `a "b".txt`}},
+		Files: []File{{"doc", name}},
 	}
 	a, err := Send(t.Context(), s, d, Watch{})
 	require.NoError(t, err)
