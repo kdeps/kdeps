@@ -93,6 +93,7 @@ const categories: MenuCategory[] = [
           { title: 'Run on a schedule', desc: 'A job each morning, or when a page, a feed or a folder changes', link: '/workflow/watch' },
           { title: 'Chat bots', desc: 'An agent that answers on Telegram, Slack, Discord or WhatsApp', link: '/workflow/chat-bots' },
           { title: 'Store data', desc: 'A SQLite or Postgres database that stays after a restart', link: '/workflow/databases' },
+          { title: 'Ask your agent in the terminal', desc: 'A question, a chat or a file, with no curl and no token', link: '/workflow/ask-your-agent' },
           { title: 'Test a workflow', desc: 'Evals with no model and no API key', link: '/workflow/testing' },
           { title: 'Usage and cost', desc: 'Tokens and money for each agent, model and day', link: '/workflow/usage' },
           { title: 'Secrets vault', desc: 'API keys encrypted in secrets.age. Read them with secret()', link: '/workflow/secrets' },
@@ -142,6 +143,7 @@ const categories: MenuCategory[] = [
           { title: 'Put your agent online', desc: 'A server, a domain name, HTTPS, and a token for each person', link: '/deploy/online' },
           { title: 'Keep an agent running', desc: 'One server with systemd: start at boot, restart, stop', link: '/deploy/keep-running' },
           { title: 'Look after a running agent', desc: 'Health check, logs of a failed run, limits', link: '/deploy/operate' },
+          { title: 'Get a message when an agent fails', desc: 'In Slack, Teams, Telegram, Discord or by email', link: '/deploy/alerts' },
           { title: 'Docker', desc: 'Build an image with no Dockerfile', link: '/deploy/docker' },
           { title: 'Kubernetes', desc: 'Scale to zero with Knative or KEDA', link: '/deploy/kubernetes' },
           { title: 'Standalone binaries', desc: 'One self-contained executable. You do not install a runtime', link: '/deploy/binaries' },
@@ -166,6 +168,7 @@ const categories: MenuCategory[] = [
     groups: [{
       items: [
         { title: 'Overview', desc: 'Find, install, and publish shared agents and components', link: '/registry/' },
+        { title: 'Ready-made agents', desc: 'Find one, run it, and make a project of it to change it', link: '/registry/ready-made' },
         { title: 'Share your own agent', desc: 'One file for a colleague, or by name for everybody', link: '/registry/#share-your-own-agent' },
         { title: 'Sell your agent', desc: 'A price, one command, and payouts to your bank', link: '/registry/sell' },
         { title: 'kdeps registry CLI', desc: 'Commands to install and publish', link: '/reference/registry/cli' },

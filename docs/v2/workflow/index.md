@@ -71,6 +71,7 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 | :--- | :--- |
 | Give each route its own steps and answer | [More than one route](/workflow/route-restrictions#one-answer-for-each-route) |
 | Keep a key out of the files | [Secrets and API keys](/workflow/secrets) |
+| See mistakes while you type | [Set up your editor](/reference/editors) |
 | Find a fault | [Debug on your computer](/workflow/debug), [See how the steps fit together](/workflow/see-the-steps) |
 | Take back a change | [Go back after a change](/workflow/undo) |
 | Check it with no model | [Test a workflow](/workflow/testing) |

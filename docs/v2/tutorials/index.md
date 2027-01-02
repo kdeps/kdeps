@@ -51,7 +51,7 @@ On a computer with 4 processor cores and no graphics card, `llama3.2` and `minis
 
   Notepad asks if it must make a new file: select **Yes**. Make the file `.env` in the same way. A name that starts with a dot is hidden: Finder does not show it, but `ls -a` does.
 - **Change a file.** When a block has the name of a file that you have, replace all the text of the file. Only a block with `(add to the end)` or `(change this line)` keeps the rest.
-- **Run a command.** `kdeps` commands work in the project folder. A `curl` command works in each folder.
+- **Run a command.** `kdeps` commands work in the project folder. A `curl` command works in each folder. In a release after 3.50.0, [`kdeps ask`](/workflow/ask-your-agent) can replace it: `kdeps ask question="Where is the key?"`.
 - **Send your own text.** Use no `'` in it, as in `can't`: it ends the text of the command. If the terminal then shows only `>` or `quote>`, press `Ctrl+C`.
 - **You see a different result?** Run `kdeps validate`. It names the file, the line and the correction. Then see [Troubleshooting](/reference/troubleshooting).
 

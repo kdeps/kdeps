@@ -241,6 +241,7 @@ const readingPath: [string, string, string][] = [
   ['Deploy', 'Data sovereignty', '/start/data-sovereignty'],
   ['Deploy', 'LLM server', '/llm-server/'],
   ['Share', 'Registry', '/registry/'],
+  ['Share', 'Ready-made agents', '/registry/ready-made'],
   ['Share', 'Sell your agent', '/registry/sell'],
   ['Share', 'Examples', '/examples/'],
 ]
@@ -495,7 +496,7 @@ export default defineConfig({
             { text: 'kdeps API', link: '/reference/api' },
             { text: 'Security', link: '/reference/security' },
             { text: 'Advanced config', link: '/reference/advanced-config' },
-            { text: 'Editors', link: '/reference/editors' },
+            { text: 'Set up your editor', link: '/reference/editors' },
             { text: 'Skill for coding agents', link: '/reference/ai-assisted-authoring' },
           ]
         },
@@ -904,6 +905,7 @@ export default defineConfig({
           text: 'kdeps LLM server',
           items: [
             { text: 'Overview', link: '/llm-server/' },
+            { text: 'More than one model server', link: '/llm-server/#more-than-one-model-server' },
             { text: 'Backend config (in workflow)', link: '/workflow/resources/llm-backends' },
             { text: 'Model server commands', link: '/reference/llm-server/cli' },
             { text: 'LLM providers', link: '/reference/llm-server/providers' },
@@ -938,7 +940,7 @@ export default defineConfig({
           text: 'kdeps registry',
           items: [
             { text: 'Overview', link: '/registry/' },
-            { text: 'Install an example', link: '/registry/#install-an-example' },
+            { text: 'Ready-made agents', link: '/registry/ready-made' },
             { text: 'Share your own agent', link: '/registry/#share-your-own-agent' },
             { text: 'Sell your agent', link: '/registry/sell' },
             { text: 'Registry commands', link: '/reference/registry/cli' },
