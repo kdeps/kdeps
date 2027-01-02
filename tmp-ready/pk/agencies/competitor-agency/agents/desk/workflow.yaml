@@ -292,8 +292,8 @@ resources:
         query: |
           SELECT (SELECT COUNT(*) FROM competitors) AS total,
                  coalesce((SELECT group_concat(segment || ' ' || competitors || ' (' || names || ')', '; ') FROM segment_counts), 'none') AS segments,
-                 coalesce((SELECT group_concat(name, ', ') FROM plans WHERE free_plan = 'yes'), 'none') AS free_plan,
-                 coalesce((SELECT group_concat(name || ' (' || price || ')', '; ') FROM plans WHERE free_plan = 'no'), 'none') AS no_free_plan
+                 coalesce((SELECT group_concat(name, ', ') FROM competitors WHERE free_plan = 'yes'), 'none') AS free_plan,
+                 coalesce((SELECT group_concat(name || ' (' || price || ')', '; ') FROM competitors WHERE free_plan = 'no'), 'none') AS no_free_plan
         format: row
 
   - actionId: ask
@@ -335,9 +335,10 @@ resources:
               Answer in English, from the database only. When the counts above the question answer it, answer from them in one or two plain sentences and call no tool. For all other questions, call sql_read with one SQLite SELECT statement on the connection "competitors", read the rows, then answer in a few plain sentences. Call sql_read again when you need more rows.
 
               The table:
-              competitors(id, name, url, pricing_model, price, segments, strengths, weaknesses, summary, evidence, researched_at, sources)
+              competitors(id, name, url, pricing_model, price, free_plan, segments, strengths, weaknesses, summary, evidence, researched_at, sources)
               - pricing_model is one of: {{ env('COMPETITOR_PRICING', 'unknown') }}
               - price is the plans and prices in words
+              - free_plan is 'yes', 'no' or 'unknown'
               - segments is a list with ", " between the words, from: {{ env('COMPETITOR_SEGMENTS', 'other') }}
               - strengths and weaknesses are short sentences with "; " between them
               - evidence says what the profile comes from: 'page', 'search', 'notes' or 'none'
@@ -345,8 +346,8 @@ resources:
               Statements that work. Change only the words in the WHERE part:
               - All competitors: SELECT name, pricing_model, price, segments FROM competitors ORDER BY name
               - Who sells to one segment: SELECT name, price FROM competitors WHERE segments LIKE '%enterprise%'
-              - Who has no free plan, and the price: SELECT name, price FROM plans WHERE free_plan = 'no'
-              - Who has a free plan: SELECT name, price FROM plans WHERE free_plan = 'yes'
+              - Who has no free plan, and the price: SELECT name, price FROM competitors WHERE free_plan = 'no'
+              - Who has a free plan: SELECT name, price FROM competitors WHERE free_plan = 'yes'
               - Who has one pricing model: SELECT name, price FROM competitors WHERE pricing_model = 'freemium'
               - Strengths and weaknesses: SELECT name, strengths, weaknesses FROM competitors
               - About a subject (one short word): SELECT name, summary FROM competitors WHERE lower(strengths || weaknesses || summary || price) LIKE '%offline%'

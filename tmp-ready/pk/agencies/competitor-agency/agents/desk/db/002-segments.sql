@@ -8,13 +8,12 @@ WHERE s.value != ''
 GROUP BY s.value
 ORDER BY competitors DESC, segment;
 
--- Who has a free plan, from the pricing model and the words of the price.
-CREATE VIEW IF NOT EXISTS plans AS
-SELECT name, price,
-       CASE WHEN lower(price) LIKE '%no free plan%' THEN 'no'
-            WHEN pricing_model IN ('free', 'freemium', 'open-source')
-              OR lower(price) LIKE '%free plan%' OR lower(price) LIKE 'free%' AND lower(price) NOT LIKE 'free trial%' THEN 'yes'
-            WHEN pricing_model = 'unknown' THEN 'unknown'
-            ELSE 'no' END AS free_plan
-FROM competitors
-ORDER BY name;
+-- Who has a free plan, from the pricing model and the words of the price. It is
+-- a column of the table, because a small model looks for it there.
+ALTER TABLE competitors ADD COLUMN free_plan TEXT GENERATED ALWAYS AS (
+  CASE WHEN lower(price) LIKE '%no free plan%' THEN 'no'
+       WHEN pricing_model IN ('free', 'freemium', 'open-source')
+         OR lower(price) LIKE '%free plan%'
+         OR (lower(price) LIKE 'free%' AND lower(price) NOT LIKE 'free trial%') THEN 'yes'
+       WHEN pricing_model = 'unknown' THEN 'unknown'
+       ELSE 'no' END) VIRTUAL;
