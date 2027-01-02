@@ -1107,6 +1107,15 @@ html:not(.dark) .vp-doc tr:nth-child(2n) code { background: var(--vp-c-bg); }
 /* A flag in inline code stays on one line (config.ts, code_inline). */
 .vp-doc .kd-flag { white-space: nowrap; }
 
+/* On a phone, a table of three columns or more has no room for that, and a
+   table of four or more has tighter cells. */
+@media (max-width: 640px) {
+  .vp-doc tr > :first-child:nth-last-child(n + 3) .kd-flag,
+  .vp-doc tr > :first-child:nth-last-child(n + 3) ~ * .kd-flag { white-space: normal; }
+  .vp-doc tr > :first-child:nth-last-child(n + 4),
+  .vp-doc tr > :first-child:nth-last-child(n + 4) ~ * { padding: 8px 6px; }
+}
+
 /* Inline code in a colored box: the page color behind it, or the two colors
    add up and the text has too little contrast. */
 html:not(.dark) .vp-doc .custom-block.tip code { background: var(--vp-c-bg); }
