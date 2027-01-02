@@ -135,7 +135,7 @@ if command -v curl &> /dev/null; then
                 fi
             else
                 # Fallback validation
-                if echo "$BODY" | grep -q '"status".*"ok"' && echo "$BODY" | grep -q '"workflow"'; then
+                if <<<"$BODY" grep -q '"status".*"ok"' && <<<"$BODY" grep -q '"workflow"'; then
                     test_passed "Health Check - Response structure (contains expected fields)"
                 fi
             fi

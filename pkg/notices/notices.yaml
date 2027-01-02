@@ -82,20 +82,26 @@ running.ended: "Not running any more, and nobody stopped it: {name} ({folder})"
 running.ended_next: "  Why: {logs}. Start it again: {restart}"
 stop.none: "No agent runs on this computer"
 stop.not_here: "no agent runs from this folder. Say which one to stop: {names}, or kdeps stop --all"
-stop.unknown: "no agent {name} runs{hint}. The agents that run: kdeps running"
+stop.unknown: "no agent {name} runs{hint}\nThe agents that run: kdeps running"
 stop.several: "several agents have the name {name}. Give the number of the one that you mean: {names}"
 stop.waiting: "{name} finishes its requests in progress. To end them now: {command}"
 stop.done: "Stopped {name}{where}"
 stop.killed: "Stopped {name}{where}: it did not answer, so kdeps ended the process"
 stop.not_running: "{name} did not run any more"
 stop.older: "{name} runs with an older kdeps: stop it with Ctrl+C in its terminal"
+# What an agent says, in its terminal or its log, when it is asked to stop.
+stopping.asked: "Stopping, because of kdeps stop or kdeps restart. The requests in progress get up to {drain} to finish"
+stopping.asked_now: "Stopping now, because of kdeps stop --now"
+stopping.ctrl_c: "Stopping. The requests in progress get up to {drain} to finish. To stop now, press Ctrl+C again"
+stopping.signal: "Stopping, because of the signal {signal}. The requests in progress get up to {drain} to finish; a second signal stops now"
 restart.terminal: "{name} does not run in the background: stop it with Ctrl+C and start it again in its terminal. To put it in the background: {stop}, then kdeps run --background"
 logs.none: "no agent ran in the background yet. Start one: kdeps run --background"
-logs.unknown: "no agent {name} ran in the background{hint}. Those that did: {names}"
+logs.unknown: "no agent {name} ran in the background{hint}\nThose that did: {names}"
 logs.choose: "no agent ran in the background from this folder. Say which one: {names}"
 logs.terminal: "{name} does not run in the background: its output is in the terminal where you started it"
 logs.empty: "{name} printed nothing"
 logs.ended: "{name} does not run any more"
+logs.restarted: "{name} started again:"
 
 # kdeps new: the project's .gitignore.
 new.gitignore: |
@@ -522,6 +528,27 @@ llm.k8s.nodes: |-
     kubectl apply --server-side -f https://github.com/kubernetes-sigs/lws/releases/download/{version}/manifests.yaml
 # kdeps model-server export k8s --nodes without --rdma-resource.
 llm.k8s.no_rdma_nodes: "The machines of one model talk over the normal network, which makes each answer slower. If the cluster has RDMA, add --rdma-resource with its name, for example rdma/ib."
+# kdeps model-server router: {compose} is the Compose file of the router.
+llm.router.next: |-
+  Start the router on this computer (Linux with Docker):
+    docker compose -f {compose} up -d
+  A running router reads a new server list by itself.
+llm.router.started: |-
+  The router runs.
+    docker compose -f {compose} logs -f   # follow it
+    docker compose -f {compose} down      # stop it
+# kdeps model-server router: {server} is the address of a model server, {status} is an HTTP status.
+llm.router.no_answer: "Warning: the model server {server} does not answer now. The router must reach it from this computer."
+llm.router.not_ready: "Warning: the model server {server} is not ready now (HTTP {status})."
+# kdeps model-server router --watch: {every} is a duration, {server} the address of a
+# model server, {time} the time of day, {left} the number of servers in the list.
+llm.router.watch: "Watching the model servers every {every}. Press Ctrl+C to stop: the router then keeps its last list."
+llm.router.watch.out: "{time} {server} does not answer: out of the list of the router ({left} left)"
+llm.router.watch.back: "{time} {server} answers again: back in the list of the router ({left} now)"
+# kdeps model-server router: the server answers, and gives no /metrics page.
+llm.router.no_load: "Warning: the router cannot read the load of {server} (HTTP {status} from /metrics), so it does not see when that server stops: add --watch. A llama.cpp server gives its load only with --metrics and with no API key; an image from kdeps 3.49.0 or older has no --metrics."
+# kdeps model-server router with an engine whose metrics the router cannot read.
+llm.router.no_metrics: "The router cannot read the load of {engine} servers: it counts its own requests, and it does not see a server that stopped. Add --watch, and kdeps takes a stopped server out of the list."
 # kdeps model-server client-config --save: {url} is the address of the server.
 llm.client.key: "{url} asks for an API key: add --api-key KEY. Nothing was saved."
 llm.client.no_answer: "Warning: {url} does not answer now ({error}). The settings are saved without a check."
@@ -841,7 +868,7 @@ python.no_uv: >-
 # kdeps lsp --vscode: after the editor took the extension ({editor} the
 # program, such as code).
 lsp.vscode.done: |-
-  {editor} now marks the mistakes of kdeps validate while you type, with a quick fix for a typo.
+  {editor} now marks the mistakes of kdeps validate while you type, with a quick fix for a typo or a missing line.
   Open a project folder. A window that is open needs: Developer: Reload Window
 # The editor is not on the PATH ({editor} the program, {file} the extension).
 lsp.vscode.by_hand: |-

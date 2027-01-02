@@ -422,6 +422,8 @@ The value is there in the next run, also after a restart. See [Keep a value for 
 
 ## When the alert itself fails
 
+To get a message when a run of the agent fails, or when it cannot reach what it watches, see [Get a message when an agent fails](/deploy/alerts).
+
 If a run fails, for example because Slack does not answer, the next look starts it again, at most three times. Each step of the run then runs again too. A listener with `key:`, `delay:` or `debounce:` does not repeat a run.
 
 ## Read next

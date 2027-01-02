@@ -443,7 +443,7 @@ func (s *Store) load() ([]Job, error) {
 		data = inMemory[s.path]
 	} else {
 		var err error
-		if data, err = os.ReadFile(s.path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if data, err = filelock.ReadFile(s.path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, fmt.Errorf("jobs for later: %w", err)
 		}
 	}
@@ -470,7 +470,7 @@ func (s *Store) write(jobs []Job) error {
 	if err = os.WriteFile(tmp, append(data, '\n'), filePerm); err != nil {
 		return fmt.Errorf("jobs for later: %w", err)
 	}
-	return os.Rename(tmp, s.path)
+	return filelock.Rename(tmp, s.path)
 }
 
 func newID() string {

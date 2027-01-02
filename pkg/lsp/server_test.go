@@ -126,6 +126,13 @@ func start(t *testing.T) *session {
 						Fix: &lsp.Fix{Old: "get('a').modl", New: "get('a').model"},
 					})
 				}
+				if strings.Contains(line, "lacks") {
+					problems = append(problems, lsp.Problem{
+						File: filepath.Join("resources", "step.yaml"), Line: i + 1, Column: 1,
+						Severity: "error", Message: "a line is missing",
+						Fix: &lsp.Fix{Title: "Add b to with", Add: "\n  b: 1", Line: 1, Column: 3},
+					})
+				}
 				if strings.Contains(line, "whole") {
 					problems = append(problems, lsp.Problem{
 						File: filepath.Join(dir, "resources", "step.yaml"), Line: 99,
@@ -307,6 +314,33 @@ func TestServer_QuickFix(t *testing.T) {
 	// A request that is not JSON of the protocol gets no quick fix.
 	s.send("textDocument/codeAction", 8, "text")
 	assert.Equal(t, "[]", string(s.read().Result))
+	require.NoError(t, s.end())
+}
+
+// A mark that says that a line is missing has a quick fix that adds it, in
+// another place than the mark. Only the text that was checked has the place.
+func TestServer_QuickFixAddsALine(t *testing.T) {
+	s := start(t)
+	uri := lsp.URIOf(s.file("resources/step.yaml"))
+	ask := func() string {
+		s.send("textDocument/codeAction", 7, map[string]any{
+			"textDocument": map[string]any{"uri": uri},
+			"range":        map[string]any{"start": map[string]any{"line": 1}, "end": map[string]any{"line": 1}},
+		})
+		return string(s.read().Result)
+	}
+	// The second character takes two units of UTF-16.
+	s.send("textDocument/didOpen", 0, s.doc("resources/step.yaml", "a😀:\nx: lacks\n"))
+	require.Len(t, s.read().Params.Diagnostics, 1)
+	actions := ask()
+	assert.Contains(t, actions, `"title":"Add b to with"`)
+	assert.Contains(t, actions, `"newText":"\n  b: 1",`+
+		`"range":{"start":{"line":0,"character":3},"end":{"line":0,"character":3}}`)
+
+	s.send("textDocument/didChange", 0, s.doc("resources/step.yaml", "new: 1\nx: lacks\n"))
+	assert.Equal(t, "[]", ask(), "the text is not the one that was checked")
+	require.Len(t, s.read().Params.Diagnostics, 1)
+	assert.Contains(t, ask(), `"title":"Add b to with"`)
 	require.NoError(t, s.end())
 }
 

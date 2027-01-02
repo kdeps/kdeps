@@ -58,13 +58,13 @@ test_binary_architecture() {
     # Check for correct architecture
     case "$expected_arch" in
         "amd64"|"x86_64"|"x86-64")
-            if echo "$file_output" | grep -q -E "(x86-64|x86_64|AMD64)"; then
+            if <<<"$file_output" grep -q -E "(x86-64|x86_64|AMD64)"; then
                 test_passed "$test_name"
                 return 0
             fi
             ;;
         "arm64"|"aarch64")
-            if echo "$file_output" | grep -q -E "(aarch64|ARM64|arm64)"; then
+            if <<<"$file_output" grep -q -E "(aarch64|ARM64|arm64)"; then
                 test_passed "$test_name"
                 return 0
             fi
@@ -110,7 +110,7 @@ test_binary_static_linking() {
     ldd_output=$(docker exec "$container_name" ldd /usr/local/bin/kdeps 2>&1 || echo "not a dynamic executable")
 
     # If ldd says "not a dynamic executable" or fails, it's statically linked
-    if echo "$ldd_output" | grep -q -i "not a dynamic executable\|statically linked"; then
+    if <<<"$ldd_output" grep -q -i "not a dynamic executable\|statically linked"; then
         test_passed "$test_name"
         return 0
     fi
@@ -163,13 +163,13 @@ test_runtime_architecture_detection() {
 
     case "$container_arch" in
         "x86_64"|"amd64")
-            if echo "$file_output" | grep -q -E "(x86-64|x86_64|AMD64)"; then
+            if <<<"$file_output" grep -q -E "(x86-64|x86_64|AMD64)"; then
                 test_passed "$test_name (x86_64)"
                 return 0
             fi
             ;;
         "aarch64"|"arm64")
-            if echo "$file_output" | grep -q -E "(aarch64|ARM64|arm64)"; then
+            if <<<"$file_output" grep -q -E "(aarch64|ARM64|arm64)"; then
                 test_passed "$test_name (arm64)"
                 return 0
             fi
@@ -218,13 +218,13 @@ test_ollama_architecture() {
     # Ollama should match container architecture
     case "$container_arch" in
         "x86_64"|"amd64")
-            if echo "$file_output" | grep -q -E "(x86-64|x86_64|AMD64)"; then
+            if <<<"$file_output" grep -q -E "(x86-64|x86_64|AMD64)"; then
                 test_passed "$test_name (x86_64)"
                 return 0
             fi
             ;;
         "aarch64"|"arm64")
-            if echo "$file_output" | grep -q -E "(aarch64|ARM64|arm64)"; then
+            if <<<"$file_output" grep -q -E "(aarch64|ARM64|arm64)"; then
                 test_passed "$test_name (arm64)"
                 return 0
             fi
@@ -352,7 +352,7 @@ run_multiarch_tests() {
 
     if [ $build_exit -ne 0 ]; then
         # Check if it's an environment issue (missing GOMODCACHE, cross-compile failure, etc.)
-        if echo "$build_output" | grep -q -E "GOMODCACHE|GOPATH|cross-compile|module cache"; then
+        if <<<"$build_output" grep -q -E "GOMODCACHE|GOPATH|cross-compile|module cache"; then
             test_skipped "$test_name (build environment not configured - GOMODCACHE/GOPATH not set)"
             rm -rf "$tmp_dir"
             return 0

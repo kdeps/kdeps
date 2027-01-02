@@ -136,8 +136,8 @@ xvfb-run -a -s "-screen 0 1280x720x24" "$KDEPS_BIN" run "$C_DIR/app/workflow.yam
 API_PID=$!
 if wait_for_kdeps_port "$API_PORT" 30 "$API_PID" "$C_DIR/app.log"; then
     RESP=$(curl -s --max-time 1800 "http://127.0.0.1:${KDEPS_BOUND_PORT}/run" 2>&1)
-    if echo "$RESP" | grep -q '"finished":true' && echo "$RESP" | grep -q '"steps":2' \
-        && echo "$RESP" | grep -q 'pyautogui.click(640, 360'; then
+    if <<<"$RESP" grep -q '"finished":true' && <<<"$RESP" grep -q '"steps":2' \
+        && <<<"$RESP" grep -q 'pyautogui.click(640, 360'; then
         test_passed "Computer use - Agent S plans a click, grounds it, runs it, and finishes"
     else
         test_failed "Computer use - Agent S plans a click, grounds it, runs it, and finishes" \

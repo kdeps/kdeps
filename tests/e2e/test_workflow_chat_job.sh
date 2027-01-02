@@ -116,9 +116,9 @@ if ! wait_for_kdeps_port "$PORT" 30 "" "$LOG_FILE"; then
 fi
 
 SHORT=$(ask "JOBE2E-SHORT" 1 answer short)
-if echo "$SHORT" | grep -qF "Disk is 40% full." \
-    && ! echo "$SHORT" | grep -qF "job is not finished" \
-    && ! echo "$SHORT" | grep -qF "job finished: all tasks done" \
+if <<<"$SHORT" grep -qF "Disk is 40% full." \
+    && ! <<<"$SHORT" grep -qF "job is not finished" \
+    && ! <<<"$SHORT" grep -qF "job finished: all tasks done" \
     && saw "JOBE2E-SHORT" "Context so far:" \
     && saw "JOBE2E-SHORT" "1. read_file:"; then
     test_passed "Workflow chat job - one step ends on the answer, with the task and that step in context"
@@ -127,18 +127,18 @@ else
 fi
 
 OPEN=$(ask "JOBE2E-OPEN" 8 open open)
-if echo "$OPEN" | grep -qF "Still working in prose." \
-    && echo "$OPEN" | grep -qF "the job is not finished" \
-    && ! echo "$OPEN" | grep -qF "job finished: all tasks done"; then
+if <<<"$OPEN" grep -qF "Still working in prose." \
+    && <<<"$OPEN" grep -qF "the job is not finished" \
+    && ! <<<"$OPEN" grep -qF "job finished: all tasks done"; then
     test_passed "Workflow chat job - many rounds without the OK line leave the job open"
 else
     test_failed "Workflow chat job - many rounds without the OK line leave the job open" "resp=$OPEN"
 fi
 
 DONE=$(ask "JOBE2E-OK" 8 ok ok)
-if echo "$DONE" | grep -qF "OK: everything is done" \
-    && echo "$DONE" | grep -qF "job finished: all tasks done" \
-    && ! echo "$DONE" | grep -qF "job is not finished" \
+if <<<"$DONE" grep -qF "OK: everything is done" \
+    && <<<"$DONE" grep -qF "job finished: all tasks done" \
+    && ! <<<"$DONE" grep -qF "job is not finished" \
     && saw "JOBE2E-OK" "8. read_file:"; then
     test_passed "Workflow chat job - the OK line after many rounds marks the job finished"
 else

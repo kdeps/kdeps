@@ -64,16 +64,17 @@ In PowerShell on Windows:
 irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 ```
 
-Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. The first commands of kdeps ask two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both.
+Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. The first commands of kdeps ask two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both. If the terminal does not find `kdeps`, open a new one.
 
 **2. Make a project and run it.** The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no `python3`, kdeps downloads one for it.
 
 ```bash
-kdeps new my-agent && cd my-agent
+kdeps new my-agent
+cd my-agent
 kdeps run --dev
 ```
 
-The first run makes an API token. With `--dev`, kdeps loads the project again when you save a file.
+The first run makes an API token, the password for your agent. The terminal stays busy while the agent runs: use a second one for other commands, and `Ctrl+C` to stop. With `--dev`, kdeps loads the project again when you save a file.
 
 **3. Ask a question.** kdeps prints a link that opens the page of the project signed in. You can also open http://localhost:16395 and enter the API token, which `kdeps config --token` prints.
 
@@ -105,21 +106,21 @@ my-agent/
 
 These commands work in the project folder:
 
-```bash
-kdeps model llama3.2          # switch to a language model: 1.1 GB, runs offline
-kdeps test                    # run the tests of the project: no model, no token
-kdeps doctor                  # check the setup if something does not work
-```
+| Command | What it does |
+|---|---|
+| `kdeps model llama3.2` | Switches to a language model: 1.1 GB, runs offline |
+| `kdeps test` | Runs the tests of the project: no model, no token |
+| `kdeps doctor` | Checks the setup if something does not work |
 
 To open the agent on your phone, or to let a colleague in the same network try it, run `kdeps run --share` (in a release after 3.49.0). See [Show your agent to other people](https://kdeps.com/workflow/share).
 
 ### Run a ready-made agent
 
-Install one of the [examples](https://kdeps.io/examples). It runs from any folder:
+Install one of the [examples](https://kdeps.io/examples). It runs from any folder. This one is a chat page with local models, at http://localhost:16395:
 
 ```bash
-kdeps install chatgpt-clone      # a chat page with local models
-kdeps run chatgpt-clone --dev    # then open http://localhost:16395
+kdeps install chatgpt-clone
+kdeps run chatgpt-clone --dev
 ```
 
 ## Documentation
@@ -135,7 +136,7 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 | Look something up | [The parts of a project](https://kdeps.com/start/concepts), [Commands](https://kdeps.com/reference/cli), [workflow.yaml](https://kdeps.com/workflow/configuration), [functions](https://kdeps.com/reference/expression-functions), [ready-made steps](https://kdeps.com/workflow/components) |
 | Fix a problem | [Troubleshooting](https://kdeps.com/reference/troubleshooting), [debug an agent](https://kdeps.com/workflow/debug), [go back after a change](https://kdeps.com/workflow/undo), [FAQ](https://kdeps.com/reference/faq) |
 | See which agents run on your computer, or stop one | [Run agents in the background](https://kdeps.com/workflow/background) |
-| Let other people use your agent | [Put your agent online](https://kdeps.com/deploy/online) |
+| Let other people use your agent | [Show it with a link](https://kdeps.com/workflow/share), [put it online](https://kdeps.com/deploy/online), [publish it](https://kdeps.com/registry/#share-your-own-agent), [sell it](https://kdeps.com/registry/sell) |
 | Install in another way, or update | [Installation](https://kdeps.com/start/installation), [names that changed](https://kdeps.com/reference/cli#names-that-changed) |
 
 ## What you can build
@@ -154,27 +155,27 @@ kdeps run chatgpt-clone --dev    # then open http://localhost:16395
 
 ## Applications made with kdeps
 
-Each of these applications is one kdeps project: YAML resources, a web page, and scripts where they are necessary. Click a picture to watch the video of the application on [kdeps.com](https://kdeps.com/examples/apps).
+Each of these applications is one kdeps project: YAML resources, a web page, and scripts where they are necessary. Click a picture to watch the video of the application on [kdeps.com](https://kdeps.com/examples/apps). The link below each picture goes to the package on [kdeps.io](https://kdeps.io).
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#offline-map-kiosk"><img src="docs/v2/public/apps/map-kiosk.webp" alt="Screen of the offline map kiosk application" width="260"></a><br><b>Offline map kiosk</b><br>A map that talks, with no network</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#recruitment-agency"><img src="docs/v2/public/apps/recruitment-agency.webp" alt="Screen of the recruitment agency application" width="260"></a><br><b>Recruitment agency</b><br>From an open role to the invoice</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#story-video-creator"><img src="docs/v2/public/apps/story-video.webp" alt="Screen of the story video creator application" width="260"></a><br><b>Story video creator</b><br>One sentence becomes a video</td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#offline-map-kiosk"><img src="docs/v2/public/apps/map-kiosk.webp" alt="Screen of the offline map kiosk application" width="260"></a><br><b>Offline map kiosk</b><br>A map that talks, with no network<br><a href="https://kdeps.io/packages/map-kiosk">map-kiosk on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#recruitment-agency"><img src="docs/v2/public/apps/recruitment-agency.webp" alt="Screen of the recruitment agency application" width="260"></a><br><b>Recruitment agency</b><br>From an open role to the invoice<br><a href="https://kdeps.io/packages/recruitment-agency">recruitment-agency on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#story-video-creator"><img src="docs/v2/public/apps/story-video.webp" alt="Screen of the story video creator application" width="260"></a><br><b>Story video creator</b><br>One sentence becomes a video<br><a href="https://kdeps.io/packages/story-video">story-video on kdeps.io</a></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#videoke-creator"><img src="docs/v2/public/apps/videoke.webp" alt="Screen of the videoke creator application" width="260"></a><br><b>Videoke creator</b><br>Karaoke videos from a MIDI file</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#reader-companion"><img src="docs/v2/public/apps/reader-companion.webp" alt="Screen of the reader companion application" width="260"></a><br><b>Reader companion</b><br>A PDF book, read to you</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#ai-radio"><img src="docs/v2/public/apps/ai-radio.webp" alt="Screen of the AI radio application" width="260"></a><br><b>AI radio</b><br>A radio station that runs itself</td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#videoke-creator"><img src="docs/v2/public/apps/videoke.webp" alt="Screen of the videoke creator application" width="260"></a><br><b>Videoke creator</b><br>Karaoke videos from a MIDI file<br><a href="https://kdeps.io/packages/videoke">videoke on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#reader-companion"><img src="docs/v2/public/apps/reader-companion.webp" alt="Screen of the reader companion application" width="260"></a><br><b>Reader companion</b><br>A PDF book, read to you<br><a href="https://kdeps.io/packages/reader-companion">reader-companion on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#ai-radio"><img src="docs/v2/public/apps/ai-radio.webp" alt="Screen of the AI radio application" width="260"></a><br><b>AI radio</b><br>A radio station that runs itself<br><a href="https://kdeps.io/packages/ai-radio">ai-radio on kdeps.io</a></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#property-maintenance"><img src="docs/v2/public/apps/property-maintenance.webp" alt="Screen of the property maintenance application" width="260"></a><br><b>Property maintenance</b><br>Defect tickets for a hotel or a property</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#netherlands-house-finder"><img src="docs/v2/public/apps/house-finder.webp" alt="Screen of the Netherlands house finder application" width="260"></a><br><b>Netherlands house finder</b><br>The best buys among the listings</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#food-and-body-tracker"><img src="docs/v2/public/apps/food-body-tracker.webp" alt="Screen of the food and body tracker application" width="260"></a><br><b>Food and body tracker</b><br>A private diary for food and body</td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#property-maintenance"><img src="docs/v2/public/apps/property-maintenance.webp" alt="Screen of the property maintenance application" width="260"></a><br><b>Property maintenance</b><br>Defect tickets for a hotel or a property<br><a href="https://kdeps.io/packages/property-maintenance">property-maintenance on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#netherlands-house-finder"><img src="docs/v2/public/apps/house-finder.webp" alt="Screen of the Netherlands house finder application" width="260"></a><br><b>Netherlands house finder</b><br>The best buys among the listings<br><a href="https://kdeps.io/packages/house-finder">house-finder on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#food-and-body-tracker"><img src="docs/v2/public/apps/food-body-tracker.webp" alt="Screen of the food and body tracker application" width="260"></a><br><b>Food and body tracker</b><br>A private diary for food and body<br><a href="https://kdeps.io/packages/food-body-tracker">food-body-tracker on kdeps.io</a></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#style-advisor"><img src="docs/v2/public/apps/style-advisor.webp" alt="Screen of the style advisor application" width="260"></a><br><b>Style advisor</b><br>What suits your face, and why</td>
-    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#family-meal-planner"><img src="docs/v2/public/apps/meal-planner.webp" alt="Screen of the family meal planner application" width="260"></a><br><b>Family meal planner</b><br>A week of meals that fits the budget</td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#style-advisor"><img src="docs/v2/public/apps/style-advisor.webp" alt="Screen of the style advisor application" width="260"></a><br><b>Style advisor</b><br>What suits your face, and why<br><a href="https://kdeps.io/packages/style-advisor">style-advisor on kdeps.io</a></td>
+    <td width="33%" align="center"><a href="https://kdeps.com/examples/apps#family-meal-planner"><img src="docs/v2/public/apps/meal-planner.webp" alt="Screen of the family meal planner application" width="260"></a><br><b>Family meal planner</b><br>A week of meals that fits the budget<br><a href="https://kdeps.io/packages/meal-planner">meal-planner on kdeps.io</a></td>
   </tr>
 </table>
 
@@ -186,7 +187,7 @@ Some packages on kdeps.io have a price:
 - **Run.** A package that you bought asks before each step that can change something, until you run `kdeps trust <name>`.
 - **Sell.** `kdeps publish` uploads your package with a price, and you get 85% of each payment.
 
-See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and [Selling a package](https://kdeps.com/reference/registry/cli#selling-a-package).
+See [Paid packages](https://kdeps.com/reference/registry/cli#paid-packages) and [Sell your agent](https://kdeps.com/registry/sell).
 
 ## How it works
 
@@ -245,23 +246,25 @@ chat:
 ```
 
 ```bash
-kdeps new helper --template assistant && cd helper && kdeps run
+kdeps new helper --template assistant
+cd helper
+kdeps run
 ```
 
 See the [agent docs](https://kdeps.com/workflow/agent-loop/).
 
 ### 3. Deploy on your infrastructure
 
-Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO, or one binary.
+Ship the same YAML as an image, Kubernetes manifests that scale to zero, an ISO, or one binary. The first command makes a container image, the second one a binary with the model in it:
 
 ```bash
-kdeps build .                                          # container image
-kdeps build --to binary . --include-models              # one binary with the model
+kdeps build .
+kdeps build --to binary . --include-models
 ```
 
 API keys go in an encrypted vault (`kdeps secret set NAME`), read with `secret('NAME')` and by connectors such as `github_get` and `slack_post`. The vault ships with the image; give it `KDEPS_VAULT_PASSWORD` at run time.
 
-For more than one machine, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
+For more than one machine, `kdeps model-server router` (in a release after 3.49.0) puts the [llm-d](https://github.com/llm-d/llm-d) router in front of your model servers with no Kubernetes, `kdeps model-server coordinator` answers one query with many models on your servers, and a chat with `loop:` can give parts of the work to many [subagents](https://kdeps.com/workflow/agent-loop/subagent) that `kdeps worker` runs on other computers.
 
 See [deploy](https://kdeps.com/deploy/), [secrets](https://kdeps.com/workflow/secrets) and [LLM server](https://kdeps.com/llm-server/).
 

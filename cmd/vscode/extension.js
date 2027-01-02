@@ -1,8 +1,8 @@
 // Copyright 2026 Kdeps, KvK 94834768. Licensed under the Apache License, Version 2.0.
 
 // The kdeps extension: it starts `kdeps lsp`, sends it the text of each YAML
-// file of the editor, and shows the mistakes that it sends back. A mistake
-// that says "did you mean" has a quick fix (the light bulb). On the name of a
+// file of the editor, and shows the mistakes that it sends back. A typo and a
+// line that is missing have a quick fix (the light bulb). On the name of a
 // step it goes to the step, lists who names it, says what it does, and it
 // completes the name in get('...') and in requires:. It uses no
 // package, so that kdeps can write it with no build: see `kdeps lsp --vscode`.

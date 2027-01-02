@@ -36,6 +36,10 @@ kdeps model-server export k8s --engine vllm --image kdeps-llm-vllm:dev --model Q
 kdeps model-server export k8s --engine vllm --image kdeps-llm-vllm:dev --model REPLACE/WITH-A-LARGE-MODEL \
   --gpu cuda --gpus 8 --nodes 2 --rdma-resource rdma/ib -o llm.yaml
 
+# The llm-d router in front of two model servers on plain computers, with no Kubernetes (a release after 3.49.0)
+kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
+  --server 10.0.0.10:8000 --server 10.0.0.11:8000 --start
+
 # Client host config
 kdeps model-server client-config --save --url http://127.0.0.1:8000/v1
 ```

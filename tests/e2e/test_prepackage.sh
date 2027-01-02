@@ -169,9 +169,9 @@ test_prepackage_host_arch() {
                 help_out="$(timeout 10 "$binary" --help 2>&1)"
                 ver_out="$(timeout 10 "$binary" --version 2>&1)"
                 cmd_out="$(timeout 10 "$binary" secret list 2>&1)"; cmd_rc=$?
-                if printf '%s' "$help_out" | grep -q 'runs the workflow packaged in it' \
-                    && printf '%s' "$ver_out" | grep -q 'with a packaged workflow' \
-                    && [ "$cmd_rc" = "2" ] && printf '%s' "$cmd_out" | grep -q 'takes no command or path'; then
+                if <<<"$help_out" grep -q 'runs the workflow packaged in it' \
+                    && <<<"$ver_out" grep -q 'with a packaged workflow' \
+                    && [ "$cmd_rc" = "2" ] && <<<"$cmd_out" grep -q 'takes no command or path'; then
                     test_passed "prepackaged binary answers --help and --version, and refuses a command"
                 else
                     test_failed "prepackaged binary arguments" "help=$help_out ver=$ver_out cmd($cmd_rc)=$cmd_out"

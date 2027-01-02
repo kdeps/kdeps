@@ -126,7 +126,7 @@ API_PID=$!
 if wait_for_kdeps_port "$API_PORT" 30 "$API_PID" "$BS_DIR/open.log"; then
     RESP=$(curl -s --max-time 600 "http://127.0.0.1:${KDEPS_BOUND_PORT}/go" 2>&1)
     CDP=$(echo "$RESP" | grep -o '"cdpUrl":"[^"]*"' | head -1 | cut -d'"' -f4)
-    if [ -n "$CDP" ] && echo "$RESP" | grep -q '"text":"Hello, kdeps"'; then
+    if [ -n "$CDP" ] && <<<"$RESP" grep -q '"text":"Hello, kdeps"'; then
         test_passed "Browser session - the browser component drives the open session"
     else
         test_failed "Browser session - the browser component drives the open session" \
@@ -143,7 +143,7 @@ API_PID=""
 # live view page streams the screen.
 if [ -n "$CDP" ]; then
     LIST=$(curl -s --max-time 10 "$CDP/json/list")
-    if echo "$LIST" | grep -q "${SITE}/form.html" && echo "$LIST" | grep -q "ws://${CDP#http://}/devtools/page/"; then
+    if <<<"$LIST" grep -q "${SITE}/form.html" && <<<"$LIST" grep -q "ws://${CDP#http://}/devtools/page/"; then
         test_passed "Browser session - the CDP URL outlives the run and proxies the page targets"
     else
         test_failed "Browser session - the CDP URL outlives the run and proxies the page targets" "list=$LIST"
@@ -199,7 +199,7 @@ EOF
 API_PID=$!
 if wait_for_kdeps_port "$CLOSE_PORT" 30 "$API_PID" "$BS_DIR/close.log"; then
     OUT=$(curl -s --max-time 120 "http://127.0.0.1:${KDEPS_BOUND_PORT}/close" 2>&1)
-    if echo "$OUT" | grep -Eq '"closed":"?true' && ! curl -s --max-time 5 "$CDP/json/version" > /dev/null 2>&1; then
+    if <<<"$OUT" grep -Eq '"closed":"?true' && ! curl -s --max-time 5 "$CDP/json/version" > /dev/null 2>&1; then
         test_passed "Browser session - close stops the session"
         CDP=""
     else

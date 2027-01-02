@@ -23,6 +23,8 @@ For other people, and for your phone:
   Do this in a network that you trust: there is no HTTPS, so others in it can read what people send.
 ```
 
+If the agent runs already, stop it first with Ctrl+C. If not, the new one gets a different port. If kdeps answers `unknown flag: --share`, do it [by hand](#by-hand).
+
 1. Connect the phone to the same Wi-Fi as your computer.
 2. Scan the code, or send the link to a colleague.
 3. To end the access, stop kdeps with Ctrl+C.
@@ -37,6 +39,41 @@ The log shows each person who opens the link, and the requests of each:
 ```
 
 While you build, use `kdeps run --dev --share`. Each save then also changes what the other people see. With `--dev`, the answer to a failed request shows its cause to them too.
+
+## With kdeps 3.49.0 or older {#by-hand}
+
+These versions have no `--share`. Give the address and a token by hand:
+
+1. In a second terminal, make a token for the person, for example `anna`. The command prints it:
+
+   ```bash
+   kdeps config --add-client anna
+   ```
+
+2. Stop the agent with Ctrl+C, and start it again with `kdeps run --dev`.
+3. Find the address of your computer in the network:
+
+   ::: code-group
+
+   ```bash [macOS]
+   ipconfig getifaddr en0
+   ```
+
+   ```bash [Linux]
+   hostname -I
+   ```
+
+   ```powershell [Windows (PowerShell)]
+   ipconfig | Select-String IPv4
+   ```
+
+   :::
+
+4. Send the person the token and the address with the port, for example `http://192.168.1.20:16395`. The page asks for the token one time.
+
+Do this only in a network that you trust: there is no HTTPS.
+
+To stop the access of a person, delete the line with the name from `~/.kdeps/config.yaml`, and start the agent again.
 
 ## What a guest can do
 
@@ -76,17 +113,20 @@ kdeps puts the code in the link when `index.html` has the text `/_kdeps/sign-in`
 
 A tunnel gives your computer an address on the internet, with HTTPS. For example, a [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) needs no account.
 
-1. Start the tunnel. It prints an address.
+1. Install the program of the tunnel: `brew install cloudflared` on a Mac, `winget install Cloudflare.cloudflared` on Windows, or a [download](https://developers.cloudflare.com/tunnel/downloads/) for Linux. Then open a new terminal.
+2. Start the tunnel. It prints an address that ends with `trycloudflare.com`. Keep the terminal open.
 
    ```bash
    cloudflared tunnel --url http://localhost:16395
    ```
 
-2. In a second terminal, start the agent with that address:
+3. In a second terminal, go to the project, and start the agent with that address:
 
    ```bash
    kdeps run --share=https://your-words.trycloudflare.com
    ```
+
+   With kdeps 3.49.0 or older, start it with `kdeps run --dev`, and send the address and a token [by hand](#by-hand).
 
 The company of the tunnel can see what people send. Everybody on the internet who knows the address can open the page, and the parts that need no token. For an agent that stays online, see [Put your agent online](/deploy/online).
 

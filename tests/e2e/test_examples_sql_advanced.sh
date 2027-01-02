@@ -107,7 +107,7 @@ else
     test_passed "SQL Advanced - the sql: resource key is gone (use component: sql)"
 fi
 rm -rf "$OLD_DIR"
-if echo "$STRICT_OUT" | grep -q "sqlConnections is not allowed"; then
+if <<<"$STRICT_OUT" grep -q "sqlConnections is not allowed"; then
     test_passed "SQL Advanced - settings.sqlConnections is rejected by validate"
 else
     test_failed "SQL Advanced - settings.sqlConnections rejected" "Output: $STRICT_OUT"
@@ -227,7 +227,7 @@ if [ "$SERVER_READY" = true ]; then
             fi
         else
             # Fallback: check for expected structure
-            if echo "$JSON_BODY" | grep -q '"success"' && echo "$JSON_BODY" | grep -q '"data\|"error"'; then
+            if <<<"$JSON_BODY" grep -q '"success"' && <<<"$JSON_BODY" grep -q '"data\|"error"'; then
                 if output_grep "analytics|date.*total_users" "$JSON_BODY"; then
                     test_passed "SQL Advanced - GET response structure (contains expected fields)"
                 fi
@@ -299,10 +299,10 @@ if [ "$SERVER_READY" = true ]; then
                 fi
             else
                 # Fallback: check for expected structure
-                if echo "$POST_JSON_BODY" | grep -q '"success"' && \
-                   echo "$POST_JSON_BODY" | grep -q '"data\|"error"'; then
-                    if echo "$POST_JSON_BODY" | grep -q '"analytics"' && \
-                       echo "$POST_JSON_BODY" | grep -q '"batch_results"'; then
+                if <<<"$POST_JSON_BODY" grep -q '"success"' && \
+                   <<<"$POST_JSON_BODY" grep -q '"data\|"error"'; then
+                    if <<<"$POST_JSON_BODY" grep -q '"analytics"' && \
+                       <<<"$POST_JSON_BODY" grep -q '"batch_results"'; then
                         test_passed "SQL Advanced - POST response structure (contains expected fields)"
                     fi
                 fi

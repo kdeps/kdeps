@@ -113,14 +113,14 @@ fi
 API_PORT="$KDEPS_BOUND_PORT"
 
 RESP=$(curl -s --max-time 30 "http://127.0.0.1:${API_PORT}/review" 2>&1)
-if echo "$RESP" | grep -q "TOOL RESULT TOOL RESULT 42"; then
+if <<<"$RESP" grep -q "TOOL RESULT TOOL RESULT 42"; then
     test_passed "Workflow subagent - the subagent calls calculator and reports back"
 else
     test_failed "Workflow subagent - the subagent calls calculator and reports back" "resp=$RESP"
 fi
 
 RESP=$(curl -s --max-time 30 "http://127.0.0.1:${API_PORT}/refused" 2>&1)
-if echo "$RESP" | grep -q "not a read-only tool here: write_file"; then
+if <<<"$RESP" grep -q "not a read-only tool here: write_file"; then
     test_passed "Workflow subagent - a write tool is refused"
 else
     test_failed "Workflow subagent - a write tool is refused" "resp=$RESP"

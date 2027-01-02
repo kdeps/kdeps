@@ -178,19 +178,19 @@ TOO_LONG=$(document too-long)
 kill "$KDEPS_PID" 2>/dev/null
 wait "$KDEPS_PID" 2>/dev/null
 
-if echo "$RESP" | grep -q "RECOVERED WITH SUMMARY"; then
+if <<<"$RESP" grep -q "RECOVERED WITH SUMMARY"; then
     test_passed "Workflow overflow compaction - an overflowing tool round resumes from a summary"
 else
     test_failed "Workflow overflow compaction - an overflowing tool round resumes from a summary" "resp=$RESP"
 fi
 
-if [ "$(echo "$SESSION" | grep -c 'turn[0-9]* SUMMARY')" -eq 10 ] && echo "$SESSION" | grep -q "turn10 SUMMARY True"; then
+if [ "$(echo "$SESSION" | grep -c 'turn[0-9]* SUMMARY')" -eq 10 ] && <<<"$SESSION" grep -q "turn10 SUMMARY True"; then
     test_passed "Workflow overflow compaction - a session goes on after its history is longer than the context"
 else
     test_failed "Workflow overflow compaction - a session goes on after its history is longer than the context" "resp=$SESSION"
 fi
 
-if echo "$MESSAGES" | grep -q "Question SUMMARY True"; then
+if <<<"$MESSAGES" grep -q "Question SUMMARY True"; then
     test_passed "Workflow overflow compaction - context.messages longer than the context become a summary"
 else
     test_failed "Workflow overflow compaction - context.messages longer than the context become a summary" "resp=$MESSAGES"
@@ -202,7 +202,7 @@ else
     test_failed "Workflow overflow compaction - a long document goes in parts and gets one answer" "resp=$DOCUMENT"
 fi
 
-if echo "$TOO_LONG" | grep -q "MODEL_CONTEXT_TOO_LONG" && echo "$TOO_LONG" | grep -q "rag.chunk"; then
+if <<<"$TOO_LONG" grep -q "MODEL_CONTEXT_TOO_LONG" && <<<"$TOO_LONG" grep -q "rag.chunk"; then
     test_passed "Workflow overflow compaction - a prompt that is too long has its own code and a next step"
 else
     test_failed "Workflow overflow compaction - a prompt that is too long has its own code and a next step" "resp=$TOO_LONG"

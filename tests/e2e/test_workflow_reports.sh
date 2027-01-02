@@ -416,8 +416,8 @@ contains "a token signed and checked" '"who": "true ann admin"'
 contains "a token signed with another secret" '"forged": "the signature does not fit the key"'
 contains "a token that expired" '"old": false'
 contains "texts decoded" '"decoded": "a b ok a?b"'
-if echo "$OUTPUT" | grep -Eq '"id": "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"' &&
-    echo "$OUTPUT" | grep -Eq '"code": "?[0-9]{6}"?'; then
+if <<<"$OUTPUT" grep -Eq '"id": "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"' &&
+    <<<"$OUTPUT" grep -Eq '"code": "?[0-9]{6}"?'; then
     test_passed "Reports - a new id and a code of six digits"
 else
     test_failed "Reports - a new id and a code of six digits" "got: $OUTPUT"

@@ -66,4 +66,5 @@ func addServerCommands(c *cobra.Command) {
 	c.AddCommand(newLLMRunCmd())
 	c.AddCommand(newLLMExportCmd())
 	c.AddCommand(newLLMCoordinatorCmd())
+	c.AddCommand(newLLMRouterCmd())
 }

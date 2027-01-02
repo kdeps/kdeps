@@ -110,12 +110,12 @@ bg_check() {
 
 # bg_call PATH: one request to the agent shop.
 bg_call() {
-    curl -s -X POST "http://127.0.0.1:$BG_PORT/$1" -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
+    curl -s --max-time 60 -X POST "http://127.0.0.1:$BG_PORT/$1" -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
         -H "Content-Type: application/json" -d '{}'
 }
 
 cd "$BG_DIR/shop" || exit 1
-output=$("$KDEPS_BIN" run --background 2>&1 </dev/null)
+output=$(timeout 120 "$KDEPS_BIN" run --background 2>&1 </dev/null)
 bg_check "the command ends when the agent is ready" "shop runs in the background" "$output"
 bg_check "the agent answers" "version 1" "$(bg_call hello)"
 bg_check "kdeps running shows the address" "http://127.0.0.1:$BG_PORT" "$("$KDEPS_BIN" running 2>&1)"
@@ -124,8 +124,21 @@ bg_check "kdeps logs has the request" "Run completed" "$("$KDEPS_BIN" logs 2>&1)
 
 # A change, then a restart with the same flags.
 sed 's/version 1/version 2/' workflow.yaml > changed && mv changed workflow.yaml
-"$KDEPS_BIN" restart > /dev/null 2>&1 </dev/null
+# Another terminal follows the log: on Windows that must not hold the file.
+"$KDEPS_BIN" logs --follow > "$BG_DIR/follow.log" 2>&1 </dev/null &
+follow=$!
+sleep 1
+output=$(timeout 120 "$KDEPS_BIN" restart 2>&1 </dev/null)
+bg_check "kdeps restart ends when the agent is ready" "shop runs in the background" "$output"
 bg_check "kdeps restart loads a change" "version 2" "$(bg_call hello)"
+for _ in $(seq 1 50); do
+    [ "$(grep -c "Run completed" "$BG_DIR/follow.log")" -ge 2 ] && break
+    sleep 0.2
+done
+bg_check "kdeps logs --follow says that it started again" "shop started again" "$(cat "$BG_DIR/follow.log")"
+bg_check "kdeps logs --follow goes on after a restart" "Run completed" "$(sed '1,/started again/d' "$BG_DIR/follow.log")"
+kill "$follow" 2>/dev/null
+wait "$follow" 2>/dev/null
 
 # Another agent with the same name and port, in a terminal.
 (cd "$BG_DIR/other/shop" && exec "$KDEPS_BIN" run > "$BG_DIR/other.log" 2>&1 </dev/null) &
@@ -147,10 +160,11 @@ wait "$slow"
 bg_check "kdeps stop waits for a request" "version 2" "$(cat "$BG_DIR/slow.json")"
 bg_check "kdeps stop says so" "Stopped shop" "$output"
 bg_check "the log stays after the stop" "Server stopped" "$("$KDEPS_BIN" logs shop 2>&1)"
+bg_check "the log says why it stopped" "Stopping, because of kdeps stop" "$("$KDEPS_BIN" logs shop 2>&1)"
 
 # An agent that ends by itself.
 cd "$BG_DIR/clock" || exit 1
-"$KDEPS_BIN" run --background > "$BG_DIR/clock.log" 2>&1 </dev/null
+timeout 120 "$KDEPS_BIN" run --background > "$BG_DIR/clock.log" 2>&1 </dev/null
 bg_check "an agent with no address" "(waits for events)" "$("$KDEPS_BIN" running 2>&1)"
 pid=$("$KDEPS_BIN" running --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["pid"])')
 python3 -c 'import os,signal,sys; os.kill(int(sys.argv[1]), getattr(signal, "SIGKILL", signal.SIGTERM))' "$pid"
@@ -161,7 +175,7 @@ bg_check "kdeps stop takes it off the list" "No agent runs on this computer" "$(
 
 # An agent that cannot start.
 echo "kind: [" > workflow.yaml
-if output=$("$KDEPS_BIN" run --background 2>&1 </dev/null); then
+if output=$(timeout 120 "$KDEPS_BIN" run --background 2>&1 </dev/null); then
     test_failed "kdeps background - a start that fails is an error" "Output: $output"
 else
     bg_check "a start that fails is an error" "did not start in the background" "$output"

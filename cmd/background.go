@@ -38,6 +38,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
@@ -89,7 +90,8 @@ func (r *backgroundRun) save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(r.folder, backgroundRecord), data, privateFile)
+	// In one step: another kdeps that reads half of it would not know this run.
+	return replaceFile(filepath.Join(r.folder, backgroundRecord), data, privateFile)
 }
 
 // backgroundRuns are the projects that ran in the background.
@@ -101,7 +103,7 @@ func backgroundRuns() []backgroundRun {
 	}
 	var out []backgroundRun
 	for _, file := range files {
-		data, readErr := os.ReadFile(file)
+		data, readErr := filelock.ReadFile(file)
 		if readErr != nil {
 			continue
 		}
@@ -229,7 +231,8 @@ func newRunLog(folder string) (*os.File, error) {
 	}
 	path := filepath.Join(folder, backgroundLog)
 	if info, err := os.Stat(path); err == nil && info.Size() > 0 {
-		if err = os.Rename(path, filepath.Join(folder, backgroundOldLog)); err != nil {
+		// On Windows the run before it can still hold the log, in its last moment.
+		if err = filelock.Rename(path, filepath.Join(folder, backgroundOldLog)); err != nil {
 			return nil, err
 		}
 	}
@@ -269,7 +272,7 @@ func startDetached(cmd *cobra.Command, run *backgroundRun, log *os.File) (*os.Pr
 func followStart(
 	ctx context.Context, out io.Writer, run *backgroundRun, ended <-chan *os.ProcessState,
 ) (*api.Endpoint, error) {
-	log, err := os.Open(run.log())
+	log, err := filelock.Open(run.log())
 	if err != nil {
 		return nil, err
 	}
@@ -396,11 +399,16 @@ func announceServer(ctx context.Context, workflow *domain.Workflow, addr string)
 	if err != nil || isScaleWorker() { // the front of a worker has the address
 		return
 	}
-	never := make(chan struct{})
-	opened := func() bool { return answers(ctx, "127.0.0.1:"+port) || answers(ctx, addr) }
-	if waitForPort(ctx, addr, opened, promptServerWait, never) == nil {
-		announceReady(agentURL(workflow, addr))
+	// With no time limit: --background waits for this, also on a slow computer.
+	// A server that cannot open its address ends the process.
+	for !answers(ctx, "127.0.0.1:"+port) && !answers(ctx, addr) {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(scaleOpenInterval):
+		}
 	}
+	announceReady(agentURL(workflow, addr))
 }
 
 // announceReady says that the agent takes requests at url, or events with no url.

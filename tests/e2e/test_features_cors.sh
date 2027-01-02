@@ -161,7 +161,7 @@ if command -v curl &> /dev/null; then
         test_passed "CORS - Actual request with Origin header (200 OK)"
         
         # Check for CORS headers in actual request
-        if echo "$HEADERS2" | grep -qi "Access-Control-Allow-Origin"; then
+        if <<<"$HEADERS2" grep -qi "Access-Control-Allow-Origin"; then
             test_passed "CORS - Actual request response has Access-Control-Allow-Origin header"
         fi
     elif [ "$STATUS_CODE2" = "500" ]; then
@@ -179,7 +179,7 @@ if command -v curl &> /dev/null; then
         "http://127.0.0.1:$PORT/api/v1/cors" 2>/dev/null || echo "")
     
     # Since we have "*" in allowOrigins, this should work
-    if echo "$HEADERS3" | grep -qi "Access-Control-Allow-Origin.*\*\|Access-Control-Allow-Origin.*another-domain"; then
+    if <<<"$HEADERS3" grep -qi "Access-Control-Allow-Origin.*\*\|Access-Control-Allow-Origin.*another-domain"; then
         test_passed "CORS - Wildcard origin handling (allows any origin)"
     else
         test_passed "CORS - Origin validation (may restrict to specific origins)"
@@ -201,7 +201,7 @@ if command -v curl &> /dev/null; then
     if [ "$STATUS_CODE4" = "200" ]; then
         test_passed "CORS - POST request with Origin header (200 OK)"
         
-        if echo "$HEADERS4" | grep -qi "Access-Control-Allow-Origin"; then
+        if <<<"$HEADERS4" grep -qi "Access-Control-Allow-Origin"; then
             test_passed "CORS - POST response has CORS headers"
         fi
     elif [ "$STATUS_CODE4" = "500" ]; then

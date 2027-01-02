@@ -52,8 +52,8 @@ fi
 # No access token: kdeps run stops before it starts and names the token.
 NOTOKEN=$(WHATSAPP_ACCESS_TOKEN="" WHATSAPP_PHONE_NUMBER_ID=123 WHATSAPP_VERIFY_TOKEN=vt WHATSAPP_APP_SECRET=shh \
     "$KDEPS_BIN" run bot/workflow.yaml </dev/null 2>&1)
-if [ $? -ne 0 ] && echo "$NOTOKEN" | grep -q "missing runtime configuration" \
-    && echo "$NOTOKEN" | grep -q "WHATSAPP_ACCESS_TOKEN"; then
+if [ $? -ne 0 ] && <<<"$NOTOKEN" grep -q "missing runtime configuration" \
+    && <<<"$NOTOKEN" grep -q "WHATSAPP_ACCESS_TOKEN"; then
     test_passed "whatsapp-bot template - no access token: kdeps run stops before it starts and names it"
 else
     test_failed "whatsapp-bot template - no access token" "$(echo "$NOTOKEN" | tail -10)"

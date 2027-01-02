@@ -105,7 +105,7 @@ if command -v curl &> /dev/null; then
         # Try to extract JSON from response (in case there are logs mixed in)
         JSON_BODY=$(echo "$BODY" | grep -o '^{.*}' | head -1 || echo "$BODY")
         
-        if [ -n "$JSON_BODY" ] && echo "$JSON_BODY" | grep -q '{'; then
+        if [ -n "$JSON_BODY" ] && <<<"$JSON_BODY" grep -q '{'; then
             if command -v jq &> /dev/null; then
                 # Check HTTP response wrapper structure - use has() to check field existence
                 if echo "$JSON_BODY" | jq 'has("success")' 2>/dev/null | grep -q 'true'; then
@@ -172,11 +172,11 @@ if command -v curl &> /dev/null; then
                 fi
             else
                 # Fallback: check for expected keys
-                if echo "$JSON_BODY" | grep -q '"success"'; then
+                if <<<"$JSON_BODY" grep -q '"success"'; then
                     test_passed "Chatbot - Response structure (has success field)"
-                    if echo "$JSON_BODY" | grep -q '"data"'; then
+                    if <<<"$JSON_BODY" grep -q '"data"'; then
                         test_passed "Chatbot - Response structure (has data field)"
-                    elif echo "$JSON_BODY" | grep -q '"error"'; then
+                    elif <<<"$JSON_BODY" grep -q '"error"'; then
                         test_passed "Chatbot - Response structure (has error field)"
                     fi
                 else

@@ -111,7 +111,7 @@ func staticSettingMeta() map[string]settingMeta {
 	return meta
 }
 
-// approvalEmailMeta is the metadata of the approval_email settings.
+// approvalEmailMeta is the metadata of the approval_email and alerts settings.
 func approvalEmailMeta() map[string]settingMeta {
 	return map[string]settingMeta{
 		"approval_email.to":   {help: "Who gets an email when a step waits for approval (comma-separated)."},
@@ -129,6 +129,11 @@ func approvalEmailMeta() map[string]settingMeta {
 			help:        "587 uses STARTTLS, 465 uses TLS. Default 587.",
 		},
 		"approval_email.smtp_username": {help: "SMTP login. Empty sends without logging in."},
+		"alerts.to": {
+			help: "Who hears that an agent fails: email addresses and webhook URLs (Slack, Teams, Discord, " +
+				"Telegram, ntfy, your own), comma-separated.",
+		},
+		"alerts.ping": {help: "URL that kdeps run calls every 5 minutes, so that a monitor hears when it stops."},
 	}
 }
 

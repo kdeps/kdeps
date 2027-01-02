@@ -13,6 +13,8 @@ A visitor asks a question by voice or by touch. A local model answers out loud, 
   <a href="/apps/map-kiosk.mp4">Download the video of the offline map kiosk (MP4)</a>
 </video>
 
+The package: [map-kiosk on kdeps.io](https://kdeps.io/packages/map-kiosk)
+
 ## Recruitment agency
 
 The agent finds open roles and candidates, reads each CV and gives a score for each role. It writes the messages to candidates, and a person approves each message before it goes out. It also prepares interviews, finds salary data, writes a report each morning and makes the invoices.
@@ -21,6 +23,8 @@ The agent finds open roles and candidates, reads each CV and gives a score for e
   <source src="/apps/recruitment-agency.mp4" type="video/mp4">
   <a href="/apps/recruitment-agency.mp4">Download the video of the recruitment agency (MP4)</a>
 </video>
+
+The package: [recruitment-agency on kdeps.io](https://kdeps.io/packages/recruitment-agency)
 
 ## Story video creator
 
@@ -31,6 +35,8 @@ You type one sentence, and a model writes a story from it, scene by scene. An im
   <a href="/apps/story-video.mp4">Download the video of the story video creator (MP4)</a>
 </video>
 
+The package: [story-video on kdeps.io](https://kdeps.io/packages/story-video)
+
 ## Videoke creator
 
 You give a MIDI file and the lyrics. A model puts each word on the melody, and you check the result line by line. An image model draws the backgrounds from the lyrics, and a timeline editor exports the MP4 file.
@@ -39,6 +45,8 @@ You give a MIDI file and the lyrics. A model puts each word on the melody, and y
   <source src="/apps/videoke.mp4" type="video/mp4">
   <a href="/apps/videoke.mp4">Download the video of the videoke creator (MP4)</a>
 </video>
+
+The package: [videoke on kdeps.io](https://kdeps.io/packages/videoke)
 
 ## Reader companion
 
@@ -49,6 +57,8 @@ You give a PDF book, and a voice reads it to you. The words light up as the voic
   <a href="/apps/reader-companion.mp4">Download the video of the reader companion (MP4)</a>
 </video>
 
+The package: [reader-companion on kdeps.io](https://kdeps.io/packages/reader-companion)
+
 ## AI radio
 
 The station reads news feeds and X. A maximum of 10 AI hosts, each with a character and a voice, talk about the stories as in a podcast. The station adds jingles and sound effects. You listen live or export an MP3 file.
@@ -57,6 +67,8 @@ The station reads news feeds and X. A maximum of 10 AI hosts, each with a charac
   <source src="/apps/ai-radio.mp4" type="video/mp4">
   <a href="/apps/ai-radio.mp4">Download the video of the AI radio (MP4)</a>
 </video>
+
+The package: [ai-radio on kdeps.io](https://kdeps.io/packages/ai-radio)
 
 ## Property maintenance
 
@@ -67,6 +79,8 @@ The staff report a defect in their own words or with a photo. A model writes the
   <a href="/apps/property-maintenance.mp4">Download the video of the property maintenance (MP4)</a>
 </video>
 
+The package: [property-maintenance on kdeps.io](https://kdeps.io/packages/property-maintenance)
+
 ## Netherlands house finder
 
 The agent compares each listing of a home with homes that are almost the same. It shows the listings with the lowest price for what they offer, and a local model writes a remark for each one. The addresses in the video are not sharp on purpose.
@@ -75,6 +89,8 @@ The agent compares each listing of a home with homes that are almost the same. I
   <source src="/apps/house-finder.mp4" type="video/mp4">
   <a href="/apps/house-finder.mp4">Download the video of the Netherlands house finder (MP4)</a>
 </video>
+
+The package: [house-finder on kdeps.io](https://kdeps.io/packages/house-finder)
 
 ## Food and body tracker
 
@@ -85,6 +101,8 @@ A model reads the photo of a meal for its calories and nutrients. The app measur
   <a href="/apps/food-body-tracker.mp4">Download the video of the food and body tracker (MP4)</a>
 </video>
 
+The package: [food-body-tracker on kdeps.io](https://kdeps.io/packages/food-body-tracker)
+
 ## Style advisor
 
 The camera shows sunglasses on your face, live. The app measures the face and gives the sunglasses, the haircut and the clothes that fit it best. For each look it gives the effect on other people and the evidence. The face in the video is not of a real person.
@@ -93,6 +111,8 @@ The camera shows sunglasses on your face, live. The app measures the face and gi
   <source src="/apps/style-advisor.mp4" type="video/mp4">
   <a href="/apps/style-advisor.mp4">Download the video of the style advisor (MP4)</a>
 </video>
+
+The package: [style-advisor on kdeps.io](https://kdeps.io/packages/style-advisor)
 
 ## Family meal planner
 
@@ -103,6 +123,8 @@ A model plans the meals of a week or of four weeks for the diets, the allergies 
   <a href="/apps/meal-planner.mp4">Download the video of the family meal planner (MP4)</a>
 </video>
 
+The package: [meal-planner on kdeps.io](https://kdeps.io/packages/meal-planner)
+
 ## See also
 
 - [Examples](/examples/): complete projects that you can copy
@@ -110,10 +132,12 @@ A model plans the meals of a week or of four weeks for the diets, the allergies 
 - [Registry](/registry/): install and share agents
 - [Offline map kiosk on kdeps.io](https://kdeps.io/packages/map-kiosk)
 - [Recruitment agency on kdeps.io](https://kdeps.io/packages/recruitment-agency)
+- [Story video creator on kdeps.io](https://kdeps.io/packages/story-video)
 - [Videoke creator on kdeps.io](https://kdeps.io/packages/videoke)
 - [Reader companion on kdeps.io](https://kdeps.io/packages/reader-companion)
 - [AI radio on kdeps.io](https://kdeps.io/packages/ai-radio)
 - [Property maintenance on kdeps.io](https://kdeps.io/packages/property-maintenance)
 - [Netherlands house finder on kdeps.io](https://kdeps.io/packages/house-finder)
 - [Food and body tracker on kdeps.io](https://kdeps.io/packages/food-body-tracker)
+- [Style advisor on kdeps.io](https://kdeps.io/packages/style-advisor)
 - [Family meal planner on kdeps.io](https://kdeps.io/packages/meal-planner)

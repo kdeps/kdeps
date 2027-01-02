@@ -127,6 +127,9 @@ func (e *httpToolError) Error() string { return e.text }
 // HTTPStatus is the status of the answer, for onError and error.statusCode.
 func (e *httpToolError) HTTPStatus() int { return e.status }
 
+// ServiceStatus is the status that the called service answered with.
+func (e *httpToolError) ServiceStatus() int { return e.status }
+
 // refusal is the error of an answer that is not a 2xx.
 func (s *HTTPToolSpec) refusal(name string, resp *http.Response, body []byte) error {
 	hint := s.refusedHint(resp.StatusCode)

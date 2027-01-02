@@ -122,13 +122,13 @@ write_workflow "$TMP/good" "$HELD_PORT" "$PASSING_TESTS"
 
 OUTPUT=$("$KDEPS_BIN" test "$TMP/good" 2>&1)
 STATUS=$?
-if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -q "2 passed, 0 failed"; then
+if [ "$STATUS" -eq 0 ] && <<<"$OUTPUT" grep -q "2 passed, 0 failed"; then
     test_passed "test - passing cases, no port bound"
 else
     test_failed "test - passing cases, no port bound" "exit=$STATUS output: $(echo "$OUTPUT" | tail -20)"
 fi
 
-if echo "$OUTPUT" | grep -q "PASS  health" && echo "$OUTPUT" | grep -q "PASS  echo"; then
+if <<<"$OUTPUT" grep -q "PASS  health" && <<<"$OUTPUT" grep -q "PASS  echo"; then
     test_passed "test - prints one line per case"
 else
     test_failed "test - prints one line per case" "$(echo "$OUTPUT" | tail -10)"
@@ -156,20 +156,20 @@ write_workflow "$TMP/bad" 16395 "$FAILING_TESTS"
 
 OUTPUT=$("$KDEPS_BIN" test "$TMP/bad" 2>&1)
 STATUS=$?
-if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q "FAIL  first"; then
+if [ "$STATUS" -ne 0 ] && <<<"$OUTPUT" grep -q "FAIL  first"; then
     test_passed "test - failing case exits non-zero"
 else
     test_failed "test - failing case exits non-zero" "exit=$STATUS output: $(echo "$OUTPUT" | tail -20)"
 fi
 
-if echo "$OUTPUT" | grep -q "1 passed, 1 failed"; then
+if <<<"$OUTPUT" grep -q "1 passed, 1 failed"; then
     test_passed "test - runs every case by default"
 else
     test_failed "test - runs every case by default" "$(echo "$OUTPUT" | tail -10)"
 fi
 
 OUTPUT=$("$KDEPS_BIN" test "$TMP/bad" --fail-fast 2>&1)
-if [ $? -ne 0 ] && echo "$OUTPUT" | grep -q "FAIL  first" && ! echo "$OUTPUT" | grep -q "second"; then
+if [ $? -ne 0 ] && <<<"$OUTPUT" grep -q "FAIL  first" && ! <<<"$OUTPUT" grep -q "second"; then
     test_passed "test - --fail-fast stops at the first failure"
 else
     test_failed "test - --fail-fast stops at the first failure" "$(echo "$OUTPUT" | tail -10)"
@@ -178,7 +178,7 @@ fi
 # A workflow without tests: is a clear error, not a silent pass.
 write_workflow "$TMP/empty" 16395 ''
 OUTPUT=$("$KDEPS_BIN" test "$TMP/empty" 2>&1)
-if [ $? -ne 0 ] && echo "$OUTPUT" | grep -qi "no evals defined"; then
+if [ $? -ne 0 ] && <<<"$OUTPUT" grep -qi "no evals defined"; then
     test_passed "test - workflow without tests errors"
 else
     test_failed "test - workflow without tests errors" "$(echo "$OUTPUT" | tail -10)"
@@ -210,8 +210,8 @@ SCORED_TESTS='  - name: scored
 write_workflow "$TMP/scored" "$HELD_PORT" "$SCORED_TESTS"
 OUTPUT=$("$KDEPS_BIN" test "$TMP/scored" 2>&1)
 STATUS=$?
-if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q "PASS  scored (200, .*3/3 runs)" \
-    && echo "$OUTPUT" | grep -q 'passed 0/2 runs, threshold 0.5: judge farewell: contains: missing "goodbye"'; then
+if [ "$STATUS" -ne 0 ] && <<<"$OUTPUT" grep -q "PASS  scored (200, .*3/3 runs)" \
+    && <<<"$OUTPUT" grep -q 'passed 0/2 runs, threshold 0.5: judge farewell: contains: missing "goodbye"'; then
     test_passed "test - evals run judges, repeat and threshold"
 else
     test_failed "test - evals run judges, repeat and threshold" "exit=$STATUS output: $(echo "$OUTPUT" | tail -10)"
@@ -234,7 +234,7 @@ MOCK_TESTS='  - name: mocked
 write_workflow "$TMP/mocked" "$HELD_PORT" "$MOCK_TESTS"
 OUTPUT=$("$KDEPS_BIN" test "$TMP/mocked" 2>&1)
 STATUS=$?
-if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -q 'PASS  mocked'; then
+if [ "$STATUS" -eq 0 ] && <<<"$OUTPUT" grep -q 'PASS  mocked'; then
     test_passed "test - mock: gives a step that is not a chat a fixed output"
 else
     test_failed "test - mock: of a step that is not a chat" "exit=$STATUS output: $(echo "$OUTPUT" | tail -5)"
@@ -248,7 +248,7 @@ MOCK_TESTS='  - name: typo
 write_workflow "$TMP/mocktypo" "$HELD_PORT" "$MOCK_TESTS"
 OUTPUT=$("$KDEPS_BIN" test "$TMP/mocktypo" 2>&1)
 STATUS=$?
-if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q 'eval "typo": mock: shuot is not a step; did you mean "shout"?'; then
+if [ "$STATUS" -ne 0 ] && <<<"$OUTPUT" grep -q 'eval "typo": mock: shuot is not a step; did you mean "shout"?'; then
     test_passed "test - mock: of a name that is no step fails validation"
 else
     test_failed "test - mock: of a name that is no step fails validation" "exit=$STATUS output: $(echo "$OUTPUT" | tail -5)"
@@ -275,10 +275,10 @@ CHECK_TESTS='  - name: object
 write_workflow "$TMP/checks" "$HELD_PORT" "$CHECK_TESTS"
 OUTPUT=$("$KDEPS_BIN" test "$TMP/checks" 2>&1)
 STATUS=$?
-if [ "$STATUS" -ne 0 ] && echo "$OUTPUT" | grep -q 'PASS  object' && echo "$OUTPUT" | grep -q 'PASS  no token (401' \
-    && echo "$OUTPUT" | grep -q 'FAIL  two wrong: 2 checks failed' \
-    && echo "$OUTPUT" | grep -q -- '- response body does not contain "goodbye"' \
-    && echo "$OUTPUT" | grep -q 'FAIL  wrong route: the request failed with status 404'; then
+if [ "$STATUS" -ne 0 ] && <<<"$OUTPUT" grep -q 'PASS  object' && <<<"$OUTPUT" grep -q 'PASS  no token (401' \
+    && <<<"$OUTPUT" grep -q 'FAIL  two wrong: 2 checks failed' \
+    && <<<"$OUTPUT" grep -q -- '- response body does not contain "goodbye"' \
+    && <<<"$OUTPUT" grep -q 'FAIL  wrong route: the request failed with status 404'; then
     test_passed "test - every failed check, objects by value, no token, a failed run"
 else
     test_failed "test - every failed check, objects by value, no token, a failed run" "exit=$STATUS output: $(echo "$OUTPUT" | tail -25)"
@@ -335,7 +335,7 @@ apiResponse:
 YAML
 OUTPUT=$(OPENAI_API_KEY=x "$KDEPS_BIN" test "$TMP/flow" 2>&1)
 STATUS=$?
-if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -q "2 passed, 0 failed"; then
+if [ "$STATUS" -eq 0 ] && <<<"$OUTPUT" grep -q "2 passed, 0 failed"; then
     test_passed "test - then, fail, input and the tools of a loop"
 else
     test_failed "test - then, fail, input and the tools of a loop" "exit=$STATUS output: $(echo "$OUTPUT" | tail -20)"
@@ -350,7 +350,7 @@ cat >"$TMP/flow/evals/health.yaml" <<'YAML'
 YAML
 OUTPUT=$("$KDEPS_BIN" test "$TMP/flow" --run "is up" --junit "$TMP/results.xml" 2>&1)
 STATUS=$?
-if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -q "Running 1 of 3 eval(s)" &&
+if [ "$STATUS" -eq 0 ] && <<<"$OUTPUT" grep -q "Running 1 of 3 eval(s)" &&
     grep -q '<testcase classname="flow" name="Is Up"' "$TMP/results.xml"; then
     test_passed "test - evals/ folder, --run and --junit"
 else
@@ -374,7 +374,7 @@ evals:
 YAML
 OUTPUT=$("$KDEPS_BIN" test "$TMP/flow/components/hello" 2>&1)
 STATUS=$?
-if [ "$STATUS" -eq 0 ] && echo "$OUTPUT" | grep -q "2 passed, 0 failed"; then
+if [ "$STATUS" -eq 0 ] && <<<"$OUTPUT" grep -q "2 passed, 0 failed"; then
     test_passed "test - evals of a component"
 else
     test_failed "test - evals of a component" "exit=$STATUS output: $(echo "$OUTPUT" | tail -20)"

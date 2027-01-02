@@ -129,8 +129,8 @@ if command -v curl &> /dev/null; then
             fi
         else
             # Fallback: check for expected keys
-            if echo "$JSON_BODY" | grep -q '"success"' && echo "$JSON_BODY" | grep -q '"data\|"error"'; then
-                if echo "$JSON_BODY" | grep -q '"system_info"'; then
+            if <<<"$JSON_BODY" grep -q '"success"' && <<<"$JSON_BODY" grep -q '"data\|"error"'; then
+                if <<<"$JSON_BODY" grep -q '"system_info"'; then
                     test_passed "Shell Exec - Response structure (contains expected fields)"
                 fi
             else
@@ -142,12 +142,12 @@ if command -v curl &> /dev/null; then
         
         # Still validate response structure if present
         JSON_BODY=$(echo "$BODY" | grep -o '^{.*}' | head -1 || echo "$BODY")
-        if [ -n "$JSON_BODY" ] && echo "$JSON_BODY" | grep -q '{'; then
+        if [ -n "$JSON_BODY" ] && <<<"$JSON_BODY" grep -q '{'; then
             if command -v jq &> /dev/null; then
                 if echo "$JSON_BODY" | jq 'has("success")' 2>/dev/null | grep -q 'true'; then
                     test_passed "Shell Exec - Response structure (has success field even on error)"
                 fi
-            elif echo "$JSON_BODY" | grep -q '"success"'; then
+            elif <<<"$JSON_BODY" grep -q '"success"'; then
                 test_passed "Shell Exec - Response structure (contains success field)"
             fi
         fi

@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -39,7 +40,14 @@ const (
 	SellerTokenEnv = "KDEPS_SELLER_TOKEN"
 
 	sellerTokenFile = "seller.token"
-	uploadTimeout   = 10 * time.Minute
+	// uploadTimeout is the time one try of an upload may take. kdeps.io
+	// allows the same half hour.
+	uploadTimeout = 30 * time.Minute
+	// uploadTries is how often an upload is sent when kdeps.io restarts
+	// under it or cannot be reached.
+	uploadTries = 3
+	// uploadRetryWait is the pause before an upload is sent again.
+	uploadRetryWait = 10 * time.Second
 	slowDownStep    = 5 * time.Second
 )
 
@@ -337,7 +345,14 @@ func Upload(ctx context.Context, token, name, version, group string, archive []b
 	if group != "" {
 		path += "?group=" + url.QueryEscape(group)
 	}
-	_, data, err := sellerCall(ctx, http.MethodPut, path, token, archive, uploadTimeout)
+	return upload(ctx, path, token, archive, uploadRetryWait)
+}
+
+// upload is Upload with the path of the route and the pause before a
+// second try.
+func upload(ctx context.Context, path, token string, archive []byte, wait time.Duration) (Uploaded, error) {
+	var u Uploaded
+	data, err := uploadCall(ctx, path, token, archive, wait)
 	if err != nil {
 		return u, err
 	}
@@ -345,6 +360,58 @@ func Upload(ctx context.Context, token, name, version, group string, archive []b
 		return u, errors.New("read the marketplace answer: no checksum")
 	}
 	return u, nil
+}
+
+// uploadCall sends the archive, and sends it again when the marketplace
+// restarted under the upload or could not be reached: a deploy of kdeps.io
+// takes a few seconds, and the same archive may be sent twice. An answer of
+// the marketplace itself, such as a refused archive, is not sent again.
+func uploadCall(
+	ctx context.Context, path, token string, archive []byte, wait time.Duration,
+) ([]byte, error) {
+	var status int
+	var err error
+	for try := 1; ; try++ {
+		var data []byte
+		status, data, err = sellerCall(ctx, http.MethodPut, path, token, archive, uploadTimeout)
+		if err == nil {
+			return data, nil
+		}
+		if !uploadAgain(ctx, status, err) || try == uploadTries {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
+	}
+	switch status {
+	case http.StatusRequestTimeout:
+		return nil, errors.New("the upload took longer than the marketplace allows. " +
+			"Try again on a faster connection, or make the archive smaller")
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return nil, fmt.Errorf("the marketplace was restarting or busy (status %d) and the upload did not arrive. "+
+			"Try again in a minute", status)
+	}
+	return nil, err
+}
+
+// uploadAgain reports whether a failed upload is worth another try: the
+// proxy of the marketplace answered for a site that was away, or the
+// connection broke. A try that ran out of time is not sent again.
+func uploadAgain(ctx context.Context, status int, err error) bool {
+	if ctx.Err() != nil || errors.Is(err, ErrNotSeller) {
+		return false
+	}
+	switch status {
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return true
+	case 0:
+		var netErr net.Error
+		return !errors.As(err, &netErr) || !netErr.Timeout()
+	}
+	return false
 }
 
 // ErrNoListingRoute is returned by a marketplace that cannot put a package

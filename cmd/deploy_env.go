@@ -23,7 +23,9 @@ import (
 	"slices"
 
 	"github.com/kdeps/kdeps/v3/pkg/agent"
+	"github.com/kdeps/kdeps/v3/pkg/alerts"
 	"github.com/kdeps/kdeps/v3/pkg/api"
+	"github.com/kdeps/kdeps/v3/pkg/approvalmail"
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/infra/docker"
@@ -85,6 +87,15 @@ func optionalEnvNames(wf *domain.Workflow) []string {
 	}
 	if p, ok := config.LookupProvider(ownServerBackend(wf)); ok {
 		names = append(names, p.EnvVar)
+	}
+	// Where the alerts of the agent go, when it is set here.
+	for _, name := range []string{
+		alerts.EnvTo, alerts.EnvPing, approvalmail.EnvHost, approvalmail.EnvPort, approvalmail.EnvUsername,
+		approvalmail.EnvPassword, approvalmail.EnvFrom,
+	} {
+		if os.Getenv(name) != "" && os.Getenv(alerts.EnvTo)+os.Getenv(alerts.EnvPing) != "" {
+			names = append(names, name)
+		}
 	}
 	return namesToPass(wf, names)
 }

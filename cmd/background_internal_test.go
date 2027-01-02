@@ -19,9 +19,13 @@
 package cmd
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,6 +38,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/api"
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 // backgroundHome is an empty home folder, and a project folder "shop" in which
@@ -151,6 +156,61 @@ func TestRunning_AnAgentThatEnded(t *testing.T) {
 	out, err = runCmd(t, "running")
 	require.NoError(t, err)
 	assert.NotContains(t, out, "nobody stopped it")
+}
+
+// kdeps logs --follow in one terminal, kdeps restart in another.
+func TestLogs_FollowGoesOnAfterARestart(t *testing.T) {
+	shop := backgroundHome(t)
+	run := ranBefore(t, shop, "version 1\n")
+	runHere(t, func(ep *api.Endpoint) { ep.Name, ep.Ready, ep.Log = "shop", true, run.log() })
+	log, err := filelock.Open(run.log())
+	require.NoError(t, err)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	out, write := io.Pipe()
+	ended := make(chan error, 1)
+	go func() { ended <- followLog(ctx, write, log, run, 5) }()
+	lines := bufio.NewScanner(out)
+	next := func() string {
+		require.True(t, lines.Scan())
+		return lines.Text()
+	}
+	assert.Equal(t, "version 1", next())
+
+	again, err := newRunLog(run.folder) // on Windows it must move a log that is read
+	require.NoError(t, err)
+	defer again.Close()
+	_, _ = again.WriteString("version 1\n") // as long as the log before it
+	assert.Empty(t, next())
+	assert.Equal(t, "shop started again:", next())
+	assert.Equal(t, "version 1", next())
+	cancel()
+	require.NoError(t, <-ended)
+}
+
+// A server that opens its port late is ready then. --background waits for it.
+func TestAnnounceServer_OpensLate(t *testing.T) {
+	backgroundHome(t)
+	runHere(t, func(ep *api.Endpoint) { ep.Name = "shop" })
+	port := mustFreePort(t)
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	ready := func() bool {
+		all := runningAgents(t.Context())
+		return len(all) == 1 && all[0].Ready
+	}
+	ended, cancel := context.WithCancel(t.Context())
+	cancel()
+	announceServer(ended, &domain.Workflow{}, addr)
+	assert.False(t, ready(), "the run ended before the server was open")
+
+	done := make(chan struct{})
+	go func() { announceServer(t.Context(), &domain.Workflow{}, addr); close(done) }()
+	time.Sleep(2 * scaleOpenInterval)
+	ln, err := net.Listen("tcp", addr)
+	require.NoError(t, err)
+	defer ln.Close()
+	<-done
+	assert.True(t, ready())
 }
 
 func TestStop_Mistakes(t *testing.T) {

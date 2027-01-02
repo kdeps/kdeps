@@ -118,12 +118,12 @@ latest 3.2.0
 run_install "$T/h1" /bin/zsh
 [ "$RC" -eq 0 ] && [ "$("$T/h1/.local/bin/kdeps")" = "kdeps version 3.2.0" ] &&
     grep -qF 'export PATH="'"$T/h1/.local/bin"':$PATH"' "$T/h1/.zshrc" &&
-    echo "$OUT" | grep -qF "Start: kdeps new my-agent"
+    <<<"$OUT" grep -qF "Start: kdeps new my-agent"
 check "install.sh - installs the latest release and sets PATH" $?
 
 # The lines a person reads carry no script name and no log level.
 [ "$(echo "$OUT" | head -n 2)" = "Downloading kdeps 3.2.0 for ${OSNAME}/${ARCHNAME}...
-Installed kdeps 3.2.0 in $T/h1/.local/bin" ] && ! echo "$OUT" | grep -qE "kdeps/kdeps|(^| )info "
+Installed kdeps 3.2.0 in $T/h1/.local/bin" ] && ! <<<"$OUT" grep -qE "kdeps/kdeps|(^| )info "
 check "install.sh - prints plain lines, with no script name or log level" $?
 
 run_install "$T/h1" /bin/zsh
@@ -151,11 +151,11 @@ cat >"$WEB/api.github.com/repos/kdeps/kdeps/releases" <<EOF
 EOF
 run_install "$T/h4" /bin/bash
 [ "$RC" -eq 0 ] && [ "$("$T/h4/.local/bin/kdeps")" = "kdeps version 3.2.0" ] &&
-    echo "$OUT" | grep -qF "The files of v3.3.0 are not there yet: installing v3.2.0"
+    <<<"$OUT" grep -qF "The files of v3.3.0 are not there yet: installing v3.2.0"
 check "install.sh - installs the release before one with no files yet" $?
 
 run_install "$T/h5" /bin/bash v3.3.0
-[ "$RC" -ne 0 ] && [ ! -e "$T/h5/.local/bin/kdeps" ] && echo "$OUT" | grep -qF "Error: kdeps v3.3.0 has no download"
+[ "$RC" -ne 0 ] && [ ! -e "$T/h5/.local/bin/kdeps" ] && <<<"$OUT" grep -qF "Error: kdeps v3.3.0 has no download"
 check "install.sh - a named release with no files is an error" $?
 
 # A nightly build can be the latest on GitHub: only a person who asks gets it.
@@ -184,7 +184,7 @@ check "install.sh - skips a nightly build when the newest release has no files y
 
 echo tampered >>"$REL/download/v3.1.0/$TARBALL"
 run_install "$T/h6" /bin/bash v3.1.0
-[ "$RC" -ne 0 ] && [ ! -e "$T/h6/.local/bin/kdeps" ] && echo "$OUT" | grep -qF "Nothing was installed"
+[ "$RC" -ne 0 ] && [ ! -e "$T/h6/.local/bin/kdeps" ] && <<<"$OUT" grep -qF "Nothing was installed"
 check "install.sh - refuses a download with a wrong checksum" $?
 
 # Alpine: a terminal, but no tput.

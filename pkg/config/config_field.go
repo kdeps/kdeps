@@ -112,6 +112,8 @@ var configEnvVarStatic = map[string]string{
 	"approval_email.smtp_port":          "KDEPS_SMTP_PORT",
 	"approval_email.smtp_username":      "KDEPS_SMTP_USERNAME",
 	"approval_email.smtp_password":      "KDEPS_SMTP_PASSWORD",
+	"alerts.to":                         "KDEPS_ALERT_TO",
+	"alerts.ping":                       "KDEPS_ALERT_PING",
 	// Per-resource defaults
 	"resource_defaults.chat.timeout":            "KDEPS_CHAT_TIMEOUT",
 	"resource_defaults.chat.context_length":     "KDEPS_CHAT_CONTEXT_LENGTH",

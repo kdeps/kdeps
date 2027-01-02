@@ -55,6 +55,7 @@ These kinds do not come back, so `kdeps clean` lists them and asks. `kdeps clean
 | `chats` | The conversations of chats with [`loop.session`](/reference/resources/llm). One item for each agent |
 | `sessions` | The values that workflows keep for a visitor ([`session:`](/workflow/sessions)) |
 | `values` | The values that workflows keep for [every next run](/reference/workflow/data-access#keep-a-value-for-the-next-run) (`'saved'`) |
+| `alerts` | What failed in your agents in the last 7 days ([`kdeps alerts`](/deploy/alerts), in a release after 3.49.0) |
 | `items` | The results of lists that [go on after a stop](/workflow/items#long-lists-that-stop) (`flow.resume`). Without them, a list starts again |
 | `listeners` | What [listeners](/workflow/input-sources) have seen: their position in a file or list, their failed lines and webhook runs, and the keys of repeated requests. Without it, a listener starts as if it is new |
 | `requests` | The last requests of `kdeps run --dev` and what each step returned, for [`kdeps replay`](/workflow/debug#where-the-requests-are). Each one goes after 7 days |

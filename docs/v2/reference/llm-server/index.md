@@ -251,7 +251,7 @@ The agent reads this secret in kdeps 3.49.0 and newer. Older releases read it on
 
 ## Distributed inference
 
-One server has a limit: the model must fit on its GPU, and its GPU answers all clients. The engines `vllm` and `sglang` can go past both limits on Kubernetes.
+One server has a limit: the model must fit on its GPU, and its GPU answers all clients. The engines `vllm` and `sglang` can go past both limits on Kubernetes. Without Kubernetes, [`kdeps model-server router`](#router-without-kubernetes) puts the router in front of servers on plain computers.
 
 | You want | Use |
 |----------|-----|
@@ -335,6 +335,26 @@ This makes one group of 2 pods with 8 GPUs each, so the model has 16 GPUs. Only 
 - A recipe of your own can use `--gpus` if its command reads the variable `LLM_GPUS`. It can use `--router` if its `engine.kind` is `vllm` or `sglang`. For `--nodes`, its command must also read `LWS_GROUP_SIZE`, `LWS_WORKER_INDEX` and `LWS_LEADER_ADDRESS`. For `--prefill`, it must read `LLM_API_PORT` and `LLM_KV_TRANSFER`. `kdeps model-server show vllm` shows an example.
 
 `--api-key-secret` works with the router: the router sends the key of the client to the pod, and the pod checks it.
+
+### The router without Kubernetes {#router-without-kubernetes}
+
+`kdeps model-server router` puts the same llm-d router in front of model servers on plain computers. It needs a kdeps release after 3.49.0. Start a model server on each computer first, for example with `kdeps model-server run`. Then run this on the computer that clients call:
+
+```bash
+kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
+  --server 10.0.0.10:8000 --server 10.0.0.11:8000 --start
+```
+
+kdeps writes the files into the folder `llm-router`, and `--start` runs them with Docker Compose. Two containers start: the router, and the Envoy proxy that clients call on port `8081`. They come from llm-d's [guide for a deployment without Kubernetes](https://llm-d.ai/docs/infrastructure/no-kubernetes-deployment). Without `--start`, kdeps shows the `docker compose` command, so you can copy the folder to another computer.
+
+- **To add or remove a server, run the command again with the new list.** A router that runs reads the new list by itself: it does not start again, and requests continue.
+- A prompt with the same start goes to the same server, which has it in its cache. In a test with two servers of a 3B model on CPUs, the first request with a long prompt took 29 seconds, and the next three with the same start took less than 4 seconds each.
+- `--server` takes a host name or an IPv4 address. kdeps writes the address of a name into the files, because the router resolves no names. Run the command again if the address of a name changes.
+- The router reads the load of `vllm`, `sglang` and llama.cpp servers (`llama-server`, `gguf`, `llamacpp`), and sends nothing to a server that stopped. For the other engines it counts only its own requests, and a stopped server still gets requests (clients get the error 503).
+- A llama.cpp server gives its load only when it has no API key, and when its image is from a kdeps release after 3.49.0 (build it again if it is older). kdeps tells you when the router cannot read the load of a server.
+- **For the other engines, and for servers with a key, add `--watch`.** kdeps then stays and asks each server for its health page every 5 seconds (`--watch-every`). A server that gives no answer two times in a row leaves the list of the router, and it comes back when it answers again. Run it where it continues after you log out, for example as a systemd service. When you stop it, the router keeps its last list.
+- The containers use the network of the computer, which Docker does on Linux. The router also uses the ports `9002`, `9003` and `9090` (its metrics, with no password), and the proxy uses `19000` on `127.0.0.1`. Close `9002`, `9003` and `9090` to other computers with the firewall.
+- Not tested with real `vllm` or `sglang` servers on GPUs. Prefill servers (`--prefill`) are only for Kubernetes.
 
 ## ISO / bootable image
 

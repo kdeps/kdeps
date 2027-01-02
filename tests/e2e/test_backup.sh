@@ -57,7 +57,7 @@ fi
 
 OUT=$(KDEPS_VAULT_PASSWORD=pass-e2e "$KDEPS_BIN" restore "$BACK_DIR/all.age" 2>&1)
 RUN=$("$KDEPS_BIN" run hello 2>&1)
-if echo "$RUN" | grep -q "moved-agent-runs"; then
+if <<<"$RUN" grep -q "moved-agent-runs"; then
     test_passed "Backup - a restored agent runs in another home folder"
 else
     test_failed "Backup - a restored agent runs in another home folder" "$OUT

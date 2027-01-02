@@ -154,7 +154,7 @@ fi
 INDEX_RESP=$(curl -sf --max-time 30 -X POST "http://127.0.0.1:${API_PORT}/embed/index" \
     -H "Content-Type: application/json" -d '{"text": "KDeps is a declarative YAML workflow framework."}' 2>&1)
 
-if echo "$INDEX_RESP" | grep -q '"success"'; then
+if <<<"$INDEX_RESP" grep -q '"success"'; then
     test_passed "Embedding - index document"
 else
     test_failed "Embedding - index document" "Response: $INDEX_RESP"
@@ -164,7 +164,7 @@ fi
 INDEX2_RESP=$(curl -sf --max-time 30 -X POST "http://127.0.0.1:${API_PORT}/embed/index" \
     -H "Content-Type: application/json" -d '{"text": "Vector embeddings enable semantic search."}' 2>&1)
 
-if echo "$INDEX2_RESP" | grep -q '"success"'; then
+if <<<"$INDEX2_RESP" grep -q '"success"'; then
     test_passed "Embedding - index second document"
 else
     test_failed "Embedding - index second document" "Response: $INDEX2_RESP"
@@ -174,7 +174,7 @@ fi
 SEARCH_RESP=$(curl -sf --max-time 30 -X POST "http://127.0.0.1:${API_PORT}/embed/search" \
     -H "Content-Type: application/json" -d '{}' 2>&1)
 
-if echo "$SEARCH_RESP" | grep -q '"searchResult"'; then
+if <<<"$SEARCH_RESP" grep -q '"searchResult"'; then
     test_passed "Embedding - search documents"
 else
     test_failed "Embedding - search documents" "Response: $SEARCH_RESP"
@@ -203,7 +203,7 @@ fi
 DELETE_RESP=$(curl -sf --max-time 30 -X POST "http://127.0.0.1:${API_PORT}/embed/delete" \
     -H "Content-Type: application/json" -d '{"text": "KDeps is a declarative YAML workflow framework."}' 2>&1)
 
-if echo "$DELETE_RESP" | grep -q '"success"'; then
+if <<<"$DELETE_RESP" grep -q '"success"'; then
     test_passed "Embedding - delete document"
 else
     test_failed "Embedding - delete document" "Response: $DELETE_RESP"
