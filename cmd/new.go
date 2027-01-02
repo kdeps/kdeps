@@ -63,7 +63,7 @@ func newNewCmd() *cobra.Command {
 	flags := &NewFlags{}
 
 	newCmd := &cobra.Command{
-		Use:   "new [name]",
+		Use:   "new [NAME]",
 		Short: "Create a new agent, agency or component",
 		Long: `Create a new agent, agency or component from a template.
 

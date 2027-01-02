@@ -81,7 +81,7 @@ func TestInstrumentIntegration_FlagRecordsTheCommand(t *testing.T) {
 	assert.Contains(t, string(events), `"kind":"session_start"`)
 	assert.Contains(t, string(events), `"kind":"session_end"`)
 
-	os.Args = []string{"kdeps", "instrument", "rm", "integ-session"}
+	os.Args = []string{"kdeps", "instrument", "remove", "integ-session"}
 	require.NoError(t, cmd.Execute("test", "test"))
 	assert.NoDirExists(t, dir)
 }

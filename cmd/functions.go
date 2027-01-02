@@ -32,7 +32,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/validator"
 )
 
-// functionsWidth is the longest line of names that kdeps functions prints.
+// functionsWidth is the longest line of names that kdeps explain functions prints.
 const functionsWidth = 78
 
 // functionsDocs is the page of the docs with every function.
@@ -41,7 +41,7 @@ const functionsDocs = "https://kdeps.com/reference/function-list"
 const functionsLong = `List the functions that an expression can call, find the one for a task, and
 show what a function takes, what it gives and an example.
 
-With no argument, kdeps functions prints every name, group by group. With the
+With no argument, kdeps explain functions prints every name, group by group. With the
 name of a function, it prints its arguments (one with ? can be left out), what
 it gives and an example with its result. With other words, it prints the
 functions that have every word in their name or description. A name from
@@ -51,27 +51,27 @@ kdeps eval tries a function.
 
 Examples:
   # Every function, group by group
-  kdeps functions
+  kdeps explain functions
 
   # What one function takes and gives
-  kdeps functions formatMoney
+  kdeps explain functions formatMoney
 
   # Find a function by what it does
-  kdeps functions distinct
-  kdeps functions list sort
+  kdeps explain functions distinct
+  kdeps explain functions list sort
 
   # The functions of one group
-  kdeps functions "web addresses"
+  kdeps explain functions "web addresses"
 
   # Every function as JSON, for a script or an editor
-  kdeps functions --json`
+  kdeps explain functions --json`
 
 func newFunctionsCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newFunctionsCmd")
 	var asJSON, asMarkdown bool
 	cmd := &cobra.Command{
 		Use:   "functions [NAME | WORD...]",
-		Short: "List the functions of expressions, find one, and show an example",
+		Short: "Show what a function inside {{ }} does, and find the one for a task",
 		Long:  functionsLong,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
@@ -146,13 +146,28 @@ func findFunctions(docs []expression.FunctionDoc, query string) ([]expression.Fu
 	if found := slices.Concat(inName, inText); len(found) > 0 {
 		return found, nil
 	}
-	hint := "kdeps functions lists every function"
+	hint := "kdeps explain functions lists every function"
 	if !strings.Contains(name, " ") {
 		if use := validator.FunctionHint(name); use != "" {
 			hint = use
 		}
 	}
 	return nil, fmt.Errorf("no function matches %q; %s", query, hint)
+}
+
+// namedFunction is the function that args name: its exact name, with or
+// without ().
+func namedFunction(args []string) (expression.FunctionDoc, bool) {
+	if len(args) != 1 {
+		return expression.FunctionDoc{}, false
+	}
+	name := strings.TrimSuffix(strings.TrimSuffix(args[0], ")"), "(")
+	docs := expression.Catalog()
+	i := slices.IndexFunc(docs, func(doc expression.FunctionDoc) bool { return doc.Name == name })
+	if i < 0 {
+		return expression.FunctionDoc{}, false
+	}
+	return docs[i], true
 }
 
 // functionHasWords reports that text has every word. A word also matches
@@ -193,8 +208,8 @@ func printFunctionNames(out io.Writer, docs []expression.FunctionDoc) {
 		}
 		fmt.Fprintln(out, line)
 	}
-	fmt.Fprintf(out, "\n%d functions. Show one:  kdeps functions slug\n", len(docs))
-	fmt.Fprintln(out, "Find one by a word:     kdeps functions distinct")
+	fmt.Fprintf(out, "\n%d functions. Show one:  kdeps explain functions slug\n", len(docs))
+	fmt.Fprintln(out, "Find one by a word:     kdeps explain functions distinct")
 	fmt.Fprintln(out, "Try one:                kdeps eval \"slug('Hello World')\"")
 }
 
@@ -222,7 +237,7 @@ func printFunctionLines(out io.Writer, docs []expression.FunctionDoc) {
 	for _, doc := range docs {
 		fmt.Fprintf(out, "%s\n    %s\n", doc.Signature, doc.Summary)
 	}
-	fmt.Fprintf(out, "\n%d functions. Show one with its example: kdeps functions %s\n", len(docs), docs[0].Name)
+	fmt.Fprintf(out, "\n%d functions. Show one with its example: kdeps explain functions %s\n", len(docs), docs[0].Name)
 }
 
 // functionAnchor is the anchor of a group heading on the docs page.
@@ -239,9 +254,10 @@ func functionsMarkdown(docs []expression.FunctionDoc) string {
 	fmt.Fprintf(&page, "Every function that an expression can call: %d functions, group by group. ", len(docs))
 	page.WriteString("An argument with `?` can be left out. " +
 		"The [expression functions reference](/reference/expression-functions) says more about most of them.\n\n")
-	page.WriteString("In a terminal, `kdeps functions` prints this list, `kdeps functions WORD` finds a function " +
-		"by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one.\n\n")
-	page.WriteString("<!-- This page is made by: kdeps functions --markdown. " +
+	page.WriteString("In a terminal, `kdeps explain functions` prints this list, `kdeps explain functions WORD` " +
+		"finds a function by what it does, and [`kdeps eval`](/reference/cli-dev#kdeps-eval) tries one. " +
+		"(`explain functions` is new after 3.50.0. In 3.50.0 and older, the command is `functions`.)\n\n")
+	page.WriteString("<!-- This page is made by: kdeps explain functions --markdown. " +
 		"Change pkg/parser/expression/functions.catalog, not this page. -->\n")
 	for i, doc := range docs {
 		if i == 0 || docs[i-1].Group != doc.Group {

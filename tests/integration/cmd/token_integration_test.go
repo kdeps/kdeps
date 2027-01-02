@@ -28,9 +28,9 @@ import (
 	"github.com/kdeps/kdeps/v3/cmd"
 )
 
-// TestTokenCmd_GrantListRevoke runs kdeps token through the root command: a
-// token is granted, listed, and revoked in a temporary home.
-func TestTokenCmd_GrantListRevoke(t *testing.T) {
+// TestAllowCmd_AddListRemove runs kdeps allow through the root command: a
+// token is made, listed, and removed in a temporary home.
+func TestAllowCmd_AddListRemove(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
@@ -41,15 +41,15 @@ func TestTokenCmd_GrantListRevoke(t *testing.T) {
 		var out bytes.Buffer
 		root.SetOut(&out)
 		root.SetErr(&out)
-		root.SetArgs(append([]string{"token"}, args...))
+		root.SetArgs(append([]string{"allow"}, args...))
 		require.NoError(t, root.Execute())
 		return out.String()
 	}
 
-	granted := run("grant", "tool:integration", "--ttl", "1h", "--actor", "it")
-	assert.Contains(t, granted, "for tool:integration")
+	granted := run("tool:integration", "--ttl", "1h", "--actor", "it")
+	assert.Contains(t, granted, "allowed tool:integration")
 
-	listed := run("list")
+	listed := run()
 	assert.Contains(t, listed, "tool:integration")
 	assert.Contains(t, listed, "valid")
 
@@ -61,6 +61,6 @@ func TestTokenCmd_GrantListRevoke(t *testing.T) {
 		}
 	}
 	require.NotEmpty(t, id)
-	assert.Contains(t, run("revoke", id), "revoked "+id)
-	assert.NotContains(t, run("list"), "tool:integration")
+	assert.Contains(t, run("--remove", id), "removed "+id)
+	assert.NotContains(t, run(), "tool:integration")
 }

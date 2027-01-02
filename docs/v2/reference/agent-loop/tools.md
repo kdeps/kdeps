@@ -481,7 +481,7 @@ To change the policy, write `~/.kdeps/policy/permission.yaml` with only what you
 ```yaml
 tools:
   bash_exec: T2        # a person approves each shell command, in every mode
-  write_file: T3       # needs a token: kdeps token grant write_file
+  write_file: T3       # needs a token: kdeps allow write_file
 ```
 
 A file with `default:` replaces the built-in policy as a whole. Use it for a strict list, where each tool that you do not list needs `danger-full-access`:
@@ -507,12 +507,12 @@ A listed tool whose tier is not in `tiers:` needs `danger-full-access`. If kdeps
 A tier can name `token` (T3 in the built-in file, unused by default). A tool or step on that tier runs only when a valid capability token exists for its scope:
 
 ```bash
-kdeps token grant bash_exec --ttl 1h      # scope: a tool name, or stage:<name> such as stage:exec
-kdeps token list                          # each token and whether it is valid
-kdeps token revoke <id>                   # delete one
+kdeps allow bash_exec --ttl 1h   # scope: a tool name, or stage:<name> such as stage:exec
+kdeps allow                      # each token and whether it is valid
+kdeps allow --remove ID          # delete one
 ```
 
-Tokens are YAML files in `~/.kdeps/tokens`. Without a valid token, kdeps refuses the call, and the error gives the grant command. `--ttl` takes a duration such as `30m`, `1h` or `7d`. `kdeps token grant` warns when nothing in the policy asks for the token. A grant or a revoke applies to an agent that runs, with no restart. A change of the policy file applies at the next start of `kdeps run`.
+Tokens are YAML files in `~/.kdeps/tokens`. Without a valid token, kdeps refuses the call, and the error gives the grant command. `--ttl` takes a duration such as `30m`, `1h` or `7d`. `kdeps allow` warns when nothing in the policy asks for the token. A new token or `--remove` applies to an agent that runs, with no restart. A change of the policy file applies at the next start of `kdeps run`. (`kdeps allow` is new after 3.50.0. In 3.50.0 and older, the commands are `token grant`, `token list` and `token revoke`.)
 
 ### Limits for the steps of a workflow
 
@@ -523,7 +523,7 @@ A `component:` step goes by the name of the component. A name that is not in the
 ```yaml
 resources:
   component: T1        # each component that is not listed
-  exec: T3             # component: exec needs a token: kdeps token grant stage:exec
+  exec: T3             # component: exec needs a token: kdeps allow stage:exec
   http_request: T0     # component: http_request also runs in read-only mode
 ```
 

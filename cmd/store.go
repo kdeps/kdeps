@@ -31,7 +31,7 @@ func newStoreCmd() *cobra.Command {
 
 To buy: kdeps store buy NAME shows the price and the page to pay. kdeps.io
 sends a license key to your email: kdeps store activate saves it, and then
-kdeps install NAME works.
+kdeps install NAME works. kdeps store trust NAME lets it run without asking.
 
 To sell: kdeps store seller login, then kdeps publish FILE --monthly PRICE.
 
@@ -39,6 +39,6 @@ Free packages need none of this.`,
 	}
 	activate, deactivate := newLoginCmd(), newLogoutCmd()
 	activate.Use, deactivate.Use = "activate", "deactivate"
-	c.AddCommand(newBuyCmd(), activate, deactivate, newLicenseCmd(), newSellerCmd())
+	c.AddCommand(newBuyCmd(), activate, deactivate, newLicenseCmd(), newTrustCmd(), newSellerCmd())
 	return c
 }

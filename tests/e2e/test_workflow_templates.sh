@@ -136,7 +136,7 @@ yt_check "a variable that is not set" "$("$KDEPS_BIN" validate . </dev/null 2>&1
     "other.yaml:4: {{ env.YT_TYPO }} is empty, because YT_TYPO is not set"
 "$KDEPS_BIN" build --to package . </dev/null >"$YT_DIR/package.log" 2>&1
 yt_check "docker-compose.yml asks for it" "$(cat docker-compose.yml)" "YT_TYPO=\${YT_TYPO:?set YT_TYPO}"
-yt_check "kdeps verify reads the name" "$("$KDEPS_BIN" verify . </dev/null 2>&1)" "templated 1.0.0 (workflow)"
+yt_check "kdeps publish --check reads the name" "$("$KDEPS_BIN" publish --check . </dev/null 2>&1)" "templated 1.0.0 (workflow)"
 
 # .j2 files: a changed variable counts at the next start, and a package has no
 # value of this computer.

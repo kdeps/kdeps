@@ -39,9 +39,9 @@ func TestProfileIntegration_PrintsCurrent(t *testing.T) {
 	c := cmd.NewRootCmd()
 	c.SetOut(&out)
 	c.SetErr(&out)
-	c.SetArgs([]string{"profile"})
+	c.SetArgs([]string{"install", "--profile", "list"})
 	// Index fails without a registry, but the status line is printed first.
 	_ = c.Execute()
-	assert.Contains(t, out.String(), "Current profile: agent. To change it, name one: kdeps profile <name>")
+	assert.Contains(t, out.String(), "Current profile: agent. To change it, name one: kdeps install --profile NAME")
 	assert.FileExists(t, filepath.Join(root, "lock.json"))
 }

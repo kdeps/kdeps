@@ -48,7 +48,7 @@ func newExportK8sCmd() *cobra.Command {
 	flags := &K8sFlags{}
 
 	cmd := &cobra.Command{
-		Use:   "k8s [path]",
+		Use:   "k8s [PROJECT]",
 		Short: "Export workflow as Kubernetes manifests",
 		Long: `Export a kdeps workflow as Kubernetes manifests.
 

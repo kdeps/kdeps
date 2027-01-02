@@ -1,4 +1,4 @@
-# The functions of kdeps expressions, for kdeps functions and the function list of the docs.
+# The functions of kdeps expressions, for kdeps explain functions and the function list of the docs.
 # A line that starts with == names a group. Every other line is one function:
 #   signature :: what it gives :: example => result :: words to find it by
 # The result is what kdeps eval prints, with \n for a line end. An example with no result gives

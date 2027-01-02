@@ -180,7 +180,7 @@ bg_check "the log says why it stopped" "Stopping, because of kdeps stop" "$("$KD
 cd "$BG_DIR/clock" || exit 1
 timeout 120 "$KDEPS_BIN" run --background > "$BG_DIR/clock.log" 2>&1 </dev/null
 bg_check "an agent with no address" "(waits for events)" "$("$KDEPS_BIN" running 2>&1)"
-pid=$("$KDEPS_BIN" running --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["pid"])')
+pid=$("$KDEPS_BIN" running --json | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["pid"])')
 python3 -c 'import os,signal,sys; os.kill(int(sys.argv[1]), getattr(signal, "SIGKILL", signal.SIGTERM))' "$pid"
 sleep 1
 bg_check "kdeps running names an agent that ended" "nobody stopped it: clock" "$("$KDEPS_BIN" running 2>&1)"

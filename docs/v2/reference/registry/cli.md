@@ -42,19 +42,19 @@ Each is a top-level `kdeps` command.
 | `kdeps upgrade --check` | Download every registry again, then list the installed agents, components and assets that have a newer version; installs nothing |
 | `kdeps upgrade` | Upgrade assets (no args: the profile and every installed asset), or an installed agent or component to the newest version of its source. See [Upgrading a package](#upgrading-a-package). `--self` upgrades the kdeps program: see [Machine commands](/reference/cli-machine#kdeps-upgrade) |
 | `kdeps list` | List installed and local components and agents, each with its version, where it came from, and the tokens that its tool definition adds in an agent loop to the LLM context; `--assets` counts the assets of kdeps on each shelf, with their context tokens; `kdeps list <shelf>` shows the assets of one shelf with version and state, and `--assets --verbose` shows them all |
-| `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `kdeps verify`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands. |
+| `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `--check`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands. |
 | `kdeps publish OWNER/REPO@TAG` | The same for a release, from any folder: print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
 | `kdeps edit --formula NAME...` | (After 3.50.0. In 3.50.0: `kdeps edit NAME...`) Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps upgrade --check` replaces the copy, and your change with it |
-| `kdeps verify [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
+| `kdeps publish --check [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
 | `kdeps mirror DIR` | Copy every registry index, every package archive, every asset version and PyBot into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
 | `kdeps store buy NAME` | Print the price of a paid package and the address of its page on kdeps.io, where you pay. See [Paid packages](#paid-packages) |
 | `kdeps store activate` | Save the license key of your paid packages: kdeps asks for it, or reads it from stdin or from `--key` |
 | `kdeps store license` | Show what your license key covers |
 | `kdeps store deactivate` | Remove the saved license key |
-| `kdeps trust [NAME]` | Let a package that you bought run without questions, after kdeps shows what its files say it can do; `NAME` can be a packed file of a bought package (`FILE.kdeps`); with no `NAME`, list the trusted packages; `--remove` makes a package ask again. See [What a paid package can do](#what-a-paid-package-can-do) |
+| `kdeps store trust [NAME]` | Let a package that you bought run without questions, after kdeps shows what its files say it can do; `NAME` can be a packed file of a bought package (`FILE.kdeps`); with no `NAME`, list the trusted packages; `--remove` makes a package ask again. See [What a paid package can do](#what-a-paid-package-can-do) |
 | `kdeps publish FILE` | Sell a package: upload its archive to kdeps.io with a price (`--monthly` or `--one-time`). kdeps.io puts it on sale, with no pull request. See [Sell your agent](/registry/sell) |
 | `kdeps store seller` | Show your paid packages, their sales and your balance; `kdeps store seller login`, `kdeps store seller payouts`, `kdeps store seller trace` and `kdeps store seller logout` |
-| `kdeps profile` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; no name opens the picker. Items the new profile leaves out are removed |
+| `kdeps install --profile NAME` | Choose what assets kdeps installs: `minimum`, `workflows`, `agent`, `deploy`, `full`, `custom`, or sets and items; `list` opens the picker. Items the new profile leaves out are removed |
 
 ## Offline mirror
 
@@ -158,7 +158,7 @@ $ kdeps install invoice-agency
 - `kdeps store license` lists each package that the key covers, its state, and the date when a subscription renews or ended.
 - When a subscription ends, the packages that you installed continue to run. `kdeps install` and `kdeps upgrade` stop for that package until you buy it again.
 - An [asset pack](/reference/registry/formula-spec#asset-pack) can have groups: parts that you can buy one at a time. `kdeps info` lists each group with its price and its items. `kdeps install finance-pack --group ledger` installs one group. With no `--group`, kdeps installs the whole pack, or the groups that your key covers.
-- `kdeps profile custom` lists the paid asset packs below the asset sets, with their prices. The ones that your key covers are ticked. Type `p1` to tick or untick the first one.
+- `kdeps install --profile custom` lists the paid asset packs below the asset sets, with their prices. The ones that your key covers are ticked. Type `p1` to tick or untick the first one. (`install --profile` is new after 3.50.0. In 3.50.0 and older, the command is `profile`.)
 - If you lose the key, get a new one at `https://kdeps.io/license/lost`. The old key continues to work.
 - A package that you buy is for you or your own organization. You may not share or resell it: see [Your copy is marked](#your-copy-is-marked).
 
@@ -205,11 +205,11 @@ The list names the kinds of step and tool in the files, the internet addresses i
 - With no one to answer, as on a server, in a container or in a scheduled run, kdeps refuses the step, and the error names the command below. A model gets only the read-only tools.
 - A component that you bought asks in the same way when a project of your own calls it. The rest of your project runs as before.
 
-`kdeps trust NAME` shows the list and asks you one time. After a yes, the package runs as your own projects do. Use `--yes` in a script. The yes is for the installed version: after `kdeps upgrade` the package asks again. `kdeps trust --remove NAME` makes it ask again, and `kdeps trust` lists the trusted packages. kdeps keeps the list in `~/.kdeps/trusted-packages.yaml`.
+`kdeps store trust NAME` shows the list and asks you one time. After a yes, the package runs as your own projects do. Use `--yes` in a script. The yes is for the installed version: after `kdeps upgrade` the package asks again. `kdeps store trust --remove NAME` makes it ask again, and `kdeps store trust` lists the trusted packages. kdeps keeps the list in `~/.kdeps/trusted-packages.yaml`. (`store trust` is new after 3.50.0. In 3.50.0 and older, the command is `trust`.)
 
 - A mode that you set counts in place of the questions, for a trusted package too: `KDEPS_PERMISSION_MODE=danger-full-access` runs everything, and `read-only` refuses each step that can change something. See [Safety](/reference/safety).
 - A free package, a package from GitHub or a file, and your own projects do not ask: they run in the mode that you set, and with full access when you set none.
-- A bought agent in an agency of your own asks when an `agent:` step of another agent calls it, and so do the agents that it calls. As the entry agent of the agency, it makes the whole run ask. `kdeps trust NAME` and a mode that you set count for it as for any bought package. A packed file (`.kdeps`) of a bought package is known by the `KDEPS-LICENSE.txt` in it, and so is a folder that lost the record of its install: both ask, and `kdeps trust FILE.kdeps` ends the questions. A packed agent of your own has no such file and does not ask.
+- A bought agent in an agency of your own asks when an `agent:` step of another agent calls it, and so do the agents that it calls. As the entry agent of the agency, it makes the whole run ask. `kdeps store trust NAME` and a mode that you set count for it as for any bought package. A packed file (`.kdeps`) of a bought package is known by the `KDEPS-LICENSE.txt` in it, and so is a folder that lost the record of its install: both ask, and `kdeps store trust FILE.kdeps` ends the questions. A packed agent of your own has no such file and does not ask.
 - An asset pack does not ask. Its tools and recipes become assets of kdeps, and the mode of the run that uses them counts.
 - The questions let you see and refuse a step. They do not isolate it: a step that you let run has the rights of kdeps on your computer. Trust a package only when you trust its seller, or run it in a container or as a user with limited rights.
 
@@ -296,7 +296,7 @@ kdeps info tools/read_file           # an asset: its purpose, where kdeps runs i
 kdeps uninstall invoice-bot          # stops when the agent has data; --delete-data deletes it too
 kdeps upgrade invoice-bot
 kdeps publish acme/invoice-bot@v1.2.0
-kdeps verify
+kdeps publish --check
 
 # kdeps assets
 kdeps install tools/bash_exec      # one asset, with what it requires; prints ~tokens it adds to the LLM context
@@ -306,7 +306,7 @@ kdeps upgrade invoice-bot          # one installed agent or component
 kdeps uninstall presets/frugal
 kdeps list --assets                # one line for each shelf: count, ~context tokens
 kdeps list rag                     # one shelf: version, state, ~context tokens; the id stays tools/embedding_search
-kdeps profile agent                # install the agent profile
+kdeps install --profile agent                # install the agent profile
 ```
 
 ## Publishing a free package {#publishing-a-package}
@@ -317,7 +317,7 @@ A project that `kdeps new` made can be published as it is. The package has the `
 
 ```bash
 # 1. Check the project: no keys in it, and it is correct
-kdeps verify
+kdeps publish --check
 kdeps validate
 
 # 2. Tag a release. The tag is v and the version in the project file
@@ -344,7 +344,7 @@ With kdeps 3.48.0 or older, name the release: `kdeps publish <owner>/<repo>@v1.2
 | `my-agent 1.1.0 is in the list of kdeps.io` | This is an update. The link opens the formula to replace |
 | `the project is the folder bots/my-agent of its repository` | A package from GitHub is a whole repository. Use a repository for each package, or publish the address of an archive |
 
-`kdeps verify` stops on:
+`kdeps publish --check` stops on the mistakes below. `publish --check` is new after 3.50.0. In 3.50.0 and older, the command is `verify`.
 
 | Finding | What to do |
 |---|---|

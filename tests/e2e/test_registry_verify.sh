@@ -17,7 +17,7 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E tests for `kdeps verify`
+# E2E tests for `kdeps publish --check`
 #
 # Tests:
 #   - Clean directory passes verification
@@ -38,7 +38,7 @@ run_capturing() {
 }
 
 # --- Test: help flag ---
-run_capturing "$KDEPS_BIN" verify --help
+run_capturing "$KDEPS_BIN" publish --help
 if output_grep_i "verify|path|publish" "$OUTPUT"; then
     test_passed "registry verify - help flag works"
 else
@@ -54,7 +54,7 @@ metadata:
   version: 1.0.0
   description: Answers
 YAML
-run_capturing "$KDEPS_BIN" verify "$TMP_CLEAN"
+run_capturing "$KDEPS_BIN" publish --check "$TMP_CLEAN"
 if [ $EXIT_CODE -eq 0 ] && <<<"$OUTPUT" grep -qiE "ready|publish|ok|no issue"; then
     test_passed "registry verify - clean directory exits 0"
 else
@@ -69,7 +69,7 @@ run:
   chat:
     apiKey: "sk-supersecret1234567890"
 YAML
-run_capturing "$KDEPS_BIN" verify "$TMP_SECRET"
+run_capturing "$KDEPS_BIN" publish --check "$TMP_SECRET"
 if [ $EXIT_CODE -ne 0 ] && output_grep_i "ERROR|error.*apiKey|hardcoded" "$OUTPUT"; then
     test_passed "registry verify - hardcoded apiKey exits non-zero"
 else
@@ -85,7 +85,7 @@ run:
   chat:
     apiKey: env("OPENAI_API_KEY")
 YAML
-run_capturing "$KDEPS_BIN" verify "$TMP_ENV"
+run_capturing "$KDEPS_BIN" publish --check "$TMP_ENV"
 if [ $EXIT_CODE -eq 0 ]; then
     test_passed "registry verify - env() expression allowed"
 else
@@ -99,7 +99,7 @@ printf 'metadata: {name: a, version: 1.0.0, description: d}\n' > "$TMP_MODEL/wor
 cat > "$TMP_MODEL/resource.yaml" <<'YAML'
 model: gpt-4o
 YAML
-run_capturing "$KDEPS_BIN" verify "$TMP_MODEL"
+run_capturing "$KDEPS_BIN" publish --check "$TMP_MODEL"
 if [ $EXIT_CODE -eq 0 ] && <<<"$OUTPUT" grep -qiE "WARN|warn"; then
     test_passed "registry verify - hardcoded model exits 0 with WARN"
 else
@@ -108,7 +108,7 @@ fi
 rm -rf "$TMP_MODEL"
 
 # --- Test: nonexistent path returns error ---
-run_capturing "$KDEPS_BIN" verify /nonexistent/path/abc123
+run_capturing "$KDEPS_BIN" publish --check /nonexistent/path/abc123
 if [ $EXIT_CODE -ne 0 ]; then
     test_passed "registry verify - nonexistent path returns error"
 else

@@ -91,7 +91,7 @@ func TestReadLock_NamesTheFileAndTheFix(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(root, lockFileName), []byte("{ broken"), 0o600))
 	_, err := ReadLock(root)
 	require.ErrorContains(t, err, filepath.Join(root, lockFileName)+" is corrupt")
-	require.ErrorContains(t, err, "kdeps profile")
+	require.ErrorContains(t, err, "kdeps install --profile NAME")
 
 	file := filepath.Join(t.TempDir(), "store")
 	require.NoError(t, os.WriteFile(file, []byte("x"), 0o600))

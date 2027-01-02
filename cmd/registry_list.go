@@ -37,8 +37,8 @@ func newRegistryListCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryListCmd")
 	var listAssets bool
 	c := &cobra.Command{
-		Use:   "list [shelf]",
-		Short: "List installed agents and components; --assets or a shelf for the assets of kdeps",
+		Use:   "list [SHELF]",
+		Short: "List the agents and components that you installed",
 		Example: `  kdeps list                      # the agents and components you installed
   kdeps list --assets             # the parts of kdeps itself: one line for each shelf
   kdeps list tools                # the assets of one shelf, each with its version and state
@@ -60,7 +60,7 @@ func newRegistryListCmd() *cobra.Command {
 		},
 	}
 	c.Flags().BoolVar(&listAssets, "assets", false,
-		"count the assets of kdeps on each shelf; with --verbose, every asset with its version and state")
+		"Count the assets of kdeps on each shelf; with --verbose, every asset with its version and state")
 	return c
 }
 

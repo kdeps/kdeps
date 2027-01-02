@@ -59,7 +59,7 @@ func parseEmbeddedArgs(args []string) (embeddedMode, []string, error) {
 	}
 	for _, a := range args {
 		switch a {
-		case "--help", "-h", "help":
+		case "--help", "-h", helpWord:
 			return embeddedHelp, nil, nil
 		case "--version", "version":
 			return embeddedVersion, nil, nil

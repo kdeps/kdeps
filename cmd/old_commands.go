@@ -131,6 +131,16 @@ func renamedCommands() map[string]string {
 		"llamafile list":        "model --list",
 		"llm models":            "model --list",
 		"llm list":              "model-server engines",
+		"verify":                "publish --check",
+		"functions":             "explain functions",
+		"profile":               "install --profile",
+		"trust":                 "store trust",
+		"token":                 "allow",
+		"token grant":           "allow",
+		"token list":            "allow",
+		"token revoke":          "allow --remove",
+		"secret rm":             "secret remove",
+		"instrument rm":         "instrument remove",
 		"buy":                   "store buy",
 		"login":                 "store activate",
 		"logout":                "store deactivate",
@@ -253,7 +263,22 @@ func explainOldFlag(c *cobra.Command, err error) error {
 // does, such as docker run --detach, or "".
 func guessedFlag(c *cobra.Command, name string) string {
 	switch c.Name() {
+	case "model":
+		if name == "plan" {
+			return dryRunFlag
+		}
+	case "measure":
+		if name == "p" {
+			return "people"
+		}
+	case "running", "history":
+		if name == "format" {
+			return jsonFlagName
+		}
 	case runName:
+		if name == dryRunFlag {
+			return "plan"
+		}
 		if slices.Contains([]string{"d", "detach", "detached", "daemon", "bg"}, name) {
 			return backgroundFlag
 		}

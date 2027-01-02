@@ -41,11 +41,12 @@ const deleteDataFlag = "delete-data"
 func newRegistryUninstallCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newRegistryUninstallCmd")
 	cmd := &cobra.Command{
-		Use: "uninstall <asset | package>...",
+		Use: "uninstall NAME...",
 		Example: `  kdeps uninstall chatgpt-clone       # a package: kdeps list shows them
   kdeps uninstall presets/frugal      # an asset of kdeps`,
-		Short: "Remove kdeps assets, or an agent or component installed from the registry.",
-		Long: `Remove kdeps assets, or a package that was installed via "kdeps install".
+		Short: "Remove an agent, a component or a part of kdeps that you installed",
+		Long: `Remove an agent, a component or a part of kdeps that you installed. To remove a
+step of a project, use kdeps remove.
 
 An asset (<set>/<name>) is hidden from kdeps until it is installed by name
 again; items a loader requires cannot be removed.

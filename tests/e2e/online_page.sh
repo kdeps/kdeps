@@ -87,7 +87,10 @@ echo "127.0.0.1 agent.example.com" >>/etc/hosts
 note "A new project, as on the computer of the reader"
 cd "$WORK" || exit 1
 HOME="$WORK" "$KDEPS_BIN" new my-agent </dev/null >/dev/null || fail "kdeps new"
-expect "routes of a new project with public: true" "" "$(cd my-agent && bash -c "$(section '1. Check who can use it')")"
+# The page says that a new project prints these two lines and no other.
+open_lines=$(cd my-agent && bash -c "$(section '1. Check who can use it')")
+expect "lines of a new project that open more" "loop: tools: none" \
+    "$(sed -E 's/^[^:]*:[0-9]+: *//; s/ *#.*//' <<<"$open_lines" | xargs)"
 cp -r my-agent /opt/
 
 # The installer would put the newest release there, not the kdeps under test.

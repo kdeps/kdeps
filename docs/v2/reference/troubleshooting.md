@@ -820,7 +820,7 @@ the step x (exec) of the bought package invoice-agency can change something, so 
 
 A bought agent asks before each step that can change something. In the background, in a container or on a schedule, nobody can answer, so kdeps refuses the step.
 
-Fix: run `kdeps trust NAME`. It shows what the agent can do and asks you one time. See [What a paid package can do](/reference/registry/cli#what-a-paid-package-can-do).
+Fix: run `kdeps store trust NAME`. It shows what the agent can do and asks you one time. See [What a paid package can do](/reference/registry/cli#what-a-paid-package-can-do). (`store trust` is new after 3.50.0. In 3.50.0 and older, the command is `trust`.)
 
 ### kdeps publish does not put the package on sale
 

@@ -72,7 +72,7 @@ cp "$H/store/lock.json" "$AD_DIR/lock.good"
 printf '{ broken' > "$H/store/lock.json"
 OUT=$(ad "$H" "$KDEPS_BIN" list --assets)
 OUT2=$(ad "$H" "$KDEPS_BIN" validate "$PROJECT_ROOT/examples/chatbot")
-if nopanic "$OUT" && nopanic "$OUT2" && output_grep_fixed "lock.json is corrupt" "$OUT$OUT2" && output_grep_fixed "kdeps profile" "$OUT$OUT2"; then
+if nopanic "$OUT" && nopanic "$OUT2" && output_grep_fixed "lock.json is corrupt" "$OUT$OUT2" && output_grep_fixed "kdeps install --profile NAME" "$OUT$OUT2"; then
     test_passed "assets defensive - a corrupt lock.json is named with the fix, not a crash"
 else
     test_failed "assets defensive - corrupt lock" "$OUT | $OUT2"
@@ -116,7 +116,7 @@ fi
 # --- unknown profiles ---------------------------------------------------------------------
 H2="$AD_DIR/badprofile"
 OUT=$(ad "$H2" env KDEPS_PROFILE=bogusprofile "$KDEPS_BIN" validate "$PROJECT_ROOT/examples/chatbot")
-OUT2=$(ad "$H" "$KDEPS_BIN" profile bogusprofile)
+OUT2=$(ad "$H" "$KDEPS_BIN" install --profile bogusprofile)
 if nopanic "$OUT" && nopanic "$OUT2" && output_grep "minimum" "$OUT2" && output_grep_i "unknown|profile" "$OUT$OUT2"; then
     test_passed "assets defensive - an unknown profile is refused, listing the real ones"
 else
@@ -124,7 +124,7 @@ else
 fi
 
 # --- installing a set the profile left empty ---------------------------------------
-ad "$H" "$KDEPS_BIN" profile minimum >/dev/null
+ad "$H" "$KDEPS_BIN" install --profile minimum >/dev/null
 OUT=$(ad "$H" "$KDEPS_BIN" install events)
 if nopanic "$OUT" && [ -n "$(find "$H/store/events" -name '*.yaml' 2>/dev/null)" ]; then
     test_passed "assets defensive - a set installs on request"

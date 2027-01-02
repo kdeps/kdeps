@@ -61,27 +61,27 @@ func planEnv(t *testing.T) {
 	t.Chdir("my-agent")
 }
 
-// kdeps model --plan: the disk and RAM check for a local model, none for a
+// kdeps model --dry-run: the disk and RAM check for a local model, none for a
 // cloud model, and no file changes or downloads.
 func TestPlan_ModelPlan(t *testing.T) {
 	planEnv(t)
 	before := projectFiles(t)
-	out, err := runRootOut(t, "model", "llama3.2", "--plan")
+	out, err := runRootOut(t, "model", "llama3.2", "--dry-run")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Model: llama3.2, a local llamafile, 1.1 GB, kdeps downloads it on the first run")
 	assert.Regexp(t, `(?m)^Disk: `, out)
 	assert.Regexp(t, `(?m)^Memory: `, out)
 	assert.Contains(t, out, "Plan, nothing is written:\n  resources/llm.yaml: pybot -> llama3.2")
 
-	out, err = runRootOut(t, "model", "claude-sonnet-4-6", "--plan")
+	out, err = runRootOut(t, "model", "claude-sonnet-4-6", "--dry-run")
 	require.NoError(t, err)
 	assert.Contains(t, out, "a cloud model on anthropic")
 	assert.NotRegexp(t, `(?m)^(Disk|Memory): `, out)
 
-	assert.Equal(t, before, projectFiles(t), "--plan changes no project file")
+	assert.Equal(t, before, projectFiles(t), "--dry-run changes no project file")
 	entries, err := os.ReadDir(os.Getenv("KDEPS_MODELS_DIR"))
 	require.NoError(t, err)
-	assert.Empty(t, entries, "--plan downloads nothing")
+	assert.Empty(t, entries, "--dry-run downloads nothing")
 }
 
 // kdeps run --plan with a cloud model and no key names the key; the run

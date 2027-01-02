@@ -78,11 +78,11 @@ func TestGuardChecksOnANewInstall(t *testing.T) {
 	assert.Equal(t, guardChecks(), guardChecksFor(false))
 }
 
-func TestTokenCmd(t *testing.T) {
+func TestAllowCmd(t *testing.T) {
 	guardHome(t, "tools:\n  bash_exec: T3\n")
 	run := func(args ...string) (string, string, error) {
 		var out, errOut bytes.Buffer
-		cmd := newTokenCmd()
+		cmd := newAllowCmd()
 		cmd.SilenceUsage = true
 		cmd.SetOut(&out)
 		cmd.SetErr(&errOut)
@@ -90,22 +90,40 @@ func TestTokenCmd(t *testing.T) {
 		err := cmd.Execute()
 		return out.String(), errOut.String(), err
 	}
-	out, _, err := run("list")
+	out, _, err := run()
 	require.NoError(t, err)
-	assert.Contains(t, out, "No tokens")
+	assert.Contains(t, out, "Nothing is allowed")
 
-	_, _, err = run("grant", "bash_exec", "--ttl", "soon")
+	_, _, err = run("bash_exec", "--ttl", "soon")
 	require.ErrorContains(t, err, "is not a duration such as")
 
-	_, errOut, err := run("grant", "bash_exec", "--ttl", "7d", "--actor", "me")
+	_, errOut, err := run("bash_exec", "--ttl", "7d", "--actor", "me")
 	require.NoError(t, err)
 	assert.Empty(t, errOut)
-	_, errOut, err = run("grant", "write_file")
+	_, errOut, err = run("write_file")
 	require.NoError(t, err)
 	assert.Contains(t, errOut, "Warning: ")
 
-	out, _, err = run("list")
+	out, _, err = run()
 	require.NoError(t, err)
-	assert.Contains(t, out, "GRANTED BY")
+	assert.Contains(t, out, "ALLOWED BY")
 	assert.Contains(t, out, "bash_exec")
+
+	_, _, err = run("--ttl", "7d")
+	require.ErrorContains(t, err, "name the tool or the step: kdeps allow SCOPE")
+	_, _, err = run("bash_exec", "--remove", "3f2a9c1e")
+	require.ErrorContains(t, err, "--remove takes the ID alone")
+	_, _, err = run("--remove", "no-such-id")
+	require.Error(t, err)
+
+	tokens, err := agent.ListCapabilityTokens()
+	require.NoError(t, err)
+	require.Len(t, tokens, 2)
+	out, _, err = run("--remove", tokens[0].ID)
+	require.NoError(t, err)
+	assert.Equal(t, "removed "+tokens[0].ID+"\n", out)
+	left, err := agent.ListCapabilityTokens()
+	require.NoError(t, err)
+	require.Len(t, left, 1)
+	assert.Equal(t, tokens[1].ID, left[0].ID)
 }

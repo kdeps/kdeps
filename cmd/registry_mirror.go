@@ -83,7 +83,7 @@ mirror as from the internet.`,
 			return runRegistryMirror(processParent(cmd.Context()), cmd.OutOrStdout(), args[0], !skipAssets)
 		},
 	}
-	c.Flags().BoolVar(&skipAssets, "skip-assets", false, "copy the registries and packages only")
+	c.Flags().BoolVar(&skipAssets, "skip-assets", false, "Copy the registries and packages only")
 	return c
 }
 

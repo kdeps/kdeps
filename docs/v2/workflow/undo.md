@@ -86,7 +86,7 @@ kdeps undo 4       # go to it
 
 If `kdeps undo` says `Nothing is different from version 5` and does not go back, name the version: `kdeps undo 3`. In kdeps 3.50.0, this can occur when a step read a text such as `notes.txt` before the change and does not read it now. It is corrected after 3.50.0.
 
-A number stays with its version, and kdeps does not use it again. `kdeps history --format json` is for a script.
+A number stays with its version, and kdeps does not use it again. `kdeps history --json` is for a script (after 3.50.0; in 3.50.0 it is `--format` with the value `json`).
 
 ## Get one file back
 

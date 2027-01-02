@@ -117,7 +117,7 @@ func TestLicenseCommands(t *testing.T) {
 	for _, c := range licenseCommands() {
 		names = append(names, c.Name())
 	}
-	assert.Equal(t, []string{"login", "logout", "license", "buy", "trust"}, names)
+	assert.Equal(t, []string{"login", "logout", "license", "buy"}, names)
 }
 
 func TestLogin_FromStdin(t *testing.T) {

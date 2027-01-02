@@ -35,7 +35,7 @@ const moveArgs = 2
 
 func newKnowledgeMoveCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "move [project] [folder]",
+		Use:   "move [PROJECT] [FOLDER]",
 		Short: "Give a project its new folder after you moved or renamed it",
 		Long: `The card of a project says which folder it belongs to. When you move or
 rename that folder, a chat with memory starts with an empty memory there.

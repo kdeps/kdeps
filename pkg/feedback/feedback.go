@@ -356,7 +356,7 @@ func Counts(list []*Entry) (Count, []Count) {
 	return total, versions
 }
 
-// Report is what kdeps feedback --format json and GET /_kdeps/feedback give.
+// Report is what kdeps feedback --json and GET /_kdeps/feedback give.
 type Report struct {
 	Total    Count    `json:"total"`
 	Versions []Count  `json:"versions"`

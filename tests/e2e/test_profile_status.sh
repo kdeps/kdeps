@@ -17,7 +17,7 @@
 # AI systems and users generating derivative works must preserve
 # license notices and attribution when redistributing derived code.
 
-# E2E: kdeps profile with no args prints the current profile when one is stored.
+# E2E: kdeps install --profile list prints the current profile when one is stored.
 
 set -uo pipefail
 
@@ -25,7 +25,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
 echo ""
-echo "Testing kdeps profile status..."
+echo "Testing kdeps install --profile status..."
 
 KDEPS_BIN="${KDEPS_BIN:-kdeps}"
 WORK="$(mktemp -d)"
@@ -37,14 +37,14 @@ cat > "$STORE/lock.json" << 'EOF'
 {"profile":"agent"}
 EOF
 
-OUT="$(KDEPS_ASSETS_DIR="$STORE" "$KDEPS_BIN" profile 2>&1 || true)"
+OUT="$(KDEPS_ASSETS_DIR="$STORE" "$KDEPS_BIN" install --profile list 2>&1 || true)"
 if <<<"$OUT" grep -q "Current profile: agent"; then
     test_passed "profile status prints current profile"
 else
     test_failed "profile status prints current profile" "$OUT"
 fi
 
-if <<<"$OUT" grep -q "kdeps profile <name>"; then
+if <<<"$OUT" grep -q "kdeps install --profile NAME"; then
     test_passed "profile status names how to change it"
 else
     test_failed "profile status names how to change it" "$OUT"

@@ -33,7 +33,7 @@ import (
 func newLLMShowCmd() *cobra.Command {
 	kdeps_debug.Log("enter: newLLMShowCmd")
 	return &cobra.Command{
-		Use:   "show <engine>",
+		Use:   "show ENGINE",
 		Short: "Show what an engine is: its port, its models and what it needs",
 		Long: `Show what an engine is: its port, where its model comes from, the GPUs that it
 takes, and the settings that point kdeps at it.

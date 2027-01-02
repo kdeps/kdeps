@@ -68,7 +68,7 @@ https://kdeps.com/workflow/agent-loop/knowledge`,
   kdeps knowledge check                    # facts in two places, and links to no note`,
 	}
 	c.PersistentFlags().
-		String("vault", "", "vault folder (default: knowledge.vault in ~/.kdeps/config.yaml, else ~/.kdeps/notes)")
+		String("vault", "", "Vault folder (default: knowledge.vault in ~/.kdeps/config.yaml, else ~/.kdeps/notes)")
 	c.AddCommand(
 		newKnowledgeInitCmd(),
 		newKnowledgeAddCmd(),
@@ -100,7 +100,7 @@ func knowledgeTarget(cmd *cobra.Command) (knowledge.Vault, *config.KnowledgeConf
 
 func newKnowledgeInitCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "init [folder]",
+		Use:   "init [FOLDER]",
 		Short: "Make the folder for the notes (default ~/.kdeps/notes)",
 		Long: `Creates what the folder lacks - projects/, shared/, inbox/, archive/,
 KDEPS.md and schema.md - and sets knowledge.vault in ~/.kdeps/config.yaml
@@ -212,11 +212,11 @@ of yours there is never replaced.`,
 			return printKnowledgeBuild(out, v, dir, g, st, start, export, extract)
 		},
 	}
-	c.Flags().BoolVar(&extract, "extract", false, "have a model read changed notes first (inferred edges)")
-	c.Flags().BoolVar(&export, "export", false, "also copy GRAPH_REPORT.md and graph.html into the vault")
+	c.Flags().BoolVar(&extract, "extract", false, "Have a model read changed notes first (inferred edges)")
+	c.Flags().BoolVar(&export, "export", false, "Also copy GRAPH_REPORT.md and graph.html into the vault")
 	c.Flags().StringVar(&model, "model", "",
-		"model for --extract (default: llm.subagent, else knowledge.extract.model, else the current model)")
-	c.Flags().IntVar(&limit, "limit", 0, "most notes --extract reads (0: all changed)")
+		"Model for --extract (default: llm.subagent, else knowledge.extract.model, else the current model)")
+	c.Flags().IntVar(&limit, "limit", 0, "Most notes --extract reads (0: all changed)")
 	return c
 }
 
@@ -369,7 +369,7 @@ func printFindings(w io.Writer, root string, findings []knowledge.Finding) {
 
 func newKnowledgeRecallCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:     "recall <query>",
+		Use:     "recall QUERY",
 		Example: `  kdeps knowledge recall "refund window"`,
 		Short:   "Show the notes that a chat gets for a prompt",
 		Args:    cobra.MinimumNArgs(1),
@@ -453,7 +453,7 @@ into the vault, and never over a file of yours.`,
 
 func newKnowledgeExplainCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:     "explain <query>",
+		Use:     "explain QUERY",
 		Example: `  kdeps knowledge explain "refund window"`,
 		Short:   "Show the links that fit a prompt, each with its file and line",
 		Args:    cobra.MinimumNArgs(1),
