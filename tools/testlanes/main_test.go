@@ -143,11 +143,12 @@ func TestParts_InPlaceOfATestBinary(t *testing.T) {
 	data, err := os.ReadFile(profile)
 	require.NoError(t, err)
 	assert.Equal(t, 1, strings.Count(string(data), "mode: "))
-	// One count for A and B, none for C: no test ran in both parts.
+	// One count for A and B, none for C: no test ran in both parts. A block
+	// starts at the func line or the line after it, by the version of Go.
 	hit := func(line string) int {
 		return len(regexp.MustCompile(`(?m)one\.go:`+line+`\.\S+ 1 1$`).FindAllString(string(data), -1))
 	}
-	assert.Equal(t, []int{1, 1, 0}, []int{hit("4"), hit("8"), hit("12")}, string(data))
+	assert.Equal(t, []int{1, 1, 0}, []int{hit("[34]"), hit("[78]"), hit("1[12]")}, string(data))
 
 	out, err = run("-v", "-run=^TestB$", "./one")
 	require.NoError(t, err, out)
