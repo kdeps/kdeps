@@ -62,7 +62,7 @@ The evals need no key either, when they do not call the outside world:
 - `mock:` gives a chat step or any other step a [fixed answer](/reference/workflow/testing#mock-a-step). A case that reaches a chat with no mock downloads and runs the model.
 - `env:` sets a [variable for one case](/reference/workflow/testing#set-environment-variables-for-a-case).
 
-A case that reaches a `python` step needs [uv](/workflow/resources/python#install-uv). Add its install command to the file, before the line with `kdeps test`:
+A case that reaches a `python` step needs [uv](/workflow/resources/python#install-uv). `kdeps export ci` adds it to the file when the project has such a step. In a file from kdeps 3.51.0 or older, add its install command before the line with `kdeps test`:
 
 ```yaml
 # .github/workflows/kdeps.yml (add before "Run the evals")

@@ -943,7 +943,7 @@ failed to ensure venv: failed to create venv: uv is not installed, and kdeps bui
 
 The end of the message is `exec: "uv": executable file not found in $PATH`, or `in %PATH%` on Windows. Releases up to 3.47.0 print only that part.
 
-Each `python` step needs uv, also one without `packages`, and also when the computer has Python. So do components such as `browser` and `ocr_pdf`. `kdeps validate` and `kdeps doctor` do not tell you that it is missing.
+Each `python` step needs uv, also one without `packages`, and also when the computer has Python. So do components such as `browser` and `ocr_pdf`. `kdeps doctor .` in the project folder, `kdeps add` and the start of `kdeps run` tell you that it is missing. kdeps 3.51.0 and older do not.
 
 Fix: [install uv](/workflow/resources/python#install-uv), open a new terminal and start kdeps again.
 
