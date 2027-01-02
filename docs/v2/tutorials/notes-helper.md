@@ -17,6 +17,8 @@ POST /ask {"question": "..."} -> helper (list_files, read_file, ...) -> answer
 
 ## 1. Make the project and the notes
 
+If an agent still runs, stop it with `Ctrl+C`, and leave its folder with `cd ..`. [How to do the steps](/tutorials/#how-to) shows how to make the files on your computer.
+
 ```bash
 mkdir notes-helper
 cd notes-helper
@@ -60,7 +62,7 @@ deploy:
         methods: [POST]
 ```
 
-The tools of a model can change files. Start with the safe mode: put this line in a file with the name `.env`.
+The tools of a model can change files. Start with the safe mode: put this line in a file with the name `.env`, next to `workflow.yaml`.
 
 ```bash
 # .env
