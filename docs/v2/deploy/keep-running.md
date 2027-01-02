@@ -184,6 +184,7 @@ See [Docker](/deploy/docker).
 
 ## Read next
 
+- [Get a message when an agent fails](/deploy/alerts) - also when a schedule fails in the night, or the computer is off
 - [Look after a running agent](/deploy/operate) - the health check, the log of a failed request, the limits
 - [Reliability](/reference/reliability) - what happens when something fails
 - [Run limits and scale](/reference/workflow/configuration#run-limits) - `timeout`, `concurrency`, `drain`, `scale`

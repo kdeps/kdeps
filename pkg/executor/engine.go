@@ -48,7 +48,9 @@ func (e *Engine) Execute(workflow *domain.Workflow, req interface{}) (interface{
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			panic(fmt.Errorf("panic during workflow execution: %v", r))
+			err := fmt.Errorf("panic during workflow execution: %v", r)
+			e.ended(req, err)
+			panic(err)
 		}
 	}()
 	// A run in progress keeps the process and its model up: an idle stop
@@ -63,8 +65,18 @@ func (e *Engine) Execute(workflow *domain.Workflow, req interface{}) (interface{
 	}
 	out, err := e.executeRequest(workflow, req, kept)
 	kept.end(req, err)
+	e.ended(req, err)
 	ended(err)
 	return out, err
+}
+
+// ended tells OnRun how the run for req ended.
+func (e *Engine) ended(req any, err error) {
+	if e.onRun == nil {
+		return
+	}
+	reqCtx, _ := req.(*RequestContext)
+	e.onRun(reqCtx, err)
 }
 
 // executeRequest runs workflow for req. kept records the run for kdeps replay.

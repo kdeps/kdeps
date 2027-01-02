@@ -87,6 +87,7 @@ func (c *Config) ProcessSettings() []string {
 	add("api_auth_token", c.APIAuthToken != "")
 	add("api_clients", len(c.APIClients) > 0)
 	add("approval_email", c.ApprovalEmail != ApprovalEmailConfig{})
+	add("alerts", c.Alerts != AlertsConfig{})
 	return names
 }
 

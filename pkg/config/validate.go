@@ -43,6 +43,7 @@ var (
 		"identity":           true,
 		"knowledge":          true,
 		"approval_email":     true,
+		"alerts":             true,
 		"network":            true,
 		"registries":         true,
 		"registry_keys":      true,

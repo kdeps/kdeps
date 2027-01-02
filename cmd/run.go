@@ -65,11 +65,19 @@ type RunFlags struct {
 	Background  bool   // --background: start the agent, and give the terminal back
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
 
+	dispatched bool // the start is over: what fails now is the run, the server or a listener
+
 	replay *replayRun // kdeps replay: the kept request to run again, in place of a server
 }
 
 // stdio reports whether a client starts kdeps and talks to it on stdin.
 func (f *RunFlags) stdio() bool { return f.MCP || f.A2A }
+
+// chosenInput reports whether a flag names the one thing to run, as in
+// runChosenInput.
+func (f *RunFlags) chosenInput() bool {
+	return f.replay != nil || f.Event != "" || f.Listener != "" || f.Tick != "" || f.oneTask() || f.stdio()
+}
 
 // runCommand runs the workflow. With --mcp and --a2a, stdout is for the client,
 // and a start error goes to it too.

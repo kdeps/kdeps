@@ -30,6 +30,7 @@ import (
 	"mime/quotedprintable"
 	"net"
 	"net/smtp"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -151,25 +152,41 @@ func Compose(s Settings, n Notice) []byte {
 	fmt.Fprintf(&body, "\nOr on the machine that runs kdeps (kdeps approve lists the question):\n"+
 		"  kdeps approve %s\n  kdeps reject %s\n", n.TokenID, n.TokenID)
 
-	var msg bytes.Buffer
-	header := func(k, v string) { fmt.Fprintf(&msg, "%s: %s\r\n", k, v) }
-	header("From", oneLine(s.From))
-	header("To", oneLine(strings.Join(s.To, ", ")))
 	subject := "kdeps: approve " + name + "?"
 	if workflow != "" {
 		subject = "kdeps " + workflow + ": approve " + name + "?"
 	}
-	header("Subject", mime.QEncoding.Encode("utf-8", subject))
-	header("Date", n.Asked.Format(time.RFC1123Z))
-	header("Message-ID", "<"+randomHex(messageIDBytes)+"."+oneLine(n.TokenID)+"@kdeps>")
+	return compose(s, subject, n.Asked, oneLine(n.TokenID), body.String())
+}
+
+// compose is a whole email: headers and a plain-text body.
+func compose(s Settings, subject string, at time.Time, id, body string) []byte {
+	var msg bytes.Buffer
+	header := func(k, v string) { fmt.Fprintf(&msg, "%s: %s\r\n", k, v) }
+	header("From", oneLine(s.From))
+	header("To", oneLine(strings.Join(s.To, ", ")))
+	header("Subject", mime.QEncoding.Encode("utf-8", oneLine(subject)))
+	header("Date", at.Format(time.RFC1123Z))
+	header("Message-ID", "<"+randomHex(messageIDBytes)+"."+id+"@kdeps>")
 	header("MIME-Version", "1.0")
 	header("Content-Type", "text/plain; charset=utf-8")
 	header("Content-Transfer-Encoding", "quoted-printable")
 	msg.WriteString("\r\n")
 	qp := quotedprintable.NewWriter(&msg)
-	_, _ = qp.Write([]byte(strings.ReplaceAll(body.String(), "\n", "\r\n")))
+	_, _ = qp.Write([]byte(strings.ReplaceAll(body, "\n", "\r\n")))
 	_ = qp.Close()
 	return msg.Bytes()
+}
+
+// HasServer reports whether there is a mail server to send with.
+func HasServer() bool { return strings.TrimSpace(os.Getenv(EnvHost)) != "" }
+
+// Send sends a plain-text email to to, through the mail server and from the
+// sender of the approval emails.
+func Send(ctx context.Context, to []string, subject, body string) error {
+	s, _ := Load()
+	s.To = to
+	return send(ctx, s, compose(s, subject, time.Now(), "alert", body))
 }
 
 // shortDuration is 2h, 1h30m or 45s: no zero units at the end.
@@ -195,7 +212,7 @@ func randomHex(n int) string {
 	return hex.EncodeToString(b)
 }
 
-var errNoRecipient = errors.New("approval email: no recipient")
+var errNoRecipient = errors.New("email: no recipient")
 
 // sendSMTP sends msg through the SMTP server of s: implicit TLS on port
 // 465, else STARTTLS when the server offers it. It logs in when a username
@@ -207,24 +224,24 @@ func sendSMTP(ctx context.Context, s Settings, msg []byte) error {
 	}
 	c, err := dialSMTP(ctx, s)
 	if err != nil {
-		return fmt.Errorf("approval email: %w", err)
+		return fmt.Errorf("email: %w", err)
 	}
 	defer func() { _ = c.Close() }()
 	if s.Username != "" {
 		if err = c.Auth(smtp.PlainAuth("", s.Username, s.Password, s.Host)); err != nil {
-			return fmt.Errorf("approval email: login: %w", err)
+			return fmt.Errorf("email: login: %w", err)
 		}
 	}
 	if err = c.Mail(address(s.From)); err != nil {
-		return fmt.Errorf("approval email: from: %w", err)
+		return fmt.Errorf("email: from: %w", err)
 	}
 	for _, to := range s.To {
 		if err = c.Rcpt(address(to)); err != nil {
-			return fmt.Errorf("approval email: to %s: %w", to, err)
+			return fmt.Errorf("email: to %s: %w", to, err)
 		}
 	}
 	if err = writeData(c, msg); err != nil {
-		return fmt.Errorf("approval email: %w", err)
+		return fmt.Errorf("email: %w", err)
 	}
 	return c.Quit()
 }

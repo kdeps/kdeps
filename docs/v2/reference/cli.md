@@ -71,6 +71,7 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps replay` | [Dev commands](/reference/cli-dev#kdeps-replay) | Run a request again, from the step that failed or that you changed |
 | `kdeps feedback` | [Dev commands](/reference/cli-dev#kdeps-feedback) | Show what people said about the answers of your agent (in a release after 3.49.0) |
 | `kdeps later` | [Dev commands](/reference/cli-dev#kdeps-later) | Show, cancel or run the reminders and jobs that wait for their time |
+| `kdeps alerts` | [Dev commands](/reference/cli-dev#kdeps-alerts) | Show what fails in your running agents, and try the messages about it. It needs a kdeps release after 3.49.0. |
 | `kdeps approve` / `kdeps reject` | [Dev commands](/reference/cli-dev#kdeps-approve) | List the steps that wait for a person, and approve or reject one |
 | `kdeps commands` | [Machine commands](/reference/cli-machine#kdeps-commands) | List the names of the commands by task; `kdeps commands WORD` finds one by a word |
 | `kdeps completion` | [Machine commands](/reference/cli-machine#kdeps-completion) | Print the script that makes Tab complete commands, flags and names in bash, zsh, fish or PowerShell |
@@ -214,6 +215,8 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 | `KDEPS_YES` | Set `1` to answer yes to a question of kdeps, such as a model download or `kdeps upgrade --self`, when there is no terminal |
 | `KDEPS_DEBUG` | Set `true` to enable debug logging (equivalent to `--debug`). Only the value `true` works |
 | `KDEPS_LLM_PRICES` | Prices of the models as JSON, as `llm.prices` in config.yaml. See [Usage and cost](/workflow/usage#prices) |
+| `KDEPS_ALERT_TO` | Who [hears that an agent fails](/deploy/alerts): email addresses and webhook URLs, with a comma between them. Also `alerts.to` in `config.yaml` |
+| `KDEPS_ALERT_PING` | A URL that `kdeps run` calls each 5 minutes, [for a monitor](/deploy/alerts#when-the-whole-computer-is-off). Also `alerts.ping` in `config.yaml` |
 | `KDEPS_USAGE_DIR` | Folder of the history of `kdeps usage`. Default: `~/.kdeps/usage`; `off` keeps none |
 | `KDEPS_TELEMETRY` | `off` sends no [usage report](/privacy#usage-reports) from this process, also when you turned the reports on. `on` sends them, also from a CI server |
 | `KDEPS_TELEMETRY_URL` | Another address for the usage reports than `https://kdeps.io/api/v1/telemetry` |
