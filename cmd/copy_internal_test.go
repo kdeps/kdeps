@@ -27,6 +27,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/datadir"
 )
 
 const copyWorkflow = `apiVersion: kdeps.io/v1
@@ -351,4 +353,9 @@ func TestCopy_AgentThatRuns(t *testing.T) {
 	var w bytes.Buffer
 	warnSameName(&w, "three", name, false)
 	assert.Contains(t, w.String(), "has the name "+name+" too")
+
+	w.Reset()
+	datadir.Unpacked("three", "three.kdeps")
+	warnSameName(&w, "three", name, false)
+	assert.Empty(t, w.String(), "a package that kdeps unpacked")
 }

@@ -148,9 +148,9 @@ func DefaultBackendConfigured(cfg *Config) bool {
 func PromptAndSaveAPIToken(out io.StringWriter, in *bufio.Reader) (string, error) {
 	w := &fmtWriter{out}
 	w.println("")
-	w.println("  This workflow exposes an apiServer, which requires an auth token.")
+	w.println("  This agent has an API. Who calls it sends a token, like a password.")
 
-	token, err := promptSecret(w, in, "  API auth token (blank to auto-generate)")
+	token, err := promptSecret(w, in, "  API token (Enter: kdeps makes one)")
 	if err != nil {
 		return "", err
 	}
@@ -178,8 +178,8 @@ func PromptAndSaveAPIToken(out io.StringWriter, in *bufio.Reader) (string, error
 // api_auth_token in config.yaml, and exports KDEPS_API_AUTH_TOKEN for the
 // current run. It asks nothing, so kdeps run --dev with no terminal (a coding
 // agent, a script) starts the same way as one in a terminal. It writes one line that
-// names the file and how to read the token, never the token itself.
-func GenerateAndSaveAPIToken(out io.StringWriter) (string, error) {
+// names the file and the command that prints the token, never the token itself.
+func GenerateAndSaveAPIToken(out io.StringWriter, command string) (string, error) {
 	token, err := randomToken()
 	if err != nil {
 		return "", err
@@ -193,7 +193,7 @@ func GenerateAndSaveAPIToken(out io.StringWriter) (string, error) {
 	}
 	_ = os.Setenv("KDEPS_API_AUTH_TOKEN", token)
 	w := &fmtWriter{out}
-	w.printf("  Made an API auth token and saved it as api_auth_token in %s (print it: kdeps config --token)\n", path)
+	w.printf("  Made an API auth token and saved it as api_auth_token in %s (print it: %s)\n", path, command)
 	return token, nil
 }
 

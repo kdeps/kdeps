@@ -129,7 +129,7 @@ func configChanges() map[string]func() error {
 		"key":               func() error { _, err := PromptAndSaveLLMKey("groq", out, answers("")); return err },
 		"backend":           func() error { return SaveDefaultBackend("groq") },
 		"token":             func() error { _, err := PromptAndSaveAPIToken(out, answers("")); return err },
-		"new token":         func() error { _, err := GenerateAndSaveAPIToken(out); return err },
+		"new token":         func() error { _, err := GenerateAndSaveAPIToken(out, "kdeps config --token"); return err },
 		"vault":             func() error { return SaveKnowledgeVault("/notes") },
 		"own server":        func() error { _, err := SaveOwnServer("http://localhost:1/v1", "key", "gpt-4o"); return err },
 		"own server, model": func() error { _, err := SaveOwnServer("http://localhost:1/v1", "", "gpt-4o"); return err },
@@ -229,7 +229,7 @@ func TestConfigChanges_OtherForms(t *testing.T) {
 	assert.Equal(t, "llm:\r\n  backend: \"groq\"\r\n", read(fs))
 
 	fs = useConfig(t, "api_auth_token: old\nllm: text\n")
-	_, err := GenerateAndSaveAPIToken(&strings.Builder{})
+	_, err := GenerateAndSaveAPIToken(&strings.Builder{}, "kdeps config --token")
 	require.NoError(t, err)
 	assert.NotContains(t, read(fs), "old")
 	require.NoError(t, SaveDefaultBackend("groq"))

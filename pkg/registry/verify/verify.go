@@ -186,10 +186,9 @@ func standInNote(findings []Finding) []Finding {
 	if first != nil && !other {
 		out = append(out, Finding{
 			File: first.File, YAMLPath: first.YAMLPath, Severity: SeverityWarn,
-			Message: "the only model of this package is pybot, a rule-based chatbot with fixed answers, " +
-				"not a language model: who installs the package gets those answers until they run " +
-				"kdeps model NAME. If you mean that, say it in the README. If not, name a model, " +
-				"or leave model out to use the model of their config.yaml",
+			Message: "this package answers with pybot, a rule-based chatbot with fixed answers, " +
+				"until who installs it runs kdeps model NAME. If you mean that, say it in the README. " +
+				"If not, name a model here",
 		})
 	}
 	return out

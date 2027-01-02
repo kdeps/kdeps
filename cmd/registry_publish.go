@@ -19,6 +19,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -26,6 +27,7 @@ import (
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/registry/verify"
 )
@@ -35,12 +37,9 @@ func doRegistryVerify(cmd *cobra.Command, dir string) error {
 	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 		return fmt.Errorf("%s is not a folder: kdeps publish --check takes a project folder", dir)
 	}
-	m, result, err := verify.Package(processParent(cmd.Context()), dir)
-	if err != nil {
-		return fmt.Errorf("verify: %w", err)
-	}
 	w := cmd.OutOrStdout()
-	if err = handleVerifyResult(w, result); err != nil {
+	m, err := checkedProject(cmd, w, dir)
+	if err != nil {
 		return err
 	}
 	fmt.Fprintf(w, "%s %s (%s) can be published.\n", m.Name, m.Version, m.Type)
@@ -48,6 +47,33 @@ func doRegistryVerify(cmd *cobra.Command, dir string) error {
 	fmt.Fprintln(w, notices.Text("verify.next", "steps", releaseSteps(s, dir, m)))
 	fmt.Fprintln(w, notices.Text("verify.sell"))
 	return nil
+}
+
+// checkedProject does the checks of kdeps publish on the project in dir: what
+// must not be public, then the mistakes that kdeps validate finds in the files.
+func checkedProject(cmd *cobra.Command, w io.Writer, dir string) (*manifest.Manifest, error) {
+	if !hasProjectFile(dir) {
+		return nil, errors.New(notices.Text("publish.no_project", "dir", dir) + noProjectNote(dir))
+	}
+	m, result, err := verify.Package(processParent(cmd.Context()), dir)
+	if err != nil {
+		return nil, fmt.Errorf("verify: %w", err)
+	}
+	if err = handleVerifyResult(w, result); err != nil {
+		return nil, err
+	}
+	// What this computer does not have, such as a key, is no mistake of the
+	// project.
+	v := &validation{out: io.Discard, skipEnv: true}
+	if err = v.path(dir); err != nil {
+		return nil, fmt.Errorf("%w\n%s", err, notices.Text("publish.mistakes"))
+	}
+	return m, nil
+}
+
+// hasProjectFile reports whether dir holds an agent, an agency or a component.
+func hasProjectFile(dir string) bool {
+	return FindWorkflowFile(dir) != "" || FindAgencyFile(dir) != "" || FindComponentFile(dir) != ""
 }
 
 // handleVerifyResult prints the findings and returns an error for those that

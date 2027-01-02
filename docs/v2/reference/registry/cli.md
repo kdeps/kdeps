@@ -35,7 +35,7 @@ Each is a top-level `kdeps` command.
 | Command | Description |
 |---|---|
 | `kdeps search` | Find an agent to run, or a step for a project, in every registry. A result has each word in its name, description or tags; `/REGEX/` is a regular expression; with no word, it lists the published agents and components. `--verbose` and `--type` print a table with the type and the version, `--verbose` also with the parts of kdeps itself, and `--limit` sets the number of results |
-| `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`), the names of a set of assets (`kdeps info events`, and `--verbose` for a line for each), a formula and where it comes from, an installed agent or component (its version, source and inputs), or a GitHub repo's README |
+| `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`), the names of a set of assets (`kdeps info events`, and `--verbose` for a line for each), a formula and where it comes from, an installed agent or component (its version, source and inputs), a package file that somebody sent you (`kdeps info my-agent-1.0.0.kdeps`, after 3.50.0), or a GitHub repo's README |
 | `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`); `--group` installs one group of an asset pack. See [What kdeps installs](#what-kdeps-installs) |
 | `kdeps uninstall` | Remove assets, or an installed agent or component. The databases of an agent stay, unless you add `--delete-data` |
 | `kdeps run NAME` | Run an installed agent from any folder. `--dev` is as in `kdeps run --dev` |
@@ -45,7 +45,7 @@ Each is a top-level `kdeps` command.
 | `kdeps publish [DIR]` | Publish a project for free from its folder: kdeps does the checks of `--check`, finds the GitHub repository (`git remote`) and the tag of the version, and prints the formula with a link to send it to `kdeps/registry`. When a step is missing, it prints the commands. |
 | `kdeps publish OWNER/REPO@TAG` | The same for a release, from any folder: print a formula for a release on GitHub (or for the archive at a URL): kdeps downloads it, computes sha256 and reads the project file; `--no-fetch` skips the download |
 | `kdeps edit --formula NAME...` | (After 3.50.0. In 3.50.0: `kdeps edit NAME...`) Open a formula in the local registry copy to test a change; prints the GitHub link to publish it. The next `kdeps upgrade --check` replaces the copy, and your change with it |
-| `kdeps publish --check [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version |
+| `kdeps publish --check [DIR]` | Check a project before you publish it: keys in its files, a `.env` that git would publish, a missing name or version, and the mistakes that `kdeps validate` finds |
 | `kdeps mirror DIR` | Copy every registry index, every package archive, every asset version and PyBot into `DIR`, for offline installs; `--skip-assets` copies the registries and packages only. See [Offline mirror](#offline-mirror) |
 | `kdeps store buy NAME` | Print the price of a paid package and the address of its page on kdeps.io, where you pay. See [Paid packages](#paid-packages) |
 | `kdeps store activate` | Save the license key of your paid packages: kdeps asks for it, or reads it from stdin or from `--key` |
@@ -316,9 +316,8 @@ A registry is a GitHub repository. Packages live in the author's own GitHub repo
 A project that `kdeps new` made can be published as it is. The package has the `name`, `version` and `description` under `metadata:` in `workflow.yaml`, `agency.yaml` or `component.yaml`.
 
 ```bash
-# 1. Check the project: no keys in it, and it is correct
+# 1. Check the project: no keys in it, and no mistakes
 kdeps publish --check
-kdeps validate
 
 # 2. Tag a release. The tag is v and the version in the project file
 git tag v1.2.0
@@ -352,6 +351,7 @@ With kdeps 3.48.0 or older, name the release: `kdeps publish <owner>/<repo>@v1.2
 | A credential field with a fixed value | Use `env('NAME')`, or leave it empty |
 | A `.env` file, or one such as `.env.staging`, that git does not ignore | Add `.env` and `.env.*` to `.gitignore` (`kdeps new` does this) |
 | No name or version, or another one in `kdeps.pkg.yaml` | Change `metadata:` in the project file |
+| A mistake in the project | The message has its place. `kdeps validate --fix` corrects near names. A key that is not set on your computer is no mistake here |
 
 It warns about a package with no description, and about a model that every user of the package then needs. It also warns when the only model of the package is `pybot`: PyBot is a rule-based chatbot with fixed answers, so who installs the package gets those answers until they run `kdeps model NAME`. A warning does not stop a publish. If you mean to ship with PyBot, say it in the README.
 

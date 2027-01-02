@@ -209,14 +209,15 @@ func TestBuild_BinaryOfAProject(t *testing.T) {
 	host := runtime.GOOS + "-" + runtime.GOARCH
 	for _, path := range [][]string{nil, {"."}, {"workflow.yaml"}} {
 		out := t.TempDir()
-		args := append([]string{"build", "--to", "binary", "--arch", host, "--output", out}, path...)
+		args := append([]string{"build", "--to", "binary", "--output", out}, path...)
 		_, stdout, err := runNames(t, args...)
 		require.NoError(t, err, stdout)
 		made, err := os.ReadDir(out)
 		require.NoError(t, err)
 		require.Len(t, made, 1)
-		assert.Contains(t, made[0].Name(), "shop-1.0.0")
-		assert.NotContains(t, stdout, "Next steps")
+		assert.Contains(t, made[0].Name(), "shop-1.0.0-"+host)
+		assert.NotContains(t, stdout, "kdeps build "+out, "the steps of the package, which is not what was asked for")
+		assert.Contains(t, stdout, made[0].Name()+" --dev")
 	}
 	left, err := filepath.Glob("*.kdeps")
 	require.NoError(t, err)

@@ -56,8 +56,16 @@ func printAgentNextSteps(w io.Writer, name, dir string) {
 		fmt.Fprintf(w, "  kdeps info %s   # its README\n", name)
 	}
 	if !readReceipt(dir).Paid {
-		fmt.Fprintln(w, notices.Text("install.copy", "name", name))
+		fmt.Fprintln(w, notices.Text("install.copy", "name", name, "copy", copyName(name)))
 	}
+}
+
+// copyName is a name for a person's own copy of the agent name.
+func copyName(name string) string {
+	if strings.HasPrefix(name, "my-") {
+		return name + "-2"
+	}
+	return "my-" + name
 }
 
 // agentNeeds lists the variables that the agent or agency in dir reads and

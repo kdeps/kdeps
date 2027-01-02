@@ -107,7 +107,7 @@ func writeDockerCompose(workflowDir, outputDir string, workflow *domain.Workflow
 	if err := os.WriteFile(composePath, []byte(body+composeSum(body)), 0o600); err != nil {
 		return "", err
 	}
-	return "Wrote " + composePath + " (docker compose up -d runs the built image)", nil
+	return "Wrote " + composePath + " (for the Docker image: kdeps build, then docker compose up -d)", nil
 }
 
 // composeSum is the marker line for body.

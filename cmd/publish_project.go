@@ -37,7 +37,6 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/formulas"
 	"github.com/kdeps/kdeps/v3/pkg/manifest"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
-	"github.com/kdeps/kdeps/v3/pkg/registry/verify"
 )
 
 // githubRemote matches the address of a git remote on GitHub, over https or
@@ -112,12 +111,9 @@ func githubRemoteOf(git func(...string) (string, error)) (string, string) {
 func publishProject(cmd *cobra.Command, dir string, noFetch bool) error {
 	kdeps_debug.Log("enter: publishProject")
 	ctx := processParent(cmd.Context())
-	m, result, err := verify.Package(ctx, dir)
-	if err != nil {
-		return fmt.Errorf("verify: %w", err)
-	}
 	w := cmd.ErrOrStderr()
-	if err = handleVerifyResult(w, result); err != nil {
+	m, err := checkedProject(cmd, w, dir)
+	if err != nil {
 		return err
 	}
 	s := projectRelease(ctx, dir, m.Version)
@@ -141,7 +137,6 @@ func releaseSteps(s releaseState, dir string, m *manifest.Manifest) string {
 	if dir = filepath.Clean(dir); dir != "." {
 		steps = append(steps, notices.Text("release.cd", "dir", shellQuote(dir)))
 	}
-	steps = append(steps, notices.Text("release.validate"))
 	if s.folder != "" {
 		return strings.Join(append(steps, notices.Text("release.subfolder", "folder", s.folder)), "\n")
 	}

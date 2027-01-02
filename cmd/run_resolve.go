@@ -21,6 +21,7 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -47,7 +48,7 @@ func resolveWorkflowPath(inputPath string) (string, func(), error) {
 
 func resolveKagencyPackage(inputPath string) (string, func(), error) {
 	kdeps_debug.Log("enter: resolveKagencyPackage")
-	fmt.Fprintf(os.Stdout, "Agency Package: %s\n", inputPath)
+	fmt.Fprintf(packageOut(), "Agency Package: %s\n", inputPath)
 
 	tempDir, err := ExtractPackage(inputPath)
 	if err != nil {
@@ -63,7 +64,7 @@ func resolveKagencyPackage(inputPath string) (string, func(), error) {
 		return "", nil, fmt.Errorf("no %s found inside %s", manifest.AgencyYAML, inputPath)
 	}
 
-	fmt.Fprintf(os.Stdout, "Extracted to: %s\n", tempDir)
+	fmt.Fprintf(startDetail(packageOut()), "Extracted to: %s\n", tempDir)
 	fmt.Fprintf(os.Stdout, "Agency: %s\n", filepath.Base(agencyPath))
 
 	return agencyPath, cleanup, nil
@@ -71,7 +72,7 @@ func resolveKagencyPackage(inputPath string) (string, func(), error) {
 
 func resolveKdepsPackage(inputPath string) (string, func(), error) {
 	kdeps_debug.Log("enter: resolveKdepsPackage")
-	fmt.Fprintf(os.Stdout, "Package: %s\n", inputPath)
+	fmt.Fprintf(packageOut(), "Package: %s\n", inputPath)
 
 	tempDir, err := ExtractPackage(inputPath)
 	if err != nil {
@@ -86,10 +87,19 @@ func resolveKdepsPackage(inputPath string) (string, func(), error) {
 	cleanup := func() { _ = os.RemoveAll(tempDir) }
 	applyBundledModelsDir(tempDir)
 
-	fmt.Fprintf(os.Stdout, "Extracted to: %s\n", tempDir)
-	fmt.Fprintf(progressOut(), "Workflow: %s\n", manifest.WorkflowYAML)
+	fmt.Fprintf(startDetail(packageOut()), "Extracted to: %s\n", tempDir)
+	fmt.Fprintf(packageOut(), "Workflow: %s\n", manifest.WorkflowYAML)
 
 	return workflowPath, cleanup, nil
+}
+
+// packageOut is where a run names its package file. Inside a program of kdeps
+// build --to binary that file is a temporary one, which tells nothing.
+func packageOut() io.Writer {
+	if packedProgram() != "" {
+		return io.Discard
+	}
+	return progressOut()
 }
 
 // pathArg is the path that run, validate and test work on: the argument, or
