@@ -31,6 +31,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/config"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
+	"github.com/kdeps/kdeps/v3/pkg/secrets"
 )
 
 func TestReferencedConnectionsAndBackends_CloudModel(t *testing.T) {
@@ -402,4 +403,22 @@ func TestEnsureConnections_ServerReadyNamesWhatIsNotSet(t *testing.T) {
 	ready.Reset()
 	printServerReady(&ready)
 	assert.Equal(t, "\nServer ready!\n", ready.String())
+}
+
+// A vault that is locked can hold the value, so the block says how to open it.
+func TestPrintGaps_LockedVault(t *testing.T) {
+	home, dir := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("KDEPS_CONFIG_PATH", home+"/config.yaml")
+	t.Setenv(secrets.EnvPassword, "")
+	t.Setenv(secrets.EnvPasswordFile, "")
+	require.NoError(t, os.WriteFile(secrets.ProjectPath(dir), []byte("x"), 0o600))
+	secrets.UseProject(dir)
+	t.Cleanup(func() { secrets.UseProject("") })
+	hint := notices.Text("run.vault_locked", "vaults", secrets.ProjectPath(dir))
+	assert.Contains(t, stderrOf(t, func() {
+		printGaps([]toolGap{{name: "exa_search", sources: [][]string{{"EXA_API_KEY"}}}})
+	}), hint)
+	assert.NotContains(t, stderrOf(t, func() { printGaps([]toolGap{{name: "llm", text: "no model"}}) }), hint)
 }

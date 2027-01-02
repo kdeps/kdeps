@@ -323,6 +323,9 @@ test.unset_env: "Not set here: {names}. Set each in .env, or for one case under 
 # The first line of the block that kdeps run and kdeps validate print when a
 # connection, an API key or a variable is not set. One line for each follows.
 run.missing_config: "Missing runtime configuration. kdeps env asks for each value and saves it in .env. To set one yourself, in the shell or as NAME=VALUE in .env next to workflow.yaml:"
+# Below that block, when a vault is there and nothing gives its password: the
+# value can be in it.
+run.vault_locked: "The vault {vaults} is locked. If a value is in it, give kdeps the password in the variable KDEPS_VAULT_PASSWORD and run this again."
 # Under a cloud API key of that block, when config.yaml has its field ({key})
 # at the top level, where kdeps does not read it.
 run.missing_sql.project: "  or, for a SQLite file that kdeps makes in the project, add to workflow.yaml:   databases: {{name}: {}}"

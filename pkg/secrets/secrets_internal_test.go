@@ -555,3 +555,19 @@ func TestProjectConfigParseError(t *testing.T) {
 	_, err = r.Missing([]string{"a"}, false)
 	require.ErrorContains(t, err, "parse")
 }
+
+// Locked names a vault that is there and that nothing opens.
+func TestLocked(t *testing.T) {
+	setup(t)
+	dir := t.TempDir()
+	assert.Empty(t, ForProject(dir).Locked(), "no vault")
+	path := ProjectPath(dir)
+	require.NoError(t, Write(path, "pw", map[string]string{"a": "1"}))
+	assert.Equal(t, []string{path}, ForProject(dir).Locked())
+
+	t.Setenv(EnvPassword, "pw")
+	assert.Empty(t, ForProject(dir).Locked(), "the password is set")
+	t.Setenv(EnvPassword, "")
+	isTerminal = func() bool { return true }
+	assert.Empty(t, ForProject(dir).Locked(), "a terminal asks")
+}
