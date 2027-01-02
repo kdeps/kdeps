@@ -522,6 +522,20 @@ llm.k8s.nodes: |-
     kubectl apply --server-side -f https://github.com/kubernetes-sigs/lws/releases/download/{version}/manifests.yaml
 # kdeps model-server export k8s --nodes without --rdma-resource.
 llm.k8s.no_rdma_nodes: "The machines of one model talk over the normal network, which makes each answer slower. If the cluster has RDMA, add --rdma-resource with its name, for example rdma/ib."
+# kdeps model-server router: {compose} is the Compose file of the router.
+llm.router.next: |-
+  Start the router on this computer (Linux with Docker):
+    docker compose -f {compose} up -d
+  A running router reads a new server list by itself.
+llm.router.started: |-
+  The router runs.
+    docker compose -f {compose} logs -f   # follow it
+    docker compose -f {compose} down      # stop it
+# kdeps model-server router: {server} is the address of a model server, {status} is an HTTP status.
+llm.router.no_answer: "Warning: the model server {server} does not answer now. The router must reach it from this computer."
+llm.router.not_ready: "Warning: the model server {server} is not ready now (HTTP {status})."
+# kdeps model-server router with an engine that is not vllm or sglang.
+llm.router.no_metrics: "The router cannot read the load of {engine} servers: it counts its own requests, and it does not see a server that stopped. When a server stops, run this command again without it."
 # kdeps model-server client-config --save: {url} is the address of the server.
 llm.client.key: "{url} asks for an API key: add --api-key KEY. Nothing was saved."
 llm.client.no_answer: "Warning: {url} does not answer now ({error}). The settings are saved without a check."

@@ -138,3 +138,33 @@ func TestStockRecipesBehindTheRouter(t *testing.T) {
 		}
 	}
 }
+
+// Every stock engine can stand behind the router without Kubernetes. The
+// router asks only the engines whose metrics it knows for their load.
+func TestStockRecipesBehindTheRouterWithoutKubernetes(t *testing.T) {
+	entries, err := catalog.LoadDefault()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		r := e.Recipe
+		router, genErr := export.GenerateStandaloneRouter(export.StandaloneRouterOptions{
+			Recipe: &r, Servers: []string{"10.0.0.10", "10.0.0.11:9000"},
+		})
+		if genErr != nil {
+			t.Errorf("%s: %v", r.ID, genErr)
+			continue
+		}
+		if got, want := router.Servers[0].HostPort(), fmt.Sprintf("10.0.0.10:%d", r.API.Port); got != want {
+			t.Errorf("%s: a server without a port is %s, want %s", r.ID, got, want)
+		}
+		metrics := r.ID == "vllm" || r.ID == "sglang"
+		if got := strings.Contains(router.Files[export.StandaloneConfigFile], "metrics-data-source"); got != metrics {
+			t.Errorf("%s: the router reads metrics: %v, want %v", r.ID, got, metrics)
+		}
+		list := router.Files[export.StandaloneEndpointsFile]
+		if got := strings.Contains(list, "llm-d.ai/engine-type: "+r.ID); got != metrics {
+			t.Errorf("%s: the server list names the engine: %v, want %v", r.ID, got, metrics)
+		}
+	}
+}

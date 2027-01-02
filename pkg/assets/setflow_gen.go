@@ -179,7 +179,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the LLM server starts"},
 			{Label: "workflows call it"},
 		},
-		UsedBy: []string{"kdeps model-server engines", "kdeps model-server show", "kdeps model-server build", "kdeps model-server export iso", "kdeps model-server export k8s", "kdeps model-server run"},
+		UsedBy: []string{"kdeps model-server engines", "kdeps model-server show", "kdeps model-server build", "kdeps model-server export iso", "kdeps model-server export k8s", "kdeps model-server router", "kdeps model-server run"},
 		Code:   []string{"kdeps model-server engines", "catalog.LoadDefaultWarn", "catalog.Load"},
 	},
 	"schemas": {
