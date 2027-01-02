@@ -118,7 +118,7 @@ Pass the data of a request in `env:`, and never inside `command:`. In the comman
 
 ## A script with packages
 
-The `python` component installs the packages of a script in an environment of its own. It needs [uv](/reference/troubleshooting#uv-is-not-installed) on the computer. A LangChain script runs like this:
+The `python` component installs the packages of a script in an environment of its own. It needs [uv](/workflow/resources/python#install-uv) on the computer. A LangChain script runs like this:
 
 <div v-pre>
 

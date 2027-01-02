@@ -75,7 +75,7 @@ setup:
 
 **Behaviour:**
 - `setup` runs one time for each component while `kdeps run` runs. It runs when the first call of the component comes, not when the server starts, so the first call is slower. When a command fails, the call fails and the next call runs `setup` again.
-- kdeps installs `pythonPackages` with `uv pip install`. It skips packages that are already installed.
+- kdeps installs `pythonPackages` with `uv pip install`, so the computer needs [uv](/workflow/resources/python#install-uv). It skips packages that are already installed.
 - kdeps installs `osPackages` with the system package manager that it finds (apk on Alpine, apt-get on Debian/Ubuntu, brew on macOS). If kdeps finds no supported package manager, it logs a warning and continues.
 - `commands` run in order after package installs. A non-zero exit terminates setup with an error. They start in the working directory; `$COMPONENT_DIR` is the folder of the component. Expressions do not work in them. When the component has `pythonPackages`, `python`, `python3` and `pip` in a command are the ones of the environment that has those packages, so `python3 -c "import nltk"` works.
 

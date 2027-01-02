@@ -18,7 +18,7 @@ component:
 
 For a scanned PDF, use `name: ocr_pdf` and give the PDF as `file`. `pages: 1-3,7` reads only those pages.
 
-You do not have to install tesseract on Linux or macOS. When it is missing, the first call installs it with the package manager of the system (apt-get, apk or brew). On Windows, install it yourself.
+You do not have to install tesseract on Linux or macOS. When it is missing, the first call installs it with the package manager of the system (apt-get, apk or brew). On Windows, install it yourself. `ocr_pdf` also needs [uv](/workflow/resources/python#install-uv).
 
 ## Read the result
 
