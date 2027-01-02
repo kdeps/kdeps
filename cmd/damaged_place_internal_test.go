@@ -457,7 +457,7 @@ func sweepOne(t *testing.T, line string, damage func(t *testing.T, home, project
 	signals := stopSignals
 	stopSignals = &signalFanout{}
 	defer func() { stopSignals = signals }()
-	defer time.AfterFunc(100*time.Millisecond, stopSignals.stop).Stop()
+	defer time.AfterFunc(100*time.Millisecond, func() { stopSignals.stop(frontStop) }).Stop()
 	start := time.Now()
 	err := root.ExecuteContext(ctx)
 	took := time.Since(start)

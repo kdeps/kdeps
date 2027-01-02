@@ -45,6 +45,8 @@ type sellerState struct {
 	listings     string // JSON array
 	uploads      []string
 	signedOut    int
+	lists        bool     // the marketplace puts a package on sale by itself
+	listed       []string // each listing request: the name and the body
 }
 
 // fakeSellerMarket is a marketplace with the seller acme, whose token is
@@ -101,6 +103,8 @@ func fakeSellerMarket(t *testing.T) *sellerState {
 			_, _ = w.Write([]byte(`{"name":"` + parts[0] + `","version":"` + parts[1] + `","group":"` + group +
 				`","sha256":"abc123","size":10,"files":2,"items":["tools/ledger_post"],"seller":"acme",` +
 				`"tarball":"https://kdeps.io/api/v1/download/` + parts[0] + `/` + parts[1] + `"}`))
+		case st.lists && r.Method == stdhttp.MethodPut && strings.HasPrefix(r.URL.Path, "/api/v1/seller/listing/"):
+			st.list(w, r)
 		default:
 			w.WriteHeader(stdhttp.StatusNotFound)
 		}
@@ -108,6 +112,19 @@ func fakeSellerMarket(t *testing.T) *sellerState {
 	t.Cleanup(srv.Close)
 	t.Setenv(license.URLEnv, srv.URL)
 	return st
+}
+
+// list answers a request to put a package on sale.
+func (st *sellerState) list(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+	name := strings.TrimPrefix(r.URL.Path, "/api/v1/seller/listing/")
+	body, _ := io.ReadAll(r.Body)
+	st.listed = append(st.listed, name+" "+string(body))
+	if name == "held-pack" {
+		w.WriteHeader(stdhttp.StatusConflict)
+		_, _ = w.Write([]byte(`{"error":"kdeps.io cannot list held-pack: an archive is held"}`))
+		return
+	}
+	_, _ = w.Write([]byte(`{"name":"` + name + `","listed":true,"url":"https://kdeps.io/packages/` + name + `"}`))
 }
 
 // sellerHome gives the test its own home folder with no seller token.
@@ -381,6 +398,45 @@ func TestPublish_Package(t *testing.T) {
 	}
 	assert.NotContains(t, out, "one-time")
 	assert.Contains(t, out, "invoice-bot is for sale when the pull request is merged")
+}
+
+// A marketplace that lists by itself: the package is for sale when the
+// command ends, and the seller gets no formula to add by hand.
+func TestPublish_ListsThePackage(t *testing.T) {
+	sellerHome(t)
+	st := fakeSellerMarket(t)
+	st.lists = true
+	t.Setenv(license.SellerTokenEnv, testSellerToken)
+	out, err := runLicenseCmd(t, newPublishCmd(), "", publishArchive(t, "sales-bot"), "--monthly", "15")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"sales-bot@1.0.0#"}, st.uploads)
+	require.Len(t, st.listed, 1)
+	assert.Contains(t, st.listed[0], `sales-bot {"version":"1.0.0","type":"workflow"`)
+	assert.Contains(t, st.listed[0], `"pricing":{"monthly":15}`)
+	assert.Contains(t, out, "sales-bot 1.0.0 is for sale now: https://kdeps.io/packages/sales-bot")
+	assert.Contains(t, out, "there is no pull request to open")
+	assert.NotContains(t, out, "# Save as formulas/")
+	assert.NotContains(t, out, "sha256")
+
+	file := filepath.Join(t.TempDir(), "pack.tar.gz")
+	pack := testCreateTarGz(t, map[string]string{"tools/ledger_post.yaml": "version: 1.0.0\n"})
+	require.NoError(t, os.WriteFile(file, pack, 0o600))
+	out, err = runLicenseCmd(t, newPublishCmd(), "",
+		file, "--name", "finance-pack", "--version", "1.0.0", "--group", "ledger", "--one-time", "5")
+	require.NoError(t, err)
+	assert.Equal(t, `finance-pack {"version":"1.0.0","group":`+
+		`{"name":"ledger","items":["tools/ledger_post"],"one-time":5}}`, st.listed[1])
+	assert.Contains(t, out, "The group ledger of finance-pack is for sale now: https://kdeps.io/packages/finance-pack")
+	assert.NotContains(t, out, "groups:")
+
+	// The upload is stored and the marketplace does not list it: the seller reads why.
+	_, err = runLicenseCmd(t, newPublishCmd(), "",
+		file, "--name", "held-pack", "--version", "1.0.0", "--type", "profile", "--monthly", "15")
+	require.ErrorContains(t, err, "kdeps.io has the upload of held-pack 1.0.0, and did not put it on sale: "+
+		"kdeps.io cannot list held-pack: an archive is held")
+	_, err = runLicenseCmd(t, newPublishCmd(), "",
+		file, "--name", "held-pack", "--version", "1.0.0", "--group", "ledger", "--monthly", "5")
+	require.ErrorContains(t, err, "did not put it on sale")
 }
 
 func TestPublish_OneTimeWithNameAndVersion(t *testing.T) {

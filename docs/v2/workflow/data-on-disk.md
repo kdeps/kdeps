@@ -60,6 +60,7 @@ These kinds do not come back, so `kdeps clean` lists them and asks. `kdeps clean
 | `requests` | The last requests of `kdeps run --dev` and what each step returned, for [`kdeps replay`](/workflow/debug#where-the-requests-are). Each one goes after 7 days |
 | `feedback` | What people said about answers, for [`kdeps feedback`](/workflow/feedback), in a release after 3.49.0. Each one goes after 90 days |
 | `versions` | Earlier versions of the files of your projects, for [`kdeps undo`](/workflow/undo#where-the-versions-are), in a release after 3.49.0. The last 100 of each project stay |
+| `background` | The output of agents that ran [in the background](/workflow/background#read-the-output), for `kdeps logs`, in a release after 3.49.0. At most two files of about 10 MB for each project |
 | `prompts` | What you typed in the prompt of `kdeps run` |
 | `browser` | Logins, downloads and recordings of [browser](/workflow/resources/browser) steps |
 | `logs` | Runs recorded with `--instrument`. They hold prompts and answers |
@@ -67,7 +68,7 @@ These kinds do not come back, so `kdeps clean` lists them and asks. `kdeps clean
 
 To keep conversations for 30 days only, set [`loop.keep: 30d`](/workflow/personal-data#delete-old-conversations) in the chat. To delete what is kept about one person, use [`kdeps forget`](/workflow/personal-data#delete-what-is-kept-about-one-person). Both work while the agent runs.
 
-`kdeps clean` removes nothing while kdeps runs on this computer, because the run can use the files. It names the folder of the run.
+`kdeps clean` removes nothing while kdeps runs on this computer, because the run can use the files. It names the folder of the run. To stop them all, run [`kdeps stop --all`](/workflow/background#stop-an-agent) (in a release after 3.49.0).
 
 ## What it never removes
 

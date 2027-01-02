@@ -251,10 +251,10 @@ elif kind == "openapi":
         die(str(doc.get("openapi")))
     paths = doc.get("paths") or {}
     call = "/apis/tools.kdeps.io/v1/tools/{name}/call"
-    want = {"/api", "/apis", "/openapi/v3", "/apis/tools.kdeps.io/v1/tools", call}
+    want = {"/api", "/api/stop", "/apis", "/openapi/v3", "/apis/tools.kdeps.io/v1/tools", call}
     if set(paths) != want:
         die(",".join(sorted(paths)))
-    posts = {call}
+    posts = {"/api/stop", call}
     for key, item in paths.items():
         verbs = {"post"} if key in posts else {"get"}
         if set(item) != verbs:
@@ -534,6 +534,9 @@ EOF
 
     _check "kdeps API - lowercase bearer" GET "$base/api" "bearer ${ctrl_tok}" 200 versions || true
     _check "kdeps API - wrong case token is rejected" GET "$base/api" "Bearer $(printf '%s' "$ctrl_tok" | tr '[:upper:]' '[:lower:]')" 401 denied || true
+
+    _check "kdeps API - a stop needs the token" POST "$base/api/stop" "" 401 denied || true
+    _check "kdeps API - a stop with the workflow token is rejected" POST "$base/api/stop" "Bearer ${wf_tok}" 401 denied || true
 
     _check "kdeps API - missing bearer is 401" GET "$base/api" "" 401 denied || true
     _hdr_is "WWW-Authenticate" "Bearer" \

@@ -81,7 +81,15 @@ func guessedCommand(word string) string {
 		return notices.Text("guess.list")
 	case "version":
 		return notices.Text("guess.version")
-	case "steps", "step", "status", "plan", "graph", "diagram", "flow", "tree", "overview":
+	case "status", "ps", "processes", "jobs", "top":
+		return notices.Text("guess.running")
+	case "kill", "down", "quit":
+		return notices.Text("guess.stop")
+	case "log", "tail", "journal":
+		return notices.Text("guess.logs")
+	case "daemon", "background", "service":
+		return notices.Text("guess.background")
+	case "steps", "step", "plan", "graph", "diagram", "flow", "tree", "overview":
 		return notices.Text("guess.steps")
 	case "components":
 		return notices.Text("guess.components")

@@ -377,6 +377,9 @@ func (f *scaleFront) serve(ctx context.Context) error {
 	printServerReady(os.Stdout)
 	if len(lns) > 0 {
 		printTryIt(f.workflow, lns[0].Addr().String())
+		announceReady(agentURL(f.workflow, lns[0].Addr().String()))
+	} else {
+		announceReady("")
 	}
 	go f.reapLoop(ctx)
 	for i, p := range f.ports {

@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -39,7 +40,14 @@ const (
 	SellerTokenEnv = "KDEPS_SELLER_TOKEN"
 
 	sellerTokenFile = "seller.token"
-	uploadTimeout   = 10 * time.Minute
+	// uploadTimeout is the time one try of an upload may take. kdeps.io
+	// allows the same half hour.
+	uploadTimeout = 30 * time.Minute
+	// uploadTries is how often an upload is sent when kdeps.io restarts
+	// under it or cannot be reached.
+	uploadTries = 3
+	// uploadRetryWait is the pause before an upload is sent again.
+	uploadRetryWait = 10 * time.Second
 	slowDownStep    = 5 * time.Second
 )
 
@@ -337,7 +345,14 @@ func Upload(ctx context.Context, token, name, version, group string, archive []b
 	if group != "" {
 		path += "?group=" + url.QueryEscape(group)
 	}
-	_, data, err := sellerCall(ctx, http.MethodPut, path, token, archive, uploadTimeout)
+	return upload(ctx, path, token, archive, uploadRetryWait)
+}
+
+// upload is Upload with the path of the route and the pause before a
+// second try.
+func upload(ctx context.Context, path, token string, archive []byte, wait time.Duration) (Uploaded, error) {
+	var u Uploaded
+	data, err := uploadCall(ctx, path, token, archive, wait)
 	if err != nil {
 		return u, err
 	}
@@ -345,4 +360,118 @@ func Upload(ctx context.Context, token, name, version, group string, archive []b
 		return u, errors.New("read the marketplace answer: no checksum")
 	}
 	return u, nil
+}
+
+// uploadCall sends the archive, and sends it again when the marketplace
+// restarted under the upload or could not be reached: a deploy of kdeps.io
+// takes a few seconds, and the same archive may be sent twice. An answer of
+// the marketplace itself, such as a refused archive, is not sent again.
+func uploadCall(
+	ctx context.Context, path, token string, archive []byte, wait time.Duration,
+) ([]byte, error) {
+	var status int
+	var err error
+	for try := 1; ; try++ {
+		var data []byte
+		status, data, err = sellerCall(ctx, http.MethodPut, path, token, archive, uploadTimeout)
+		if err == nil {
+			return data, nil
+		}
+		if !uploadAgain(ctx, status, err) || try == uploadTries {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
+	}
+	switch status {
+	case http.StatusRequestTimeout:
+		return nil, errors.New("the upload took longer than the marketplace allows. " +
+			"Try again on a faster connection, or make the archive smaller")
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return nil, fmt.Errorf("the marketplace was restarting or busy (status %d) and the upload did not arrive. "+
+			"Try again in a minute", status)
+	}
+	return nil, err
+}
+
+// uploadAgain reports whether a failed upload is worth another try: the
+// proxy of the marketplace answered for a site that was away, or the
+// connection broke. A try that ran out of time is not sent again.
+func uploadAgain(ctx context.Context, status int, err error) bool {
+	if ctx.Err() != nil || errors.Is(err, ErrNotSeller) {
+		return false
+	}
+	switch status {
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return true
+	case 0:
+		var netErr net.Error
+		return !errors.As(err, &netErr) || !netErr.Timeout()
+	}
+	return false
+}
+
+// ErrNoListingRoute is returned by a marketplace that cannot put a package
+// on sale by itself: its seller adds the formula to the registry by hand.
+var ErrNoListingRoute = errors.New("the marketplace does not list a package by itself")
+
+// ListingPrice is the price of a listing or of a group, in US dollars: one
+// of the two.
+type ListingPrice struct {
+	Monthly float64 `json:"monthly,omitempty"`
+	OneTime float64 `json:"one-time,omitempty"`
+}
+
+// ListingGroup is one group of a pack, sold on its own.
+type ListingGroup struct {
+	Name  string   `json:"name"`
+	Items []string `json:"items"`
+	ListingPrice
+}
+
+// Listing is what a seller sends to put an uploaded version on sale: the
+// package with Pricing, or one Group of a pack that is on sale.
+type Listing struct {
+	Version     string        `json:"version"`
+	Type        string        `json:"type,omitempty"`
+	Description string        `json:"description,omitempty"`
+	Tags        []string      `json:"tags,omitempty"`
+	License     string        `json:"license,omitempty"`
+	Pricing     *ListingPrice `json:"pricing,omitempty"`
+	Group       *ListingGroup `json:"group,omitempty"`
+}
+
+// Listed is a package that is on sale.
+type Listed struct {
+	// URL is the page of the package on the marketplace.
+	URL string `json:"url"`
+}
+
+// List puts an uploaded version of name on sale, or changes its price. The
+// marketplace makes the formula and gives the registry its copy: the seller
+// opens no pull request.
+func List(ctx context.Context, token, name string, l Listing) (Listed, error) {
+	var out Listed
+	if token == "" {
+		return out, ErrNotSeller
+	}
+	body, err := json.Marshal(l)
+	if err != nil {
+		return out, err
+	}
+	path := "/api/v1/seller/listing/" + url.PathEscape(name)
+	status, data, err := sellerCall(ctx, http.MethodPut, path, token, body, requestTimeout)
+	if status == http.StatusNotFound || status == http.StatusMethodNotAllowed {
+		return out, ErrNoListingRoute
+	}
+	if err != nil {
+		return out, err
+	}
+	if err = json.Unmarshal(data, &out); err != nil || out.URL == "" {
+		return out, errors.New("read the marketplace answer: no page of the package")
+	}
+	return out, nil
 }

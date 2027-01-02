@@ -36,6 +36,7 @@ import HomeEvents from './HomeEvents.vue'
 import HomeProof from './HomeProof.vue'
 import HomeCompare from './HomeCompare.vue'
 import HomeStart from './HomeStart.vue'
+import HomeApps from './HomeApps.vue'
 import CookieNotice from './CookieNotice.vue'
 // Fonts are served from this site, not Google Fonts (see /privacy).
 import '@fontsource/space-grotesk/300.css'
@@ -146,6 +147,7 @@ export default {
     app.component('HomeProof', HomeProof)
     app.component('HomeCompare', HomeCompare)
     app.component('HomeStart', HomeStart)
+    app.component('HomeApps', HomeApps)
     // Recordings inside doc pages.
     app.component('TermCast', TermCast)
   },

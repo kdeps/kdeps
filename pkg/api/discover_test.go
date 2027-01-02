@@ -200,3 +200,32 @@ func TestDeclaredSpec_UnsetEnv(t *testing.T) {
 	assert.Nil(t, DeclaredSpec{Exec: &ExecToolSpec{}}.UnsetEnv())
 	assert.Nil(t, DeclaredSpec{Python: &PythonToolSpec{}}.UnsetEnv())
 }
+
+func TestEndpoint_DescribeAndStop(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	require.NoError(t, Describe(func(*Endpoint) { t.Error("nothing is advertised") }))
+	s, err := Start(t.Context(), "", "")
+	require.NoError(t, err)
+	withdraw, err := Advertise(t.Context(), s, "/work/shop")
+	require.NoError(t, err)
+	defer withdraw()
+	require.NoError(t, Describe(func(ep *Endpoint) { ep.Name, ep.Ready = "shop", true }))
+	running := Running(t.Context())
+	require.Len(t, running, 1)
+	ep := running[0]
+	require.Equal(t, "shop", ep.Name)
+	require.Equal(t, "/work/shop", ep.Dir)
+	require.False(t, ep.Gone(t.Context()))
+
+	require.ErrorIs(t, ep.Stop(t.Context(), false), ErrNoStop)
+	stopped := make(chan bool, 1)
+	s.OnStop(func(now bool) { stopped <- now })
+	require.NoError(t, ep.Stop(t.Context(), false))
+	require.False(t, <-stopped)
+	require.NoError(t, ep.Stop(t.Context(), true))
+	require.True(t, <-stopped)
+	ep.Token = "wrong"
+	require.ErrorContains(t, ep.Stop(t.Context(), true), "401")
+}

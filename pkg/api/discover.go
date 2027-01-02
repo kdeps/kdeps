@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
@@ -36,7 +37,8 @@ import (
 )
 
 // Running kdeps processes advertise their kdeps API in one file each, so
-// kdeps approve can reach a run that waits for a person.
+// kdeps approve can reach a run that waits for a person, and kdeps running and
+// kdeps stop find the agents of this computer.
 const (
 	advertiseDir     = "run"
 	advertisePrefix  = "api-"
@@ -46,6 +48,14 @@ const (
 	probeTimeout     = 2 * time.Second
 )
 
+// The modes of a run.
+const (
+	ModeDev  = "dev"  // kdeps run --dev
+	ModeApp  = "app"  // --mcp and --a2a: an app started it
+	ModeTask = "task" // it ends by itself
+	ModeChat = "chat" // a prompt in a terminal
+)
+
 // Endpoint is the kdeps API of one running kdeps process.
 type Endpoint struct {
 	PID     int       `json:"pid"`
@@ -53,6 +63,23 @@ type Endpoint struct {
 	Token   string    `json:"token"`
 	Dir     string    `json:"dir"`
 	Started time.Time `json:"started"`
+	// Name is the name of the workflow or agency. It is empty for a run of one
+	// task and for a kdeps of 3.49.0 or older.
+	Name string `json:"name,omitempty"`
+	// Project is the file that runs: a workflow.yaml, an agency or a package.
+	Project string `json:"project,omitempty"`
+	// URL is the address of the server; empty with no server.
+	URL string `json:"url,omitempty"`
+	// Ready is set when the agent takes requests or events.
+	Ready bool `json:"ready,omitempty"`
+	// Mode is what the run is for, when it is not a server or a listener that
+	// waits for work: see the Mode constants.
+	Mode string `json:"mode,omitempty"`
+	// Worker is set for the process that a kdeps run starts for its workflow
+	// (deploy.scale): that kdeps run is the one to stop.
+	Worker bool `json:"worker,omitempty"`
+	// Log is the file with the output of an agent in the background.
+	Log string `json:"log,omitempty"`
 
 	file string
 }
@@ -87,12 +114,47 @@ func Advertise(ctx context.Context, s *Server, dir string) (func(), error) {
 	if err != nil {
 		return nil, fmt.Errorf("api: advertise: %w", err)
 	}
-	file := filepath.Join(root, advertisePrefix+strconv.Itoa(ep.PID)+advertiseSuffix)
+	file := advertisedFile(ep.PID)
 	if err = os.WriteFile(file, data, advertisePerm); err != nil {
 		return nil, fmt.Errorf("api: advertise: %w", err)
 	}
 	go Endpoints(ctx) // removes the files of processes that are gone
 	return func() { _ = os.Remove(file) }, nil
+}
+
+func advertisedFile(pid int) string {
+	return filepath.Join(AdvertiseDir(), advertisePrefix+strconv.Itoa(pid)+advertiseSuffix)
+}
+
+// Describe changes what this process advertises, such as its name when the
+// workflow is read. It does nothing in a process that does not advertise.
+func Describe(change func(ep *Endpoint)) error {
+	file := advertisedFile(os.Getpid())
+	data, err := os.ReadFile(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("api: advertise: %w", err)
+	}
+	var ep Endpoint
+	if err = json.Unmarshal(data, &ep); err != nil {
+		return fmt.Errorf("api: advertise: %w", err)
+	}
+	change(&ep)
+	if data, err = json.Marshal(ep); err != nil {
+		return fmt.Errorf("api: advertise: %w", err)
+	}
+	// Another kdeps can read the file now: it gets the old one or the new one.
+	next := file + ".new"
+	if err = os.WriteFile(next, data, advertisePerm); err != nil {
+		return fmt.Errorf("api: advertise: %w", err)
+	}
+	if err = os.Rename(next, file); err != nil {
+		_ = os.Remove(next)
+		return fmt.Errorf("api: advertise: %w", err)
+	}
+	return nil
 }
 
 // Endpoints lists the kdeps APIs that running kdeps processes advertise. A
@@ -155,6 +217,42 @@ func (ep Endpoint) probe(ctx context.Context) (bool, bool) {
 	_ = resp.Body.Close()
 	answers := resp.StatusCode == http.StatusOK
 	return answers, !answers
+}
+
+// Gone reports whether the process of ep ended.
+func (ep Endpoint) Gone(ctx context.Context) bool {
+	_, gone := ep.probe(ctx)
+	return gone
+}
+
+// ErrNoStop is a kdeps that is too old to stop over its kdeps API.
+var ErrNoStop = errors.New("this kdeps cannot be stopped over its kdeps API")
+
+// Stop asks the process of ep to stop. It finishes the requests in progress
+// first; with now it ends them. Stop does not wait for the end.
+func (ep Endpoint) Stop(ctx context.Context, now bool) error {
+	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	defer cancel()
+	target := "http://" + ep.Addr + stopPath
+	if now {
+		target += "?now=true"
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := (&http.Client{Transport: &bearerTransport{token: ep.Token}}).Do(req)
+	if err != nil {
+		return err
+	}
+	_ = resp.Body.Close()
+	switch resp.StatusCode {
+	case http.StatusOK:
+		return nil
+	case http.StatusNotFound, http.StatusNotImplemented:
+		return ErrNoStop
+	}
+	return fmt.Errorf("the kdeps API answered %s", resp.Status)
 }
 
 // Call calls tool name on the kdeps API of ep.

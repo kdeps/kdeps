@@ -41,6 +41,10 @@ The startup lines (`Workflow: ...`, `Server ready!`) stay plain text on stdout; 
 | `kdeps run` | [Dev commands](/reference/cli-dev#kdeps-run) | Run a workflow locally |
 | `kdeps [path]` | [Dev commands](/reference/cli-dev#kdeps-path-run-a-workflow) | Run `path` or `./workflow.yaml`, as `kdeps run` |
 | `kdeps validate` | [Dev commands](/reference/cli-dev#kdeps-validate) | Validate workflow config |
+| `kdeps running` | [Dev commands](/reference/cli-dev#kdeps-running) | Show the agents that run on this computer, with their addresses (in a release after 3.49.0) |
+| `kdeps stop` | [Dev commands](/reference/cli-dev#kdeps-stop) | Stop an agent that runs on this computer (in a release after 3.49.0) |
+| `kdeps restart` | [Dev commands](/reference/cli-dev#kdeps-restart) | Start an agent in the background again, after a change or a stop (in a release after 3.49.0) |
+| `kdeps logs` | [Dev commands](/reference/cli-dev#kdeps-logs) | Show the output of an agent that runs in the background (in a release after 3.49.0) |
 | `kdeps env` | [Dev commands](/reference/cli-dev#kdeps-validate) | Print the variables that the project needs, as shell exports or as a `.env.example` |
 | `kdeps eval` | [Dev commands](/reference/cli-dev#kdeps-eval) | Try an expression and print its result, without a project |
 | `kdeps functions` | [Dev commands](/reference/cli-dev#kdeps-functions) | List the functions of expressions, find one by a word, and show its example |
@@ -260,7 +264,7 @@ A variable in the shell has priority over the [`.env` file of the project](/refe
 
 ## See also
 
-- [Dev commands](/reference/cli-dev) - run, validate, new, edit, doctor, instrument, chat
+- [Dev commands](/reference/cli-dev) - run, validate, test, new, add, undo
 - [Registry commands](/reference/registry/cli) - search, install, publish
 - [Packaging commands](/reference/deploy/cli) - build, export
 - [Installation](/start/installation)

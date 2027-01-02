@@ -141,8 +141,9 @@ kdeps build [path] [flags]
 | Flag | Description | Default |
 |---|---|---|
 | `--gpu` | GPU type: `cuda`, `rocm`, `intel`, `vulkan` (auto-selects Ubuntu base) | None (CPU, Alpine) |
-| `--tag, -t` | Docker image tag | From workflow metadata |
+| `--tag` | Docker image tag | `NAME:VERSION` of the workflow |
 | `--no-cache` | Build without cache | `false` |
+| `--show-dockerfile` | Show the Dockerfile that kdeps writes | `false` |
 
 **Examples:**
 
@@ -185,7 +186,11 @@ ISO_TOKEN=... kdeps build --to iso . --api-token-env ISO_TOKEN   # read another 
 
 | Flag | Default | Purpose |
 |------|---------|---------|
+| `--output`, `-o` | `NAME-VERSION.iso` in the current folder | The file to write |
 | `--api-token-env` | `KDEPS_API_AUTH_TOKEN` | Env var that holds the API auth token. The export stops when the workflow has an `apiServer` and this var is empty. `--show-config` prints a placeholder, not the token. |
+| `--hostname` | `kdeps` | The name of the virtual machine |
+| `--size` | from the size of the Docker image | Size of the disk, such as `4096M` or `8G` |
+| `--show-config` | `false` | Show the LinuxKit file, and build nothing |
 
 The token is inside the image. Store the ISO as a secret.
 
@@ -304,7 +309,7 @@ The path is a project, or a folder with several, in a git repository.
 
 ## `kdeps build --to k8s` {#kdeps-export-k8s}
 
-Generate Kubernetes Deployment and Service manifests from a workflow.
+Write the Kubernetes files of a workflow: a Knative Service that scales to zero, or a Deployment, as `deploy.scale` says.
 
 ```bash
 kdeps build --to k8s [path] [flags]
@@ -343,6 +348,6 @@ See [Kubernetes deployment](/deploy/kubernetes) for full details.
 ## See also
 
 - [CLI overview](/reference/cli) - global flags, exit codes, env vars
-- [Dev commands](/reference/cli-dev) - run, serve, validate, new
+- [Dev commands](/reference/cli-dev) - run, validate, test, new
 - [Docker deployment](/deploy/docker)
 - [Kubernetes deployment](/deploy/kubernetes)

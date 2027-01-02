@@ -62,6 +62,7 @@ type RunFlags struct {
 	Tick        string // --tick: run one tick of this schedule, poll, folder or later listener now, then stop
 	Share       string // --share: a link for other people; "network" or an address
 	Plan        bool   // --plan: show what kdeps run would do, and start nothing
+	Background  bool   // --background: start the agent, and give the terminal back
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
 
 	replay *replayRun // kdeps replay: the kept request to run again, in place of a server
@@ -111,6 +112,9 @@ Examples:
 
   # Open it on your phone, or let a colleague in the same network try it
   kdeps run --share
+
+  # Start it in the background; then: kdeps running, kdeps logs, kdeps stop
+  kdeps run --background
 
   # Run a workflow file
   kdeps run workflow.yaml
@@ -165,6 +169,9 @@ func newRunCmd() *cobra.Command {
 			if err := checkRunName(args); err != nil {
 				return err
 			}
+			if flags.Background {
+				return runInBackground(cmd, pathArg(args), flags)
+			}
 			return runCommand(cmd, args, flags)
 		},
 	}
@@ -185,6 +192,9 @@ func newRunCmd() *cobra.Command {
 			"that starts kdeps. Output other than A2A goes to stderr. Set one of --mcp and --a2a.")
 	addTaskFlags(runCmd, flags)
 	addShareFlag(runCmd, flags)
+	runCmd.Flags().BoolVar(&flags.Background, "background", false,
+		"Start the agent and give the terminal back. It runs until kdeps stop, also after you close the terminal. "+
+			"kdeps running shows it, and kdeps logs prints its output.")
 	addRunModeFlags(runCmd, flags)
 
 	return runCmd
@@ -212,6 +222,7 @@ func addRunModeFlags(runCmd *cobra.Command, flags *RunFlags) {
 			"The memory_save, memory_search, memory_list and memory_delete functions work without this flag.",
 	)
 
+	groupFlags(runCmd, "Start and stop", "background")
 	groupFlags(runCmd, "Chat", "interactive", "memory")
 	groupFlags(runCmd, "Run one task, then stop", "event", "file", "listener", "prompt", "skill", "tick")
 	groupFlags(runCmd, "Talk to other programs", "a2a", "events", "mcp")
@@ -248,6 +259,7 @@ func RunWorkflowWithFlags(cmd *cobra.Command, args []string, flags *RunFlags) er
 		return err
 	}
 	defer withdraw()
+	watchRunLog(ctx)
 	inputPath := args[0]
 	stdout := reserveStdoutForResult(inputPath, flags)
 	defer stdout.release()
