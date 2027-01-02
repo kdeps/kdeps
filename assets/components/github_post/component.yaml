@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: github_post
-  description: Write to the GitHub REST API. Needs a GitHub token in GITHUB_TOKEN
-  version: "1.0.1"
+  description: Open an issue or a pull request, or add a comment, on GitHub. Needs a GitHub token in GITHUB_TOKEN
+  version: "1.0.2"
 interface:
   inputs:
     - name: path

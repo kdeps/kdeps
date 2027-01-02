@@ -35,6 +35,8 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 - [`kdeps model-server router --watch`](/reference/llm-server/#router-without-kubernetes) takes a stopped model server out of the list of the router. The router also reads the load of llama.cpp servers.
 - `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
 - `kdeps edit` opens `workflow.yaml`, and `kdeps edit STEP` opens a step. It no longer opens a formula by its name alone: use `kdeps edit --formula NAME` (after 3.50.0).
+- The description of a component says what you can do with it, in `kdeps search`, `kdeps info` and the Tab key. In a chat with tools, the model reads the new text too. `kdeps upgrade` gets the new text.
+- `kdeps add` with a wrong name answers sooner: it downloads the list of components one time, and not again in the next 10 minutes.
 - An everyday word finds the steps for the task: `kdeps search weather`, `kdeps add spreadsheet`. `kdeps install`, `info`, `new --template` and `model` with a wrong name show what fits. A typing error in `kdeps search` finds the nearest word.
 - `kdeps validate` now gives an error for a response value that is a broken call, such as `get('q)` or a call with curly quotes. Before, it said that the project was good, and each request failed.
 - A `#` that stands alone ends a kdeps command, so you can paste a command with a comment after it on a Mac too.

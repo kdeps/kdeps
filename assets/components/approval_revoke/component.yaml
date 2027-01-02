@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: approval_revoke
-  description: Revoke an approval token through the kdeps API
-  version: "1.0.1"
+  description: Take back an approval that was given
+  version: "1.0.2"
 interface:
   inputs:
     - name: token_id

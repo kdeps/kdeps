@@ -28,6 +28,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -143,4 +144,29 @@ func TestClient_IndexWithoutAPlaceToKeepIt(t *testing.T) {
 	require.NoError(t, err)
 	_, err = SavedIndex()
 	require.Error(t, err)
+}
+
+// A new saved index answers for a wrong name with no download. An old one, a
+// damaged one, none, or the index of a person's own assets does not.
+func TestKnownMissing(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("KDEPS_ASSETS_DIR", root)
+	t.Setenv("KDEPS_ASSETS_URL", "")
+	assert.False(t, KnownMissing("components/weather"), "no saved index")
+
+	file := filepath.Join(root, savedIndexFile)
+	require.NoError(t, os.WriteFile(file, []byte(`{"items":{"components/moon_phase":{}}}`), 0o600))
+	assert.True(t, KnownMissing("components/weather"))
+	assert.False(t, KnownMissing("components/moon_phase"))
+
+	t.Setenv("KDEPS_ASSETS_URL", "http://localhost:1")
+	assert.False(t, KnownMissing("components/weather"), "own assets: always ask")
+	t.Setenv("KDEPS_ASSETS_URL", "")
+
+	for _, at := range []time.Time{time.Now().Add(-2 * recentIndexAge), time.Now().Add(time.Hour)} {
+		require.NoError(t, os.Chtimes(file, at, at))
+		assert.False(t, KnownMissing("components/weather"), "saved at %s", at)
+	}
+	require.NoError(t, os.WriteFile(file, []byte("not json"), 0o600))
+	assert.False(t, KnownMissing("components/weather"), "damaged")
 }

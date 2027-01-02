@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: web_scraper
-  description: Fetch a web page through the kdeps API and return its title, headings, text and links
-  version: "1.0.1"
+  description: Get the title, text and links of one web page
+  version: "1.0.2"
 interface:
   inputs:
     - name: url

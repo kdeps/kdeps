@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: mcp
-  description: Call one tool of an MCP server, local or remote, through the kdeps API
-  version: "1.0.0"
+  description: Use a tool of an MCP server, on this computer or on the web
+  version: "1.0.1"
 interface:
   inputs:
     - name: tool

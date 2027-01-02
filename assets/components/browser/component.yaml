@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: browser
-  description: Drive a real browser with Playwright through the kdeps API
-  version: "1.2.0"
+  description: "Use a web page as a person does: click, fill in forms, sign in, take a screenshot"
+  version: "1.2.1"
 interface:
   inputs:
     - name: url

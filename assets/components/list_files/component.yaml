@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: list_files
-  description: List a directory through the kdeps API and return names and types
-  version: "1.0.1"
+  description: List the files and folders in a folder
+  version: "1.0.2"
 interface:
   inputs:
     - name: path

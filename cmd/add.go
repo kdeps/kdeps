@@ -413,7 +413,9 @@ func findComponent(dir, name string) (*domain.Component, error) {
 		return comp, nil
 	}
 	candidates := append(yamlparser.AssetComponentNames(), chatKind, "llm")
-	candidates = append(candidates, catalogComponentNames(assetCatalog())...)
+	// AssetComponent asked for the published list a moment ago and kdeps saved
+	// it: a second download only makes the person wait.
+	candidates = append(candidates, catalogComponentNames(publishedItems())...)
 	if entries, readErr := os.ReadDir(filepath.Join(dir, "components")); readErr == nil {
 		for _, e := range entries {
 			if e.IsDir() {

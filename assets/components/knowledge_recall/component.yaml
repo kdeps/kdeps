@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: knowledge_recall
-  description: Recall knowledge vault notes for a query through the kdeps API
-  version: "1.0.0"
+  description: Find the notes about a subject in the knowledge vault of your agent
+  version: "1.0.1"
 interface:
   inputs:
     - name: query

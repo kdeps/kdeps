@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: feed_read
-  description: Read a news feed (RSS, Atom or JSON Feed) through the kdeps API
-  version: "1.3.0"
+  description: Get the newest items of a news feed or a blog (RSS, Atom or JSON Feed)
+  version: "1.3.1"
 interface:
   inputs:
     - name: url

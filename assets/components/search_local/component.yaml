@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: search_local
-  description: Search local files through the kdeps API
-  version: "1.4.0"
+  description: Find files on this computer by name or by the text in them
+  version: "1.4.1"
 interface:
   inputs:
     - name: query

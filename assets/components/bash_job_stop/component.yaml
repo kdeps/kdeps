@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: bash_job_stop
-  description: Stop a background shell job through the kdeps API
-  version: "1.0.0"
+  description: Stop a shell command that runs in the background
+  version: "1.0.1"
 interface:
   inputs:
     - name: job_id

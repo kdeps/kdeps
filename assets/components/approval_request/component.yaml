@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: approval_request
-  description: Request an approval token through the kdeps API
-  version: "1.0.1"
+  description: Ask a person to approve an action before it runs
+  version: "1.0.2"
 interface:
   inputs:
     - name: action

@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: airtable_delete
-  description: Delete an Airtable record. Needs an Airtable token in AIRTABLE_TOKEN
-  version: "1.0.1"
+  description: Delete a record from an Airtable table. Needs an Airtable token in AIRTABLE_TOKEN
+  version: "1.0.2"
 interface:
   inputs:
     - name: path
