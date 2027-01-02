@@ -1,7 +1,7 @@
 import imaplib,sys,email
 sys.path.insert(0,__file__.rsplit('/',1)[0]);import seed
 exp={s:l for l,_,s,_ in seed.M}
-c=imaplib.IMAP4("localhost",3143);c.login("me@example.com","none");ok=n=0
+c=imaplib.IMAP4("127.0.0.1",3143);c.login("me@example.com","none");ok=n=0
 for x in c.list()[1]:
     name=x.decode().split(' "." ')[-1].strip('"');c.select('"%s"'%name,readonly=True)
     for u in c.search(None,"ALL")[1][0].split():
