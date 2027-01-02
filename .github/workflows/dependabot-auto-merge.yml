@@ -3,6 +3,14 @@ name: Dependabot Auto-Merge
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    # The files that Dependabot changes (.github/dependabot.yml). Without them
+    # every pull request started a run of this workflow that did nothing.
+    paths:
+      - 'go.mod'
+      - 'go.sum'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/**'
 
 permissions:
   contents: write

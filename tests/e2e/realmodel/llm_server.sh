@@ -562,7 +562,7 @@ trap 'kind delete cluster --name llm > /dev/null 2>&1; stop_servers; rm -rf "$WO
 for part in $PARTS; do
     case $part in
         ollama | llamacpp | coordinator | recipe | router | prefill | kubernetes) "part_$part" ;;
-        *) echo "unknown part: $part" ;;
+        *) echo "unknown part: $part"; FAILS=$((FAILS + 1)) ;;
     esac
 done
 title "Done: $FAILS checks failed"

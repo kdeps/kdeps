@@ -113,6 +113,35 @@ Tests what the mock LLM cannot. Not a required check.
 
 Builds and deploys the documentation site.
 
+### real-model-pages.yml
+**Trigger**: Manual via workflow_dispatch
+
+Follows pages of the docs with the released kdeps and real models: the tutorials, the Agent loop pages, the LLM server pages, or the catalog components that need a runner. Choose one in the field "What to follow", and name single parts if you do not want all of them.
+
+### Checks of the deploy pages and packages
+**Trigger**: Pull requests that change the files named in each workflow, manual
+
+None of these is a required check. Each runs only for its own files, because it takes minutes to an hour.
+
+- `deploy-examples.yml`: the READMEs of the Docker and Kubernetes examples.
+- `deploy-pages.yml`: the Docker and Kubernetes pages, and images with each setting.
+- `deploy-pipelines.yml`: the GitHub, GitLab and Docker Swarm files of the deploy reference.
+- `online-page.yml`: the page "Put your agent online".
+- `packaging.yml`: single binaries and bootable images, started in QEMU.
+
+### Other workflows
+
+- `publish-assets.yml` (push to main): publishes the versioned assets and example agents to the registry.
+- `example-screenshots.yml` (manual, pull requests that change its tool): takes the missing screenshots of the examples.
+- `dependabot-auto-merge.yml` (pull requests that change dependencies): turns on auto-merge for the small updates of Dependabot.
+- `release-check.yml` (a published release): fails when a release has no binaries.
+- `bump-version.yaml` (manual): pushes the next version tag.
+- `cleanup.yml` (weekly): deletes old artifacts.
+
+## Temporary workflows
+
+A workflow file on a branch gets its own entry in the Actions tab, and the entry stays after the file is gone, until its runs are deleted. To try something on a runner, add a job to a workflow that is already here, on your branch. If you need a file of its own, delete its runs when you are done.
+
 ## Secrets Required
 
 The workflows require the following secrets to be configured in the repository:

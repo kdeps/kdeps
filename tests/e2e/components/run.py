@@ -9,7 +9,7 @@ one POST calls it, and the answer is compared with the text the case expects.
 The kdeps on PATH is used, so a runner tests the release that it installed.
 
 Cases that need a network host, a browser or a system package are for a GitHub
-runner (.github/workflows/components-run.yml). Components that need a paid key
+runner (.github/workflows/real-model-pages.yml). Components that need a paid key
 or an account of a person are not here.
 """
 
