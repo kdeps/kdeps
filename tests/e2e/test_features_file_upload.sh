@@ -19,6 +19,7 @@
 
 # E2E test for file upload handling feature (uses examples/file-upload)
 
+# Starts a server on port 16395, the default of kdeps (e2e.sh reads this line).
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -28,11 +28,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # lane is this script again, in a shell with its own mock servers. The lanes
 # take the scenarios of the run (or of its shard) from one list: a scenario
 # belongs to the lane that first makes its folder in E2E_CLAIMS, so each runs
-# once. Lane 1 runs the scenarios that listen on a fixed port, one by one.
+# once. Two scenarios that name the same port never run at the same time.
 if [ "${E2E_LANES:-1}" -gt 1 ] && [ -z "${E2E_LANE:-}" ]; then
     E2E_CLAIMS=$(mktemp -d)
     export E2E_CLAIMS
     _lane_pids=()
+    # Job control: without it a lane starts with SIGINT ignored, and a script
+    # in it cannot set a trap for INT.
+    set -m
     for _i in $(seq 1 "$E2E_LANES"); do
         E2E_LANE=$_i bash "$SCRIPT_DIR/e2e.sh" &
         _lane_pids+=($!)
@@ -197,35 +200,66 @@ scenario() {
     source_isolated "$SCRIPT_DIR/$1" "$1"
 }
 
+# _e2e_ports FILE prints the fixed ports that a test script names, in code or in
+# a comment ("port 16395"). kdeps takes the next port when 16395, its default,
+# is in use, so the ports from 16390 to 16399 count as one.
+_e2e_ports() {
+    grep -oE '(PORT[A-Z_]*=|[pP]ort(Num)?[: ]+|wait_for_kdeps_port |:)["'"'"']?[0-9]{4,5}\b' "$1" |
+        grep -oE '[0-9]+$' | sed 's/^1639[0-9]$/16395/' | sort -un
+}
+
+# _e2e_take NAME claims a scenario for this lane, with its ports. It fails when
+# another lane has the scenario, or runs one that names the same port.
+_e2e_take() {
+    local port held=()
+    [ ! -e "$E2E_CLAIMS/$1" ] || return 1
+    for port in $(_e2e_ports "$SCRIPT_DIR/$1"); do
+        if ! mkdir "$E2E_CLAIMS/port-$port" 2>/dev/null; then
+            [ "${#held[@]}" -eq 0 ] || rmdir "${held[@]}"
+            return 1
+        fi
+        held+=("$E2E_CLAIMS/port-$port")
+    done
+    if ! mkdir "$E2E_CLAIMS/$1" 2>/dev/null; then
+        [ "${#held[@]}" -eq 0 ] || rmdir "${held[@]}"
+        return 1
+    fi
+    _e2e_held=("${held[@]}")
+}
+
 # _e2e_run_lane runs the scenarios that this lane gets, longest first. The
 # output of a scenario is printed when it ends, so that the lanes do not mix.
 _e2e_lane_list=""
+_e2e_held=()
 _e2e_run_lane() {
-    local name log start fixed=" " order times=2
-    case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) times=3 ;; esac
-    order=$(tr ' ' '\n' <<< "$_e2e_lane_list" |
-        awk -v col="$times" -v times="$SCRIPT_DIR/scenario-times.tsv" '
+    local name log start left took col=2
+    case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) col=3 ;; esac
+    left=$(tr ' ' '\n' <<< "$_e2e_lane_list" |
+        awk -v col="$col" -v times="$SCRIPT_DIR/scenario-times.tsv" '
             BEGIN { while ((getline line < times) > 0) { sub(/\r$/, "", line); split(line, f, "\t"); w[f[1]] = f[col] } }
             $1 != "" { print ($1 in w) ? w[$1] : 10, $1 }' | sort -k1,1nr -k2 | cut -d' ' -f2)
-    for name in $order; do
-        grep -qE "$_e2e_fixed_port" "$SCRIPT_DIR/$name" && fixed="$fixed$name "
-    done
-    [ "$E2E_LANE" -ne 1 ] || order="$fixed $order"
-    for name in $order; do
-        case "$fixed" in *" $name "*) [ "$E2E_LANE" -eq 1 ] || continue ;; esac
-        mkdir "$E2E_CLAIMS/$name" 2>/dev/null || continue
-        echo "=== scenario $name ($(date -u +%H:%M:%S)) in lane $E2E_LANE"
-        _e2e_scenario=$name
-        log="$E2E_CLAIMS/$name/log"
-        start=$SECONDS
-        source_isolated "$SCRIPT_DIR/$name" "$name" > "$log" 2>&1
-        echo "=== output of $name, $((SECONDS - start)) s in lane $E2E_LANE"
-        cat "$log"
+    while [ -n "$left" ]; do
+        took=""
+        for name in $left; do
+            _e2e_take "$name" || continue
+            took=$name
+            break
+        done
+        if [ -n "$took" ]; then
+            echo "=== scenario $name ($(date -u +%H:%M:%S)) in lane $E2E_LANE"
+            _e2e_scenario=$name
+            log="$E2E_CLAIMS/$name/log"
+            start=$SECONDS
+            source_isolated "$SCRIPT_DIR/$name" "$name" > "$log" 2>&1
+            echo "=== output of $name, $((SECONDS - start)) s in lane $E2E_LANE"
+            cat "$log"
+            [ "${#_e2e_held[@]}" -eq 0 ] || rmdir "${_e2e_held[@]}"
+        else
+            sleep 0.5 # each scenario that is left waits for a port
+        fi
+        left=$(for name in $left; do [ -e "$E2E_CLAIMS/$name" ] || echo "$name"; done)
     done
 }
-# A port that a script or its workflow names as a number of four or five
-# digits. Port 1 and the like, where nothing listens, do not count.
-_e2e_fixed_port='(PORT[A-Z_]*=|[pP]ort(Num)?: *)["'"'"']?[0-9]{4,5}'
 
 # Run all test scenarios (source them so counters persist)
 scenario test_e2e_helpers.sh
