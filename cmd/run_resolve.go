@@ -24,6 +24,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
@@ -98,6 +99,16 @@ func pathArg(args []string) []string {
 		return []string{"."}
 	}
 	return args
+}
+
+// projectArgs is pathArg, where the name of an installed agent is its
+// workflow file, as in kdeps run NAME.
+func projectArgs(args []string) []string {
+	paths := slices.Clone(pathArg(args))
+	for i := range paths {
+		paths[i] = installedAgentArg(paths[i : i+1])[0]
+	}
+	return paths
 }
 
 func ResolveRegularPath(inputPath string) (string, func(), error) {

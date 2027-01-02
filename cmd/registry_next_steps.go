@@ -55,6 +55,9 @@ func printAgentNextSteps(w io.Writer, name, dir string) {
 	if findReadmeInDir(dir) != "" {
 		fmt.Fprintf(w, "  kdeps info %s   # its README\n", name)
 	}
+	if !readReceipt(dir).Paid {
+		fmt.Fprintln(w, notices.Text("install.copy", "name", name))
+	}
 }
 
 // agentNeeds lists the variables that the agent or agency in dir reads and

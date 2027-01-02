@@ -255,6 +255,10 @@ func guessedFlag(c *cobra.Command, name string) string {
 		if name == "tail" || name == "last" {
 			return "lines"
 		}
+	case "new":
+		if slices.Contains([]string{"from", "example", "starter", "like", "type"}, name) {
+			return "template"
+		}
 	case "stop":
 		if slices.Contains([]string{"f", "force", "kill"}, name) {
 			return "now"

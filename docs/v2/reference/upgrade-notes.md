@@ -25,6 +25,9 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 **Changed:**
 
+- `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
+- `kdeps test`, `validate`, `doctor` and `env` take the name of an installed agent, as `kdeps run` does. A file or a folder of that name comes first.
+- `kdeps validate` has no false warning any more for `validations.routes` with the path of a listener, such as `/listen/tick`.
 - `kdeps build --to iso --format raw` and `--format qcow2` make images that start, in a virtual machine, on the disk of a computer and (raw) from a USB drive. Before, the raw image stopped at `Loading /k`, and the qcow2 file was not a qcow2 file. Both start with EFI firmware and with BIOS. The names `raw-bios` and `raw-efi` still work, and give the same image as `raw`.
 - `kdeps build --to iso` takes an agency. Before, it stopped with `failed to add workflow.yaml`.
 - `kdeps build --to iso --arch` for another processor than the one of your computer stops at once and says what to do. Before, it stopped after the Docker build with `could not pull image`.

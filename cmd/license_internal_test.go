@@ -392,13 +392,11 @@ func TestSearchAndInfoShowPrices(t *testing.T) {
 	paid := paidFormula("pack", "https://kdeps.io/api/v1/download/pack/1.0.0")
 
 	var out bytes.Buffer
-	c := &cobra.Command{}
-	c.SetOut(&out)
-	printRegistrySearchResults(c, []formulas.Formula{free}, "")
+	printRegistrySearchResults(&out, []formulas.Formula{free})
 	assert.NotContains(t, out.String(), "Price")
 
 	out.Reset()
-	printRegistrySearchResults(c, []formulas.Formula{free, paid}, "")
+	printRegistrySearchResults(&out, []formulas.Formula{free, paid})
 	assert.Contains(t, out.String(), "Price")
 	assert.Contains(t, out.String(), "$15 a month")
 	assert.Contains(t, out.String(), "free")
