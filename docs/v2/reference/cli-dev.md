@@ -883,7 +883,7 @@ kdeps logs my-agent --follow
 | Flag | Description | Default |
 |---|---|---|
 | `--lines`, `-n` | How many of the last lines to show | `50` |
-| `--follow`, `-f` | Show each new line, until Ctrl+C or the end of the agent | `false` |
+| `--follow`, `-f` | Show each new line, until Ctrl+C or the end of the agent. It goes on after `kdeps restart` | `false` |
 
 ---
 
