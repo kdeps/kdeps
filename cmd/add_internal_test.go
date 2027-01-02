@@ -561,3 +561,36 @@ func TestPrintAddNext_ReadsARealField(t *testing.T) {
 	assert.Contains(t, out.String(),
 		"  read its output in response: get('mail')[0].text (all fields: kdeps explain email_read)\n  kdeps validate\n")
 }
+
+// A person who adds data mostly wants the model to have it: the next lines say
+// how the prompt reads the new step, when one chat step runs before the reader.
+func TestAddStep_NamesTheModelThatCanReadIt(t *testing.T) {
+	dir := addProject(t)
+	var out bytes.Buffer
+	require.NoError(t, addStep(&out, dir, "greet", "hello"))
+	assert.Contains(t, out.String(), "  or give it to the model, in the prompt of llm: {{ get('hello')")
+	assert.True(t, strings.HasSuffix(out.String(), "\n  kdeps validate\n"), out.String())
+
+	out.Reset()
+	require.NoError(t, addStepWith(&out, dir, "greet", "first", addInputs{before: "llm"}))
+	assert.NotContains(t, out.String(), "or give it to the model")
+	assert.Contains(t, out.String(), "in the prompt of llm: {{ get('first')")
+
+	require.NoError(t, addStep(&out, dir, "chat", "second"))
+	out.Reset()
+	require.NoError(t, addStep(&out, dir, "greet", "third"))
+	assert.NotContains(t, out.String(), "or give it to the model", "which of two chat steps is not known")
+}
+
+func TestAddStep_TakenAndSwappedNames(t *testing.T) {
+	dir := addProject(t)
+	err := addStep(&bytes.Buffer{}, dir, "chat", "llm")
+	require.ErrorContains(t, err, "To change it: kdeps edit llm\nTo add another one: kdeps add chat llm2")
+	err = addStep(&bytes.Buffer{}, dir, "zzmine", "http_request")
+	require.ErrorContains(t, err, "the component comes first, then the name of the step: kdeps add http_request zzmine")
+	assert.False(t, isStepKind(""))
+
+	cmd := newAddCmd()
+	require.ErrorContains(t, suggestFlag(cmd, errors.New("unknown flag: --name")), "the second word: kdeps add")
+	require.ErrorContains(t, suggestFlag(cmd, errors.New("unknown flag: --after")), "Did you mean --before?")
+}

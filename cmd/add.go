@@ -161,6 +161,9 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	var comp *domain.Component // nil for a chat step
 	if kind != chatKind && kind != "llm" {
 		if comp, err = findComponent(dir, kind); err != nil {
+			if isStepKind(id) && actionIDPattern.MatchString(kind) {
+				return errors.New(notices.Text("add.swapped", "kind", id, "id", kind))
+			}
 			return err
 		}
 	}
@@ -183,8 +186,18 @@ func addStepWith(w io.Writer, dir, kind, id string, in addInputs) error {
 	if err != nil {
 		return err
 	}
+	if in.before == "" {
+		reader.model = place.modelBefore()
+	}
 	printAddNext(w, comp, values, relPath(dir, place.file), reader, place.id)
 	return nil
+}
+
+// isStepKind reports whether name is what kdeps add takes first: chat, or a
+// component of kdeps.
+func isStepKind(name string) bool {
+	return name == chatKind || slices.Contains(yamlparser.AssetComponentNames(), name) ||
+		slices.Contains(catalogComponentNames(publishedItems()), name)
 }
 
 // stepPlace is where a new step goes: its file, and the step that reads it.
@@ -239,7 +252,30 @@ func (p stepPlace) write(w io.Writer, body, what string) (newStepReader, error) 
 		fmt.Fprintln(w, notices.Text("add.wired",
 			"id", p.id, "target", p.target, "file", relPath(p.dir, targetFile)))
 	}
-	return newStepReader{p.target, isChatStep(targetFile)}, nil
+	return newStepReader{id: p.target, chat: isChatStep(targetFile)}, nil
+}
+
+// modelBefore is the one chat step of the project that the reader of the new
+// step reads, or "": a person who adds data mostly wants the model to have it.
+func (p stepPlace) modelBefore() string {
+	reader := p.steps[p.target]
+	if reader == "" || isChatStep(reader) {
+		return ""
+	}
+	raw, err := os.ReadFile(reader)
+	if err != nil {
+		return ""
+	}
+	var chats []string
+	for _, id := range requiresInText(string(raw)) {
+		if id != p.id && isChatStep(p.steps[id]) {
+			chats = append(chats, id)
+		}
+	}
+	if len(chats) != 1 {
+		return ""
+	}
+	return chats[0]
 }
 
 // newStepReader is the step that reads a new step. In a chat step, the
@@ -247,6 +283,8 @@ func (p stepPlace) write(w io.Writer, body, what string) (newStepReader, error) 
 type newStepReader struct {
 	id   string
 	chat bool
+	// model is a chat step before the reader that could read the step too.
+	model string
 }
 
 // place is where the reading goes, for a person.
@@ -287,7 +325,8 @@ func newStepID(id, kind string, steps map[string]string) (string, error) {
 		return "", fmt.Errorf("%q is not an actionId: use letters, digits, _ and -", id)
 	}
 	if _, taken := steps[id]; taken {
-		return "", fmt.Errorf("a step named %s is already in %s", id, steps[id])
+		return "", errors.New(notices.Text("add.taken",
+			"id", id, "file", steps[id], "kind", kind, "free", nextActionID(id, steps)))
 	}
 	return id, nil
 }
@@ -376,6 +415,12 @@ func printAddNext(
 		"component",
 		domain.ExplainName(comp.Metadata.Name),
 	))
+	if reader.model != "" {
+		model := newStepReader{id: reader.model, chat: true}
+		fmt.Fprintln(w, notices.Text("add.for_model",
+			"target", model.place(), "read", model.read(result.readExample(id))))
+	}
+	fmt.Fprintln(w, notices.Text("add.check"))
 	if _, texts := notices.All(); texts["add.after."+comp.Metadata.Name] != "" {
 		fmt.Fprintln(w, notices.Text("add.after."+comp.Metadata.Name, "id", id))
 	}
@@ -481,9 +526,14 @@ func freeActionID(kind string, steps map[string]string) string {
 	if kind == "llm" {
 		kind = chatKind
 	}
-	id := kind
+	return nextActionID(kind, steps)
+}
+
+// nextActionID is name, or name2, name3... when a step has that name.
+func nextActionID(name string, steps map[string]string) string {
+	id := name
 	for n := 2; steps[id] != ""; n++ {
-		id = fmt.Sprintf("%s%d", kind, n)
+		id = fmt.Sprintf("%s%d", name, n)
 	}
 	return id
 }

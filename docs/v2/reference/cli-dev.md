@@ -122,7 +122,7 @@ Next: kdeps run workflow.yaml without --plan starts it
 ```
 
 - **Runs** is how the workflow takes requests. For a server, it shows the address and whether the port is free now. If the port is in use, `kdeps run` takes the next free port.
-- **Steps** lists the steps in the order of a run, each with what it does and the steps that it lists in `requires:`, so you need not open each file of `resources/` to know them. A step that no step on the way to the last one lists in `requires:` is named in a line `Not in this order`: it does not run. The steps that a chat gives to its model are in a line `A model can call as a tool`. The names are the ones that [`kdeps rename`](#kdeps-rename), [`kdeps remove`](#kdeps-remove) and `kdeps add --before` take. The words `steps` and `status` after `kdeps` are no commands: the error for them names `kdeps map`, which also shows where each step is and who reads it.
+- **Steps** lists the steps in the order of a run, each with what it does and how it is joined to the others, in the words of [`kdeps map`](/workflow/see-the-steps#read-the-list): `reads llm`, `runs after fetch` for a step that is in its `requires:` and that it does not read, and `no step reads its result`. So you need not open each file of `resources/` to know them. A model or a request that no step reads does not change the answer. A step that no step on the way to the last one lists in `requires:` is named in a line `Not in this order`: it does not run. The steps that a chat gives to its model are in a line `A model can call as a tool`. The names are the ones that [`kdeps rename`](#kdeps-rename), [`kdeps remove`](#kdeps-remove) and `kdeps add --before` take. The words `steps` and `status` after `kdeps` are no commands: the error for them names `kdeps map`, which also shows where each step is and who reads it.
 - **Listeners** shows the name and the kind of each listener. For a schedule, it shows the next tick in the time zone of the schedule. For a poll, it shows the tool and the interval.
 - **Models** lists the model of each chat step. A local model gets the disk and RAM check of [`kdeps model`](#kdeps-model).
 - **Connects to** lists the hosts that the steps name, with the steps that use each: where the data of a run goes. A host that [`deploy.allowedHosts`](/reference/workflow/configuration#allowed-hosts) does not allow shows `REFUSED`.
@@ -137,8 +137,8 @@ A project that does not validate has no plan. `kdeps run --plan` still shows its
 ```text
 Steps of my-agent, in the order they run:
   llm       asks the model ministral3
-  fetch     calls http_request
-  response  gives the answer; reads llm, fetch
+  fetch     calls http_request; no step reads its result
+  response  gives the answer; reads llm; runs after fetch
 Error: workflow validation failed: resources/fetch.yaml:7:5: component "http_request" requires input "url" but it is empty: set it under with
 ```
 
@@ -207,7 +207,7 @@ A path is a `workflow.yaml`, `agency.yaml` or `component.yaml`, a project folder
 | `--format json` | For an editor, a coding agent or a script |
 | `--format github` | For GitHub Actions: the mistakes show on the lines of a pull request |
 | `--skip-env` | Check only the files: a variable, key or secret that is not set here, or a model name that this computer does not know, is a warning, not a mistake |
-| `--fix` | First change what the files have in the format of an older kdeps. See [Update an old project](/workflow/update-project) |
+| `--fix` | First correct what kdeps can: a near name, a step that is missing in `requires:` (after 3.50.0), and the format of an older kdeps. See [Let kdeps correct a mistake](#let-kdeps-correct-a-mistake) |
 | `--dry-run` | With `--fix`: show the changes and write nothing |
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project |
 
@@ -334,6 +334,23 @@ Each mistake has its place: file, line and column. Several mistakes are listed t
   ]
 }
 ```
+
+### Let kdeps correct a mistake
+
+`kdeps validate --fix` makes the changes that an [editor](/reference/editors) offers as a quick fix, and then validates the project (after 3.50.0):
+
+```text
+$ kdeps validate --fix
+resources/llm.yaml:35:32: get('wether') is now get('weather')
+resources/llm.yaml:35:32: Add weather to flow.requires
+Changed 1 file(s). See the changes with git diff.
+```
+
+- A name with a typing mistake, where the message says `did you mean`: a step, a key, a field, a function, a component or a model.
+- A step that another step reads, and that is not in its `requires:`. So you can write `{{ get('weather').body }}` in a prompt, and kdeps makes `weather` run first.
+- The format of an older kdeps. See [Update an old project](/workflow/update-project).
+
+When kdeps can correct a mistake, the line `To let kdeps correct what it can: kdeps validate --fix` is below the list of mistakes. An input that is missing is yours to fill in. `--dry-run` shows the changes and writes nothing. One correction can show the next one, so `--fix` can make more changes than `--dry-run` shows. [`kdeps undo`](/workflow/undo) takes them back. kdeps keeps a copy, `NAME.bak`, of a file that git does not have.
 
 ---
 
@@ -462,6 +479,7 @@ kdeps explain [KEY | WORD...] [flags]
 | `kdeps explain deploy.apiServer.routes` | A key of `workflow.yaml`. A key of `component.yaml` or `agency.yaml` is found the same way |
 | `kdeps explain component.metadata.name` | The key of one file, when more than one file has it: `workflow`, `component`, `agency` or `step` goes in front |
 | `kdeps explain http_request`, `kdeps explain http_request.retry` | The inputs of a component: one that comes with kdeps, or one in `components/` of the project. For a component of kdeps, also what it gives to a later step. Of more than 7 inputs, it shows the ones that most steps use, and the names of the others (after 3.50.0): add `--verbose` to see each of them |
+| `kdeps explain fetch`, where `fetch` is a step of the project | What the step does, how a later step reads it, which steps read it, each line that names it, and the key or the component that it uses. `--verbose` also shows the keys and the components with that word (after 3.50.0) |
 | `kdeps explain timeout`, `kdeps explain retry attempts` | The keys that have every word in their name or description, and the components that have them. When a function of an expression fits the words too, the last line names the functions and the command that shows them: for `upload`, that is `get`, `file` and `info` with `kdeps functions upload` |
 
 ```text
@@ -716,10 +734,11 @@ Added fetch to the requires: of response (resources/response.yaml), so it runs f
 Next:
   fill in the required inputs in resources/fetch.yaml: url
   read its output in response: get('fetch').body (all fields: kdeps explain http_request)
+  or give it to the model, in the prompt of llm: {{ get('fetch').body }}
   kdeps validate
 ```
 
-The line `read its output` has an expression that works as it is. For a component that names the fields of its result, it reads the field that a step needs most: `get('fetch').body` for `http_request`, `get('sheet').rows` for `sheet_read`. For a component whose result is text, such as `read_file`, the line is `read its output, a text, in response: get('doc')`. For another component it is `get('ID')`. When a chat step reads the new step (`--before llm`), the line says `read its output in the prompt of llm: {{ get('fetch').body }}`, because an expression in a prompt needs `{{ }}`.
+The line `read its output` has an expression that works as it is. For a component that names the fields of its result, it reads the field that a step needs most: `get('fetch').body` for `http_request`, `get('sheet').rows` for `sheet_read`. For a component whose result is text, such as `read_file`, the line is `read its output, a text, in response: get('doc')`. For another component it is `get('ID')`. When a chat step reads the new step (`--before llm`), the line says `read its output in the prompt of llm: {{ get('fetch').body }}`, because an expression in a prompt needs `{{ }}`. The line `or give it to the model` comes when one chat step runs before the last step (after 3.50.0). If you use it, [`kdeps validate --fix`](#let-kdeps-correct-a-mistake) makes the new step run before the model.
 
 **Flags:**
 

@@ -137,8 +137,8 @@ plan_main() {
     out=$(plan_kdeps run workflow.yaml --plan)
     rc=$?
     if [ "$rc" -ne 0 ] && grep -qF "Steps of my-agent, in the order they run:" <<<"$out" &&
-        grep -qE "^  fetch +calls http_request$" <<<"$out" &&
-        grep -qE "^  response +gives the answer; reads llm, fetch$" <<<"$out" &&
+        grep -qE "^  fetch +calls http_request; no step reads its result$" <<<"$out" &&
+        grep -qE "^  response +gives the answer; reads llm; runs after fetch$" <<<"$out" &&
         grep -qF 'requires input "url" but it is empty' <<<"$out" &&
         ! grep -qF "Plan for my-agent" <<<"$out"; then
         test_passed "plan - kdeps run --plan shows the steps of a project with a mistake, then the error"

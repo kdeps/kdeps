@@ -257,8 +257,8 @@ func TestDevReload_SaveWithWarnings(t *testing.T) {
 	s.runHotReload("resources changed")
 	assert.Empty(t, out.String(), "the save has no warning")
 
-	warnings = []string{"resources/main.yaml:5:3: get('mian') names no resource", "second"}
+	warnings = []string{"resources/main.yaml:5:3: get('mian') names no step", "second"}
 	s.runHotReload("resources changed")
 	assert.Equal(t, "\n  Reloaded, with warnings:\n"+
-		"    resources/main.yaml:5:3: get('mian') names no resource\n    second\n", out.String())
+		"    resources/main.yaml:5:3: get('mian') names no step\n    second\n", out.String())
 }

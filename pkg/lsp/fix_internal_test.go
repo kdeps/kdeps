@@ -115,3 +115,24 @@ func TestAddAt(t *testing.T) {
 		assert.Equal(t, c.want, at)
 	}
 }
+
+func TestApply(t *testing.T) {
+	text := "a: é get('lm')\r\nb: 1\r\n"
+	got, ok := Apply(text, Problem{Line: 1, Column: 3, Fix: &Fix{Old: "get('lm')", New: "get('llm')"}})
+	assert.True(t, ok)
+	assert.Equal(t, "a: é get('llm')\r\nb: 1\r\n", got)
+	got, ok = Apply(text, Problem{Fix: &Fix{Add: "\nc: 2", Line: 2, Column: 5}})
+	assert.True(t, ok)
+	assert.Equal(t, "a: é get('lm')\r\nb: 1\r\nc: 2\r\n", got)
+	for _, p := range []Problem{
+		{Line: 1},
+		{Fix: &Fix{Old: "b", New: "c"}},
+		{Line: 9, Fix: &Fix{Old: "b", New: "c"}},
+		{Line: 1, Fix: &Fix{Old: "nothere", New: "c"}},
+		{Fix: &Fix{Add: "x", Line: 2, Column: 9}},
+	} {
+		got, ok = Apply(text, p)
+		assert.False(t, ok)
+		assert.Equal(t, text, got)
+	}
+}

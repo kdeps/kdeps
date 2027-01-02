@@ -494,6 +494,46 @@ func (d *diagnostic) inPlace(line string) bool {
 		len(utf16.Encode(row[:to])) == d.Range.End.Character
 }
 
+// Apply returns text with the change of the quick fix of p, or false when text
+// does not have the place of it.
+func Apply(text string, p Problem) (string, bool) {
+	lines := strings.Split(text, "\n")
+	if p.Fix == nil {
+		return text, false
+	}
+	at, add := p.Line, p.Fix.New
+	if p.Fix.Add != "" {
+		at, add = p.Fix.Line, p.Fix.Add
+	}
+	if at < 1 || at > len(lines) {
+		return text, false
+	}
+	line, isCRLF := strings.CutSuffix(lines[at-1], "\r")
+	row := []rune(line)
+	var from, to int
+	if p.Fix.Add != "" {
+		from = p.Fix.Column - 1
+		to = from
+		if from < 0 || from > len(row) {
+			return text, false
+		}
+		if isCRLF {
+			add = strings.ReplaceAll(add, "\n", "\r\n")
+		}
+	} else {
+		fix, start, end := fixIn(row, max(p.Column-1, 0), p.Fix)
+		if fix == nil {
+			return text, false
+		}
+		add, from, to = fix.New, start, end
+	}
+	lines[at-1] = string(row[:from]) + add + string(row[to:])
+	if isCRLF {
+		lines[at-1] += "\r"
+	}
+	return strings.Join(lines, "\n"), true
+}
+
 // addAt is the place of the text that fix adds. It is false for a place that
 // is not in lines.
 func addAt(lines []string, fix *Fix) (position, bool) {
