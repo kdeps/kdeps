@@ -2,16 +2,9 @@ name: Promises (temporary)
 on: {push: {branches: [claude/project-thread-6qdtvj]}}
 permissions: {contents: read}
 jobs:
-  os:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy: {fail-fast: false, matrix: {os: [windows-latest, macos-latest]}}
+  var:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - if: runner.os == 'Windows'
-        shell: pwsh
-        run: irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex; (Get-Command kdeps -ErrorAction SilentlyContinue).Source; [Environment]::GetEnvironmentVariable('Path','User') -split ';' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-      - if: runner.os == 'macOS'
-        run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh; echo "$HOME/.local/bin" >> $GITHUB_PATH
-      - shell: bash
-        run: kdeps --version; bash tests/e2e/promises-tmp/os.sh
+      - run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh; export PATH=$HOME/.local/bin:$PATH; bash tests/e2e/promises-tmp/var.sh
