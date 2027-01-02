@@ -291,7 +291,7 @@ Error: resources/llm.yaml:20:5: chat.model.timeout: "60 seconds" is not a durati
 
 Each mistake has its place: file, line and column. Several mistakes are listed together. The exit code is 1 when there is an error, and 0 when there are only warnings.
 
-`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix`: the text `old` of that line becomes `new`. An editor offers it as a [quick fix](/reference/editors#quick-fix):
+`--format json` prints one object. `line`, `column`, `file` and `step` are left out when kdeps does not know them. A problem whose message says "did you mean" has a `fix`: the text `old` of that line becomes `new`. After 3.49.0, a problem about a line that is missing has a `fix` too: the text `add` goes into the file at the `line` and `column` of the `fix`, and `title` says what it adds. An editor offers both as a [quick fix](/reference/editors#quick-fix):
 
 ```json
 {
@@ -313,6 +313,15 @@ Each mistake has its place: file, line and column. Several mistakes are listed t
       "step": "response",
       "message": "get('llm').modl: the output of the chat step llm has no field modl; did you mean get('llm').model?",
       "fix": {"old": "get('llm').modl", "new": "get('llm').model"}
+    },
+    {
+      "file": "resources/fetch.yaml",
+      "line": 3,
+      "column": 9,
+      "severity": "error",
+      "step": "fetch",
+      "message": "component \"http_request\" requires input \"url\" but it is not provided in 'with'",
+      "fix": {"title": "Add url: \"\" to with", "add": "\n  with:\n    url: \"\"", "line": 3, "column": 21}
     }
   ]
 }
@@ -350,7 +359,7 @@ kdeps lsp --vscode            # one time: VS Code marks the mistakes from now on
 kdeps lsp                     # what an editor runs
 ```
 
-Each time a file changes, kdeps checks the project of the file with the text that is in the editor, saved or not. A mistake that says "did you mean" has a [quick fix](/reference/editors#quick-fix) in the editor. A value that this computer does not have is a warning, as with `kdeps validate --skip-env`.
+Each time a file changes, kdeps checks the project of the file with the text that is in the editor, saved or not. A mistake that says "did you mean", and a line that is missing, have a [quick fix](/reference/editors#quick-fix) in the editor. A value that this computer does not have is a warning, as with `kdeps validate --skip-env`.
 
 ## `kdeps eval`
 

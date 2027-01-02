@@ -95,3 +95,23 @@ func TestQuickFixes_TextThatChanged(t *testing.T) {
 	params.Range.End.Line = 5
 	assert.Empty(t, s.quickFixes(params))
 }
+
+func TestAddAt(t *testing.T) {
+	lines := []string{"a: é", ""}
+	for _, c := range []struct {
+		line, column int
+		want         position
+		ok           bool
+	}{
+		{1, 5, position{0, 4}, true},
+		{2, 1, position{1, 0}, true},
+		{1, 6, position{}, false},
+		{1, 0, position{}, false},
+		{0, 1, position{}, false},
+		{3, 1, position{}, false},
+	} {
+		at, ok := addAt(lines, &Fix{Line: c.line, Column: c.column})
+		assert.Equal(t, c.ok, ok)
+		assert.Equal(t, c.want, at)
+	}
+}
