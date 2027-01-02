@@ -19,6 +19,7 @@
 package filelock
 
 import (
+	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -42,9 +43,10 @@ func TestRename_TriesAgain(t *testing.T) {
 			return nil
 		}
 	}
-	require.NoError(t, retry(busy(3), time.Minute))
+	denied := func(err error) bool { return errors.Is(err, fs.ErrPermission) }
+	require.NoError(t, retry(busy(3), denied, time.Minute))
 	assert.Equal(t, 3, tries)
-	require.ErrorIs(t, retry(busy(1000), time.Millisecond), fs.ErrPermission)
+	require.ErrorIs(t, retry(busy(1000), denied, time.Millisecond), fs.ErrPermission)
 
 	// A file that is not there does not come back.
 	gone := filepath.Join(t.TempDir(), "gone")
@@ -68,4 +70,51 @@ func TestOpen_LetsOthersMoveTheFile(t *testing.T) {
 	assert.Equal(t, "first", string(text))
 	_, err = Open(file + ".2")
 	require.ErrorIs(t, err, fs.ErrNotExist)
+}
+
+// A reader gets the old text or the new one, and never an error, while other
+// processes replace the file.
+func TestReadFile_WhileTheFileIsReplaced(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "shared")
+	require.NoError(t, os.WriteFile(file, []byte("text"), 0o600))
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 300 {
+			next := file + ".new"
+			if !assert.NoError(t, os.WriteFile(next, []byte("text"), 0o600)) ||
+				!assert.NoError(t, Rename(next, file)) {
+				return
+			}
+		}
+	}()
+	for {
+		text, err := ReadFile(file)
+		require.NoError(t, err)
+		require.Equal(t, "text", string(text))
+		select {
+		case <-done:
+			return
+		default:
+		}
+	}
+}
+
+func TestForFile(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CACHE_HOME", home)
+	t.Setenv("LocalAppData", home)
+	dir := t.TempDir()
+	unlock, err := ForFile(filepath.Join(dir, "a"), time.Second, time.Millisecond)
+	require.NoError(t, err)
+	_, err = ForFile(filepath.Join(dir, "x", "..", "a"), time.Millisecond, time.Millisecond)
+	require.ErrorIs(t, err, ErrBusy, "two names of one file")
+	other, err := ForFile(filepath.Join(dir, "b"), time.Second, time.Millisecond)
+	require.NoError(t, err)
+	other()
+	unlock()
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Empty(t, entries, "the lock is not next to the file")
 }

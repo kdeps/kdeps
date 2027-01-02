@@ -275,7 +275,7 @@ func runScaleFront(cmd *cobra.Command, workflow *domain.Workflow, workflowPath s
 		case sig := <-sigs:
 			printStopping(os.Stdout, sig, config.DrainDuration(workflow))
 			stop()
-			<-sigs
+			<-secondSignal(sigs, nil)
 			close(now)
 		case <-ctx.Done():
 		}

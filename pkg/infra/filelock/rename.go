@@ -19,15 +19,13 @@
 package filelock
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
 )
 
 const (
-	// renameWait is how long Rename and Remove try, and renamePoll how often.
+	// renameWait is how long Retry tries, and renamePoll how often.
 	renameWait = 5 * time.Second
 	renamePoll = 10 * time.Millisecond
 )
@@ -36,18 +34,34 @@ const (
 // refuses to move or replace a file while another program reads it, so Rename
 // tries again until that program is done.
 func Rename(from, to string) error {
-	return retry(func() error { return os.Rename(from, to) }, renameWait)
+	return Retry(func() error { return os.Rename(from, to) })
 }
 
 // Remove is os.Remove for a file that another process can have open.
 func Remove(file string) error {
-	return retry(func() error { return os.Remove(file) }, renameWait)
+	return Retry(func() error { return os.Remove(file) })
 }
 
-func retry(change func() error, wait time.Duration) error {
+// ReadFile is os.ReadFile for a file that another process can replace. Windows
+// refuses to open it at that moment, which must not look like a damaged file.
+func ReadFile(file string) ([]byte, error) {
+	var data []byte
+	err := Retry(func() error {
+		var readErr error
+		data, readErr = os.ReadFile(file)
+		return readErr
+	})
+	return data, err
+}
+
+// Retry calls change again while it fails because another process has the file
+// open, which only Windows refuses.
+func Retry(change func() error) error { return retry(change, busy, renameWait) }
+
+func retry(change func() error, again func(error) bool, wait time.Duration) error {
 	for deadline := time.Now().Add(wait); ; time.Sleep(renamePoll) {
 		err := change()
-		if err == nil || errors.Is(err, fs.ErrNotExist) || time.Now().After(deadline) {
+		if err == nil || !again(err) || time.Now().After(deadline) {
 			return err
 		}
 	}

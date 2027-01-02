@@ -1,0 +1,44 @@
+name: Probe shared files
+on:
+  push:
+    branches: [claude/project-thread-dgp0hn]
+permissions: {contents: read}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix: {code: [old, new]}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env: {CGO_ENABLED: "1"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - id: gocache
+        shell: bash
+        run: |
+          if [ -d /d/ ]; then root='D:\go-cache'; else root="$USERPROFILE"'\go-cache'; fi
+          printf '%s\n' "GOCACHE=$root\\build" "GOMODCACHE=$root\\mod" >> "$GITHUB_ENV"
+          printf '%s\n' "dir=$root" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with: {go-version-file: go.mod, cache: false}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.gocache.outputs.dir }}
+          key: go-windows-${{ hashFiles('go.sum') }}-
+          restore-keys: go-windows-
+      - shell: bash
+        run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+      - if: matrix.code == 'old'
+        shell: bash
+        run: |
+          git fetch -q --depth 1 origin main
+          git checkout -q FETCH_HEAD -- pkg
+          # What kdeps secret set did before: read, change, write.
+          printf '%s\n' 'package secrets' 'func Update(path, password string, change func(map[string]string) error) error {' \
+            'm, err := Read(path, password); if err != nil { return err }' \
+            'if err = change(m); err != nil { return err }' 'return Write(path, password, m) }' > pkg/secrets/update.go
+      - shell: bash
+        run: go test ./tests/integration/sharedfiles -count=3 -v 2>&1 | grep -v "^=== " | head -400
+      - if: matrix.code == 'new'
+        shell: bash
+        run: go test ./pkg/infra/filelock ./pkg/secrets ./pkg/feedback ./pkg/history ./pkg/replay ./pkg/later ./pkg/itemlog ./pkg/knowledge -count=1

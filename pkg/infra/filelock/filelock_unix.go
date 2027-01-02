@@ -39,3 +39,7 @@ func try(f *os.File) (bool, error) {
 
 // unlock gives the lock back.
 func unlock(f *os.File) { _ = unix.Flock(int(f.Fd()), unix.LOCK_UN) }
+
+// busy reports whether err means that another process has the file open. Only
+// Windows refuses a change for that.
+func busy(error) bool { return false }

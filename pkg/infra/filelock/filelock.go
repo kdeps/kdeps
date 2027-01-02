@@ -21,11 +21,16 @@
 package filelock
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 )
+
+// lockDirPerm is the mode of the folder with the locks of ForFile.
+const lockDirPerm = 0o700
 
 // ErrBusy says that another process kept the lock for too long.
 var ErrBusy = errors.New("another process holds the lock")
@@ -55,4 +60,23 @@ func Take(path string, limit, poll time.Duration) (func(), error) {
 		}
 		time.Sleep(poll)
 	}
+}
+
+// ForFile is Take for a file in a folder of the user, such as a project. The
+// lock is a file of its own in the cache folder of the user, because a file that
+// changes is a new file, and its folder is not for the files of kdeps.
+func ForFile(path string, limit, poll time.Duration) (func(), error) {
+	full, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		cache = os.TempDir()
+	}
+	dir := filepath.Join(cache, "kdeps", "locks")
+	if err = os.MkdirAll(dir, lockDirPerm); err != nil {
+		return nil, err
+	}
+	return Take(filepath.Join(dir, fmt.Sprintf("%x.lock", sha256.Sum256([]byte(full)))), limit, poll)
 }

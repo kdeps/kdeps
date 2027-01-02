@@ -32,12 +32,14 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"filippo.io/age"
 	"golang.org/x/term"
 	"gopkg.in/yaml.v3"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 const (
@@ -169,7 +171,7 @@ func NewPassword() (string, error) {
 // Read decrypts the vault at path. A missing file is an empty vault.
 func Read(path, password string) (map[string]string, error) {
 	kdeps_debug.Log("enter: secrets.Read")
-	data, err := os.ReadFile(path)
+	data, err := filelock.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return map[string]string{}, nil
 	}
@@ -193,6 +195,30 @@ func Read(path, password string) (map[string]string, error) {
 		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
 	return m, nil
+}
+
+const (
+	vaultLockWait = 30 * time.Second
+	vaultLockPoll = 20 * time.Millisecond
+)
+
+// Update changes the secrets of the vault at path. No other kdeps changes the
+// vault meanwhile, so two changes at the same time are both kept. When change
+// fails, the vault stays as it is.
+func Update(path, password string, change func(m map[string]string) error) error {
+	unlock, err := filelock.ForFile(path, vaultLockWait, vaultLockPoll)
+	if err != nil {
+		return fmt.Errorf("write %s: %w", path, err)
+	}
+	defer unlock()
+	m, err := Read(path, password)
+	if err != nil {
+		return err
+	}
+	if err = change(m); err != nil {
+		return err
+	}
+	return Write(path, password, m)
 }
 
 // Write encrypts m with password and writes it to path (mode 0600).
@@ -220,7 +246,7 @@ func Write(path, password string, m map[string]string) error {
 	if err = os.WriteFile(tmp, buf.Bytes(), filePerm); err != nil {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
-	if err = os.Rename(tmp, path); err != nil {
+	if err = filelock.Rename(tmp, path); err != nil {
 		_ = os.Remove(tmp)
 		return fmt.Errorf("write %s: %w", path, err)
 	}

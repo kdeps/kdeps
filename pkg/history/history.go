@@ -179,7 +179,7 @@ func (s *Store) versionFile(number int) string {
 
 // read is the version number, or nil when it is gone or damaged.
 func (s *Store) read(number int) *Version {
-	data, err := os.ReadFile(s.versionFile(number))
+	data, err := filelock.ReadFile(s.versionFile(number))
 	if err != nil {
 		return nil
 	}
@@ -204,13 +204,13 @@ func replaceFile(file string, data []byte) error {
 	if err := os.WriteFile(temp, data, filePerm); err != nil {
 		return err
 	}
-	return os.Rename(temp, file)
+	return filelock.Rename(temp, file)
 }
 
 // Current is the version that the project was in at the last Save or Restore,
 // or nil.
 func (s *Store) Current() *Version {
-	data, err := os.ReadFile(filepath.Join(s.dir, currentFile))
+	data, err := filelock.ReadFile(filepath.Join(s.dir, currentFile))
 	if err != nil {
 		return nil
 	}
@@ -279,7 +279,7 @@ func (s *Store) Text(v *Version, name string) (string, error) {
 	if !ok {
 		return "", nil
 	}
-	data, err := os.ReadFile(s.content(f.Hash))
+	data, err := filelock.ReadFile(s.content(f.Hash))
 	if err == nil && hashOf(data) != f.Hash {
 		err = fmt.Errorf("the kept copy of %s is damaged", name)
 	}
@@ -335,7 +335,7 @@ func (s *Store) Remove(numbers []int) error {
 	}
 	for _, v := range all {
 		if _, goes := parents[v.Number]; goes {
-			if err = os.Remove(s.versionFile(v.Number)); err != nil {
+			if err = filelock.Remove(s.versionFile(v.Number)); err != nil {
 				return err
 			}
 			continue
@@ -369,7 +369,7 @@ func (s *Store) dropContent(used map[string]bool) error {
 	}
 	for _, c := range contents {
 		if !used[c.Name()] {
-			err = errors.Join(err, os.Remove(filepath.Join(s.dir, filesDir, c.Name())))
+			err = errors.Join(err, filelock.Remove(filepath.Join(s.dir, filesDir, c.Name())))
 		}
 	}
 	return err
@@ -388,7 +388,7 @@ func (s *Store) With(match func(text []byte) bool) ([]int, error) {
 		for _, f := range v.Files {
 			found, seen := known[f.Hash]
 			if !seen {
-				text, _ := os.ReadFile(s.content(f.Hash)) // one that is gone has nothing
+				text, _ := filelock.ReadFile(s.content(f.Hash)) // one that is gone has nothing
 				found = match(text)
 				known[f.Hash] = found
 			}
