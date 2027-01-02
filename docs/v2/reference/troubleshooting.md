@@ -22,6 +22,10 @@ kdeps run --dev --debug   # runs with the full log
 | On Windows: `Access is denied`, `still running`, `Cannot bind parameter 'Headers'` | [Errors in PowerShell on Windows](#errors-in-powershell-on-windows) |
 | `401` with `authentication required` | [API answers 401](#api-answers-401-authentication-required) |
 | `workflow.yaml not found`, or a YAML error | [Project errors](#project-errors) |
+| `"ask" is not a kdeps command or a file`, or `unknown flag` | [Your kdeps does not have the command](#not-a-kdeps-command) |
+| `the agent did not start in the background`, `no agent NAME runs` | [Background agents](#background-agent-errors) |
+| `There is no earlier version` | [kdeps undo](#kdeps-undo-errors) |
+| `license key`, `not signed in as a seller` | [Buying and selling errors](#buying-and-selling-errors) |
 | `400`, `404` or `405` from your API | [Validation errors](#validation-errors) and [API answers 404 or 405](#api-answers-404-not-found-or-405-method-not-allowed) |
 | `Step NAME failed` | The part after it names the cause: [HTTP client](#http-client-errors), [Python](#python-errors), [Exec](#exec-errors) or [Expression](#expression-errors) errors |
 | `no space left on device` | [The disk is full](#the-disk-is-full) |
@@ -73,11 +77,35 @@ Fix: open a new terminal. If that does not help, add the install folder to `PATH
 Error: workflow.yaml not found in directory: /home/you
 Error: no agency.yaml, component.yaml, or workflow.yaml found in .
 Error: invalid workflow directory: no workflow file found in .
+Error: no workflow.yaml in .: run kdeps add in a project folder (kdeps new NAME makes one)
 ```
 
-The command ran in a folder that is not a kdeps project. `kdeps run`, `kdeps test`, `kdeps validate` and `kdeps build` add the same line below the error: it gives the fix.
+The command ran in a folder that is not a kdeps project. `kdeps run`, `kdeps test`, `kdeps validate` and `kdeps build` add the same line below the error: it gives the fix. In kdeps 3.50.0, `kdeps undo` and `kdeps history` give the last message, which names `kdeps add`. The cause is the same.
 
 Fix: go into the project folder (`cd my-agent`), or give its path: `kdeps run my-agent --dev`. To make a project, run `kdeps new my-agent`.
+
+### Not a kdeps command, or unknown flag {#not-a-kdeps-command}
+
+```
+Error: "ask" is not a kdeps command or a file. Did you mean kdeps add?
+Error: unknown flag: --background
+```
+
+The command has a typing error, or your kdeps is older than the command. These docs also have commands of the next release, with the note "after 3.50.0" next to them.
+
+Fix: run `kdeps --version`. `kdeps undo`, `--share`, `--background`, `kdeps running`, `kdeps stop` and `kdeps logs` need kdeps 3.50.0. To get the newest release, run `kdeps upgrade --self`. `kdeps commands` lists the commands that you have.
+
+### kdeps new: directory already exists
+
+```
+Error: directory already exists: my-agent (use --force to overwrite)
+```
+
+Fix: to work on that project, go to its folder: `cd my-agent`. For a new project, use another name.
+
+::: warning
+`--force` deletes the folder with all your files in it, and `kdeps undo` cannot bring them back. Use it only for a folder that you do not need.
+:::
 
 ### kdeps run: the name does not exist
 
@@ -100,13 +128,14 @@ Fix: correct the name. For an agent on kdeps.io, run `kdeps install NAME` first.
 ```
 Error: resources/llm.yaml:3: failed to parse YAML: did not find expected key: a quote is opened on this line and not closed
 Error: resources/llm.yaml:29: failed to parse YAML: found character that cannot start any token: the line starts with a tab; indent with spaces
+Error: resources/llm.yaml:3: failed to parse YAML: mapping values are not allowed in this context
 ```
 
 The number after the file name is the line to correct. The last part of the message says what is wrong there. Releases up to 3.48.0 do not have that part, and can name a line above the mistake.
 
-The file is not correct YAML. The usual causes are a line with wrong indentation, a tab in the place of spaces, a key with no `:` after it, and a value that starts with a special character such as `@`, `*` or `{` with no quotes.
+The file is not correct YAML. The usual causes are a line with wrong indentation, a tab in the place of spaces, a key with no `:` after it, and a value that starts with a special character such as `@`, `*` or `{` with no quotes. `mapping values are not allowed` is a text with a second colon, such as `name: Chat: first`, or a line that starts too far to the right.
 
-Fix: open the file that the message names. Indent with spaces only, and put quotes around a value that starts with a special character. An [editor](/reference/editors) marks the line while you type.
+Fix: open the file that the message names. Indent with spaces only, and put quotes around a value that starts with a special character or has a colon in it: `name: "Chat: first"`. An [editor](/reference/editors) marks the line while you type.
 
 ```
 Error: notes.txt:1: failed to parse YAML: this is not a kdeps file: a kdeps file has keys, such as apiVersion: and kind:, and this file is a text or a list
@@ -124,6 +153,7 @@ This is not an error. A different program, or a second `kdeps run`, has the port
 
 ```
 Error: server cannot start: port 16395 is in use: another program, or another kdeps run, has it.
+Error: server error: port 16395 is in use: your agent my-agent has it. Stop that agent (kdeps stop my-agent), or set another port in KDEPS_BIND_PORT
 ```
 
 `KDEPS_BIND_PORT` is set, in the shell or in `.env`. Then kdeps takes no other port. Stop the program that has the port, or set another port. To find the program, run `lsof -i :16395` on macOS or Linux, or `Get-NetTCPConnection -LocalPort 16395` in PowerShell. Releases up to 3.48.0 print `bind: address already in use`, or `Only one usage of each socket address` on Windows.
@@ -144,7 +174,7 @@ kdeps could not write a file. The cause is not your project or your network.
 
 Fix: free some space, then run the command again. `kdeps clean` shows what kdeps keeps and how large it is, and removes nothing until you name it: `kdeps clean models --dry-run` lists each model. To keep the models on another disk, run `kdeps config --set llm.models_dir=FOLDER`.
 
-If `kdeps new` stopped halfway, add `--force` to the next try: the folder is there already.
+If `kdeps new` stopped halfway, add `--force` to the next try: the folder is there already. `--force` deletes it and makes it again.
 
 ### The kdeps assets are not installed {#kdeps-assets-are-not-installed}
 
@@ -176,6 +206,83 @@ A case under `evals:` in `workflow.yaml` got a different result. The `FAIL` line
 Fix: correct the step, or correct the case if the new result is the one you want. See [Answer quality](/workflow/quality).
 
 A `note:` line below a failed case names an expression that gave no value. See [A field of the answer is null](#a-field-of-the-answer-is-null).
+
+## Background agent errors
+
+More about these commands: [Run agents in the background](/workflow/background).
+
+### The agent did not start in the background
+
+```
+Error: the agent did not start in the background: its output above says why
+```
+
+The cause is the error above this line. Correct that one and run the command again.
+
+In kdeps 3.50.0, the error above can be `apiServer requires KDEPS_API_AUTH_TOKEN`: see [the next section](#apiserver-requires-kdeps-api-auth-token). `kdeps restart` of 3.50.0 stops the agent before it reads your files. Thus, after this error, the agent does not run. Correct the file, then run `kdeps restart` again.
+
+After 3.50.0, `kdeps restart` checks the project first, and says `my-agent was not restarted`. The agent goes on as it was.
+
+```
+Error: the agent ended before it was ready for a request. An agent in the background needs an API, a web page or a listener. Its output is above
+```
+
+The project ran one time and ended, because nothing in it waits for a request. Run it without `--background`, or add `deploy.apiServer` to `workflow.yaml`.
+
+```
+Error: --background does not work with --share: start kdeps run in a terminal for that
+```
+
+Start the agent without `--background`. The same message comes for `--interactive`, `--prompt` and other flags that need the terminal.
+
+### apiServer requires KDEPS_API_AUTH_TOKEN {#apiserver-requires-kdeps-api-auth-token}
+
+```
+Error: apiServer requires KDEPS_API_AUTH_TOKEN or api_auth_token in ~/.kdeps/config.yaml
+```
+
+`kdeps run` without `--dev` does not make an API token, and this computer has none.
+
+Fix on your own computer: start the agent one time with `kdeps run --dev`, or with `kdeps run --background --dev`. kdeps makes a token and keeps it. On a server or in a container, set `KDEPS_API_AUTH_TOKEN` to a long random text. `openssl rand -hex 32` makes one.
+
+### The agent runs in the background already
+
+```
+Error: my-agent runs in the background already at http://localhost:16395. To start it again after a change: kdeps restart my-agent. To stop it: kdeps stop my-agent
+```
+
+You do not need to start it. To load a change, run `kdeps restart my-agent`.
+
+### No agent runs, or kdeps does not find it
+
+```
+Error: No agent runs on this computer
+Error: no agent runs from this folder. Say which one to stop: kdeps stop my-agent, or kdeps stop --all
+Error: no agent my-agnt runs; did you mean "my-agent"?
+Error: no agent ran in the background yet. Start one: kdeps run --background
+Error: several agents have the name my-agent. Give the number of the one that you mean: kdeps stop 16395 (/home/me/a), kdeps stop 16396 (/home/me/b)
+```
+
+Without a name, `kdeps stop`, `kdeps logs` and `kdeps restart` take the agent of the folder that you are in.
+
+Fix: run `kdeps running`, and give the name or the port from its list. `kdeps logs` and `kdeps restart` know only agents that you started with `--background`. The output of another agent is in its own terminal.
+
+`kdeps ask` (after 3.50.0) says `the agent of this folder does not run` for the same cause. Start the agent with `kdeps run --background`.
+
+## kdeps undo errors
+
+```
+Error: There is no earlier version. kdeps keeps one each time kdeps run --dev loads a change, and before each command that changes the project.
+Error: No other version answered a request of kdeps run --dev or passed its tests. To see the versions: kdeps history
+Error: no version "9" is kept. To see them: kdeps history
+Error: No version is kept: KDEPS_KEEP_VERSIONS is false. Unset it to keep the versions from now on.
+```
+
+- **There is no earlier version**: kdeps did not see your changes. It keeps none for `kdeps run` without `--dev`, and the history starts again when you move or rename the folder.
+- **No other version answered**: `kdeps undo --working` needs a version that answered a request or passed `kdeps test`. Run `kdeps history`, and go to a version by its number: `kdeps undo 3`.
+- **KDEPS_KEEP_VERSIONS is false**: take that variable out of your shell.
+
+`Nothing is different from version 5` in kdeps 3.50.0, when a file did change: name the version, such as `kdeps undo 3`. See [Go back after a change](/workflow/undo).
 
 ## Dependency errors
 
@@ -297,11 +404,7 @@ An expression under `validations.check` gave false. The message and the status c
 
 Fix: send a request that makes each check true. For the project of `kdeps new`, send a `q` that is not empty: `-d '{"q":"Hello!"}'`.
 
-A check that does not compile stops `kdeps validate` and `kdeps run` with the place of the mistake:
-
-```
-Error: resources/llm.yaml:12:7: an expression calls Get(), which is not a function of kdeps; did you mean get()?
-```
+A check with a mistake in it stops `kdeps validate` and `kdeps run`: see [The expression is not valid](#the-expression-is-not-valid).
 
 ## Expression errors
 
@@ -326,9 +429,36 @@ The terminal of `kdeps run --dev` shows the same error on lines of its own, with
 ```
 
 Common causes:
-- **Nil access**: the most frequent cause; see [cannot fetch X from &lt;nil&gt;](#cannot-fetch-x-from-lt-nil-gt). `lower(get('title'))` fails when the request has no `title`: use `lower(get('title') ?? '')`
-- **Type mismatch**: `get('age') > 'old'` (comparing number to string)
-- **Unknown function**: `kdeps validate` names it and the closest correct name
+- **Nil access**: the most frequent cause; see [cannot fetch X from &lt;nil&gt;](#cannot-fetch-x-from-lt-nil-gt)
+- **A value of the wrong type**: see [the next section](#invalid-operation-or-interface-conversion)
+- **Unknown function**: see [The expression is not valid](#the-expression-is-not-valid)
+
+### invalid operation, or interface conversion {#invalid-operation-or-interface-conversion}
+
+```
+invalid operation: float64 > string (1:12)
+interface conversion: interface {} is nil, not string (1:1)
+```
+
+- **invalid operation**: the expression compares or adds two values of different types, such as a number (`float64`) and a text (`string`) in `get('age') > 'old'`. Compare with a number: `get('age') > 18`.
+- **is nil, not string**: a function got no value. `lower(get('title'))` fails when the request has no `title`. Give a value for that case: `lower(get('title') ?? '')`.
+
+### The expression is not valid, or calls what is not a function of kdeps {#the-expression-is-not-valid}
+
+<div v-pre>
+
+```
+Error: resources/response.yaml:16:17: the expression "get('q)" is not valid: literal not terminated (1:8). A quote does not close. ...
+Error: resources/response.yaml:16:19: the expression "upper(get('q')" is not valid: unexpected token EOF (1:14). A ) is missing
+Error: resources/response.yaml:16:17: the expression ... is not valid: unrecognized character: U+2019 (1:5)
+Error: resources/llm.yaml:12:7: an expression calls Get(), which is not a function of kdeps; did you mean get()?
+```
+
+</div>
+
+A quote or a parenthesis of the expression does not close, or a text editor changed the straight quotes to curly ones. In the last message, the name of a function is wrong. Small and capital letters count: [all functions](/reference/function-list).
+
+Fix: correct the line that the message names, and type the quotes again: `get('q')`. kdeps 3.50.0 and older find this only between <span v-pre>`{{ }}`</span>. For a value such as `answer: get('q)`, `kdeps validate` finds nothing there, and the request fails.
 
 ### cannot fetch X from &lt;nil&gt;
 
@@ -345,7 +475,7 @@ The expression reads a field of a value that is not there. The note in parenthes
 
 With `kdeps run --dev`, the API response shows this message. Without `--dev`, the response says only `Step response failed` and the log has the message.
 
-### A field of the answer is null
+### A field of the answer is null: an expression gave no value {#a-field-of-the-answer-is-null}
 
 ```json
 {"data":{"answer":null},"success":true}
@@ -685,6 +815,44 @@ does not name the routes. The terminal of `kdeps run` does:
 
 Compare the path and the method of the request with that list. The fix is the
 same.
+
+## Buying and selling errors
+
+### A license key is missing or not known
+
+```
+Error: kdeps has no license key.
+Error: kdeps.io does not know this license key.
+Error: your license key does not cover invoice-agency ($15 a month): the subscription ended, or you did not buy it.
+```
+
+- **No license key**, or **does not know**: run `kdeps store activate` and paste the key from the email of kdeps.io. When `KDEPS_KEY` is set, kdeps uses that key and not the saved one. Lost the key? Ask for a new one at `https://kdeps.io/license/lost`.
+- **Does not cover**: run `kdeps store license` to see what the key covers. To buy the package, run `kdeps store buy NAME`. An agent that you installed before goes on.
+
+### A bought agent needs your yes, and no one is here to answer
+
+```
+the step x (exec) of the bought package invoice-agency can change something, so it needs your yes, and no one is here to answer. ...
+```
+
+A bought agent asks before each step that can change something. In the background, in a container or on a schedule, nobody can answer, so kdeps refuses the step.
+
+Fix: run `kdeps trust NAME`. It shows what the agent can do and asks you one time. See [What a paid package can do](/reference/registry/cli#what-a-paid-package-can-do).
+
+### kdeps publish does not put the package on sale
+
+```
+Error: you are not signed in as a seller.
+Error: the lowest price is 5 US dollars
+Error: a free package comes from a release on GitHub: kdeps publish OWNER/REPO@TAG.
+Error: kdeps.io has the upload of my-agent 1.0.0, and did not put it on sale: ...
+```
+
+- **Not signed in**: run `kdeps store seller login`. When you did that before, the sign-in ended, or `KDEPS_SELLER_TOKEN` has an old token.
+- **A free package comes from a release**: to sell a file, add a price: `kdeps publish FILE --monthly 15`.
+- **Did not put it on sale**: the end of the message says why. Correct that, and run the same command again. For a name that another package has, change `metadata.name` and build the package again.
+
+See [Sell your agent](/registry/sell).
 
 ## HTTP client errors
 
