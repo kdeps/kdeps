@@ -45,7 +45,7 @@ var generatedFlows = map[string]SetInfo{
 			{Label: "the executor defaults fill it in", Here: true},
 			{Label: "the executor runs the resource"},
 		},
-		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps validate", "kdeps run", "kdeps export mcp", "kdeps build", "kdeps replay"},
+		UsedBy: []string{"kdeps (agent loop)", "kdeps new", "kdeps validate", "kdeps run", "kdeps ask", "kdeps export mcp", "kdeps build"},
 		Code:   []string{"kdeps (agent loop)", "config.GetDefaults"},
 	},
 	"docker": {

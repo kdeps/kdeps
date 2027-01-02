@@ -92,7 +92,7 @@ model: get('llm').modl     # quick fix: Change to get('llm').model
 
 The quick fix is for a typo of a name that kdeps knows: a step, a field of a result, a key, a function, an input of a component, a value of a list. It changes the one place of the mark, and the file is not saved.
 
-After 3.49.0, a line that is missing has a quick fix too. The mark is at the text that needs the line, and the editor adds the line where it belongs:
+A line that is missing has a quick fix too. The mark is at the text that needs the line, and the editor adds the line where it belongs:
 
 | The mistake | The quick fix |
 |---|---|

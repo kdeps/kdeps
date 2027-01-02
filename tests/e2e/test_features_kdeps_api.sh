@@ -251,7 +251,7 @@ elif kind == "openapi":
         die(str(doc.get("openapi")))
     paths = doc.get("paths") or {}
     call = "/apis/tools.kdeps.io/v1/tools/{name}/call"
-    want = {"/api", "/api/stop", "/apis", "/openapi/v3", "/apis/tools.kdeps.io/v1/tools", call}
+    want = {"/api", "/api/agent", "/api/stop", "/apis", "/openapi/v3", "/apis/tools.kdeps.io/v1/tools", call}
     if set(paths) != want:
         die(",".join(sorted(paths)))
     posts = {"/api/stop", call}
@@ -536,6 +536,7 @@ EOF
     _check "kdeps API - wrong case token is rejected" GET "$base/api" "Bearer $(printf '%s' "$ctrl_tok" | tr '[:upper:]' '[:lower:]')" 401 denied || true
 
     _check "kdeps API - a stop needs the token" POST "$base/api/stop" "" 401 denied || true
+    _check "kdeps API - the agent's routes and token need the token" GET "$base/api/agent" "" 401 denied || true
     _check "kdeps API - a stop with the workflow token is rejected" POST "$base/api/stop" "Bearer ${wf_tok}" 401 denied || true
 
     _check "kdeps API - missing bearer is 401" GET "$base/api" "" 401 denied || true

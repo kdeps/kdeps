@@ -27,6 +27,7 @@ func openAPIDocument() oasDoc {
 		Paths: map[string]oasPath{
 			"/api":                       {Get: oasOpDoc("Core API versions", "APIVersions")},
 			stopPath:                     {Post: oasOpDoc("Stop this process", "Status")},
+			agentPath:                    {Get: oasOpDoc("The routes of the agent and its API token", "Agent")},
 			"/apis":                      {Get: oasOpDoc("API groups", "APIGroupList")},
 			"/openapi/v3":                {Get: oasOpDoc("This document", "OpenAPI document")},
 			toolsPrefix:                  {Get: oasOpDoc("List tools", kindToolList)},
