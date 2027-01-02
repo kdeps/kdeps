@@ -99,7 +99,10 @@ func startLsp(t *testing.T) *lspEditor {
 	root.SetOut(toEditor)
 	root.SetErr(io.Discard)
 	root.SetArgs([]string{"lsp"})
-	e := &lspEditor{t: t, in: in, found: make(chan lspMarks, 100), done: make(chan error, 1), answers: make(chan json.RawMessage, 1)}
+	e := &lspEditor{
+		t: t, in: in, found: make(chan lspMarks, 100), done: make(chan error, 1),
+		answers: make(chan json.RawMessage, 1),
+	}
 	go func() {
 		e.done <- root.Execute()
 		_ = toEditor.Close()
