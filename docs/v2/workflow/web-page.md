@@ -66,6 +66,8 @@ The title of a form is the `description:` of its route in `workflow.yaml`.
 - **A wrong value** has its reason at the field.
 - **A route with [`background: true`](/workflow/long-requests)** shows the time and the progress, and a button to stop.
 
+With `kdeps add page --feedback`, the page also asks below each answer if it was good: see [Hear when an answer is wrong](/workflow/feedback).
+
 A link can fill in the form: `http://localhost:16395/?name=Ann&kind=travel`.
 
 ## Give it to other people

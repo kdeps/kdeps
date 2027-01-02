@@ -66,6 +66,10 @@
     .result :is(img, video) { display: block; max-width: 100%; height: auto; border-radius: 8px; }
     .result iframe { width: 100%; height: 70vh; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
     .after { margin-top: 12px; }
+    .rate { margin-top: 20px; }
+    .rate .hint { margin-top: 6px; }
+    .rate form { margin-top: 14px; }
+    .second[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on); }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -116,6 +120,13 @@
       tooMany: 'The server is busy. Try again in this number of seconds: ',
       status: 'The server answered with status ',
       request: 'Request: ',
+      rate: 'Was this answer good?',
+      rateNote: 'If you choose, the people who run this page can read your question and this answer.',
+      rateWhy: 'What is wrong with it?',
+      rateSend: 'Send',
+      rateThanks: 'Thank you.',
+      rateFailed: 'This was not sent. Try again.',
+      rateOld: 'This answer is too old to rate.',
     };
 
     const forms = JSON.parse(document.getElementById('kdeps-forms').textContent);
@@ -540,6 +551,55 @@
       return fetch(`${status}/result`, { headers, signal });
     }
 
+    // showRating asks if the answer was good. address is where that goes: the
+    // server sends it with an answer when the workflow has feedback: true.
+    function showRating(box, address) {
+      box.replaceChildren();
+      box.hidden = !address;
+      if (!address) return;
+      const row = make(box, 'div', { class: 'row', role: 'group', 'aria-label': words.rate });
+      make(row, 'span', {}, words.rate);
+      const choices = [[words.yes, true], [words.no, false]].map(([text, good]) => {
+        const button = make(row, 'button', { type: 'button', class: 'second', 'aria-pressed': 'false' }, text);
+        button.addEventListener('click', () => rate(good));
+        return [button, good];
+      });
+      const said = make(row, 'span', { class: 'state', role: 'status' });
+      make(box, 'p', { class: 'hint' }, words.rateNote);
+      const why = make(box, 'form', { hidden: true });
+      const id = `why-${address.split('/').pop()}`;
+      const field = make(why, 'div', { class: 'field' });
+      make(make(field, 'label', { for: id }, `${words.rateWhy} `), 'span', { class: 'optional' }, words.optional);
+      const text = make(field, 'textarea', { id, maxlength: 2000 });
+      make(why, 'button', { class: 'second' }, words.rateSend);
+
+      async function send(good, comment) {
+        said.dataset.state = '';
+        const response = await fetch(address, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ good, comment }),
+        }).catch(() => null);
+        if (!response?.ok) {
+          said.dataset.state = 'error';
+          said.textContent = response?.status === 404 ? words.rateOld : words.rateFailed;
+          return false;
+        }
+        said.textContent = words.rateThanks;
+        return true;
+      }
+      async function rate(good) {
+        if (!await send(good, good ? '' : text.value)) return;
+        choices.forEach(([button, value]) => button.setAttribute('aria-pressed', String(value === good)));
+        why.hidden = good;
+        if (!good) text.focus();
+      }
+      why.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (await send(false, text.value)) why.hidden = true;
+      });
+    }
+
     function addForm(form, index) {
       const section = make(box, 'section');
       if (forms.length > 1) make(section, 'h2', {}, form.title);
@@ -551,6 +611,7 @@
       const state = make(row, 'p', { class: 'state', role: 'status' });
       const result = make(section, 'div', { class: 'result', hidden: true });
       const after = make(section, 'div', { class: 'after', hidden: true });
+      const rating = make(section, 'div', { class: 'rate', hidden: true });
       const copy = make(after, 'button', { type: 'button', class: 'second' }, words.copy);
       copy.addEventListener('click', async () => {
         await navigator.clipboard.writeText(result.innerText);
@@ -613,6 +674,7 @@
         const timer = setInterval(tick, 1000);
         const onStop = () => control.abort();
         result.replaceChildren();
+        showRating(rating, '');
         result.hidden = after.hidden = true;
         send.disabled = true;
         say('busy', words.working);
@@ -628,6 +690,7 @@
           clearInterval(timer);
           if (!response.ok) throw await callError(response);
           await show(response);
+          showRating(rating, response.headers.get('Kdeps-Feedback'));
         } catch (error) {
           clearInterval(timer);
           if (error.name === 'AbortError') say('done', words.stopped);

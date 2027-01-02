@@ -126,7 +126,7 @@ func defaultCORSConfig() *CORS {
 		},
 		// What a client needs to handle an answer: the id to report, how long
 		// to wait after a 429, and whether the answer is a replay.
-		ExposeHeaders:    []string{"X-Request-Id", "Retry-After", "Idempotent-Replayed", "Location"},
+		ExposeHeaders:    []string{"X-Request-Id", "Retry-After", "Idempotent-Replayed", "Location", "Kdeps-Feedback"},
 		AllowCredentials: false,
 	}
 }
@@ -491,6 +491,9 @@ type APIServerConfig struct {
 	MaxConcurrent  int              `yaml:"maxConcurrent,omitempty"`
 	// Idempotency answers a repeated Idempotency-Key with the first result.
 	Idempotency *IdempotencyConfig `yaml:"idempotency,omitempty"`
+	// Feedback gives each answer an address where the person who got it can
+	// say if it was good. kdeps feedback shows what they said.
+	Feedback bool `yaml:"feedback,omitempty"`
 	// MCP serves the routes as MCP tools on one path (Streamable HTTP).
 	MCP *MCPServerConfig `yaml:"mcp,omitempty"`
 	// A2A serves the routes as A2A skills on one path (JSON-RPC message/send).

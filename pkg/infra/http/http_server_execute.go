@@ -95,6 +95,7 @@ func (s *Server) respondResult(w stdhttp.ResponseWriter, r *stdhttp.Request, res
 		s.respondWorkflowError(w, r, err)
 		return
 	}
+	s.openFeedback(w, r, result)
 
 	if s.tryRespondAPIResult(w, r, result) {
 		return

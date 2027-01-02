@@ -21,6 +21,7 @@ Commands for work on a project: run, validate, test, scaffold and add steps. The
 | Run the test cases of the project | [`kdeps test`](#kdeps-test) |
 | Record a run for a model to debug | [`kdeps run --instrument=NAME`](#kdeps-instrument) |
 | Answer a step that waits for a person | [`kdeps approve`](#kdeps-approve) |
+| See what people said about answers | [`kdeps feedback`](#kdeps-feedback) |
 | Run a failed request again after a change | [`kdeps replay`](#kdeps-replay) |
 | Find out which model or which prompt is better | [`kdeps compare`](#kdeps-compare) |
 | See or cancel the reminders that wait | [`kdeps later`](#kdeps-later) |
@@ -717,7 +718,7 @@ The line `read its output` has an expression that works as it is. For a componen
 - `kdeps add connector NAME` writes `components/NAME/tool.yaml`, a call of a web service with a token, and a step that calls it. Edit the address, the token and the inputs in that file. See [Your own connector](/reference/resources/connectors#your-own-connector).
 - `kdeps add curl` and a curl command write an `http_request` step with the same request, and put the keys in `.env`. Its own options are `--try` (send the request now and show the fields of the answer), `--id NAME`, `--before STEP` and `--dir`; all others are those of curl. With no command, it reads one from the terminal or from stdin. An option of curl that it does not know is an error, and kdeps writes no file. See [Use an API from its documentation](/workflow/use-an-api).
 - `kdeps add openapi FILE|URL` lists the calls of an OpenAPI 3 or Swagger 2 file. With names of calls, it writes `components/NAME/tool.yaml` and a step for each. `--chat STEP` makes them tools of a chat step in place of steps, `--name` sets the first word of the names, and `--server` the address of the service.
-- `kdeps add page [ROUTE...]` writes `public/index.html`, a web page with a form for each route, and adds `deploy.webServer` to `workflow.yaml` when it does not serve that folder. Run it again after a change of the fields: it writes only the forms. `--output public/form.html` names another file, `--replace` writes over a page that it did not make, and `--dir` is the project folder. New in the releases after 3.49.0: see [Make a web page for your agent](/workflow/web-page).
+- `kdeps add page [ROUTE...]` writes `public/index.html`, a web page with a form for each route, and adds `deploy.webServer` to `workflow.yaml` when it does not serve that folder. Run it again after a change of the fields: it writes only the forms. `--output public/form.html` names another file, `--replace` writes over a page that it did not make, `--feedback` lets people [rate an answer](/workflow/feedback), and `--dir` is the project folder. New in the releases after 3.49.0: see [Make a web page for your agent](/workflow/web-page).
 - A required input that has no value is written with an empty value to fill in. `kdeps validate` fails until each one is set, and an open `kdeps run --dev` serves the last version that loaded until then. Each optional input is a comment with its description. When no input is required, the first one is written.
 - The second argument is the step's `actionId` and file name. It defaults to the component name (`chat`, `chat2`, ... for chat steps).
 - kdeps adds the step to the `requires:` of the workflow's `targetActionId` step, in that list's own style, and keeps the other lines of that file.
@@ -887,6 +888,28 @@ kdeps replay 3 --all              # the third one, every step
 | `--env-file FILE` | Read the variables from this file in place of the `.env` of the project | `.env` |
 
 The command ends with code `1` when a step fails, or when there is nothing to run.
+
+---
+
+## `kdeps feedback`
+
+Show what people said about the answers of your agent, when `deploy.apiServer.feedback` is `true`: [Hear when an answer is wrong](/workflow/feedback). This command needs a kdeps release after 3.49.0.
+
+```bash
+kdeps feedback                  # the numbers, and what people said
+kdeps feedback 3f2a9c           # one answer in full
+kdeps feedback 3f2a9c --save "return time" --expect "30 days"
+```
+
+| Flag | Description | Default |
+|---|---|---|
+| `--all` | Also the good answers without a comment | `false` |
+| `--since` | `today`, `month`, a number of days (`7d`) or a date (`2026-12-01`) | all |
+| `--save NAME` | Write the question of ID as a test with this name in `evals/` | |
+| `--expect TEXT` | With `--save`: a text that the answer must have | |
+| `--remove` | Delete ID from the list | `false` |
+| `--format` | `text`, `json` or `csv` | `text` |
+| `--dir` | Project folder (it has `workflow.yaml` and `resources/`), or a `.kdeps` file | `.` |
 
 ---
 

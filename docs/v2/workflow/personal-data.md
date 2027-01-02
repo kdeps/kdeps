@@ -78,6 +78,7 @@ kdeps keeps the text of a person only where you ask for it. All of it is on your
 | Answers of background runs | a route with [`background: true`](/workflow/long-requests) | `~/.kdeps/projects` | a day by default |
 | Memory | a chat with `loop.memory` | notes in `~/.kdeps/notes` | until you delete the note |
 | Requests and what each step returned | `kdeps run --dev`, for [`kdeps replay`](/workflow/debug#where-the-requests-are) | `~/.kdeps/projects` | 7 days, and 20 for a project. `KDEPS_KEEP_REQUESTS=false` keeps none |
+| Answers that a person rated, with the question and the comment | a server with [`feedback: true`](/workflow/feedback#what-kdeps-keeps) | `~/.kdeps/projects` | 90 days, and 1000 for a project |
 | Recordings | `--instrument` | `~/.kdeps/instrument` | until you delete them |
 | Your own data | `databases:`, and files that steps write | your project | you decide |
 

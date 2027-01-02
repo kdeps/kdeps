@@ -156,6 +156,7 @@ deploy:
       burst: 10                # burst allowance above the sustained rate
     maxBodyBytes: 1048576      # 1 MB -- excludes multipart file uploads
     maxConcurrent: 50          # max in-flight requests; 0 = unlimited
+    feedback: true             # people can rate an answer (see /workflow/feedback); after 3.49.0
 ```
 
 See [Security](/reference/advanced-config#security) for the full security reference.

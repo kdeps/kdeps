@@ -67,10 +67,23 @@ const (
 	savedIndent   = 2
 )
 
+// newTest is a test to write of a request that came in.
+type newTest struct {
+	name string
+	// notes are the lines of the comment above it.
+	notes []string
+	// expect is a text that the answer must have, or "".
+	expect string
+}
+
 // saveTest writes the request as a case in evals/. The steps that keeps names
 // give in the test what they gave in this run.
 func (r *replayRun) saveTest(workflow *domain.Workflow, one *replay.Record, keeps func(string) bool) error {
-	name := strings.TrimSpace(r.save)
+	return newTest{name: r.save}.write(workflow, one, keeps)
+}
+
+func (t newTest) write(workflow *domain.Workflow, one *replay.Record, keeps func(string) bool) error {
+	name := strings.TrimSpace(t.name)
 	if slices.ContainsFunc(workflow.Tests, func(tc domain.TestCase) bool { return tc.Name == name }) {
 		return fmt.Errorf("the project has a test named %q: choose another name", name)
 	}
@@ -86,7 +99,13 @@ func (r *replayRun) saveTest(workflow *domain.Workflow, one *replay.Record, keep
 	if err := test.start(workflow, one, evals, stem); err != nil {
 		return err
 	}
+	if t.expect != "" {
+		test.Assert["body"] = map[string]any{"contains": t.expect}
+	}
 	var data bytes.Buffer
+	for _, line := range t.notes {
+		fmt.Fprintf(&data, "# %s\n", line)
+	}
 	enc := yaml.NewEncoder(&data)
 	enc.SetIndent(savedIndent)
 	if err := enc.Encode([]savedCase{test}); err != nil {
@@ -99,10 +118,14 @@ func (r *replayRun) saveTest(workflow *domain.Workflow, one *replay.Record, keep
 		return err
 	}
 	out := progressOut()
+	saved := "replay.saved"
+	if t.expect != "" {
+		saved = "feedback.saved"
+	}
 	fmt.Fprintf(
 		out,
 		"\n%s\n",
-		notices.Text("replay.saved", "file", relPath(workflow.Dir, path), "name", strconv.Quote(name)),
+		notices.Text(saved, "file", relPath(workflow.Dir, path), "name", strconv.Quote(name)),
 	)
 	if len(byHand) > 0 {
 		fmt.Fprintln(out, notices.Text("replay.saved_by_hand", "steps", strings.Join(byHand, ", ")))

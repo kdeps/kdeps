@@ -37,7 +37,7 @@ deploy:
 | `allowOrigins` | array | List of allowed origin domains. Use `"*"` for all origins (default: `["*"]`). |
 | `allowMethods` | array | List of HTTP methods allowed for CORS requests. Must be one of: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, `HEAD`. Default: all common methods. |
 | `allowHeaders` | array | List of request headers allowed in CORS requests (e.g., `Content-Type`, `Authorization`). Default: `Content-Type`, `Authorization`, `X-Api-Key`, `Accept`, `X-Requested-With`, `X-Session-Id`, `Idempotency-Key`. A list of your own replaces the default, so include `Authorization` or `X-Api-Key` in it. |
-| `exposeHeaders` | array | List of response headers exposed to clients (e.g., `X-Request-Id`). Default: `X-Request-Id`, `Retry-After`, `Idempotent-Replayed`, `Location`. |
+| `exposeHeaders` | array | List of response headers exposed to clients (e.g., `X-Request-Id`). Default: `X-Request-Id`, `Retry-After`, `Idempotent-Replayed`, `Location`, `Kdeps-Feedback`. |
 | `allowCredentials` | boolean | Allows credentials (e.g., cookies, HTTP authentication) in CORS requests (default: `false`). Needs origins by name: with `"*"` in `allowOrigins`, kdeps turns it off. The API token in a header is not a credential in this sense and works without it. |
 | `maxAge` | string | How long a browser may keep a preflight answer (e.g., `"24h"`, `"10m"`). Unset: the browser's own default, 5 seconds in most browsers. |
 

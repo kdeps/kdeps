@@ -32,6 +32,7 @@ workflow:
   deploy.apiServer.cors.exposeHeaders: "Response headers that such a page can read."
   deploy.apiServer.cors.allowCredentials: "true: the browser sends cookies and login data with the request."
   deploy.apiServer.cors.maxAge: "How long a browser remembers the answer of a CORS check, such as 24h."
+  deploy.apiServer.feedback: "People can say if an answer was good. kdeps feedback shows what they said. Default: false."
   deploy.apiServer.idempotency: "A request that repeats an Idempotency-Key gets the first result, and the workflow does not run again."
   deploy.apiServer.idempotency.header: "Request header with the key. Default Idempotency-Key."
   deploy.apiServer.idempotency.key: "Only for deploy.input.listen. A route takes its key from header."

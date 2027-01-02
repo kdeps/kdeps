@@ -76,6 +76,7 @@ func GenerateOpenAPI(workflow *domain.Workflow) *OpenAPISpec {
 	}
 
 	addRunPaths(spec, workflow.Settings.APIServer)
+	addFeedbackPath(spec, workflow.Settings.APIServer)
 	return spec
 }
 
