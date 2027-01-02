@@ -71,6 +71,8 @@ kdeps logs my-agent --follow     # and each new line, until Ctrl+C
 kdeps logs my-agent --lines 500
 ```
 
+With `--follow`, you can keep the output open in a second terminal: after a `kdeps restart` it goes on with the output of the new start.
+
 You can read it after the agent ended too. The output of an agent that you started in a terminal is in that terminal.
 
 The file is `~/.kdeps/projects/NAME-.../background/run.log`. Only your account can read it. At 10 MB it starts again, and the part before it is next to it as `run.log.1`. The output of the run before this one is there too. `kdeps clean background` deletes these files.

@@ -110,11 +110,11 @@ Examples:
   # While you build: load the project again on each save
   kdeps run --dev
 
-  # Open it on your phone, or let a colleague in the same network try it
-  kdeps run --share
-
   # Start it in the background; then: kdeps running, kdeps logs, kdeps stop
   kdeps run --background
+
+  # Open it on your phone, or let a colleague in the same network try it
+  kdeps run --share
 
   # Run a workflow file
   kdeps run workflow.yaml
