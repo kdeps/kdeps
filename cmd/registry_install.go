@@ -93,18 +93,22 @@ Examples:
   kdeps install --profile agent
   kdeps install --profile list                      # choose from a list (needs a terminal)
   kdeps install --profile docker,tools/bash_exec    # the base sets plus these`,
-		Args: func(cmd *cobra.Command, args []string) error {
-			if cmd.Flags().Changed(profileFlag) {
-				return cobra.NoArgs(cmd, args)
-			}
-			return cobra.MinimumNArgs(1)(cmd, args)
-		},
+		Args: installArgs,
 		RunE: runRegistryInstall,
 	}
 	c.Flags().String(profileFlag, "",
 		"Choose which parts of kdeps are on this computer: the profile `NAME`, or list to choose from a list")
 	c.Flags().String(groupFlag, "", "Install one `GROUP` of an asset pack, not all of it")
 	return c
+}
+
+// installArgs wants names to install, or none next to --profile.
+func installArgs(cmd *cobra.Command, args []string) error {
+	kdeps_debug.Log("enter: installArgs")
+	if cmd.Flags().Changed(profileFlag) {
+		return cobra.NoArgs(cmd, args)
+	}
+	return cobra.MinimumNArgs(1)(cmd, args)
 }
 
 // runRegistryInstall installs the assets, then the packages that args name.

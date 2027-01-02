@@ -33,6 +33,9 @@ import (
 // shortHelp is what kdeps, kdeps help and kdeps --help print: the few commands
 // that take a new user from nothing to an agent that runs. A person keeps about
 // five things in mind, so a new command goes into commandSections, not here.
+// helpWord is the name of the command and the flag that show help.
+const helpWord = "help"
+
 const shortHelp = `kdeps makes AI agents from YAML files and runs them on your computer.
 
 Start here:
@@ -222,7 +225,7 @@ func helpFlags(c *cobra.Command) string {
 	set := pflag.NewFlagSet(c.Name(), pflag.ContinueOnError)
 	count := 0
 	c.NonInheritedFlags().VisitAll(func(f *pflag.Flag) {
-		if f.Hidden || f.Name == "help" || len(f.Annotations[flagGroupKey]) > 0 || count == maxHelpFlags {
+		if f.Hidden || f.Name == helpWord || len(f.Annotations[flagGroupKey]) > 0 || count == maxHelpFlags {
 			return
 		}
 		count++

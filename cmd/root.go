@@ -326,7 +326,7 @@ func explainArgErrors(root *cobra.Command) {
 	wrap(root)
 	root.InitDefaultHelpCmd()
 	for _, help := range root.Commands() {
-		if help.Name() != "help" {
+		if help.Name() != helpWord {
 			continue
 		}
 		// Args runs before the root setup, so an unknown topic writes nothing.
@@ -476,7 +476,7 @@ var assetFreeCommands = []string{
 	"instrument",
 	"allow",
 	"commands",
-	"help",
+	helpWord,
 	"completion",
 	"__complete",
 	"__completeNoDesc",

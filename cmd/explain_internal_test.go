@@ -297,8 +297,10 @@ func TestExplainCmd_NamesTheFunctionsOfAWord(t *testing.T) {
 	out, err := runExplainCmd(t, "upload")
 	require.NoError(t, err)
 	assert.Contains(t, out, `found for "upload"`)
-	assert.True(t, strings.HasSuffix(out,
-		"Functions of an expression for \"upload\": get, file, info. Show them:  kdeps explain functions upload\n"), out)
+	assert.True(t, strings.HasSuffix(
+		out,
+		"Functions of an expression for \"upload\": get, file, info. Show them:  kdeps explain functions upload\n",
+	), out)
 
 	// More functions than the line names.
 	names := foundFunctionNames(t, "list")

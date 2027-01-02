@@ -280,7 +280,9 @@ func ReadLock(root string) (Lock, error) {
 	if parseErr := json.Unmarshal(data, &lock); parseErr != nil {
 		return Lock{Items: map[string]LockEntry{}}, fmt.Errorf(
 			"assets: %s is corrupt (%w); delete it and run kdeps install --profile NAME to record what is installed again",
-			file, parseErr)
+			file,
+			parseErr,
+		)
 	}
 	if lock.Items == nil {
 		lock.Items = map[string]LockEntry{}
