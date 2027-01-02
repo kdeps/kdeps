@@ -77,7 +77,10 @@ Bundle the workflow, runtime, and model into one artifact and move it onto a net
 
 ```bash
 kdeps build                                # Docker image with the model inside
-kdeps build --to binary --include-models   # one binary for each platform, with the model inside
+
+# one binary for each platform, with the model inside
+kdeps build --to package
+kdeps build --to binary my-agent-1.0.0.kdeps --include-models
 ```
 
 See [kdeps deploy](/deploy/) for Docker, Kubernetes, ISO, and binary targets.
