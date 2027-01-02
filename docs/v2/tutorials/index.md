@@ -1,7 +1,7 @@
 ---
 title: Tutorials
 description: Build a useful kdeps agent from an empty folder, one step at a time. Each tutorial ends with an agent that works and tests that need no model.
-searchWords: tutorial tutorials guide walkthrough step by step learn course lesson
+searchWords: tutorial tutorials guide walkthrough step by step learn course lesson edit a file which editor make a file notepad textedit nano
 ---
 
 # Tutorials

@@ -1,5 +1,5 @@
 ---
-searchWords: help question questions answer answers is it free cost price payment no api key account requirements compare alternative langchain n8n dify commercial license memory ram gpu hardware
+searchWords: help question questions answer answers is it free cost price payment no api key account requirements compare alternative langchain n8n dify commercial license memory ram gpu hardware contact support forum community report a bug ask a question without internet offline which computer do I need
 ---
 
 # Frequently asked questions
@@ -20,7 +20,14 @@ Short answers, each with a link to the page that has the rest.
 | Do I need Docker? | No. You need Docker only to build a container image. |
 | Does it need the internet? | Only to download kdeps, a model and the components that you use, one time. After that, an agent with a local model runs offline. |
 | Where do I start? | The [Quickstart](/workflow/quickstart): a working agent in about five minutes. To run a ready-made one first, see [Ready-made agents](/registry/ready-made). |
-| Something does not work. What now? | Run `kdeps doctor` and `kdeps validate`, then see [Troubleshooting](/reference/troubleshooting). |
+| Something does not work. What now? | See [Where do I get help?](#where-do-i-get-help) |
+
+## Where do I get help?
+
+- **Let kdeps look:** `kdeps doctor` checks the computer, and `kdeps validate` checks the project. `kdeps COMMAND --help` explains a command.
+- **Look up the error** in [Troubleshooting](/reference/troubleshooting).
+- **It worked before your last change?** Run [`kdeps undo`](/workflow/undo).
+- **Ask a person** in the [discussions on GitHub](https://github.com/kdeps/kdeps/discussions), or [report a bug](https://github.com/kdeps/kdeps/issues).
 
 ## Which model do I use?
 
@@ -38,7 +45,7 @@ Yes. Claude Code, Cursor, Codex and other coding assistants can make the whole p
 
 ## How do I stop the server?
 
-Press `Ctrl+C` in the terminal where `kdeps run` runs. For an agent that runs as a service, see [Keep an agent running](/deploy/keep-running).
+Press `Ctrl+C` in the terminal where `kdeps run` runs. If you do not find that terminal, run [`kdeps stop`](/workflow/background#stop-an-agent). For an agent that runs as a service, see [Keep an agent running](/deploy/keep-running).
 
 ## How do I change the port?
 
@@ -71,9 +78,15 @@ Yes. A workflow needs no `chat` step. Steps that call an API, read a database or
 
 Yes, in an [agency](/reference/glossary#agency): a step with `agent:` runs the other agent and gets its answer. See [Agencies](/agencies/).
 
+## How do other people use my agent?
+
+- **Now, from your computer:** [`kdeps run --share`](/workflow/share) prints a link for a phone or a colleague in the same network.
+- **On a website that you have:** [a chat button](/workflow/chat-button).
+- **On their own computer:** [send them one file, or publish it](/registry/#share-your-own-agent).
+
 ## How do I put an agent on a server?
 
-For a page that other people open, with HTTPS and a domain name, follow [Put your agent online](/deploy/online). `kdeps run` is the server. To start it with the computer, see [Keep an agent running](/deploy/keep-running). For Docker, Kubernetes or one binary, see [Deploy](/deploy/).
+Follow [Put your agent online](/deploy/online). To start it with the computer, see [Keep an agent running](/deploy/keep-running). For Docker, Kubernetes or one binary, see [Deploy](/deploy/).
 
 ## Where do I put secrets and API keys?
 
@@ -95,4 +108,4 @@ Yes. `kdeps export ci` writes the file that checks and tests a project on GitHub
 
 ## Where are my files and data?
 
-In `~/.kdeps`, not in your project. A project gets only what you ask for: the SQLite file of a `databases:` entry, and the vault `secrets.age`. `kdeps clean` shows what is there and its size. See [Your data on disk](/workflow/data-on-disk).
+The files of your agent are in the folder that `kdeps new` made, such as `my-agent`. Models, logs and other data are in `~/.kdeps`, a hidden folder in your home folder. The project gets data only when you ask for it: the SQLite file of a `databases:` entry, and the vault `secrets.age`. `kdeps clean` shows what is there and its size. See [Your data on disk](/workflow/data-on-disk).

@@ -1,7 +1,7 @@
 ---
 title: See how the steps fit together
 description: Show the steps of an agent, what each one does, where it is and which step reads which, as a list, a diagram in the README or a picture.
-searchWords: diagram graph flowchart mermaid svg picture visualize workflow map steps overview understand project which step reads dependencies architecture documentation unused step dead step
+searchWords: diagram graph flowchart mermaid svg picture visualize workflow map steps overview understand project which step reads dependencies architecture documentation unused step dead step see how my agent works
 ---
 
 # See how the steps fit together

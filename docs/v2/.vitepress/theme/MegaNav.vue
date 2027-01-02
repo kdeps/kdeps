@@ -64,6 +64,7 @@ const categories: MenuCategory[] = [
         { title: 'Choose a model', desc: 'Local models by size, and how to change the model', link: '/start/local-models' },
         { title: 'Tutorials', desc: 'Build a useful agent from an empty folder, one step at a time', link: '/tutorials/' },
         { title: 'Examples', desc: 'Complete projects that you can copy', link: '/examples/' },
+        { title: 'Ready-made agents', desc: 'Run the agent of somebody else, or change it', link: '/registry/ready-made' },
         { title: 'Why kdeps?', desc: 'Cost, hardware, limits, and a comparison with n8n, Dify and LangChain', link: '/start/why-kdeps' },
       ],
     }],
@@ -141,21 +142,22 @@ const categories: MenuCategory[] = [
         label: 'Deploy',
         items: [
           { title: 'Overview', desc: 'Which way to ship fits what you have', link: '/deploy/' },
+          { title: 'Show your agent to other people', desc: 'On a phone or for a colleague, with a link from your computer', link: '/workflow/share' },
           { title: 'Put your agent online', desc: 'A server, a domain name, HTTPS, and a token for each person', link: '/deploy/online' },
           { title: 'Keep an agent running', desc: 'One server with systemd: start at boot, restart, stop', link: '/deploy/keep-running' },
           { title: 'Look after a running agent', desc: 'Health check, logs of a failed run, limits', link: '/deploy/operate' },
           { title: 'Get a message when an agent fails', desc: 'In Slack, Teams, Telegram, Discord or by email', link: '/deploy/alerts' },
+          { title: 'Backup and restore', desc: 'What kdeps keeps on disk, and how to move it', link: '/workflow/data-on-disk#back-up' },
+        ],
+      },
+      {
+        label: 'Package and serve',
+        items: [
           { title: 'Docker', desc: 'Build an image with no Dockerfile', link: '/deploy/docker' },
           { title: 'Kubernetes', desc: 'Scale to zero with Knative or KEDA', link: '/deploy/kubernetes' },
           { title: 'Standalone binaries', desc: 'One self-contained executable. You do not install a runtime', link: '/deploy/binaries' },
           { title: 'Web server mode', desc: 'Static files and a proxy to your web app', link: '/deploy/webserver' },
           { title: 'TLS and HTTPS', desc: 'Your own domain with a certificate', link: '/deploy/tls-https' },
-          { title: 'Backup and restore', desc: 'What kdeps keeps on disk, and how to move it', link: '/workflow/data-on-disk#back-up' },
-        ],
-      },
-      {
-        label: 'LLM server',
-        items: [
           { title: 'LLM server overview', desc: 'One model server that many computers share', link: '/llm-server/' },
           { title: 'LLM server providers', desc: 'The backends that it supports', link: '/reference/llm-server/providers' },
         ],
@@ -199,6 +201,8 @@ const categories: MenuCategory[] = [
       items: [
         { title: 'Troubleshooting', desc: 'What an error message means, and how to fix it', link: '/reference/troubleshooting' },
         { title: 'FAQ', desc: 'Short answers to common questions', link: '/reference/faq' },
+        { title: 'Ask a question', desc: 'Discussions on GitHub, answered by people', link: 'https://github.com/kdeps/kdeps/discussions' },
+        { title: 'Go back after a change', desc: 'Your agent worked before: kdeps undo', link: '/workflow/undo' },
         { title: 'Debug on your computer', desc: 'See what each step received and returned, and try again', link: '/workflow/debug' },
         { title: 'Update kdeps', desc: 'Get a newer version, go back, or uninstall', link: '/start/installation#update-or-remove' },
         { title: 'Upgrade notes', desc: 'What each version changes for a project that you have', link: '/reference/upgrade-notes' },
