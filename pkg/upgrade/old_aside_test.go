@@ -60,10 +60,7 @@ func TestUpdateWhileOldVersionsRun(t *testing.T) {
 	target := filepath.Join(dir, name)
 	require.NoError(t, os.WriteFile(target, program, 0o755))
 	opts := selfupdate.Options{TargetPath: target}
-	update := func() error {
-		moveOldAside(target)
-		return selfupdate.Apply(bytes.NewReader(program), opts)
-	}
+	update := func() error { return replaceBinary(bytes.NewReader(program), opts) }
 
 	stopFirst := runCopy(t, target)
 	require.NoError(t, update(), "first update")
