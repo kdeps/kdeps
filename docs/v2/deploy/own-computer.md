@@ -101,7 +101,7 @@ The address stops at once. The agent goes on for you, on this computer.
 
 | You see | Do this |
 | :--- | :--- |
-| The browser finds no server | Wait 10 minutes after the first time. Then see if the computer is on, and run `tailscale status`. |
+| The browser finds no server | Wait 10 minutes after the first time. Your network can remember for some minutes that the address did not exist: try a phone with the Wi-Fi off. Then see if the computer is on, and run `tailscale status`. |
 | `502` | The tunnel works, and the agent does not run. Open `http://localhost:16395/health` on the computer, and read the log of the agent. |
 | The page does not accept the token | Restart the agent after you add a person. |
 | The answers are slow | One computer answers a few people at the same time. See [how many people it can serve](/workflow/how-many-people). |
