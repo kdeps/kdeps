@@ -123,7 +123,7 @@ chat:
     backend: ollama
 ```
 
-In both cases, `kdeps build` puts Ollama in the image, and the container downloads the models of these steps when it starts. This works in a kdeps release after 3.49.0. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).
+In both cases, `kdeps build` puts Ollama in the image, and the container downloads the models of these steps when it starts. See [Ollama Docker images](/reference/deploy/docker#ollama-docker-images-opt-in).
 
 See [Ollama: native options](/reference/llm-server/providers#ollama-native-options) for resource-level fields (`ollamaThink`, `ollamaKeepAlive`, ...).
 

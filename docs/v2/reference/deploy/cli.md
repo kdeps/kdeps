@@ -75,7 +75,7 @@ kdeps build --to binary [directory|package.kdeps|package.kagency] [flags]
 With no path, it takes the project in the current folder. It packs a project first, so you do not run `kdeps build --to package` before.
 
 ::: warning For a machine with no network, make the package first
-On a new computer, `kdeps build --to binary` of a folder can leave out a part of kdeps that the binary needs (3.49.0 and older). The binary then downloads it at its start, and with no network it stops and says that [the kdeps assets are not installed](/reference/troubleshooting#kdeps-assets-are-not-installed). Make the package first, and give that file:
+On a new computer, `kdeps build --to binary` of a folder can leave out a part of kdeps that the binary needs (3.50.0 and older). The binary then downloads it at its start, and with no network it stops and says that [the kdeps assets are not installed](/reference/troubleshooting#kdeps-assets-are-not-installed). Make the package first, and give that file:
 
 ```bash
 kdeps build --to package my-agent/
@@ -170,10 +170,10 @@ The ISO starts with no network. It has no login console and installs no packages
 **What to know before you build one:**
 
 - **It keeps no data.** An ISO is read-only, so a database, a conversation and a saved file are gone after each restart. For an agent that stores data, use [Docker with a volume](/deploy/docker), or a [database server](/workflow/databases).
-- **Use it in a virtual machine, as a CD/DVD drive.** With kdeps 3.49.0 and older, an ISO on a USB drive does not start: the kernel looks for a CD drive.
-- **Use the default format.** With kdeps 3.49.0 and older, the images of `--format raw` and `--format qcow2` do not start.
-- **Build it on the same kind of processor.** An ISO for an ARM computer needs an ARM computer, or a GitHub runner such as `ubuntu-24.04-arm`. With kdeps 3.49.0 and older, `--arch` for another processor stops with `could not pull image`.
-- **An agency** does not build as an ISO with kdeps 3.49.0 and older (`failed to add workflow.yaml`). Build a [Docker image](/deploy/docker) or a [binary](/deploy/binaries) of it.
+- **Use it in a virtual machine, as a CD/DVD drive.** With kdeps 3.50.0 and older, an ISO on a USB drive does not start: the kernel looks for a CD drive.
+- **Use the default format.** With kdeps 3.50.0 and older, the images of `--format raw` and `--format qcow2` do not start.
+- **Build it on the same kind of processor.** An ISO for an ARM computer needs an ARM computer, or a GitHub runner such as `ubuntu-24.04-arm`. With kdeps 3.50.0 and older, `--arch` for another processor stops with `could not pull image`.
+- **An agency** does not build as an ISO with kdeps 3.50.0 and older (`failed to add workflow.yaml`). Build a [Docker image](/deploy/docker) or a [binary](/deploy/binaries) of it.
 
 An ISO cannot take env at boot. For a workflow with an `apiServer`, kdeps writes the API auth token into the image at build time:
 

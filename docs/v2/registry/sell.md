@@ -58,7 +58,7 @@ my-agent 1.0.0 is for sale now: https://kdeps.io/packages/my-agent
 
 Some minutes later, `kdeps store buy my-agent` and `kdeps install my-agent` find it too.
 
-This needs a kdeps release after 3.49.0. With 3.49.0 or older, `kdeps publish` prints a formula. Add it as `formulas/<name>.yaml` to [`kdeps/registry`](https://github.com/kdeps/registry) in a pull request. The package is for sale when the pull request is merged.
+With kdeps 3.49.0 or older, `kdeps publish` prints a formula. Add it as `formulas/<name>.yaml` to [`kdeps/registry`](https://github.com/kdeps/registry) in a pull request. The package is for sale when the pull request is merged.
 
 ## Change the price or the version
 
