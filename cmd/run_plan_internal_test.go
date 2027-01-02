@@ -122,7 +122,7 @@ func TestPlanWorkflow_PortInUse(t *testing.T) {
 	assert.NotContains(t, out.String(), "API token")
 
 	t.Setenv("KDEPS_BIND_PORT", "18080")
-	assert.Equal(t, "127.0.0.1:18080 (KDEPS_BIND_PORT)", planAddress("127.0.0.1", port))
+	assert.Equal(t, "127.0.0.1:18080 (KDEPS_BIND_PORT)", planAddress(planServer("127.0.0.1", port)))
 }
 
 func TestPlanWorkflow_CloudModelMissingKey(t *testing.T) {
@@ -241,7 +241,7 @@ func TestPlanHelpers_EdgeCases(t *testing.T) {
 	t.Setenv("KDEPS_BIND_PORT", "")
 	t.Setenv("KDEPS_BIND_HOST", "127.0.0.1")
 	port := mustFreePort(t)
-	assert.Equal(t, fmt.Sprintf("127.0.0.1:%d (free now)", port), planAddress("0.0.0.0", port))
+	assert.Equal(t, fmt.Sprintf("127.0.0.1:%d (free now)", port), planAddress(planServer("0.0.0.0", port)))
 }
 
 // KDEPS_DEFAULT_BACKEND=file is the local default: the model gets the fit check.
@@ -411,4 +411,11 @@ func TestAppendUnsetEnv_ComponentDotEnvAndScopedName(t *testing.T) {
 	ofProject := &domain.Resource{ActionID: "out", Description: "{{ env('R21_IN_FILE') }}"}
 	wf.Resources = append(wf.Resources, ofProject)
 	assert.Equal(t, []string{"R21_NOWHERE", "R21_IN_FILE"}, appendUnsetEnv(nil, wf))
+}
+
+// planServer is a workflow that serves on host and port.
+func planServer(host string, port int) *domain.Workflow {
+	wf := &domain.Workflow{}
+	wf.Settings.APIServer = &domain.APIServerConfig{HostIP: host, PortNum: port}
+	return wf
 }

@@ -72,6 +72,8 @@ A link can fill in the form: `http://localhost:16395/?name=Ann&kind=travel`.
 
 ## Give it to other people
 
+To let people in the same network try it now, run `kdeps run --share`. It prints a link and a QR code that open the page with no token to enter: see [Show your agent to other people](/workflow/share).
+
 The page asks for an API token one time, and keeps it in that browser. Make a token for each person:
 
 ```bash

@@ -383,7 +383,7 @@ func (s *Server) HandleBackgroundRun(w stdhttp.ResponseWriter, r *stdhttp.Reques
 	switch {
 	case !ok:
 		respondNoRun(w, r)
-	case !mayReadRun(w, r, caller):
+	case !s.mayReadRun(w, r, caller):
 	case verb == "result":
 		s.sendRunResult(w, r, store, id)
 	case verb == "cancel":
@@ -404,11 +404,11 @@ func respondNoRun(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 
 // mayReadRun reports whether r can see a run of caller, and answers when it
 // cannot. The main token sees each run, a client only its own.
-func mayReadRun(w stdhttp.ResponseWriter, r *stdhttp.Request, caller string) bool {
+func (s *Server) mayReadRun(w stdhttp.ResponseWriter, r *stdhttp.Request, caller string) bool {
 	if caller == callerPublic {
 		return true
 	}
-	tokens, err := apiTokensFromEnv()
+	tokens, err := s.apiTokens()
 	if err != nil {
 		respondUnauthorized(w, r)
 		return false

@@ -149,6 +149,8 @@ type Server struct {
 	errorDetails bool
 	// signIn holds the sign-in code of the page, or nil (OfferSignIn).
 	signIn *pageSignIn
+	// guests are the people who opened the link of --share, or nil (OfferGuests).
+	guests *guestList
 	// background holds the runs of the routes with background: true.
 	background backgroundRuns
 	// rateable are the answers that a person can rate (apiServer.feedback).

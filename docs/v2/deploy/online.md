@@ -12,6 +12,8 @@ browser -> https://agent.example.com -> Caddy (HTTPS) -> kdeps (this server only
 
 [Caddy](https://caddyserver.com/) is a small web server. It gets the HTTPS certificate and renews it. kdeps listens on the server itself only, so nobody can go around the HTTPS.
 
+To show the agent for an hour, you need no server: see [Show your agent to other people](/workflow/share).
+
 ## What you need
 
 - **An agent that works on your computer**, for example the one of the [Quickstart](/workflow/quickstart).

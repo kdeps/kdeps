@@ -46,7 +46,7 @@ func (s *Server) applySecurityMiddleware() error {
 		return nil
 	}
 	api := s.Workflow.Settings.APIServer
-	tokens, err := apiTokensFromEnv()
+	tokens, err := s.apiTokens()
 	if err != nil {
 		return err
 	}

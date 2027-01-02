@@ -88,8 +88,8 @@ func planSteps(w io.Writer, workflowPath, dir string, flags *RunFlags) error {
 	}
 	defer joinAgency(workflow, workflowPath)()
 	loadAgentProfile(workflow.Metadata.Name)
-	if portErr := applyPortFlag(workflow, flags.Port); portErr != nil {
-		return portErr
+	if flagErr := applyServerFlags(workflow, flags); flagErr != nil {
+		return flagErr
 	}
 	if validateErr := ValidateWorkflow(workflow); validateErr != nil {
 		planBrokenSteps(w, workflow, filepath.Dir(workflowPath))
@@ -177,10 +177,9 @@ const planPrompt = "a prompt in the terminal: each line is one message"
 
 // planServed is planMode for a workflow that takes requests from no flag.
 func planServed(workflow *domain.Workflow, mode executionMode) string {
-	s := workflow.Settings
 	switch mode {
 	case execModeBothServers, execModeWebServer, execModeAPIServer:
-		return "a server on " + planAddress(s.GetHostIP(), s.GetPortNum())
+		return "a server on " + planAddress(workflow) + planShare(workflow)
 	case execModeFile:
 		return "once, on the file from --file, stdin, KDEPS_FILE_PATH or input.file.path, then it stops"
 	case execModeListen:
@@ -274,10 +273,12 @@ func planJobs(workflow *domain.Workflow, id string) string {
 		len(all), all[0].At.Local().Format("Mon 2006-01-02 15:04:05"), id)
 }
 
-func planAddress(host string, port int) string {
+func planAddress(workflow *domain.Workflow) string {
+	host, port := workflow.Settings.GetHostIP(), workflow.Settings.GetPortNum()
 	if override := os.Getenv("KDEPS_BIND_HOST"); override != "" {
 		host = override
 	}
+	host = sharedBindHost(workflow, host)
 	if override := http.BindPortFromEnv(0); override > 0 {
 		return fmt.Sprintf("%s:%d (KDEPS_BIND_PORT)", host, override)
 	}

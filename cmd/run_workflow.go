@@ -570,8 +570,8 @@ func executeWorkflow(cmd *cobra.Command, workflowPath string, flags *RunFlags) e
 // runWorkflow checks, prepares and runs workflow.
 func runWorkflow(cmd *cobra.Command, workflow *domain.Workflow, workflowPath string, flags *RunFlags) error {
 	debugMode, _ := cmd.Flags().GetBool("debug")
-	if portErr := applyPortFlag(workflow, flags.Port); portErr != nil {
-		return portErr
+	if flagErr := applyServerFlags(workflow, flags); flagErr != nil {
+		return flagErr
 	}
 
 	if validateErr := validateWorkflowAndSecrets(workflow, workflowPath); validateErr != nil {
@@ -587,7 +587,7 @@ func runWorkflow(cmd *cobra.Command, workflow *domain.Workflow, workflowPath str
 	defer unlimit()
 	printHostLimit(withOtherAgents(workflow)...)
 	if connErr := ensureWorkflowRuntimeConfig(
-		flags.DevMode, !flags.stdio(), withOtherAgents(workflow)...,
+		flags.DevMode || flags.Share != "", !flags.stdio(), withOtherAgents(workflow)...,
 	); connErr != nil {
 		return withDoctorHint(connErr)
 	}

@@ -177,6 +177,17 @@ func TryIt(workflow *domain.Workflow, addr string) string {
 	if err != nil {
 		return ""
 	}
+	command := tryItAt(workflow, serverURL(workflow, host, port), tryItToken)
+	if command == "" {
+		return ""
+	}
+	return "\nTry it:\n" + command
+}
+
+// tryItAt is the command of TryIt for the server at base, with two spaces
+// before each line.
+func tryItAt(workflow *domain.Workflow, base string, token func() string) string {
+	serverConfig := workflow.Settings.APIServer
 	route := serverConfig.Routes[0]
 	method := "POST"
 	if len(route.Methods) > 0 {
@@ -184,10 +195,10 @@ func TryIt(workflow *domain.Workflow, addr string) string {
 	}
 	data := shellRequestData{
 		Method: method,
-		URL:    serverURL(workflow, host, port) + route.Path,
+		URL:    base + route.Path,
 	}
 	if !route.Public {
-		data.Token = tryItToken()
+		data.Token = token()
 	}
 	if method != "GET" && method != "HEAD" && method != "DELETE" {
 		data.Body = tryItBody(workflow.Resources, route.Path)
@@ -207,7 +218,6 @@ func TryIt(workflow *domain.Workflow, addr string) string {
 		command += formFields(workflow.Resources, route.Path, files)
 	}
 	var b strings.Builder
-	b.WriteString("\nTry it:\n")
 	for _, line := range strings.Split(command, "\n") {
 		b.WriteString("  " + line + "\n")
 	}
