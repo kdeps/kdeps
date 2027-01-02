@@ -354,7 +354,7 @@ kdeps writes the files into the folder `llm-router`, and `--start` runs them wit
 - A llama.cpp server gives its load only when it has no API key, and when its image is from a kdeps release after 3.50.0 (build it again if it is older). kdeps tells you when the router cannot read the load of a server.
 - **For the other engines, and for servers with a key, add `--watch`.** kdeps then stays and asks each server for its health page every 5 seconds (`--watch-every`). A server that gives no answer two times in a row leaves the list of the router, and it comes back when it answers again. Run it where it continues after you log out, for example as a systemd service. When you stop it, the router keeps its last list.
 - The containers use the network of the computer, which Docker does on Linux. The router also uses the ports `9002`, `9003` and `9090` (its metrics, with no password), and the proxy uses `19000` on `127.0.0.1`. Close `9002`, `9003` and `9090` to other computers with the firewall.
-- Not tested with real `vllm` or `sglang` servers on GPUs.
+- Tested with Docker on Linux and two llama.cpp servers with a small model. Not tested with real `vllm` or `sglang` servers on GPUs.
 
 ### Prefill servers without Kubernetes {#prefill-without-kubernetes}
 
@@ -390,7 +390,7 @@ kdeps model-server router --engine vllm --model Qwen/Qwen3-32B \
 - `--watch` works here too. If all the prefill servers or all the decode servers are out, clients get an error.
 - The engines move the KV cache over TCP by default. For a fast network (RDMA), set the variables of UCX in a recipe of your own.
 - Only for `vllm` with `--gpu cuda`. A recipe of your own can use `--role` if its command reads `LLM_API_PORT` and `LLM_KV_TRANSFER`.
-- **Not tested on real GPUs.** The test used the real llm-d router and the real llm-d sidecar with stand-ins for the `vllm` servers: the router picked the two servers, and the sidecar asked the prefill server first and then gave its result to the decode server.
+- **Not tested on real GPUs.** The test used the images of the llm-d router and of the llm-d sidecar with Docker, and stand-ins for the `vllm` servers: the router picked the two servers, and the sidecar asked the prefill server first and then gave its result to the decode server.
 
 ## ISO / bootable image
 
