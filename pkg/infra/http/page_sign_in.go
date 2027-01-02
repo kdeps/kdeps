@@ -20,10 +20,6 @@ package http
 
 import (
 	"bytes"
-	"crypto/rand"
-	"encoding/hex"
-	"encoding/json"
-	"io"
 	"net"
 	stdhttp "net/http"
 	"net/url"
@@ -37,7 +33,8 @@ import (
 // Page sign-in: kdeps run --dev prints a link with a code in its fragment.
 // The page of the project sends the code to SignInPath and gets the API
 // token. The token itself is never in a link: a link stays in the browser
-// history and in the terminal, and the code in it works once.
+// history and in the terminal, and the code in it works once. The link of
+// --share has another code: see guests.go.
 
 const (
 	// SignInPath takes a sign-in code and answers with the API token. A page
@@ -65,9 +62,7 @@ func (s *Server) OfferSignIn() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	raw := make([]byte, signInCodeSize)
-	_, _ = rand.Read(raw) // never fails (crypto/rand)
-	code := hex.EncodeToString(raw)
+	code := randomHex(signInCodeSize)
 	s.signIn = &pageSignIn{code: code, expires: time.Now().Add(signInLifetime), token: token}
 	return code, nil
 }
@@ -86,7 +81,7 @@ func (p *pageSignIn) take(code string) (string, bool) {
 // withSignIn answers SignInPath in front of next when a code was offered.
 // Without one the path does not exist.
 func (s *Server) withSignIn(next stdhttp.Handler) stdhttp.Handler {
-	if s.signIn == nil {
+	if s.signIn == nil && s.guests == nil {
 		return next
 	}
 	return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
@@ -96,14 +91,13 @@ func (s *Server) withSignIn(next stdhttp.Handler) stdhttp.Handler {
 		}
 		setResponseHeader(w, "Cache-Control", "no-store")
 		setXContentTypeOptions(w)
-		var body struct {
-			Code string `json:"code"`
+		code := signInCode(r)
+		if code != "" && s.signInGuest(w, r, code) {
+			return
 		}
-		if r.Method == stdhttp.MethodPost && fromOwnPageOnThisComputer(r) &&
-			json.NewDecoder(io.LimitReader(r.Body, signInMaxBody)).Decode(&body) == nil {
-			if token, ok := s.signIn.take(body.Code); ok {
-				setResponseHeader(w, headerContentType, "application/json")
-				_ = json.NewEncoder(w).Encode(map[string]string{"token": token})
+		if code != "" && s.signIn != nil && fromOwnPageOnThisComputer(r) {
+			if token, ok := s.signIn.take(code); ok {
+				writeSignInToken(w, token)
 				return
 			}
 		}

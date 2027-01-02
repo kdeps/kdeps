@@ -64,6 +64,7 @@ func resolveServerBindAddress(workflow *domain.Workflow) (string, error) {
 	if override := os.Getenv("KDEPS_BIND_HOST"); override != "" {
 		hostIP = override
 	}
+	hostIP = sharedBindHost(workflow, hostIP)
 	if override := http.BindPortFromEnv(0); override > 0 {
 		return fmt.Sprintf("%s:%d", hostIP, override), nil
 	}

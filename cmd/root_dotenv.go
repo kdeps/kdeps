@@ -93,6 +93,9 @@ func addEnvFileFlags(root *cobra.Command) {
 			c.Flags().String(envFileFlag, "",
 				"Read the variables from this `file` in place of the .env of the project, such as .env.staging")
 			_ = c.MarkFlagFilename(envFileFlag)
+			if c.Name() == runName {
+				groupFlags(c, "Variables", envFileFlag)
+			}
 		}
 	}
 }

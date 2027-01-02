@@ -77,6 +77,8 @@ The first run makes an API token. With `--dev`, kdeps loads the project again wh
 
 **3. Ask a question.** kdeps prints a link that opens the page of the project signed in. You can also open http://localhost:16395 and enter the API token, which `kdeps config --token` prints.
 
+To open it on your phone, or to let a colleague in the same network try it, run `kdeps run --share` (in a release after 3.49.0). It prints a link and a QR code: see [Show your agent to other people](https://kdeps.com/workflow/share).
+
 Or call the API. kdeps prints this command when the server is ready:
 
 ```bash

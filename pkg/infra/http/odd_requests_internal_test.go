@@ -257,7 +257,7 @@ func TestBackground_BrokenStore(t *testing.T) {
 	t.Setenv("KDEPS_API_CLIENTS", "no-token")
 	r := httptest.NewRequest(stdhttp.MethodGet, runsPath+"failed", nil)
 	refused := httptest.NewRecorder()
-	assert.False(t, mayReadRun(refused, r, callerToken))
+	assert.False(t, (&Server{}).mayReadRun(refused, r, callerToken))
 	assert.Equal(t, stdhttp.StatusUnauthorized, refused.Code)
 
 	require.NoError(t, store.Close())

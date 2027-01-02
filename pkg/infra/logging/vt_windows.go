@@ -26,3 +26,7 @@ func enableVirtualTerminal(f *os.File) bool {
 	mode |= windows.ENABLE_VIRTUAL_TERMINAL_PROCESSING
 	return windows.SetConsoleMode(handle, mode) == nil
 }
+
+// EnableVirtualTerminal reports whether the terminal f shows ANSI colors. On
+// Windows it turns them on first.
+func EnableVirtualTerminal(f *os.File) bool { return enableVirtualTerminal(f) }

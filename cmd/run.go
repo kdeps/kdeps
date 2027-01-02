@@ -60,6 +60,7 @@ type RunFlags struct {
 	Event       string // --event: run once with this event (JSON, or @file), then stop
 	Listener    string // --listener: the listener that --event is for
 	Tick        string // --tick: run one tick of this schedule, poll, folder or later listener now, then stop
+	Share       string // --share: a link for other people; "network" or an address
 	Plan        bool   // --plan: show what kdeps run would do, and start nothing
 	Verbose     bool   // --verbose: the prompt (interactive input) shows each step's log lines
 
@@ -107,6 +108,9 @@ Examples:
 
   # While you build: load the project again on each save
   kdeps run --dev
+
+  # Open it on your phone, or let a colleague in the same network try it
+  kdeps run --share
 
   # Run a workflow file
   kdeps run workflow.yaml
@@ -180,6 +184,7 @@ func newRunCmd() *cobra.Command {
 		"Serve each POST route of apiServer as an A2A skill on stdin and stdout, for an A2A client "+
 			"that starts kdeps. Output other than A2A goes to stderr. Set one of --mcp and --a2a.")
 	addTaskFlags(runCmd, flags)
+	addShareFlag(runCmd, flags)
 	addRunModeFlags(runCmd, flags)
 
 	return runCmd

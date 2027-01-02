@@ -75,6 +75,7 @@ kdeps run --plan     # show what a run starts and which hosts it can call
 - [Store data](/workflow/databases) - a database that stays after a restart
 - [See how the steps fit together](/workflow/see-the-steps) - a list, or a diagram for the README
 - [Make a web page for your agent](/workflow/web-page) - a form for each route, with no HTML
+- [Show your agent to other people](/workflow/share) - a link and a QR code for a phone or a colleague
 - [Ask a person first](/workflow/approvals) - a step that waits for a yes
 - [Secrets and API keys](/workflow/secrets) - also the key of a hosted model
 - [Test a workflow](/workflow/testing) - with no model and no API key

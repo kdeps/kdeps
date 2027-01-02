@@ -24,6 +24,14 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
+// applyServerFlags puts --port and --share into the settings of the server.
+func applyServerFlags(workflow *domain.Workflow, flags *RunFlags) error {
+	if err := applyPortFlag(workflow, flags.Port); err != nil {
+		return err
+	}
+	return applyShareFlag(workflow, flags.Share)
+}
+
 // applyPortFlag puts the --port value in place of the workflow's server
 // port. Zero means the flag is not set. The API server gets the port; with
 // no API server, the web server gets it. A web server on the same port as the
