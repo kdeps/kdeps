@@ -8,13 +8,13 @@ searchWords: tutorial tutorials guide walkthrough step by step learn course less
 
 Each tutorial builds one useful agent from an empty folder. You write each file, run the agent after each step, and see the result before you continue.
 
-| Tutorial | What the agent does | You start it with | You need |
-| :--- | :--- | :--- | :--- |
-| [Page summarizer](/tutorials/page-summary) | Reads a web page and returns a summary | A command | `llama3.2`, 1.1 GB |
-| [Ticket sorter](/tutorials/ticket-desk) | Sorts the messages of customers, and keeps them in a list with the urgent ones first | A command for each message | `ministral3`, 3.2 GB |
-| [News digest](/tutorials/news-digest) | Sends you the news by email each morning | Nothing: it has a schedule | `ministral3`, 3.2 GB, and an email account that is not from Microsoft |
-| [Notes helper](/tutorials/notes-helper) | Answers questions from a folder of notes, and can write a note | A command | `qwen3.5:4b`, 3.9 GB, and time: an answer takes minutes |
-| [Telegram bot](/tutorials/telegram-bot) | Answers the customers of a shop, and remembers each chat | A chat message | `llama3.2`, 1.1 GB, and a Telegram account |
+| Tutorial | What the agent does | You need |
+| :--- | :--- | :--- |
+| [Page summarizer](/tutorials/page-summary) | Reads a web page and returns a summary | `llama3.2`, 1.1 GB |
+| [Ticket sorter](/tutorials/ticket-desk) | Sorts the messages of customers, and keeps them in a list with the urgent ones first | `ministral3`, 3.2 GB |
+| [News digest](/tutorials/news-digest) | Sends you the news by email each morning | `ministral3`, 3.2 GB, and an email account that is not from Microsoft |
+| [Notes helper](/tutorials/notes-helper) | Answers questions from a folder of notes, and can write a note | `qwen3.5:4b`, 3.9 GB, and time: an answer takes minutes |
+| [Telegram bot](/tutorials/telegram-bot) | Answers the customers of a shop in a chat app, and remembers each chat | `llama3.2`, 1.1 GB, and a Telegram account |
 
 Start with the page summarizer: it is the shortest. Then do the one that you need.
 

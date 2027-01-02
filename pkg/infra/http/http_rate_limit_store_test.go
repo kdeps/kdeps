@@ -32,11 +32,13 @@ func TestIPLimiterStore_CleanupLoop(t *testing.T) {
 		close(done)
 	}()
 
-	time.Sleep(20 * time.Millisecond)
-	store.mu.Lock()
-	_, exists := store.limiters["stale"]
-	store.mu.Unlock()
-	assert.False(t, exists)
+	// A busy Windows runner can need more than 20 ms for the first tick.
+	assert.Eventually(t, func() bool {
+		store.mu.Lock()
+		defer store.mu.Unlock()
+		_, exists := store.limiters["stale"]
+		return !exists
+	}, 5*time.Second, 5*time.Millisecond)
 }
 
 // TestIPLimiterStore_CleanupOnce_RemovesExpired verifies that cleanupOnce

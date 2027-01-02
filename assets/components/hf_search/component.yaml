@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: hf_search
-  description: Search HuggingFace for GGUF repos through the kdeps API
-  version: "1.0.0"
+  description: Find AI models to run on your computer (GGUF) on HuggingFace
+  version: "1.0.1"
 interface:
   inputs:
     - name: query

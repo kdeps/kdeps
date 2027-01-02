@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: instruct
-  description: Read one harness section or briefing through the kdeps API
-  version: "1.0.1"
+  description: Read the instructions that kdeps gives to its agent loop, one part at a time
+  version: "1.0.2"
 interface:
   inputs:
     - name: topic

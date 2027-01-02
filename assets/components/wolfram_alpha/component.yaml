@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: wolfram_alpha
-  description: Query Wolfram Alpha for a computed answer. Needs a Wolfram Alpha app id in WOLFRAM_APP_ID
-  version: "1.0.2"
+  description: Get the answer to a math or science question from Wolfram Alpha. Needs a Wolfram Alpha app id in WOLFRAM_APP_ID
+  version: "1.0.3"
 interface:
   inputs:
     - name: query

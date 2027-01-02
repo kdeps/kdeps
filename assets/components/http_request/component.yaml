@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: http_request
-  description: Make an HTTP request through the kdeps API
-  version: "1.6.0"
+  description: "Get data from a web address (URL) or send data to it: call any HTTP API"
+  version: "1.6.1"
 interface:
   inputs:
     - name: url

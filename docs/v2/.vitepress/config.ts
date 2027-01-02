@@ -1103,6 +1103,14 @@ export default defineConfig({
           }
         }
       })
+      // A browser can break a line after a hyphen: on a phone, `kdeps run --dev`
+      // became `kdeps run --` and `dev`. Keep a flag in one piece. A long flag
+      // can still break, or it makes a table wider than the screen.
+      const inlineCode = md.renderer.rules.code_inline!
+      md.renderer.rules.code_inline = (...args) =>
+        inlineCode(...args).replace(
+          /(^|[\s>([|,/])(--?[A-Za-z][\w-]{0,17})(?![\w-])/g,
+          '$1<span class="kd-flag">$2</span>')
       md.use(d2, {
         layout: Layout.ELK,
         // One light SVG per diagram. No darkTheme: D2 would switch on the OS

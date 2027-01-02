@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: slack_post
-  description: Write to the Slack Web API. Needs the token of a Slack app in SLACK_BOT_TOKEN
-  version: "1.0.1"
+  description: Send a message to a Slack channel or person. Needs the token of a Slack app in SLACK_BOT_TOKEN
+  version: "1.0.2"
 interface:
   inputs:
     - name: path

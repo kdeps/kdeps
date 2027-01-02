@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: memory_search
-  description: Search persistent memory through the kdeps API
-  version: "1.0.1"
+  description: Find a fact that your agent saved before
+  version: "1.0.2"
 interface:
   inputs:
     - name: query

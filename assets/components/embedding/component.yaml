@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: embedding
-  description: Run one embedding operation through the kdeps API
-  version: "1.1.0"
+  description: Save texts on this computer and search them by their words, with no database server
+  version: "1.1.1"
 interface:
   inputs:
     - name: operation

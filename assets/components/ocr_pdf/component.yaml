@@ -2,8 +2,8 @@ apiVersion: kdeps.io/v1
 kind: Component
 metadata:
   name: ocr_pdf
-  description: Extract text from a scanned PDF with tesseract, on your computer
-  version: "1.0.0"
+  description: Get the text out of a scanned PDF (OCR), on your computer
+  version: "1.0.1"
 setup:
   osPackages: [tesseract-ocr]
   provides: [tesseract]   # already on PATH: no package manager runs

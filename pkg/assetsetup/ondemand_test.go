@@ -74,6 +74,18 @@ func TestInstallComponentOnDemand_ReloadsAssets(t *testing.T) {
 	require.ErrorIs(t, install("tools/other_probe"), assets.ErrNoIndex, "the network is not the name")
 }
 
+// A wrong name that the list of a moment ago does not have needs no download.
+func TestInstallComponentOnDemand_WrongNameAfterANewIndex(t *testing.T) {
+	store := t.TempDir()
+	t.Setenv("KDEPS_ASSETS_URL", "")
+	t.Setenv("KDEPS_ASSETS_DIR", store)
+	require.NoError(t, os.WriteFile(filepath.Join(store, "catalog.json"), []byte(`{"items":{}}`), 0o600))
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel() // a download fails with ErrNoIndex
+	require.ErrorIs(t, assetsetup.InstallComponentOnDemand(ctx, io.Discard)("components/weather"),
+		assets.ErrNoSuchItem)
+}
+
 // Two kdeps that start together and need the same new component: the one that
 // comes second finds it installed, and said "component not found" before.
 func TestInstallComponentOnDemand_AnotherKdepsInstalledIt(t *testing.T) {
