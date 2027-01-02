@@ -62,6 +62,7 @@ jobs:
       catalog_only: ${{ steps.filter.outputs.catalog_only }}
       light: ${{ steps.mode.outputs.light }}
       linux_matrix: ${{ steps.mode.outputs.linux_matrix }}
+      base: ${{ steps.record.outputs.base }}
     steps:
       - id: filter
         env:
@@ -154,22 +155,24 @@ jobs:
           fi
       # A pull request run with every suite says which tree it tests (the pull
       # request merged with main) and on which commit of main, in the name of
-      # an artifact. The merge queue looks for that name below. The checks that
-      # compare with main use the base of the event, so the run counts only
-      # when that is the commit that it was merged with.
+      # an artifact. The merge queue looks for that name below. The checks of the
+      # lint job that compare with main use that commit too (output base), and
+      # not the base in the event: that one is often older than the main that
+      # the pull request was merged with.
       - id: record
-        if: ${{ github.event_name == 'pull_request' && steps.filter.outputs.code == 'true' && steps.mode.outputs.light != 'true' }}
+        if: ${{ github.event_name == 'pull_request' && steps.filter.outputs.code == 'true' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.pull_request.base.sha }}
+          LIGHT: ${{ steps.mode.outputs.light }}
         run: |
           set -euo pipefail
           info=$(timeout 30 gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '"\(.commit.tree.sha) \(.parents[0].sha)"')
           tree=${info%% *}
           parent=${info#* }
-          echo "tree $tree on $parent (base of the event: $BASE)"
-          [ "$parent" = "$BASE" ] || exit 0
+          echo "tree $tree on $parent"
+          echo "base=$parent" >> "$GITHUB_OUTPUT"
+          [ "$LIGHT" != true ] || exit 0
           echo "$info" > "$RUNNER_TEMP/tested-tree"
           echo "name=tested-$tree-$parent" >> "$GITHUB_OUTPUT"
       - name: Save the name of the tested tree
@@ -380,7 +383,7 @@ jobs:
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         run: scripts/check-asset-versions.sh "$BASE" "$HEAD"
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          BASE: ${{ needs.changes.outputs.base || github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
       # The steps below are in the order of how often they fail and how soon
       # they answer: the checks that take a second, then golangci-lint, then
@@ -390,7 +393,7 @@ jobs:
       - name: nolint budget
         run: scripts/check-nolint-budget.sh
         env:
-          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'HEAD~1' }}
+          BASE_REF: ${{ needs.changes.outputs.base || github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'HEAD~1' }}
       # A function variable kept global for tests is a hook only while a test
       # replaces it. One that nothing replaces is a global for nothing.
       - name: Test hooks in use
