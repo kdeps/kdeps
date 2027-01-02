@@ -59,3 +59,11 @@ func TestBashFinder(t *testing.T) {
 		})
 	}
 }
+
+// Without a bash, the error names the page with the install commands.
+func TestStartBash_NoBash(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	_, err := startBash("true", "", nil)
+	require.ErrorIs(t, err, exec.ErrNotFound)
+	assert.ErrorContains(t, err, "kdeps.com")
+}

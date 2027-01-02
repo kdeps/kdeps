@@ -137,6 +137,17 @@ func TestMoveOldFolder(t *testing.T) {
 	}
 }
 
+// A name that cannot be checked moves nothing.
+func TestMoveOldFolder_NameError(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows says that such a file does not exist")
+	}
+	file := filepath.Join(t.TempDir(), "plain")
+	require.NoError(t, os.WriteFile(file, []byte("x"), 0644))
+	require.Error(t, moveOldFolder(io.Discard, filepath.Join(file, "agent")))
+	assert.FileExists(t, file)
+}
+
 func TestPrepareNewOutputDir_StatError(t *testing.T) {
 	tmp := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(tmp, "blocker"), []byte("x"), 0644))
