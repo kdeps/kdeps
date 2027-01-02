@@ -122,6 +122,8 @@ check_page() {
     wait "$pid" 2>/dev/null
 }
 
+# The components of tests/e2e/examples have an older embedding: use the real one.
+KDEPS_COMPONENT_DIR="" check_page ask-documents /ask q "What may a hotel cost in Paris?" "travel-policy.pdf"
 check_page batch-processing /process items "[]" '"totalItems":0'
 check_page chatgpt-clone /api/v1/chat message "Hello" "MOCK REPLY"
 check_page codeguard-agency /api/v1/review code "eval(input())" '"fix_first":\["Read the value with a parser'

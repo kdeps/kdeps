@@ -93,7 +93,9 @@ apiResponse:
 
 If the account is not set, the sign-in fails or the server refuses each address, the step fails and the error says why. [Errors](/reference/resources/email#errors) has each message and what to do.
 
-## Answer each new email
+## Sort or answer each new email {#answer-each-new-email}
+
+To move each new email to a folder, use the ready-made agent of [Sort your email](/workflow/sort-email). The project below answers each one.
 
 `kdeps new my-mail --template email-bot` makes an agent that writes a draft for each new email. Its listener is `email_inbox`, and the answer step needs two inputs:
 

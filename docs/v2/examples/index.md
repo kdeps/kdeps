@@ -15,6 +15,8 @@ To build an agent one step at a time, do a [tutorial](/tutorials/). The [ready-m
 | Example | What it builds |
 | :--- | :--- |
 | [Document summarizer](/examples/file-processor) | Reads one file and returns a JSON summary |
+| [Ask your documents](/workflow/answer-from-documents) | A page that answers questions from your PDF and Word files |
+| [Sort your email](/workflow/sort-email) | Moves each new email to a folder |
 | [Chat web app](/examples/chat-web-app) | A chat API and its web page |
 | [Telegram bot](/examples/telegram-bot/) | A Telegram bot on a local model: a listener in, a connector out |
 | [Showcase](/examples/showcase) | Short agents for common tasks |

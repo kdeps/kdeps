@@ -1,0 +1,15 @@
+# 4. The model answers, and names the sentence that says it.
+actionId: reply
+flow:
+  requires: [find]
+chat:
+  model:
+    name: ministral3
+    timeout: 5m
+  context:
+    prompt: "{{ get('q') }}"
+  harness:
+    output:
+      cite:
+        from: "{{ get('find') }}"
+        notFound: I cannot find this in your documents.

@@ -1,0 +1,44 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: sort-email
+  description: "Sorts the emails of your inbox into folders, with a model on your computer"
+  version: "1.0.0"
+  targetActionId: result
+
+deploy:
+  input:
+    listen:
+      # Looks in the mailbox each minute. Each new email starts one run.
+      - id: inbox
+        poll:
+          tool: email_read
+          every: 1m
+          with:
+            limit: 20          # the first start sorts the newest 20 emails
+          watch:
+            id: message_id     # each email one time
+            first: run
+
+# kdeps test runs these cases: no mailbox, no model, nothing moves.
+evals:
+  - name: moves a bill to its folder
+    env: {EMAIL_ADDRESS: me@example.com, EMAIL_PASSWORD: none, IMAP_HOST: localhost}
+    event: {id: "7", from: billing@power.example, subject: Your invoice, text: "You pay 80 euros before 5 May."}
+    mock:
+      sort: Bills
+      move: {moved: true, folder: Bills}
+    assert:
+      steps:
+        move:
+          with: {id: "7", to: Bills}
+
+  - name: leaves a personal email in the inbox
+    env: {EMAIL_ADDRESS: me@example.com, EMAIL_PASSWORD: none, IMAP_HOST: localhost}
+    event: {id: "8", from: ann@example.com, subject: Lunch, text: "Do you have time on Friday?"}
+    mock:
+      sort: Inbox
+    assert:
+      steps:
+        move: {ran: false}

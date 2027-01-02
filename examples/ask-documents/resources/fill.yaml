@@ -1,0 +1,10 @@
+# 2. Puts the texts in the index. Texts that are not in docs/ any more go out.
+actionId: fill
+flow:
+  requires: [load]
+component:
+  name: embedding
+  with:
+    operation: replace
+    collection: documents
+    documents: "{{ get('load') }}"

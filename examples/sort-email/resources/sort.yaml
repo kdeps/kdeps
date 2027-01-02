@@ -1,0 +1,20 @@
+# The model chooses a folder for the email.
+actionId: sort
+chat:
+  model:
+    name: ministral3
+    timeout: 5m
+  context:
+    prompt: |
+      From: {{ input('from_name') }} <{{ input('from') }}>
+      Subject: {{ input('subject') }}
+
+      {{ truncateWords(input('text') ?? '', 200) }}
+  harness:
+    output:
+      # Your folders, and what goes in each. Inbox: the email stays where it is.
+      choices:
+        Bills: an invoice, a bill, a receipt or a payment that is late
+        Newsletters: news, offers and advertising that go to many people
+        Travel: a flight, a train or a hotel that I booked
+        Inbox: a message for me from a person, a school, a doctor or an office, a login code, or anything else
