@@ -26,11 +26,17 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/suggest"
 )
 
-// Fix is the change that a message proposes with "did you mean": the text Old
-// of the file becomes New. An editor offers it as a quick fix.
+// Fix is the change of a file that repairs a problem. An editor offers it as
+// a quick fix. It has one of two forms: for a message with "did you mean",
+// the text Old becomes New; for a line that is missing, the text Add goes
+// into the file at Line and Column, and Title says what it adds.
 type Fix struct {
-	Old string `json:"old"`
-	New string `json:"new"`
+	Old    string `json:"old,omitempty"`
+	New    string `json:"new,omitempty"`
+	Title  string `json:"title,omitempty"`
+	Add    string `json:"add,omitempty"`
+	Line   int    `json:"line,omitempty"`   // from 1
+	Column int    `json:"column,omitempty"` // from 1, in characters
 }
 
 var (

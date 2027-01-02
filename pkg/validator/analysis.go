@@ -37,6 +37,8 @@ type AnalysisIssue struct {
 	Message  string
 	// named is true for a message that names the resource itself.
 	named bool
+	// missing is the line that repairs the mistake. It can be nil.
+	missing *missingLine
 }
 
 // Where names the resource of the issue: "fetch (resources/fetch.yaml)",

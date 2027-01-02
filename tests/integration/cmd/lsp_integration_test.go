@@ -64,6 +64,16 @@ type lspMark struct {
 	Message  string `json:"message"`
 }
 
+type lspAction struct {
+	Title string `json:"title"`
+	Edit  struct {
+		Changes map[string][]struct {
+			lspMark
+			NewText string `json:"newText"`
+		} `json:"changes"`
+	} `json:"edit"`
+}
+
 type lspMarks struct {
 	file  string
 	marks []lspMark
@@ -75,6 +85,8 @@ type lspEditor struct {
 	in    io.WriteCloser
 	found chan lspMarks // the marks that the server sent, in order
 	done  chan error
+	// answers are the results of the requests with the id 50.
+	answers chan json.RawMessage
 }
 
 func startLsp(t *testing.T) *lspEditor {
@@ -87,7 +99,10 @@ func startLsp(t *testing.T) *lspEditor {
 	root.SetOut(toEditor)
 	root.SetErr(io.Discard)
 	root.SetArgs([]string{"lsp"})
-	e := &lspEditor{t: t, in: in, found: make(chan lspMarks, 100), done: make(chan error, 1)}
+	e := &lspEditor{
+		t: t, in: in, found: make(chan lspMarks, 100), done: make(chan error, 1),
+		answers: make(chan json.RawMessage, 1),
+	}
 	go func() {
 		e.done <- root.Execute()
 		_ = toEditor.Close()
@@ -132,13 +147,21 @@ func (e *lspEditor) read(out *bufio.Reader) {
 			return
 		}
 		var msg struct {
-			Method string `json:"method"`
+			ID     int             `json:"id"`
+			Result json.RawMessage `json:"result"`
+			Method string          `json:"method"`
 			Params struct {
 				URI         string    `json:"uri"`
 				Diagnostics []lspMark `json:"diagnostics"`
 			} `json:"params"`
 		}
-		if json.Unmarshal(body, &msg) == nil && msg.Method == "textDocument/publishDiagnostics" {
+		if json.Unmarshal(body, &msg) != nil {
+			continue
+		}
+		if msg.ID == 50 {
+			e.answers <- msg.Result
+		}
+		if msg.Method == "textDocument/publishDiagnostics" {
 			e.found <- lspMarks{lsp.PathOf(msg.Params.URI), msg.Params.Diagnostics}
 		}
 	}
@@ -160,6 +183,31 @@ func (e *lspEditor) marks(file string) []lspMark {
 			return nil
 		}
 	}
+}
+
+// fixed is text with the change of the one quick fix of the line.
+func (e *lspEditor) fixed(file, text string, line int) string {
+	e.t.Helper()
+	at := map[string]any{"line": line, "character": 0}
+	e.send("textDocument/codeAction", 50, map[string]any{
+		"textDocument": map[string]any{"uri": lsp.URIOf(file)}, "range": map[string]any{"start": at, "end": at},
+	})
+	var actions []lspAction
+	select {
+	case result := <-e.answers:
+		require.NoError(e.t, json.Unmarshal(result, &actions))
+	case <-time.After(time.Minute):
+		require.Fail(e.t, "no answer in a minute")
+	}
+	require.Len(e.t, actions, 1)
+	assert.Equal(e.t, "Add llm to flow.requires", actions[0].Title)
+	edits := actions[0].Edit.Changes[lsp.URIOf(file)]
+	require.Len(e.t, edits, 1)
+	rows := strings.Split(text, "\n")
+	start := edits[0].Range.Start
+	row := rows[start.Line]
+	rows[start.Line] = row[:start.Character] + edits[0].NewText + row[start.Character:]
+	return strings.Join(rows, "\n")
 }
 
 func (e *lspEditor) change(method, file, text string) {
@@ -206,6 +254,15 @@ func TestLsp_MarksAProjectWhileTyping(t *testing.T) {
 	require.Len(t, marks, 1)
 	assert.Equal(t, 2, marks[0].Severity)
 	assert.Contains(t, marks[0].Message, "get('gone'): the project has no step gone")
+
+	// A step that flow.requires does not have.
+	requires := "flow:\n  requires:\n    - llm\n"
+	require.Contains(t, text, requires)
+	e.change("textDocument/didChange", file, strings.Replace(text, requires, "", 1))
+	marks = e.marks(file)
+	require.NotEmpty(t, marks)
+	assert.Equal(t, text, e.fixed(file, strings.Replace(text, requires, "", 1), marks[0].Range.Start.Line),
+		"the quick fix writes the lines that were there")
 
 	// YAML that does not parse.
 	e.change("textDocument/didChange", file, strings.Replace(text, "success: true", "success: [", 1))

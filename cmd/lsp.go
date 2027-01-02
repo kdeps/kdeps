@@ -56,7 +56,9 @@ a field that a step does not give, a step that is gone, a wrong key. A value
 that this computer does not have, such as an API key, is a warning.
 
 A mistake that says "did you mean" has a quick fix: the editor writes the
-text that kdeps proposes (Ctrl+. in VS Code).
+text that kdeps proposes (Ctrl+. in VS Code). A step that is not in
+flow.requires, and an input that a component needs and does not get, have one
+too: the editor adds the line.
 
 On the name of a step, the editor can go to the step, list every line that
 names it, and show what it does. In get('...') and in requires:, it offers the

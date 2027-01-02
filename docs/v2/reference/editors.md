@@ -1,6 +1,6 @@
 # Editors
 
-An editor can complete the keys of a kdeps file, show what each key does, and mark a mistake while you type. The schema of a file does the first two and marks a wrong key. [`kdeps lsp`](#every-mistake-while-you-type) marks the mistakes that `kdeps validate` finds, and repairs a typo with a [quick fix](#quick-fix).
+An editor can complete the keys of a kdeps file, show what each key does, and mark a mistake while you type. The schema of a file does the first two and marks a wrong key. [`kdeps lsp`](#every-mistake-while-you-type) marks the mistakes that `kdeps validate` finds, and repairs a typo or adds a missing line with a [quick fix](#quick-fix).
 
 ## VS Code
 
@@ -91,6 +91,15 @@ model: get('llm').modl     # quick fix: Change to get('llm').model
 | Other editors | The command for a code action of the language server |
 
 The quick fix is for a typo of a name that kdeps knows: a step, a field of a result, a key, a function, an input of a component, a value of a list. It changes the one place of the mark, and the file is not saved.
+
+After 3.49.0, a line that is missing has a quick fix too. The mark is at the text that needs the line, and the editor adds the line where it belongs:
+
+| The mistake | The quick fix |
+|---|---|
+| A step reads `get('llm')` and does not require `llm` | `Add llm to flow.requires` adds `- llm` to the list. With no list, it writes `flow:` and `requires:` below the `name` of the step. |
+| A component does not get an input that it needs | `Add url: "" to with` adds the input with an empty value, as `kdeps add` does. Then write your value. |
+
+There is no quick fix when kdeps cannot be certain of the place, as in a file that a template changes or a value that comes from a YAML alias.
 
 ### Go to a step
 
