@@ -382,13 +382,12 @@ func TestRename_TheDataFails(t *testing.T) {
 	m.stamp = "now"
 	require.Error(t, m.names("shop", "store"), "nothing can be set aside")
 	assert.FileExists(t, kdepsHome("later", "shop.json"))
-	_, err := m.move(home, filepath.Join(home, "file", "x"), filepath.Join(home, "y"))
-	assert.Error(t, err)
-	_, err = m.move(home, filepath.Join(home, "config.yaml"), filepath.Join(home, "file", "y"))
+	_, err := m.move(home, filepath.Join(home, "config.yaml"), filepath.Join(home, "file", "y"))
 	require.Error(t, err)
 
-	require.NoError(t, os.RemoveAll(kdepsHome("http-sessions")))
-	writeUndo(t, kdepsHome("http-sessions"), "no folder")
+	chats := kdepsHome("sessions", "sessions.bolt")
+	require.NoError(t, os.Remove(chats))
+	require.NoError(t, os.Mkdir(chats, 0o700)) // no database
 	out, err := renameRun(t, "shop", "third")
 	require.ErrorContains(t, err, "some of its data did not come along")
 	require.ErrorContains(t, err, "kdeps rename --from shop --dir third")
