@@ -34,7 +34,7 @@ Each is a top-level `kdeps` command.
 
 | Command | Description |
 |---|---|
-| `kdeps search` | Search the formulas of every registry: `TEXT` matches a name, description or tag without case; `/REGEX/` is a regular expression; without either, it lists the published agents and components; `--type` and `--limit` narrow the list |
+| `kdeps search` | Find an agent to run, or a step for a project, in every registry. A result has each word in its name, description or tags; `/REGEX/` is a regular expression; with no word, it lists the published agents and components. `--verbose` and `--type` print a table with the type and the version, `--verbose` also with the parts of kdeps itself, and `--limit` sets the number of results |
 | `kdeps info` | Show what a kdeps asset is for and where it runs (`kdeps info tools/read_file`), the names of a set of assets (`kdeps info events`, and `--verbose` for a line for each), a formula and where it comes from, an installed agent or component (its version, source and inputs), or a GitHub repo's README |
 | `kdeps install` | Install assets (`set`, `set/name[@version]`, with what they require), or a package from a formula (`name`, `owner/repo/name`; `@version` must be the formula's version), a GitHub repository, an address, or a local archive (`.kdeps` `.kagency` `.komponent`); `--group` installs one group of an asset pack. See [What kdeps installs](#what-kdeps-installs) |
 | `kdeps uninstall` | Remove assets, or an installed agent or component. The databases of an agent stay, unless you add `--delete-data` |
@@ -104,7 +104,7 @@ The folder layout:
 
 An agent or agency goes to `~/.kdeps/agents/<name>`, and `kdeps run <name>` runs it from any folder. A component goes to `components/` when the current folder is a project, else to `~/.kdeps/components`. After the install, kdeps prints the variables that the agent needs and that are not set, and the command to run it. Put the variables in the `.env` file of the agent. Before the first `kdeps run` on a computer, kdeps does not have the files that it needs to list the variables: `kdeps run` names them.
 
-Write `github:tools/bot` when the owner has the name of an asset set (`tools`). kdeps does not check the code of a repository, an address or a local file against a checksum; it does so for a formula. To change an agent before you run it, use `git clone`.
+Write `github:tools/bot` when the owner has the name of an asset set (`tools`). kdeps does not check the code of a repository, an address or a local file against a checksum; it does so for a formula. To change an agent, [make a project of it](/registry/#change-an-example).
 
 ## Upgrading a package
 
@@ -283,6 +283,7 @@ $ kdeps install invoice-bot
 
 ```bash
 kdeps search invoice
+kdeps search web page                # both words (after 3.50.0)
 kdeps search '/^invoice-/'
 kdeps install invoice-bot
 kdeps install acme/tools/invoice-bot

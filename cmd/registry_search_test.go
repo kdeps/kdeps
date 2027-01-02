@@ -54,12 +54,12 @@ func TestRegistrySearch_Success(t *testing.T) {
 	useFormulas(t, a, b)
 
 	cmd, out := searchCmd()
-	require.NoError(t, doRegistrySearch(cmd, "agent", "", registrySearchDefaultLimit))
+	require.NoError(t, doRegistrySearch(cmd, "agent", "", registrySearchDefaultLimit, false))
 	assert.Contains(t, out.String(), "my-agent")
 	assert.NotContains(t, out.String(), "scraper")
 
 	out.Reset()
-	require.NoError(t, doRegistrySearch(cmd, "/^scr/", "", registrySearchDefaultLimit))
+	require.NoError(t, doRegistrySearch(cmd, "/^scr/", "", registrySearchDefaultLimit, false))
 	assert.Contains(t, out.String(), "acme/tools/scraper", "a formula from another registry shows its registry")
 }
 
@@ -70,7 +70,7 @@ func TestRegistrySearch_TypeAndLimit(t *testing.T) {
 		packageFormula("a3", "1.0.0", "component", "x"),
 	)
 	cmd, out := searchCmd()
-	require.NoError(t, doRegistrySearch(cmd, "a", "workflow", 1))
+	require.NoError(t, doRegistrySearch(cmd, "a", "workflow", 1, false))
 	assert.Contains(t, out.String(), "a1")
 	assert.NotContains(t, out.String(), "a2", "limit 1")
 	assert.NotContains(t, out.String(), "a3", "type filter")
@@ -79,9 +79,9 @@ func TestRegistrySearch_TypeAndLimit(t *testing.T) {
 func TestRegistrySearch_NoResultsAndBadRegex(t *testing.T) {
 	useFormulas(t, formulas.Formula{Name: "x", Version: "1"})
 	cmd, out := searchCmd()
-	require.NoError(t, doRegistrySearch(cmd, "nothing", "", registrySearchDefaultLimit))
-	assert.Contains(t, out.String(), "No formulas match nothing")
-	require.Error(t, doRegistrySearch(cmd, "/[/", "", registrySearchDefaultLimit))
+	require.NoError(t, doRegistrySearch(cmd, "nothing", "", registrySearchDefaultLimit, false))
+	assert.Contains(t, out.String(), "Nothing found for nothing.")
+	require.Error(t, doRegistrySearch(cmd, "/[/", "", registrySearchDefaultLimit, false))
 }
 
 func TestNewRegistrySearchCmd_Flags(t *testing.T) {
@@ -188,4 +188,43 @@ func TestIsPublishedPackage(t *testing.T) {
 	assert.True(t, isPublishedPackage(formulas.Formula{Name: "bot", Type: "workflow"}))
 	assert.False(t, isPublishedPackage(formulas.Formula{Name: "base-tool-web_search", Type: "tool"}))
 	assert.False(t, isPublishedPackage(formulas.Formula{Name: "http", Type: assets.ResourcePackageType}))
+}
+
+func TestRegistrySearch_Groups(t *testing.T) {
+	agent := packageFormula("mailer", "1.0.0", "workflow", "x")
+	agent.Description = "Answers each chat of a customer with a text that is much longer than the line of a terminal has room for"
+	named := packageFormula("the-chat", "1.0.0", "agency", "x")
+	paid := packageFormula("chat-pro", "1.0.0", "workflow", "x")
+	paid.Pricing = &formulas.Pricing{OneTime: 9}
+	useFormulas(t, agent, named, paid,
+		packageFormula("chat-rank", "1.0.0", "component", "x"),
+		packageFormula("base-component-chat_send", "1.0.0", "kdeps-component", "x"),
+		packageFormula("base-tool-chat_send", "1.0.0", "tool", "x"),
+	)
+	cmd, out := searchCmd()
+	require.NoError(t, doRegistrySearch(cmd, "chat", "", registrySearchDefaultLimit, false))
+	got := out.String()
+	assert.Regexp(t, `(?s)^Agents .*the-chat.*chat-pro  \$9.*mailer .*\.\.\.\n\nSteps for a project .*  chat_send .*`+
+		`Steps that people published .*chat-rank.*1 more are parts of kdeps itself: kdeps search chat --verbose\n$`, got)
+
+	out.Reset()
+	require.NoError(t, doRegistrySearch(cmd, "chat", "", 1, false))
+	assert.Contains(t, out.String(), "4 more: kdeps search chat --limit 0")
+	assert.NotContains(t, out.String(), "mailer")
+
+	out.Reset()
+	require.NoError(t, doRegistrySearch(cmd, "chat", "", 0, true))
+	assert.Contains(t, out.String(), "tools/chat_send")
+
+	out.Reset()
+	require.NoError(t, doRegistrySearch(cmd, "", "", 0, false))
+	assert.NotContains(t, out.String(), "chat_send")
+
+	useFormulas(t, packageFormula("base-tool-chat_send", "1.0.0", "tool", "x"))
+	out.Reset()
+	require.NoError(t, doRegistrySearch(cmd, "chat", "", 0, false))
+	assert.Contains(t, out.String(), "No agent and no step for chat. 1 parts of kdeps itself")
+	out.Reset()
+	require.NoError(t, doRegistrySearch(cmd, "", "", 0, false))
+	assert.Contains(t, out.String(), "no such packages yet")
 }

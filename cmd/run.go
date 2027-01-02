@@ -339,6 +339,6 @@ func runPlanCmd(cmd *cobra.Command, inputPath string, flags *RunFlags) error {
 	if flags.planNotSet {
 		next = "run.plan_next_set"
 	}
-	fmt.Fprintln(cmd.OutOrStdout(), notices.Text(next, "path", shellPath(inputPath)))
+	fmt.Fprintln(cmd.OutOrStdout(), notices.Text(next, "path", shellPath(installedAgentName(inputPath))))
 	return nil
 }

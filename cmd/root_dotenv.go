@@ -61,7 +61,7 @@ func loadProjectDotEnv(cmd *cobra.Command, args []string) error {
 		}
 		return os.Setenv(config.EnvFileEnv, file)
 	}
-	if cmd.Name() == "run" {
+	if slices.Contains([]string{runName, "test", "validate", "env", "doctor"}, cmd.Name()) {
 		args = installedAgentArg(args)
 	}
 	dir := projectDirOf(args)

@@ -123,6 +123,10 @@ func detectUnknownStepRoutes(workflow *domain.Workflow) []AnalysisIssue {
 		}
 		paths = append(paths, route.Path)
 	}
+	// The path of a run that a listener or a schedule starts.
+	for _, id := range listenIDs(workflow.Settings.Input) {
+		paths = append(paths, "/listen/"+id)
+	}
 	var issues []AnalysisIssue
 	for _, r := range workflow.Resources {
 		if r == nil || r.Validations == nil || r.Installed {
