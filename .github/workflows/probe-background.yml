@@ -52,7 +52,7 @@ jobs:
         run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
 
       - shell: bash
-        run: go test ./pkg/api -run 'TestProbe|TestDescribe_While' -count=1 -v 2>&1 | tail -40
+        run: go test ./pkg/api ./pkg/infra/filelock -run "Describe|Advertise|Endpoint|Rename|Open|Take" -count=3 -v 2>&1 | tail -60 && go test ./cmd -run "Background|Logs|Running|Stop_|Restart|RunLog|Announce" -count=2 2>&1 | tail -60
 
   restart:
     runs-on: windows-latest
@@ -101,5 +101,5 @@ jobs:
         run: echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
 
       - shell: bash
-        run: go build -o kdeps.exe . && bash probe.sh
+        run: go build -o new.exe . && git fetch -q --depth 1 origin main && git worktree add -q ../old FETCH_HEAD && (cd ../old && go build -o "$GITHUB_WORKSPACE/old.exe" .) && bash probe.sh
 
