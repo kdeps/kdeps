@@ -416,18 +416,6 @@ func TestDownloadLinuxKit_ChmodError(t *testing.T) {
 	assert.Contains(t, err.Error(), "failed to make linuxkit executable")
 }
 
-func TestCreateRawBIOSWorkDir_HomeDirError(t *testing.T) {
-	orig := osUserHomeDir
-	t.Cleanup(func() { osUserHomeDir = orig })
-	osUserHomeDir = func() (string, error) {
-		return "", errors.New("no home directory")
-	}
-
-	_, err := createRawBIOSWorkDir()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to get home directory")
-}
-
 func TestEnsureLinuxKit_CachedBinary(t *testing.T) {
 	tmpDir := t.TempDir()
 	// Override the home dir lookup directly since HOME is not honored by

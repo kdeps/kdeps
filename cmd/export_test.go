@@ -167,10 +167,10 @@ deploy:
 func TestGetFormatMap(t *testing.T) {
 	m := cmd.GetFormatMap()
 	assert.Equal(t, "iso-efi", m["iso"])
-	assert.Equal(t, "raw-efi", m["raw"])
-	assert.Equal(t, "raw-bios", m["raw-bios"])
-	assert.Equal(t, "raw-efi", m["raw-efi"])
-	assert.Equal(t, "qcow2-bios", m["qcow2"])
+	assert.Equal(t, "raw", m["raw"])
+	assert.Equal(t, "raw", m["raw-bios"])
+	assert.Equal(t, "raw", m["raw-efi"])
+	assert.Equal(t, "qcow2", m["qcow2"])
 	_, hasUnknown := m["unknown"]
 	assert.False(t, hasUnknown)
 }

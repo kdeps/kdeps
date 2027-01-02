@@ -19,6 +19,18 @@ The [release notes](https://github.com/kdeps/kdeps/releases) on GitHub list ever
 
 A warning of `kdeps validate` does not stop a project: the command still ends with code `0`, and `kdeps run` still starts. To go back, install the version that you had, for example `kdeps upgrade --self --target-version 3.47.0`.
 
+## After 3.50.0 (in the nightly build, not in a release yet)
+
+**You must do:** nothing. The images of `--format raw` and `--format qcow2` from older versions do not start: build them again.
+
+**Changed:**
+
+- `kdeps build --to iso --format raw` and `--format qcow2` make images that start, in a virtual machine, on the disk of a computer and (raw) from a USB drive. Before, the raw image stopped at `Loading /k`, and the qcow2 file was not a qcow2 file. Both start with EFI firmware and with BIOS. The names `raw-bios` and `raw-efi` still work, and give the same image as `raw`.
+- `kdeps build --to iso` takes an agency. Before, it stopped with `failed to add workflow.yaml`.
+- `kdeps build --to iso --arch` for another processor than the one of your computer stops at once and says what to do. Before, it stopped after the Docker build with `could not pull image`.
+- A binary or an image that you build from a folder on a new computer has every part of kdeps that it needs, so it starts with no network. Before, it stopped and said that the kdeps assets are not installed.
+- `kdeps model-server export iso --format raw` makes a raw disk image.
+
 ## After 3.49.0 (in the nightly build, not in a release yet)
 
 We ran 128 projects with 3.49.0 and with the code after it: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results. We also started the 49 agents that have an API, and sent them the same requests: the answers were the same, also with the data that 3.49.0 had saved. No project file needs a change for the new version to read it.

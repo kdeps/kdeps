@@ -26,6 +26,7 @@ import (
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/iso"
 )
 
 // archARM64 is the --arch value of an ARM image.
@@ -84,12 +85,10 @@ func printBuildResultWith(
 	}
 	switch format {
 	case "iso-efi":
-		printISOInstructions(outputPath, fileName)
-	case "raw-bios":
+		printISOInstructions(fileName)
+	case iso.FormatRaw:
 		printRawInstructions(outputPath, fileName)
-	case "raw-efi":
-		printRawEFIInstructions(outputPath, fileName)
-	case "qcow2-bios":
+	case iso.FormatQcow2:
 		printQcow2Instructions(outputPath, fileName)
 	}
 }
@@ -98,11 +97,11 @@ func printBuildResultWith(
 func otherWays(format string) string {
 	switch format {
 	case "iso-efi":
-		return "A USB drive, VMware, VirtualBox, Proxmox, Hyper-V"
-	case "qcow2-bios":
+		return "VMware, VirtualBox, Proxmox, Hyper-V"
+	case iso.FormatQcow2:
 		return "Proxmox, VMware, VirtualBox"
 	default:
-		return "A disk of a computer, VMware, VirtualBox, Proxmox"
+		return "A USB drive, a disk of a computer, VMware, VirtualBox, Proxmox"
 	}
 }
 
@@ -138,7 +137,7 @@ func isoEFIFirmware(arch string) string {
 // the command there. firmware is the EFI firmware file, or "" for none found.
 func qemuStartLines(format, arch, outputPath, hostfwd, firmware string) []string {
 	var lines []string
-	efi := format == "iso-efi" || format == "raw-efi"
+	efi := !iso.IsDiskFormat(format) || arch == archARM64 // an ARM computer has no BIOS
 	if efi && firmware == "" {
 		firmware = "OVMF_CODE.fd"
 		lines = append(lines,
@@ -152,9 +151,9 @@ func qemuStartLines(format, arch, outputPath, hostfwd, firmware string) []string
 		cmd = append(cmd, "-drive if=pflash,format=raw,readonly=on,file="+firmware+" \\")
 	}
 	switch format {
-	case "raw-bios", "raw-efi":
+	case iso.FormatRaw:
 		cmd = append(cmd, "-drive file="+outputPath+",format=raw,if=virtio \\")
-	case "qcow2-bios":
+	case iso.FormatQcow2:
 		cmd = append(cmd, "-drive file="+outputPath+",format=qcow2,if=virtio \\")
 	default:
 		cmd = append(cmd, "-cdrom "+outputPath+" \\")
@@ -194,14 +193,11 @@ func printLines(lines ...string) {
 	}
 }
 
-func printISOInstructions(outputPath, fileName string) {
+func printISOInstructions(fileName string) {
 	kdeps_debug.Log("enter: printISOInstructions")
 	printLines(
-		"--- Bare Metal ---",
-		"  1. Write to USB drive:",
-		"       sudo dd if="+outputPath+" of=/dev/sdX bs=4M status=progress",
-		"  2. Boot from USB in UEFI mode (disable Secure Boot)",
-		"  3. The agent starts automatically on boot",
+		"--- USB drive or the disk of a computer ---",
+		"  Build with --format raw",
 		"",
 		"--- VMware (ESXi / Workstation / Fusion) ---",
 		"  1. Create a new VM: Guest OS = Other Linux (64-bit), firmware = EFI",
@@ -229,39 +225,30 @@ func printISOInstructions(outputPath, fileName string) {
 	)
 }
 
+// printRawInstructions prints the other ways to start a raw disk image. mode is what
+// the computer starts in, and firmware is the same setting in a VM program.
 func printRawInstructions(outputPath, fileName string) {
 	kdeps_debug.Log("enter: printRawInstructions")
-	printRawDisk(outputPath, fileName, "BIOS/Legacy", "BIOS")
-}
-
-func printRawEFIInstructions(outputPath, fileName string) {
-	kdeps_debug.Log("enter: printRawEFIInstructions")
-	printRawDisk(outputPath, fileName, "UEFI", "EFI")
-}
-
-// printRawDisk prints the other ways to start a raw disk image. mode is what
-// the computer starts in, and firmware is the same setting in a VM program.
-func printRawDisk(outputPath, fileName, mode, firmware string) {
 	printLines(
-		"--- Bare Metal ---",
-		"  Write directly to disk:",
+		"--- USB drive or the disk of a computer ---",
+		"  Write the file to it (this deletes what is on it):",
 		"    sudo dd if="+outputPath+" of=/dev/sdX bs=4M status=progress",
-		"  Boot in "+mode+" mode",
+		"  Start the computer from it, in UEFI mode (Secure Boot off) or in BIOS mode",
 		"",
 		"--- VMware ---",
 		"  Convert to VMDK first:",
 		"    qemu-img convert -f raw -O vmdk "+outputPath+" "+fileName+".vmdk",
-		"  Then attach "+fileName+".vmdk as the VM disk (firmware = "+firmware+")",
+		"  Then attach "+fileName+".vmdk as the VM disk",
 		"",
 		"--- VirtualBox ---",
 		"  Convert to VDI first:",
 		"    VBoxManage convertfromraw "+outputPath+" "+fileName+".vdi --format VDI",
-		"  Then attach "+fileName+".vdi as the VM disk (firmware = "+firmware+")",
+		"  Then attach "+fileName+".vdi as the VM disk",
 		"",
 		"--- Proxmox VE ---",
 		"  Import as disk:",
 		"    qm importdisk <vmid> "+outputPath+" local-lvm",
-		"  Then attach the imported disk to the VM (firmware = "+firmware+")",
+		"  Then attach the imported disk to the VM",
 	)
 }
 

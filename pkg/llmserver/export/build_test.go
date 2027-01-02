@@ -73,7 +73,7 @@ func TestBuildISO_Errors(t *testing.T) {
 		change             func(*ISOBuildOptions)
 	}{
 		{"format", "", "unsupported format", func(o *ISOBuildOptions) { o.Format = "zip" }},
-		{"raw", "", "raw", func(o *ISOBuildOptions) { o.Format = "raw" }},
+		{"raw", "true", "*-kernel", func(o *ISOBuildOptions) { o.Format = "raw" }},
 		{"recipe", "", "", func(o *ISOBuildOptions) { broken := *o.Recipe; broken.ID = ""; o.Recipe = &broken }},
 		{"folder for the result", "", "create output dir", func(o *ISOBuildOptions) { o.OutputPath = filepath.Join(file, "a", "b") }},
 		{"the program stops", "exit 3", "exit status 3", nil},

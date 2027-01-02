@@ -19,7 +19,6 @@
 package iso
 
 import (
-	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -35,30 +34,6 @@ func ensureOutputDirectory(outputPath string) error {
 		return fmt.Errorf("failed to create output directory: %w", mkdirErr)
 	}
 	return nil
-}
-
-func (b *Builder) buildRawImage(
-	ctx context.Context,
-	tmpPath, arch, buildDir, kdepsImageName string,
-) (string, error) {
-	kdeps_debug.Log("enter: buildRawImage")
-	// Two-step build: linuxkit produces kernel+initrd, then we assemble
-	// the raw disk with our custom assembler which supports a data partition.
-	assembler := b.RawBIOSAssembleFunc
-	if assembler == nil {
-		assembler = assembleRawBIOS
-	}
-
-	// Data partition build: pass the image name so the assembler can export it.
-	return buildRawBIOSWithImage(
-		ctx,
-		b.Runner,
-		assembler,
-		tmpPath,
-		arch,
-		buildDir,
-		kdepsImageName,
-	)
 }
 
 // findLinuxKitOutput finds the output file produced by linuxkit build in the given directory.

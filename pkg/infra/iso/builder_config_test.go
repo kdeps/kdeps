@@ -10,7 +10,6 @@ package iso
 
 import (
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -19,40 +18,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-func TestGenerateConfigYAMLExtended_Thin(t *testing.T) {
-	b := &Builder{
-		Hostname: "test-host",
-		Format:   "raw-bios",
-		Arch:     "amd64",
-	}
-
-	workflow := &domain.Workflow{
-		Metadata: domain.WorkflowMetadata{
-			Name:    "thin-test",
-			Version: "1.0.0",
-		},
-	}
-
-	yaml, err := b.GenerateConfigYAMLExtended("my-image:latest", workflow, true)
-	if err != nil {
-		t.Fatalf("GenerateConfigYAMLExtended failed: %v", err)
-	}
-
-	if len(yaml) == 0 {
-		t.Error("expected non-empty YAML output")
-	}
-
-	// Thin builds should contain mount-data and import-image steps
-	if !strings.Contains(yaml, "mount-data") {
-		t.Error("expected thin build YAML to contain 'mount-data'")
-	}
-
-	if !strings.Contains(yaml, "import-image") {
-		t.Error("expected thin build YAML to contain 'import-image'")
-	}
-}
-
-func TestGenerateConfigYAMLExtended_Fat(t *testing.T) {
+func TestGenerateConfigYAML_Service(t *testing.T) {
 	b := &Builder{
 		Hostname: "test-host",
 		Format:   "iso-efi",
@@ -66,9 +32,9 @@ func TestGenerateConfigYAMLExtended_Fat(t *testing.T) {
 		},
 	}
 
-	yaml, err := b.GenerateConfigYAMLExtended("my-image:latest", workflow, false)
+	yaml, err := b.GenerateConfigYAML("my-image:latest", workflow)
 	if err != nil {
-		t.Fatalf("GenerateConfigYAMLExtended failed: %v", err)
+		t.Fatalf("GenerateConfigYAML failed: %v", err)
 	}
 
 	if len(yaml) == 0 {
@@ -76,27 +42,27 @@ func TestGenerateConfigYAMLExtended_Fat(t *testing.T) {
 	}
 }
 
-func TestGenerateConfigYAMLExtended_NilWorkflow(t *testing.T) {
+func TestGenerateConfigYAML_NilWorkflow(t *testing.T) {
 	b := &Builder{Hostname: "test-host"}
 
-	_, err := b.GenerateConfigYAMLExtended("my-image:latest", nil, false)
+	_, err := b.GenerateConfigYAML("my-image:latest", nil)
 	if err == nil {
 		t.Error("expected error for nil workflow, got nil")
 	}
 }
 
-func TestGenerateConfigYAMLExtended_EmptyHostname(t *testing.T) {
+func TestGenerateConfigYAML_EmptyHostname(t *testing.T) {
 	b := &Builder{} // empty hostname → should default
 
 	workflow := &domain.Workflow{}
 
-	_, err := b.GenerateConfigYAMLExtended("my-image:latest", workflow, false)
+	_, err := b.GenerateConfigYAML("my-image:latest", workflow)
 	if err != nil {
 		t.Fatalf("expected no error with empty hostname, got: %v", err)
 	}
 }
 
-func TestGenerateConfigYAMLExtended_MarshalError(t *testing.T) {
+func TestGenerateConfigYAML_MarshalError(t *testing.T) {
 	orig := yamlMarshal
 	t.Cleanup(func() { yamlMarshal = orig })
 	yamlMarshal = func(_ interface{}) ([]byte, error) {
@@ -108,7 +74,7 @@ func TestGenerateConfigYAMLExtended_MarshalError(t *testing.T) {
 		Metadata: domain.WorkflowMetadata{Name: "yaml-test"},
 	}
 
-	_, err := builder.GenerateConfigYAMLExtended("yaml-test:1.0.0", workflow, false)
+	_, err := builder.GenerateConfigYAML("yaml-test:1.0.0", workflow)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to marshal LinuxKit config")
 }

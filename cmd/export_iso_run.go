@@ -43,11 +43,14 @@ func exportISOInternal(cmd *cobra.Command, args []string, flags *ExportFlags) er
 	packagePath := args[0]
 	fmt.Fprintf(os.Stdout, "Exporting workflow from: %s\n\n", packagePath)
 
-	workflow, originalDir, cleanup, err := prepareISOExportWorkflow(packagePath)
+	pkg, err := LoadWorkflowPackage(packagePath, LoadWorkflowPackageOpts{
+		Chdir: true, ResolveAbsPaths: true, WithAgents: true,
+	})
 	if err != nil {
 		return err
 	}
-	defer cleanup()
+	defer pkg.Cleanup()
+	workflow := pkg.Workflow
 
 	if flags.ShowConfig {
 		return showLinuxKitConfig(workflow, flags)
@@ -55,6 +58,13 @@ func exportISOInternal(cmd *cobra.Command, args []string, flags *ExportFlags) er
 	flags.Verbose, _ = cmd.Flags().GetBool("verbose")
 	if _, tokenErr := isoTokenEnv(workflow, flags, false); tokenErr != nil {
 		return tokenErr
+	}
+	// Before the Docker image: that takes minutes.
+	if _, err = resolveLinuxKitFormat(flags.Format); err != nil {
+		return err
+	}
+	if err = iso.CheckArch(flags.Arch); err != nil {
+		return err
 	}
 
 	enableISOOfflineMode()
@@ -68,7 +78,13 @@ func exportISOInternal(cmd *cobra.Command, args []string, flags *ExportFlags) er
 	defer builder.Client.Close()
 	printBaseOS(workflow, buildFlags.GPU)
 
-	return performISOBuild(processParent(cmd.Context()), builder, workflow, packagePath, originalDir, flags)
+	ctx := processParent(cmd.Context())
+	detach, err := attachKdeps(ctx, builder, pkg)
+	if err != nil {
+		return err
+	}
+	defer detach()
+	return performISOBuild(ctx, builder, workflow, packagePath, pkg.OriginalDir, flags)
 }
 
 // showLinuxKitConfig generates and prints the LinuxKit YAML config.

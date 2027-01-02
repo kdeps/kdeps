@@ -1,0 +1,52 @@
+name: Packaging
+
+# Makes each package that needs no Docker to run, and starts it: a binary on a
+# clean system with no network, and bootable images in QEMU. It needs minutes,
+# so it runs only when the code that makes them or its page changes. Not a
+# required check.
+
+on:
+  pull_request:
+    paths:
+      - 'docs/v2/reference/deploy/cli.md'
+      - 'pkg/infra/iso/**'
+      - 'pkg/llmserver/export/**'
+      - 'cmd/export*.go'
+      - 'cmd/run_sets.go'
+      - 'tests/e2e/packaging.sh'
+      - '.github/workflows/packaging.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packaging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [binary, iso, qcow2, raw, agency, server-iso, server-qcow2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build kdeps binary
+        run: make build STATIC=1
+      - name: Install QEMU
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 ovmf qemu-utils > /dev/null
+      - name: Make the package and start it
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # kdeps build reads releases/latest
+          KDEPS_BIN: ${{ github.workspace }}/kdeps
+        run: bash tests/e2e/packaging.sh ${{ matrix.part }}

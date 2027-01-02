@@ -185,7 +185,7 @@ func choiceNames() map[string][]string {
 		"search --type":                       {"component", "workflow", "agency", "tool"},
 		"publish --type":                      {"asset-group", "profile"},
 		"model-server client-config --format": {"yaml", "env", "export"},
-		"model-server export iso --format":    {"iso", "qcow2"},
+		"model-server export iso --format":    {"iso", "raw", "qcow2"},
 		"build --to":                          shipTargetNames(),
 		"build --format":                      {"iso", "raw", "qcow2"},
 		"build --gpu":                         gpus,

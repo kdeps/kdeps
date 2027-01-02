@@ -522,11 +522,16 @@ func setsFor(cmd *cobra.Command) ([]string, bool) {
 	}
 	switch top.Name() {
 	case "run", "build", "test", "replay", "compare":
-		sets := runAssetSets(workflowPathFor(cmd))
+		path := workflowPathFor(cmd)
+		to, _ := cmd.Flags().GetString("to")
+		if path != "" && (to == toBinary || to == toDocker || to == toISO) {
+			path = "packed.kdeps" // what these make runs a package, which loads each set that a run can need
+		}
+		sets := runAssetSets(path)
 		if cmd.Name() == "build" {
 			sets = append(sets, "docker") // the Dockerfile templates
 		}
-		if to, _ := cmd.Flags().GetString("to"); to == toK8s {
+		if to == toK8s {
 			sets = append(sets, "k8s")
 		}
 		return sets, true

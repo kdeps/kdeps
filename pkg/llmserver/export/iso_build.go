@@ -38,10 +38,10 @@ import (
 var llmFormatMap = map[string]string{
 	"iso":       "iso-efi",
 	"iso-efi":   "iso-efi",
-	"raw":       "raw-efi",
-	"raw-efi":   "raw-efi",
-	"qcow2":     "qcow2-bios",
-	"qcow2-efi": "qcow2-efi",
+	"raw":       iso.FormatRaw,
+	"raw-efi":   iso.FormatRaw,
+	"qcow2":     iso.FormatQcow2,
+	"qcow2-efi": iso.FormatQcow2,
 }
 
 // ISOBuildOptions configures full LinuxKit image assembly.
@@ -111,9 +111,6 @@ func isoBuildFormat(opts ISOBuildOptions) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if strings.HasPrefix(lkFormat, "raw") {
-		return "", errors.New("raw formats for llm appliances are not supported yet; use --format iso or qcow2")
-	}
 	return lkFormat, nil
 }
 
@@ -159,11 +156,7 @@ func BuildISO(ctx context.Context, opts ISOBuildOptions) error {
 	}
 
 	fmt.Fprintf(os.Stdout, "Building bootable LLM appliance (format: %s, image: %s)...\n", lkFormat, opts.Image)
-	if buildErr := runner.Build(ctx, cfgPath, lkFormat, opts.Arch, buildDir, opts.Size); buildErr != nil {
-		return buildErr
-	}
-
-	built, err := findBuildOutput(buildDir, lkFormat)
+	built, err := buildImage(ctx, runner, opts, cfgPath, lkFormat, buildDir)
 	if err != nil {
 		return err
 	}
@@ -174,6 +167,18 @@ func BuildISO(ctx context.Context, opts ISOBuildOptions) error {
 	}
 	fmt.Fprintf(os.Stdout, "Wrote %s\n", outPath)
 	return nil
+}
+
+func buildImage(
+	ctx context.Context, runner iso.LinuxKitRunner, opts ISOBuildOptions, cfgPath, format, buildDir string,
+) (string, error) {
+	if iso.IsDiskFormat(format) {
+		return iso.BuildDisk(ctx, runner, nil, cfgPath, format, opts.Arch, buildDir)
+	}
+	if err := runner.Build(ctx, cfgPath, format, opts.Arch, buildDir, opts.Size); err != nil {
+		return "", err
+	}
+	return findBuildOutput(buildDir, format)
 }
 
 func findBuildOutput(dir, format string) (string, error) {

@@ -185,10 +185,14 @@ The generated Docker image runs the entry-point agent (`targetAgentId`) inside a
 minimal Alpine/Ubuntu container with all dependencies pre-installed. The image has
 the Python packages, the OS packages, the models and the `env:` values of every agent.
 
-## Exporting as a bootable ISO
+## Exporting as a bootable image
 
-An agency does not build as an ISO with kdeps 3.49.0 and older: `kdeps build --to iso` stops with
-`failed to add workflow.yaml`. Use a [Docker image](#running-as-docker) or a binary (below).
+```bash
+kdeps build --to iso my-agency-1.0.0.kagency
+```
+
+This works after 3.50.0. With older versions the build stops with `failed to add workflow.yaml`.
+See [`kdeps build --to iso`](/reference/deploy/cli#kdeps-export-iso) for the formats, and how to start the image.
 
 ## Creating a self-contained binary
 
