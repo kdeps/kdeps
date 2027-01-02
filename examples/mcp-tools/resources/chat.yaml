@@ -9,6 +9,7 @@ validations:
 chat:
   model:
     name: ministral3
+    timeout: 5m  # a long file takes a while without a graphics card
     temperature: 0  # the same call of the tool each time
   context:
     scenario:
