@@ -51,6 +51,18 @@ Run one shard of the suite (CI splits it across runners this way):
 E2E_SHARD=1/3 ./tests/e2e/e2e.sh  # the first of three parts
 ```
 
+Run three scenarios at a time (CI does this in each shard):
+
+```bash
+E2E_LANES=3 ./tests/e2e/e2e.sh
+```
+
+Each lane is a shell with its own mock servers. Two scenarios that name the
+same port do not run at the same time. `e2e.sh` reads the ports from the text
+of the script. If a scenario starts a server on a fixed port that the script
+does not name, add a comment that names it (`port 16395`, the default of
+kdeps). Prefer a free port.
+
 The parts take about the same time: `e2e.sh` deals the scenarios by the seconds
 in `scenario-times.tsv` (a scenario that is not in the file counts as 10 s).
 When the CI shards drift apart, write the file again from a few green runs:

@@ -145,9 +145,9 @@ jobs:
           echo "light=$light"
           echo "light=$light" >> "$GITHUB_OUTPUT"
           if [ "$light" = "true" ]; then
-            echo 'linux_matrix=[{"suite":"go"},{"suite":"integration"},{"suite":"race"}]' >> "$GITHUB_OUTPUT"
+            echo 'linux_matrix=[{"suite":"go"},{"suite":"integration"},{"suite":"race","shard":"1/2"},{"suite":"race","shard":"2/2"}]' >> "$GITHUB_OUTPUT"
           else
-            echo 'linux_matrix=[{"suite":"go"},{"suite":"integration"},{"suite":"race"},{"suite":"e2e","shard":"1/3"},{"suite":"e2e","shard":"2/3"},{"suite":"e2e","shard":"3/3"}]' >> "$GITHUB_OUTPUT"
+            echo 'linux_matrix=[{"suite":"go"},{"suite":"integration"},{"suite":"race","shard":"1/2"},{"suite":"race","shard":"2/2"},{"suite":"e2e","shard":"1/3"},{"suite":"e2e","shard":"2/3"},{"suite":"e2e","shard":"3/3"}]' >> "$GITHUB_OUTPUT"
           fi
       # On push to main, skip the heavy jobs when this exact source tree was
       # already tested green on a PR branch (squash-merge of an up-to-date PR
@@ -281,6 +281,12 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: 1
           trivyignores: .trivyignore
+      # Parsers take user YAML and LLM output. A short fuzz run per target
+      # catches panics on malformed input before release. It takes
+      # 3 minutes of processor time and is here because this job is the
+      # shortest one with a Go toolchain; lint was 6 minutes long with it.
+      - name: Fuzz smoke
+        run: make fuzz FUZZTIME=20s
 
   lint:
     needs: changes
@@ -343,6 +349,8 @@ jobs:
       # replaces it. One that nothing replaces is a global for nothing.
       - name: Test hooks in use
         run: go run ./tools/hookcheck
+      - name: Tests of the test runner for Windows
+        run: go test -count=1 ./tools/testlanes
       - name: Install golangci-lint
         run: scripts/install-golangci-lint.sh
       # With the caches of main, golangci-lint checks only the packages a
@@ -365,10 +373,6 @@ jobs:
       # .govulncheck-allow. A govulncheck error (no network) fails too.
       - name: govulncheck
         run: scripts/check-govulncheck.sh
-      # Parsers take user YAML and LLM output. A short fuzz run per target
-      # catches panics on malformed input before release.
-      - name: Fuzz smoke
-        run: make fuzz FUZZTIME=20s
 
   # The required checks "test" and "test-windows" are these gates, not the
   # matrix jobs: a skipped matrix job reports its unevaluated name, so a
@@ -475,10 +479,10 @@ jobs:
     # pull request waits, on its own run and again in the merge queue: with
     # the integration tests in test-go and two E2E shards, those were 8.8 and
     # 9.5 minutes.
-    name: ${{ matrix.suite == 'go' && 'test-go' || matrix.suite == 'integration' && 'test-integration' || matrix.suite == 'race' && 'test-race' || format('test-e2e {0}', matrix.shard) }}
+    name: ${{ matrix.suite == 'go' && 'test-go' || matrix.suite == 'integration' && 'test-integration' || format('test-{0} {1}', matrix.suite, matrix.shard) }}
     strategy:
       fail-fast: true
-      # From the changes job: go, integration, race and three E2E shards, or
+      # From the changes job: go, integration, two race and three E2E shards, or
       # no E2E on a pull request when main has a merge queue.
       matrix:
         include: ${{ fromJSON(needs.changes.outputs.linux_matrix) }}
@@ -637,16 +641,24 @@ jobs:
     # engine with overlapping runs, requests during a reload) run with the
     # race detector. A data race fails here even when the answers look right.
     - name: Test concurrency (-race)
-      if: matrix.suite == 'race'
+      if: matrix.suite == 'race' && matrix.shard == '1/2'
       run: go test -race -count=1 -timeout=10m -run 'Parallel|DevReload' ./pkg/executor_test/ ./pkg/infra/http/ ./tests/integration/cmd/
       timeout-minutes: 15
-    # Every test of every package under pkg/, in one command: pkg/agent and
-    # pkg/assetsetup had steps of their own and ran one after the other, with
-    # most of the runner idle (65 to 70 seconds longer on the same processor).
+    # Every test of every package under pkg/. Shard k/n tests every n-th
+    # package, so each package is in exactly one shard. One command per shard:
+    # with steps of their own pkg/agent and pkg/assetsetup ran one after the
+    # other, with most of the runner idle.
     # The timeout of go test counts for each package, not for all of them.
     - name: Test packages (-race)
       if: matrix.suite == 'race'
-      run: go test -race -short -count=1 -timeout=20m ./pkg/...
+      env:
+        RACE_SHARD: ${{ matrix.shard }}
+      run: |
+        set -euo pipefail
+        pkgs=$(go list ./pkg/... | awk -v k="${RACE_SHARD%/*}" -v n="${RACE_SHARD#*/}" 'NR % n == k % n')
+        [ -n "$pkgs" ] || { echo "shard $RACE_SHARD has no packages" >&2; exit 1; }
+        # shellcheck disable=SC2086 # pkgs is a list of packages
+        go test -race -short -count=1 -timeout=20m $pkgs
       timeout-minutes: 30
 
     - name: Upload unit coverage artifact
@@ -708,6 +720,7 @@ jobs:
       if: matrix.suite == 'e2e'
       env:
         E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs a third of the suite, by time
+        E2E_LANES: 3  # scenarios that run at the same time
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
       run: make test-e2e STATIC=1  # test-e2e builds again: keep the binary static
       timeout-minutes: 25
@@ -719,11 +732,9 @@ jobs:
     # tests pass natively, not just that it cross-compiles. E2E is included too;
     # scripts needing ollama/python3/docker self-skip when the tool is missing
     # (see tests/e2e/*.sh `command -v` guards) rather than failing the job.
-    # Three unit shards, integration and five E2E shards, each on its own
-    # runner. Unit tests run one package at a time here (see -p 1 below), so
-    # one runner took 11 minutes for them and was the slowest job of the run.
-    # The cmd package is a third of that time and has its own shard; the other
-    # packages are dealt out to two more.
+    # Three unit shards, integration and four E2E shards, each on its own
+    # runner. The cmd package is a third of the time of the unit tests and has
+    # its own shard; the other packages are dealt out to two more.
     name: ${{ matrix.suite == 'integration' && 'test-windows-integration' || format('test-windows-{0} {1}', matrix.suite, matrix.shard) }}
     strategy:
       fail-fast: true
@@ -733,11 +744,10 @@ jobs:
           - {suite: unit, shard: 1/2}
           - {suite: unit, shard: 2/2}
           - suite: integration
-          - {suite: e2e, shard: 1/5}
-          - {suite: e2e, shard: 2/5}
-          - {suite: e2e, shard: 3/5}
-          - {suite: e2e, shard: 4/5}
-          - {suite: e2e, shard: 5/5}
+          - {suite: e2e, shard: 1/4}
+          - {suite: e2e, shard: 2/4}
+          - {suite: e2e, shard: 3/4}
+          - {suite: e2e, shard: 4/4}
     runs-on: windows-latest
     # A shard takes 4 to 10 minutes; a job with no limit can hold a runner
     # for six hours.
@@ -811,19 +821,6 @@ jobs:
         shell: bash
         run: python3 -m pip install --quiet pyyaml requests beautifulsoup4
 
-      - name: Build
-        # The cmd unit shard proves the whole module builds on Windows. The e2e
-        # jobs build only the kdeps binary below; go test compiles what the
-        # other jobs need.
-        if: matrix.suite == 'unit' && matrix.shard == 'cmd'
-        shell: bash
-        run: go build ./...
-
-      - name: Vet
-        if: matrix.suite == 'unit' && matrix.shard == 'cmd'
-        shell: bash
-        run: go vet ./...
-
       - name: Test Unit
         if: matrix.suite == 'unit'
         shell: bash
@@ -832,21 +829,34 @@ jobs:
           UNIT_SHARD: ${{ matrix.shard }}
         # Shard cmd tests ./cmd/...; shard k/n tests every n-th of the other
         # packages, so each package is in exactly one shard.
-        # -p 1 serializes package builds/links. -parallel only limits test-level
-        # parallelism within a binary, not `go test`'s own build parallelism
-        # (default = NumCPU); linking several test binaries at once exceeded the
-        # windows-latest runner's page-file commit limit ("VirtualAlloc ...
-        # errno=1455 / fatal error: out of memory" in cmd/link).
+        # testlanes builds the test binaries one at a time: linking several at
+        # once exceeded the windows-latest runner's page-file commit limit
+        # ("VirtualAlloc ... errno=1455 / fatal error: out of memory" in
+        # cmd/link). It runs the finished ones four at a time, and the tests of
+        # cmd in four parts.
+        # The cmd shard also proves that the whole module builds and vets on
+        # Windows, next to its tests. go build links nothing for more than one
+        # package, so it does not add a linker.
         run: |
           set -euo pipefail
+          split=()
+          checks=""
           if [ "$UNIT_SHARD" = cmd ]; then
             pkgs=./cmd/...
+            split=(-split 'cmd=^TestCommands_InADamagedPlace$' -split 'cmd=^TestCommands_WithSettings$' -split 'cmd=^Test[A-E]')
+            (go build ./... && go vet ./...) > "$RUNNER_TEMP/checks.log" 2>&1 &
+            checks=$!
           else
             pkgs=$(go list ./pkg/... ./ | awk -v k="${UNIT_SHARD%/*}" -v n="${UNIT_SHARD#*/}" 'NR % n == k % n')
           fi
           [ -n "$pkgs" ] || { echo "shard $UNIT_SHARD has no packages" >&2; exit 1; }
           # shellcheck disable=SC2086 # pkgs is a list of packages
-          go test -p 1 -short -failfast -parallel 1 -count=1 -timeout=20m $pkgs
+          go run ./tools/testlanes "${split[@]}" -- -short -failfast -parallel 1 -count=1 -timeout=20m $pkgs
+          if [ -n "$checks" ] && ! wait "$checks"; then
+            cat "$RUNNER_TEMP/checks.log"
+            echo "go build or go vet failed on Windows" >&2
+            exit 1
+          fi
 
       - name: Test Integration
         if: matrix.suite == 'integration'
@@ -854,9 +864,8 @@ jobs:
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # the Docker deploy test reads releases/latest; no token hits the rate limit
-        # Same -p 1 -parallel 1 constraint as the unit-test step above (linking
-        # several test binaries at once exceeds the runner's page-file commit limit).
-        run: go test -p 1 -parallel 1 -count=1 -timeout=20m ./tests/integration/...
+        # testlanes: see the unit-test step above.
+        run: go run ./tools/testlanes -- -parallel 1 -count=1 -timeout=20m ./tests/integration/...
 
       - name: Build kdeps binary for e2e
         if: matrix.suite == 'e2e'
@@ -873,7 +882,8 @@ jobs:
         timeout-minutes: 20
         env:
           KDEPS_MEMORY_DB_PATH: ":memory:"
-          E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs a fifth of the suite, by time
+          E2E_SHARD: ${{ matrix.shard }}  # tests/e2e/e2e.sh runs a quarter of the suite, by time
+          E2E_LANES: 3  # scenarios that run at the same time
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # bundle build reads releases/latest; no token hits the rate limit
         # exec: the step's own bash becomes the e2e shell. A shard twice died
         # with exit code 3840 (SIGTERM) and no line from the e2e shell's TERM
