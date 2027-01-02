@@ -43,6 +43,8 @@ This needs a kdeps release after 3.49.0.
 
 In the folder of the project, you can leave out the name. In place of the name you can give the port, or the folder, such as `kdeps stop ./my-agent`.
 
+To ask the agent something, in a release after 3.50.0: [`kdeps ask "Hello!"`](/workflow/ask-your-agent).
+
 ## See what runs
 
 ```bash

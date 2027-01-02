@@ -63,22 +63,40 @@ var (
 // PATCH when it has one of them. A route with * has no form, because nobody can
 // say what is in its place.
 func Forms(workflow *domain.Workflow) []formpage.Form {
+	forms := formsOf(workflow, func(methods []string) []string { return []string{formMethod(methods)} })
+	return slices.DeleteFunc(forms, func(f formpage.Form) bool { return strings.Contains(f.Path, "*") })
+}
+
+// MethodForms are the forms of the routes with one form for each method of a
+// route, the one of Forms first. They include the routes with *.
+func MethodForms(workflow *domain.Workflow) []formpage.Form {
+	return formsOf(workflow, func(methods []string) []string {
+		first := formMethod(methods)
+		all := []string{first}
+		for _, method := range methods {
+			if method = strings.ToUpper(method); !slices.Contains(all, method) {
+				all = append(all, method)
+			}
+		}
+		return all
+	})
+}
+
+func formsOf(workflow *domain.Workflow, choose func(methods []string) []string) []formpage.Form {
 	if workflow == nil || workflow.Settings.APIServer == nil {
 		return nil
 	}
 	var forms []formpage.Form
 	for _, route := range workflow.Settings.APIServer.Routes {
-		if strings.Contains(route.Path, "*") {
-			continue
+		for _, method := range choose(route.Methods) {
+			form := formpage.Form{
+				Method: method, Path: route.Path, Public: route.Public, Background: route.Background,
+				Fields: routeFields(workflow, method, route.Path),
+			}
+			form.Title = cmp.Or(strings.TrimSpace(route.Description), routeTitle(workflow, route.Path))
+			form.Button = "Send"
+			forms = append(forms, form)
 		}
-		method := formMethod(route.Methods)
-		form := formpage.Form{
-			Method: method, Path: route.Path, Public: route.Public, Background: route.Background,
-			Fields: routeFields(workflow, method, route.Path),
-		}
-		form.Title = cmp.Or(strings.TrimSpace(route.Description), routeTitle(workflow, route.Path))
-		form.Button = "Send"
-		forms = append(forms, form)
 	}
 	return forms
 }
