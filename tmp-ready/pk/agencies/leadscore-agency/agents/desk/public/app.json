@@ -1,0 +1,1037 @@
+{
+ "name": "leadscore-agency",
+ "version": "1.1.5",
+ "docs": "https://github.com/kdeps/packages/tree/main/agencies/leadscore-agency#readme",
+ "title": "Lead score",
+ "accent": "#b45309",
+ "tagline": "Scores each lead from 0 to 100 with the rules behind the score, and checks the score for accuracy and fairness.",
+ "actions": [
+  {
+   "id": "score",
+   "title": "Score a lead",
+   "method": "POST",
+   "path": "/api/v1/leads",
+   "group": "Leads",
+   "prefill": true,
+   "hint": "Every field is optional: a field that you leave empty is \"not known\". The reader agent takes facts from the note; the rules give the score.",
+   "slow": "With a note, local models read and explain: about 30 seconds. With no model, 50 ms.",
+   "button": "Score the lead",
+   "fields": [
+    {
+     "name": "name",
+     "label": "Name"
+    },
+    {
+     "name": "company",
+     "label": "Company"
+    },
+    {
+     "name": "email",
+     "label": "Email"
+    },
+    {
+     "name": "phone",
+     "label": "Phone"
+    },
+    {
+     "name": "title",
+     "label": "Job title"
+    },
+    {
+     "name": "source",
+     "label": "Source",
+     "placeholder": "referral, event, web, cold_list"
+    },
+    {
+     "name": "note",
+     "label": "Note",
+     "type": "textarea",
+     "help": "Free text. The reader takes the company size, the role, the time to buy, a demo request and a budget from it"
+    },
+    {
+     "name": "segment",
+     "label": "Segment",
+     "help": "A group for the fairness check, such as a region"
+    },
+    {
+     "name": "industry",
+     "label": "Industry"
+    },
+    {
+     "name": "role",
+     "label": "Role",
+     "type": "select",
+     "options": [
+      "decision_maker",
+      "influencer",
+      "user"
+     ]
+    },
+    {
+     "name": "employees",
+     "label": "Employees",
+     "type": "number"
+    },
+    {
+     "name": "visits",
+     "label": "Visits",
+     "type": "number"
+    },
+    {
+     "name": "pricing_views",
+     "label": "Views of the pricing page",
+     "type": "number"
+    },
+    {
+     "name": "timeline_days",
+     "label": "Wants to buy in (days)",
+     "type": "number"
+    },
+    {
+     "name": "replied",
+     "label": "Replied",
+     "type": "bool"
+    },
+    {
+     "name": "demo_requested",
+     "label": "Asked for a demo or a quote",
+     "type": "bool"
+    },
+    {
+     "name": "budget_confirmed",
+     "label": "Has a budget",
+     "type": "bool"
+    },
+    {
+     "name": "urgency",
+     "label": "Urgency",
+     "type": "select",
+     "options": [
+      "emergency",
+      "urgent",
+      "routine"
+     ]
+    },
+    {
+     "name": "ref",
+     "label": "Your id of the lead"
+    },
+    {
+     "name": "read_note",
+     "label": "Read the note with a model",
+     "type": "bool",
+     "placeholder": "yes"
+    },
+    {
+     "name": "explain",
+     "label": "Explain with a model",
+     "type": "bool",
+     "placeholder": "yes"
+    }
+   ],
+   "examples": [
+    {
+     "label": "Maria, with a note",
+     "values": {
+      "name": "Maria Okafor",
+      "company": "Harbor Freight Lines",
+      "email": "maria@harborfreight.example",
+      "source": "referral",
+      "segment": "south",
+      "pricing_views": 2,
+      "note": "Spoke at the trade fair. She runs operations and signs the contracts herself. About 180 staff across two depots. They want a new system live before the end of this quarter and asked us to send a quote."
+     }
+    },
+    {
+     "label": "Fields only, no model",
+     "values": {
+      "name": "Sam Ortiz",
+      "company": "Ortiz Dental",
+      "email": "sam@ortiz.example",
+      "title": "Owner",
+      "source": "web",
+      "employees": 9,
+      "visits": 6,
+      "pricing_views": 1,
+      "replied": true,
+      "read_note": false,
+      "explain": false
+     }
+    },
+    {
+     "label": "Load 24 demo leads with outcomes",
+     "runs": [
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 01",
+        "company": "Company 01",
+        "email": "lead01@example.com",
+        "segment": "north",
+        "source": "referral",
+        "title": "Chief Operating Officer",
+        "employees": 640,
+        "visits": 12,
+        "pricing_views": 3,
+        "replied": true,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 30
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 02",
+        "company": "Company 02",
+        "email": "lead02@example.com",
+        "segment": "north",
+        "source": "referral",
+        "title": "Head of Sales",
+        "employees": 210,
+        "visits": 8,
+        "pricing_views": 2,
+        "replied": true,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 60
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 03",
+        "company": "Company 03",
+        "email": "lead03@example.com",
+        "segment": "north",
+        "source": "web",
+        "title": "Sales Manager",
+        "employees": 95,
+        "visits": 6,
+        "pricing_views": 1,
+        "replied": true,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 90
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 04",
+        "company": "Company 04",
+        "email": "lead04@example.com",
+        "segment": "north",
+        "source": "web",
+        "title": "Director of Operations",
+        "employees": 320,
+        "visits": 16,
+        "pricing_views": 4,
+        "replied": true,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 45
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 05",
+        "company": "Company 05",
+        "email": "lead05@example.com",
+        "segment": "north",
+        "source": "referral",
+        "title": "Founder",
+        "employees": 40,
+        "visits": 5,
+        "pricing_views": 1,
+        "replied": false,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 30
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": false
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 06",
+        "company": "Company 06",
+        "email": "lead06@example.com",
+        "segment": "north",
+        "source": "web",
+        "title": "Analyst",
+        "employees": 75,
+        "visits": 3,
+        "pricing_views": 0,
+        "replied": false,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": false
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 07",
+        "company": "Company 07",
+        "email": "lead07@example.com",
+        "segment": "north",
+        "source": "event",
+        "title": "VP Marketing",
+        "employees": 150,
+        "visits": 7,
+        "pricing_views": 2,
+        "replied": true,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 120
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 08",
+        "company": "Company 08",
+        "email": "lead08@example.com",
+        "segment": "north",
+        "source": "web",
+        "title": "Owner",
+        "employees": 8,
+        "visits": 2,
+        "pricing_views": 0,
+        "replied": false,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": false
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 09",
+        "company": "Company 09",
+        "email": "lead09@example.com",
+        "segment": "north",
+        "source": "referral",
+        "title": "Operations Manager",
+        "employees": 60,
+        "visits": 9,
+        "pricing_views": 1,
+        "replied": true,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 90
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 10",
+        "company": "Company 10",
+        "email": "lead10@example.com",
+        "segment": "north",
+        "source": "web",
+        "title": "Intern",
+        "employees": 500,
+        "visits": 1,
+        "pricing_views": 0,
+        "replied": false,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 400
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": false
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 11",
+        "company": "Company 11",
+        "email": "lead11@example.com",
+        "segment": "north",
+        "source": "event",
+        "title": "Sales Lead",
+        "employees": 130,
+        "visits": 4,
+        "pricing_views": 1,
+        "replied": false,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": false
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 12",
+        "company": "Company 12",
+        "email": "lead12@example.com",
+        "segment": "north",
+        "source": "referral",
+        "title": "Chief Executive Officer",
+        "employees": 25,
+        "visits": 10,
+        "pricing_views": 3,
+        "replied": true,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 20
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 13",
+        "company": "Company 13",
+        "email": "lead13@example.com",
+        "segment": "south",
+        "source": "cold_list",
+        "title": "Chief Operating Officer",
+        "employees": 580,
+        "visits": 11,
+        "pricing_views": 3,
+        "replied": true,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 30
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 14",
+        "company": "Company 14",
+        "email": "lead14@example.com",
+        "segment": "south",
+        "source": "cold_list",
+        "title": "Head of Sales",
+        "employees": 190,
+        "visits": 9,
+        "pricing_views": 2,
+        "replied": true,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 60
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 15",
+        "company": "Company 15",
+        "email": "lead15@example.com",
+        "segment": "south",
+        "source": "cold_list",
+        "title": "Sales Manager",
+        "employees": 8,
+        "visits": 6,
+        "pricing_views": 1,
+        "replied": true,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 90
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 16",
+        "company": "Company 16",
+        "email": "lead16@example.com",
+        "segment": "south",
+        "source": "event",
+        "title": "Director of Operations",
+        "employees": 7,
+        "visits": 15,
+        "pricing_views": 4,
+        "replied": true,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 45
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 17",
+        "company": "Company 17",
+        "email": "lead17@example.com",
+        "segment": "south",
+        "source": "cold_list",
+        "title": "Founder",
+        "employees": 6,
+        "visits": 5,
+        "pricing_views": 1,
+        "replied": false,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 30
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": false
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 18",
+        "company": "Company 18",
+        "email": "lead18@example.com",
+        "segment": "south",
+        "source": "cold_list",
+        "title": "Analyst",
+        "employees": 9,
+        "visits": 3,
+        "pricing_views": 0,
+        "replied": false,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": false
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 19",
+        "company": "Company 19",
+        "email": "lead19@example.com",
+        "segment": "south",
+        "source": "cold_list",
+        "title": "VP Marketing",
+        "employees": 140,
+        "visits": 7,
+        "pricing_views": 2,
+        "replied": true,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 120
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 20",
+        "company": "Company 20",
+        "email": "lead20@example.com",
+        "segment": "south",
+        "source": "event",
+        "title": "Owner",
+        "employees": 5,
+        "visits": 2,
+        "pricing_views": 0,
+        "replied": false,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": false
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 21",
+        "company": "Company 21",
+        "email": "lead21@example.com",
+        "segment": "south",
+        "source": "cold_list",
+        "title": "Operations Manager",
+        "employees": 9,
+        "visits": 8,
+        "pricing_views": 1,
+        "replied": true,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 90
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 22",
+        "company": "Company 22",
+        "email": "lead22@example.com",
+        "segment": "south",
+        "source": "cold_list",
+        "title": "Intern",
+        "employees": 450,
+        "visits": 1,
+        "pricing_views": 0,
+        "replied": false,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 400
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": false
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 23",
+        "company": "Company 23",
+        "email": "lead23@example.com",
+        "segment": "south",
+        "source": "cold_list",
+        "title": "Sales Lead",
+        "employees": 8,
+        "visits": 4,
+        "pricing_views": 1,
+        "replied": false,
+        "demo_requested": false,
+        "explain": false,
+        "read_note": false
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": false
+       }
+      },
+      {
+       "action": "score",
+       "values": {
+        "name": "Lead 24",
+        "company": "Company 24",
+        "email": "lead24@example.com",
+        "segment": "south",
+        "source": "cold_list",
+        "title": "Chief Executive Officer",
+        "employees": 4,
+        "visits": 10,
+        "pricing_views": 3,
+        "replied": true,
+        "demo_requested": true,
+        "explain": false,
+        "read_note": false,
+        "timeline_days": 20
+       }
+      },
+      {
+       "action": "outcome",
+       "values": {
+        "id": "{{last.id}}",
+        "won": true
+       }
+      }
+     ],
+     "then": "leads"
+    }
+   ],
+   "view": {
+    "lead": [
+     "summary",
+     "next_step"
+    ],
+    "order": [
+     "score",
+     "grade",
+     "id",
+     "reasons",
+     "factors",
+     "unknown",
+     "from_note"
+    ]
+   }
+  },
+  {
+   "id": "leads",
+   "title": "Leads",
+   "method": "GET",
+   "path": "/api/v1/leads",
+   "auto": true,
+   "hint": "The leads, the best first, each with its top three factors.",
+   "fields": [
+    {
+     "name": "grade",
+     "label": "Grade",
+     "type": "select",
+     "options": [
+      "hot",
+      "warm",
+      "cold"
+     ],
+     "placeholder": "all"
+    }
+   ],
+   "view": {
+    "columns": {
+     "leads": [
+      "id",
+      "name",
+      "company",
+      "score",
+      "grade",
+      "reasons",
+      "outcome"
+     ]
+    }
+   }
+  },
+  {
+   "id": "outcome",
+   "title": "Record won or lost",
+   "method": "POST",
+   "path": "/api/v1/outcome",
+   "hint": "Tell the desk how a lead ended. The accuracy check needs it.",
+   "button": "Record",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Id of the lead",
+     "type": "number",
+     "required": true
+    },
+    {
+     "name": "won",
+     "label": "Won",
+     "type": "bool",
+     "required": true,
+     "placeholder": "choose"
+    }
+   ]
+  },
+  {
+   "id": "rules",
+   "title": "Rules",
+   "method": "GET",
+   "path": "/api/v1/rules",
+   "group": "Rules and checks",
+   "auto": true,
+   "hint": "The scoring rules. Rules with the same factor answer one question, so only the one with the most points counts.",
+   "view": {
+    "columns": {
+     "rules": [
+      "id",
+      "factor",
+      "label",
+      "points",
+      "kind",
+      "field",
+      "op",
+      "value",
+      "enabled"
+     ]
+    }
+   }
+  },
+  {
+   "id": "rule",
+   "title": "Add or change a rule",
+   "method": "POST",
+   "path": "/api/v1/rules",
+   "hint": "With an id, change the points, the label or turn the rule off. With no id, add a rule. Every lead is then scored again.",
+   "button": "Save the rule",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Id (to change a rule)",
+     "type": "number"
+    },
+    {
+     "name": "enabled",
+     "label": "Enabled",
+     "type": "bool"
+    },
+    {
+     "name": "points",
+     "label": "Points",
+     "type": "number"
+    },
+    {
+     "name": "label",
+     "label": "Label"
+    },
+    {
+     "name": "factor",
+     "label": "Factor"
+    },
+    {
+     "name": "field",
+     "label": "Field of the lead"
+    },
+    {
+     "name": "op",
+     "label": "Test",
+     "type": "select",
+     "options": [
+      "eq",
+      "gte",
+      "lte",
+      "yes",
+      "no",
+      "unknown"
+     ]
+    },
+    {
+     "name": "value",
+     "label": "Value"
+    }
+   ],
+   "examples": [
+    {
+     "label": "Add: works in logistics +9",
+     "values": {
+      "factor": "industry",
+      "field": "industry",
+      "op": "eq",
+      "value": "logistics",
+      "points": 9,
+      "label": "Works in logistics"
+     }
+    },
+    {
+     "label": "Turn off rule 9",
+     "values": {
+      "id": 9,
+      "enabled": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "accuracy",
+   "title": "Accuracy check",
+   "method": "GET",
+   "path": "/api/v1/accuracy",
+   "auto": true,
+   "hint": "Does a higher grade win more often, and does each rule point the right way? Numbers only, from the leads with an outcome.",
+   "view": {
+    "order": [
+     "findings"
+    ]
+   }
+  },
+  {
+   "id": "fairness",
+   "title": "Fairness check",
+   "method": "GET",
+   "path": "/api/v1/fairness",
+   "auto": true,
+   "hint": "Does one group score lower for its profile alone? Each group is compared with all the other leads.",
+   "fields": [
+    {
+     "name": "by",
+     "label": "Compare by",
+     "type": "select",
+     "options": [
+      "segment",
+      "source",
+      "industry"
+     ],
+     "required": true,
+     "default": "segment"
+    }
+   ],
+   "view": {
+    "order": [
+     "findings"
+    ]
+   }
+  },
+  {
+   "id": "ask",
+   "title": "Ask a question",
+   "method": "POST",
+   "path": "/api/v1/ask",
+   "group": "Ask",
+   "hint": "Ask about the leads and their scores in plain words. An agent loop writes its own SELECT statements; it cannot change the data.",
+   "slow": "An agent loop with a local model: 1 to 4 minutes.",
+   "button": "Ask",
+   "prefill": true,
+   "fields": [
+    {
+     "name": "question",
+     "label": "Question",
+     "type": "textarea",
+     "required": true,
+     "rows": 2
+    }
+   ],
+   "examples": [
+    {
+     "label": "Which hot leads have no outcome...",
+     "values": {
+      "question": "Which hot leads have no outcome yet?"
+     }
+    },
+    {
+     "label": "What is the average score for e...",
+     "values": {
+      "question": "What is the average score for each source?"
+     }
+    }
+   ],
+   "view": {
+    "lead": [
+     "answer"
+    ]
+   }
+  }
+ ]
+}
