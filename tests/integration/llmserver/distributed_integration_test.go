@@ -162,6 +162,11 @@ func TestStockRecipesBehindTheRouterWithoutKubernetes(t *testing.T) {
 		if got := strings.Contains(router.Files[export.StandaloneConfigFile], "metrics-data-source"); got != metrics {
 			t.Errorf("%s: the router reads metrics: %v, want %v", r.ID, got, metrics)
 		}
+		// The list of --watch with one server out has the same form.
+		rest, restErr := export.StandaloneEndpoints(router.Servers[1:], &r)
+		if restErr != nil || strings.Contains(rest, "10.0.0.10") || !strings.Contains(rest, "10.0.0.11") {
+			t.Errorf("%s: the list without the first server: %v\n%s", r.ID, restErr, rest)
+		}
 		list := router.Files[export.StandaloneEndpointsFile]
 		if got := strings.Contains(list, "llm-d.ai/engine-type: "+r.ID); got != metrics {
 			t.Errorf("%s: the server list names the engine: %v, want %v", r.ID, got, metrics)

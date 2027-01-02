@@ -12,7 +12,12 @@ browser -> https://agent.example.com -> Caddy (HTTPS) -> kdeps (this server only
 
 [Caddy](https://caddyserver.com/) is a small web server. It gets the HTTPS certificate and renews it. kdeps listens on the server itself only, so nobody can go around the HTTPS.
 
-To show the agent for an hour, you need no server: see [Show your agent to other people](/workflow/share).
+::: tip New to servers?
+This page is for a person who has worked on a Linux server before. If you have not, there are two easier ways:
+
+- **Keep the agent on your own computer.** [Show your agent to other people](/workflow/share) needs no server. It works while the computer is on.
+- **Let a coding assistant do these steps with you.** See [Build an agent with an AI assistant](/workflow/ai-assistant#_5-change-it).
+:::
 
 ## What you need
 
@@ -49,7 +54,7 @@ A new project prints nothing: go to [Set two limits](#set-two-limits). If the co
 
 ### Set two limits
 
-Your `workflow.yaml` has `deploy:` and `apiServer:` already. Add the three other lines below them:
+Your `workflow.yaml` has the lines `deploy:` and `apiServer:` already. Do not write them again. Add `limits:` and `tokens:` below `deploy:`, and `trustedProxies:` below `apiServer:`, with the spaces shown here:
 
 ```yaml
 # workflow.yaml

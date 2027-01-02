@@ -19,14 +19,20 @@
 package cmd
 
 import (
+	"bytes"
+	"context"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/llmserver/catalog"
 	llmexport "github.com/kdeps/kdeps/v3/pkg/llmserver/export"
 )
 
@@ -208,5 +214,161 @@ func TestLLMRouterWrongInput(t *testing.T) {
 		if out, err := runLLM(t, tc.args...); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: want %q, got %v\n%s", name, tc.want, err, out)
 		}
+	}
+}
+
+// flakyServer is a stand-in model server that can stop answering well.
+func flakyServer(t *testing.T) (string, *atomic.Bool) {
+	t.Helper()
+	down := &atomic.Bool{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if down.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return strings.TrimPrefix(srv.URL, "http://"), down
+}
+
+// watchOf makes the watch of a router for the servers, with its list on disk.
+func watchOf(t *testing.T, out io.Writer, servers ...string) *routerWatch {
+	t.Helper()
+	entry, err := catalog.Get("ollama")
+	if err != nil {
+		t.Fatal(err)
+	}
+	router, err := llmexport.GenerateStandaloneRouter(llmexport.StandaloneRouterOptions{
+		Recipe: &entry.Recipe, Servers: servers,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err = writeRouterFiles(dir, router.Files); err != nil {
+		t.Fatal(err)
+	}
+	return &routerWatch{
+		recipe: &entry.Recipe, servers: router.Servers, out: out,
+		path:  filepath.Join(dir, filepath.FromSlash(llmexport.StandaloneEndpointsFile)),
+		fails: make([]int, len(router.Servers)),
+	}
+}
+
+// listed says if the list that the router reads has the server.
+func listed(t *testing.T, w *routerWatch, server string) bool {
+	t.Helper()
+	list, err := os.ReadFile(w.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, port, _ := net.SplitHostPort(server)
+	return strings.Contains(string(list), `"`+port+`"`)
+}
+
+func TestLLMRouterWatchTakesAStoppedServerOutAndBack(t *testing.T) {
+	var out bytes.Buffer
+	good, _ := flakyServer(t)
+	flaky, down := flakyServer(t)
+	w := watchOf(t, &out, good, flaky)
+	check := func() {
+		t.Helper()
+		if err := w.check(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	check()
+	if !listed(t, w, good) || !listed(t, w, flaky) || out.Len() != 0 {
+		t.Fatalf("two servers that answer stay in the list, with no message: %s", out.String())
+	}
+
+	// One check with no answer can be a slow server: it stays.
+	down.Store(true)
+	check()
+	if !listed(t, w, flaky) {
+		t.Fatal("one failed check took the server out")
+	}
+	check()
+	if listed(t, w, flaky) || !listed(t, w, good) {
+		t.Fatal("after two failed checks the server must be out, and the other one in")
+	}
+	if !strings.Contains(out.String(), flaky+" does not answer: out of the list of the router (1 left)") {
+		t.Errorf("message: %s", out.String())
+	}
+
+	// More failed checks write no more messages.
+	before := out.Len()
+	check()
+	if out.Len() != before {
+		t.Errorf("a server that is still out got a second message: %s", out.String())
+	}
+
+	// The first good answer brings it back.
+	down.Store(false)
+	check()
+	if !listed(t, w, flaky) {
+		t.Fatal("the server answers again and is not back in the list")
+	}
+	if !strings.Contains(out.String(), flaky+" answers again: back in the list of the router (2 now)") {
+		t.Errorf("message: %s", out.String())
+	}
+}
+
+// With no server left the list is empty, which the router accepts.
+func TestLLMRouterWatchAllServersStopped(t *testing.T) {
+	var out bytes.Buffer
+	w := watchOf(t, &out, closedPort(t))
+	for range llmRouterWatchFails {
+		if err := w.check(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list, err := os.ReadFile(w.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(list), "endpoints: []") {
+		t.Errorf("want an empty list, got:\n%s", list)
+	}
+}
+
+// A check that the end of the watch cut short takes no server out.
+func TestLLMRouterWatchStops(t *testing.T) {
+	var out bytes.Buffer
+	good, _ := flakyServer(t)
+	w := watchOf(t, &out, good)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := w.run(ctx, time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	if w.fails[0] != 0 || !listed(t, w, good) {
+		t.Error("the end of the watch counted as a failed check")
+	}
+}
+
+func TestLLMRouterWatchCommand(t *testing.T) {
+	_, err := runLLM(t, "router", "--engine", "ollama", "--server", closedPort(t), "-o", t.TempDir(),
+		"--watch", "--watch-every", "10ms")
+	if err == nil || !strings.Contains(err.Error(), "too short") {
+		t.Fatalf("want the error for a short --watch-every, got %v", err)
+	}
+
+	// The command watches until its context ends.
+	ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
+	defer cancel()
+	var out bytes.Buffer
+	c := newModelServerCmd()
+	c.SetOut(&out)
+	c.SetErr(&out)
+	c.SetArgs([]string{"router", "--engine", "ollama", "--server", closedPort(t), "-o", t.TempDir(), "--watch"})
+	if err = c.ExecuteContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "Watching the model servers every 5s") {
+		t.Errorf("output:\n%s", out.String())
+	}
+	if strings.Contains(out.String(), "Add --watch") {
+		t.Errorf("--watch is on, and the output says to add it:\n%s", out.String())
 	}
 }
