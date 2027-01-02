@@ -74,7 +74,7 @@ func TestNoHomeFolder(t *testing.T) {
 	assert.Empty(t, readModelRecords())
 	writeModelRecords(map[string]*modelRecord{"m": {}})
 	assert.Nil(t, userAssetFS("harness"))
-	_ = TokenScopeWarning("no_such_tool")
+	_, _ = CheckTokenScope("no_such_tool")
 }
 
 // The folder that kdeps runs in can be deleted under it.

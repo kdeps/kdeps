@@ -6,7 +6,9 @@ A ChatGPT-like page in your browser. It remembers each conversation, and nothing
 
 ## You need
 
-1.1 GB or more of disk space for the model, which downloads on the first message.
+1.1 GB or more of disk space for the model, and a computer with 4 GB of memory (8 GB for the larger models). The model downloads on the first message.
+
+Without a graphics card, an answer takes up to 20 seconds with the smallest model. A larger model is slower.
 
 ## Run
 

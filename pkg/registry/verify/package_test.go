@@ -168,7 +168,7 @@ func TestPackage_OnlyModelIsTheStandIn(t *testing.T) {
 	})
 	require.Len(t, onlyPybot, 1)
 	assert.Contains(t, onlyPybot[0], "WARN")
-	assert.Contains(t, onlyPybot[0], "the only model of this package is pybot")
+	assert.Contains(t, onlyPybot[0], "this package answers with pybot")
 
 	for name, files := range map[string]map[string]string{
 		"no model step":         {"workflow.yaml": goodProject},

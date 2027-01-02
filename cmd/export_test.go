@@ -58,7 +58,7 @@ func TestExportISO_InvalidPath(t *testing.T) {
 	flags := &cmd.ExportFlags{}
 	err := cmd.ExportISOInternal(&cobra.Command{}, []string{"/nonexistent/path"}, flags)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to access path")
+	assert.Contains(t, err.Error(), "does not exist")
 }
 
 func TestExportISO_ShowConfig(t *testing.T) {

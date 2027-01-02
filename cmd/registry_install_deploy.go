@@ -137,13 +137,7 @@ func installRegistryComponent(cmd *cobra.Command, manifest *domain.KdepsPkg, src
 	printPackageTokens(w, destDir)
 	printBoughtNotice(w, manifest, destDir)
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Usage in your workflow:")
-	inputs, _ := componentInputs(destDir)
-	for line := range strings.Lines(componentUsage(manifest.Name, inputs)) {
-		fmt.Fprint(w, "  "+line)
-	}
-	fmt.Fprintln(w)
-	fmt.Fprintf(w, "Documentation: kdeps info %s\n", manifest.Name)
+	fmt.Fprintln(w, notices.Text("install.component_next", "name", manifest.Name))
 	return nil
 }
 

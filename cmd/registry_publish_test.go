@@ -22,6 +22,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -29,7 +30,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const verifyProject = "apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: test\n  version: 1.0.0\n  description: Reads invoices\n"
+const verifyProject = "apiVersion: kdeps.io/v1\nkind: Workflow\nmetadata:\n  name: test\n  version: 1.0.0\n  description: Reads invoices\n  targetActionId: act\n" +
+	"resources:\n  - actionId: act\n    apiResponse:\n      success: true\n"
 
 func TestDoRegistryVerify_CleanDir(t *testing.T) {
 	dir := t.TempDir()
@@ -43,8 +45,24 @@ func TestDoRegistryVerify_CleanDir(t *testing.T) {
 	assert.Contains(t, buf.String(), "test 1.0.0 (workflow) can be published.")
 }
 
+func TestDoRegistryVerify_NoProject(t *testing.T) {
+	err := doRegistryVerify(&cobra.Command{}, t.TempDir())
+	require.ErrorContains(t, err, "run kdeps publish in a project folder")
+}
+
+// A project that kdeps validate refuses is not ready for other people.
+func TestDoRegistryVerify_MistakeInTheProject(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"),
+		[]byte(strings.Replace(verifyProject, "targetActionId: act", "targetActionId: nope", 1)), 0600))
+	err := doRegistryVerify(&cobra.Command{}, dir)
+	require.ErrorContains(t, err, "nope")
+	require.ErrorContains(t, err, "Correct this before you publish")
+}
+
 func TestDoRegistryVerify_WithErrors(t *testing.T) {
 	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "workflow.yaml"), []byte(verifyProject), 0600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "res.yaml"), []byte(`
 chat:
   apiKey: "sk-hardcoded-key"

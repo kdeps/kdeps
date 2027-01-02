@@ -51,7 +51,6 @@ kdeps checks the project, and prints the commands that are still necessary. For 
 
 ```text
 Error: my-agent 1.0.0 is not on GitHub yet. Do these steps:
-  kdeps validate
   git init -b main
   git add .
   git commit -m "Release 1.0.0"

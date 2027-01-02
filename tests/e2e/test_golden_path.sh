@@ -99,7 +99,7 @@ gp_run() {
     out=$("$KDEPS_BIN" run workflow.yaml </dev/null 2>&1)
     rc=$?
     if [ "$rc" -ne 0 ] && [ "$(grep -c "requires KDEPS_API_AUTH_TOKEN" <<<"$out")" = 1 ] &&
-        grep -q "kdeps run --dev makes a token.*set KDEPS_API_AUTH_TOKEN" <<<"$out" &&
+        grep -q "add --dev to the command.*set KDEPS_API_AUTH_TOKEN" <<<"$out" &&
         ! grep -q "Missing runtime configuration" <<<"$out" &&
         ! grep -q "scale to zero" <<<"$out"; then
         test_passed "golden path - no token gives one clear error"

@@ -35,6 +35,7 @@ We ran 143 projects with 3.50.0 and with the code after it: a new project of eac
 
 | Your project | What to do |
 |---|---|
+| Makes programs for several kinds of computers: `kdeps build --to binary` with no `--arch` | Add `--arch all`. With no `--arch`, the command now makes one program, for the kind of computer that it runs on. |
 | Has a value in `response:` that is a broken call, such as `get('q)` | Correct the value: the new version does not start the agent. `kdeps validate` shows the line. |
 | Has an expression with `let` and the name of a function, such as `let first = rows[0]` | Give the value another name: the new version does not start the agent. `kdeps validate` shows the step. |
 | Has a script that reads the table of `kdeps search` | Add `--verbose` to the command. |
@@ -81,6 +82,13 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 - `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
 - `kdeps edit` opens `workflow.yaml`, and `kdeps edit STEP` opens a step. It no longer opens a formula by its name alone: use `kdeps edit --formula NAME` (after 3.50.0).
 - Six commands that did the work of another one, or had an unclear name, are now a part of it or have a new name: `kdeps publish --check`, `kdeps explain functions`, `kdeps install --profile`, `kdeps store trust`, `kdeps allow` and `remove` in place of `rm`. `kdeps explain formatMoney` shows a function too. See [Names that changed](/reference/cli#names-that-changed).
+- `kdeps build --to binary` makes one program, for your kind of computer, and downloads nothing for it. `--arch all` makes one of each, as before.
+- A program of `kdeps build --to binary` no longer names kdeps commands, which the person who runs it does not have. `./my-agent --token` prints the API token that `--dev` made.
+- `kdeps build` prints one line for each step of the Docker build, and the last lines when it fails. `--verbose` shows each line, as before. It says at once when Docker does not run.
+- `kdeps publish` also looks for the mistakes that `kdeps validate` finds, and stops with them.
+- New: `kdeps info my-agent-1.0.0.kdeps` says what a package file is and which values it needs, before you run it.
+- `kdeps add NAME` takes a component that you got with `kdeps install NAME`, and copies it into the project.
+- `kdeps allow` refuses a mistyped name.
 - One flag for one thing: each command that can print JSON has `--json`. `kdeps validate`, `map`, `usage`, `chats` and `feedback` keep `--format json` too. `kdeps running` and `kdeps history` have only `--json`. `kdeps model NAME --dry-run` shows the change and writes nothing, as in the other commands that change something: it was `--plan`. An old flag fails and names the new one.
 - The help writes each argument in one way: `[PROJECT]` is a folder, its `workflow.yaml`, a package or the name of an installed agent. `kdeps commands` has the commands to check a project, and those to see how an agent answers, in groups of their own.
 - The description of a component says what you can do with it, in `kdeps search`, `kdeps info` and the Tab key. In a chat with tools, the model reads the new text too. `kdeps upgrade` gets the new text.

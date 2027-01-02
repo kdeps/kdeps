@@ -143,7 +143,7 @@ Retries: TBD</textarea>
       event.preventDefault();
       button.disabled = true;
       const start = Date.now();
-      const wait = () => show('busy', `The reviewers read your document... ${Math.round((Date.now() - start) / 1000)} s\nWithout a graphics card this can take some minutes. The first time takes longer: the model (about 2.3 GB) downloads.`);
+      const wait = () => show('busy', `The reviewers read your document... ${Math.round((Date.now() - start) / 1000)} s\nWithout a graphics card this can take some minutes.`);
       wait();
       const timer = setInterval(wait, 1000);
       try {

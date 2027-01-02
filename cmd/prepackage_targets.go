@@ -21,15 +21,22 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"runtime"
 	"strings"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 )
 
-// An empty archFlag means "build all supported targets".
+// An empty archFlag is the kind of computer that runs kdeps.
+// archAll is the --arch value for a program of each target.
+const archAll = "all"
+
 func resolvePrepackageTargets(archFlag string) ([]archTarget, error) {
 	kdeps_debug.Log("enter: resolvePrepackageTargets")
-	if archFlag == "" {
+	switch archFlag {
+	case "":
+		archFlag = runtime.GOOS + "-" + runtime.GOARCH // this computer
+	case archAll:
 		return allArchTargets, nil
 	}
 
@@ -48,7 +55,7 @@ func resolvePrepackageTargets(archFlag string) ([]archTarget, error) {
 		}
 	}
 	return nil, fmt.Errorf(
-		"unsupported target %q (supported: linux-amd64, linux-arm64, darwin-amd64, darwin-arm64, windows-amd64)",
+		"unsupported target %q (supported: linux-amd64, linux-arm64, darwin-amd64, darwin-arm64, windows-amd64, and all for each of them)",
 		archFlag,
 	)
 }

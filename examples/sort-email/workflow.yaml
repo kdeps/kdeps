@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: sort-email
   description: "Sorts the emails of your inbox into folders, with a model on your computer"
-  version: "1.0.2"
+  version: "1.0.4"
   targetActionId: result
 
 deploy:

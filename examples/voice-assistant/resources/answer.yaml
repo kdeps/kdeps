@@ -6,7 +6,7 @@ validations:
 
 chat:
   model:
-    name: llama3.2  # downloads on the first question (about 1.1 GB)
+    name: llama3.2  # downloads on the first start (about 1.1 GB)
   context:
     scenario:
       - role: system

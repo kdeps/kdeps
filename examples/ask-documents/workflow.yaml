@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: ask-documents
   description: "A page that answers questions from your PDF and Word files, and shows the sentence that it read"
-  version: "1.0.1"
+  version: "1.0.3"
   targetActionId: response
 
 deploy:

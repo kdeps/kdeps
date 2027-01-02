@@ -6,7 +6,9 @@ Paste code in your browser and get a review. One agent looks for security proble
 
 ## You need
 
-2.3 GB or more of disk space for the model, which downloads the first time you start it.
+2.3 GB of disk space for the model, and a computer with 8 GB of memory. The model downloads at the first start.
+
+Without a graphics card, a review takes 15 seconds to a minute.
 
 ## Run
 
@@ -15,7 +17,7 @@ kdeps install codeguard-agency
 kdeps run codeguard-agency --dev
 ```
 
-Then open http://localhost:16408 when kdeps prints `Server ready!`.
+When kdeps prints `Server ready!`, open http://localhost:16408.
 
 ## Use it from a program
 

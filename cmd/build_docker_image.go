@@ -104,6 +104,10 @@ func buildImageInternal(cmd *cobra.Command, args []string, flags *BuildFlags) er
 	if flags.ShowDockerfile {
 		return handleDockerfileShow(cmd.Context(), builder, workflow)
 	}
+	// Before the downloads of the build.
+	if err = builder.Client.Reachable(processParent(cmd.Context())); err != nil {
+		return err
+	}
 
 	detach, err := attachKdeps(cmd.Context(), builder, pkg)
 	if err != nil {

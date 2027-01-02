@@ -29,6 +29,7 @@ import (
 	"github.com/spf13/cobra"
 
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
 
 // kagencyExtension is the file extension for packed agency archives.
@@ -39,16 +40,8 @@ const komponentExtension = ".komponent"
 
 // printAgencyPackageSuccess prints the post-package summary for agencies.
 func printAgencyPackageSuccess(archivePath string) {
-	fmt.Fprintln(os.Stdout, "Agency manifest validated")
-	fmt.Fprintln(os.Stdout, "Agent sub-directories collected")
-	fmt.Fprintln(os.Stdout, "Package created")
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintf(os.Stdout, "Created: %s\n", archivePath)
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, "Next steps:")
-	fmt.Fprintf(os.Stdout, "  kdeps run %s\n", shellPath(archivePath))
-	fmt.Fprintf(os.Stdout, "  kdeps build %s\n", archivePath)
-	fmt.Fprintf(os.Stdout, "  kdeps build --to iso %s\n", archivePath)
+	fmt.Fprintf(os.Stdout, "Created: %s\n\n", archivePath)
+	fmt.Fprintln(os.Stdout, notices.Text("build.package_next", "file", shellPath(archivePath)))
 }
 
 // PackageAgencyWithFlags packages an agency directory into a .kagency archive.

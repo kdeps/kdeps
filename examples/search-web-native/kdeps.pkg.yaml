@@ -1,5 +1,5 @@
 name: search-web-native
-version: "1.1.3"
+version: "1.1.5"
 type: workflow
 description: "Answers a question from a web search (DuckDuckGo by default)"
 tags:

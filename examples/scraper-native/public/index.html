@@ -85,7 +85,7 @@
       event.preventDefault();
       button.disabled = true;
       const start = Date.now();
-      const wait = () => show('busy', `Reading the page... ${Math.round((Date.now() - start) / 1000)} s\nThe first time takes longer: the model (about 1.1 GB) downloads.`);
+      const wait = () => show('busy', `Reading the page... ${Math.round((Date.now() - start) / 1000)} s\nWithout a graphics card, a long page takes a minute or two.`);
       wait();
       const timer = setInterval(wait, 1000);
       try {
