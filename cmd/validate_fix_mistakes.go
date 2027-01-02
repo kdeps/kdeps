@@ -180,9 +180,9 @@ func canFix(p validator.Problem) bool {
 	if p.Fix == nil || p.NeedsValue || p.File == "" || strings.HasSuffix(p.File, ".j2") {
 		return false
 	}
-	// The name can come from the text of an error, and so from a package. A file
-	// of the project is shown from the working folder or with its full path.
-	file := p.File
+	// The name can come from the text of an error, and so from a package. The
+	// full path has no .. for a project next to this folder (../project).
+	file := fullPath(p.File)
 	if strings.Contains(file, "..") {
 		return false
 	}

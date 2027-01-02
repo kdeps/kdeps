@@ -21,6 +21,7 @@ package cmd
 import (
 	"bytes"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -74,6 +75,20 @@ func TestValidateFix_Mistakes(t *testing.T) {
 	said.Reset()
 	require.NoError(t, fixProjects(&said, false, []string{"."}))
 	assert.Contains(t, said.String(), "Nothing to change")
+}
+
+func TestValidateFix_AProjectNextToThisFolder(t *testing.T) {
+	twoMistakes(t)
+	dir, err := os.Getwd()
+	require.NoError(t, err)
+	t.Chdir(t.TempDir())
+	here, err := os.Getwd()
+	require.NoError(t, err)
+	path, err := filepath.Rel(here, dir)
+	require.NoError(t, err)
+	require.Contains(t, path, "..")
+	require.NoError(t, fixProjects(&bytes.Buffer{}, false, []string{path}))
+	assert.Contains(t, readText(t, filepath.Join(path, "resources", "answer.yaml")), "get('fetch')")
 }
 
 // An error names the command too, and an input that a person has to fill in
@@ -131,7 +146,7 @@ func TestCanFix(t *testing.T) {
 		func(p *validator.Problem) { p.NeedsValue = true },
 		func(p *validator.Problem) { p.File = "" },
 		func(p *validator.Problem) { p.File = "none.yaml" },
-		func(p *validator.Problem) { p.File = "resources/../resources/answer.yaml" },
+		func(p *validator.Problem) { p.File = "resources/a..b.yaml" },
 		func(p *validator.Problem) { p.File = "resources/a.yaml.j2" },
 		func(p *validator.Problem) { p.Line = 1 },
 	} {
