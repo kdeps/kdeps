@@ -7,7 +7,7 @@
 <h3 align="center">AI workflows in YAML, on your own hardware.</h3>
 
 <p align="center">
-  Make agents that answer questions from your documents, sort your email or reply in a chat.<br>
+  Make agents that <a href="https://kdeps.com/workflow/answer-from-documents">answer questions from your documents</a>, <a href="https://kdeps.com/workflow/categories">sort your email</a> or <a href="https://kdeps.com/workflow/chat-bots">reply in a chat</a>.<br>
   You write the steps as short text files (YAML). One open-source program runs them<br>
   on your own computer or server, with a local model, or with a cloud model and your own key.
 </p>
@@ -65,7 +65,7 @@ irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex
 
 Homebrew asks if it may trust `kdeps/tap/kdeps`: type `y`. kdeps asks two questions, one time each: if it may send anonymous usage reports, and if you want to set up language models now. Press Enter to answer no to both. If the terminal does not find `kdeps`, open a new one.
 
-**2. Make a project and run it.** The project answers with PyBot (14 MB), a test chatbot with fixed answers. Step 4 selects a real model. PyBot runs on Python: if the computer has no `python3`, kdeps downloads one for it.
+**2. Make a project and run it.** The project answers with PyBot (14 MB), a test chatbot with fixed answers. `kdeps model llama3.2` selects a real one in step 4. PyBot runs on Python: if the computer has no `python3`, kdeps downloads one for it.
 
 ```bash
 kdeps new my-agent
@@ -231,9 +231,9 @@ component:
 
 See the [quickstart](https://kdeps.com/workflow/quickstart), [listeners](https://kdeps.com/workflow/input-sources), [connectors](https://kdeps.com/workflow/resources/connectors) and the [examples](https://kdeps.com/examples/).
 
-### 2. Agents
+### 2. Agent loop
 
-A `chat` with `loop:` calls tools over many rounds. It is one step of the workflow.
+A `chat` with `loop:` lets the model call tools over many rounds. It is one step of the workflow.
 
 ```yaml
 # resources/assistant.yaml
@@ -252,7 +252,7 @@ See the [agent docs](https://kdeps.com/workflow/agent-loop/).
 
 ### 3. Deploy on your infrastructure
 
-The first command makes a container image. After `kdeps model llama3.2`, the other two make a program with the model in it, which needs no network. `--to` also makes a bootable ISO and the files for Kubernetes.
+The first command makes a container image, and the second one a package: one file with your project. After `kdeps model llama3.2`, the third one makes a program of it with the model inside, which needs no network. `--to` also makes a bootable ISO and the files for Kubernetes.
 
 ```bash
 kdeps build .
