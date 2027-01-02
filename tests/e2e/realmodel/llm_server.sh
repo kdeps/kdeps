@@ -62,7 +62,11 @@ wait_model() { # PORT [KEY]
     local t0=$SECONDS
     until [ "$(code "http://127.0.0.1:$1/v1/models" -H "Authorization: Bearer ${2:-none}")" = 200 ]; do
         [ -z "$(docker ps -q)" ] && note "no server is running on port $1" && return 1
-        [ $((SECONDS - t0)) -gt 400 ] && note "no answer on port $1 after 400 s" && docker ps -q | xargs docker logs --tail 20 && return 1
+        if [ $((SECONDS - t0)) -gt 400 ]; then
+            note "no answer on port $1 after 400 s"
+            docker ps -q | xargs -r -n 1 docker logs --tail 20
+            return 1
+        fi
         sleep 3
     done
     note "the server on port $1 lists its models after $((SECONDS - t0)) s: $(cut -c1-300 "$WORK/body")"
@@ -312,7 +316,7 @@ part_recipe() {
 router_asks() { # COUNT: COUNT different questions through the router; prints how many got HTTP 200
     local ok=0 i
     for i in $(seq 1 "$1"); do
-        [ "$(code http://127.0.0.1:8081/v1/chat/completions -H 'Content-Type: application/json' \
+        [ "$(code -m 60 http://127.0.0.1:8081/v1/chat/completions -H 'Content-Type: application/json' \
             -d "{\"model\":\"m\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"Question $RANDOM: what is $i plus $i?\"}]}")" = 200 ] && ok=$((ok + 1))
     done
     echo "$ok"
@@ -369,7 +373,8 @@ part_router() {
     sleep 12
     cat "$WORK/llm-router/router/endpoints.yaml"
     check "the stopped server is not in the list" not grep -q 8004 "$WORK/llm-router/router/endpoints.yaml"
-    docker start "$second" > /dev/null
+    # The server ran with --rm, so its container is gone: a new one on the same port.
+    kdeps model-server run --engine llama-server --model "$GGUF_URL" -p 8004 -d --build=false > /dev/null 2>&1
     wait_model 8004
     sleep 8
     check "the server is back in the list" grep -q 8004 "$WORK/llm-router/router/endpoints.yaml"
