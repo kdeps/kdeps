@@ -26,6 +26,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kdeps/kdeps/v3/pkg/config"
+	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
 // setUV makes a PATH with uv or without it.
@@ -107,4 +110,55 @@ func TestToolNeedsUV(t *testing.T) {
 	} {
 		assert.Equal(t, want, toolNeedsUV(id), id)
 	}
+}
+
+func TestUV_Install(t *testing.T) {
+	assert.Contains(t, uvInstall(goosWindows), "irm ")
+	assert.Contains(t, uvInstall("darwin"), "curl ")
+}
+
+func TestUV_WhatNeedsIt(t *testing.T) {
+	assert.Nil(t, uvUser(nil))
+	assert.False(t, componentNeedsUV(&domain.Component{Resources: []*domain.Resource{nil, {ActionID: "a"}}}))
+	words := &domain.Component{
+		Metadata: domain.ComponentMetadata{Name: "words"},
+		Setup:    &domain.ComponentSetup{PythonPackages: []string{"nltk"}},
+	}
+	assert.Equal(t, []string{"words"}, uvUser(words))
+
+	wf := &domain.Workflow{}
+	wf.Settings.AgentSettings.PythonPackages = []string{"pandas"}
+	workflows := []*domain.Workflow{nil, wf}
+	assert.Equal(t, []string{"deploy.runtime"}, uvUsers(workflows))
+
+	setUV(t, true)
+	check, ok := uvCheck(workflows)
+	assert.True(t, ok)
+	assert.Equal(t, config.HealthPass, check.Status)
+	assert.Empty(t, uvMissing(uvUsers(workflows)))
+
+	setUV(t, false)
+	out := captureStdout(t, func() {
+		assert.NoError(t, ensureWorkflowRuntimeConfig(false, false, workflows...))
+	})
+	assert.Contains(t, out, "Warning: uv is not installed")
+}
+
+func TestProjectsNeedUV_AgencyAndComponent(t *testing.T) {
+	file := uvProject(t, "python\n  with:\n    script: print(1)", true)
+	top := t.TempDir()
+	write := func(path, text string) string {
+		t.Helper()
+		path = filepath.Join(top, filepath.FromSlash(path))
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, []byte(text), 0o600))
+		return filepath.Dir(path)
+	}
+	head := "apiVersion: kdeps.io/v1\nkind: Agency\nmetadata: {name: team, version: 1.0.0, targetAgentId: plan-test}\n"
+	team := write("team/agency.yaml", head+"agents:\n  - agents/one\n")
+	require.NoError(t, os.CopyFS(filepath.Join(team, "agents", "one"), os.DirFS(filepath.Dir(file))))
+	assert.True(t, projectsNeedUV(team))
+
+	assert.False(t, projectsNeedUV(write("broken/agency.yaml", "kind: [\n")))
+	assert.False(t, projectsNeedUV(write("part/component.yaml", "kind: Component\n")))
 }
