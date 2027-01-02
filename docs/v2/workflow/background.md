@@ -23,14 +23,13 @@ Try it:
 my-agent runs in the background, until you stop it or the computer stops.
   See it:       kdeps running
   Its output:   kdeps logs my-agent
+  Load changes: kdeps restart my-agent
   Stop it:      kdeps stop my-agent
 ```
 
-If this is the first agent on the computer, start it with `kdeps run --background --dev`, which makes the API token. Without one, the command ends with `apiServer requires KDEPS_API_AUTH_TOKEN`.
+If the computer has no API token yet, kdeps makes one. kdeps 3.50.0 does not: there, start the first agent with `kdeps run --background --dev`.
 
 The agent goes on when you close the terminal. It does not start again with the computer: for that, [give it to the service manager](/deploy/keep-running).
-
-This needs a kdeps release after 3.49.0.
 
 | You want to | Do this |
 | :--- | :--- |
@@ -40,7 +39,9 @@ This needs a kdeps release after 3.49.0.
 | Load a change | [`kdeps restart my-agent`](#load-a-change) |
 | Stop one agent, or all of them | [`kdeps stop my-agent`, `kdeps stop --all`](#stop-an-agent) |
 
-In the folder of the project, you can leave out the name.
+In the folder of the project, you can leave out the name. In place of the name you can give the port, or the folder, such as `kdeps stop ./my-agent`.
+
+To ask the agent something, in a release after 3.50.0: [`kdeps ask "Hello!"`](/workflow/ask-your-agent).
 
 ## See what runs
 
@@ -71,6 +72,8 @@ kdeps logs my-agent --follow     # and each new line, until Ctrl+C
 kdeps logs my-agent --lines 500
 ```
 
+With `--follow`, you can keep the output open in a second terminal: after a `kdeps restart` it goes on with the output of the new start.
+
 You can read it after the agent ended too. The output of an agent that you started in a terminal is in that terminal.
 
 The file is `~/.kdeps/projects/NAME-.../background/run.log`. Only your account can read it. At 10 MB it starts again, and the part before it is next to it as `run.log.1`. The output of the run before this one is there too. `kdeps clean background` deletes these files.
@@ -81,7 +84,14 @@ An agent in the background reads your files when it starts. After a change, star
 
 ```bash
 kdeps restart my-agent
+kdeps restart --all
 ```
+
+kdeps checks the project first. With a mistake in it, or a value that is not set in this terminal, the command says what is wrong, and the agent that runs goes on as it was.
+
+`kdeps restart` also starts an agent that you stopped. `--all` starts each agent in the background again, for example after an upgrade of kdeps, but not one that you stopped. For other flags, stop the agent and use `kdeps run --background` with the new ones.
+
+The check before the stop, `--all`, and a folder in place of a name need a kdeps release after 3.50.0. kdeps 3.50.0 stops the agent first, so run `kdeps validate` before `kdeps restart`.
 
 To load each change when you save it, start the agent with `kdeps run --background --dev`. Mistakes in a file are then in `kdeps logs`.
 
@@ -95,6 +105,8 @@ kdeps stop --all
 ```
 
 The agent takes no new requests, and finishes those in progress: at most the time of [`deploy.limits.drain`](/reference/workflow/configuration#run-limits), 60 seconds by default. The command waits for it. `kdeps stop my-agent --now` ends the requests in progress.
+
+The log says why the agent stopped, and names each request that the stop ended. Read it with `kdeps logs my-agent`.
 
 `kdeps stop` also works for an agent in another terminal. When two agents have the same name, kdeps asks for the port.
 

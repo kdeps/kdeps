@@ -86,7 +86,8 @@ func (v *WorkflowValidator) ValidateSettings(workflow *domain.Workflow) error {
 	return nil
 }
 
-// validateRunBounds checks deploy.limits, cors.maxAge, session, the certificates and deploy.scale. scale.min 0 needs
+// validateRunBounds checks deploy.limits, cors.maxAge, session, deploy.alerts, the certificates
+// and deploy.scale. scale.min 0 needs
 // a port that a request can wake the workflow on.
 func validateRunBounds(settings *domain.WorkflowSettings) error {
 	if limits := settings.Limits; limits != nil {
@@ -103,6 +104,9 @@ func validateRunBounds(settings *domain.WorkflowSettings) error {
 		}
 	}
 	if err := settings.Session.Check(); err != nil {
+		return err
+	}
+	if err := settings.Alerts.Check(); err != nil {
 		return err
 	}
 	if err := settings.CheckTLS(); err != nil {

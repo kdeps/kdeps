@@ -8,7 +8,7 @@ searchWords: restart reboot crash boot always running service systemd daemon bac
 
 | The agent must run | Do this |
 | :--- | :--- |
-| With the terminal closed, until the computer stops | [`kdeps run --background`](/workflow/background): one command, and nothing to set up (after 3.49.0) |
+| With the terminal closed, until the computer stops | [`kdeps run --background`](/workflow/background): one command, and nothing to set up |
 | Always: also after a restart or a failure | This page: the service manager of your system starts it |
 
 To put an agent on a new server for other people, with HTTPS, follow [Put your agent online](/deploy/online). Its [first step](/deploy/online#_1-check-who-can-use-it) is a list of what to check when other people can reach the agent.
@@ -149,7 +149,7 @@ curl.exe http://localhost:16395/health
 | Start again | `Enable-ScheduledTask -TaskName my-agent` |
 | Remove | Stop it, then `Unregister-ScheduledTask -TaskName my-agent` |
 
-- **[`kdeps stop my-agent`](/workflow/background#stop-an-agent)** lets the agent finish its requests (after 3.49.0). With 3.49.0 or older, run `Stop-Process -Name kdeps -Force` in its place: it stops every kdeps agent on the computer, and a request in progress is lost. `Stop-ScheduledTask` leaves the agent running.
+- **[`kdeps stop my-agent`](/workflow/background#stop-an-agent)** lets the agent finish its requests. With 3.49.0 or older, run `Stop-Process -Name kdeps -Force` in its place: it stops every kdeps agent on the computer, and a request in progress is lost. `Stop-ScheduledTask` leaves the agent running.
 - **`$boot`** starts the agent with the computer, before anyone signs in. These commands were run on Windows Server 2025, but without a restart of the computer. Restart yours once and check `/health`.
 - **`$minute`** starts the agent again in about a minute if it stopped. It does nothing while the agent runs.
 - **`S4U`** runs the agent as you, with your `~/.kdeps`, and with no window and no saved password.
@@ -164,7 +164,7 @@ kdeps build .                  # makes the image that the file names
 docker compose up -d           # reads KDEPS_API_AUTH_TOKEN from .env or the shell
 ```
 
-The file has volumes for the databases of the project and for what the agent saves: conversations, memory, saved values and reminders (after 3.49.0). So this data stays when you replace the container. A file from kdeps 3.49.0 or older has a volume for the databases only: run `kdeps build --to package .` again.
+The file has volumes for the databases of the project and for what the agent saves: conversations, memory, saved values and reminders. So this data stays when you replace the container. A file from kdeps 3.49.0 or older has a volume for the databases only: run `kdeps build --to package .` again.
 
 See [Docker](/deploy/docker).
 
@@ -184,6 +184,7 @@ See [Docker](/deploy/docker).
 
 ## Read next
 
+- [Get a message when an agent fails](/deploy/alerts) - also when a schedule fails in the night, or the computer is off
 - [Look after a running agent](/deploy/operate) - the health check, the log of a failed request, the limits
 - [Reliability](/reference/reliability) - what happens when something fails
 - [Run limits and scale](/reference/workflow/configuration#run-limits) - `timeout`, `concurrency`, `drain`, `scale`

@@ -203,6 +203,40 @@ else
   test_failed "llm router - other engines and wrong servers" "Output: $OUTPUT $OUTPUT2"
 fi
 
+# The router gets the metric names of llama.cpp, and the stock recipe starts the server with metrics
+OUTPUT=$("$KDEPS_BIN" model-server router --engine llama-server --server 127.0.0.1:18000 -o "$LLM_TMP/router-llamacpp" 2>&1 || true)
+OUTPUT2=$("$KDEPS_BIN" model-server show llama-server 2>&1 || true)
+if grep -q 'llm-d.ai/engine-type: llamacpp' "$LLM_TMP/router-llamacpp/router/endpoints.yaml" \
+  && grep -q 'queuedRequestsSpec: "llamacpp:requests_deferred"' "$LLM_TMP/router-llamacpp/router/config.yaml" \
+  && ! echo "$OUTPUT" | grep -q 'cannot read the load of llama-server servers'; then
+  test_passed "llm router - llama.cpp metrics"
+else
+  test_failed "llm router - llama.cpp metrics" "Output: $OUTPUT $OUTPUT2"
+fi
+
+# --watch takes a server that does not answer out of the list of the router
+"$KDEPS_BIN" model-server router --engine ollama --server 127.0.0.1:18000 -o "$LLM_TMP/router-watch" \
+  --watch --watch-every 1s >"$LLM_TMP/watch.log" 2>&1 &
+WATCH_PID=$!
+WATCH_OK=0
+for _ in $(seq 1 30); do
+  if grep -q 'endpoints: \[\]' "$LLM_TMP/router-watch/router/endpoints.yaml" 2>/dev/null; then
+    WATCH_OK=1
+    break
+  fi
+  sleep 1
+done
+kill "$WATCH_PID" 2>/dev/null || true
+wait "$WATCH_PID" 2>/dev/null || true
+OUTPUT=$("$KDEPS_BIN" model-server router --engine ollama --server 127.0.0.1:18000 -o "$LLM_TMP/router-watch" \
+  --watch --watch-every 10ms 2>&1 || true)
+if [ "$WATCH_OK" = 1 ] && grep -q '127.0.0.1:18000 does not answer: out of the list' "$LLM_TMP/watch.log" \
+  && echo "$OUTPUT" | grep -q 'too short'; then
+  test_passed "llm router - watch takes a stopped server out"
+else
+  test_failed "llm router - watch takes a stopped server out" "Output: $(cat "$LLM_TMP/watch.log") $OUTPUT"
+fi
+
 # The ISO has the key of the server
 OUTPUT=$(LLM_API_KEY=k1 "$KDEPS_BIN" model-server export iso --engine ollama --model llama3.2 --require-auth --show-config 2>&1 || true)
 if <<<"$OUTPUT" grep -q 'LLM_API_KEY=k1'; then

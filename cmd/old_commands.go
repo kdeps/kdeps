@@ -69,14 +69,18 @@ func guessedCommand(word string) string {
 	switch word {
 	case "init":
 		return notices.Text("guess.new")
-	case "dev", "start", "up", "watch":
+	case "dev", "watch":
 		return notices.Text("guess.dev")
+	case "start", "up":
+		return notices.Text("guess.start")
 	case "deploy", "ship", "package", "prepackage":
 		return notices.Text("guess.ship")
 	case "check", "lint":
 		return notices.Text("guess.validate")
 	case "rm", "delete":
 		return notices.Text("guess.uninstall")
+	case "call", "send", "request", "curl", "question", "query", "post", "talk":
+		return notices.Text("guess.ask")
 	case "ls":
 		return notices.Text("guess.list")
 	case "version":
@@ -237,6 +241,26 @@ func explainOldFlag(c *cobra.Command, err error) error {
 		return err
 	}
 	return fmt.Errorf("%w\n%s", err, notices.Text("old.chat"))
+}
+
+// guessedFlag is the flag of c that does what the flag name of another tool
+// does, such as docker run --detach, or "".
+func guessedFlag(c *cobra.Command, name string) string {
+	switch c.Name() {
+	case runName:
+		if slices.Contains([]string{"d", "detach", "detached", "daemon", "bg"}, name) {
+			return backgroundFlag
+		}
+	case "logs":
+		if name == "tail" || name == "last" {
+			return "lines"
+		}
+	case "stop":
+		if slices.Contains([]string{"f", "force", "kill"}, name) {
+			return "now"
+		}
+	}
+	return ""
 }
 
 // noProjectNote says what to do in dir, which has no project to run.

@@ -4,20 +4,16 @@ searchWords: getting started get started first agent first steps hello world beg
 
 # Quickstart: your first agent
 
-Make an AI agent with a web page and an HTTP API on your own computer. Steps 1 to 4 take about five minutes: then the agent answers. The other steps show how it works and how to change it. You need no account, no API key and no model download.
-
-```text
-install kdeps -> kdeps new -> kdeps run --dev -> ask a question
-```
+Make an AI agent with a web page and an HTTP API on your own computer. Steps 1 to 4 take about five minutes, and then the agent answers. Steps 5 to 8 show how it works and how to change it. You need no account, no API key and no model download.
 
 ## Before you start
 
-- A terminal: the window where you type commands. On a Mac, press `Cmd+Space` and type `Terminal`. On Windows, open the Start menu and type `PowerShell`. Use PowerShell, not the Command Prompt (`cmd.exe`); Git Bash and WSL work with the macOS or Linux commands.
-- Nothing else. The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no Python 3, kdeps downloads one for PyBot (about 25 MB).
+- **A terminal**, the window where you type commands. On a Mac, press `Cmd+Space` and type `Terminal`. On Windows, open the Start menu and type `PowerShell`. Use PowerShell, not the Command Prompt (`cmd.exe`); Git Bash and WSL work with the macOS or Linux commands.
+- **Nothing else.** The first project answers with PyBot, a rule-based chatbot (14 MB) that runs on Python. If the computer has no Python 3, kdeps downloads one (about 25 MB).
 
 ## 1. Install kdeps
 
-If `kdeps --version` prints a version, go to step 2. On macOS or Linux, use Homebrew if you have it, and the script if you do not.
+On macOS or Linux, use Homebrew if you have it, and the script if you do not. [Installation](/start/installation) has the other ways.
 
 ::: code-group
 
@@ -43,15 +39,10 @@ kdeps --version
 
 If the terminal does not find `kdeps`, open a new one.
 
-You see some questions, one time each. Press Enter to answer no to the two questions of kdeps:
+You see some questions, one time each:
 
-| Question | Answer |
-| :--- | :--- |
-| `Do you want to proceed with the trust change? [y/n]` | Homebrew asks this before it installs from `kdeps/tap`. Type `y`. |
-| `Send the reports? [y/N]` | kdeps asks if it may send [anonymous usage reports](/privacy#usage-reports). Press Enter to send none. |
-| `Set up language models in ~/.kdeps/config.yaml?` | Press Enter. Step 9 adds a language model. |
-
-[Installation](/start/installation) has the other ways to install.
+- **Homebrew** asks `Do you want to proceed with the trust change?`. Type `y`.
+- **kdeps** asks if it may send [anonymous usage reports](/privacy#usage-reports), and if you want to set up language models now. Press Enter to answer no to both. Step 8 adds a language model.
 
 ## 2. Make a project
 
@@ -110,7 +101,7 @@ Copy the last link that kdeps printed into your browser. The page opens signed i
 
 <figure class="doc-shot">
   <img src="/demo/quickstart-page.webp" alt="The web page of the project. It has the title my-agent, a field with the question Hello! and an Ask button. Below is the answer: Hi there, what do you need? A note says that the answer is from PyBot, a rule-based chatbot, not an AI model." width="820" height="470" loading="lazy">
-  <figcaption>The page of a new project, with an answer from PyBot. The note below the answer goes away when you select a language model in step 9.</figcaption>
+  <figcaption>The page of a new project, with an answer from PyBot. The note below the answer goes away when you select a language model in step 8.</figcaption>
 </figure>
 
 If there is no such link, or if it is too old, open `http://localhost:16395`. The page asks for the API token. Print it in a second terminal, then paste it in the page:
@@ -119,7 +110,7 @@ If there is no such link, or if it is too old, open `http://localhost:16395`. Th
 kdeps config --token
 ```
 
-A program calls the same agent with HTTP, as a browser does. To try that, paste the `curl` command that kdeps printed into the second terminal. It works as printed: `kdeps config --token` reads the token that the first run saved.
+A program calls the same agent with HTTP, as a browser does. To try that, paste the `curl` command that kdeps printed into the second terminal. `kdeps config --token` in it reads your token. In PowerShell, kdeps prints the [form for PowerShell](/workflow/call-your-agent#powershell):
 
 ::: code-group
 
@@ -136,6 +127,8 @@ curl -X POST http://localhost:16395/api/v1/chat \
 ```
 
 :::
+
+In a release after 3.50.0, [`kdeps ask "Hello!"`](/workflow/ask-your-agent) does the same with no token and no JSON.
 
 The agent answers with JSON. `data` has the answer and the name of the model. The `meta` part has the id and the time of the request, and the model that ran:
 
@@ -154,8 +147,6 @@ The agent answers with JSON. `data` has the answer and the name of the model. Th
   }
 }
 ```
-
-In PowerShell on Windows, kdeps prints the command of the second tab. [Call your agent from a program](/workflow/call-your-agent#powershell) says why it is different.
 
 ## 5. See how it works
 
@@ -219,7 +210,7 @@ In `workflow.yaml`, `targetActionId: response` names the step that makes the res
 
 ## 6. Change it
 
-Keep `kdeps run --dev` open. In the second terminal, go to the project, if you are not in it yet, and open a file of it in a text editor:
+Keep `kdeps run --dev` open. In the second terminal, go to the project and open one of its files in a text editor:
 
 ::: code-group
 
@@ -240,31 +231,19 @@ notepad resources\response.yaml
 
 :::
 
-Any other text editor is good too. In `nano`, `Ctrl+O` and Enter save the file, and `Ctrl+X` closes it. Below the line `answer:`, add one line:
+Below the line `answer:`, paste this line. It starts with four spaces, so that it is exactly below `answer:`:
 
 ```yaml
     question: get('q')
 ```
 
-Start it with four spaces, so that it is exactly below `answer:`. In YAML, the spaces at the start of a line say what belongs together, and a tab does not work.
-
-Save the file. If you made a mistake, the terminal of `kdeps run --dev` shows `Reload failed` with the number of the line, and the agent continues with the old file. Ask again with `curl`. The page shows only `answer`:
-
-::: code-group
-
-```bash [macOS or Linux]
-curl -X POST http://localhost:16395/api/v1/chat \
-  -H "Authorization: Bearer $(kdeps config --token)" \
-  -H "Content-Type: application/json" -d '{"q":"What can you do?"}'
-```
-
-```powershell [Windows (PowerShell)]
-'{"q":"What can you do?"}' | curl.exe -X POST http://localhost:16395/api/v1/chat `
-  -H "Authorization: Bearer $(kdeps config --token)" `
-  -H "Content-Type: application/json" --data-binary '@-'
-```
-
+::: details New to YAML or to the editor?
+- In YAML, the spaces at the start of a line say what belongs together. A tab does not work.
+- In `nano`, `Ctrl+O` and Enter save the file, and `Ctrl+X` closes it.
+- TextEdit on a Mac can make `Question` of `question` when you type the line. Paste it.
 :::
+
+Save the file, and send the `curl` command of step 4 again. (The page shows only `answer`.) If you made a mistake in the file, the terminal of `kdeps run --dev` shows `Reload failed` with the number of the line, and the agent continues with the old file.
 
 The reply has the new field. You did not start the server again:
 
@@ -272,9 +251,9 @@ The reply has the new field. You did not start the server again:
 {
   "success": true,
   "data": {
-    "answer": "Everyday things: cooking, travel, money, tech, health questions, plans, and a chat when you want one. What's on your mind?",
+    "answer": "Hi there - what do you need?",
     "model": "pybot",
-    "question": "What can you do?"
+    "question": "Hello!"
   }
 }
 ```
@@ -283,7 +262,7 @@ The reply has the new field. You did not start the server again:
 
 ## 7. Test it
 
-The project has three tests in `workflow.yaml`. kdeps calls a test an eval. They need no model and no API token. Run them in the second terminal, and keep the server open. The third eval gives the chat step a fixed reply with `mock:`.
+The project has three tests in `workflow.yaml`. kdeps calls a test an eval. They need no model and no API token: the third one gives the chat step a fixed reply with `mock:`. Run them in the second terminal:
 
 ```bash
 kdeps test
@@ -299,41 +278,9 @@ kdeps test
 
 Add a case for each behavior that you want to keep. See [Evals: test a workflow](/workflow/testing).
 
-## 8. Add a step
+## 8. Use a language model
 
-A component is a ready-made step that you call by name. Add the `http_request` component as a step with the name `fetch`:
-
-```bash
-kdeps add http_request fetch --with url=https://kdeps.com
-```
-
-The command writes `resources/fetch.yaml` with the address that the step gets, and makes the response step require it. Without `--with`, `kdeps add` asks for the address in a terminal.
-
-In `resources/response.yaml`, add one line below `answer:`. It reads the output of the new step:
-
-```yaml
-    status: get('fetch').statusCode
-```
-
-Save the file and send the `curl` command of step 6 again. The reply has the new field:
-
-```json
-"status": 200
-```
-
-- **The output of `http_request`** has `statusCode`, `headers`, `body` (the text) and `data` (the parsed JSON, when the answer is JSON).
-- **To change an input,** edit `resources/fetch.yaml`. Each input of the component is there, as a comment with its description.
-- **Other components:** `kdeps info components` lists them. See [Find a component](/workflow/components).
-
-This step was only an example, and it makes a request for each question. Delete the line `status:` from `resources/response.yaml`, then remove the step:
-
-```bash
-kdeps remove fetch
-```
-
-## 9. Use a language model
-
-PyBot answers from rules. For a language model, stop the server with `Ctrl+C`, then run this in the project folder:
+PyBot answers from rules. For a language model, stop the server with `Ctrl+C`, then run this in its terminal:
 
 ```bash
 kdeps model llama3.2
@@ -344,7 +291,7 @@ kdeps run --dev
 
 For better answers, or a cloud model such as Claude, see [Local models](/start/local-models).
 
-Your agent works. [Make your first agent your own](/workflow/customize) comes next: its role, its page, and a step that looks something up for the model.
+Your agent works. [Make your first agent your own](/workflow/customize) comes next: its role, its facts, its page, and a step that looks something up.
 
 ## If something does not work
 
@@ -361,8 +308,7 @@ Your agent works. [Make your first agent your own](/workflow/customize) comes ne
 
 ## Read next
 
-- [Make your first agent your own](/workflow/customize) - the next step
 - [Build an agent with an AI assistant](/workflow/ai-assistant) - say what you want, and let Claude Code, Cursor or Codex write the files
 - [Tutorials](/tutorials/) - build a useful agent from an empty folder, one file at a time
-- [Put your agent online](/deploy/online) - a web address that other people can open
+- [Show your agent to other people](/workflow/share) - a phone or a colleague opens it, on your computer
 - [Find a guide](/workflow/#find-a-guide) - chat bots, schedules, documents and more, by task

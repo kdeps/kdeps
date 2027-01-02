@@ -28,6 +28,8 @@ import (
 	"time"
 
 	kgnotes "github.com/kdeps/kartographer/notes"
+
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 var unsafeNameRe = regexp.MustCompile(`[^\p{L}\p{M}\p{N} ._-]+`)
@@ -60,7 +62,7 @@ func writeFileAtomic(file, body string) error {
 		_ = os.Remove(name)
 		return cerr
 	}
-	if rerr := os.Rename(name, file); rerr != nil {
+	if rerr := filelock.Rename(name, file); rerr != nil {
 		_ = os.Remove(name)
 		return rerr
 	}
@@ -133,16 +135,18 @@ func AppendRun(card *Card, prompt, reply string, now time.Time) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	if _, statErr := os.Stat(file); errors.Is(statErr, os.ErrNotExist) {
+	f, err := os.OpenFile(file, os.O_APPEND|os.O_CREATE|os.O_EXCL|os.O_WRONLY, filePerm)
+	if err == nil { // the first run of the day, also when two start together
 		head, herr := r.render(tmplRunsHead, map[string]any{
 			"Session": r.Session, "Project": card.Name, "Created": date, "CardLink": card.SelfLink(),
 		})
 		if herr != nil {
-			return "", herr
+			return "", errors.Join(herr, f.Close(), os.Remove(file))
 		}
-		return file, os.WriteFile(file, []byte(head+entry), filePerm)
+		entry = head + entry
+	} else if errors.Is(err, os.ErrExist) {
+		f, err = os.OpenFile(file, os.O_APPEND|os.O_WRONLY, filePerm)
 	}
-	f, err := os.OpenFile(file, os.O_APPEND|os.O_WRONLY, filePerm)
 	if err != nil {
 		return "", err
 	}

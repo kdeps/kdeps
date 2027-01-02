@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -183,11 +184,39 @@ func TestWaitForServer(t *testing.T) {
 		t.Fatal("the prompt did not wait for the server")
 	case <-time.After(50 * time.Millisecond):
 	}
-	serverStarts(nil, ln.Addr().String())
+	serverStarts(t.Context(), nil, ln.Addr().String())
 	<-waited
 
 	// A server that does not start does not hold the prompt.
 	ended := make(chan struct{})
 	close(ended)
 	waitForServer(t.Context(), server, ended)
+}
+
+// The log of an agent says who stopped it, and only a terminal hears of Ctrl+C.
+func TestPrintStopping(t *testing.T) {
+	for sig, want := range map[os.Signal]string{
+		personStop:      "Stopping, because of kdeps stop or kdeps restart. The requests in progress get up to 1m0s to finish\n",
+		personStopNow:   "Stopping now, because of kdeps stop --now\n",
+		os.Interrupt:    "\nStopping. The requests in progress get up to 1m0s to finish. To stop now, press Ctrl+C again\n",
+		syscall.SIGTERM: "Stopping, because of the signal terminated. ",
+	} {
+		var out strings.Builder
+		printStopping(&out, sig, time.Minute)
+		assert.Contains(t, out.String(), want)
+		assert.Equal(t, sig == syscall.SIGTERM, strings.Contains(out.String(), "second signal"), out.String())
+	}
+}
+
+// kdeps stop --now is heard as the first stop, and ends the runs when it comes
+// after another one.
+func TestStopThisRun_Now(t *testing.T) {
+	orig := stopSignals
+	stopSignals = &signalFanout{}
+	t.Cleanup(func() { stopSignals = orig })
+	sigs := make(chan os.Signal, drainSignals)
+	stopSignals.add(sigs)
+	stopThisRun(true)
+	assert.Equal(t, personStopNow, <-sigs)
+	assert.Equal(t, frontStopNow, <-sigs)
 }

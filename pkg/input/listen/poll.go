@@ -58,6 +58,8 @@ type pollSource struct {
 	spec   *domain.ListenPollSpec
 	watch  *watch // nil: every item starts a run
 
+	heard heardFunc
+
 	noItems bool // the log has the warning about items:
 }
 
@@ -116,6 +118,7 @@ func (p *pollSource) run(ctx context.Context, emit emitFunc) error {
 		if ctx.Err() == nil {
 			wait = fails.next(ctx, err, started)
 			p.tellOutage(ctx, &fails, err, emit)
+			p.heard.tell(ctx, err)
 		}
 		select {
 		case <-ctx.Done():

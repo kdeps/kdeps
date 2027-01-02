@@ -174,7 +174,8 @@ func TestFeedback_KindsOfAnswers(t *testing.T) {
 	}
 	w := send(t, h, "/ask", `{"kind":"file"}`, auth...)
 	assert.Equal(t, "a,b", w.Body.String())
-	assert.Equal(t, 200, send(t, h, w.Header().Get("Kdeps-Feedback"), `{"good":true}`).Code)
+	// Windows PowerShell 5.1 puts a byte order mark before text that it pipes to curl.exe.
+	assert.Equal(t, 200, send(t, h, w.Header().Get("Kdeps-Feedback"), "\ufeff"+`{"good":true}`).Code)
 	list, err := feedback.At(dir).List()
 	require.NoError(t, err)
 	require.Len(t, list, 1)

@@ -210,6 +210,8 @@ func applyEnv(cfg Config) {
 	setIfUnset("KDEPS_API_AUTH_TOKEN", cfg.APIAuthToken)
 	setIfUnset(APIClientsEnv, formatAPIClients(cfg.APIClients))
 	applyApprovalEmailEnv(cfg.ApprovalEmail)
+	setIfUnset("KDEPS_ALERT_TO", cfg.Alerts.To)
+	setIfUnset("KDEPS_ALERT_PING", cfg.Alerts.Ping)
 	publishConfigEnv()
 }
 

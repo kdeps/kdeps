@@ -79,6 +79,24 @@ func TestStandaloneRouterListsTheServers(t *testing.T) {
 	}
 }
 
+// --watch writes the list again with the servers that answer.
+func TestStandaloneEndpointsOfSomeServers(t *testing.T) {
+	r := k8sRecipe()
+	router := standaloneOf(t, recipe.EngineVLLM, "10.0.0.10", "10.0.0.11")
+	all, err := StandaloneEndpoints(router.Servers, r)
+	if err != nil || all != router.Files[StandaloneEndpointsFile] {
+		t.Errorf("the list of all servers must be the first list: %v\n%s", err, all)
+	}
+	one, err := StandaloneEndpoints(router.Servers[1:], r)
+	if err != nil || strings.Contains(one, "10.0.0.10") || !strings.Contains(one, "10.0.0.11") {
+		t.Errorf("the list of the second server: %v\n%s", err, one)
+	}
+	none, err := StandaloneEndpoints(nil, r)
+	if err != nil || !strings.Contains(none, "endpoints: []") {
+		t.Errorf("the list of no server: %v\n%s", err, none)
+	}
+}
+
 // A server keeps its name when the list changes: the router then keeps
 // what it knows of that server.
 func TestStandaloneRouterServerNamesDoNotDependOnTheOrder(t *testing.T) {
@@ -151,7 +169,7 @@ func TestStandaloneRouterRejectsWrongInput(t *testing.T) {
 // not have.
 func TestStandaloneRouterAsksOnlyKnownEnginesForMetrics(t *testing.T) {
 	for _, kind := range []recipe.EngineKind{
-		recipe.EngineVLLM, recipe.EngineSGLang, recipe.EngineOllama, recipe.EngineLlamaCpp,
+		recipe.EngineVLLM, recipe.EngineSGLang, recipe.EngineOllama, recipe.EngineTGI,
 	} {
 		metrics := kind == recipe.EngineVLLM || kind == recipe.EngineSGLang
 		router := standaloneOf(t, kind, "10.0.0.1")
@@ -178,6 +196,44 @@ func TestStandaloneRouterAsksOnlyKnownEnginesForMetrics(t *testing.T) {
 		if parsed.Kind != "EndpointPickerConfig" || discovery != "file-discovery" {
 			t.Errorf("%s: the router must read the servers from the file: %s", kind, config)
 		}
+	}
+}
+
+// The router does not know llama.cpp: kdeps gives it the names of the queue
+// and of the running requests of llama-server --metrics.
+func TestStandaloneRouterReadsLlamaCppMetrics(t *testing.T) {
+	for _, kind := range []recipe.EngineKind{recipe.EngineLlamaCpp, recipe.EngineLlamaServer, recipe.EngineGGUF} {
+		router := standaloneOf(t, kind, "10.0.0.1")
+		labels, _ := endpointsOf(t, router)[0]["labels"].(map[string]any)
+		if labels[routerEngineLabel] != "llamacpp" {
+			t.Errorf("%s: the server must name the llama.cpp metrics: %v", kind, labels)
+		}
+		var parsed struct {
+			Plugins []struct {
+				Type       string `yaml:"type"`
+				Parameters struct {
+					EngineConfigs []map[string]string `yaml:"engineConfigs"`
+				} `yaml:"parameters"`
+			} `yaml:"plugins"`
+		}
+		if err := yaml.Unmarshal([]byte(router.Files[StandaloneConfigFile]), &parsed); err != nil {
+			t.Fatalf("%s: %v", kind, err)
+		}
+		var engines []map[string]string
+		for _, p := range parsed.Plugins {
+			if p.Type == "core-metrics-extractor" {
+				engines = p.Parameters.EngineConfigs
+			}
+		}
+		if len(engines) != 1 || engines[0]["name"] != "llamacpp" ||
+			engines[0]["queuedRequestsSpec"] != "llamacpp:requests_deferred" ||
+			engines[0]["runningRequestsSpec"] != "llamacpp:requests_processing" {
+			t.Errorf("%s: metric names of llama.cpp: %v", kind, engines)
+		}
+	}
+	vllm := standaloneOf(t, recipe.EngineVLLM, "10.0.0.1")
+	if strings.Contains(vllm.Files[StandaloneConfigFile], "engineConfigs") {
+		t.Error("the router knows vllm: it needs no metric names")
 	}
 }
 

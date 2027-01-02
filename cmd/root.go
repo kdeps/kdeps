@@ -335,8 +335,13 @@ func helpTopicArgs(c *cobra.Command, args []string) error {
 // what was typed, if one is close.
 func suggestFlag(c *cobra.Command, err error) error {
 	name, unknown := strings.CutPrefix(err.Error(), "unknown flag: --")
-	if !unknown || strings.Contains(name, "\n") {
+	if short, found := strings.CutPrefix(err.Error(), "unknown shorthand flag: '"); found {
+		name, _, _ = strings.Cut(short, "'")
+	} else if !unknown || strings.Contains(name, "\n") {
 		return err
+	}
+	if c.Name() == "restart" && newRunCmd().Flags().Lookup(name) != nil {
+		return fmt.Errorf("%w\n%s", err, notices.Text("restart.flags", "flag", name))
 	}
 	var names []string
 	c.Flags().VisitAll(func(f *pflag.Flag) {
@@ -344,7 +349,10 @@ func suggestFlag(c *cobra.Command, err error) error {
 			names = append(names, f.Name)
 		}
 	})
-	near := suggest.Closest(name, names)
+	near := guessedFlag(c, name)
+	if near == "" && unknown {
+		near = suggest.Closest(name, names)
+	}
 	if near == "" {
 		return err
 	}
@@ -470,6 +478,7 @@ var assetFreeCommands = []string{
 	"eval",
 	"functions",
 	"later",
+	"alerts",
 	"rename",
 	"remove",
 	"undo",
@@ -487,6 +496,7 @@ var assetFreeCommands = []string{
 //nolint:gochecknoglobals // fixed table
 var commandSets = map[string][]string{
 	"feedback":  assets.BaseSets,
+	"ask":       assets.BaseSets,
 	"add":       assets.BaseSets,
 	"env":       assets.BaseSets,
 	"doctor":    nil,
@@ -703,6 +713,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newAddCmd(), nil))
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRenameCmd(), nil))
 	addCommandToGroup(rootCmd, groupDevelop, keepsVersions(newRemoveCmd(), nil))
+	addCommandToGroup(rootCmd, groupDevelop, newAskCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRunningCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newStopCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRestartCmd())
@@ -727,6 +738,7 @@ func addDevelopCommands(rootCmd *cobra.Command) {
 	addCommandToGroup(rootCmd, groupDevelop, newFeedbackCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newApproveCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newLaterCmd())
+	addCommandToGroup(rootCmd, groupDevelop, newAlertsCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newRejectCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newEnvCmd())
 	addCommandToGroup(rootCmd, groupDevelop, newDoctorCmd())

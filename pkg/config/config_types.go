@@ -325,6 +325,12 @@ type ApprovalEmailConfig struct {
 	SMTPPassword string `yaml:"smtp_password,omitempty"` // KDEPS_SMTP_PASSWORD
 }
 
+// AlertsConfig sends a message when an agent that runs by itself fails.
+type AlertsConfig struct {
+	To   string `yaml:"to,omitempty"`   // email addresses and webhook URLs, comma-separated — KDEPS_ALERT_TO
+	Ping string `yaml:"ping,omitempty"` // a URL to call while the agent runs — KDEPS_ALERT_PING
+}
+
 // Config is the top-level structure of ~/.kdeps/config.yaml.
 type Config struct {
 	LLM               LLMKeys                           `yaml:"llm"`
@@ -340,6 +346,7 @@ type Config struct {
 	Identity      *IdentityConfig     `yaml:"identity,omitempty"`
 	Knowledge     *KnowledgeConfig    `yaml:"knowledge,omitempty"`
 	ApprovalEmail ApprovalEmailConfig `yaml:"approval_email,omitempty"`
+	Alerts        AlertsConfig        `yaml:"alerts,omitempty"`
 	// Registries are GitHub repositories (owner/repo) of formulas that
 	// search, info and install read after kdeps/registry.
 	Registries []string `yaml:"registries,omitempty"`

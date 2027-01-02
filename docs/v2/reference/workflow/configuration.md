@@ -156,7 +156,7 @@ deploy:
       burst: 10                # burst allowance above the sustained rate
     maxBodyBytes: 1048576      # 1 MB -- excludes multipart file uploads
     maxConcurrent: 50          # max in-flight requests; 0 = unlimited
-    feedback: true             # people can rate an answer (see /workflow/feedback); after 3.49.0
+    feedback: true             # people can rate an answer (see /workflow/feedback)
 ```
 
 See [Security](/reference/advanced-config#security) for the full security reference.
@@ -174,6 +174,18 @@ deploy:
 ```
 
 DNS must point at this host. Open ports 80 and 443. Full guide: [TLS and HTTPS](/deploy/tls-https). If you set both, static `certFile`/`keyFile` have priority.
+
+## Alerts
+
+When a failure of a workflow that runs by itself is worth a message. Where the message goes is a setting of the computer, `KDEPS_ALERT_TO`: see [Get a message when an agent fails](/deploy/alerts).
+
+```yaml
+# workflow.yaml (part)
+deploy:
+  alerts:
+    after: 3       # three failed runs in a row (default: 1)
+    remind: 2d     # while it still fails, one more message after two days (default: 24h)
+```
 
 ## Run limits
 

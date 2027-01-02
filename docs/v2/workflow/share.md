@@ -6,7 +6,7 @@ searchWords: phone mobile iphone android tablet share link qr code colleague fri
 
 # Show your agent to other people
 
-`kdeps run --share` prints a link and a QR code. With them, you open your agent on a phone, or a colleague tries it. The agent stays on your computer. This page needs a kdeps release after 3.49.0.
+`kdeps run --share` prints a link and a QR code. With them, you open your agent on a phone, or a colleague tries it. The agent stays on your computer.
 
 ```bash
 kdeps run --share
@@ -23,9 +23,11 @@ For other people, and for your phone:
   Do this in a network that you trust: there is no HTTPS, so others in it can read what people send.
 ```
 
+If the agent runs already, stop it first with `Ctrl+C`. If not, the new one gets a different port. If kdeps answers `unknown flag: --share`, [update kdeps](/start/installation#update-or-remove).
+
 1. Connect the phone to the same Wi-Fi as your computer.
 2. Scan the code, or send the link to a colleague.
-3. To end the access, stop kdeps with Ctrl+C.
+3. To end the access, stop kdeps with `Ctrl+C`.
 
 The log shows each person who opens the link, and the requests of each:
 
@@ -76,13 +78,14 @@ kdeps puts the code in the link when `index.html` has the text `/_kdeps/sign-in`
 
 A tunnel gives your computer an address on the internet, with HTTPS. For example, a [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) needs no account.
 
-1. Start the tunnel. It prints an address.
+1. Install the program of the tunnel: `brew install cloudflared` on a Mac, `winget install Cloudflare.cloudflared` on Windows, or a [download](https://developers.cloudflare.com/tunnel/downloads/) for Linux. Then open a new terminal.
+2. Start the tunnel. It prints an address that ends with `trycloudflare.com`. Keep the terminal open.
 
    ```bash
    cloudflared tunnel --url http://localhost:16395
    ```
 
-2. In a second terminal, start the agent with that address:
+3. In a second terminal, go to the project, and start the agent with that address:
 
    ```bash
    kdeps run --share=https://your-words.trycloudflare.com

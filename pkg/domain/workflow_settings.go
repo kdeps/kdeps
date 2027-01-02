@@ -353,6 +353,41 @@ func (l *LimitsConfig) Check() error {
 	return errors.Join(err, l.Tokens.check("deploy.limits.tokens"), l.Cost.check("deploy.limits.cost"))
 }
 
+// AlertsConfig sets when a failure of this workflow is worth a message
+// (deploy.alerts). Where the message goes is a setting of the computer:
+// KDEPS_ALERT_TO, or alerts.to in config.yaml.
+type AlertsConfig struct {
+	// After is how many runs in a row fail before the message. 0 is 1.
+	After int `yaml:"after,omitempty" json:"after,omitempty"`
+	// Remind is how long a failure goes on before one more message (a
+	// duration such as 12h or 2d). Empty: 24h.
+	Remind string `yaml:"remind,omitempty" json:"remind,omitempty"`
+}
+
+// RemindDuration parses Remind. Empty is 0: the default.
+func (a *AlertsConfig) RemindDuration() (time.Duration, error) {
+	if a == nil || a.Remind == "" {
+		return 0, nil
+	}
+	d, err := parseDayDuration(a.Remind)
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("deploy.alerts.remind: %q is not a duration such as 12h or 2d", a.Remind)
+	}
+	return d, nil
+}
+
+// Check reports the first invalid deploy.alerts value.
+func (a *AlertsConfig) Check() error {
+	if a == nil {
+		return nil
+	}
+	if a.After < 0 {
+		return fmt.Errorf("deploy.alerts.after: %d is below 0", a.After)
+	}
+	_, err := a.RemindDuration()
+	return err
+}
+
 // Scale engines for deploy.scale.engine.
 const (
 	ScaleEngineKnative = "knative"

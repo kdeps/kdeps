@@ -34,6 +34,7 @@ import (
 
 	"github.com/kdeps/kdeps/v3/pkg/amount"
 	"github.com/kdeps/kdeps/v3/pkg/fileserver"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 const (
@@ -351,7 +352,7 @@ func fetch(ctx context.Context, server fileserver.Server, one fileserver.Entry, 
 			return bareError(err)
 		}
 	}
-	return bareError(os.Rename(part.Name(), target))
+	return bareError(filelock.Rename(part.Name(), target))
 }
 
 // upload is a file of this computer and its place on the server.

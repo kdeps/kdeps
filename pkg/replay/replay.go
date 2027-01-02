@@ -35,6 +35,7 @@ import (
 	"time"
 
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/instrument"
 )
 
@@ -263,7 +264,7 @@ func (s *Store) Save(r *Record) error {
 	if err = os.WriteFile(tmp, data, filePerm); err != nil {
 		return err
 	}
-	if err = os.Rename(tmp, filepath.Join(dir, recordFile)); err != nil {
+	if err = filelock.Rename(tmp, filepath.Join(dir, recordFile)); err != nil {
 		return err
 	}
 	return s.prune()
@@ -313,7 +314,7 @@ func (s *Store) List() ([]*Record, error) {
 	}
 	var out []*Record
 	for _, id := range ids {
-		data, readErr := os.ReadFile(filepath.Join(s.folder(id), recordFile))
+		data, readErr := filelock.ReadFile(filepath.Join(s.folder(id), recordFile))
 		if readErr != nil {
 			continue
 		}

@@ -15,6 +15,8 @@ Telegram message -> answer (model) -> reply (sendMessage)
 
 ## 1. Make the project
 
+If an agent still runs, stop it with `Ctrl+C`, and leave its folder with `cd ..`. [How to do the steps](/tutorials/#how-to) shows how to make the files on your computer.
+
 ```bash
 mkdir helpdesk-bot
 cd helpdesk-bot
@@ -120,7 +122,7 @@ A real chat has more than questions. Add three rules:
 - A photo or a sticker has no text. The bot does not answer.
 - When the model fails, the bot says so.
 
-Change the step `answer`. `validations.skip` has one line for each case in which the model does not run. `flow.onError` gives the step an output when the model fails:
+Replace the text of the step `answer`. `validations.skip` has one line for each case in which the model does not run. `flow.onError` gives the step an output when the model fails:
 
 <div v-pre>
 
@@ -155,7 +157,7 @@ chat:
 
 </div>
 
-Change the step `reply`. It sends nothing for a message with no text, and it has a fixed text for `/start`:
+Replace the text of the step `reply`. It sends nothing for a message with no text, and it has a fixed text for `/start`:
 
 <div v-pre>
 
@@ -233,7 +235,7 @@ The bot is complete. It did not connect to Telegram yet.
 
 ## 4. Connect the bot to Telegram
 
-On Telegram, send `/newbot` to [@BotFather](https://t.me/botfather) and follow its questions. It gives you a token. Put the token in a file with the name `.env`, and keep that file out of git:
+On Telegram, send `/newbot` to [@BotFather](https://t.me/botfather) and follow its questions. It gives you a token. Put the token in the file `.env` in the project folder. Do not give this file to other people, and keep it out of git:
 
 ```bash
 # .env
@@ -287,6 +289,7 @@ kdeps run . --event "@event.json"
 ## Next steps
 
 - Make the same bot for Slack, Discord or WhatsApp, or read a photo that a person sends. See [Chat bots](/workflow/chat-bots).
+- Everybody who finds the bot can write to it. To answer only your team, see [Only some chats may use the bot](/workflow/chat-bots#only-some-chats-may-use-the-bot).
 - Give the bot tools, such as a search in your own files. See [Build a notes helper](/tutorials/notes-helper).
 - Keep the token in the encrypted vault and not in `.env`: `kdeps secret set telegram_bot_token`. See [Secrets](/workflow/secrets).
 - Run the bot on a server. See [Deploy](/deploy/).

@@ -36,6 +36,7 @@ import (
 
 	"github.com/minio/selfupdate"
 
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	"github.com/kdeps/kdeps/v3/pkg/nethosts"
 )
 
@@ -51,16 +52,23 @@ const downloadTimeout = time.Hour
 //nolint:gochecknoglobals // test-replaceable hooks
 var (
 	httpClientFunc = func() *http.Client { return &http.Client{Timeout: downloadTimeout, Transport: nethosts.Own{}} }
-	applyFunc      = func(r io.Reader) error {
-		opts := applyOptions()
-		moveOldAside(opts.TargetPath)
-		return selfupdate.Apply(r, opts)
-	}
-	writableFunc = func() error {
+	applyFunc      = func(r io.Reader) error { return replaceBinary(r, applyOptions()) }
+	writableFunc   = func() error {
 		opts := applyOptions()
 		return opts.CheckPermissions()
 	}
 )
+
+// replaceBinary puts the program of r in the place of the one that opts names.
+// On Windows a virus scanner can hold a program that was just written, and the
+// move fails: selfupdate puts the old one back then, so the move is tried again.
+func replaceBinary(r io.Reader, opts selfupdate.Options) error {
+	moveOldAside(opts.TargetPath)
+	if err := selfupdate.PrepareAndCheckBinary(r, opts); err != nil {
+		return err
+	}
+	return filelock.Retry(func() error { return selfupdate.CommitBinary(opts) })
+}
 
 // applyOptions names the binary to replace with its links followed: a link
 // to kdeps stays a link.

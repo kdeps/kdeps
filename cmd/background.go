@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -38,6 +39,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/datadir"
 	kdeps_debug "github.com/kdeps/kdeps/v3/pkg/debug"
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 	kdepslog "github.com/kdeps/kdeps/v3/pkg/log"
 	"github.com/kdeps/kdeps/v3/pkg/notices"
 )
@@ -53,6 +55,10 @@ const (
 
 	// runLogEnv names the log file to the kdeps run that --background starts.
 	runLogEnv = "KDEPS_RUN_LOG"
+
+	// runCheckEnv tells the kdeps run that kdeps restart starts to end after the
+	// checks of a start, before anything of it runs.
+	runCheckEnv = "KDEPS_RUN_CHECK"
 
 	// runLogMax is the size at which a log starts again, so that an agent that
 	// runs for months does not fill the disk. The part before it stays as
@@ -89,7 +95,8 @@ func (r *backgroundRun) save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(r.folder, backgroundRecord), data, privateFile)
+	// In one step: another kdeps that reads half of it would not know this run.
+	return replaceFile(filepath.Join(r.folder, backgroundRecord), data, privateFile)
 }
 
 // backgroundRuns are the projects that ran in the background.
@@ -101,7 +108,7 @@ func backgroundRuns() []backgroundRun {
 	}
 	var out []backgroundRun
 	for _, file := range files {
-		data, readErr := os.ReadFile(file)
+		data, readErr := filelock.ReadFile(file)
 		if readErr != nil {
 			continue
 		}
@@ -215,10 +222,39 @@ func startBackground(cmd *cobra.Command, run *backgroundRun) error {
 	if err = run.save(); err != nil {
 		return err
 	}
-	ref := agentRef(*ep)
-	fmt.Fprintln(cmd.OutOrStdout(), notices.Text("background.started",
-		"name", run.Name, "logs", "kdeps logs "+ref, "stop", "kdeps stop "+ref))
+	ref, started := agentRef(*ep), "background.started"
+	if ep.Mode == api.ModeDev { // it loads a change by itself
+		started = "background.started_dev"
+	}
+	fmt.Fprintln(cmd.OutOrStdout(), notices.Text(started,
+		"name", run.Name, "logs", "kdeps logs "+ref, "stop", "kdeps stop "+ref, "restart", "kdeps restart "+ref))
 	return nil
+}
+
+// checkStart does the checks of a start of run in a process of its own, and
+// prints what it says when one fails: kdeps restart does not stop an agent that
+// could not start again.
+func checkStart(cmd *cobra.Command, run *backgroundRun) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("find the kdeps binary: %w", err)
+	}
+	check := exec.CommandContext(processParent(cmd.Context()), exe, run.Args...)
+	check.Dir, check.Env = run.Dir, workerEnv(startEnv(cmd), runCheckEnv+"=1")
+	said, err := check.CombinedOutput()
+	if err != nil {
+		_, _ = cmd.OutOrStdout().Write(said)
+	}
+	return err
+}
+
+// startEnv is the environment of this command without what .env and config.yaml
+// added: a run reads them itself.
+func startEnv(cmd *cobra.Command) []string {
+	if env, ok := processParent(cmd.Context()).Value(startEnviron{}).([]string); ok {
+		return env
+	}
+	return os.Environ()
 }
 
 // newRunLog opens an empty log for a run. The log of the run before it stays as
@@ -229,7 +265,8 @@ func newRunLog(folder string) (*os.File, error) {
 	}
 	path := filepath.Join(folder, backgroundLog)
 	if info, err := os.Stat(path); err == nil && info.Size() > 0 {
-		if err = os.Rename(path, filepath.Join(folder, backgroundOldLog)); err != nil {
+		// On Windows the run before it can still hold the log, in its last moment.
+		if err = filelock.Rename(path, filepath.Join(folder, backgroundOldLog)); err != nil {
 			return nil, err
 		}
 	}
@@ -248,14 +285,9 @@ func startDetached(cmd *cobra.Command, run *backgroundRun, log *os.File) (*os.Pr
 		return nil, err
 	}
 	defer null.Close()
-	// Without what .env and config.yaml added here: the run reads them itself.
-	env, ok := processParent(cmd.Context()).Value(startEnviron{}).([]string)
-	if !ok {
-		env = os.Environ()
-	}
 	proc, err := os.StartProcess(exe, append([]string{exe}, run.Args...), &os.ProcAttr{
 		Dir:   run.Dir,
-		Env:   workerEnv(env, runLogEnv+"="+run.log()),
+		Env:   workerEnv(startEnv(cmd), runLogEnv+"="+run.log()),
 		Files: []*os.File{null, log, log},
 		Sys:   detachedProcess(),
 	})
@@ -269,7 +301,7 @@ func startDetached(cmd *cobra.Command, run *backgroundRun, log *os.File) (*os.Pr
 func followStart(
 	ctx context.Context, out io.Writer, run *backgroundRun, ended <-chan *os.ProcessState,
 ) (*api.Endpoint, error) {
-	log, err := os.Open(run.log())
+	log, err := filelock.Open(run.log())
 	if err != nil {
 		return nil, err
 	}
@@ -305,10 +337,11 @@ func runningFrom(ctx context.Context, log string) *api.Endpoint {
 }
 
 // watchRunLog keeps the log of this process small, when --background started it.
-func watchRunLog(ctx context.Context) {
+// It reports whether --background did.
+func watchRunLog(ctx context.Context) bool {
 	log := os.Getenv(runLogEnv)
 	if log == "" {
-		return
+		return false
 	}
 	_ = os.Unsetenv(runLogEnv) // not for the commands of the steps
 	describe(func(ep *api.Endpoint) { ep.Log = log })
@@ -326,6 +359,7 @@ func watchRunLog(ctx context.Context) {
 			}
 		}
 	}()
+	return true
 }
 
 // shortenLog moves the text of a log of more than limit bytes to the older log.
@@ -365,6 +399,7 @@ func describeRun(workflow *domain.Workflow, workflowPath string, flags *RunFlags
 	describe(func(ep *api.Endpoint) {
 		ep.Name, ep.Project, ep.Mode, ep.Worker = name, file, runMode(workflow, flags), isScaleWorker()
 	})
+	api.SetAgent(func() api.Agent { return askedAgent(name, workflow, workflowPath, flags.DevMode) })
 }
 
 func runMode(workflow *domain.Workflow, flags *RunFlags) string {
@@ -396,11 +431,16 @@ func announceServer(ctx context.Context, workflow *domain.Workflow, addr string)
 	if err != nil || isScaleWorker() { // the front of a worker has the address
 		return
 	}
-	never := make(chan struct{})
-	opened := func() bool { return answers(ctx, "127.0.0.1:"+port) || answers(ctx, addr) }
-	if waitForPort(ctx, addr, opened, promptServerWait, never) == nil {
-		announceReady(agentURL(workflow, addr))
+	// With no time limit: --background waits for this, also on a slow computer.
+	// A server that cannot open its address ends the process.
+	for !answers(ctx, "127.0.0.1:"+port) && !answers(ctx, addr) {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(scaleOpenInterval):
+		}
 	}
+	announceReady(agentURL(workflow, addr))
 }
 
 // announceReady says that the agent takes requests at url, or events with no url.

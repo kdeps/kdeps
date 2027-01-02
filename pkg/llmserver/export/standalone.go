@@ -52,6 +52,8 @@ const (
 
 	// routerEngineLabel tells the router which metric names a server has.
 	routerEngineLabel = "llm-d.ai/engine-type"
+	// routerEngineLlamaCpp is the name that kdeps gives the metrics of llama.cpp.
+	routerEngineLlamaCpp = "llamacpp"
 
 	// Ports of the router on its computer. Only the proxy calls the first one.
 	routerGRPCPort    = 9002
@@ -97,11 +99,26 @@ type StandaloneRouter struct {
 	Port    int
 }
 
-// RouterReadsMetrics says if the llm-d router knows the metrics of the engine.
-// Without them the router counts its own requests, and it cannot see that a
-// server stopped.
+// routerEngine is the name of the metrics of the engine in the router, or ""
+// when the router cannot read them. The router knows vllm and sglang.
+// llama.cpp gets its metric names from standaloneRouterConfig.
+func routerEngine(r *recipe.Recipe) string {
+	switch r.Engine.Kind {
+	case recipe.EngineVLLM, recipe.EngineSGLang:
+		return string(r.Engine.Kind)
+	case recipe.EngineLlamaCpp, recipe.EngineLlamaServer, recipe.EngineGGUF:
+		return routerEngineLlamaCpp
+	case recipe.EngineOllama, recipe.EngineLlamafile, recipe.EngineTGI, recipe.EngineLocalAI, recipe.EngineCustom:
+		return ""
+	}
+	return ""
+}
+
+// RouterReadsMetrics says if the llm-d router can read the metrics of the
+// engine. Without them the router counts its own requests, and it cannot see
+// that a server stopped.
 func RouterReadsMetrics(r *recipe.Recipe) bool {
-	return r.Engine.Kind == recipe.EngineVLLM || r.Engine.Kind == recipe.EngineSGLang
+	return routerEngine(r) != ""
 }
 
 // GenerateStandaloneRouter returns the files that run the llm-d router in
@@ -129,12 +146,12 @@ func GenerateStandaloneRouter(opts StandaloneRouterOptions) (*StandaloneRouter, 
 	if err != nil {
 		return nil, err
 	}
-	metrics := RouterReadsMetrics(opts.Recipe)
-	endpoints, err := standaloneEndpoints(servers, opts.Recipe, metrics)
+	engine := routerEngine(opts.Recipe)
+	endpoints, err := standaloneEndpoints(servers, engine)
 	if err != nil {
 		return nil, err
 	}
-	config := standaloneRouterConfig(metrics)
+	config := standaloneRouterConfig(engine)
 	proxy := strings.ReplaceAll(standaloneProxyConfig, "{{port}}", strconv.Itoa(port))
 	compose, err := standaloneCompose(config, proxy)
 	if err != nil {
@@ -226,9 +243,16 @@ func ipv4Of(host string, lookup func(string) ([]net.IP, error)) (string, error) 
 	return "", fmt.Errorf("the name %s has no IPv4 address, and the llm-d router calls IPv4 addresses only", host)
 }
 
+// StandaloneEndpoints is the content of StandaloneEndpointsFile for servers:
+// all the servers of GenerateStandaloneRouter, or those of them that answer
+// now. An empty list is correct: the router then has no server.
+func StandaloneEndpoints(servers []StandaloneServer, r *recipe.Recipe) (string, error) {
+	return standaloneEndpoints(servers, routerEngine(r))
+}
+
 // standaloneEndpoints is the file that the router reads the servers from. The
 // router reads it again when it changes.
-func standaloneEndpoints(servers []StandaloneServer, r *recipe.Recipe, metrics bool) (string, error) {
+func standaloneEndpoints(servers []StandaloneServer, engine string) (string, error) {
 	type endpoint struct {
 		Name    string            `yaml:"name"`
 		Address string            `yaml:"address"`
@@ -238,8 +262,8 @@ func standaloneEndpoints(servers []StandaloneServer, r *recipe.Recipe, metrics b
 	list := make([]endpoint, 0, len(servers))
 	for _, s := range servers {
 		e := endpoint{Name: s.Name, Address: s.Address, Port: strconv.Itoa(s.Port)}
-		if metrics {
-			e.Labels = map[string]string{routerEngineLabel: string(r.Engine.Kind)}
+		if engine != "" {
+			e.Labels = map[string]string{routerEngineLabel: engine}
 		}
 		list = append(list, e)
 	}
@@ -252,9 +276,10 @@ func standaloneEndpoints(servers []StandaloneServer, r *recipe.Recipe, metrics b
 }
 
 // standaloneRouterConfig is the configuration of the router: the plugins of
-// the no-Kubernetes guide of llm-d. Without metrics the router does not ask
-// the servers for them.
-func standaloneRouterConfig(metrics bool) string {
+// the no-Kubernetes guide of llm-d. engine is the result of routerEngine:
+// without metrics the router does not ask the servers for them.
+func standaloneRouterConfig(engine string) string {
+	metrics := engine != ""
 	var b strings.Builder
 	b.WriteString(`# Configuration of the llm-d router ` + RouterChartVersion + `, from its no-Kubernetes guide.
 # kdeps model-server router writes it.
@@ -276,6 +301,16 @@ plugins:
     type: metrics-data-source
   - name: metrics-extractor
     type: core-metrics-extractor
+`)
+	}
+	if engine == routerEngineLlamaCpp {
+		// llama-server --metrics has a queue and a count of running requests,
+		// and no number for its cache.
+		b.WriteString(`    parameters:
+      engineConfigs:
+        - name: ` + routerEngineLlamaCpp + `
+          queuedRequestsSpec: "llamacpp:requests_deferred"
+          runningRequestsSpec: "llamacpp:requests_processing"
 `)
 	}
 	b.WriteString(`schedulingProfiles:

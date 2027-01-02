@@ -34,6 +34,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -614,4 +615,47 @@ func TestReport_NamesTheCommandThatTriesAgain(t *testing.T) {
 	report(Options{Out: &out, Replay: "kdeps replay"}, "scans", nil, errors.New("no file"))
 	assert.Contains(t, out.String(), "[listen scans] error: no file\n")
 	assert.Contains(t, out.String(), "from the step that failed: kdeps replay\n")
+}
+
+// Connection hears if a listener gets its events. A poll with failures: has a
+// run of the workflow for that.
+func TestConnection(t *testing.T) {
+	_, _, _, opts := setup(t)
+	fastReconnect(t)
+	heard := make(chan string, 1000)
+	opts.Connection = func(id string, err error) { heard <- fmt.Sprintf("%s %t", id, err == nil) }
+	opts.Exec = func(context.Context, string, Event) (any, error) { return "ok", nil }
+	stays := 4 * reconnectLongestWait // read here: the server can outlive the test
+	_, url := startWS(t, func(int, *websocket.Conn, *wsServer) { time.Sleep(stays) })
+	fakeTool(t, `{"cut": `)
+	poll := func(failures int) *domain.ListenPollSpec {
+		spec := &domain.ListenPollSpec{Tool: "fake_get", Every: "1s"}
+		if failures > 0 {
+			spec.Watch = &domain.ListenWatchSpec{Failures: failures}
+		}
+		return spec
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- Run(ctx, []domain.ListenSpec{
+			{ID: "poll", Poll: poll(0)},
+			{ID: "own", Poll: poll(99)},
+			{ID: "folder", Folder: &domain.ListenFolderSpec{Path: t.TempDir()}},
+			{ID: "socket", Websocket: &domain.ListenWebsocketSpec{URL: url}},
+		}, opts)
+	}()
+	want := map[string]bool{"poll false": true, "folder true": true, "socket true": true, "socket false": true}
+	timeout := time.After(listenWait)
+	for len(want) > 0 {
+		select {
+		case line := <-heard:
+			assert.NotContains(t, line, "own ")
+			delete(want, line)
+		case <-timeout:
+			require.Empty(t, want)
+		}
+	}
+	cancel()
+	require.NoError(t, <-done)
 }

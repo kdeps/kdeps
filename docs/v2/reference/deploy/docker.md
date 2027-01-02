@@ -173,14 +173,14 @@ no chat resources          -> FROM alpine:latest or ubuntu:latest (vanilla)
 
 kdeps puts Ollama in the image when one of these is true:
 
-- A chat step has `backend: ollama` and no `baseURL` (after 3.49.0).
-- A chat step names no backend, and the default is Ollama: `llm.backend: ollama` in `~/.kdeps/config.yaml`, or `KDEPS_DEFAULT_BACKEND: ollama` in `deploy.runtime.env` (after 3.49.0).
+- A chat step has `backend: ollama`.
+- A chat step names no backend, and the default is Ollama: `llm.backend: ollama` in `~/.kdeps/config.yaml`, or `KDEPS_DEFAULT_BACKEND: ollama` in `deploy.runtime.env`.
 - `KDEPS_LLM_ROUTER` routes to Ollama.
 - `deploy.runtime.installOllama` is `true`. This adds the server only: your chat steps must still name `backend: ollama`.
 
-`installOllama: false` keeps Ollama out.
+`installOllama: false` keeps Ollama out. Use it when your Ollama runs outside the image, and give the container its address: `-e OLLAMA_HOST=http://host.docker.internal:11434`.
 
-The container downloads the models of these chat steps when it starts (after 3.49.0), and answers after that. The first start takes longer: `llama3.2:1b` is 1.3 GB. To keep the models for the next container, give them a volume:
+The container downloads the models of these chat steps when it starts, and answers after that. The first start takes longer: `llama3.2:1b` is 1.3 GB. To keep the models for the next container, give them a volume:
 
 ```bash
 docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN \
@@ -215,7 +215,7 @@ kdeps build myagent-1.0.0.kdeps
 
 The container then downloads no model when it starts.
 
-With Ollama, set `KDEPS_OFFLINE_MODE` for the build. The models are then in the image, in place of a download at each first start (after 3.49.0):
+With Ollama, set `KDEPS_OFFLINE_MODE` for the build. The models are then in the image, in place of a download at each first start:
 
 ```bash
 KDEPS_OFFLINE_MODE=true kdeps build .
@@ -247,7 +247,7 @@ deploy:
       - scikit-learn
 ```
 
-The build installs this Python version and these packages with [uv](https://github.com/astral-sh/uv). After 3.49.0, the steps use them as they are, so the container needs no download. 3.49.0 and older download Python and the packages again at the first call.
+The build installs this Python version and these packages with [uv](https://github.com/astral-sh/uv). The steps use them as they are, so the container needs no download. An image from kdeps 3.49.0 or older downloads Python and the packages again at the first call.
 
 A call with its own `packages:` or `venvName` gets an environment of its own, and the container downloads those packages at the first call. For a container with no network, name the packages in `pythonPackages` and leave `packages:` out.
 
@@ -281,7 +281,7 @@ Override any field with an explicit semver (`v1.2.3` or `1.2.3`). Use `latest` o
 deploy:
   runtime:
     versions:
-      kdeps: v3.49.0   # optional - default: the version of the kdeps that builds the image (for a source build: the newest stable release)
+      kdeps: v3.50.0   # optional - default: the version of the kdeps that builds the image (for a source build: the newest stable release)
       ollama: 0.5.4    # optional - default: newest ollama/ollama release
       uv: 0.6.3        # optional - default: newest astral-sh/uv release
 ```
@@ -357,8 +357,8 @@ docker compose up -d
 - A workflow with an `apiServer` does not start without `KDEPS_API_AUTH_TOKEN`. When it is not set, `docker compose up` stops and prints the message after `:?`.
 - Each value that a step reads gets a line of the same kind: `KDEPS_SECRET_<NAME>` for `secret('NAME')`, the token of a [connector](/reference/resources/connectors) (`GITHUB_TOKEN`), the API key of a cloud model (`OPENAI_API_KEY`), the address of a named SQL connection, and `env('NAME')` with no default. So does a [template](/workflow/templates#docker-and-kubernetes) with `env.NAME`. A name under `runtime.env` is in the image, and gets no line.
 - A workflow with [databases of its own](/workflow/databases) gets a volume, such as `orders-data:/app/data`. The data stays when the container is replaced.
-- What the agent saves (conversations, saved values, memory, reminders) gets a volume too: `myagent-state:/home/kdeps/.kdeps` (after 3.49.0).
-- A web server with a port of its own gets a second line under `ports:`, and [Let's Encrypt](/deploy/tls-https) gets port 80 (after 3.49.0).
+- What the agent saves (conversations, saved values, memory, reminders) gets a volume too: `myagent-state:/home/kdeps/.kdeps`.
+- A web server with a port of its own gets a second line under `ports:`, and [Let's Encrypt](/deploy/tls-https) gets port 80.
 - A workflow with no `apiServer` gets no token line and no health check.
 - With `kdeps build --tag`, change `image:` to that tag.
 
@@ -378,7 +378,7 @@ RUN apk upgrade --no-cache && \
 
 # Install kdeps via official install script. Released CLIs pin both the
 # script ref and the binary tag to their own version; dev builds use main.
-RUN curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/v3.49.0/install.sh | sh -s -- -b /usr/local/bin v3.49.0
+RUN curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/v3.50.0/install.sh | sh -s -- -b /usr/local/bin v3.50.0
 
 # kdeps assets (harness, tool definitions, model registries, ...) from the
 # machine running kdeps build: the binary ships none, so the container needs

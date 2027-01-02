@@ -320,3 +320,12 @@ func TestSecretCmd_ListShowsConfigSecretsAndOrder(t *testing.T) {
 	assert.Contains(t, out, "typesafe_api_key")
 	assert.NotContains(t, out, "kdeps secret list --global")
 }
+
+// A secret that another kdeps sets while the editor is open stays.
+func TestApplyEdit(t *testing.T) {
+	before := map[string]string{"same": "1", "changed": "1", "gone": "1"}
+	edited := map[string]string{"same": "1", "changed": "2", "new": "1"}
+	now := map[string]string{"same": "other", "changed": "1", "gone": "1", "added": "1"}
+	applyEdit(now, before, edited)
+	assert.Equal(t, map[string]string{"same": "other", "changed": "2", "new": "1", "added": "1"}, now)
+}

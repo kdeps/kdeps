@@ -292,6 +292,6 @@ func TestSendSMTP_DialError(t *testing.T) {
 	_ = ln.Close()
 	err = sendSMTP(context.Background(), Settings{Host: "127.0.0.1", Port: port, To: []string{"a@b.c"}}, nil)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "approval email")
+	assert.Contains(t, err.Error(), "email: ")
 	assert.ErrorIs(t, sendSMTP(context.Background(), Settings{}, nil), errNoRecipient)
 }

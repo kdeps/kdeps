@@ -158,13 +158,32 @@ func TestStockRecipesBehindTheRouterWithoutKubernetes(t *testing.T) {
 		if got, want := router.Servers[0].HostPort(), fmt.Sprintf("10.0.0.10:%d", r.API.Port); got != want {
 			t.Errorf("%s: a server without a port is %s, want %s", r.ID, got, want)
 		}
-		metrics := r.ID == "vllm" || r.ID == "sglang"
+		engine := map[string]string{
+			"vllm": "vllm", "sglang": "sglang", "llama-server": "llamacpp", "gguf": "llamacpp", "llamacpp": "llamacpp",
+		}[r.ID]
+		metrics := engine != ""
 		if got := strings.Contains(router.Files[export.StandaloneConfigFile], "metrics-data-source"); got != metrics {
 			t.Errorf("%s: the router reads metrics: %v, want %v", r.ID, got, metrics)
 		}
+		// The list of --watch with one server out has the same form.
+		rest, restErr := export.StandaloneEndpoints(router.Servers[1:], &r)
+		if restErr != nil || strings.Contains(rest, "10.0.0.10") || !strings.Contains(rest, "10.0.0.11") {
+			t.Errorf("%s: the list without the first server: %v\n%s", r.ID, restErr, rest)
+		}
 		list := router.Files[export.StandaloneEndpointsFile]
-		if got := strings.Contains(list, "llm-d.ai/engine-type: "+r.ID); got != metrics {
+		if got := strings.Contains(list, "llm-d.ai/engine-type: "+engine); got != metrics {
 			t.Errorf("%s: the server list names the engine: %v, want %v", r.ID, got, metrics)
+		}
+	}
+}
+
+// The router reads the load of a llama.cpp server from /metrics, which
+// llama-server has only with --metrics.
+func TestStockLlamaCppRecipesHaveMetrics(t *testing.T) {
+	for _, id := range []string{"llama-server", "gguf", "llamacpp"} {
+		r := stockRecipe(t, id)
+		if command := strings.Join(r.Engine.Command, " "); !strings.Contains(command, "--metrics") {
+			t.Errorf("%s starts llama-server without --metrics: %s", id, command)
 		}
 	}
 }

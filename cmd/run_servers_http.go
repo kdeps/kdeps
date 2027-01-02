@@ -71,7 +71,9 @@ func startHTTPServerWithEngine(
 	return runUntilSignalOrError(httpServerSignalServeConfig(
 		workflow,
 		func() error {
-			serverStarts(workflow, addr)
+			serving, ended := context.WithCancel(processRoot())
+			defer ended()
+			serverStarts(serving, workflow, addr)
 			return start(httpServer, addr, devMode)
 		},
 		func(ctx context.Context) error { return shutdown(httpServer, ctx) },
@@ -130,7 +132,9 @@ func startBothServersWithEngine(
 	return runUntilSignalOrError(httpServerSignalServeConfig(
 		workflow,
 		func() error {
-			serverStarts(workflow, addr)
+			serving, ended := context.WithCancel(processRoot())
+			defer ended()
+			serverStarts(serving, workflow, addr)
 			if startErr := start(httpServer, addr, devMode); startErr != nil {
 				return fmt.Errorf("server error: %w", listenError(startErr))
 			}
@@ -191,7 +195,9 @@ func startSplitServers(
 	return runUntilSignalOrError(httpServerSignalServeConfig(
 		workflow,
 		func() error {
-			serverStarts(workflow, apiAddr)
+			serving, ended := context.WithCancel(processRoot())
+			defer ended()
+			serverStarts(serving, workflow, apiAddr)
 			serveErr := make(chan error, splitServerCount)
 			go func() { serveErr <- webStart(webServer, ctx) }()
 			go func() { serveErr <- apiStart(httpServer, apiAddr, devMode) }()

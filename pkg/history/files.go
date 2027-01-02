@@ -31,6 +31,8 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+
+	"github.com/kdeps/kdeps/v3/pkg/infra/filelock"
 )
 
 const (
@@ -375,7 +377,7 @@ func putFile(root *os.Root, name, text string, mode fs.FileMode) error {
 	if err := root.WriteFile(temp, []byte(text), mode); err != nil {
 		return err
 	}
-	return errors.Join(root.Chmod(temp, mode), root.Rename(temp, name))
+	return errors.Join(root.Chmod(temp, mode), filelock.Retry(func() error { return root.Rename(temp, name) }))
 }
 
 // removeEmpty removes the folder dir, and those above it, while they are empty.

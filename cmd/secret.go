@@ -92,12 +92,14 @@ func newSecretSetCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			vault, password, err := openVault(path, true)
+			password, err := vaultPassword(path, true)
 			if err != nil {
 				return err
 			}
-			vault[name] = value
-			if err = secrets.Write(path, password, vault); err != nil {
+			if err = secrets.Update(path, password, func(vault map[string]string) error {
+				vault[name] = value
+				return nil
+			}); err != nil {
 				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Saved %s in %s\n", name, path)
@@ -159,15 +161,17 @@ func newSecretRmCmd() *cobra.Command {
 			if _, statErr := os.Stat(path); statErr != nil {
 				return fmt.Errorf("no vault at %s", path)
 			}
-			vault, password, err := openVault(path, false)
+			password, err := vaultPassword(path, false)
 			if err != nil {
 				return err
 			}
-			if _, ok := vault[args[0]]; !ok {
-				return fmt.Errorf("%w: %s in %s", secrets.ErrNotFound, args[0], path)
-			}
-			delete(vault, args[0])
-			if err = secrets.Write(path, password, vault); err != nil {
+			if err = secrets.Update(path, password, func(vault map[string]string) error {
+				if _, ok := vault[args[0]]; !ok {
+					return fmt.Errorf("%w: %s in %s", secrets.ErrNotFound, args[0], path)
+				}
+				delete(vault, args[0])
+				return nil
+			}); err != nil {
 				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Removed %s from %s\n", args[0], path)
@@ -198,16 +202,35 @@ The temporary file is removed after the edit.`,
 			if err != nil {
 				return err
 			}
-			if err = secrets.Write(path, password, edited); err != nil {
+			saved := 0
+			if err = secrets.Update(path, password, func(now map[string]string) error {
+				applyEdit(now, vault, edited)
+				saved = len(now)
+				return nil
+			}); err != nil {
 				return err
 			}
-			fmt.Fprintf(cmd.OutOrStdout(), "Saved %d secrets in %s\n", len(edited), path)
+			fmt.Fprintf(cmd.OutOrStdout(), "Saved %d secrets in %s\n", saved, path)
 			return nil
 		},
 	}
 }
 
-// secretVaultPath returns the vault the command works on.
+// applyEdit makes the changes between before and edited in now. A secret that
+// another kdeps set while the editor was open stays.
+func applyEdit(now, before, edited map[string]string) {
+	for name := range before {
+		if _, kept := edited[name]; !kept {
+			delete(now, name)
+		}
+	}
+	for name, value := range edited {
+		if old, had := before[name]; !had || old != value {
+			now[name] = value
+		}
+	}
+}
+
 // printConfigSecrets lists the names under secrets: in config.yaml, and
 // the order secret('NAME') reads its places in. listed is the vault that
 // was listed above.
@@ -258,6 +281,7 @@ func secretProjectDir() string {
 	return ""
 }
 
+// secretVaultPath returns the vault the command works on.
 func secretVaultPath(cmd *cobra.Command) (string, error) {
 	global, _ := cmd.Flags().GetBool("global")
 	if !global && secretProjectDir() != "" {
@@ -266,15 +290,19 @@ func secretVaultPath(cmd *cobra.Command) (string, error) {
 	return secrets.GlobalPath()
 }
 
+// vaultPassword is the password of the vault at path. When create is true and
+// the file does not exist, it asks for a new one.
+func vaultPassword(path string, create bool) (string, error) {
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) && create {
+		return secrets.NewPassword()
+	}
+	return secrets.Password()
+}
+
 // openVault decrypts the vault at path. When create is true and the file
 // does not exist, it asks for a new password and returns an empty vault.
 func openVault(path string, create bool) (map[string]string, string, error) {
-	_, statErr := os.Stat(path)
-	if errors.Is(statErr, os.ErrNotExist) && create {
-		password, err := secrets.NewPassword()
-		return map[string]string{}, password, err
-	}
-	password, err := secrets.Password()
+	password, err := vaultPassword(path, create)
 	if err != nil {
 		return nil, "", err
 	}

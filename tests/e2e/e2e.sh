@@ -503,6 +503,7 @@ scenario test_later.sh
 scenario test_long_requests.sh
 scenario test_long_lists.sh
 scenario test_replay.sh
+scenario test_alerts.sh
 scenario test_compare_models.sh
 scenario test_map.sh
 scenario test_add_page.sh
@@ -510,6 +511,7 @@ scenario test_feedback.sh
 scenario test_share.sh
 scenario test_undo.sh
 scenario test_background.sh
+scenario test_ask.sh
 
 [ -z "${E2E_LANE:-}" ] || _e2e_run_lane
 
