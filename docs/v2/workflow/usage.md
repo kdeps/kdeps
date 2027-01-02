@@ -132,10 +132,10 @@ deploy:
 
 `tokens` and `cost` take the same four keys. Before each model call, kdeps compares what was used with the limits. When one is reached, the call does not start and the step fails. An API answers with the code `USAGE_LIMIT_REACHED`:
 
-| Limit | Status | |
+| Limit | Status | What the caller can do |
 |---|---|---|
-| `day`, `month`, `clientDay` | `429` | `Retry-After` has the seconds until the calls start again |
-| `run` | `422` | The same request would stop again |
+| `day`, `month`, `clientDay` | `429` | Wait: `Retry-After` has the seconds until the calls start again |
+| `run` | `422` | Ask for less: the same request would stop again |
 
 - A call that starts below a limit can end above it, and so can the calls that run at the same time. So the real use can be a little higher than the limit.
 - `cost` needs a [price](#prices) for each cloud model. A call to a model with no price fails, because kdeps could not count it. `kdeps validate` names such a model.
