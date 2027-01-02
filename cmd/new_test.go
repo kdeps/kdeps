@@ -56,7 +56,7 @@ func TestRunNew_ExistingDirectoryWithoutForce(t *testing.T) {
 	// Should fail because directory exists and force is false
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "directory already exists")
-	assert.Contains(t, err.Error(), "use --force to overwrite")
+	assert.Contains(t, err.Error(), "--force deletes the folder and each file in it first")
 }
 
 func TestRunNew_ExistingDirectoryWithForce(t *testing.T) {

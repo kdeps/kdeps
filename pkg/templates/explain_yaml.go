@@ -70,6 +70,8 @@ func hintKey(cause string) string {
 		strings.Contains(cause, "did not find expected '-' indicator"),
 		strings.Contains(cause, "found unexpected end of stream"):
 		return "yaml.indent"
+	case strings.Contains(cause, "mapping values are not allowed"):
+		return "yaml.mapping"
 	}
 	return ""
 }

@@ -265,3 +265,10 @@ func TestExplainArgErrors_HelpTopic(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "kdeps validate [path]")
 }
+
+func TestWithoutShellComment(t *testing.T) {
+	assert.Equal(t, []string{"doctor"}, withoutShellComment([]string{"doctor", "#", "checks", "the", "setup"}))
+	assert.Equal(t, []string{"ask", "# a title"}, withoutShellComment([]string{"ask", "# a title"}))
+	assert.Equal(t, []string{"#"}, withoutShellComment([]string{"#"}))
+	assert.Empty(t, withoutShellComment(nil))
+}

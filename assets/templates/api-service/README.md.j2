@@ -6,8 +6,11 @@
 
 1. Run in development mode:
    ```bash
-   kdeps run --dev   # the first run makes an API token (print it: kdeps config --token)
+   kdeps run --dev
    ```
+
+   The first run makes an API token, the password for your agent.
+   `kdeps config --token` prints it. `Ctrl+C` stops the agent.
 
 2. If kdeps prints a link that opens the page signed in, open it: it works
    once. Or open http://localhost:{{ port }} and enter the API token. This
