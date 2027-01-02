@@ -12,7 +12,7 @@ The language of your answer is always the language of the question, not of these
 
 Name no language there. `Answer an English question in English, and a German question in German` makes it worse: in a test with English notes and eight questions, `ministral3` then answered three of the five English questions in German. Without a word about the language, and with the line above, all eight answers were in the correct language.
 
-A step with [`cite`](/workflow/answer-from-documents) also does this by itself. Name no language in its `note:`.
+A step with [`cite`](/workflow/answer-from-documents) also does this by itself. Name a language in its `note:` only when each answer must be in that one language.
 
 ## Files that are not UTF-8
 

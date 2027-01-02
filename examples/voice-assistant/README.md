@@ -19,6 +19,21 @@ kdeps run voice-assistant --dev
 
 Then open http://localhost:16405. The first answer waits for the download of the model.
 
+## Change it
+
+Make a copy, and change the files there:
+
+```bash
+cp -r ~/.kdeps/agents/voice-assistant my-voice
+cd my-voice
+kdeps run --dev
+```
+
+- **The tone and the length:** change the text after `prompt:` below `role: system` in `resources/answer.yaml`.
+- **Another model:** run `kdeps model ministral3` in the folder. It is slower, and better in other languages than English.
+
+To go back after a change, or for another port, see https://kdeps.com/registry/ready-made#change-an-example.
+
 ## Use it from a program
 
 ```bash

@@ -4,7 +4,7 @@ kind: Workflow
 metadata:
   name: telegram-bot
   description: Telegram bot that answers messages with a local LLM
-  version: "2.0.6"
+  version: "2.0.7"
   targetActionId: reply
 
 deploy:
