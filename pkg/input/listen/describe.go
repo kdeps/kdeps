@@ -249,13 +249,10 @@ func EventNow(specs []domain.ListenSpec, id string, ev Event) (string, Event, er
 	case at < 0:
 		return "", nil, fmt.Errorf("no listener %q; the workflow has: %s", id, strings.Join(ids, ", "))
 	}
-	full, err := resolve(specs[at])
-	if err != nil {
-		return ids[at], ev, nil //nolint:nilerr // a listener that is not installed gives no fields: the event is enough
-	}
+	full, _ := resolve(specs[at]) // a listener that is not installed gives no fields: the event is enough
 	if full.Poll != nil {
-		ev, err = eventOfGitHub(full, ids[at], ev)
-		return ids[at], ev, err
+		item, err := eventOfGitHub(full, ids[at], ev)
+		return ids[at], item, err
 	}
 	if full.Schedule != nil || full.Later != nil {
 		var fields map[string]any
