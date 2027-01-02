@@ -11,6 +11,8 @@ level A unless noted):
   aria-labelledby or <title>), or has text of its own, as a D2 diagram's
   labels are (1.1.1)
 - each link has text, alt text or an aria-label (2.4.4)
+- each table header cell has text: a screen reader says it with each cell of
+  the column (1.3.1)
 - no id is used twice on a page (4.1.1 in WCAG 2.1; ids and labels
   still point at the first one only)
 - a content page has one h1, and its headings go down one level at a time
@@ -53,6 +55,7 @@ class Page(HTMLParser):
         self.headings = []
         self._in_title = False
         self._links = []  # open <a> elements: [href, text]
+        self._th = None  # text of the open <th>
         self._svg_depth = 0
         self._svg = None  # [attrs, named, has_text] of the outermost <svg>
 
@@ -80,6 +83,8 @@ class Page(HTMLParser):
             self._in_title = True
         if "id" in a:
             self.ids[a["id"]] += 1
+        if tag == "th":
+            self._th = a.get("aria-label", "")
         if tag in HEADINGS:
             self.headings.append(HEADINGS[tag])
         if tag == "img":
@@ -106,6 +111,10 @@ class Page(HTMLParser):
             return
         if tag == "title":
             self._in_title = False
+        if tag == "th" and self._th is not None:
+            if not self._th.strip():
+                self.faults.append("table header cell without text")
+            self._th = None
         if tag == "a" and self._links:
             href, text = self._links.pop()
             if not text.strip():
@@ -114,6 +123,8 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self._in_title:
             self.title += data
+        if self._th is not None:
+            self._th += data
         for link in self._links:
             link[1] += data
 

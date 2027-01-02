@@ -27,7 +27,7 @@ license notices and attribution when redistributing derived code.
   and GitHub icon must still fit at 1280px (custom.css, NAVBAR).
 -->
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useData } from 'vitepress'
 
 interface MenuItem {
@@ -216,6 +216,14 @@ const categories: MenuCategory[] = [
 ]
 
 const openKey = ref<string | null>(null)
+// A panel with two columns can be wider than the room at the right of its
+// button: move it to the left, so that all of it is on the screen.
+watch(openKey, () => {
+  const panel = document.querySelector<HTMLElement>('.mega-nav-trigger[aria-expanded="true"] ~ .mega-panel')
+  if (!panel) return
+  const over = panel.getBoundingClientRect().right + 8 - document.documentElement.clientWidth
+  if (over > 0) panel.style.marginLeft = `${-over}px`
+}, { flush: 'post' })
 let closeTimer: ReturnType<typeof setTimeout> | null = null
 
 function cancelClose() {

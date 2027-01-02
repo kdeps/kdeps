@@ -75,7 +75,7 @@ for the full publish checklist.
 
 ## Skill vs registry packages
 
-| | **kdeps skill** | **Your kdeps project** |
+| What you compare | kdeps skill | Your kdeps project |
 |---|---|---|
 | What it is | Instructions for coding agents | Runnable workflow / component / agency |
 | Install | `npx skills add https://github.com/kdeps/skill --skill kdeps` | `kdeps install <name>` |
