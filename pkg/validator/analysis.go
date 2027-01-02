@@ -186,6 +186,7 @@ func AnalyzeWorkflow(workflow *domain.Workflow) *WorkflowAnalysis {
 
 	// 9. Expressions that call a function kdeps does not have.
 	wa.Issues = append(wa.Issues, detectUnknownFunctions(workflow)...)
+	wa.Issues = append(wa.Issues, detectTakenNames(workflow)...)
 	wa.Issues = append(wa.Issues, detectPatternMistakes(workflow)...)
 
 	wa.Issues = append(wa.Issues, detectExpressionMistakes(workflow)...)

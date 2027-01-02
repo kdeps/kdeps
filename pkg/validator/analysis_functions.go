@@ -62,16 +62,7 @@ func detectUnknownFunctions(workflow *domain.Workflow) []AnalysisIssue {
 func detectPatternMistakes(workflow *domain.Workflow) []AnalysisIssue {
 	var issues []AnalysisIssue
 	for _, r := range workflow.Resources {
-		var expressions []string
-		for _, s := range append(resourceExpressionStrings(r), stepStrings(r)...) {
-			blocks, _ := expression.Blocks(s)
-			expressions = append(expressions, blocks...)
-		}
-		for _, s := range bareExpressions(r) {
-			if !strings.Contains(s, "{{") {
-				expressions = append(expressions, s)
-			}
-		}
+		expressions := resourceExpressions(r)
 		var mistakes, doubts []string
 		for _, e := range expressions {
 			m, d := expression.PatternProblems(e)
@@ -87,6 +78,43 @@ func detectPatternMistakes(workflow *domain.Workflow) []AnalysisIssue {
 		add(severityWarning, doubts)
 	}
 	return issues
+}
+
+// detectTakenNames reports let first = ...: the name of a function that is
+// built in cannot be the name of a value, and the step fails on every run.
+func detectTakenNames(workflow *domain.Workflow) []AnalysisIssue {
+	var issues []AnalysisIssue
+	for _, r := range workflow.Resources {
+		var taken []string
+		for _, e := range resourceExpressions(r) {
+			taken = append(taken, expression.TakenNames(e)...)
+		}
+		slices.Sort(taken)
+		for _, name := range slices.Compact(taken) {
+			issues = append(issues, AnalysisIssue{
+				ActionID: r.ActionID,
+				Severity: severityError,
+				Message: fmt.Sprintf("an expression has let %s = ..., and %s() is a function: "+
+					"give the value another name, such as let my_%s = ...", name, name, name),
+			})
+		}
+	}
+	return issues
+}
+
+// resourceExpressions returns each expression of a step, without {{ }}.
+func resourceExpressions(r *domain.Resource) []string {
+	var expressions []string
+	for _, s := range append(resourceExpressionStrings(r), stepStrings(r)...) {
+		blocks, _ := expression.Blocks(s)
+		expressions = append(expressions, blocks...)
+	}
+	for _, s := range bareExpressions(r) {
+		if !strings.Contains(s, "{{") {
+			expressions = append(expressions, s)
+		}
+	}
+	return expressions
 }
 
 func unknownFunctionMessage(name string) string {
