@@ -89,7 +89,8 @@ of the time before it.`,
 		},
 	}
 	cmd.Flags().IntVarP(&lines, "lines", "n", logLines, "How many of the last lines to show")
-	cmd.Flags().BoolVarP(&follow, "follow", "f", false, "Show each new line, until Ctrl+C or the end of the agent. It goes on after kdeps restart.")
+	cmd.Flags().
+		BoolVarP(&follow, "follow", "f", false, "Show each new line, until Ctrl+C or the end of the agent. It goes on after kdeps restart.")
 	return cmd
 }
 

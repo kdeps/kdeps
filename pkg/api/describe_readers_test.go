@@ -23,11 +23,20 @@ func TestDescribe_WhileOthersRead(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }),
+	)
 	defer srv.Close()
 	file := fmt.Sprintf("%s/api-%d.json", api.AdvertiseDir(), os.Getpid())
 	require.NoError(t, os.MkdirAll(api.AdvertiseDir(), 0o700))
-	require.NoError(t, os.WriteFile(file, []byte(fmt.Sprintf(`{"pid":%d,"addr":%q}`, os.Getpid(), strings.TrimPrefix(srv.URL, "http://"))), 0o600))
+	require.NoError(
+		t,
+		os.WriteFile(
+			file,
+			[]byte(fmt.Sprintf(`{"pid":%d,"addr":%q}`, os.Getpid(), strings.TrimPrefix(srv.URL, "http://"))),
+			0o600,
+		),
+	)
 
 	done := make(chan struct{})
 	var readers, writers sync.WaitGroup
