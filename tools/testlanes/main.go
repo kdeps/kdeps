@@ -34,6 +34,14 @@
 // How it works: `go test -p 1 -exec "testlanes enqueue DIR"` builds a binary
 // and starts this program in place of it. That moves the binary to DIR and
 // ends, so go builds the next package while the lanes run the first one.
+//
+// Where go test can build and run packages side by side, only the parts are of
+// use: the longest package then does not run alone at the end. For that, the
+// program takes the place of a test binary, and ends when its parts end:
+//
+//	go test -exec "testlanes parts -split DIR=REGEX --" ARGS OF GO TEST
+//
+// A coverage profile of go test then has the lines of all parts.
 package main
 
 import (
@@ -98,6 +106,16 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "parts" {
+		ok, err := runParts(os.Stdout, os.Args[2:])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "testlanes:", err)
+		}
+		if err != nil || !ok {
+			os.Exit(1)
+		}
+		return
+	}
 	var byDir splits
 	lanes := flag.Int("lanes", defaultLanes, "test binaries that run at the same time")
 	flag.Var(&byDir, "split", "`DIR=REGEX`: run the matching tests of the package in DIR as a part of their own")
@@ -135,7 +153,7 @@ func enqueue(queue, binary string, args []string) error {
 			own = append(own, a)
 		}
 	}
-	note, err := json.Marshal(job{Binary: kept, Args: own, Dir: dir, Env: os.Environ()})
+	note, err := json.Marshal(job{Binary: kept, Args: own, Dir: dir, Env: testEnv()})
 	if err != nil {
 		return err
 	}
@@ -145,6 +163,16 @@ func enqueue(queue, binary string, args []string) error {
 		return err
 	}
 	return os.Rename(tmp, slot+".json")
+}
+
+// testEnv is the environment for the tests. TESTLANES_GOGC is the GOGC of the
+// tests only: with GOGC itself the linker would take more memory too.
+func testEnv() []string {
+	env := os.Environ()
+	if v := os.Getenv("TESTLANES_GOGC"); v != "" {
+		env = append(env, "GOGC="+v)
+	}
+	return env
 }
 
 // run starts go test with the arguments and runs every binary that it builds.
