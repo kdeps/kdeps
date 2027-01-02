@@ -9,6 +9,8 @@ kdeps gives a session id automatically and tracks it with a cookie. With
 `session.type: sqlite`, kdeps writes session data to a file, so the data stays
 after a server restart.
 
+One step is a Python script, so [install uv](/workflow/resources/python#install-uv) one time before you start.
+
 ## Step 1: create the project
 
 ```bash

@@ -43,8 +43,6 @@ deploy:
     routes:
       - path: /api/v1/tools
         methods: [POST]
-  runtime:
-    pythonVersion: "3.12"
 ```
 
 ## Step 3: write the calculator tool

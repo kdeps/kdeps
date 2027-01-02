@@ -37,8 +37,6 @@ deploy:
     routes:
       - path: /api/v1/upload
         methods: [POST]
-  runtime:
-    pythonVersion: "3.12"
 ```
 
 ## Step 3: report the upload

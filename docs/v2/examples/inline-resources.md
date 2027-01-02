@@ -9,6 +9,8 @@ steps call the `exec`, `python`, and `http_request` components inline. Use
 inline actions for one-time setup or teardown that only this resource needs.
 If other resources also depend on the result, use a separate resource.
 
+One action is a Python script, so [install uv](/workflow/resources/python#install-uv) one time before you start.
+
 ## Step 1: create the project
 
 ```bash
