@@ -36,6 +36,8 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 
 **Changed:**
 
+- The error of a step whose program is missing (Python 3, tesseract, pandoc and others) ends with the address of the page with the install commands.
+- On Windows, `bash_exec` uses the bash of Git when `PATH` has no other bash than the one of Windows, which starts Linux (WSL). To keep a Linux bash, run `wsl` in the command.
 - New: [`kdeps copy shop shop-nl`](/workflow/copy-agent) makes a second agent from one that you have, with its own name, port and data. `kdeps copy STEP NEW` copies a step, and `--from ../shop` takes one from another project with what it needs.
 - `kdeps run` warns when another agent with the same `metadata.name` runs from a different folder, because the two share conversations, saved values and usage. `kdeps run --dev` also looks in the folders next to the project.
 - New: [`kdeps measure "Hello!"`](/workflow/how-many-people) finds out how many people can ask your agent at the same time, and how long they wait.

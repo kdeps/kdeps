@@ -986,6 +986,10 @@ collect.ask: "Please tell me: {what}"
 collect.change: "What do you want to change?"
 collect.confirm: "Is this right?"
 
+# A step runs a program that is not on PATH (python3, tesseract, pandoc,
+# bash, ...). It is the end of the error of the step.
+programs.help: "the install command for this computer: https://kdeps.com/workflow/programs"
+
 # A step needs Python packages (browser, ocr_pdf, python with packages) and
 # uv is not on PATH. It is a part of the error of the step.
 python.no_uv: >-

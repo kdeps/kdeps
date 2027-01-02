@@ -32,6 +32,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kdeps/kdeps/v3/pkg/notices"
 	"github.com/kdeps/kdeps/v3/pkg/valuetext"
 )
 
@@ -123,7 +124,7 @@ type bashRun struct {
 // as long as a process holds them, so a server that the command leaves behind
 // goes on after the shell ends.
 func startBash(command, dir string, live io.Writer) (*bashRun, error) {
-	cmd := exec.Command("bash", "-c", command) //nolint:noctx // cancel and background are handled by the caller
+	cmd := exec.Command(bashProgram(), "-c", command) //nolint:noctx // cancel and background are handled by the caller
 	cmd.Dir = dir
 	setProcessGroup(cmd)
 	run := &bashRun{
@@ -144,6 +145,9 @@ func startBash(command, dir string, live io.Writer) (*bashRun, error) {
 	_, _ = outW.Close(), errW.Close()
 	if err != nil {
 		_, _ = outR.Close(), errR.Close()
+		if errors.Is(err, exec.ErrNotFound) {
+			return nil, fmt.Errorf("bash_exec: %w; %s", err, notices.Text("programs.help"))
+		}
 		return nil, fmt.Errorf("bash_exec: %w", err)
 	}
 	trackProcessGroup(cmd)

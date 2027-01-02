@@ -929,7 +929,7 @@ Error: step s failed: ocr_image component: tesseract not found in PATH (install 
 Error: step s failed: load_document component: loader pandoc: pandoc not found in PATH (install pandoc)
 ```
 
-Some steps run another program. `kdeps validate` does not tell you that it is missing, and `kdeps doctor` looks only for Python. A `git` step on Windows says `FileNotFoundError: [WinError 2] The system cannot find the file specified`. `bash_exec` says only `exit status 1` there.
+Some steps run another program. `kdeps validate` does not tell you that it is missing, and `kdeps doctor` looks only for Python. A `git` step on Windows says `FileNotFoundError: [WinError 2] The system cannot find the file specified`. `bash_exec` says only `exit status 1` there, in 3.50.0 and older. In a release after 3.50.0, the message ends with the address of the page with the install commands.
 
 Fix: [Programs that some steps need](/workflow/programs) has the command for each program. Open a new terminal and start kdeps again.
 
