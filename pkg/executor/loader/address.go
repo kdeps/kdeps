@@ -30,21 +30,30 @@ import (
 	"github.com/spf13/afero"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/google"
 	"github.com/kdeps/kdeps/v3/pkg/website"
 )
 
 const metaDescription = "description"
 
 // loadAddress reads a page or a file on the web. A page gives the text that it
-// is about, without its menu and footer. A file is read as one on the disk.
+// is about, without its menu and footer. A file is read as one on the disk, and
+// a page of Google Docs, Sheets, Slides or Drive as the file that it shows.
 func loadAddress(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, []NotRead, error) {
-	reply, err := website.Fetch(ctx, cfg.Source, maxLoaderInputBytes())
+	address := cmp.Or(google.Download(cfg.Source), cfg.Source)
+	reply, err := website.Fetch(ctx, address, maxLoaderInputBytes())
+	if address != cfg.Source && (err != nil && !tooLarge(err) || err == nil && reply.IsHTML()) {
+		return nil, nil, fmt.Errorf("loader: %s is not public, or it is not there: in Google, press Share and choose "+
+			"\"Anyone with the link\", or download the file and give its path", cfg.Source)
+	}
 	if err != nil {
-		var large *website.TooLargeError
-		if errors.As(err, &large) {
+		if tooLarge(err) {
 			return nil, nil, fmt.Errorf("loader: %w, the loader input limit (KDEPS_LOADER_MAX_BYTES to raise it)", err)
 		}
 		return nil, nil, fmt.Errorf("loader: %w", err)
+	}
+	if address != cfg.Source {
+		reply.URL = cfg.Source // the address of the file ends after some minutes
 	}
 	kind := strings.ToLower(cfg.Type)
 	if kind == typeHTML || kind == "" && reply.IsHTML() {
@@ -52,6 +61,11 @@ func loadAddress(ctx context.Context, cfg *domain.LoaderConfig) ([]Document, []N
 		return docs, nil, pageErr
 	}
 	return loadReply(ctx, cfg, reply)
+}
+
+func tooLarge(err error) bool {
+	var large *website.TooLargeError
+	return errors.As(err, &large)
 }
 
 // pageDocuments are the documents of a web page.
@@ -105,7 +119,7 @@ func loadReply(
 }
 
 // replyExt is the extension for a file that a site sent: the one of the type
-// that the site names, or the one in the address.
+// that the site names, or the one in the name of the file or the address.
 func replyExt(reply *website.Reply) string {
 	byKind := map[string]string{
 		"application/pdf":      ".pdf",
@@ -130,7 +144,11 @@ func replyExt(reply *website.Reply) string {
 	if strings.HasSuffix(named, ".gz") || strings.Contains(named, ".tar") {
 		return named
 	}
-	return cmp.Or(byKind[reply.Kind], named, ".txt")
+	own := strings.ToLower(path.Ext(reply.Name))
+	if own != "" && strings.Contains(reply.ContentType, "octet-stream") {
+		return own // the site does not say the type
+	}
+	return cmp.Or(byKind[reply.Kind], own, named, ".txt")
 }
 
 // ReplyText is the text of a file that a site sent, such as a PDF.

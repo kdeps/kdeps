@@ -1,0 +1,54 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: google_sheet_write
+  description: "Add rows to a Google Sheet, or change them. Needs a Google key in the vault secret google_service_account"
+  version: "1.0.0"
+interface:
+  inputs:
+    - name: url
+      type: string
+      required: true
+      description: "Address of the sheet, as your browser shows it"
+    - name: rows
+      type: array
+      description: "The rows, as objects or as lists of values"
+    - name: columns
+      type: array
+      description: "Names of the columns, in the order for an empty sheet"
+    - name: sheet
+      type: string
+      description: "Name of the sheet. A sheet that is not there is added. Empty is the one that is open in the address"
+    - name: key
+      type: string
+      description: "Name of the column that says which row to change, or rowNumber"
+    - name: replace
+      type: boolean
+      description: "true puts the rows in the place of all rows that are in the sheet"
+    - name: cells
+      type: object
+      description: "Values for single cells, such as B2"
+    - name: headerRow
+      type: integer
+      description: "Number of the row with the names of the columns, when it is not the first row with a value"
+  output: "{{ fromJSON(output('call').body) }}"
+  outputFields: [sheet, added, changed]
+resources:
+  - actionId: call
+    name: Call google_sheet_write
+    httpClient:
+      method: POST
+      url: http://kdeps.api/apis/tools.kdeps.io/v1/tools/google_sheet_write/call
+      headers:
+        Content-Type: application/json
+      failOnError: true
+      timeout: 300s
+      data:
+        url: "{{ get('google_sheet_write.url') }}"
+        rows: "{{ get('google_sheet_write.rows') }}"
+        columns: "{{ get('google_sheet_write.columns') }}"
+        sheet: "{{ get('google_sheet_write.sheet') }}"
+        key: "{{ get('google_sheet_write.key') }}"
+        replace: "{{ get('google_sheet_write.replace') }}"
+        cells: "{{ get('google_sheet_write.cells') }}"
+        headerRow: "{{ get('google_sheet_write.headerRow') }}"

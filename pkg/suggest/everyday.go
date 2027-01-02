@@ -65,8 +65,10 @@ func Everyday(text string) (Task, string, bool) {
 	})
 	// Two words that belong together, such as "pull request", come first.
 	for i := range len(words) - 1 {
-		if task, ok := taskOf(tasks, words[i]+" "+words[i+1]); ok {
-			return task, words[i] + " " + words[i+1], true
+		for _, form := range singulars(words[i+1]) {
+			if task, ok := taskOf(tasks, words[i]+" "+form); ok {
+				return task, words[i] + " " + form, true
+			}
 		}
 	}
 	for _, word := range words {

@@ -28,6 +28,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kdeps/kdeps/v3/pkg/domain"
+	"github.com/kdeps/kdeps/v3/pkg/office"
+	"github.com/kdeps/kdeps/v3/tests/googletest"
 )
 
 func TestLoadAddress(t *testing.T) {
@@ -72,4 +74,36 @@ func TestLoadAddress(t *testing.T) {
 	_, err = load("/bad.pdf", false)
 	require.ErrorContains(t, err, server.URL+"/bad.pdf")
 	assert.NotContains(t, err.Error(), "kdeps-load-", "the error names the address")
+}
+
+// The link of a Google document gives the file that the page shows.
+func TestLoadAddress_Google(t *testing.T) {
+	const id = googletest.ID
+	before := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = before })
+	g := googletest.New()
+	http.DefaultTransport = g
+	load := func(address string) ([]Document, error) {
+		return loadDocuments(context.Background(), &domain.LoaderConfig{Source: address})
+	}
+	docx, err := office.NewDocument("# Plan\n\nTea at four")
+	require.NoError(t, err)
+	g.Serve("format=docx", googletest.File{Type: "application/octet-stream", Name: "My Plan.docx", Body: docx})
+	page := "https://docs.google.com/document/d/" + id + "/edit?tab=t.0"
+	docs, err := load(page)
+	require.NoError(t, err)
+	require.Len(t, docs, 1)
+	assert.Contains(t, docs[0].Content, "Tea at four")
+	assert.Equal(t, page, docs[0].Metadata["source"], "the link that a person can open")
+
+	g.Serve("format=docx", googletest.File{Type: "text/html", Body: []byte("<html><body>Sign in</body></html>")})
+	_, err = load(page)
+	require.ErrorContains(t, err, page+" is not public, or it is not there")
+	g.Serve("format=docx", googletest.File{Status: http.StatusUnauthorized})
+	_, err = load(page)
+	require.ErrorContains(t, err, "Anyone with the link")
+	t.Setenv("KDEPS_LOADER_MAX_BYTES", "10")
+	g.Serve("format=docx", googletest.File{Type: "text/plain", Body: docx})
+	_, err = load(page)
+	require.ErrorContains(t, err, "KDEPS_LOADER_MAX_BYTES")
 }

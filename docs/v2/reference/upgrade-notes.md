@@ -39,6 +39,7 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 
 **Changed:**
 
+- New: [Google Sheets](/workflow/google-sheets). `google_sheet_read` and `google_sheet_write` read, add and change rows, and the listener `google_sheet_rows` starts a run for each new row, such as an answer of a Google Form. `load_document` takes the link of a public Google Doc, Slides file or sheet.
 - New: [an agent that answers emails](/workflow/answer-emails). `kdeps new my-mail --template email-bot` writes a draft for each new email. Its parts are for every project: the listener `email_inbox`, the inputs `answer`, `draft`, `reply_all` and `keep_copy` of `email_send`, and `email_update`, which moves an email to a folder or marks it.
 - New: [Outlook and Microsoft 365 mailboxes](/workflow/outlook-mail). `kdeps secret sign-in me@outlook.com` signs in with your browser, and the email tools and `email_inbox` use that in place of a password.
 - An email that `email_send` sends with `in_reply_to` now has the header `Auto-Submitted: auto-replied`, so that no vacation message and no other agent answers it.

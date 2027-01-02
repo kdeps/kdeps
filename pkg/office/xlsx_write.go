@@ -486,11 +486,11 @@ func (s *sheetEditor) writeRows(w SheetWrite, out *SheetWritten) error {
 		header = s.sheet.Rows[0].Number
 	}
 	header = max(header, 1)
-	names, err := rowNames(w)
+	names, err := w.RowNames()
 	if err != nil {
 		return err
 	}
-	keep := w.Append || w.Key != "" || len(names) == 0 || sameNames(names, table.Columns)
+	keep := w.Append || w.Key != "" || len(names) == 0 || SameNames(names, table.Columns)
 	switch {
 	case len(table.Columns) == 0:
 		table.Columns = names
@@ -547,7 +547,7 @@ func (s *sheetEditor) putRows(w SheetWrite, table *Table, header int, out *Sheet
 		return err
 	}
 	for i, item := range w.Rows {
-		values, key, valuesErr := keyedValues(item, w, table.Columns)
+		values, key, valuesErr := w.RowValues(item, table.Columns)
 		if valuesErr != nil {
 			return fmt.Errorf("row %d: %w", i+1, valuesErr)
 		}
@@ -582,7 +582,7 @@ func (s *sheetEditor) keys(name string, table *Table) (map[string]int, error) {
 		return nil, err
 	}
 	for i, row := range slices.Backward(table.Rows) {
-		if key := keyText(row[name]); key != "" {
+		if key := KeyText(row[name]); key != "" {
 			keys[key] = table.Numbers[i]
 		}
 	}
@@ -606,13 +606,6 @@ func (s *sheetEditor) putRow(number int, columns []string, values map[string]any
 	return nil
 }
 
-func keyText(value any) string {
-	if value == nil {
-		return ""
-	}
-	return strings.TrimSpace(valuetext.Of(value))
-}
-
 // styles is the style of each cell of a row.
 func (s *sheetEditor) styles(number int) []int {
 	var out []int
@@ -625,66 +618,6 @@ func (s *sheetEditor) styles(number int) []int {
 		}
 	}
 	return out
-}
-
-func sameNames(a, b []string) bool {
-	return len(a) > 0 && len(a) == len(b) &&
-		!slices.ContainsFunc(a, func(n string) bool { return !slices.Contains(b, n) })
-}
-
-// rowNames is the names that the rows use.
-func rowNames(w SheetWrite) ([]string, error) {
-	if len(w.Columns) > 0 {
-		return w.Columns, nil
-	}
-	names := map[string]bool{}
-	for _, item := range w.Rows {
-		row, isObject := item.(map[string]any)
-		if !isObject {
-			if w.Append || w.Key != "" {
-				return []string{}, nil // each value goes in the next column
-			}
-			return nil, errors.New("rows that are lists need columns: the names of the columns, in their order")
-		}
-		for name := range row {
-			names[name] = true
-		}
-	}
-	return slices.Sorted(maps.Keys(names)), nil
-}
-
-// keyedValues is the values of a row, and the one of the key when there is one.
-func keyedValues(item any, w SheetWrite, columns []string) (map[string]any, string, error) {
-	values, err := rowValues(item, w.Columns, columns)
-	if err != nil || w.Key == "" {
-		return values, "", err
-	}
-	key := keyText(values[w.Key])
-	if key == "" {
-		err = fmt.Errorf("it has no value for the key %q", w.Key)
-	}
-	return values, key, err
-}
-
-func rowValues(item any, given, columns []string) (map[string]any, error) {
-	if row, isObject := item.(map[string]any); isObject {
-		return maps.Clone(row), nil
-	}
-	list, isList := item.([]any)
-	if !isList {
-		return nil, fmt.Errorf("a row is an object or a list, not %s", valuetext.Of(item))
-	}
-	if len(given) == 0 {
-		given = columns
-	}
-	if len(list) > len(given) {
-		return nil, fmt.Errorf("it has %d values for %d columns", len(list), len(given))
-	}
-	row := map[string]any{}
-	for i, value := range list {
-		row[given[i]] = value
-	}
-	return row, nil
 }
 
 func (s *sheetEditor) newHeader(names []string, row int) error {

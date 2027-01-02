@@ -272,7 +272,7 @@ The three SQLite tools are `python:` blocks in their tool assets (Python's built
 
 ## Action tools
 
-`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `office_texts`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `table_query`, `file_server_list`, `file_server_get`, `file_server_put`, `file_server_move`, `file_server_delete`, `site_read`, `site_pages`, `site_check`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. The `later_*` tools register in a workflow with a [`later` listener](/workflow/later). Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
+`http_request`, `search_local`, `transcribe_audio`, `transcribe_audio_offline`, `speak_text`, `speak_text_offline`, `generate_image`, `ocr_image`, `ocr_pdf`, `load_document`, `sheet_read`, `sheet_write`, `word_write`, `office_texts`, `pdf_write`, `pdf_form_read`, `pdf_form_fill`, `pdf_pages`, `archive_read`, `archive_write`, `data_read`, `data_write`, `image_read`, `image_write`, `html_write`, `chart_write`, `qr_write`, `qr_read`, `compare_files`, `table_query`, `google_sheet_read`, `google_sheet_write`, `file_server_list`, `file_server_get`, `file_server_put`, `file_server_move`, `file_server_delete`, `site_read`, `site_pages`, `site_check`, `calendar_read`, `calendar_free`, and `calendar_write` are always on. The `later_*` tools register in a workflow with a [`later` listener](/workflow/later). Google cache registers when you set its credentials. Commits the agent creates carry a co-author trailer. Permission modes stay on [Built-in tools](/workflow/agent-loop/tools).
 
 ### Git commit attribution
 
@@ -360,6 +360,8 @@ These always-on tools invoke the corresponding kdeps executor directly:
 | `qr_write` | Make a QR code or a barcode, as a `.png` or `.svg` file: a link, a Wi-Fi network, a contact, a product number |
 | `qr_read` | Read the QR codes and the barcode in a picture, with what each text is for |
 | `table_query` | Answer a question over tables in CSV, Excel and data files with one SQL query, also over two files together |
+| `google_sheet_read` | Read the rows of a Google Sheet by its address. A public sheet needs no key. See [Google Sheets](/workflow/google-sheets) |
+| `google_sheet_write` | Add rows to a Google Sheet, or change rows or cells |
 | `site_read` | Read the pages of a whole website as Markdown, or in parts for a search index. See [Read a whole website](/workflow/websites) |
 | `site_pages` | List the addresses of the pages of a website, from its sitemap or its links |
 | `site_check` | Find the broken links and pictures of a website, with the pages that they are on |
