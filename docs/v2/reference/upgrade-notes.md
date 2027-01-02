@@ -21,7 +21,16 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 
 ## After 3.50.0 (in the nightly build, not in a release yet)
 
-**You must do:** nothing. The images of `--format raw` and `--format qcow2` from older versions do not start: build them again.
+We ran 143 projects with 3.50.0 and with the code after it: a new project of each template, the tutorials, the projects of `examples/`, and each published version of 13 packages. `kdeps validate` and `kdeps test` gave the same results, with fewer false warnings. We also started the 79 agents that have an API, and sent them the same requests: the answers were the same, also with the data that 3.50.0 had saved. No project file needs a change for the new version to read it. Agents that 3.50.0 started in the background go on, and `kdeps running`, `logs`, `stop` and `restart` of the new version work with them.
+
+**You must do:** nothing in most projects. Look if one of these is yours. "Changed" has the details of each.
+
+| Your project | What to do |
+|---|---|
+| Has a value in `response:` that is a broken call, such as `get('q)` | Correct the value: the new version does not start the agent. `kdeps validate` shows the line. |
+| Has a script that reads the table of `kdeps search` | Add `--verbose` to the command. |
+| Has a script with `kdeps edit NAME` for a formula | Write `kdeps edit --formula NAME`. |
+| Has an image from `kdeps build --to iso` with `--format raw` or `qcow2` | Build it again: the older images do not start. |
 
 The new commands and flags of this part need a kdeps release after 3.50.0.
 
@@ -36,7 +45,10 @@ The new commands and flags of this part need a kdeps release after 3.50.0.
 - `kdeps search` prints two groups, the agents and the steps for a project, and only counts the parts of kdeps itself. A script that reads the table with the type and the version needs `--verbose`.
 - `kdeps edit` opens `workflow.yaml`, and `kdeps edit STEP` opens a step. It no longer opens a formula by its name alone: use `kdeps edit --formula NAME` (after 3.50.0).
 - An everyday word finds the steps for the task: `kdeps search weather`, `kdeps add spreadsheet`. `kdeps install`, `info`, `new --template` and `model` with a wrong name show what fits. A typing error in `kdeps search` finds the nearest word.
-- `kdeps validate` now gives an error for a response value that is a broken call, such as `get('q)` or a call with curly quotes. Before, it said that the project was good, and each request failed.
+- `kdeps validate` now gives an error for a response value that is a broken call, such as `get('q)` or a call with curly quotes. Before, it said that the project was good, and each request that came to this value failed. `kdeps run` stops at this error too, as it does at each error of `kdeps validate`, so the other routes of the agent do not start until you correct the value.
+- `kdeps undo` goes back also when a step read a text, such as `notes.txt`, before the change. Before, it could say `Nothing is different from version 5`. `kdeps undo --dry-run` no longer keeps a version.
+- When an agent stops, its output says why in new words. A script that looks for `Received signal` in the log needs a change.
+- To use `kdeps ask` with an agent that 3.50.0 started, restart the agent first: `kdeps restart NAME`.
 - A `#` that stands alone ends a kdeps command, so you can paste a command with a comment after it on a Mac too.
 - `kdeps test`, `validate`, `doctor` and `env` take the name of an installed agent, as `kdeps run` does. A file or a folder of that name comes first.
 - `kdeps validate` has no false warning any more for `validations.routes` with the path of a listener, such as `/listen/tick`.
