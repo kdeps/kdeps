@@ -23,7 +23,7 @@ Then open http://localhost:16409 and select **Ask**.
 
 The folder `docs` has two sample files. Delete them, put your files there, and ask again. You need no restart. The page names each file that kdeps cannot read, such as a scan.
 
-All files together can have about 1 MB of text, which is 300 to 400 full pages.
+All files together can have about 1 MB of text, which is about 300 full pages.
 
 More on https://kdeps.com/workflow/answer-from-documents.
 

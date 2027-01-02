@@ -28,7 +28,12 @@ kdeps run --dev
 
 :::
 
-The first start downloads the model. Then open `http://localhost:16409` and select **Ask**. The answer comes from one of the two sample files in the folder `docs`.
+The first start downloads the model. Then open `http://localhost:16409` and select **Ask**. The answer comes from one of the two sample files in the folder `docs`:
+
+<figure class="doc-shot">
+  <img src="/demo/ask-documents.webp" alt="The page of the agent. The question is: What may a hotel cost in Paris? The answer is: A hotel in Paris may cost up to 210 euros per night. Below it is the sentence from docs/travel-policy.pdf, page 1: In London, Paris and Zurich the limit is 210 euros a night." width="820" height="294" loading="lazy">
+  <figcaption>The answer, and the sentence of the PDF file that it comes from.</figcaption>
+</figure>
 
 Now use your own files. Open `docs` from a second terminal, delete the samples, and put your files there:
 
@@ -51,7 +56,7 @@ explorer my-documents\docs
 Ask again. You need no restart: kdeps reads the folder for each question.
 
 - **Files:** PDF, Word, Excel, PowerPoint, OpenDocument, Markdown and text files, also in subfolders. The page names each file that kdeps cannot read, such as a scan or an old `.doc`, and says why.
-- **Size:** at most about 1 MB of text for all files together. That is 300 to 400 full pages. For more, make one copy of the agent for each subject.
+- **Size:** at most about 1 MB of text for all files together. That is about 300 full pages. For more, make one copy of the agent for each subject.
 - **Who can open it:** only this computer. To show it to other people, see [Show your agent](/workflow/share).
 
 ## The steps
@@ -108,6 +113,7 @@ resources:
     chat:
       model:
         name: ministral3
+        timeout: 5m
       context:
         prompt: "{{ get('q') }}"         # only the question
       harness:
