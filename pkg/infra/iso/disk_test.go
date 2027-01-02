@@ -23,7 +23,7 @@ import (
 	"github.com/kdeps/kdeps/v3/pkg/domain"
 )
 
-// diskRunner writes the named files, as linuxkit does for kernel+squashfs.
+// diskRunner writes the named files, as linuxkit does for tar.
 type diskRunner struct {
 	files  []string
 	format string
@@ -44,34 +44,31 @@ func (r *diskRunner) CacheImport(context.Context, string) error { return nil }
 
 func TestBuild_Disk(t *testing.T) {
 	for _, format := range []string{FormatRaw, FormatQcow2} {
-		runner := &diskRunner{files: []string{"kdeps-kernel", "kdeps-squashfs.img"}}
+		runner := &diskRunner{files: []string{"kdeps.yml", "kdeps.tar"}}
 		b := NewBuilderWithRunner(runner)
 		b.Format = format
-		b.AssembleDisk = func(_ context.Context, kernel, root, _, gotFormat, out string) error {
+		b.AssembleDisk = func(_ context.Context, system, _, gotFormat, out string) error {
 			assert.Equal(t, format, gotFormat)
-			assert.Equal(t, "kdeps-kernel", filepath.Base(kernel))
-			assert.Equal(t, "kdeps-squashfs.img", filepath.Base(root))
+			assert.Equal(t, "kdeps.tar", filepath.Base(system))
 			return os.WriteFile(out, []byte("disk"), 0o600)
 		}
 		out := filepath.Join(t.TempDir(), "app."+format)
 		wf := &domain.Workflow{Metadata: domain.WorkflowMetadata{Name: "app"}}
 		require.NoError(t, b.Build(t.Context(), "app:1", wf, out, false))
-		assert.Equal(t, "kernel+squashfs", runner.format, "the root filesystem is on the disk, not in the memory")
+		assert.Equal(t, "tar", runner.format, "linuxkit holds every other format in the memory")
 		assert.FileExists(t, out)
 	}
 }
 
 func TestBuildDisk_Errors(t *testing.T) {
-	both := []string{"k-kernel", "k-squashfs.img"}
-	failing := func(context.Context, string, string, string, string, string) error { return errors.New("no docker") }
+	failing := func(context.Context, string, string, string, string) error { return errors.New("no docker") }
 	for name, c := range map[string]struct {
 		runner *diskRunner
 		want   string
 	}{
 		"linuxkit fails": {&diskRunner{err: errors.New("no image")}, "no image"},
-		"no kernel":      {&diskRunner{files: both[1:]}, "*-kernel"},
-		"no root":        {&diskRunner{files: both[:1]}, "*-squashfs.img"},
-		"disk fails":     {&diskRunner{files: both}, "no docker"},
+		"no tar file":    {&diskRunner{}, "*.tar"},
+		"disk fails":     {&diskRunner{files: []string{"k.tar"}}, "no docker"},
 	} {
 		_, err := BuildDisk(t.Context(), c.runner, failing, "c.yml", FormatRaw, "amd64", t.TempDir())
 		require.ErrorContains(t, err, c.want, name)
@@ -88,9 +85,8 @@ func TestAssembleDisk(t *testing.T) {
 	t.Cleanup(func() { execCommandContext = orig })
 
 	run := func(script string) (string, error) {
-		kernel, root := filepath.Join(in, "kernel"), filepath.Join(in, "root")
-		require.NoError(t, os.WriteFile(kernel, []byte("k"), 0o600))
-		require.NoError(t, os.WriteFile(root, []byte("r"), 0o600))
+		system := filepath.Join(in, "k.tar")
+		require.NoError(t, os.WriteFile(system, []byte("files"), 0o600))
 		execCommandContext = func(ctx context.Context, _ string, args ...string) *exec.Cmd {
 			work := args[3][:len(args[3])-len(":/work")]
 			assert.Contains(t, args, "FORMAT=qcow2")
@@ -100,14 +96,14 @@ func TestAssembleDisk(t *testing.T) {
 			return cmd
 		}
 		out := filepath.Join(in, "out.qcow2")
-		return out, assembleDisk(t.Context(), kernel, root, "amd64", FormatQcow2, out)
+		return out, assembleDisk(t.Context(), system, "amd64", FormatQcow2, out)
 	}
 
-	out, err := run("cat kernel root.img > disk")
+	out, err := run("cat system.tar > disk")
 	require.NoError(t, err)
 	data, err := os.ReadFile(out)
 	require.NoError(t, err)
-	assert.Equal(t, "kr", string(data))
+	assert.Equal(t, "files", string(data))
 
 	_, err = run("echo no network; exit 1")
 	require.ErrorContains(t, err, "no network", "the person sees what the container said")
@@ -122,7 +118,7 @@ func TestAssembleDisk(t *testing.T) {
 func TestAssembleDisk_MissingInput(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	gone := filepath.Join(t.TempDir(), "gone")
-	require.ErrorContains(t, assembleDisk(t.Context(), gone, gone, "amd64", FormatRaw, gone), "failed to move")
+	require.ErrorContains(t, assembleDisk(t.Context(), gone, "amd64", FormatRaw, gone), "failed to move")
 }
 
 func TestCreateDiskWorkDir_Errors(t *testing.T) {

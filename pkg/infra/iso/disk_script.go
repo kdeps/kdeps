@@ -11,9 +11,9 @@ package iso
 // diskToolsImage is the Docker image that makes disk images.
 const diskToolsImage = "alpine:3.21"
 
-// diskScript makes /work/disk from /work/kernel and /work/root.img: a GPT disk
-// with a boot partition (FAT32) and the root filesystem. SYSLINUX starts it
-// with BIOS (amd64 only), GRUB with UEFI. Both load a small initrd: the LinuxKit
+// diskScript makes /work/disk from /work/system.tar, the files that LinuxKit
+// made: a GPT disk with a boot partition (FAT32) and the root filesystem.
+// SYSLINUX starts it with BIOS (amd64 only), GRUB with UEFI. Both load a small initrd: the LinuxKit
 // kernel has the USB drivers as modules, so without it the kernel cannot see a
 // USB drive. The initrd loads them, waits for the partition with the name of
 // this disk, and starts the system on it. So the disk can be virtio, SATA, NVMe
@@ -30,12 +30,18 @@ apk add --no-cache sfdisk mtools dosfstools qemu-img grub-efi \
     squashfs-tools kmod busybox-static $BIOS_TOOLS
 cd /work
 
+# The root filesystem. tar keeps the last of two files with one name, as the
+# system needs it: mksquashfs would keep the first when it reads the tar file.
+OWNER=$(stat -c %u:%g system.tar)
+mkdir /system
+tar -xf system.tar -C /system
+rm system.tar
 # LinuxKit compresses the ARM kernel, and GRUB cannot start that file
-if gunzip -c < kernel > image 2>/dev/null; then cat image > kernel; fi
-rm image
+gunzip -c < /system/boot/kernel > kernel 2>/dev/null || cp /system/boot/kernel kernel
+rm /system/boot/*
+mksquashfs /system root.img -quiet -no-progress
 
 # The initrd, with the USB drivers of this kernel and what they need
-unsquashfs -n -d /system root.img lib/modules
 mkdir -p /initrd/bin /initrd/modules /initrd/dev /initrd/proc /initrd/sys /initrd/system
 cp /bin/busybox.static /initrd/bin/busybox
 VERSION=$(ls /system/lib/modules)
@@ -118,5 +124,5 @@ else
     mv disk.raw disk
 fi
 chmod 644 disk
-chown "$(stat -c %u:%g kernel)" disk
+chown "$OWNER" disk
 `

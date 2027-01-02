@@ -23,8 +23,8 @@ import (
 )
 
 // DiskAssembleFunc writes a disk image of format (raw or qcow2) to outputPath
-// from a kernel and a squashfs root filesystem.
-type DiskAssembleFunc func(ctx context.Context, kernelPath, rootPath, arch, format, outputPath string) error
+// from a tar file with the kernel and the files of the system.
+type DiskAssembleFunc func(ctx context.Context, tarPath, arch, format, outputPath string) error
 
 // IsDiskFormat reports whether format is a disk image, not an ISO.
 func IsDiskFormat(format string) bool {
@@ -43,10 +43,12 @@ func CheckArch(arch string) error {
 }
 
 // BuildDisk makes a disk image from the LinuxKit config at configPath, in
-// buildDir, and returns its path. LinuxKit makes the kernel and the root
-// filesystem. kdeps puts them on a disk that starts with BIOS and with UEFI.
+// buildDir, and returns its path. LinuxKit makes the files of the
+// system. kdeps puts them on a disk that starts with BIOS and with UEFI.
 // The root filesystem stays on the disk: in an initrd, as in the disk formats
-// of LinuxKit, the whole agent would have to fit in the memory.
+// of LinuxKit, the whole agent would have to fit in the memory. LinuxKit can
+// also make the root filesystem, but it holds all of it in the memory for that,
+// and an agent with a model inside has many GB.
 func BuildDisk(
 	ctx context.Context,
 	runner LinuxKitRunner,
@@ -57,19 +59,15 @@ func BuildDisk(
 	if assemble == nil {
 		assemble = assembleDisk
 	}
-	if err := runner.Build(ctx, configPath, "kernel+squashfs", arch, buildDir, ""); err != nil {
-		return "", fmt.Errorf("linuxkit could not make the kernel and the root filesystem: %w", err)
+	if err := runner.Build(ctx, configPath, "tar", arch, buildDir, ""); err != nil {
+		return "", fmt.Errorf("linuxkit could not make the files of the system: %w", err)
 	}
-	kernel, err := findBySuffix(buildDir, "-kernel")
-	if err != nil {
-		return "", err
-	}
-	root, err := findBySuffix(buildDir, "-squashfs.img")
+	system, err := findBySuffix(buildDir, ".tar")
 	if err != nil {
 		return "", err
 	}
 	out := filepath.Join(buildDir, "disk"+GetFormatExtension(format))
-	if err = assemble(ctx, kernel, root, arch, format, out); err != nil {
+	if err = assemble(ctx, system, arch, format, out); err != nil {
 		return "", err
 	}
 	return out, nil
@@ -109,7 +107,7 @@ func createDiskWorkDir() (string, error) {
 
 // assembleDisk runs the disk script in a container: the computer of the
 // person needs Docker only.
-func assembleDisk(ctx context.Context, kernelPath, rootPath, arch, format, outputPath string) error {
+func assembleDisk(ctx context.Context, tarPath, arch, format, outputPath string) error {
 	kdeps_debug.Log("enter: assembleDisk")
 	workDir, err := createDiskWorkDir()
 	if err != nil {
@@ -117,10 +115,8 @@ func assembleDisk(ctx context.Context, kernelPath, rootPath, arch, format, outpu
 	}
 	defer AppFS.RemoveAll(workDir) //nolint:errcheck // cleanup-only deferred call
 
-	for name, src := range map[string]string{"kernel": kernelPath, "root.img": rootPath} {
-		if moveErr := moveFile(src, filepath.Join(workDir, name)); moveErr != nil {
-			return fmt.Errorf("failed to move %s: %w", filepath.Base(src), moveErr)
-		}
+	if moveErr := moveFile(tarPath, filepath.Join(workDir, "system.tar")); moveErr != nil {
+		return fmt.Errorf("failed to move %s: %w", filepath.Base(tarPath), moveErr)
 	}
 	script := filepath.Join(workDir, "disk.sh")
 	if writeErr := afero.WriteFile(AppFS, script, []byte(diskScript), 0o600); writeErr != nil {
