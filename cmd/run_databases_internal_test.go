@@ -211,3 +211,26 @@ func TestContainer_EachPortIsOpen(t *testing.T) {
 	assert.Contains(t, body, "    ports:\n      - \"443:443\"\n      - \"8443:8443\"\n      - \"80:80\"\n")
 	assert.Empty(t, morePorts(nil))
 }
+
+// /app/data and /data both give the name "data": one volume for both would mix
+// them, and Compose refuses a name that is there twice.
+func TestContainer_EachVolumeHasANameOfItsOwn(t *testing.T) {
+	wf := &domain.Workflow{
+		Metadata: domain.WorkflowMetadata{Name: "shop", Version: "1.0.0"},
+		Databases: map[string]domain.Database{
+			"main": {}, "state": {File: "state/x.db"}, "usage": {File: "usage/x.db"},
+		},
+	}
+	wf.Settings.Session = &domain.SessionConfig{Path: "/data/sessions.db"}
+	wf.Settings.Limits = &domain.LimitsConfig{Tokens: &domain.UsageLimit[int64]{Day: 100}}
+	body := dockerComposeBody(t.TempDir(), wf)
+	for _, volume := range []string{
+		"shop-data:/app/data", "shop-data-2:/data", "shop-state:/app/state", "shop-usage:/app/usage",
+		"shop-state-2:/home/kdeps/.kdeps",
+	} {
+		assert.Equal(t, 1, strings.Count(body, `"`+volume+`"`), volume)
+	}
+	var parsed map[string]any
+	require.NoError(t, yaml.Unmarshal([]byte(body), &parsed), body)
+	assert.Len(t, parsed["volumes"], 5)
+}

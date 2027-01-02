@@ -230,7 +230,7 @@ deploy:
     requirementsFile: "requirements.txt"
 ```
 
-kdeps uses [uv](https://github.com/astral-sh/uv) for fast Python package management (97% smaller than Anaconda).
+The path is relative to `workflow.yaml`.
 
 ### Inline packages
 
@@ -244,6 +244,10 @@ deploy:
       - numpy
       - scikit-learn
 ```
+
+The build installs this Python version and these packages with [uv](https://github.com/astral-sh/uv). After 3.49.0, the steps use them as they are, so the container needs no download. 3.49.0 and older download Python and the packages again at the first call.
+
+A call with its own `packages:` or `venvName` gets an environment of its own, and the container downloads those packages at the first call. For a container with no network, name the packages in `pythonPackages` and leave `packages:` out.
 
 ## System packages
 
@@ -320,6 +324,10 @@ services:
     environment:
       # The Bearer token of the API routes (web pages and /health need none): set it in the shell or in .env (openssl rand -hex 32 makes one).
       - "KDEPS_API_AUTH_TOKEN=${KDEPS_API_AUTH_TOKEN:?set KDEPS_API_AUTH_TOKEN to a long random text}"
+    volumes:
+      # This stays when the container goes.
+      # What kdeps keeps: sessions, conversations, memory, saved values, planned jobs.
+      - "myagent-state:/home/kdeps/.kdeps"
     restart: unless-stopped
     # The requests in progress finish before the container stops (deploy.limits.drain).
     stop_grace_period: 85s
@@ -328,6 +336,9 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+volumes:
+  myagent-state:
+    name: myagent-state
 ```
 
 `docker stop` with no Compose file waits 10 seconds only and then kills the agent. Give it more time: `docker stop -t 85 myagent`.
@@ -344,6 +355,8 @@ docker compose up -d
 - A workflow with an `apiServer` does not start without `KDEPS_API_AUTH_TOKEN`. When it is not set, `docker compose up` stops and prints the message after `:?`.
 - Each value that a step reads gets a line of the same kind: `KDEPS_SECRET_<NAME>` for `secret('NAME')`, the token of a [connector](/reference/resources/connectors) (`GITHUB_TOKEN`), the API key of a cloud model (`OPENAI_API_KEY`), the address of a named SQL connection, and `env('NAME')` with no default. So does a [template](/workflow/templates#docker-and-kubernetes) with `env.NAME`. A name under `runtime.env` is in the image, and gets no line.
 - A workflow with [databases of its own](/workflow/databases) gets a volume, such as `orders-data:/app/data`. The data stays when the container is replaced.
+- What the agent saves (conversations, saved values, memory, reminders) gets a volume too: `myagent-state:/home/kdeps/.kdeps` (after 3.49.0).
+- A web server with a port of its own gets a second line under `ports:`, and [Let's Encrypt](/deploy/tls-https) gets port 80 (after 3.49.0).
 - A workflow with no `apiServer` gets no token line and no health check.
 - With `kdeps build --tag`, change `image:` to that tag.
 
@@ -381,7 +394,7 @@ CMD ["run", "workflow.yaml"]
 ```
 
 The build process also automatically handles:
-- **Python environments**: Integrated `uv` for 97% smaller virtual environments.
+- **Python environments**: `uv` installs the Python version and the packages of the workflow.
 - **Model management**: Pre-pulling models for offline readiness.
 - **Service orchestration**: Lightweight `supervisor` to manage API and LLM processes.
 

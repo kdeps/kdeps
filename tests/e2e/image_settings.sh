@@ -284,9 +284,10 @@ YAML
     export KDEPS_SECRET_SHOP_KEY=s3cret SHOP_MODE=live
     docker compose up -d 2>&1 | tail -3
     c="$(docker compose ps -q | head -1)"
+    if [ -n "$c" ]; then pass "docker compose up"; else fail "docker compose up"; fi
     if [ -n "$c" ] && ready "$c"; then
         docker exec "$c" sh -c 'ls -la /app /app/data ~ ~/.kdeps /data /tmp; id; echo HOME=$HOME'
-        out="$(call "$c" /api/v1/run -c /tmp/jar)"; echo "$out"
+        out="$(call "$c" /api/v1/run -c /data/jar)"; echo "$out"
         has "$out" 's3cret' "secret() from KDEPS_SECRET_"
         has "$out" 'live' "env() from the shell"
         echo "the upload" >up.txt
@@ -299,8 +300,10 @@ YAML
         docker compose up -d --force-recreate 2>&1 | tail -2
         c="$(docker compose ps -q | head -1)"
         ready "$c"
-        out="$(call "$c" /api/v1/run)"; echo "$out"
+        out="$(call "$c" /api/v1/run -b /data/jar)"; echo "$out"
         has "$out" '"id":2' "the database stays"
+        has "$out" '"session":2' "the session of Compose stays"
+        has "$out" '"saved":2' "the saved value of Compose stays"
         has "$(docker exec "$c" cat /app/data/upload.txt 2>&1)" "the upload" "a file in data/ stays"
         sleep 35
         has "$(docker inspect -f '{{.State.Health.Status}}' "$c")" healthy "the health check of Compose"
@@ -427,14 +430,11 @@ YAML
     openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost -keyout server.key -out server.crt 2>/dev/null
     ls -l server.*
     build tls
+    sudo chown 101 server.key # as the page says: the user of an Alpine image
     up tls -p 443:443 -v "$PWD/server.crt:/run/secrets/server.crt:ro" -v "$PWD/server.key:/run/secrets/server.key:ro" tls:1.0.0
     out="$(curl -ksS -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" https://localhost/api/v1/chat 2>&1)"; echo "$out"
-    has "$out" '"success":true' "HTTPS with a key that only its owner reads"
+    has "$out" '"success":true' "HTTPS with a key of the user of the container"
     logs tls
-    chmod 644 server.key
-    up tls -p 443:443 -v "$PWD/server.crt:/run/secrets/server.crt:ro" -v "$PWD/server.key:/run/secrets/server.key:ro" tls:1.0.0
-    out="$(curl -ksS -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" https://localhost/api/v1/chat 2>&1)"; echo "$out"
-    has "$out" '"success":true' "HTTPS with a key that all can read"
     "$KDEPS_BIN" build --to package tls >/dev/null && cat docker-compose.yml
     sleep 32
     has "$(docker inspect -f '{{.State.Health.Status}}' tls)" healthy "the health check of an image with HTTPS"
@@ -452,6 +452,7 @@ YAML
     cp tls/resources/out.yaml acme/resources/
     build acme
     "$KDEPS_BIN" build --to package acme >/dev/null && cat docker-compose.yml
+    has "$(cat docker-compose.yml)" '"80:80"' "Compose opens port 80 for Let's Encrypt"
     up acme -p 80:80 -p 443:443 -v kdeps-le:/var/lib/kdeps/letsencrypt acme:1.0.0
     docker exec acme sh -c 'ls -ld /var/lib/kdeps/letsencrypt; touch /var/lib/kdeps/letsencrypt/x' && pass "kdeps can write the certificate folder" || fail "kdeps cannot write the certificate folder"
     curl -sS -i http://localhost/ | head -5

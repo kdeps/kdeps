@@ -3,6 +3,7 @@ name: Deploy pages
 # Follows the Docker and the Kubernetes page of the docs as a reader does: a
 # new project, an image, a container, a call, the manifests, a throwaway kind
 # cluster. Another job builds images with Ollama in them and asks a real model.
+# Another one builds images with the other settings of the pages, and uses them.
 # The last one follows the page "Put your agent online" on the runner itself: a
 # service, Caddy, and a token for a person. It needs minutes, so it runs only
 # when those pages or the code that they describe change. Not a required check.
@@ -14,15 +15,19 @@ on:
       - 'docs/v2/deploy/online.md'
       - 'docs/v2/deploy/kubernetes.md'
       - 'docs/v2/reference/deploy/docker.md'
+      - 'docs/v2/reference/deploy/docker-reference.md'
       - 'docs/v2/reference/deploy/kubernetes.md'
       - 'pkg/infra/docker/**'
       - 'pkg/infra/k8s/**'
+      - 'pkg/infra/python/**'
       - 'assets/docker/**'
       - 'cmd/build_docker*.go'
       - 'cmd/export_k8s*.go'
+      - 'cmd/package_archive.go'
       - 'tests/e2e/deploy_pages.sh'
       - 'tests/e2e/online_page.sh'
       - 'tests/e2e/ollama_image.sh'
+      - 'tests/e2e/image_settings.sh'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
@@ -71,6 +76,32 @@ jobs:
           KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
           KDEPS_BIN: ${{ github.workspace }}/kdeps
         run: bash tests/e2e/ollama_image.sh ${{ matrix.part }}
+
+  image-settings:
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [ubuntu-latest]
+        part: [alpine, ubuntu, offline, data, web, tls, agency, k8s]
+        include:
+          - {on: ubuntu-24.04-arm, part: alpine}
+          - {on: ubuntu-24.04-arm, part: ubuntu}
+          - {on: ubuntu-24.04-arm, part: offline}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build kdeps binary
+        run: make build STATIC=1  # it runs in Alpine images too
+      - name: Build images with the settings of the pages, and use them
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # kdeps build reads releases/latest
+          KDEPS_ASSETS_SRC: ${{ github.workspace }}/assets
+          KDEPS_BIN: ${{ github.workspace }}/kdeps
+        run: bash tests/e2e/image_settings.sh ${{ matrix.part }}
 
   online-page:
     runs-on: ubuntu-24.04

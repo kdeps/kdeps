@@ -227,7 +227,7 @@ chat:
 
 `tools: none` with `memory: true` works too. The model sees the memory and saves facts with `[MEMORY: key] value` lines.
 
-The store is in `<vault>/projects/<project>/memory/` (default vault: `~/.kdeps/notes`). To change or remove a fact, edit or delete its file. In a container, put a volume on the home folder's `.kdeps/notes` to keep the memory.
+The store is in `<vault>/projects/<project>/memory/` (default vault: `~/.kdeps/notes`). To change or remove a fact, edit or delete its file. In a container, keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data).
 
 **One memory for all callers.** A project has one memory. If different persons use the workflow, one person can read what another person said. `kdeps validate` and `kdeps run` warn when a public route or a chat bot reaches a chat with memory. For a conversation of each caller, use [`loop.session`](/reference/resources/llm).
 

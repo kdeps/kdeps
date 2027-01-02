@@ -190,7 +190,7 @@ func dockerComposeBody(workflowDir string, workflow *domain.Workflow) string {
 		fmt.Fprintf(&b, "      - \"%s\"\n", publishedPort(workflow, p))
 	}
 	writeComposeEnv(&b, workflowDir, workflow)
-	volumes := append(databaseVolumes(workflow), databaseVolume{name: service + "-state", folder: docker.StateDir})
+	volumes := addVolume(databaseVolumes(workflow), service+"-state", docker.StateDir)
 	writeServiceVolumes(&b, volumes, databasesWithoutVolume(workflow))
 	b.WriteString("    restart: unless-stopped\n")
 	b.WriteString("    # The requests in progress finish before the container stops (deploy.limits.drain).\n")

@@ -70,6 +70,19 @@ First [check who can use it](/deploy/online#_1-check-who-can-use-it). Then put H
 - **Routes with `public: true`** need no token, and in a container `hostIp: "127.0.0.1"` does not close them. With `-p 127.0.0.1:...` they stay on the server. kdeps prints this form, and writes it in `docker-compose.yml`, when `hostIp` is `127.0.0.1`.
 - **The processor.** Build the image on the server, or on a computer with the same type of processor. An image from a Mac with an Apple chip does not start on most servers (`exec format error`).
 
+## Keep the data
+
+What an agent saves is in the container, and goes with it when you replace the container. To keep it, give the folder a volume (after 3.49.0):
+
+```bash
+docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN \
+  -v my-agent-state:/home/kdeps/.kdeps my-agent:1.0.0
+```
+
+- **`/home/kdeps/.kdeps`** is the `~/.kdeps` of the container: conversations, saved values, memory, reminders and the history of `kdeps usage`.
+- **A [database](/workflow/databases) of the project** has a folder of its own. `kdeps build` prints its `-v` flag.
+- **With Compose**, there is nothing to do: the `docker-compose.yml` of `kdeps build --to package` has both volumes. See [Docker compose](/reference/deploy/docker#docker-compose).
+
 ## What is in the image
 
 - **In:** `workflow.yaml` and the folders `resources/`, `data/`, `public/` and `components/` of the project, and its own limits and prompts (`events/`, `harness/`, `actions/`, `presets/`).
@@ -96,7 +109,8 @@ First [check who can use it](/deploy/online#_1-check-who-can-use-it). Then put H
 | `API rate limit exceeded` | The build asks GitHub for the newest versions. Set `GITHUB_TOKEN` to a GitHub token (it needs no permissions), or try again in an hour. |
 | `cannot reach Docker` | Start Docker (Docker Desktop, or the docker service), then build again. With no Docker, build [one binary](/deploy/binaries): `kdeps build --to binary`. |
 | The container stops after a few seconds with exit code 1 | Set `KDEPS_API_AUTH_TOKEN`. `docker logs` shows `apiServer requires KDEPS_API_AUTH_TOKEN`. |
-| The data is gone after a restart | The agent stores data in a database of its own and has no volume. Use the `docker run` line that the build prints: it has the `-v` flag. See [Keep the data when you deploy](/workflow/databases#keep-the-data-when-you-deploy). |
+| The data is gone in a new container | The agent has no volume. See [Keep the data](#keep-the-data). |
+| `permission denied` for a file or a folder that you mounted with `-v` | The container does not run as root: its user has the number `101` on Alpine and `999` on Ubuntu. Give it the folder, for example `sudo chown -R 101 ./data`. |
 
 `docker logs` shows the kdeps output: `Server ready!`, the "Try it" command and errors.
 

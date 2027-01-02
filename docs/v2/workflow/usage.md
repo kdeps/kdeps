@@ -111,7 +111,7 @@ A server gives the same numbers at [`GET /_kdeps/usage`](/reference/management-a
 kdeps writes one line for each model call to `~/.kdeps/usage`, in one file for each day. A line has the time, the agent, the step, the client, the model, the tokens and the cost. It has no prompt and no answer, and it stays on your computer. kdeps deletes a file after 400 days.
 
 - `KDEPS_USAGE_DIR` sets another folder. `KDEPS_USAGE_DIR=off` keeps no history.
-- A container loses the folder when it is replaced. Mount a volume, and set `KDEPS_USAGE_DIR` to it.
+- In a container, keep [its `~/.kdeps` on a volume](/deploy/docker#keep-the-data). Without a volume, the numbers go with the container.
 - Agents with the same name in `metadata.name` count together.
 
 ## Limits

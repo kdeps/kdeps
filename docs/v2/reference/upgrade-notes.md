@@ -33,6 +33,13 @@ A warning of `kdeps validate` does not stop a project: the command still ends wi
 - `kdeps validate` now reads `KDEPS_DEFAULT_BACKEND` from `deploy.runtime.env` when your shell does not set it. Before, it refused a model name of Ollama in such a project, though `kdeps run` started it.
 - `required:` accepts a field that has an uploaded file. Before, it refused such a request with "field is required". With `type: file` in a rule, kdeps also checks the kind and the number of the files. See [Uploaded files](/reference/workflow/validation#uploaded-files).
 - For a route that takes a file, the command that `kdeps run` prints and the file of `kdeps export openapi` send a form (`multipart/form-data`). Before, they sent JSON, which cannot hold a file.
+- A Docker image now has the Python version of `deploy.runtime`, and its steps use the packages that the build installed. Before, the container downloaded Python and the packages again at the first call, so it did not work with no network. Build the image again.
+- In `pythonPackages` and `osPackages`, a limit such as `pandas>=2.0` now has an effect in the image. Before, the build installed the newest version.
+- An image on Ubuntu with `osPackages` that add a system user, such as `ffmpeg` or `chromium`, now builds. Before, it stopped with `GID '999' already exists`.
+- In an Ubuntu image, the home folder is now `/home/kdeps`, as on Alpine. Before, it was `/app`. If you mount a volume on `/app/.kdeps` of an Ubuntu image, mount it on `/home/kdeps/.kdeps`.
+- The `docker-compose.yml` of `kdeps build --to package` has a volume for what the agent saves. An agent can also write in a volume on the folder of `session.path` and of `cacheDir`. Before, it stopped with `permission denied`. To get the new file, delete a `docker-compose.yml` that you edited, then run the command again. See [Keep the data](/deploy/docker#keep-the-data).
+- The `docker run` line and the `docker-compose.yml` open port 80 for `letsEncrypt`, and the port of a web server that has its own.
+- `requirementsFile` is now relative to `workflow.yaml`, also when you start kdeps in another folder. kdeps installs the packages again one time, and again after each change of the file.
 
 ## 3.49.0
 

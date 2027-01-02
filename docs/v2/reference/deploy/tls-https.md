@@ -167,6 +167,8 @@ docker run --rm -p 80:80 -p 443:443 \
   myregistry/myagent:latest
 ```
 
+`kdeps build` makes the folder of `cacheDir` in the image, so that the agent can write in the volume (after 3.49.0).
+
 ```yaml
 # workflow.yaml (inside the package)
 deploy:
@@ -179,7 +181,7 @@ deploy:
     portNum: 443
 ```
 
-Alternatively mount static secrets as `certFile` / `keyFile` (see [Docker reference](/reference/deploy/docker-reference)).
+You can also mount the files of `certFile` and `keyFile`. The user of the container must be able to read them: see [Certificate files](/reference/deploy/docker-reference#certificate-files).
 
 ## Kubernetes
 

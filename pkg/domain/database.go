@@ -50,7 +50,7 @@ func (d Database) Path(name string) string {
 // DataFolders are the folders that the workflow names for data that must stay,
 // when it runs in root, in a Linux container: of its databases, its session
 // file and its Let's Encrypt certificates. A file right in root has none: a
-// volume there would hide the whole project.
+// volume there would hide the whole project. Nothing in /tmp must stay.
 func (w *Workflow) DataFolders(root string) []string {
 	var out []string
 	add := func(dir string) {
@@ -58,7 +58,7 @@ func (w *Workflow) DataFolders(root string) []string {
 		if !path.IsAbs(dir) {
 			dir = path.Join(root, dir)
 		}
-		if dir = path.Clean(dir); dir != root && dir != "/" && !strings.Contains(dir, ":") {
+		if dir = path.Clean(dir); dir != root && dir != "/" && dir != "/tmp" && !strings.Contains(dir, ":") {
 			out = append(out, dir)
 		}
 	}
