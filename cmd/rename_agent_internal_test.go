@@ -20,8 +20,10 @@ package cmd
 
 import (
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -242,7 +244,7 @@ func TestRename_Memory(t *testing.T) {
 func TestRename_InAnAgency(t *testing.T) {
 	renameProject(t)
 	writeUndo(t, "office/agency.yaml", "kind: Agency\nmetadata:\n  name: office\n  targetAgentId: shop\n"+
-		"agents: [./agents/shop, \"agents/front/workflow.yaml\"]\n")
+		"agents: [./agents/shop, \"agents/front/workflow.yaml\", agents/other, agents/packed.kdeps]\n")
 	writeUndo(t, "office/agents/shop/workflow.yaml", renameWorkflow)
 	writeUndo(t, "office/agents/front/workflow.yaml", strings.Replace(renameWorkflow, "shop", "front", 1))
 	writeUndo(t, "office/agents/front/resources/ask.yaml", `actionId: ask
@@ -254,10 +256,16 @@ agent:
 `)
 	writeUndo(t, "office/agents/front/resources/pick.yaml",
 		"actionId: pick\nagent:\n  name: \"{{ get('x') ? 'shop' : 'front' }}\"\n")
-	writeUndo(t, "office/agents/front/resources/broken.yaml", "{{ if }}\n")
+	writeUndo(t, "office/agents/front/resources/broken.yaml", "a: [\n")
+	writeUndo(t, "office/agents/front/resources/call.yaml",
+		"actionId: call\ncomponent: {name: crm, with: {agent: {name: shop}}}\n")
+	writeUndo(t, "office/agents/other/workflow.yaml", strings.Replace(renameWorkflow, "shop", "taken", 1))
+	writeUndo(t, "office/agents/packed.kdeps", "")
 	t.Chdir("office")
 	_, err := renameRun(t, "shop", "front")
 	require.ErrorContains(t, err, "already")
+	_, err = renameRun(t, "shop", "taken")
+	require.ErrorContains(t, err, "the agency has an agent named taken already")
 	_, err = renameRun(t, "agents/shop", "../store")
 	require.ErrorContains(t, err, "out of an agency")
 	_, err = renameRun(t, "nobody", "store")
@@ -265,7 +273,7 @@ agent:
 	out, err := renameRun(t, "shop", "store")
 	require.NoError(t, err, out)
 	assert.Equal(t, "kind: Agency\nmetadata:\n  name: office\n  targetAgentId: store\n"+
-		"agents: [./agents/store, \"agents/front/workflow.yaml\"]\n", readCopy(t, "agency.yaml"))
+		"agents: [./agents/store, \"agents/front/workflow.yaml\", agents/other, agents/packed.kdeps]\n", readCopy(t, "agency.yaml"))
 	assert.Equal(t, `actionId: ask
 before:
   - agent: {name: 'store', params: {agent: {name: shop}}}
@@ -275,6 +283,16 @@ agent:
 `, readCopy(t, "agents/front/resources/ask.yaml"))
 	assert.Contains(t, out, "agents/front/resources/pick.yaml:3")
 	assert.Equal(t, "store", nameOfProject("agents/store"))
+	c := newRenameCmd()
+	assert.Contains(t, strings.Join(renameNames(c, ""), "\n"), "store")
+	out, err = renameRun(t, "agents/store", "agents/desk") // and its name
+	require.NoError(t, err, out)
+	out, err = renameRun(t, "agents/desk", "desks/desk")
+	require.Error(t, err, out)
+	require.NoError(t, os.Mkdir("desks", 0o750))
+	out, err = renameRun(t, "agents/desk", "desks/desk") // the folder only
+	require.NoError(t, err, out)
+	assert.Contains(t, readCopy(t, "agency.yaml"), "[./desks/desk,")
 }
 
 func TestMoveBackgroundRun(t *testing.T) {
@@ -301,4 +319,181 @@ func TestRenameNames(t *testing.T) {
 	assert.Contains(t, strings.Join(renameNames(c, ""), "\n"), "shop")
 	require.NoError(t, c.Flags().Set("dir", "shop"))
 	assert.Contains(t, renameNames(c, ""), "response")
+}
+
+func TestRename_ThatRuns(t *testing.T) {
+	askShop(t, echo)
+	running := runningAgents(t.Context())
+	require.Len(t, running, 1)
+	shop, name := agentFolder(running[0]), agentName(running[0])
+	t.Chdir(t.TempDir())
+	_, err := renameRun(t, shop, "two")
+	require.ErrorContains(t, err, name+" runs. Stop it first")
+	_, err = renameRun(t, "--from", "old", "--dir", shop)
+	require.ErrorContains(t, err, name+" runs. Stop it first")
+	writeUndo(t, "three/workflow.yaml", "metadata:\n  name: "+name+"\n")
+	assert.NotEmpty(t, sharers("three", name))
+}
+
+func TestRename_ToAnotherFolder(t *testing.T) {
+	renameProject(t)
+	knowAgents(io.Discard, "shop")
+	require.NoError(t, os.Mkdir("work", 0o750))
+	project := spellings("shop")[0]
+	run := backgroundRun{Project: project, Dir: project, folder: datadir.File("shop", backgroundFolder)}
+	require.NoError(t, os.MkdirAll(run.folder, privateDir))
+	require.NoError(t, run.save())
+	out, err := renameRun(t, "shop", "work/shop")
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "Its folder shop is now work/shop")
+	assert.NotContains(t, out, "The agent shop is now")
+	assert.Contains(t, out, "Take it back: kdeps rename work/shop shop")
+	assert.FileExists(t, datadir.File("work/shop", "feedback/a.json"))
+
+	assert.Contains(t, readCopy(t, datadir.File("work/shop", "background/run.json")), "work")
+
+	_, err = renameRun(t, "work/shop", "nowhere/below/shop")
+	require.Error(t, err)
+	assert.DirExists(t, "work/shop")
+}
+
+func TestRename_FromAFolder(t *testing.T) {
+	renameProject(t)
+	knowAgents(io.Discard, "shop")
+	require.NoError(t, os.Mkdir("work", 0o750))
+	require.NoError(t, os.Rename("shop", "work/store"))
+	writeUndo(t, "work/store/workflow.yaml", strings.Replace(renameWorkflow, "shop", "store", 1))
+	out, err := renameRun(t, "--from", "./shop", "--dir", "work/store")
+	require.NoError(t, err, out)
+	assert.InDelta(t, 50, visits(t, "store"), 0, "the record of the folder has the name")
+	assert.FileExists(t, datadir.File("work/store", "feedback/a.json"))
+	_, err = renameRun(t, "--from", "./never", "--dir", "work/store")
+	require.ErrorContains(t, err, "keeps nothing")
+	_, err = renameRun(t, "--from", "./work/store", "--dir", "work/store")
+	require.ErrorContains(t, err, "keeps nothing")
+}
+
+func TestRename_TheDataFails(t *testing.T) {
+	home := renameProject(t)
+	require.NoError(t, os.WriteFile(filepath.Join(home, "file"), nil, 0o600))
+	writeUndo(t, kdepsHome("later", "store.json"), "[]") // empty: it does not stop the rename
+	writeUndo(t, kdepsHome("before-rename-now"), "no folder")
+	m := newDataMove()
+	m.stamp = "now"
+	require.Error(t, m.names("shop", "store"), "nothing can be set aside")
+	assert.FileExists(t, kdepsHome("later", "shop.json"))
+	_, err := m.move(home, filepath.Join(home, "file", "x"), filepath.Join(home, "y"))
+	assert.Error(t, err)
+	_, err = m.move(home, filepath.Join(home, "config.yaml"), filepath.Join(home, "file", "y"))
+	require.Error(t, err)
+
+	require.NoError(t, os.RemoveAll(kdepsHome("http-sessions")))
+	writeUndo(t, kdepsHome("http-sessions"), "no folder")
+	out, err := renameRun(t, "shop", "third")
+	require.ErrorContains(t, err, "some of its data did not come along")
+	require.ErrorContains(t, err, "kdeps rename --from shop --dir third")
+	assert.Contains(t, out, "The agent shop is now third")
+
+	writeUndo(t, "bad/background/run.json", "{")
+	require.Error(t, moveBackgroundRun("bad", "a", "b"))
+	writeUndo(t, "dir/background/run.json/x", "")
+	require.Error(t, moveBackgroundRun("dir", "a", "b"))
+	require.NoError(t, moveBackgroundRun("none", "a", "b"))
+}
+
+func TestRename_TheLaterProfileStays(t *testing.T) {
+	renameProject(t)
+	file := os.Getenv("KDEPS_CONFIG_PATH")
+	both := "agents:\n  shop: {}\n  store: {}\n"
+	writeUndo(t, file, both)
+	changed, err := renameProfile("shop", "store")
+	require.NoError(t, err)
+	assert.False(t, changed)
+	assert.Equal(t, both, readCopy(t, file))
+	writeUndo(t, file, "")
+	_, err = renameProfile("shop", "store")
+	require.NoError(t, err)
+	require.NoError(t, os.Remove(file))
+	_, err = renameProfile("shop", "store")
+	require.NoError(t, err)
+}
+
+func TestRename_NamesThatNeedQuotes(t *testing.T) {
+	renameProject(t)
+	t.Chdir("shop")
+	for name, line := range map[string]string{
+		"my shop": `name: "my shop"   # the name`, "on": `name: "on"   # the name`, "winkel": `name: "winkel"`,
+	} {
+		out, err := renameRun(t, ".", name)
+		require.NoError(t, err, out)
+		if name != "winkel" {
+			assert.Contains(t, readCopy(t, "workflow.yaml"), line)
+		}
+		assert.Equal(t, name, nameOfProject("."))
+	}
+	assert.False(t, storedApart("Shop", "shop"))
+	assert.False(t, storedApart("my shop", "my_shop"))
+}
+
+func TestKnowAgents_MovedWithTheAgency(t *testing.T) {
+	renameProject(t)
+	writeUndo(t, "office/agency.yaml", "kind: Agency\nmetadata: {name: office}\nagents: [agents/front]\n")
+	writeUndo(t, "office/agents/front/workflow.yaml", strings.Replace(renameWorkflow, "shop", "front", 1))
+	writeUndo(t, datadir.File("office", "versions/x"), "1")
+	writeUndo(t, datadir.File("office/agents/front", "requests/x"), "1")
+	writeUndo(t, datadir.File("office/agents/front", "listen/x"), "the old one")
+	knowAgents(io.Discard, "office")
+	require.NoError(t, os.Rename("office", "team"))
+	writeUndo(t, datadir.File("team/agents/front", "listen/x"), "a new one")
+	var out strings.Builder
+	knowAgents(&out, "team")
+	assert.Contains(t, out.String(), "its versions for kdeps undo")
+	assert.Contains(t, out.String(), "its last requests")
+	assert.Equal(t, "a new one", readCopy(t, datadir.File("team/agents/front", "listen/x")))
+
+	writeUndo(t, datadir.File("team", agentRecordFile), "{")
+	assert.Nil(t, readAgentRecord("team"))
+}
+
+func TestKnowAgents_TheDataFails(t *testing.T) {
+	renameProject(t)
+	knowAgents(io.Discard, "shop")
+	require.NoError(t, os.Rename("shop", "store"))
+	writeUndo(t, datadir.Project("store"), "no folder")
+	var out strings.Builder
+	knowAgents(&out, "store")
+	assert.Contains(t, out.String(), "its data did not come along")
+}
+
+func TestDropEmptyProject(t *testing.T) {
+	renameProject(t)
+	knowAgents(io.Discard, "shop")
+	folder := datadir.Project("shop")
+	dropEmptyProject(folder)
+	assert.FileExists(t, filepath.Join(folder, agentRecordFile), "it has data")
+	require.NoError(t, os.RemoveAll(filepath.Join(folder, "listen")))
+	require.NoError(t, os.RemoveAll(filepath.Join(folder, "feedback")))
+	dropEmptyProject(folder)
+	assert.NoDirExists(t, folder)
+}
+
+func TestRename_StepFileIsTaken(t *testing.T) {
+	renameProject(t)
+	writeUndo(t, "shop/resources/answer.yaml", "actionId: other\napiResponse: {response: ok}\n")
+	_, err := renameRun(t, "response", "answer", "--dir", "shop")
+	require.ErrorContains(t, err, "already exists: move it away")
+	c := newEditCmd()
+	require.NoError(t, c.Flags().Set("dir", "shop"))
+	assert.Contains(t, editNames(c, ""), "response")
+}
+
+func TestCopy_TakesNoPortOfARunningAgent(t *testing.T) {
+	askShop(t, echo)
+	running := runningAgents(t.Context())
+	require.Len(t, running, 1)
+	port, err := strconv.Atoi(agentPort(running[0]))
+	require.NoError(t, err)
+	t.Chdir(t.TempDir())
+	assert.Contains(t, takenPorts("a", "b"), port)
+	require.NoError(t, ownTexts(".", "", "x"), "a project with no name")
 }

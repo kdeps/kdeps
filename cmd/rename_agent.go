@@ -111,19 +111,14 @@ func (a *renameAsk) agentOf(what, to string) *agentRename {
 	if src == "" {
 		return nil
 	}
-	abs, err := filepath.Abs(src)
-	if err != nil {
-		return nil
-	}
+	abs := spellings(src)[0]
 	r := &agentRename{src: abs, old: nameOfProject(src), name: filepath.Base(to), agency: manifest.AgencyAbove(abs)}
 	r.dest = r.src
 	switch isPath := strings.ContainsAny(to, `/\`); {
 	case sameDir(r.src, ".") || holdsThisFolder(r.src):
 		r.stays = true
 	case isPath:
-		if r.dest, err = filepath.Abs(to); err != nil {
-			return nil
-		}
+		r.dest = spellings(to)[0]
 	case !named || filepath.Base(r.src) == r.old:
 		r.dest = filepath.Join(filepath.Dir(r.src), to)
 	}
@@ -266,38 +261,27 @@ func (r *agentRename) setName(dir string, dry bool) error {
 // files writes the new name in the files of the project, and of its agency. It
 // returns the lines where kdeps cannot tell what they name.
 func (r *agentRename) files() ([]string, error) {
-	if err := r.setName(r.dest, false); err != nil {
-		return nil, err
-	}
-	if err := ownTexts(r.dest, r.old, r.name); err != nil {
-		return nil, err
-	}
+	err := errors.Join(r.setName(r.dest, false), ownTexts(r.dest, r.old, r.name))
 	if r.agency == "" {
-		return nil, nil
+		return nil, err
 	}
 	root := filepath.Dir(r.agency)
-	if err := r.inAgencyFile(root); err != nil {
-		return nil, err
-	}
+	err = errors.Join(err, r.inAgencyFile(root))
 	var left []string
 	for _, member := range manifest.AgencyAgents(root) {
-		p, err := loadStepProject(member)
-		if err != nil {
+		p, loadErr := loadStepProject(member)
+		if loadErr != nil {
 			continue // a packed agent
 		}
-		files, err := p.files()
-		if err != nil {
-			return left, err
-		}
+		files, filesErr := p.files()
+		err = errors.Join(err, filesErr)
 		for _, file := range files {
 			lines, callErr := r.inCalls(file)
-			if callErr != nil {
-				return left, callErr
-			}
+			err = errors.Join(err, callErr)
 			left = append(left, places(relPath(mustGetwd(), file), lines)...)
 		}
 	}
-	return left, nil
+	return left, err
 }
 
 // inAgencyFile changes targetAgentId and the folder of the agent in agency.yaml.
@@ -410,15 +394,12 @@ func (r *agentRename) next(w io.Writer) {
 // bring is kdeps rename --from OLD: the agent in dir has its new name, or its
 // new folder, already. It gets what kdeps keeps by the old one.
 func (a *renameAsk) bring(w io.Writer) error {
-	dir, err := filepath.Abs(a.dir)
-	if err != nil {
-		return err
-	}
+	dir := spellings(a.dir)[0]
 	if !manifest.IsProjectDir(dir) {
 		return noWorkflowError(a.dir)
 	}
 	r := &agentRename{src: dir, dest: dir, name: nameOfProject(dir), agency: manifest.AgencyAbove(dir)}
-	if err = r.running(); err != nil {
+	if err := r.running(); err != nil {
 		return err
 	}
 	folder := r.earlier(a.from)
@@ -430,7 +411,7 @@ func (a *renameAsk) bring(w io.Writer) error {
 			"command", projectCommand("kdeps rename --from "+shellPath(a.from)+" --data", dir)))
 	}
 	m := newDataMove()
-	err = m.names(r.old, r.name)
+	err := m.names(r.old, r.name)
 	if folder != "" && !manifest.IsProjectDir(folder) {
 		err = errors.Join(err, m.folder(folder, dir))
 	}
@@ -456,8 +437,8 @@ func (r *agentRename) earlier(from string) string {
 			return "" // another agent: sharers says so when it has the name
 		}
 	}
-	abs, err := filepath.Abs(folder)
-	if err != nil || abs == r.src {
+	abs := spellings(folder)[0]
+	if abs == r.src {
 		return ""
 	}
 	if r.old == "" {

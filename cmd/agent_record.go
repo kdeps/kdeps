@@ -76,13 +76,10 @@ func (r *agentRecord) save() error {
 
 // agentRecords are the records of all projects that ran on this computer.
 func agentRecords() []*agentRecord {
-	files, err := filepath.Glob(filepath.Join(filepath.Dir(datadir.Project(".")), "*", agentRecordFile))
-	if err != nil {
-		return nil
-	}
+	root := filepath.Dir(datadir.Project("."))
 	var out []*agentRecord
-	for _, file := range files {
-		if r := openAgentRecord(file); r != nil {
+	for _, name := range entriesOf(root) {
+		if r := openAgentRecord(filepath.Join(root, name, agentRecordFile)); r != nil {
 			out = append(out, r)
 		}
 	}
@@ -93,8 +90,8 @@ func agentRecords() []*agentRecord {
 // got another place gets back what kdeps keeps by the old one. For one that
 // got another name by hand, w says how to bring what it kept.
 func knowAgents(w io.Writer, dir string) {
-	abs, err := filepath.Abs(dir)
-	if err != nil || datadir.Origin(abs) != abs { // a package: kdeps unpacked it
+	abs := spellings(dir)[0]
+	if datadir.Origin(abs) != abs { // a package: kdeps unpacked it
 		return
 	}
 	for _, folder := range append([]string{abs}, manifest.AgencyAgents(abs)...) {
@@ -168,16 +165,13 @@ func sharers(dir, name string) []string {
 	for _, r := range agentRecords() {
 		others = append(others, r.Folder)
 	}
-	abs, err := filepath.Abs(dir)
-	if err == nil {
-		project := abs
-		if agency := manifest.AgencyAbove(abs); agency != "" {
-			project = filepath.Dir(agency)
-		}
-		for _, next := range projectsIn(filepath.Dir(project)) {
-			folder := filepath.Join(filepath.Dir(project), next)
-			others = append(append(others, folder), manifest.AgencyAgents(folder)...)
-		}
+	project := spellings(dir)[0]
+	if agency := manifest.AgencyAbove(project); agency != "" {
+		project = filepath.Dir(agency)
+	}
+	for _, next := range projectsIn(filepath.Dir(project)) {
+		folder := filepath.Join(filepath.Dir(project), next)
+		others = append(append(others, folder), manifest.AgencyAgents(folder)...)
 	}
 	var out []string
 	for _, other := range others {
