@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -52,7 +53,7 @@ func newLogsCmd() *cobra.Command {
 		Long: `Show the output of an agent that kdeps run --background started, also after it
 ended.
 
-NAME is a name of kdeps running. With no NAME, you see the output of the project
+NAME is a name, a port or a folder of kdeps running. With no NAME, you see the output of the project
 in the current folder. kdeps keeps the output of the last run and, up to 10 MB,
 of the time before it.`,
 		Example: `  kdeps logs
@@ -64,7 +65,7 @@ of the time before it.`,
 				return errors.New("--lines must be 0 or more")
 			}
 			ctx, out := processParent(cmd.Context()), cmd.OutOrStdout()
-			run, err := chooseBackground(ctx, args)
+			run, err := chooseBackground(ctx, "logs", strings.Join(args, ""))
 			if terminal := (*inTerminalError)(nil); errors.As(err, &terminal) {
 				return errors.New(notices.Text("logs.terminal", "name", agentName(terminal.ep)))
 			}

@@ -46,6 +46,7 @@ func doRegistryVerify(cmd *cobra.Command, dir string) error {
 	fmt.Fprintf(w, "%s %s (%s) can be published.\n", m.Name, m.Version, m.Type)
 	s := projectRelease(processParent(cmd.Context()), dir, m.Version)
 	fmt.Fprintln(w, notices.Text("verify.next", "steps", releaseSteps(s, dir, m)))
+	fmt.Fprintln(w, notices.Text("verify.sell"))
 	return nil
 }
 

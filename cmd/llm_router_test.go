@@ -116,7 +116,14 @@ func TestLLMRouterWarnsAboutServers(t *testing.T) {
 // no temporary file where the router reads.
 func TestLLMRouterSecondRunChangesTheList(t *testing.T) {
 	dir := t.TempDir()
-	first, second := closedPort(t), closedPort(t)
+	// Two ports that differ: both are open at the same time before they close.
+	l1, err1 := net.Listen("tcp", "127.0.0.1:0")
+	l2, err2 := net.Listen("tcp", "127.0.0.1:0")
+	if err1 != nil || err2 != nil {
+		t.Fatal(err1, err2)
+	}
+	first, second := l1.Addr().String(), l2.Addr().String()
+	_, _ = l1.Close(), l2.Close()
 	if out, err := runLLM(t, "router", "--engine", "vllm", "--server", first, "-o", dir); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -133,7 +140,7 @@ func TestLLMRouterSecondRunChangesTheList(t *testing.T) {
 	}
 	_, firstPort, _ := net.SplitHostPort(first)
 	_, secondPort, _ := net.SplitHostPort(second)
-	if strings.Contains(string(list), firstPort) || !strings.Contains(string(list), secondPort) {
+	if strings.Contains(string(list), `"`+firstPort+`"`) || !strings.Contains(string(list), `"`+secondPort+`"`) {
 		t.Errorf("the list must have only the second server:\n%s", list)
 	}
 	again, err := os.ReadFile(filepath.Join(dir, llmexport.StandaloneComposeFile))
@@ -370,5 +377,58 @@ func TestLLMRouterWatchCommand(t *testing.T) {
 	}
 	if strings.Contains(out.String(), "Add --watch") {
 		t.Errorf("--watch is on, and the output says to add it:\n%s", out.String())
+	}
+}
+
+// metricsServer is a stand-in model server whose /metrics page gives status.
+func metricsServer(t *testing.T, status int) string {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/metrics" {
+			w.WriteHeader(status)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return strings.TrimPrefix(srv.URL, "http://")
+}
+
+// A llama.cpp server with an API key, or from an older image, gives no
+// /metrics page: the router then does not see when it stops.
+func TestLLMRouterWarnsWhenTheRouterCannotReadTheLoad(t *testing.T) {
+	open, locked, old := metricsServer(t, http.StatusOK), metricsServer(t, http.StatusUnauthorized),
+		metricsServer(t, http.StatusNotImplemented)
+	servers := strings.Join([]string{open, locked, old, closedPort(t)}, ",")
+	out, err := runLLM(t, "router", "--engine", "llama-server", "--server", servers, "-o", t.TempDir())
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	for _, want := range []string{
+		"cannot read the load of " + locked + " (HTTP 401 from /metrics)",
+		"cannot read the load of " + old + " (HTTP 501 from /metrics)",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "cannot read the load of "+open) || strings.Count(out, "cannot read the load") != 2 {
+		t.Errorf("only the two servers without the page get the warning:\n%s", out)
+	}
+	if strings.Contains(out, "cannot read the load of llama-server servers") {
+		t.Errorf("the router reads the load of llama.cpp:\n%s", out)
+	}
+
+	// With --watch kdeps sees a server that stops, so the warning says nothing new.
+	ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
+	defer cancel()
+	var watched bytes.Buffer
+	c := newModelServerCmd()
+	c.SetOut(&watched)
+	c.SetErr(&watched)
+	c.SetArgs([]string{"router", "--engine", "llama-server", "--server", locked, "-o", t.TempDir(), "--watch"})
+	if err = c.ExecuteContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(watched.String(), "cannot read the load") {
+		t.Errorf("--watch is on:\n%s", watched.String())
 	}
 }

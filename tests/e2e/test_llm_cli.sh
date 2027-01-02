@@ -203,6 +203,17 @@ else
   test_failed "llm router - other engines and wrong servers" "Output: $OUTPUT $OUTPUT2"
 fi
 
+# The router gets the metric names of llama.cpp, and the stock recipe starts the server with metrics
+OUTPUT=$("$KDEPS_BIN" model-server router --engine llama-server --server 127.0.0.1:18000 -o "$LLM_TMP/router-llamacpp" 2>&1 || true)
+OUTPUT2=$("$KDEPS_BIN" model-server show llama-server 2>&1 || true)
+if grep -q 'llm-d.ai/engine-type: llamacpp' "$LLM_TMP/router-llamacpp/router/endpoints.yaml" \
+  && grep -q 'queuedRequestsSpec: "llamacpp:requests_deferred"' "$LLM_TMP/router-llamacpp/router/config.yaml" \
+  && ! echo "$OUTPUT" | grep -q 'cannot read the load of llama-server servers'; then
+  test_passed "llm router - llama.cpp metrics"
+else
+  test_failed "llm router - llama.cpp metrics" "Output: $OUTPUT $OUTPUT2"
+fi
+
 # --watch takes a server that does not answer out of the list of the router
 "$KDEPS_BIN" model-server router --engine ollama --server 127.0.0.1:18000 -o "$LLM_TMP/router-watch" \
   --watch --watch-every 1s >"$LLM_TMP/watch.log" 2>&1 &
