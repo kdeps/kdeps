@@ -68,7 +68,9 @@
     // The sentence that the answer comes from, with its file and place.
     function quote(source) {
       const made = element('blockquote', source.quote);
-      made.append(element('cite', [source.source, source.place].filter(Boolean).join(', ')));
+      // The whole path, when kdeps runs in another folder: docs/ and the name are enough.
+      const file = source.source.replace(/^.*[\\/](docs[\\/])/, '$1');
+      made.append(element('cite', [file, source.place].filter(Boolean).join(', ')));
       return made;
     }
 

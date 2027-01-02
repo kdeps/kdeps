@@ -43,7 +43,7 @@ M=[
 ("Inbox","Library <info@library.example>","Your book is ready","The book that you reserved is ready. You can get it until 12 January."),
 ]
 if __name__=="__main__":
-    s=smtplib.SMTP("127.0.0.1",3025)
+    s=smtplib.SMTP("127.0.0.1",3025,local_hostname="localhost")
     for i,(l,f,sub,t) in enumerate(M):
         m=EmailMessage();m["From"]=f;m["To"]="me@example.com";m["Subject"]=sub;m["Message-ID"]="<m%d@example.com>"%i
         m["Date"]="Fri, 01 Jan 2027 %02d:%02d:00 +0000"%(8+i//60,i%60);m.set_content(t);s.send_message(m)
